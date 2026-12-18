@@ -1,12 +1,6 @@
 {
   "note": "Every entry must name an owner and an expiry condition that some other party can observe. A permanent exemption is not allowed: if a split cannot expire, the correct outcome is a code change, not an entry here. `majors` lists the compatibility buckets observed inside the core protocol repositories; a NEW major outside this list re-opens the finding.",
   "families": {
-    "openmls-0.9-rustcrypto-generation": {
-      "summary": "openmls 0.9 ships openmls_rust_crypto 0.6 / openmls_basic_credential 0.6 / hpke-rs-rust-crypto 0.7, all still on the RustCrypto 0.10/0.12 generation and on dalek 2.x. Every SDK consumer that enables MLS inherits the old line beside the SDK's own 0.11/3.x line.",
-      "owner": "arkret-rust-sdk",
-      "expires_when": "openmls publishes a release whose openmls_rust_crypto and openmls_basic_credential depend on digest 0.11 / sha2 0.11 / aes-gcm 0.11 / hkdf 0.13 and ed25519-dalek 3.",
-      "verify": "python arkret-rust-sdk/tools/dep_matrix.py --why ed25519-dalek  (the 2.x column must lose its openmls_* dependents)"
-    },
     "coauth-jose-pkcs8-generation": {
       "summary": "coauth-keyring has a multi-algorithm in-process PrivateKey enum requiring one shared pkcs8 type across RSA / P-256 / P-384 / P-521 / K-256 / Ed25519. rsa 0.9, p384 0.13, p521 0.13 and k256 0.13 have no release on the pkcs8 0.11 / elliptic-curve 0.14 / signature 3.0 generation, so the whole der/spki/const-oid/sec1/ecdsa/generic-array family and everything feature-coupled to it stays a generation behind.",
       "owner": "coauth",
@@ -26,17 +20,17 @@
       "expires_when": "dioxus publishes a release whose dioxus-fullstack depends on reqwest 0.13 and gloo-net 0.7, and the exact pin is moved to it in all four consumers at once.",
       "verify": "python arkret-rust-sdk/tools/dep_matrix.py --why reqwest  (dioxus-fullstack must disappear from the 0.12 column)"
     },
-    "wasm-getrandom-feature-alias": {
-      "summary": "arkret-rust-sdk and inkson deliberately declare a second getrandom line under the alias getrandom_02 so the wasm32 `js` backend can be enabled on the 0.2 copy that ring / rand_core 0.6 / redox_users drag in. This is an intentional feature-unification alias, not an accidental duplicate, and the manifests say so.",
-      "owner": "arkret-rust-sdk",
-      "expires_when": "no dependency in any core repository resolves getrandom 0.2 any more; at that point the getrandom_02 alias must be deleted rather than kept.",
-      "verify": "python arkret-rust-sdk/tools/dep_matrix.py --why getrandom"
-    },
     "legacy-phf-rand-0.7": {
       "summary": "phf_generator 0.8 (reached through the dioxus desktop tree) is the only consumer of rand 0.7 / rand_core 0.5 / getrandom 0.1 anywhere in the workspace. It is a build-time string-hash generator with no cryptographic role.",
       "owner": "inkson",
       "expires_when": "the dependency chain reaching phf_generator 0.8 upgrades to phf 0.11 or later.",
       "verify": "python arkret-rust-sdk/tools/dep_matrix.py --why rand  (the 0.7 column must be empty)"
+    },
+    "upstream-transitive-rng": {
+      "summary": "The direct getrandom_02 aliases and the old OpenMLS RNG stack have been removed. The remaining lock graph contains getrandom 0.2 and 0.3 via third-party dependencies, including ahash used by jsonschema/referencing and platform-specific ring or RNG dependencies.",
+      "owner": "arkret-rust-sdk",
+      "expires_when": "The target-specific dependency trees of all implementation repositories resolve getrandom 0.4 only.",
+      "verify": "cargo tree --locked --target all -i getrandom@0.2.17; cargo tree --locked --target all -i getrandom@0.3.4"
     }
   },
   "exemptions": [
@@ -47,27 +41,12 @@
         "3"
       ],
       "families": [
-        "openmls-0.9-rustcrypto-generation",
         "coauth-jose-pkcs8-generation"
       ],
       "owner": "coauth",
-      "reason": "3.0.0 is the Arkret SDK protocol line. 2.2.0 remains in OpenMLS and in coauth-jose/coauth-keyring's shared PKCS#8 generation. coauth-backend declares dalek 2 plus the ed25519-dalek-3 alias, with raw seed/public-key crossings confined to arkret_key_bridge.rs. coauth-storage-postgres directly declares only the SDK-generation alias; it has no dalek-2 bridge. Other generations can remain transitively in its graph.",
-      "expires_when": "both families expire. The coauth half is the one that can move first.",
+      "reason": "OpenMLS and SDK now resolve 3.0.0. Coauth JOSE and keyring retain 2.2.0 for their legacy shared PKCS#8 / signature-2 generation, and Cotest inherits that graph.",
+      "expires_when": "The Coauth JOSE and keyring Ed25519 generation is upgraded and Cotest resolves only 3.x.",
       "risk": "The bridge is byte-for-byte safe today because Ed25519 raw keys are version-independent, but two SigningKey types in one crate is a standing hazard: any future code path that hands a dalek-2 key to a dalek-3 verifier fails to compile, and any path that skips the round trip silently uses the wrong RNG generation.",
-      "review_after": "2026-12-01"
-    },
-    {
-      "crate": "x25519-dalek",
-      "majors": [
-        "2",
-        "3"
-      ],
-      "families": [
-        "openmls-0.9-rustcrypto-generation"
-      ],
-      "owner": "arkret-rust-sdk",
-      "reason": "arkret-crypto, hpke 0.14 and x-wing use 3.0.0. hpke-rs-rust-crypto 0.7 (the openmls provider) is the sole consumer of 2.0.1.",
-      "expires_when": "family openmls-0.9-rustcrypto-generation expires.",
       "review_after": "2026-12-01"
     },
     {
@@ -77,13 +56,12 @@
         "0.11"
       ],
       "families": [
-        "openmls-0.9-rustcrypto-generation",
         "coauth-jose-pkcs8-generation",
         "salvo-0.96-cookie-0.18"
       ],
       "owner": "coauth",
       "reason": "0.11.0 is declared by ten of eleven core repositories. coauth is the only repository that declares 0.10.9, with the `oid` feature, because its PKCS#8 keystore needs the OID associations from the elliptic-curve 0.13 generation. The remaining 0.10 consumers everywhere else are cookie 0.18, ed25519-dalek 2.2.0, p256/p384 0.13 and voprf.",
-      "expires_when": "family coauth-jose-pkcs8-generation expires for the declaration; the transitive copies expire with the openmls and salvo families.",
+      "expires_when": "The Coauth JOSE PKCS#8 generation and Salvo cookie crypto generation expire.",
       "risk": "Digest crates are the one place where a version split is not merely cosmetic: an event digest computed with a mismatched Sha256 impl would be silently wrong. Both lines produce identical bytes, so the exposure is compile-time trait mismatch rather than wrong output - but that must be re-verified, not assumed, before any bump.",
       "review_after": "2026-12-01"
     },
@@ -94,8 +72,7 @@
         "0.11"
       ],
       "families": [
-        "coauth-jose-pkcs8-generation",
-        "openmls-0.9-rustcrypto-generation"
+        "coauth-jose-pkcs8-generation"
       ],
       "owner": "coauth",
       "reason": "coauth is the only core repository that declares digest at all (0.10.7). Everywhere else both majors are transitive, following whichever sha2/hmac/ecdsa generation pulled them.",
@@ -124,12 +101,11 @@
         "0.13"
       ],
       "families": [
-        "coauth-jose-pkcs8-generation",
-        "openmls-0.9-rustcrypto-generation"
+        "coauth-jose-pkcs8-generation"
       ],
       "owner": "arkret-rust-sdk",
       "reason": "Five core repositories declare 0.13.0. 0.12.4 exists only transitively, through elliptic-curve 0.13 and cookie 0.18.",
-      "expires_when": "both families expire.",
+      "expires_when": "The Coauth JOSE PKCS#8 generation expires.",
       "review_after": "2026-12-01"
     },
     {
@@ -139,42 +115,11 @@
         "0.11"
       ],
       "families": [
-        "openmls-0.9-rustcrypto-generation",
         "salvo-0.96-cookie-0.18"
       ],
       "owner": "arkret-rust-sdk",
-      "reason": "Every core repository that declares aes-gcm declares 0.11.1. 0.10.3 arrives only through cookie 0.18, hpke-rs-rust-crypto 0.7 and openmls_rust_crypto 0.6.",
-      "expires_when": "both families expire.",
-      "review_after": "2026-12-01"
-    },
-    {
-      "crate": "chacha20poly1305",
-      "majors": [
-        "0.10",
-        "0.11"
-      ],
-      "families": [
-        "openmls-0.9-rustcrypto-generation"
-      ],
-      "owner": "arkret-rust-sdk",
-      "reason": "Coauth's Encrypter now declares 0.11.0 with alloc only, independently of its JOSE PKCS#8 family. The 0.10 line remains transitively through OpenMLS / hpke-rs-rust-crypto; it is not an Encrypter requirement.",
-      "expires_when": "The OpenMLS/hpke RustCrypto dependency family moves off chacha20poly1305 0.10. Confirm with tools/dep_matrix.py --why chacha20poly1305; do not remove the exemption merely because all first-party declarations agree.",
-      "risk": "The accepted Coauth upgrade preserves Base64(nonce12 || ciphertext || tag16) for OAuth client/provider secrets and encoded Apple credentials. Legacy-generated fixed fixtures, independent OpenSSL comparison, database reads and actual credential adapters verify this axis. PKCS#8 private-key encryption and the SDK XChaCha20 encrypted-file vault are separate boundaries.",
-      "review_after": "2026-12-01"
-    },
-    {
-      "crate": "p256",
-      "majors": [
-        "0.13",
-        "0.14"
-      ],
-      "families": [
-        "coauth-jose-pkcs8-generation",
-        "openmls-0.9-rustcrypto-generation"
-      ],
-      "owner": "coauth",
-      "reason": "arkret-signatures and floria declare 0.14.0. coauth declares 0.13.2 because it must share one elliptic-curve generation with p384, p521 and k256, none of which have a 0.14 release. openmls_basic_credential and hpke-rs-rust-crypto also pin 0.13.",
-      "expires_when": "family coauth-jose-pkcs8-generation expires.",
+      "reason": "Current SDK OpenMLS uses the 0.11 generation; the remaining 0.10 lock line includes the cookie crypto generation.",
+      "expires_when": "The remaining cookie crypto dependency line is upgraded.",
       "review_after": "2026-12-01"
     },
     {
@@ -235,7 +180,6 @@
       ],
       "families": [
         "coauth-jose-pkcs8-generation",
-        "openmls-0.9-rustcrypto-generation",
         "legacy-phf-rand-0.7"
       ],
       "owner": "coauth",
@@ -263,19 +207,16 @@
     {
       "crate": "getrandom",
       "majors": [
-        "0.1",
         "0.2",
         "0.3",
         "0.4"
       ],
       "families": [
-        "wasm-getrandom-feature-alias",
-        "openmls-0.9-rustcrypto-generation",
-        "legacy-phf-rand-0.7"
+        "upstream-transitive-rng"
       ],
       "owner": "arkret-rust-sdk",
-      "reason": "0.4.3 is the declared line everywhere. 0.2 is declared a second time on purpose (getrandom_02) so the wasm32 `js` backend can be turned on for the copy ring / rand_core 0.6 / redox_users pull in. 0.3 is the openmls-owned line. 0.1 reaches only cotest and inkson through phf_generator 0.8.",
-      "expires_when": "all three families expire; the getrandom_02 alias must be deleted at that point, not carried forward.",
+      "reason": "Every core repository declares the 0.4 line. Neither SDK nor Inkson declares getrandom_02; OpenMLS uses 0.4. Remaining older copies are transitive.",
+      "expires_when": "The target-specific dependency trees of all implementation repositories resolve getrandom 0.4 only.",
       "review_after": "2026-12-01"
     },
     {
@@ -307,34 +248,6 @@
       "reason": "Ten core repositories declare 0.13.4 and there is no first-party disagreement. 0.12.28 exists only because dioxus-fullstack 0.7.10 depends on it (and, in bridges, because serenity 0.12 and teloxide-core 0.13 do).",
       "expires_when": "family dioxus-0.7.10-fullstack expires; the bridges half expires when serenity and teloxide release on reqwest 0.13.",
       "risk": "Two reqwest generations mean two TLS backends can be linked at once. The egress policy in arkret-egress-reqwest only wraps the 0.13 line, so any code path that reaches the 0.12 client bypasses it. Today no first-party code holds a 0.12 client, and that must stay true.",
-      "review_after": "2026-12-01"
-    },
-    {
-      "crate": "gloo-net",
-      "majors": [
-        "0.6",
-        "0.7"
-      ],
-      "families": [
-        "dioxus-0.7.10-fullstack"
-      ],
-      "owner": "codmin",
-      "reason": "codmin and flagon's admin UI declare 0.7.0. 0.6.0 comes only from dioxus-fullstack 0.7.10.",
-      "expires_when": "family dioxus-0.7.10-fullstack expires.",
-      "review_after": "2026-12-01"
-    },
-    {
-      "crate": "gloo-utils",
-      "majors": [
-        "0.2",
-        "0.3"
-      ],
-      "families": [
-        "dioxus-0.7.10-fullstack"
-      ],
-      "owner": "codmin",
-      "reason": "Transitive only: gloo-net 0.7 brings 0.3, gloo-net 0.6 (from dioxus-fullstack) brings 0.2.",
-      "expires_when": "family dioxus-0.7.10-fullstack expires.",
       "review_after": "2026-12-01"
     },
     {
