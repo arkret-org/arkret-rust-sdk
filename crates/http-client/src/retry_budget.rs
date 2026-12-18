@@ -204,7 +204,7 @@ mod tests {
                 let (mut stream, _) = listener.accept().await.unwrap();
                 let mut buf = [0; 2048];
                 let n = stream.read(&mut buf).await.unwrap();
-                assert!(buf[..n].starts_with(b"GET /mount/_arkret/self/account-data/"));
+                assert!(buf[..n].starts_with(b"GET /mount/_arkret/describe?view=bounded "));
                 let body = r#"{"type":"https://arkret.org/problems/rate_limited","title":"rate limited","status":429,"detail":"original rate limit"}"#;
                 let response = format!(
                     "HTTP/1.1 429 Too Many Requests\r\nContent-Length: {}\r\nContent-Type: application/problem+json\r\nRetry-After: {hint}\r\nConnection: close\r\n\r\n{body}",
