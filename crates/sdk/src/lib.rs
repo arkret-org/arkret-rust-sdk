@@ -555,7 +555,8 @@ pub use arkret_server::AppletHandler;
 pub use arkret_server::{
     CursorAuthority, CursorAuthorityError, CursorBindingContext, CursorBindingRecord,
     IdempotencyClaim, IdempotencyDirection, IdempotencyIdentity, IdempotencyWindow,
-    MemoryCursorAuthority, TransactionClaim, TransactionIdempotencyStore, cursor_filter_digest,
+    MemoryCursorAuthority, ScopedTransactionClaim, TransactionClaim, TransactionClaimGuard,
+    TransactionIdempotencyStore, cursor_filter_digest,
 };
 pub use arkret_signatures::media::{
     CallMediaTokenVerification, IceConfig, MediaBackendKind, MediaServiceAnchors,

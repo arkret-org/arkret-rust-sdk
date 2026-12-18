@@ -102,6 +102,37 @@ pub trait TransactionIdempotencyStore<T>: Send + Sync + 'static {
         delivery_authentication_record_digest: &str,
     ) -> Result<TransactionClaim<T>, Self::Error>;
 
+    /// Claim with a cancellation guard. Mark the start of external effects before
+    /// calling them; dropping a pre-effect claim releases it, while an unknown
+    /// external outcome remains pending for explicit reconciliation.
+    fn claim_scoped<'a>(
+        &'a self,
+        identity: &'a IdempotencyIdentity,
+        body_digest: &'a str,
+        delivery_authentication_record_digest: &'a str,
+    ) -> Result<ScopedTransactionClaim<'a, T, Self>, Self::Error>
+    where
+        Self: Sized,
+    {
+        Ok(
+            match self.claim(identity, body_digest, delivery_authentication_record_digest)? {
+                TransactionClaim::Claimed => {
+                    ScopedTransactionClaim::Claimed(TransactionClaimGuard {
+                        store: self,
+                        identity,
+                        body_digest,
+                        delivery_authentication_record_digest,
+                        release_on_drop: true,
+                        marker: std::marker::PhantomData,
+                    })
+                }
+                TransactionClaim::Pending => ScopedTransactionClaim::Pending,
+                TransactionClaim::Duplicate(outcome) => ScopedTransactionClaim::Duplicate(outcome),
+                TransactionClaim::Conflict => ScopedTransactionClaim::Conflict,
+            },
+        )
+    }
+
     fn record(
         &self,
         identity: &IdempotencyIdentity,
@@ -116,6 +147,54 @@ pub trait TransactionIdempotencyStore<T>: Send + Sync + 'static {
         body_digest: &str,
         delivery_authentication_record_digest: &str,
     ) -> Result<(), Self::Error>;
+}
+
+/// Claim result that carries a cancellation guard for a newly reserved identity.
+pub enum ScopedTransactionClaim<'a, T, S: TransactionIdempotencyStore<T>> {
+    Claimed(TransactionClaimGuard<'a, T, S>),
+    Pending,
+    Duplicate(T),
+    Conflict,
+}
+
+/// A claim is released on cancellation only before the external effect starts.
+/// After that boundary the caller must reconcile the actual outcome and settle
+/// or explicitly release a claim with a verified no-effect result.
+pub struct TransactionClaimGuard<'a, T, S: TransactionIdempotencyStore<T>> {
+    store: &'a S,
+    identity: &'a IdempotencyIdentity,
+    body_digest: &'a str,
+    delivery_authentication_record_digest: &'a str,
+    release_on_drop: bool,
+    marker: std::marker::PhantomData<T>,
+}
+
+impl<T, S: TransactionIdempotencyStore<T>> TransactionClaimGuard<'_, T, S> {
+    pub fn begin_effect(&mut self) {
+        self.release_on_drop = false;
+    }
+
+    pub fn settle(mut self, outcome: &T) -> Result<(), S::Error> {
+        self.release_on_drop = false;
+        self.store.record(
+            self.identity,
+            self.body_digest,
+            self.delivery_authentication_record_digest,
+            outcome,
+        )
+    }
+}
+
+impl<T, S: TransactionIdempotencyStore<T>> Drop for TransactionClaimGuard<'_, T, S> {
+    fn drop(&mut self) {
+        if self.release_on_drop {
+            let _ = self.store.release(
+                self.identity,
+                self.body_digest,
+                self.delivery_authentication_record_digest,
+            );
+        }
+    }
 }
 
 /// Decision returned by [`IdempotencyWindow::claim`].
@@ -202,9 +281,11 @@ impl<T: Clone> IdempotencyWindow<T> {
             .inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(entry) = inner.get(identity)
-            && now.saturating_duration_since(entry.first_seen) <= self.window
-        {
+        inner.retain(|_, entry| {
+            matches!(entry.state, EntryState::InFlight)
+                || now.saturating_duration_since(entry.first_seen) <= self.window
+        });
+        if let Some(entry) = inner.get(identity) {
             if &entry.body_digest != body_digest
                 || entry.delivery_authentication_record_digest
                     != delivery_authentication_record_digest
@@ -226,10 +307,7 @@ impl<T: Clone> IdempotencyWindow<T> {
         // Reclaim expired records before rejecting a new identity at capacity.
         // Retained claims and outcomes may not be evicted to admit a new key.
         if inner.len() >= self.max_entries {
-            inner.retain(|_, entry| now.saturating_duration_since(entry.first_seen) <= self.window);
-            if inner.len() >= self.max_entries {
-                return IdempotencyClaim::CapacityExhausted;
-            }
+            return IdempotencyClaim::CapacityExhausted;
         }
         // Unseen or aged out: (re)claim by overwriting the slot.
         inner.insert(
@@ -289,7 +367,10 @@ impl<T: Clone> IdempotencyWindow<T> {
             .inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        inner.retain(|_, entry| now.saturating_duration_since(entry.first_seen) <= self.window);
+        inner.retain(|_, entry| {
+            matches!(entry.state, EntryState::InFlight)
+                || now.saturating_duration_since(entry.first_seen) <= self.window
+        });
     }
 
     /// Current entry count. Test-only helper.
@@ -345,21 +426,50 @@ impl<T: Clone + Send + 'static> TransactionIdempotencyStore<T> for IdempotencyWi
     fn record(
         &self,
         identity: &IdempotencyIdentity,
-        _body_digest: &str,
-        _delivery_authentication_record_digest: &str,
+        body_digest: &str,
+        delivery_authentication_record_digest: &str,
         outcome: &T,
     ) -> Result<(), Self::Error> {
-        self.complete(identity, outcome.clone());
+        let hash = Hash::new(body_digest)?;
+        let mut inner = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let entry = inner
+            .get_mut(identity)
+            .filter(|entry| {
+                entry.body_digest == hash
+                    && entry.delivery_authentication_record_digest
+                        == delivery_authentication_record_digest
+                    && matches!(entry.state, EntryState::InFlight)
+            })
+            .ok_or_else(|| {
+                WireError::Protocol("idempotency settlement does not match a pending claim".into())
+            })?;
+        entry.state = EntryState::Completed(outcome.clone());
+        entry.first_seen = Instant::now();
         Ok(())
     }
 
     fn release(
         &self,
         identity: &IdempotencyIdentity,
-        _body_digest: &str,
-        _delivery_authentication_record_digest: &str,
+        body_digest: &str,
+        delivery_authentication_record_digest: &str,
     ) -> Result<(), Self::Error> {
-        self.release(identity);
+        let hash = Hash::new(body_digest)?;
+        let mut inner = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if inner.get(identity).is_some_and(|entry| {
+            entry.body_digest == hash
+                && entry.delivery_authentication_record_digest
+                    == delivery_authentication_record_digest
+                && matches!(entry.state, EntryState::InFlight)
+        }) {
+            inner.remove(identity);
+        }
         Ok(())
     }
 }
@@ -551,10 +661,46 @@ mod tests {
         let win: IdempotencyWindow<u32> = IdempotencyWindow::new(Duration::from_millis(1));
         let body = hash_of(b"hello");
         win.claim(&identity("key-1"), &body, "anchor-a");
+        win.complete(&identity("key-1"), 7);
         std::thread::sleep(Duration::from_millis(10));
         win.gc();
         assert!(win.is_empty());
         assert_eq!(win.len(), 0);
+    }
+
+    #[test]
+    fn cancellation_releases_only_the_pre_effect_claim_and_pending_survives_retention() {
+        let win = IdempotencyWindow::<u32>::new(Duration::from_millis(1));
+        let key = identity("cancel");
+        let body = hash_of(b"hello");
+        let ScopedTransactionClaim::Claimed(pre_effect) =
+            win.claim_scoped(&key, body.as_str(), "anchor").unwrap()
+        else {
+            panic!("fresh claim")
+        };
+        drop(pre_effect);
+        let ScopedTransactionClaim::Claimed(mut started) =
+            win.claim_scoped(&key, body.as_str(), "anchor").unwrap()
+        else {
+            panic!("reclaimed pre-effect claim")
+        };
+        started.begin_effect();
+        drop(started);
+        std::thread::sleep(Duration::from_millis(10));
+        win.gc();
+        assert!(matches!(
+            win.claim_scoped(&key, body.as_str(), "anchor").unwrap(),
+            ScopedTransactionClaim::Pending
+        ));
+        assert!(
+            TransactionIdempotencyStore::record(&win, &key, body.as_str(), "wrong-anchor", &9)
+                .is_err()
+        );
+        TransactionIdempotencyStore::record(&win, &key, body.as_str(), "anchor", &7).unwrap();
+        assert!(matches!(
+            win.claim_scoped(&key, body.as_str(), "anchor").unwrap(),
+            ScopedTransactionClaim::Duplicate(7)
+        ));
     }
 
     #[test]

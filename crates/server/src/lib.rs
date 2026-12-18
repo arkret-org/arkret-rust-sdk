@@ -24,7 +24,7 @@ pub use cursor_authority::{
 };
 pub use idempotency::{
     IdempotencyClaim, IdempotencyDirection, IdempotencyIdentity, IdempotencyWindow,
-    TransactionClaim, TransactionIdempotencyStore,
+    ScopedTransactionClaim, TransactionClaim, TransactionClaimGuard, TransactionIdempotencyStore,
 };
 pub use rate_limit::{
     FixedWindowConfig, MemoryFixedWindowRateLimiter, MemoryUniformWindowRateLimiter,
