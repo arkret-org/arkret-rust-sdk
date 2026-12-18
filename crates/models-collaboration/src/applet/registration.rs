@@ -307,7 +307,6 @@ pub struct AppletEndpointEntry {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppletEndpointPolicy {
-    #[serde(default)]
     pub endpoints: Vec<AppletEndpointEntry>,
     #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
     pub extra: XExtensionMap,

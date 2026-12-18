@@ -950,18 +950,8 @@ pub struct MessageCreatePayload {
         with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
     )]
     pub audience_revision: Option<u64>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub strand_id: Option<StrandId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub track_name: Option<String>,
+    pub strand_id: StrandId,
+    pub track_name: String,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1046,8 +1036,8 @@ impl MessageCreatePayload {
         Self {
             participant_authority_digest: None,
             audience_revision: None,
-            strand_id: Some(strand_id),
-            track_name: Some(track_name.into()),
+            strand_id,
+            track_name: track_name.into(),
             content: Some(content),
             encrypted_content: None,
             metadata: None,
@@ -1078,8 +1068,8 @@ impl MessageCreatePayload {
         Self {
             participant_authority_digest: None,
             audience_revision: None,
-            strand_id: Some(strand_id),
-            track_name: Some(track_name.into()),
+            strand_id,
+            track_name: track_name.into(),
             content: None,
             encrypted_content: Some(encrypted_content),
             metadata: None,
@@ -1226,11 +1216,6 @@ impl MessageCreatePayload {
     }
 
     pub fn to_value(&self) -> Result<Value> {
-        if self.strand_id.is_some() != self.track_name.is_some() {
-            return Err(WireError::Protocol(
-                "message strand and track must be provided together".into(),
-            ));
-        }
         if self.audience_revision.is_some() != self.participant_authority_digest.is_some()
             || (self.encrypted_content.is_some() && self.audience_revision.is_some())
         {
@@ -1483,6 +1468,23 @@ mod attribution_tests {
         }))
         .unwrap();
         assert_eq!(singular.encrypted_attachments().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn message_create_requires_both_destination_members() {
+        let original = json!({
+            "strand_id": "ak:strand:AUOjN8M8xm-W1G1Ve9UR6sHKJh7JPG7bM8ZDnzcGJ2Vh",
+            "track_name": "discussion",
+            "content": {"kind": "ak.content.text", "body": "Message"},
+        });
+        for field in ["strand_id", "track_name"] {
+            let mut missing = original.clone();
+            missing.as_object_mut().unwrap().remove(field);
+            assert!(serde_json::from_value::<MessageCreatePayload>(missing).is_err());
+            let mut null = original.clone();
+            null[field] = serde_json::Value::Null;
+            assert!(serde_json::from_value::<MessageCreatePayload>(null).is_err());
+        }
     }
 
     #[test]

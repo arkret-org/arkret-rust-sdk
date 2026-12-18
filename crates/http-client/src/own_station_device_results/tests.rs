@@ -177,7 +177,7 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
         purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
         history_basis: None,
         snapshot_id: RealmSnapshotId::from_digest([129; 32]),
-        realm_id: Some(realm.clone()),
+        realm_id: realm.clone(),
         governance_generation: 0,
         visible_stream_heads: vec![arkret_wire::CommitStreamHead {
             stream_ref: stream.clone(),

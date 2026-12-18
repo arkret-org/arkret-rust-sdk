@@ -74,11 +74,7 @@ impl RealmJoinBootstrapAssembly {
         if outcome.visible_stream_heads.is_empty() {
             return Err(invalid("realm join bootstrap advertises no visible stream"));
         }
-        let realm_id = outcome
-            .snapshot
-            .realm_id
-            .clone()
-            .ok_or_else(|| invalid("Realm bootstrap requires a Realm snapshot"))?;
+        let realm_id = outcome.snapshot.realm_id.clone();
         if outcome.authority_bundle.realm_id != realm_id {
             return Err(invalid(
                 "realm join bootstrap snapshot and authority bundle name different Realms",
@@ -163,7 +159,7 @@ impl RealmJoinBootstrapAssembly {
     /// advertised head is rejected rather than buffered.
     pub fn append(&mut self, item: &CommittedEventFullView) -> Result<()> {
         item.validate_shape()?;
-        if item.commit.realm_id() != self.outcome.snapshot.realm_id.as_ref() {
+        if item.commit.realm_id() != Some(&self.outcome.snapshot.realm_id) {
             return Err(invalid(
                 "realm join bootstrap item crosses the bootstrapped Realm",
             ));
@@ -355,7 +351,7 @@ mod tests {
             purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
             history_basis: None,
             snapshot_id: RealmSnapshotId::from_digest([0x44; 32]),
-            realm_id: Some(realm.clone()),
+            realm_id: realm.clone(),
             governance_generation: 0,
             visible_stream_heads: floors,
             current_state_entries: Vec::new(),

@@ -515,7 +515,7 @@ mod history {
         let anchor = StreamCommitId::from_digest([65; 32]);
         let snapshot = RealmStateSnapshot {
             snapshot_id: RealmSnapshotId::from_digest([66; 32]),
-            realm_id: Some(sidecar_realm_id.clone()),
+            realm_id: sidecar_realm_id.clone(),
             governance_generation: 0,
             purpose: RealmSnapshotPurpose::StreamHistory,
             history_basis: Some(RealmSnapshotHistoryBasis {

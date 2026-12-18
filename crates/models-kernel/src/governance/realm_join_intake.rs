@@ -309,7 +309,7 @@ impl PeerRealmJoinBootstrapRequestBody {
             ));
         };
         if self.content_intent.is_some()
-            || snapshot.realm_id.as_ref() != Some(&self.realm_id)
+            || &snapshot.realm_id != &self.realm_id
             || basis.account_id != self.member_account_id
             || Some(&basis.stream_ref) != self.history_stream_ref.as_ref()
         {

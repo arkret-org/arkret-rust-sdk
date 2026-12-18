@@ -2373,7 +2373,7 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
         if heads_digest != self.handoff.final_stream_heads_digest
             || final_realm_head.commit_id != self.handoff.change_commit_id
             || self.snapshot.snapshot_id != self.handoff.snapshot_ref
-            || self.snapshot.realm_id.as_ref() != Some(&self.handoff.realm_id)
+            || &self.snapshot.realm_id != &self.handoff.realm_id
             || self.snapshot.governance_generation != self.handoff.from_generation
             || self.snapshot.visible_stream_heads != self.final_stream_heads
             || detached_signature_service_id(&self.snapshot.signature)?

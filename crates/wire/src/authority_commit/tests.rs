@@ -1644,7 +1644,7 @@ fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
     );
     let mut snapshot = RealmStateSnapshot {
         snapshot_id: RealmSnapshotId::from_digest([93; 32]),
-        realm_id: Some(realm_id),
+        realm_id,
         governance_generation: 0,
         purpose: RealmSnapshotPurpose::StreamHistory,
         history_basis: Some(RealmSnapshotHistoryBasis {
@@ -1750,7 +1750,10 @@ fn mls_http_submission_requires_header_identity_and_rejects_embedded_identity() 
         commit_event: event,
         welcomes: Vec::new(),
         recovery_source: None,
-        mls_group_state_material: None,
+        mls_group_state_material: Some(MlsGroupStateMaterial {
+            group_info_base64url: "AAEAAQ".into(),
+            ratchet_tree_base64url: "AQIDBA".into(),
+        }),
         approval_signatures: None,
     };
     let mut entity = serde_json::to_value(frozen.http_body()).unwrap();
@@ -1758,6 +1761,12 @@ fn mls_http_submission_requires_header_identity_and_rejects_embedded_identity() 
     let decoded: MlsCommitHttpBody = serde_json::from_value(entity.clone()).unwrap();
     assert!(decoded.clone().into_submission(None).is_err());
     assert_eq!(decoded.into_submission(Some(key)).unwrap(), frozen);
+    let mut missing = entity.clone();
+    missing
+        .as_object_mut()
+        .unwrap()
+        .remove("mls_group_state_material");
+    assert!(serde_json::from_value::<MlsCommitHttpBody>(missing).is_err());
     entity["idempotency_key"] = json!(key);
     assert!(serde_json::from_value::<MlsCommitHttpBody>(entity).is_err());
 }

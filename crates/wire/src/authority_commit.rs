@@ -898,12 +898,7 @@ pub struct RealmSnapshotHistoryBasis {
 #[serde(deny_unknown_fields)]
 pub struct RealmStateSnapshot {
     pub snapshot_id: RealmSnapshotId,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub realm_id: Option<RealmId>,
+    pub realm_id: RealmId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub governance_generation: u64,
@@ -940,16 +935,15 @@ impl RealmStateSnapshot {
         let reject = || WireError::Protocol("snapshot purpose or history coverage mismatch".into());
         let basis = match (&self.purpose, &self.history_basis) {
             (RealmSnapshotPurpose::FullRecovery, None)
-                if self.realm_id.is_some()
-                    && self
-                        .visible_stream_heads
-                        .iter()
-                        .all(|head| head.stream_ref.realm_id() == self.realm_id.as_ref())
+                if self
+                    .visible_stream_heads
+                    .iter()
+                    .all(|head| head.stream_ref.realm_id() == Some(&self.realm_id))
                     && self
                         .retention_and_history_floor
                         .stream_floors
                         .iter()
-                        .all(|floor| floor.stream_ref.realm_id() == self.realm_id.as_ref()) =>
+                        .all(|floor| floor.stream_ref.realm_id() == Some(&self.realm_id)) =>
             {
                 return Ok(());
             }
@@ -957,7 +951,7 @@ impl RealmStateSnapshot {
             _ => return Err(reject()),
         };
         basis.account_id.validate()?;
-        if basis.stream_ref.realm_id() != self.realm_id.as_ref() {
+        if basis.stream_ref.realm_id() != Some(&self.realm_id) {
             return Err(reject());
         }
         let target = self
@@ -1063,7 +1057,7 @@ impl RealmStateSnapshot {
         if value["state"].as_str() != Some("active")
             || value["schema"].as_str() != Some(crate::SchemaId::SIDECAR_V1)
             || value["id"].as_str() != Some(realm_id.as_str())
-            || self.realm_id.as_ref() != Some(realm_id)
+            || Some(&self.realm_id) != Some(realm_id)
             || value["source_realm_id"]
                 .as_str()
                 .and_then(|id| RealmId::new(id.to_owned()).ok())
@@ -1089,7 +1083,7 @@ impl RealmStateSnapshot {
     pub fn active_realm_member_revision(&self, member: &ActorId) -> Option<CurrentRevision> {
         self.current_state_entries
             .iter()
-            .find_map(|entry| entry.active_realm_member_revision(self.realm_id.as_ref()?, member))
+            .find_map(|entry| entry.active_realm_member_revision(&self.realm_id, member))
     }
 }
 
@@ -1854,7 +1848,11 @@ pub type MlsCommitSubmission<Source = NoRecoverySource> = MlsCommitJournalEntry<
 // entity. Never serialize a journal entry as the entity or accept its header
 // inside the entity.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, bound(deserialize = "Source: Deserialize<'de>"))]
+#[serde(
+    remote = "Self",
+    deny_unknown_fields,
+    bound(deserialize = "Source: Deserialize<'de>")
+)]
 pub struct MlsCommitHttpBody<Source = NoRecoverySource> {
     pub commit_event: Event,
     pub welcomes: Vec<MlsWelcomeDelivery>,
@@ -1877,6 +1875,48 @@ pub struct MlsCommitHttpBody<Source = NoRecoverySource> {
     )]
     pub approval_signatures: Option<Vec<ApprovalSignature>>,
 }
+/// Distinguish the two registered HTTP submission carriers. The self
+/// operation requires inline material; a forwarded peer unit carries it only
+/// at the enclosing authority-forward level.
+pub trait MlsCommitHttpSource {
+    const CLIENT_SUBMISSION: bool;
+}
+
+impl MlsCommitHttpSource for NoRecoverySource {
+    const CLIENT_SUBMISSION: bool = true;
+}
+
+impl<Source: MlsCommitHttpSource> MlsCommitHttpBody<Source> {
+    fn validate_material_position(&self) -> Result<()> {
+        if Source::CLIENT_SUBMISSION != self.mls_group_state_material.is_some() {
+            return Err(WireError::Protocol(
+                "invalid MLS group-state material position".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl<Source: Serialize + MlsCommitHttpSource> Serialize for MlsCommitHttpBody<Source> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        self.validate_material_position()
+            .map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de, Source: Deserialize<'de> + MlsCommitHttpSource> Deserialize<'de>
+    for MlsCommitHttpBody<Source>
+{
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        value
+            .validate_material_position()
+            .map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}
+
 impl<Source: Clone> MlsCommitSubmission<Source> {
     pub fn http_body(&self) -> MlsCommitHttpBody<Source> {
         MlsCommitHttpBody {
@@ -1888,8 +1928,9 @@ impl<Source: Clone> MlsCommitSubmission<Source> {
         }
     }
 }
-impl<Source> MlsCommitHttpBody<Source> {
+impl<Source: MlsCommitHttpSource> MlsCommitHttpBody<Source> {
     pub fn into_submission(self, key: Option<UuidV7>) -> Result<MlsCommitSubmission<Source>> {
+        self.validate_material_position()?;
         Ok(MlsCommitSubmission {
             commit_event: self.commit_event,
             welcomes: self.welcomes,

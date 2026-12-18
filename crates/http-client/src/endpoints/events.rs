@@ -461,7 +461,7 @@ impl Client {
         } else {
             snapshot.require_full_recovery()?;
         }
-        if snapshot.realm_id.as_ref() != stream_ref.realm_id()
+        if Some(&snapshot.realm_id) != stream_ref.realm_id()
             || !snapshot
                 .visible_stream_heads
                 .iter()
@@ -502,7 +502,7 @@ impl Client {
         snapshot
             .validate_purpose()
             .map_err(|e| Error::Protocol(e.to_string()))?;
-        if snapshot.realm_id.as_ref() != stream_ref.realm_id()
+        if Some(&snapshot.realm_id) != stream_ref.realm_id()
             || !snapshot
                 .visible_stream_heads
                 .iter()

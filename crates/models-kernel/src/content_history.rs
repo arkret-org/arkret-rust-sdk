@@ -13,6 +13,10 @@ use crate::authority_commit::HistoricalProducerSignerFact;
 
 include!("generated/content_history_contracts.rs");
 
+impl arkret_wire::MlsCommitHttpSource for ContentRecoverySource {
+    const CLIENT_SUBMISSION: bool = false;
+}
+
 impl ContentRecoveryScopeCleanupSource {
     /// Shape and owning-Station binding only. Native method history, accepted
     /// episode, current reader and inventory completeness are not inferred.

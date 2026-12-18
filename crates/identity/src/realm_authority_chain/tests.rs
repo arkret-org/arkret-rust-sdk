@@ -1766,7 +1766,7 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
         purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
         history_basis: None,
         snapshot_id: RealmSnapshotId::from_digest([0; 32]),
-        realm_id: Some(cut_realm),
+        realm_id: cut_realm,
         governance_generation: 0,
         visible_stream_heads: heads.clone(),
         current_state_entries: vec![],

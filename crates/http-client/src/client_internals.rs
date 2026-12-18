@@ -984,14 +984,19 @@ async fn error_envelope_from_response(response: Response) -> Problem {
     let status = response.status();
     let retry_after_ms = retry_after_ms(response.headers());
     let error = match read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await {
-        Ok(body) => serde_json::from_slice::<Problem>(&body).unwrap_or_else(|_| {
-            Problem::from_code(
-                "internal_error",
-                format!("HTTP request failed with status {status}"),
-            )
-        }),
-        Err(_) => Problem::from_code(
+        Ok(body) => serde_json::from_slice::<Problem>(&body)
+            .ok()
+            .filter(|problem| problem.status == status.as_u16())
+            .unwrap_or_else(|| {
+                Problem::new(
+                    "internal_error",
+                    status.as_u16(),
+                    format!("HTTP request failed with status {status}"),
+                )
+            }),
+        Err(_) => Problem::new(
             "internal_error",
+            status.as_u16(),
             format!("HTTP request failed with status {status}"),
         ),
     };

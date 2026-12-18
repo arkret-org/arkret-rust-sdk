@@ -65,7 +65,7 @@ impl BoundRecordingSource {
             ));
         }
         let snapshot = current.value().map_err(protocol)?;
-        if snapshot.realm_id.as_ref() != current.request().realm_id()
+        if Some(&snapshot.realm_id) != current.request().realm_id()
             || !matches!(group.scope(),arkret_wire::ScopeRef::Call{parent_scope,..} if parent_scope.as_ref()==&current.request().scope_ref())
             || material.request().caller_actor_id != group.local_actor_id().clone()
         {

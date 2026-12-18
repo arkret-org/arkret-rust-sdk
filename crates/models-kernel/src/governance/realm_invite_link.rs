@@ -284,7 +284,7 @@ pub fn realm_invite_link_views(
         };
         views.push(RealmInviteLinkView {
             realm_invite_link_id: id,
-            realm_id: snapshot.realm_id.clone().ok_or_else(invalid)?,
+            realm_id: snapshot.realm_id.clone(),
             inviter_account_id: definition
                 .creator_actor_id
                 .as_account_id()

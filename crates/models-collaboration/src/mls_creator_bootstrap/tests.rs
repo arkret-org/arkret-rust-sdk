@@ -420,7 +420,7 @@ fn absence_snapshot(
         purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
         history_basis: None,
         snapshot_id: arkret_wire::RealmSnapshotId::from_digest([3; 32]),
-        realm_id: Some(root.realm_id.clone()),
+        realm_id: root.realm_id.clone(),
         governance_generation: root.current_assertion.current_generation,
         visible_stream_heads: vec![head.clone()],
         current_state_entries: vec![],

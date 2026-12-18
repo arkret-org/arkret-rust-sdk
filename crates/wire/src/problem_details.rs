@@ -317,16 +317,36 @@ pub enum InviteLiveTargetOccupiedProblemError {
 
 /// Canonical RFC 9457 Problem Details wire object.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self")]
 pub struct Problem {
     #[serde(rename = "type")]
     pub problem_type: String,
     pub title: String,
     pub status: u16,
     pub detail: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub instance: Option<String>,
     #[serde(default, flatten)]
     pub extensions: BTreeMap<String, Value>,
+}
+
+impl Serialize for Problem {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> StdResult<S::Ok, S::Error> {
+        self.validate().map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Problem {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> StdResult<Self, D::Error> {
+        let problem = Self::deserialize(deserializer)?;
+        problem.validate().map_err(serde::de::Error::custom)?;
+        Ok(problem)
+    }
 }
 
 #[cfg(feature = "openapi")]
@@ -373,8 +393,87 @@ fn problem_title(code: &str) -> String {
 }
 
 impl Problem {
+    /// Validate the core RFC 9457 fields against the Arkret Problem schema.
+    pub fn validate(&self) -> crate::Result<()> {
+        let invalid = || crate::WireError::Protocol("invalid Arkret HTTP Problem Details".into());
+        let code = self
+            .problem_type
+            .strip_prefix(PROBLEM_TYPE_BASE)
+            .ok_or_else(invalid)?;
+        if code.is_empty()
+            || code.len() > 128
+            || !code.as_bytes()[0].is_ascii_lowercase()
+            || !code
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+            || !(400..=599).contains(&self.status)
+            || !(1..=160).contains(&self.title.chars().count())
+            || !(1..=4096).contains(&self.detail.chars().count())
+        {
+            return Err(invalid());
+        }
+        if let Some(instance) = &self.instance {
+            if !(1..=512).contains(&instance.chars().count())
+                || instance
+                    .chars()
+                    .any(|c| c.is_whitespace() || c.is_control())
+                || url::Url::options()
+                    .base_url(Some(
+                        &url::Url::parse(PROBLEM_TYPE_BASE).expect("constant URL"),
+                    ))
+                    .parse(instance)
+                    .is_err()
+            {
+                return Err(invalid());
+            }
+        }
+        if let Some(value) = self.extensions.get("retry_after_ms") {
+            if !value
+                .as_u64()
+                .is_some_and(|ms| (1..=9_007_199_254_740_991).contains(&ms))
+            {
+                return Err(invalid());
+            }
+        }
+        if let Some(value) = self.extensions.get("reason_code") {
+            if !value
+                .as_str()
+                .is_some_and(|code| (1..=128).contains(&code.chars().count()))
+            {
+                return Err(invalid());
+            }
+        }
+        if ["type", "title", "status", "detail", "instance"]
+            .iter()
+            .any(|key| self.extensions.contains_key(*key))
+        {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+
+    /// Construct a validated Problem when the caller supplies untrusted values.
+    pub fn try_new(
+        code: impl Into<String>,
+        status: u16,
+        detail: impl Into<String>,
+    ) -> crate::Result<Self> {
+        let problem = Self::from_members(code.into(), status, detail.into());
+        problem.validate()?;
+        Ok(problem)
+    }
+
     pub fn new(code: impl Into<String>, status: u16, detail: impl Into<String>) -> Self {
-        let code = code.into();
+        Self::try_new(code, status, detail).unwrap_or_else(|_| {
+            Self::from_members(
+                "internal_error".to_owned(),
+                500,
+                "Invalid error response".to_owned(),
+            )
+        })
+    }
+
+    fn from_members(code: String, status: u16, detail: String) -> Self {
         let registered = crate::error_codes::ErrorCode::from_wire(&code);
         let problem_type = registered.map_or_else(
             || {
@@ -391,7 +490,7 @@ impl Problem {
             title: registered
                 .map_or_else(|| problem_title(&code), |entry| entry.title().to_owned()),
             status,
-            detail: detail.into(),
+            detail,
             instance: None,
             extensions: BTreeMap::new(),
         }
@@ -400,7 +499,7 @@ impl Problem {
     pub fn code(&self) -> &str {
         self.problem_type
             .strip_prefix(PROBLEM_TYPE_BASE)
-            .unwrap_or(&self.problem_type)
+            .unwrap_or_default()
     }
 
     /// Typed registry view of the wire code, so callers can `match` on
@@ -511,7 +610,7 @@ impl Problem {
 
     /// Set (or clear) the retry hint carried as the `retry_after_ms` extension.
     pub fn with_retry_after_ms(mut self, retry_after_ms: Option<u64>) -> Self {
-        match retry_after_ms {
+        match retry_after_ms.filter(|value| (1..=9_007_199_254_740_991).contains(value)) {
             Some(value) => {
                 self.extensions
                     .insert("retry_after_ms".to_owned(), Value::Number(value.into()));
@@ -775,6 +874,36 @@ mod tests {
         assert_eq!(decoded.code(), "not_found");
         assert_eq!(decoded.instance.as_deref(), Some("ak:request:test"));
         assert_eq!(decoded.extensions["reason_code"], "hidden");
+    }
+
+    #[test]
+    fn problem_rejects_invalid_core_fields_in_both_directions() {
+        let original = json!({
+            "type": "https://arkret.org/problems/not_found",
+            "title": "Not found", "status": 404, "detail": "not found",
+        });
+        for (member, invalid) in [
+            ("type", json!("not_found")),
+            (
+                "type",
+                json!("https://elsewhere.example/problems/not_found"),
+            ),
+            ("status", json!(200)),
+            ("status", json!(600)),
+            ("title", json!("")),
+            ("title", json!("x".repeat(161))),
+            ("detail", json!("x".repeat(4097))),
+            ("instance", Value::Null),
+            ("retry_after_ms", json!(0)),
+        ] {
+            let mut bad = original.clone();
+            bad[member] = invalid;
+            assert!(serde_json::from_value::<Problem>(bad).is_err(), "{member}");
+        }
+        let mut problem = Problem::try_new("not_found", 404, "missing").unwrap();
+        problem.status = 200;
+        assert!(serde_json::to_value(problem).is_err());
+        assert!(Problem::try_new("https://example.com/error", 404, "missing").is_err());
     }
 
     #[test]

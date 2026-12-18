@@ -471,11 +471,8 @@ mod tests {
         let event = base_event();
         let payload = event.as_message_create().unwrap();
 
-        assert_eq!(
-            payload.strand_id.unwrap(),
-            StrandId::from_event_id(&event_id(0x6c))
-        );
-        assert_eq!(payload.track_name.unwrap(), "discussion");
+        assert_eq!(payload.strand_id, StrandId::from_event_id(&event_id(0x6c)));
+        assert_eq!(payload.track_name, "discussion");
         assert_eq!(
             payload
                 .content

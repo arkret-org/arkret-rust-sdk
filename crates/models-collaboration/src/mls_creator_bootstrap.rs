@@ -320,7 +320,7 @@ fn validate_creator_own_snapshot(snapshot: &arkret_wire::RealmStateSnapshot) -> 
     }
     let mut floors = std::collections::BTreeMap::new();
     for floor in &snapshot.retention_and_history_floor.stream_floors {
-        if floor.stream_ref.realm_id() != snapshot.realm_id.as_ref()
+        if floor.stream_ref.realm_id() != Some(&snapshot.realm_id)
             || floors
                 .insert(&floor.stream_ref, floor.oldest_position)
                 .is_some()
@@ -332,7 +332,7 @@ fn validate_creator_own_snapshot(snapshot: &arkret_wire::RealmStateSnapshot) -> 
     }
     if floors.len() != snapshot.visible_stream_heads.len()
         || snapshot.visible_stream_heads.iter().any(|h| {
-            h.stream_ref.realm_id() != snapshot.realm_id.as_ref()
+            h.stream_ref.realm_id() != Some(&snapshot.realm_id)
                 || floors
                     .get(&h.stream_ref)
                     .is_none_or(|p| *p > h.stream_position)
@@ -407,9 +407,7 @@ impl MlsCreatorBootstrapAuthority {
                 cut.realm_genesis.validate()?;
                 validate_creator_own_snapshot(&cut.snapshot)?;
                 let realm_stream = arkret_wire::StreamRef::Realm {
-                    realm_id: cut.snapshot.realm_id.clone().ok_or_else(|| {
-                        WireError::Protocol("missing Realm snapshot coordinate".into())
-                    })?,
+                    realm_id: cut.snapshot.realm_id.clone(),
                 };
                 let distinct: std::collections::BTreeSet<_> = cut
                     .snapshot
@@ -441,7 +439,7 @@ impl MlsCreatorBootstrapAuthority {
                         .snapshot
                         .visible_stream_heads
                         .iter()
-                        .any(|h| h.stream_ref.realm_id() != cut.snapshot.realm_id.as_ref())
+                        .any(|h| h.stream_ref.realm_id() != Some(&cut.snapshot.realm_id))
                     || genesis.len() != 1
                     || genesis[0].1.stream_position != 0
                     || genesis[0].0 != &serde_json::to_value(&cut.realm_genesis)?
@@ -473,11 +471,7 @@ impl MlsCreatorBootstrapAuthority {
     fn realm_id(&self) -> &arkret_wire::RealmId {
         match self {
             Self::NativeAudit(b) => &b.realm_id,
-            Self::OwnStation(c) => c
-                .snapshot
-                .realm_id
-                .as_ref()
-                .expect("validated full recovery cut"),
+            Self::OwnStation(c) => &c.snapshot.realm_id,
         }
     }
     fn generation(&self) -> u64 {
@@ -504,7 +498,7 @@ impl MlsCreatorBootstrapAuthority {
                 .visible_stream_heads
                 .iter()
                 .find(|h| h.stream_ref == commit.stream_ref);
-            if commit.realm_id() != cut.snapshot.realm_id.as_ref()
+            if commit.realm_id() != Some(&cut.snapshot.realm_id)
                 || commit.governance_generation > cut.snapshot.governance_generation
                 || head.is_none_or(|h| {
                     h.stream_position < commit.stream_position
@@ -2743,7 +2737,7 @@ pub fn validate_creator_genesis_absence_snapshot(
         .iter()
         .map(|head| &head.stream_ref)
         .collect();
-    if snapshot.realm_id.as_ref() != Some(root.realm_id())
+    if Some(&snapshot.realm_id) != Some(root.realm_id())
         || snapshot.governance_generation != root.generation()
         || distinct.len() != snapshot.visible_stream_heads.len()
         || snapshot
@@ -2841,9 +2835,8 @@ impl MlsCreatorBootstrapAcceptedCreate {
                         payload.object.validate()?;
                         arkret_canonical::canonical_json_bytes(&payload.object)?
                             != arkret_canonical::canonical_json_bytes(&cut.realm_genesis)?
-                            || Some(arkret_wire::RealmId::from_event_id(
-                                &self.accepted_event.event_id,
-                            )) != cut.snapshot.realm_id
+                            || arkret_wire::RealmId::from_event_id(&self.accepted_event.event_id)
+                                != cut.snapshot.realm_id
                     }
                 })
         {

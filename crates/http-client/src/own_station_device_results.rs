@@ -41,7 +41,7 @@ pub fn validate_device_snapshot_scope(
         return Err(protocol("native snapshot requires a Realm scope"));
     }
     let expected = StreamRef::from_scope(scope, None)?;
-    if snapshot.realm_id.as_ref() != expected.realm_id()
+    if Some(&snapshot.realm_id) != expected.realm_id()
         || snapshot.visible_stream_heads.len() != 1
         || snapshot.visible_stream_heads[0].stream_ref != expected
         || snapshot.retention_and_history_floor.stream_floors.len() != 1
