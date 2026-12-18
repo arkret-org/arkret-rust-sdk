@@ -440,6 +440,33 @@ mod tests {
     }
 
     #[test]
+    fn required_nullable_and_required_non_null_values_are_distinct() {
+        #[derive(Deserialize, serde::Serialize)]
+        struct RequiredMembers {
+            required: String,
+            #[serde(deserialize_with = "deserialize_required_nullable")]
+            nullable: Option<String>,
+        }
+        for wire in [
+            r#"{"required":"a","nullable":null}"#,
+            r#"{"required":"a","nullable":"b"}"#,
+        ] {
+            let actual: RequiredMembers = serde_json::from_str(wire).unwrap();
+            assert_eq!(serde_json::to_string(&actual).unwrap(), wire);
+        }
+        for wire in [
+            r#"{"required":"a"}"#,
+            r#"{"required":null,"nullable":null}"#,
+            r#"{"nullable":"b"}"#,
+        ] {
+            assert!(
+                serde_json::from_str::<RequiredMembers>(wire).is_err(),
+                "{wire}"
+            );
+        }
+    }
+
+    #[test]
     fn wire_deserializer_rejects_before_normalization() {
         for input in [
             r#"{"at":"2026-07-21T10:00:00Z"}"#,

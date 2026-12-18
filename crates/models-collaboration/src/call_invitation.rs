@@ -487,3 +487,25 @@ impl CallInvitationAdmissionRequestBody {
         canonical_request_digest(self)
     }
 }
+
+#[cfg(test)]
+mod generated_join_context_tests {
+    #[test]
+    fn untagged_join_context_selects_the_closed_refresh_variant() {
+        use super::CallMediaJoinContext;
+        let wire = serde_json::json!({
+            "kind": "refresh",
+            "participant_id": "ak:rtc_participant:01904100-0000-7000-8000-000000000001"
+        });
+        let value: CallMediaJoinContext = serde_json::from_value(wire.clone()).unwrap();
+        assert!(matches!(value, CallMediaJoinContext::Refresh(_)));
+        assert_eq!(serde_json::to_value(value).unwrap(), wire);
+        for invalid in [
+            serde_json::json!({"kind":"voluntary","participant_id":wire["participant_id"]}),
+            serde_json::json!({"kind":"refresh"}),
+            serde_json::json!({"kind":"refresh","participant_id":wire["participant_id"],"nonce":"wrong-branch"}),
+        ] {
+            assert!(serde_json::from_value::<CallMediaJoinContext>(invalid).is_err());
+        }
+    }
+}

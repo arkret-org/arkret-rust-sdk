@@ -123,7 +123,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw 'HTTP operation metadata generation failed'
     }
-    & cargo run --quiet --manifest-path (Join-Path $PSScriptRoot 'spec-codegen/Cargo.toml') -- --artifacts-dir $artifacts --output-root $targetRoot
+    & cargo run --locked --quiet --manifest-path (Join-Path $PSScriptRoot 'spec-codegen/Cargo.toml') -- --artifacts-dir $artifacts --output-root $targetRoot
     if ($LASTEXITCODE -ne 0) {
         throw 'Rust spec code generation failed'
     }

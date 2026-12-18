@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: reachable event schema closure
-// Entries: preimage_commitments=78
+// Entries: preimage_commitments=79
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreimageCommitment {
@@ -395,6 +395,11 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/resource-selector.schema.json",
         json_pointer: "/properties/event_id",
+        commitment: PreimageCommitment::FixedEvent,
+    },
+    PreimageCommitmentField {
+        schema_file: "schemas/sidecar-event-exchange-binding.schema.json",
+        json_pointer: "/$defs/request_context/properties/source_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {

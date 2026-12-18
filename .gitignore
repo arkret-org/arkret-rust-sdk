@@ -11,6 +11,8 @@ emsdk-*
 # code coverage report
 cobertura.xml
 Cargo.lock
+!/tools/spec-codegen/Cargo.lock
+!/fuzz/Cargo.lock
 *.log
 
 ## User settings
