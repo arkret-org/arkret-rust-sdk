@@ -83,8 +83,11 @@ struct AccountDataSetPayloadWire {
     expected_server_revision: u64,
     #[serde(default)]
     body: AccountDataBody,
-    #[serde(default)]
-    encrypted_payload: Option<BTreeMap<String, Value>>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    encrypted_payload: Option<arkret_models_crypto::AccountDataEncryptedValue>,
     #[serde(default)]
     tombstone: Option<bool>,
 }
@@ -116,11 +119,26 @@ impl AccountDataSetPayload {
     /// Enforce the schema's `body | encrypted_payload | tombstone=true`
     /// any-of requirement for values constructed directly in Rust.
     pub fn validate(&self) -> Result<()> {
-        if self.body.is_absent() && self.encrypted_payload.is_none() && !self.tombstone {
+        let branches = usize::from(!self.body.is_absent())
+            + usize::from(self.encrypted_payload.is_some())
+            + usize::from(self.tombstone);
+        if branches != 1 {
             return Err(WireError::Protocol(
                 "account_data_set_payload requires body, encrypted_payload, or tombstone=true"
                     .to_owned(),
             ));
+        }
+        if !self.tombstone
+            && arkret_schema::account_data_pattern(self.key.as_str())
+                .is_some_and(|descriptor| descriptor.storage == "encrypted_account_data")
+            && self.encrypted_payload.is_none()
+        {
+            return Err(WireError::Protocol(
+                "holder-encrypted account data requires encrypted_payload".to_owned(),
+            ));
+        }
+        if let Some(value) = &self.encrypted_payload {
+            value.validate()?;
         }
         Ok(())
     }

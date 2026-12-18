@@ -1672,18 +1672,6 @@
       "spec_pointer": "applet-install-plan.schema.json#/$defs/planned_event/properties/payload"
     },
     {
-      "finding": "crates/models-collaboration/src/events_payloads/generated/account_data_contracts.rs::AccountDataSetPayload.encrypted_payload",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "event-payload.schema.json#/$defs/account_data_set_payload/properties/encrypted_payload",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "event-payload.schema.json#/$defs/account_data_set_payload/properties/encrypted_payload"
-    },
-    {
       "finding": "crates/models-collaboration/src/events_payloads/message.rs::ContentBlock.extra",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",

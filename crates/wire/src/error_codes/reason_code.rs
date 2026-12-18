@@ -1487,7 +1487,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_DATA_KEY_NOT_BACKED_UP,
         applies_to: &["event_envelope", "auth_decision"],
-        description: "Sub-reason for failed_precondition when encrypted_account_data write references a namespace key not covered by the account's active core key backup. See zh/identity/key-management.md §7.2.",
+        description: "Sub-reason for failed_precondition when a non-tombstone encrypted account-data write references an mls_account_secret commitment not covered by every initialized mandatory recovery slot, or no mandatory recovery slot has been initialized. See zh/identity/key-management.md §7.2.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_STATUS_BINDING_ROLLBACK,

@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use arkret_canonical::Timestamp;
 use arkret_wire::{
     ActorId, BackupId, BackupSeriesId, Base64UrlString, DeviceId, DidUrl, EventId,
-    HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hash, ReasonCode, Result, SchemaId, StreamCommitId,
-    WireError, XExtensionMap,
+    HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hash, ReasonCode, Result, SchemaId, Sha256Digest,
+    StreamCommitId, WireError, XExtensionMap,
 };
 use serde::de::Error as _;
 use serde::ser::Error as _;
@@ -21,6 +21,26 @@ use crate::{
     RecoveryPolicyRef,
 };
 
+fn validate_contents(contents: &[SecretStorageContentIndex]) -> Result<()> {
+    if !(1..=64).contains(&contents.len()) {
+        return protocol("key backup contents must contain 1 to 64 items");
+    }
+    let mut identities = std::collections::BTreeSet::new();
+    let mut core_refs = std::collections::BTreeSet::new();
+    for item in contents {
+        item.validate()?;
+        if !identities.insert((item.item_kind, &item.secret_id)) {
+            return protocol("duplicate key backup item identity");
+        }
+        if let Some(reference) = &item.key_ref {
+            if !core_refs.insert(reference) {
+                return protocol("duplicate mls_account_secret key_ref");
+            }
+        }
+    }
+    Ok(())
+}
+
 fn serialize_nonempty_contents<S>(
     contents: &[SecretStorageContentIndex],
     serializer: S,
@@ -28,9 +48,7 @@ fn serialize_nonempty_contents<S>(
 where
     S: Serializer,
 {
-    if contents.is_empty() {
-        return Err(S::Error::custom("key backup contents must be non-empty"));
-    }
+    validate_contents(contents).map_err(S::Error::custom)?;
     contents.serialize(serializer)
 }
 
@@ -41,9 +59,7 @@ where
     D: Deserializer<'de>,
 {
     let contents = Vec::<SecretStorageContentIndex>::deserialize(deserializer)?;
-    if contents.is_empty() {
-        return Err(D::Error::custom("key backup contents must be non-empty"));
-    }
+    validate_contents(&contents).map_err(D::Error::custom)?;
     Ok(contents)
 }
 
@@ -633,16 +649,17 @@ impl KeyBackup {
         {
             return protocol("content roots require an unmixed default recovery HPKE block");
         }
-        let mut secrets = std::collections::BTreeSet::new();
-        if self
-            .contents
-            .iter()
-            .any(|item| !secrets.insert(&item.secret_id))
+        validate_contents(&self.contents)?;
+        if self.expires_at.is_some()
+            && self.contents.iter().any(|item| {
+                !matches!(
+                    item.item_kind,
+                    SecretStorageItemKind::ContentEpochRoot
+                        | SecretStorageItemKind::CallCaptureSegmentKey
+                )
+            })
         {
-            return protocol("duplicate key backup secret id");
-        }
-        if self.contents.is_empty() {
-            return protocol("key backup contents must be non-empty");
+            return protocol("core key backup must not expire");
         }
         if !self.backup_version.starts_with("kb_") || self.backup_version.len() < 4 {
             return protocol("key backup backup_version must use the kb_ profile");
@@ -850,6 +867,37 @@ mod key_backup_extension_tests {
     use serde_json::{Value, json};
 
     use super::KeyBackup;
+
+    #[test]
+    fn core_index_requires_the_stable_sha256_commitment_and_distinct_identities() {
+        let secret = std::array::from_fn(|index| index as u8);
+        let reference = crate::core_item_key_ref_mls_account_secret(&secret);
+        assert_eq!(
+            reference.as_str(),
+            "sha256:c059fc04add881b76d02238abd0352fe0b88fe50ceac2f34b198dfd299357ba2"
+        );
+        let first =
+            json!({"item_kind":"mls_account_secret", "secret_id":"core.1", "key_ref":reference});
+        let valid: super::SecretStorageContentIndex =
+            serde_json::from_value(first.clone()).unwrap();
+        super::validate_contents(std::slice::from_ref(&valid)).unwrap();
+        let mut changed = first.clone();
+        changed["secret_id"] = json!("core.2");
+        let duplicate_ref = serde_json::from_value(changed).unwrap();
+        assert!(super::validate_contents(&[valid.clone(), duplicate_ref]).is_err());
+        let mut changed = first.clone();
+        changed["key_ref"] = json!(crate::core_item_key_ref_mls_account_secret(&[42; 32]));
+        let duplicate_id = serde_json::from_value(changed).unwrap();
+        assert!(super::validate_contents(&[valid, duplicate_id]).is_err());
+        for invalid in [
+            json!({"item_kind":"mls_account_secret", "secret_id":"core.1"}),
+            json!({"item_kind":"account_data_namespace_key", "secret_id":"core.1", "key_ref":reference}),
+            json!({"item_kind":"mls_account_secret", "secret_id":"core.1", "key_ref":format!("blake3:{}", "01".repeat(32))}),
+            json!({"item_kind":"mls_account_secret", "secret_id":"core.1", "key_ref":"01".repeat(32)}),
+        ] {
+            assert!(serde_json::from_value::<super::SecretStorageContentIndex>(invalid).is_err());
+        }
+    }
 
     #[test]
     fn envelope_accepts_only_registered_extension_keys() {
@@ -1250,6 +1298,8 @@ pub struct SecretStorageContentIndex {
     pub item_kind: SecretStorageItemKind,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub secret_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key_ref: Option<Sha256Digest>,
     #[serde(flatten)]
     pub capture_segment: Option<crate::CallCaptureSegmentCoordinates>,
     #[serde(
@@ -1263,7 +1313,7 @@ pub struct SecretStorageContentIndex {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub root_ref: Option<Hash>,
+    pub root_ref: Option<Sha256Digest>,
 }
 
 // Decode the two closed public wire forms independently. The flattened
@@ -1279,12 +1329,17 @@ enum StorageIndexWire {
             default,
             deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
         )]
+        key_ref: Option<Sha256Digest>,
+        #[serde(
+            default,
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
         root_context: Option<crate::ContentRootContext>,
         #[serde(
             default,
             deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
         )]
-        root_ref: Option<Hash>,
+        root_ref: Option<Sha256Digest>,
     },
     Capture {
         item_kind: crate::CallCaptureSegmentKeyKind,
@@ -1304,11 +1359,13 @@ impl TryFrom<StorageIndexWire> for SecretStorageContentIndex {
             StorageIndexWire::Secret {
                 item_kind,
                 secret_id,
+                key_ref,
                 root_context,
                 root_ref,
             } => Self {
                 item_kind,
                 secret_id: Some(secret_id),
+                key_ref,
                 root_context,
                 root_ref,
                 capture_segment: None,
@@ -1352,6 +1409,7 @@ impl SecretStorageContentIndex {
         Self {
             item_kind: SecretStorageItemKind::CallCaptureSegmentKey,
             secret_id: None,
+            key_ref: None,
             capture_segment: Some(coords),
             root_context: None,
             root_ref: None,
@@ -1361,6 +1419,7 @@ impl SecretStorageContentIndex {
         if self.item_kind == SecretStorageItemKind::CallCaptureSegmentKey {
             if self.capture_segment.is_some()
                 && self.secret_id.is_none()
+                && self.key_ref.is_none()
                 && self.root_context.is_none()
                 && self.root_ref.is_none()
             {
@@ -1375,10 +1434,12 @@ impl SecretStorageContentIndex {
         else {
             return protocol("a secret index requires its own identifier");
         };
+        if self.key_ref.is_some() != (self.item_kind == SecretStorageItemKind::MlsAccountSecret) {
+            return protocol("only mls_account_secret requires key_ref");
+        }
         match (&self.item_kind, &self.root_context, &self.root_ref) {
-            (SecretStorageItemKind::ContentEpochRoot, Some(context), Some(root)) => {
+            (SecretStorageItemKind::ContentEpochRoot, Some(context), Some(_)) => {
                 context.validate()?;
-                crate::content_history::sha256_ref(root)?;
             }
             (SecretStorageItemKind::ContentEpochRoot, ..) => {
                 return protocol("root index requires exact context and commitment");

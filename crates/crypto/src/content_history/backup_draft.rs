@@ -101,7 +101,7 @@ impl RealmActorContentRootBackupDraft {
             .items
             .iter()
             .map(SecretStorageEntry::content_index)
-            .collect::<Vec<_>>();
+            .collect::<arkret_wire::Result<Vec<_>>>()?;
         bag.validate_against(&contents)?;
         let binding = VaultBinding {
             backup_id: self.backup_id.clone(),
@@ -298,7 +298,7 @@ impl ContentRootBackupDraft {
             .items
             .iter()
             .map(SecretStorageEntry::content_index)
-            .collect::<Vec<_>>();
+            .collect::<arkret_wire::Result<Vec<_>>>()?;
         bag.validate_against(&contents)?;
         let (device_id, source_commit_ref, signature_header) = match self.author {
             ContentRootBackupAuthor::Device { binding, source } => (

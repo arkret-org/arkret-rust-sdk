@@ -7,6 +7,7 @@
 //! reduction lives in the behavior crates; this crate holds data shapes and
 //! type-local invariants only.
 
+pub mod account_data;
 pub mod artifacts_keys;
 mod claim_attestation;
 pub use claim_attestation::validate_record as validate_claim_attestation_record;
@@ -41,6 +42,7 @@ pub mod recovery_policy;
 pub mod recovery_session;
 pub mod security_transaction;
 
+pub use account_data::*;
 pub use artifacts_keys::*;
 pub use authority_set_policy::*;
 pub use content_history::*;

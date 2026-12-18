@@ -2121,6 +2121,11 @@
       "rust_type": "crates/signatures/src/protocol_api/proof.rs::DetachedJwsProtectedHeader",
       "classification": "normative_preimage",
       "rationale": "Arkret canonical detached JWS uses the SDK-owned protected-header profile (crypto-signature-fixture.json and proof.rs); header parser rejects unsupported critical extensions or mismatched algorithm, and event verifier rejects duplicate outer verification_method kid. RFC 7515 generic extension policy applies to general JWT, not the registered closed signing profile."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/key_backup.rs::StorageIndexWire",
+      "classification": "composed_wire_contract",
+      "rationale": "Private untagged decoder for the closed content index branches of key-backup.schema.json#/properties/contents/items. Both variants deny unknown fields and reject explicit null. TryFrom applies the discriminated item-specific invariant, including the SHA-256 key_ref and root_ref requirements, before returning SecretStorageContentIndex."
     }
   ]
 }

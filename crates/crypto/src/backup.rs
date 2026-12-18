@@ -914,6 +914,9 @@ fn build_key_backup_envelope_in_series(
             Ok(SecretStorageContentIndex {
                 item_kind: item.item_kind,
                 secret_id: Some(item.secret_id.clone()),
+                key_ref: item
+                    .core_key_ref()
+                    .map_err(|error| KeyBackupError::InvalidInput(error.to_string()))?,
                 capture_segment: None,
                 root_context: None,
                 root_ref: None,
@@ -1155,8 +1158,9 @@ mod tests {
             SecretStorageSecret {
                 item_kind: SecretStorageItemKind::MlsAccountSecret,
                 secret_id: "mls.account".to_owned(),
-                secret_base64url: Base64UrlString::new("c2VjcmV0LXR3bw".to_owned()).unwrap(),
-                secret_generation: None,
+                secret_base64url: Base64UrlString::new(arkret_canonical::base64url_encode([7; 32]))
+                    .unwrap(),
+                secret_generation: Some(1),
                 extra: XExtensionMap::default(),
             },
         ]

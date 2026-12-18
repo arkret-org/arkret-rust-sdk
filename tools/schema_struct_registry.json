@@ -3248,7 +3248,7 @@
       "schema": "signer-key-operations.schema.json#/$defs/station_signing_key"
     },
     {
-      "rust_type": "crates/crypto/src/account_data_crypto.rs::AccountDataEncryptedValue",
+      "rust_type": "crates/models-crypto/src/account_data.rs::AccountDataEncryptedValue",
       "schema": "account-data-encrypted-value.schema.json"
     },
     {

@@ -112,8 +112,8 @@ pub use arkret_identifiers::{
     DidCoreId, EventId, GrantId, Hash, Hlc, InviteId, InviteLocatorId, MessageId, MessageStreamId,
     NotificationProjectionId, OperationId, PolicyId, RealmAuthorityHandoffId, RealmId,
     RealmInviteLinkId, RealmSnapshotId, ReceiptId, RecoverySessionId, RelationId, RequestId,
-    RtcParticipantId, SessionGrantId, SessionGrantRef, SessionGrantSecret, SpaceId, StrandId,
-    StreamCommitId, TransactionId, TrustDomainId, WebOrigin, new_prefixed_uuid7,
+    RtcParticipantId, SessionGrantId, SessionGrantRef, SessionGrantSecret, Sha256Digest, SpaceId,
+    StrandId, StreamCommitId, TransactionId, TrustDomainId, WebOrigin, new_prefixed_uuid7,
     project_did_to_core_id,
 };
 pub use arkret_identity as identity;

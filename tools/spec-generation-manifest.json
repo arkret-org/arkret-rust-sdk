@@ -1877,6 +1877,7 @@
         "AccountDataSetPayload"
       ],
       "transitive_artifacts": [
+        "schemas/account-data-encrypted-value.schema.json",
         "schemas/account-operations.schema.json"
       ]
     },

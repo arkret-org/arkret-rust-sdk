@@ -21,7 +21,7 @@ aead = ["dep:hkdf", "dep:subtle"]
 # Principal-private Account Data value sealing (`account_data_crypto` module):
 # XChaCha20-Poly1305 + HKDF-SHA256 over canonical JSON. Pulls in the AEAD/KDF
 # stack only when enabled.
-account-data = ["dep:chacha20poly1305", "dep:getrandom", "dep:hkdf"]
+account-data = ["dep:chacha20poly1305", "dep:getrandom", "dep:hkdf", "dep:zeroize"]
 # Encrypted attachment codecs for whole-file and streaming envelopes.
 # Pulls in the AEAD stack only when enabled.
 blob-aead = ["aead", "dep:aes-gcm", "dep:chacha20poly1305", "dep:getrandom", "dep:subtle", "dep:zeroize"]

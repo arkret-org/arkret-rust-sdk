@@ -1,7 +1,8 @@
 //! Client-side encryption for principal-private Account Data values.
 
 use arkret_canonical::base64url::{base64url_decode, base64url_encode};
-use arkret_canonical::canonical::{canonical_json_bytes, sha256_digest};
+use arkret_canonical::canonical::canonical_json_bytes;
+use arkret_models_crypto::core_item_key_ref_mls_account_secret;
 use arkret_wire::{AEAD_PROFILE_XCHACHA20_POLY1305_V1, ActorId, SchemaId};
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
@@ -9,6 +10,7 @@ use hkdf::Hkdf;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::Sha256;
+use zeroize::Zeroizing;
 
 use crate::{Error, Result};
 
@@ -36,20 +38,7 @@ impl AccountDataEncryptedValueAad {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AccountDataEncryptedValue {
-    pub schema: String,
-    pub version: String,
-    pub aead_profile: String,
-    pub key_ref: String,
-    pub nonce: String,
-    pub ciphertext: String,
-}
-
-impl AccountDataEncryptedValue {
-    pub const SCHEMA: &'static str = SchemaId::ACCOUNT_DATA_ENCRYPTED_VALUE_V1;
-}
+pub use arkret_models_crypto::AccountDataEncryptedValue;
 
 fn protocol_error(message: impl Into<String>) -> Error {
     Error::Protocol(message.into())
@@ -180,11 +169,15 @@ pub fn seal_account_data_value_with_nonce(
     plaintext: &Value,
     nonce: [u8; ACCOUNT_DATA_NONCE_LEN],
 ) -> Result<AccountDataEncryptedValue> {
-    let key = derive_account_data_value_key(account_secret, actor_id, account_data_key)?;
+    let key = Zeroizing::new(derive_account_data_value_key(
+        account_secret,
+        actor_id,
+        account_data_key,
+    )?);
     let aad = AccountDataEncryptedValueAad::new(actor_id.clone(), account_data_key);
     let aad_bytes = canonical_aad(&aad)?;
     let plaintext_bytes = arkret_canonical::canonical::canonical_json_value_bytes(plaintext)?;
-    let cipher = XChaCha20Poly1305::new_from_slice(&key)
+    let cipher = XChaCha20Poly1305::new_from_slice(&*key)
         .map_err(|error| Error::Crypto(format!("account-data cipher init failed: {error}")))?;
     let nonce_value = XNonce::from(nonce);
     let ciphertext = cipher
@@ -200,7 +193,7 @@ pub fn seal_account_data_value_with_nonce(
         schema: SchemaId::ACCOUNT_DATA_ENCRYPTED_VALUE_V1.to_owned(),
         version: ACCOUNT_DATA_ENCRYPTED_VALUE_VERSION.to_owned(),
         aead_profile: AEAD_PROFILE_XCHACHA20_POLY1305_V1.to_owned(),
-        key_ref: sha256_digest(key),
+        key_ref: core_item_key_ref_mls_account_secret(account_secret),
         nonce: base64url_encode(nonce),
         ciphertext: base64url_encode(&ciphertext),
     })
@@ -226,12 +219,6 @@ pub fn validate_account_data_envelope_metadata(
     if value.schema != SchemaId::ACCOUNT_DATA_ENCRYPTED_VALUE_V1
         || value.version != ACCOUNT_DATA_ENCRYPTED_VALUE_VERSION
         || value.aead_profile != AEAD_PROFILE_XCHACHA20_POLY1305_V1
-        || !value.key_ref.strip_prefix("sha256:").is_some_and(|hex| {
-            hex.len() == 64
-                && hex
-                    .bytes()
-                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-        })
     {
         return Err(protocol_error(
             "unsupported account-data encrypted value envelope",
@@ -259,14 +246,14 @@ pub fn open_account_data_value(
     value: &AccountDataEncryptedValue,
 ) -> Result<Value> {
     validate_account_data_encrypted_value(value, expected_actor_id, expected_account_data_key)?;
-    let key = derive_account_data_value_key(
+    if value.key_ref != core_item_key_ref_mls_account_secret(account_secret) {
+        return Err(protocol_error("account-data key_ref mismatch"));
+    }
+    let key = Zeroizing::new(derive_account_data_value_key(
         account_secret,
         expected_actor_id,
         expected_account_data_key,
-    )?;
-    if value.key_ref != sha256_digest(key) {
-        return Err(protocol_error("account-data key_ref mismatch"));
-    }
+    )?);
     let nonce = base64url_decode(&value.nonce)
         .map_err(|error| protocol_error(format!("account-data nonce base64url: {error}")))?;
     let nonce: [u8; ACCOUNT_DATA_NONCE_LEN] = nonce
@@ -280,7 +267,7 @@ pub fn open_account_data_value(
         schema: value.schema.clone(),
         version: value.version.clone(),
     })?;
-    let cipher = XChaCha20Poly1305::new_from_slice(&key)
+    let cipher = XChaCha20Poly1305::new_from_slice(&*key)
         .map_err(|error| Error::Crypto(format!("account-data cipher init failed: {error}")))?;
     let nonce_value = XNonce::from(nonce);
     let plaintext = cipher

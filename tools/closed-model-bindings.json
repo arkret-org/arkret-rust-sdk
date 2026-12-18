@@ -10760,9 +10760,7 @@
                 "name": "contents",
                 "visibility": "pub",
                 "type": "Vec<crate::SecretStorageContentIndex>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Vec::is_empty\")]"
-                ]
+                "attributes": []
               },
               "replaced_by_backup_id": {
                 "name": "replaced_by_backup_id",
@@ -12991,7 +12989,7 @@
               "encrypted_payload": {
                 "name": "encrypted_payload",
                 "visibility": "pub",
-                "type": "Option<BTreeMap<String, Value>>",
+                "type": "Option<arkret_models_crypto::AccountDataEncryptedValue>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
@@ -24160,7 +24158,7 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/crypto/src/account_data_crypto.rs::AccountDataEncryptedValue",
+      "rust_type": "crates/models-crypto/src/account_data.rs::AccountDataEncryptedValue",
       "schema": "account-data-encrypted-value.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."

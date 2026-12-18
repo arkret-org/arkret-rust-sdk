@@ -16,7 +16,8 @@ fn root_keybag_preserves_registered_extensions_and_rejects_other_unknown_members
         .items
         .iter()
         .map(|item| item.content_index())
-        .collect::<Vec<_>>();
+        .collect::<arkret_wire::Result<Vec<_>>>()
+        .unwrap();
     decoded.validate_against(&contents).unwrap();
     assert_eq!(serde_json::to_value(decoded).unwrap(), extended);
     for name in ["unknown", "x_Vendor", "x_", "x_vendor-extra"] {

@@ -1344,6 +1344,37 @@ id_type!(
 // authenticated content commitment.
 id_type!(Hash, is_hash);
 
+fn is_sha256_digest(value: &str) -> bool {
+    value.starts_with("sha256:") && is_hash(value)
+}
+
+id_type!(Sha256Digest, is_sha256_digest);
+
+impl From<Sha256Digest> for Hash {
+    fn from(value: Sha256Digest) -> Self {
+        Self(value.0)
+    }
+}
+
+impl TryFrom<Hash> for Sha256Digest {
+    type Error = IdentifierError;
+    fn try_from(value: Hash) -> Result<Self> {
+        Self::new(value.0)
+    }
+}
+
+impl PartialEq<Hash> for Sha256Digest {
+    fn eq(&self, other: &Hash) -> bool {
+        self.as_str() == other.as_str()
+    }
+}
+
+impl PartialEq<Sha256Digest> for Hash {
+    fn eq(&self, other: &Sha256Digest) -> bool {
+        self.as_str() == other.as_str()
+    }
+}
+
 impl Hash {
     /// Parse the algorithm carried by this already validated typed digest.
     ///

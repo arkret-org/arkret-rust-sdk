@@ -5,9 +5,10 @@ use std::collections::BTreeSet;
 use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, ActorId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId, KeypackageClaimId,
-    ReasonCode, Result, WireError, XExtensionMap,
+    ReasonCode, Result, Sha256Digest, WireError, XExtensionMap,
 };
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
 
 use crate::{SecretStorageContentIndex, SecretStorageItemKind};
 
@@ -30,7 +31,7 @@ pub struct KeyBackupPlaintext {
 impl KeyBackupPlaintext {
     pub fn validate_against(&self, contents: &[SecretStorageContentIndex]) -> Result<()> {
         if self.schema != arkret_wire::SchemaId::KeyBackupPlaintextV1
-            || self.items.is_empty()
+            || !(1..=64).contains(&self.items.len())
             || self.items.len() != contents.len()
             || (self.items.len() != 1
                 && self
@@ -40,9 +41,24 @@ impl KeyBackupPlaintext {
         {
             return protocol("secret_storage keybag does not match its public content index");
         }
+        let mut identities = BTreeSet::new();
+        let mut core_refs = BTreeSet::new();
+        let mut core_generations = BTreeSet::new();
         for (secret, index) in self.items.iter().zip(contents) {
+            index.validate()?;
+            if !identities.insert((index.item_kind, &index.secret_id)) {
+                return protocol("duplicate keybag secret identity");
+            }
+            if let SecretStorageEntry::Secret(value) = secret {
+                if value.item_kind == SecretStorageItemKind::MlsAccountSecret
+                    && (!core_refs.insert(index.key_ref.as_ref())
+                        || !core_generations.insert(value.secret_generation))
+                {
+                    return protocol("duplicate core secret reference or generation");
+                }
+            }
             secret.validate()?;
-            if secret.content_index() != *index {
+            if secret.content_index()? != *index {
                 return protocol("secret_storage keybag metadata differs from its public index");
             }
         }
@@ -88,14 +104,15 @@ impl SecretStorageEntry {
             Self::CallCaptureSegmentKey(_) => SecretStorageItemKind::CallCaptureSegmentKey,
         }
     }
-    pub fn content_index(&self) -> SecretStorageContentIndex {
-        match self {
+    pub fn content_index(&self) -> Result<SecretStorageContentIndex> {
+        Ok(match self {
             Self::CallCaptureSegmentKey(segment) => {
                 SecretStorageContentIndex::capture(segment.coordinates())
             }
             Self::Secret(value) => SecretStorageContentIndex {
                 item_kind: value.item_kind,
                 secret_id: Some(value.secret_id.clone()),
+                key_ref: value.core_key_ref()?,
                 capture_segment: None,
                 root_context: None,
                 root_ref: None,
@@ -103,18 +120,21 @@ impl SecretStorageEntry {
             Self::ContentRoot(value) => SecretStorageContentIndex {
                 item_kind: SecretStorageItemKind::ContentEpochRoot,
                 secret_id: Some(value.secret_id.clone()),
+                key_ref: None,
                 capture_segment: None,
                 root_context: Some(value.root_context.clone()),
-                root_ref: Some(value.root_ref.clone()),
+                root_ref: Some(value.root_ref.clone().try_into().map_err(
+                    |e: arkret_wire::IdentifierError| WireError::Protocol(e.to_string()),
+                )?),
             },
-        }
+        })
     }
 
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Secret(value) => value.validate(),
             Self::ContentRoot(_) | Self::CallCaptureSegmentKey(_) => {
-                self.content_index().validate()
+                self.content_index()?.validate()
             }
         }
     }
@@ -149,7 +169,40 @@ pub struct SecretStorageSecret {
     pub extra: XExtensionMap,
 }
 
+/// Stable, domain-separated reference to a 32-byte account core secret.
+pub fn core_item_key_ref_mls_account_secret(secret: &[u8; 32]) -> Sha256Digest {
+    let hkdf = hkdf::Hkdf::<sha2::Sha256>::new(Some(b"arkret-core-secret-commitment-v1"), secret);
+    let mut commitment_key = Zeroizing::new([0u8; 32]);
+    hkdf.expand(
+        b"ak.key_ref.secret_storage.mls_account_secret.v1",
+        &mut *commitment_key,
+    )
+    .expect("fixed 32-byte HKDF expansion is valid");
+    Sha256Digest::new(arkret_canonical::canonical::sha256_digest(&*commitment_key))
+        .expect("SHA-256 produces a canonical SHA-256 digest")
+}
+
 impl SecretStorageSecret {
+    pub fn core_key_ref(&self) -> Result<Option<Sha256Digest>> {
+        if self.item_kind != SecretStorageItemKind::MlsAccountSecret {
+            return Ok(None);
+        }
+        let bytes = Zeroizing::new(arkret_canonical::base64url_decode(
+            self.secret_base64url.as_str(),
+        )?);
+        let raw: &[u8; 32] = bytes.as_slice().try_into().map_err(|_| {
+            WireError::Protocol("mls_account_secret must decode to exactly 32 bytes".into())
+        })?;
+        if self.secret_generation.is_none()
+            || arkret_canonical::base64url_encode(raw) != self.secret_base64url.as_str()
+        {
+            return protocol(
+                "mls_account_secret requires a generation and canonical raw key encoding",
+            );
+        }
+        Ok(Some(core_item_key_ref_mls_account_secret(raw)))
+    }
+
     pub fn validate(&self) -> Result<()> {
         if matches!(
             self.item_kind,
@@ -165,6 +218,7 @@ impl SecretStorageSecret {
         {
             return protocol("secret_storage secret_id is invalid");
         }
+        self.core_key_ref()?;
         if self.secret_base64url.as_str().is_empty() {
             return protocol("secret_storage secret bytes must not be empty");
         }
