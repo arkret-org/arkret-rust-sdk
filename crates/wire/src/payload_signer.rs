@@ -3,7 +3,7 @@
 //! Protocol objects that need a detached signature own their
 //! transcript; signers only expose key identity and signature bytes.
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{Did, DidUrl, Hash, Result};
@@ -16,7 +16,7 @@ pub struct PayloadSignature {
     pub verification_method: DidUrl,
     pub payload_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub jws: String,
 }
 

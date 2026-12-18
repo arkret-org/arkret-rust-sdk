@@ -63,11 +63,11 @@
 //! 'resolve once more to be safe' path." If a call site cannot point at a row,
 //! it is an identity-anchor path and belongs on the ordinary API.
 
+use arkret_canonical::Timestamp;
 use arkret_signatures::{Ed25519DetachedJwsVerifier, PublicKeyMaterial};
 #[cfg(test)]
 use arkret_wire::Event;
 use arkret_wire::{ActorId, Did, DidUrl, Hash, ProducerEventProof, TrustDomainId};
-use chrono::{DateTime, Utc};
 
 use crate::binding::{
     BindingError, DidBindingPurpose, DidBindingStatus, FreshnessProfile, FreshnessRequirement,
@@ -910,7 +910,7 @@ pub fn resolve_and_verify_binding<R>(
     resolver: &R,
     store: &dyn VerifiedDidBindingStore,
     request: &BindingResolveRequest,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<AcceptedDidBinding, BindingResolveError>
 where
     R: DidResolver + ?Sized,

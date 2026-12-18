@@ -1,10 +1,9 @@
 //! Shared serde helpers for protocol wire types.
 
-use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::canonical;
+use crate::{Timestamp, canonical};
 
 /// Canonical, unpadded 64-octet detached signature on the wire.
 pub mod signature_64 {
@@ -227,7 +226,7 @@ where
 /// Canonical timestamp counterpart of a present non-null optional member.
 pub fn deserialize_non_null_optional_timestamp<'de, D>(
     deserializer: D,
-) -> Result<Option<DateTime<Utc>>, D::Error>
+) -> Result<Option<Timestamp>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -246,17 +245,14 @@ where
     T::deserialize(deserializer).map(Some)
 }
 
-pub fn serialize_canonical_timestamp<S>(
-    value: &DateTime<Utc>,
-    serializer: S,
-) -> Result<S::Ok, S::Error>
+pub fn serialize_canonical_timestamp<S>(value: &Timestamp, serializer: S) -> Result<S::Ok, S::Error>
 where
     S: serde::Serializer,
 {
     serializer.serialize_str(&canonical::format_timestamp_canonical(*value))
 }
 
-pub fn deserialize_canonical_timestamp<'de, D>(deserializer: D) -> Result<DateTime<Utc>, D::Error>
+pub fn deserialize_canonical_timestamp<'de, D>(deserializer: D) -> Result<Timestamp, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -265,7 +261,7 @@ where
 }
 
 pub fn serialize_optional_canonical_timestamp<S>(
-    value: &Option<DateTime<Utc>>,
+    value: &Option<Timestamp>,
     serializer: S,
 ) -> Result<S::Ok, S::Error>
 where
@@ -279,7 +275,7 @@ where
 
 pub fn deserialize_optional_canonical_timestamp<'de, D>(
     deserializer: D,
-) -> Result<Option<DateTime<Utc>>, D::Error>
+) -> Result<Option<Timestamp>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -310,9 +306,7 @@ pub mod optional_canonical_timestamp {
 pub mod non_null_optional_canonical_timestamp {
     pub use super::serialize_optional_canonical_timestamp as serialize;
 
-    pub fn deserialize<'de, D>(
-        deserializer: D,
-    ) -> Result<Option<chrono::DateTime<chrono::Utc>>, D::Error>
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<crate::Timestamp>, D::Error>
     where
         D: serde::Deserializer<'de>,
     {
@@ -325,7 +319,7 @@ pub mod non_null_optional_canonical_timestamp {
 pub mod present_nullable_canonical_timestamp {
     pub fn deserialize<'de, D>(
         deserializer: D,
-    ) -> Result<Option<Option<chrono::DateTime<chrono::Utc>>>, D::Error>
+    ) -> Result<Option<Option<crate::Timestamp>>, D::Error>
     where
         D: serde::Deserializer<'de>,
     {
@@ -333,7 +327,7 @@ pub mod present_nullable_canonical_timestamp {
     }
 
     pub fn serialize<S>(
-        value: &Option<Option<chrono::DateTime<chrono::Utc>>>,
+        value: &Option<Option<crate::Timestamp>>,
         serializer: S,
     ) -> Result<S::Ok, S::Error>
     where
@@ -375,7 +369,7 @@ mod tests {
             serialize_with = "serialize_canonical_timestamp",
             deserialize_with = "deserialize_canonical_timestamp"
         )]
-        at: DateTime<Utc>,
+        at: Timestamp,
     }
 
     #[test]
@@ -480,9 +474,7 @@ mod tests {
 
     #[test]
     fn wire_serializer_floors_and_emits_fixed_milliseconds() {
-        let at = DateTime::parse_from_rfc3339("1969-12-31T23:59:59.999500Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let at = "1969-12-31T23:59:59.999500Z".parse::<Timestamp>().unwrap();
         let encoded = serde_json::to_string(&RequiredTimestamp { at }).unwrap();
         assert_eq!(encoded, r#"{"at":"1969-12-31T23:59:59.999Z"}"#);
     }

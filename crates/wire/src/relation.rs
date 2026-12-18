@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -141,10 +141,10 @@ pub struct Relation {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub state_changed_at: Option<DateTime<Utc>>,
+    pub state_changed_at: Option<Timestamp>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<ActorId>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -152,7 +152,7 @@ pub struct Relation {
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -407,10 +407,10 @@ pub struct RelationStateValue {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub state_changed_at: Option<DateTime<Utc>>,
+    pub state_changed_at: Option<Timestamp>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub updated_by: Option<ActorId>,
@@ -419,7 +419,7 @@ pub struct RelationStateValue {
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 impl Relation {

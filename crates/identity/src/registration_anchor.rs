@@ -235,7 +235,6 @@ fn control_key_digest(root_public_key_multibase: &str) -> Result<Hash> {
 mod tests {
     use arkret_models_identity::{DidOperationSubmitRequestBody, W3cDidDocument};
     use arkret_signatures::webvh::{PrincipalInceptionInput, prepare_principal_inception};
-    use chrono::{TimeZone, Utc};
     use ed25519_dalek::{SECRET_KEY_LENGTH, SigningKey};
     use url::Url;
 
@@ -263,7 +262,10 @@ mod tests {
             principal_endpoint: &Url::parse("https://registration.example/").unwrap(),
             local_id: "alice",
             also_known_as: &[],
-            version_created_at: Utc.with_ymd_and_hms(2026, 8, 11, 2, 0, 0).unwrap(),
+            version_created_at: arkret_canonical::Timestamp::from_utc_calendar(
+                2026, 8, 11, 2, 0, 0,
+            )
+            .unwrap(),
             root_seed: &root_seed,
             next_root_public_key_multibase: &next_root_public_key_multibase,
             witness_policy: None,
@@ -354,7 +356,7 @@ mod tests {
             registration_did_operation,
             log_entries,
             witness_records,
-            normalized_did_document: serde_json::from_value::<arkret_wire::W3cDidDocument>(state)
+            normalized_did_document: serde_json::from_value::<W3cDidDocument>(state)
                 .unwrap()
                 .try_into()
                 .unwrap(),
@@ -380,7 +382,10 @@ mod tests {
                 did: operation.did.as_str(),
                 local_id: "alice",
                 previous_entries: std::slice::from_ref(&entry),
-                version_created_at: Utc.with_ymd_and_hms(2026, 8, 12, 2, 0, 0).unwrap(),
+                version_created_at: arkret_canonical::Timestamp::from_utc_calendar(
+                    2026, 8, 12, 2, 0, 0,
+                )
+                .unwrap(),
                 current_root_seed: &[0x52; 32],
                 next_root_public_key_multibase: &next,
                 state: &entry["state"],

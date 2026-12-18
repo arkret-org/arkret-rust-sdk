@@ -242,7 +242,7 @@ pub struct RealmActorContentBackupHandoverOffer {
     pub inventory_digest: arkret_wire::Hash,
     pub archive_revision: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub nonce: String,
     pub signature: arkret_wire::DetachedObjectSignature,
 }
@@ -259,7 +259,7 @@ pub struct RealmActorContentBackupHandoverOfferSignatureInput {
     pub inventory_digest: arkret_wire::Hash,
     pub archive_revision: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub nonce: String,
 }
 

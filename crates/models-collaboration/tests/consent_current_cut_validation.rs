@@ -1,15 +1,15 @@
 //! Both exact-current branches enforce the same source revision and freshness bounds.
 
-use arkret_canonical::format_timestamp_canonical;
+use arkret_canonical::{Timestamp, format_timestamp_canonical};
 use arkret_models_collaboration::call_invitation::{
     ConsentCurrentReadRequestBody, ConsentCurrentReadResponseBody,
     HumanSelfConsentCurrentReadResponseBody,
 };
 use arkret_schema_conformance::spec_json_artifact;
-use chrono::{DateTime, TimeDelta, Utc};
+use jiff::SignedDuration;
 use serde_json::{Value, json};
 
-fn fixtures() -> (ConsentCurrentReadRequestBody, Value, DateTime<Utc>) {
+fn fixtures() -> (ConsentCurrentReadRequestBody, Value, Timestamp) {
     let rows = spec_json_artifact("fixtures/protocol-simplification-fixture.json").unwrap();
     let empty = rows["schema_validation_cases"]
         .as_array()
@@ -49,7 +49,7 @@ fn without_proof(mut value: Value) -> Value {
 fn assert_cut(
     request: &ConsentCurrentReadRequestBody,
     value: Value,
-    now: DateTime<Utc>,
+    now: Timestamp,
     valid: bool,
     label: &str,
 ) {
@@ -135,10 +135,10 @@ fn consent_current_time_window_includes_evaluation_but_excludes_expiration() {
     ] {
         let mut value = original.clone();
         value["evaluated_at"] = json!(format_timestamp_canonical(
-            now + TimeDelta::milliseconds(evaluated_delta_ms)
+            now + SignedDuration::from_millis(evaluated_delta_ms)
         ));
         value["expires_at"] = json!(format_timestamp_canonical(
-            now + TimeDelta::milliseconds(expires_delta_ms)
+            now + SignedDuration::from_millis(expires_delta_ms)
         ));
         assert_cut(&request, value, now, valid, label);
     }

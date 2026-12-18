@@ -20,7 +20,7 @@ impl Client {
         request: &arkret_models_crypto::SecurityRotationApprovalRequestBody,
     ) -> Result<arkret_models_crypto::SecurityRotationAaApproval> {
         request
-            .validate(chrono::Utc::now())
+            .validate(arkret_canonical::Timestamp::now())
             .map_err(Error::Protocol)?;
         let approval = self
             .send_operation(

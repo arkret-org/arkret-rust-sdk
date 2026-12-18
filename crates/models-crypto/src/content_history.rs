@@ -52,8 +52,8 @@ pub struct ContentBackupSourceDraft {
     pub destination_service_id: arkret_wire::DidCoreId,
     pub protections_digest: arkret_wire::Hash,
     pub verification_method: arkret_wire::DidUrl,
-    pub attested_at: chrono::DateTime<chrono::Utc>,
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub attested_at: arkret_canonical::Timestamp,
+    pub expires_at: arkret_canonical::Timestamp,
 }
 
 #[derive(Serialize)]
@@ -68,9 +68,9 @@ struct UnsignedContentBackupSource<'a> {
     protections_digest: &'a arkret_wire::Hash,
     verification_method: &'a arkret_wire::DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    attested_at: chrono::DateTime<chrono::Utc>,
+    attested_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    expires_at: chrono::DateTime<chrono::Utc>,
+    expires_at: arkret_canonical::Timestamp,
 }
 
 impl From<&ContentBackupSourceAttestation> for ContentBackupSourceDraft {
@@ -103,7 +103,7 @@ impl ContentBackupSourceDraft {
             arkret_wire::EndpointId::Device { .. }
         ) || self.producer.actor_id.as_account_id().is_none()
             || self.expires_at <= self.attested_at
-            || self.expires_at - self.attested_at > chrono::Duration::seconds(300)
+            || self.expires_at - self.attested_at > jiff::SignedDuration::from_secs(300)
         {
             return protocol("invalid unsigned backup-source binding or observation window");
         }
@@ -174,7 +174,7 @@ impl ContentBackupSourceAttestation {
         ContentBackupSourceDraft::from(self).signing_payload_bytes()
     }
 
-    pub fn validate_at(&self, now: chrono::DateTime<chrono::Utc>) -> Result<()> {
+    pub fn validate_at(&self, now: arkret_canonical::Timestamp) -> Result<()> {
         self.validate()?;
         if now < self.attested_at || now >= self.expires_at {
             return protocol("backup source is outside its observation window");
@@ -428,13 +428,13 @@ impl HistoryRequest {
     /// Native signer/leaf binding and current read permission are checked separately.
     pub fn validate_at(
         &self,
-        created_at: chrono::DateTime<chrono::Utc>,
-        evaluated_at: chrono::DateTime<chrono::Utc>,
+        created_at: arkret_canonical::Timestamp,
+        evaluated_at: arkret_canonical::Timestamp,
     ) -> Result<()> {
         self.validate()?;
         let ttl = self.expires_at - created_at;
-        if ttl <= chrono::Duration::zero()
-            || ttl > chrono::Duration::seconds(900)
+        if ttl <= jiff::SignedDuration::ZERO
+            || ttl > jiff::SignedDuration::from_secs(900)
             || evaluated_at < created_at
             || evaluated_at >= self.expires_at
         {

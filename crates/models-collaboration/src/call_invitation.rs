@@ -156,14 +156,14 @@ impl CallInvitationAdmissionDecision {
         &self,
         request: &CallInvitationAdmissionRequestBody,
         generation: u64,
-        now: chrono::DateTime<chrono::Utc>,
+        now: arkret_canonical::Timestamp,
     ) -> arkret_wire::Result<()> {
         request.validate()?;
         if self.request_digest != canonical_request_digest(request)?
             || self.authority_generation != generation
             || self.evaluated_at > now
             || self.expires_at <= now
-            || self.expires_at > self.evaluated_at + chrono::Duration::seconds(30)
+            || self.expires_at > self.evaluated_at + jiff::SignedDuration::from_secs(30)
             || self.expires_at > request.invitation.expires_at
         {
             return Err(invalid(
@@ -179,13 +179,13 @@ fn validate_consent_current_cut(
     head: &arkret_wire::CommitStreamHead,
     current: &ConsentCurrentReadState,
     request: &ConsentCurrentReadRequestBody,
-    evaluated_at: chrono::DateTime<chrono::Utc>,
-    expires_at: chrono::DateTime<chrono::Utc>,
-    now: chrono::DateTime<chrono::Utc>,
+    evaluated_at: arkret_canonical::Timestamp,
+    expires_at: arkret_canonical::Timestamp,
+    now: arkret_canonical::Timestamp,
 ) -> arkret_wire::Result<()> {
     if evaluated_at > now
         || expires_at <= now
-        || expires_at.signed_duration_since(evaluated_at) > chrono::TimeDelta::seconds(30)
+        || expires_at.duration_since(evaluated_at) > jiff::SignedDuration::from_secs(30)
         || head.stream_ref
             != (arkret_wire::StreamRef::Realm {
                 realm_id: realm_id.clone(),
@@ -242,7 +242,7 @@ impl ConsentCurrentReadResponseBody {
         &self,
         request: &ConsentCurrentReadRequestBody,
         generation: u64,
-        now: chrono::DateTime<chrono::Utc>,
+        now: arkret_canonical::Timestamp,
     ) -> arkret_wire::Result<()> {
         request.validate()?;
         if self.request_digest != canonical_request_digest(request)?
@@ -267,7 +267,7 @@ impl ConsentCurrentReadResponseBody {
         &self,
         request: &ConsentCurrentReadRequestBody,
         scope: arkret_wire::ConsentScope,
-        now: chrono::DateTime<chrono::Utc>,
+        now: arkret_canonical::Timestamp,
     ) -> bool {
         self.validate_for_request(request, self.governance_generation, now)
             .is_ok()
@@ -279,7 +279,7 @@ impl HumanSelfConsentCurrentReadResponseBody {
     pub fn validate_for_request(
         &self,
         request: &ConsentCurrentReadRequestBody,
-        now: chrono::DateTime<chrono::Utc>,
+        now: arkret_canonical::Timestamp,
     ) -> arkret_wire::Result<()> {
         request.validate()?;
         if self.request_digest != canonical_request_digest(request)?
@@ -304,7 +304,7 @@ impl HumanSelfConsentCurrentReadResponseBody {
         &self,
         request: &ConsentCurrentReadRequestBody,
         scope: arkret_wire::ConsentScope,
-        now: chrono::DateTime<chrono::Utc>,
+        now: arkret_canonical::Timestamp,
     ) -> bool {
         self.validate_for_request(request, now).is_ok()
             && matches!(&self.current, ConsentCurrentReadState::Present { current_state } if current_state.value.permissions.iter().any(|p| permission_permits(p, scope, now)))
@@ -358,14 +358,14 @@ impl SelfConsentCurrentReadResponseBody {
         }
     }
 
-    pub fn evaluated_at(&self) -> chrono::DateTime<chrono::Utc> {
+    pub fn evaluated_at(&self) -> arkret_canonical::Timestamp {
         match self {
             Self::Signed(v) => v.evaluated_at,
             Self::HumanSelf(v) => v.evaluated_at,
         }
     }
 
-    pub fn expires_at(&self) -> chrono::DateTime<chrono::Utc> {
+    pub fn expires_at(&self) -> arkret_canonical::Timestamp {
         match self {
             Self::Signed(v) => v.expires_at,
             Self::HumanSelf(v) => v.expires_at,
@@ -407,7 +407,7 @@ impl<'de> serde::Deserialize<'de> for ConsentCurrentReadState {
 fn permission_permits(
     permission: &arkret_models_kernel::events_payloads::consent::ConsentPermission,
     scope: arkret_wire::ConsentScope,
-    now: chrono::DateTime<chrono::Utc>,
+    now: arkret_canonical::Timestamp,
 ) -> bool {
     permission.consent_scope == scope
         && permission.not_before.is_none_or(|start| start <= now)
@@ -454,7 +454,7 @@ pub fn consent_value_permits_call(
     row: &CurrentConsent,
     inviter: &arkret_wire::ActorId,
     media: &CallInvitationMedia,
-    now: chrono::DateTime<chrono::Utc>,
+    now: arkret_canonical::Timestamp,
 ) -> bool {
     &row.selector.peer_id == inviter
         && row.value.validate().is_ok()

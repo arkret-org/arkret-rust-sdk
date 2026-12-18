@@ -1,7 +1,7 @@
 //! Accepted-device possession proofs shared by session issue/refresh and the
 //! origin device-authorization gate.
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -51,9 +51,9 @@ pub struct AcceptedDeviceIssuePossessionProof {
     pub holder_jkt: String,
     pub session_intent_digest: Hash,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub verification_method: DidUrl,
     pub signature: Base64UrlString,
 }
@@ -91,9 +91,9 @@ pub struct UnsignedAcceptedDeviceIssuePossessionProof {
     pub holder_jkt: String,
     pub session_intent_digest: Hash,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub verification_method: DidUrl,
 }
 
@@ -141,9 +141,9 @@ pub struct AcceptedDeviceRefreshPossessionProof {
     pub holder_jkt: String,
     pub session_intent_digest: Hash,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub verification_method: DidUrl,
     pub signature: Base64UrlString,
 }
@@ -169,9 +169,9 @@ pub struct UnsignedAcceptedDeviceRefreshPossessionProof {
     pub holder_jkt: String,
     pub session_intent_digest: Hash,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub verification_method: DidUrl,
 }
 
@@ -283,8 +283,8 @@ fn accepted_device_possession_signing_bytes(value: &impl Serialize) -> Result<Ve
 
 fn validate_common(
     holder_jkt: &str,
-    issued_at: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    issued_at: Timestamp,
+    expires_at: Timestamp,
     signature: &Base64UrlString,
 ) -> Result<()> {
     validate_unsigned_common(holder_jkt, issued_at, expires_at)?;
@@ -301,8 +301,8 @@ fn validate_common(
 
 fn validate_unsigned_common(
     holder_jkt: &str,
-    issued_at: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    issued_at: Timestamp,
+    expires_at: Timestamp,
 ) -> Result<()> {
     if holder_jkt.len() != 43
         || !holder_jkt
@@ -323,7 +323,7 @@ fn validate_unsigned_common(
     }
     if expires_at <= issued_at
         || expires_at - issued_at
-            > chrono::Duration::seconds(MAX_ACCEPTED_DEVICE_POSSESSION_PROOF_LIFETIME_SECONDS)
+            > jiff::SignedDuration::from_secs(MAX_ACCEPTED_DEVICE_POSSESSION_PROOF_LIFETIME_SECONDS)
     {
         return Err(WireError::Protocol(
             "accepted-device proof validity window must be positive and at most 300 seconds"
@@ -343,12 +343,11 @@ pub struct AcceptedDevicePossessionVerification {
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeZone;
 
     use super::*;
 
-    fn at(second: i64) -> DateTime<Utc> {
-        Utc.timestamp_opt(1_700_000_000 + second, 0).unwrap()
+    fn at(second: i64) -> Timestamp {
+        Timestamp::from_parts(1_700_000_000 + second, 0).unwrap()
     }
 
     fn hash(byte: char) -> Hash {
@@ -417,7 +416,7 @@ mod tests {
     #[test]
     fn proof_window_rejects_the_first_extra_millisecond() {
         let mut proof = unsigned_issue();
-        proof.expires_at += chrono::Duration::milliseconds(1);
+        proof.expires_at += jiff::SignedDuration::from_millis(1);
         assert!(proof.canonical_signing_bytes().is_err());
     }
 

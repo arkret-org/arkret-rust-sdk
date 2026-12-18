@@ -1,14 +1,14 @@
 //! Verification for private import of a pre-signed membership compensation delegation.
+use arkret_canonical::Timestamp;
 use arkret_signatures::{Ed25519DetachedJwsVerifier, PublicKeyMaterial};
 use arkret_wire::{EventAdmissionSubmission, WireError};
-use chrono::{DateTime, Utc};
 
 /// Check the original author before a custodian first acknowledges the private original.
 /// The custodian authenticates C’s receipt, binds its own role, and durably compares the slot.
 pub fn verify_mls_join_delegation_author(
     submission: &EventAdmissionSubmission,
     author_key: &[u8; 32],
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<(), WireError> {
     submission.validate()?;
     let required = || {
@@ -147,7 +147,7 @@ impl JoinDelegationExecutor<'_> {
         submission: &EventAdmissionSubmission,
         issuer_history: &arkret_models_identity::AuthenticatedServiceResolution,
         author_key: &[u8; 32],
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<JoinDelegationAcknowledgement, WireError> {
         submission.validate()?;
         let missing = || {

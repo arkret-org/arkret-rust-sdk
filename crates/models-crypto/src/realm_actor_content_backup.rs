@@ -19,7 +19,7 @@ pub struct SidecarCurrentEpochCoveredBackup {
 fn validate_prepared_recipient(
     recipient: &crate::RecoveryKeyAgreementEntry,
     policy: &crate::RecoveryPolicyRef,
-    now: chrono::DateTime<chrono::Utc>,
+    now: arkret_canonical::Timestamp,
 ) -> Result<()> {
     if policy.policy_revision == 0
         || recipient.not_before > now
@@ -40,7 +40,7 @@ impl SidecarCaptureSeriesContextResponseBody {
     pub fn validate_for_request(
         &self,
         query: &SidecarCapturePrepareQuery,
-        now: chrono::DateTime<chrono::Utc>,
+        now: arkret_canonical::Timestamp,
     ) -> Result<()> {
         if self.realm_id != query.realm_id
             || self.start_event_ref != query.start_event_ref
@@ -59,7 +59,7 @@ impl SidecarBackupSeriesContextResponseBody {
     pub fn validate_for_request(
         &self,
         query: &SidecarBackupPrepareQuery,
-        now: chrono::DateTime<chrono::Utc>,
+        now: arkret_canonical::Timestamp,
     ) -> Result<()> {
         self.validate()?;
         if self.realm_id != query.realm_id {
@@ -583,10 +583,10 @@ impl RealmActorBackupUnlockChallenge {
                 "native challenge differs from its exact request".into(),
             ));
         }
-        self.validate_at(chrono::Utc::now())
+        self.validate_at(arkret_canonical::Timestamp::now())
     }
 
-    pub fn validate_at(&self, now: chrono::DateTime<chrono::Utc>) -> Result<()> {
+    pub fn validate_at(&self, now: arkret_canonical::Timestamp) -> Result<()> {
         validate_realm_actor_backup_scope(&self.realm_actor_id, &self.effective_scope)?;
         validate_native_unlock_window(
             &self.challenge,
@@ -603,7 +603,7 @@ impl RealmActorBackupUnlockChallenge {
             || now < self.issued_at
             || now >= self.expires_at
             || self.expires_at <= self.issued_at
-            || self.expires_at - self.issued_at > chrono::Duration::seconds(300)
+            || self.expires_at - self.issued_at > jiff::SignedDuration::from_secs(300)
         {
             return Err(WireError::Protocol(
                 "invalid native challenge requester, freshness or authority branch".into(),
@@ -615,7 +615,7 @@ impl RealmActorBackupUnlockChallenge {
     fn signed_unlock_value_at(
         &self,
         verification_method: arkret_wire::DidUrl,
-        now: chrono::DateTime<chrono::Utc>,
+        now: arkret_canonical::Timestamp,
         sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
     ) -> Result<serde_json::Value> {
         self.validate_at(now)?;
@@ -650,13 +650,17 @@ impl RealmActorBackupUnlockChallenge {
         verification_method: arkret_wire::DidUrl,
         sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
     ) -> Result<RealmActorDeviceKeyBackupUnlockProof> {
-        self.sign_device_unlock_proof_at(verification_method, chrono::Utc::now(), sign)
+        self.sign_device_unlock_proof_at(
+            verification_method,
+            arkret_canonical::Timestamp::now(),
+            sign,
+        )
     }
 
     pub fn sign_device_unlock_proof_at(
         &self,
         verification_method: arkret_wire::DidUrl,
-        now: chrono::DateTime<chrono::Utc>,
+        now: arkret_canonical::Timestamp,
         sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
     ) -> Result<RealmActorDeviceKeyBackupUnlockProof> {
         if self.kind != RealmActorBackupUnlockChallengeKind::RealmActorDevice {
@@ -674,7 +678,7 @@ impl RealmActorBackupUnlockChallenge {
     pub fn sign_manager_unlock_proof_at(
         &self,
         verification_method: arkret_wire::DidUrl,
-        now: chrono::DateTime<chrono::Utc>,
+        now: arkret_canonical::Timestamp,
         sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
     ) -> Result<RealmActorManagerKeyBackupUnlockProof> {
         if self.kind != RealmActorBackupUnlockChallengeKind::RealmActorManager {
@@ -693,13 +697,13 @@ impl RealmActorBackupUnlockChallenge {
 fn validate_native_unlock_window(
     challenge: &arkret_wire::Base64UrlString,
     challenge_id: &arkret_wire::Base64UrlString,
-    issued_at: chrono::DateTime<chrono::Utc>,
-    expires_at: chrono::DateTime<chrono::Utc>,
+    issued_at: arkret_canonical::Timestamp,
+    expires_at: arkret_canonical::Timestamp,
 ) -> Result<()> {
     if !crate::key_backup_operations::is_canonical_backup_challenge(challenge)
         || !(22..=128).contains(&challenge_id.as_str().len())
         || expires_at <= issued_at
-        || expires_at - issued_at > chrono::Duration::seconds(300)
+        || expires_at - issued_at > jiff::SignedDuration::from_secs(300)
     {
         return Err(WireError::Protocol(
             "invalid canonical native challenge or <=300s window".into(),

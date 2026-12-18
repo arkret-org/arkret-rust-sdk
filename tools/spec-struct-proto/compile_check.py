@@ -21,7 +21,7 @@ from pathlib import Path
 GENERATED = Path(__file__).resolve().parent / "out" / "generated.rs"
 KNOWN = {
     "String", "bool", "u8", "u16", "u32", "u64", "i32", "i64", "f64", "Value",
-    "Vec", "Option", "BTreeMap", "BTreeSet", "DateTime", "Utc", "Self", "(", ")",
+    "Vec", "Option", "BTreeMap", "BTreeSet", "Timestamp", "Self", "(", ")",
 }
 CARGO_TOML = """[package]
 name = "spec-struct-proto-check"
@@ -31,7 +31,7 @@ edition = "2021"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-chrono = { version = "0.4", features = ["serde"] }
+jiff = { version = "1.1.1", features = ["serde"] }
 
 [workspace]
 """
@@ -41,43 +41,43 @@ STUB_PRELUDE = """// Stand-ins for the SDK newtypes the generator binds to. Only
 pub mod arkret_canonical {
     pub mod serde_helpers {
         pub mod canonical_timestamp {
-            use chrono::{DateTime, Utc};
+            use jiff::Timestamp;
             use serde::{Deserialize, Deserializer, Serializer};
 
             pub fn serialize<S: Serializer>(
-                value: &DateTime<Utc>,
+                value: &Timestamp,
                 serializer: S,
             ) -> Result<S::Ok, S::Error> {
-                serializer.serialize_str(&value.to_rfc3339())
+                serializer.serialize_str(&value.to_string())
             }
 
             pub fn deserialize<'de, D: Deserializer<'de>>(
                 deserializer: D,
-            ) -> Result<DateTime<Utc>, D::Error> {
+            ) -> Result<Timestamp, D::Error> {
                 let raw = String::deserialize(deserializer)?;
-                raw.parse::<DateTime<Utc>>().map_err(serde::de::Error::custom)
+                raw.parse::<Timestamp>().map_err(serde::de::Error::custom)
             }
         }
 
         pub mod optional_canonical_timestamp {
-            use chrono::{DateTime, Utc};
+            use jiff::Timestamp;
             use serde::{Deserialize, Deserializer, Serializer};
 
             pub fn serialize<S: Serializer>(
-                value: &Option<DateTime<Utc>>,
+                value: &Option<Timestamp>,
                 serializer: S,
             ) -> Result<S::Ok, S::Error> {
                 match value {
-                    Some(inner) => serializer.serialize_str(&inner.to_rfc3339()),
+                    Some(inner) => serializer.serialize_str(&inner.to_string()),
                     None => serializer.serialize_none(),
                 }
             }
 
             pub fn deserialize<'de, D: Deserializer<'de>>(
                 deserializer: D,
-            ) -> Result<Option<DateTime<Utc>>, D::Error> {
+            ) -> Result<Option<Timestamp>, D::Error> {
                 let raw = Option::<String>::deserialize(deserializer)?;
-                raw.map(|text| text.parse::<DateTime<Utc>>())
+                raw.map(|text| text.parse::<Timestamp>())
                     .transpose()
                     .map_err(serde::de::Error::custom)
             }

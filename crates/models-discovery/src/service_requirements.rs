@@ -6,11 +6,11 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     BindingKind, DeviceId, DidCoreId, OperationId, RealmId, Result, ServiceKind,
     ServiceOperationId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::service_description::ServiceDescribe;
@@ -91,7 +91,7 @@ pub struct RateLimitMetadata {
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub reset_at: Option<DateTime<Utc>>,
+    pub reset_at: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retry_after_ms: Option<u64>,
 }

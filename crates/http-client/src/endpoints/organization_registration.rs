@@ -131,7 +131,8 @@ mod tests {
         created: bool,
     ) -> OrganizationRegistrationResponseBody {
         let did = arkret_wire::Did::new(format!("did:web:{organization}")).unwrap();
-        let at = arkret_canonical::normalize_timestamp_canonical(chrono::Utc::now());
+        let at =
+            arkret_canonical::normalize_timestamp_canonical(arkret_canonical::Timestamp::now());
         let signer = arkret_signatures::Ed25519DetachedJwsSigner::from_seed(
             [27; 32],
             "did:web:registry.example#key".to_owned(),
@@ -144,7 +145,7 @@ mod tests {
             "control_key_digest":format!("sha256:{}", "2".repeat(64)),
             "local_admin_subject_id":"ak:did_core:web:admin.example", "delegated_scopes":[OrganizationRegistrationScope::OrganizationProfileManage],
             "status":status, "issued_at":arkret_canonical::format_timestamp_canonical(at),
-            "expires_at":arkret_canonical::format_timestamp_canonical(at+chrono::Duration::days(90)),
+            "expires_at":arkret_canonical::format_timestamp_canonical(at+jiff::SignedDuration::from_hours((90) * 24)),
             "issuer_id":"ak:did_core:web:registry.example",
             "proof":{"verification_method":"did:web:registry.example#key",
             "payload_digest":format!("sha256:{}", "0".repeat(64)),"created_at":arkret_canonical::format_timestamp_canonical(at),

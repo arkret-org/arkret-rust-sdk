@@ -28,7 +28,7 @@ fn author_event<K: crate::EventSpec>(
     actor_id: arkret_wire::ActorId,
     executed_by: Option<arkret_wire::ActorId>,
     authorization_ref: Option<arkret_wire::AuthorizationRef>,
-    created_at: chrono::DateTime<chrono::Utc>,
+    created_at: arkret_canonical::Timestamp,
     semantic_refs: Vec<arkret_wire::SemanticRef>,
     payload: K::Payload,
 ) -> arkret_wire::Result<arkret_wire::AuthoredEvent> {

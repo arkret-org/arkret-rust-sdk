@@ -2,13 +2,12 @@
 //! and of the `producer_device_evidence` carried by a cross-Station
 //! `authority_forward`.
 
-use arkret_canonical::DigestSuite;
+use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_models_identity::{AccountDeviceSignerEvidence, ForwardAccountDeviceSignerEvidence};
 use arkret_signatures::{Ed25519DetachedJwsVerifier, EventProofBuilder, PublicKeyMaterial};
 use arkret_wire::{
     AccountDeviceProducer, AccountId, DeviceId, Did, DidCoreId, ErrorCode, Event, WireError,
 };
-use chrono::{DateTime, Utc};
 
 use crate::{DidVerificationRelationship, IdentityError, Result};
 
@@ -57,7 +56,7 @@ pub fn verify_current_account_device_signer_evidence(
     evidence: &AccountDeviceSignerEvidence,
     account_id: &AccountId,
     device_id: &DeviceId,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<()> {
     verify_historical_account_device_signer_evidence(evidence, account_id, device_id)?;
     if now
@@ -83,7 +82,7 @@ pub fn verify_owner_transfer_successor_evidence(
     evidence: &AccountDeviceSignerEvidence,
     intent: &arkret_models_crypto::realm_owner_transfer::RealmOwnerTransferAcceptanceIntent,
     acceptance: &arkret_wire::DetachedObjectSignature,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> Result<()> {
     evidence
         .validate_owner_transfer_binding(intent, acceptance)
@@ -104,7 +103,7 @@ pub fn verify_owner_transfer_successor_evidence(
     }
     if core.attested_at > at
         || at >= core.expires_at
-        || core.expires_at - core.attested_at > chrono::Duration::seconds(30)
+        || core.expires_at - core.attested_at > jiff::SignedDuration::from_secs(30)
         || at < core.authorization_window.not_before
         || core
             .authorization_window
@@ -203,7 +202,7 @@ pub fn verify_forwarded_account_device_producer(
     destination_service_id: &DidCoreId,
     forward_body_digest: &arkret_wire::Hash,
     digest_suite: DigestSuite,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<AccountDeviceProducer> {
     let resolution = resolutions
         .get(evidence.service_resolution_index as usize)
@@ -302,7 +301,7 @@ pub fn verify_forwarded_account_device_producer(
 
     let window = &core.authorization_window;
     let covers =
-        |at: DateTime<Utc>| at >= window.not_before && window.expires_at.is_none_or(|end| at < end);
+        |at: Timestamp| at >= window.not_before && window.expires_at.is_none_or(|end| at < end);
     if !covers(event.created_at) || !covers(method.created_at) || !covers(now) {
         return Err(device_unauthorized(
             "device authorization window does not cover the Event created_at and the current time",
@@ -376,7 +375,7 @@ pub fn verify_forwarded_account_device_signer_fact(
     destination_service_id: &DidCoreId,
     forward_body_digest: &arkret_wire::Hash,
     digest_suite: DigestSuite,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<VerifiedAccountDeviceHistoricalSignerFact> {
     verify_forwarded_account_device_producer(
         (evidence, resolutions),

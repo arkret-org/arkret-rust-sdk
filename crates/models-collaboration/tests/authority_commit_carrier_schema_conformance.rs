@@ -27,7 +27,6 @@ use arkret_wire::{
     EventAdmissionSubmission, EventId, MlsCommitSubmission, NonEmptyString, ProtocolSignature,
     WireError,
 };
-use chrono::{TimeZone as _, Utc};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
@@ -471,7 +470,7 @@ fn evidence_and_resolution() -> (
         "synthetic-jcs-sha256:{}",
         digest.as_str().trim_start_matches("sha256:")
     );
-    let at = Utc.with_ymd_and_hms(2026, 9, 24, 0, 0, 0).unwrap();
+    let at = arkret_canonical::Timestamp::from_utc_calendar(2026, 9, 24, 0, 0, 0).unwrap();
     (
         ForwardAccountDeviceSignerEvidence {
             device_projection_attestation: ForwardDeviceProjectionAttestation {
@@ -542,7 +541,7 @@ fn evidence_and_resolution() -> (
                         expires_at: None,
                     },
                     attested_at: at,
-                    expires_at: at + chrono::Duration::minutes(5),
+                    expires_at: at + jiff::SignedDuration::from_mins(5),
                 },
                 proof: ProtocolSignature {
                     verification_method: DidUrl::new("did:web:station.example#signing-1").unwrap(),
@@ -1014,7 +1013,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     let scope = pending.pcr_cut.stream_ref.clone();
     let scope: arkret_wire::ScopeRef =
         serde_json::from_value(serde_json::to_value(scope).unwrap()).unwrap();
-    let at: chrono::DateTime<Utc> = "2026-11-08T00:00:02.000Z".parse().unwrap();
+    let at: arkret_canonical::Timestamp = "2026-11-08T00:00:02.000Z".parse().unwrap();
     let base = pending.pcr_cut.event_id.clone();
     let binding = ContentRecoveryBinding {
         replacement: replacement.clone(),
@@ -1095,7 +1094,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
             authorization_ref: authorization,
             governance_generation: 0,
         },
-        accepted_at: at - chrono::Duration::hours(1),
+        accepted_at: at - jiff::SignedDuration::from_hours(1),
     };
     assert_ne!(
         fact.key.public_key_base64url.as_str(),

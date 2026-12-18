@@ -525,8 +525,12 @@ mod tests {
         });
         for kind in [EventKind::MessageCreate, EventKind::MessageRevise] {
             if kind == EventKind::MessageRevise {
+                payload.as_object_mut().unwrap().remove("strand_id");
                 payload["message_id"] = json!(MessageId::from_event_id(&event_id(2)));
+            } else {
+                payload["strand_id"] = json!(StrandId::from_event_id(&event_id(3)));
             }
+            payload["track_name"] = json!("discussion");
             event.kind = kind;
             event.payload = serde_json::from_value(payload.clone()).unwrap();
             validate_event_payload(&event.kind, &payload).unwrap();

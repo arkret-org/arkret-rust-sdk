@@ -1,5 +1,6 @@
 //! Canonical device-pairing challenge transcript generation and verification.
 
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::device_pairing::{
     DevicePairingBootstrap, DevicePairingCode, DevicePairingCreateRequestBody,
     DevicePairingCreateResponseBody, DevicePairingNonce, DevicePairingRequestId,
@@ -12,7 +13,6 @@ use arkret_wire::{AccountId, Hash, NonEmptyString};
 use arkret_wire::{Base64UrlString, DeviceId};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use chrono::{DateTime, Utc};
 use ed25519_dalek::Signer as _;
 use serde::Serialize;
 
@@ -22,7 +22,7 @@ const SERVER_TRANSCRIPT: &str = "ak.device-pairing.challenge.v1";
 pub struct ServerDevicePairingChallenge {
     pub client_nonce: DevicePairingNonce,
     pub device_pairing_request_id: DevicePairingRequestId,
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub gate_audience_uri: String,
     pub pairing_code: DevicePairingCode,
     pub server_nonce: DevicePairingNonce,
@@ -139,7 +139,7 @@ struct ServerTranscriptBody<'a> {
     client_nonce: &'a str,
     device_pairing_request_id: &'a str,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
     gate_audience_uri: &'a str,
     device_metadata_digest: &'a str,
     new_device_pubkey_digest: &'a str,
@@ -178,10 +178,10 @@ pub fn verify_device_pairing_create(
     request: &DevicePairingCreateRequestBody,
     expected_account_id: &AccountId,
     expected_gate_audience_uri: &str,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<(), DevicePairingProofError> {
     let proof = &request.target_proof;
-    if now < proof.issued_at || now - proof.issued_at >= chrono::Duration::seconds(300) {
+    if now < proof.issued_at || now - proof.issued_at >= jiff::SignedDuration::from_secs(300) {
         return Err(DevicePairingProofError::Expired);
     }
     if request.device_id != proof.device_id
@@ -201,7 +201,7 @@ pub fn verify_server_device_pairing_target_proof(
     challenge: &ServerDevicePairingChallenge,
     expected_account_id: &AccountId,
     proof: &DevicePairingTargetProof,
-    verification_time: DateTime<Utc>,
+    verification_time: Timestamp,
 ) -> Result<(), DevicePairingProofError> {
     if challenge.expires_at <= verification_time {
         return Err(DevicePairingProofError::Expired);
@@ -288,9 +288,7 @@ mod tests {
                 "device_pairing_request:01904100-0000-7000-8000-000000000002".to_owned(),
             )
             .unwrap(),
-            expires_at: DateTime::parse_from_rfc3339("2026-07-26T00:10:00.000Z")
-                .unwrap()
-                .with_timezone(&Utc),
+            expires_at: "2026-07-26T00:10:00.000Z".parse::<Timestamp>().unwrap(),
             gate_audience_uri: "https://account.example".to_owned(),
             pairing_code: DevicePairingCode::new("ABCDEFGH".to_owned()).unwrap(),
             server_nonce: DevicePairingNonce::new("BBBBBBBBBBBBBBBBBBBBBB").unwrap(),
@@ -319,12 +317,12 @@ mod tests {
             arkret_models_kernel::device_pairing::PairingProofContext {
                 gate_audience_uri: challenge.gate_audience_uri.clone(),
                 client_nonce: challenge.client_nonce.clone(),
-                issued_at: challenge.expires_at - chrono::Duration::minutes(1),
+                issued_at: challenge.expires_at - jiff::SignedDuration::from_mins(1),
             },
         )
         .unwrap();
         let proof = sign_device_pairing_target_proof(unsigned, &signing_key).unwrap();
-        let verification_time = challenge.expires_at - chrono::Duration::minutes(1);
+        let verification_time = challenge.expires_at - jiff::SignedDuration::from_mins(1);
         verify_server_device_pairing_target_proof(
             &public_key,
             &challenge,
@@ -369,7 +367,7 @@ mod tests {
                     &request,
                     &account_fixture(),
                     &challenge.gate_audience_uri,
-                    proof.issued_at + chrono::Duration::milliseconds(elapsed_ms)
+                    proof.issued_at + jiff::SignedDuration::from_millis(elapsed_ms)
                 )
                 .is_ok(),
                 ok

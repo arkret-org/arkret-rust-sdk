@@ -6,8 +6,8 @@
 //! as an HTTP response from coauth (or another upstream IdP) and use it to bind
 //! a signed admin operation to the operator's identity.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{DidCoreId, Result, WireError};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 /// Conventional admin-scope identifiers. These mirror the operations
@@ -73,7 +73,7 @@ pub struct SessionGrantIntrospection {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     /// Optional device-id binding. When present, the bearer token can
     /// only sign from this device.
     #[serde(default)]
@@ -92,7 +92,7 @@ impl SessionGrantIntrospection {
         if !self.active || self.status != SessionGrantAdminIntrospectionStatus::Active {
             return false;
         }
-        !matches!(self.expires_at, Some(exp) if exp.timestamp() <= now_unix)
+        !matches!(self.expires_at, Some(exp) if exp.as_second() <= now_unix)
     }
 
     /// True iff the grant lists `scope`. Note: this is **exact match**;
@@ -130,7 +130,7 @@ mod tests {
             status: SessionGrantAdminIntrospectionStatus::Active,
             principal_id: admin("did:webvh:z6mkfixture:alice.example"),
             admin_scopes: scopes.iter().map(|s| (*s).to_owned()).collect(),
-            expires_at: Some(DateTime::from_timestamp(2_000_000_000, 0).unwrap()),
+            expires_at: Some(Timestamp::from_parts(2_000_000_000, 0).unwrap()),
             device_id: None,
             audit_context: serde_json::Value::Null,
         }

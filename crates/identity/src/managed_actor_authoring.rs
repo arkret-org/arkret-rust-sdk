@@ -1,10 +1,9 @@
 //! Applet Service authoring for one Realm-owned Bot/Ghost creation Event.
-use arkret_canonical::DigestSuite;
+use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_event_draft::TypedEventDraft;
 use arkret_models_applet::RealmActorCreatePayload;
 use arkret_signatures::{EventSigner, SignEventOptions, sign_event};
 use arkret_wire::{ActorId, AuthorizationRef, Event, ScopeRef, event_spec};
-use chrono::{DateTime, Utc};
 
 /// The candidate carries its independent control proof. The Service signs only
 /// the outer creation Event; admission still verifies the locked installation,
@@ -12,7 +11,7 @@ use chrono::{DateTime, Utc};
 pub fn author_realm_actor_create<S: EventSigner + ?Sized>(
     candidate: RealmActorCreatePayload,
     digest_suite: DigestSuite,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     service_signer: &S,
 ) -> crate::Result<Event> {
     crate::verify_realm_actor_initial_resolution(&candidate, created_at)?;

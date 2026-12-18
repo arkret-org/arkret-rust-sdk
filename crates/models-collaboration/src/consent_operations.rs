@@ -5,11 +5,11 @@
 //! the single Event submission DTO; the Station submits those exact bytes and
 //! never co-signs, rebuilds or synthesizes the Event.
 
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::events_payloads::consent::ConsentPeer;
 use arkret_wire::{
     AccountId, ConsentRequestScope, ConsentScope, CurrentRevision, Result, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -19,7 +19,7 @@ pub struct ConsentView {
     pub peer: ConsentPeer,
     pub permission_scopes: Vec<ConsentScope>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     pub revision: CurrentRevision,
 }
 impl ConsentView {

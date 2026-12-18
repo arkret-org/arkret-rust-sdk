@@ -1,7 +1,7 @@
 //! Effective capability-grant listing wire DTOs.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{CurrentRevision, Hash};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::governance::grant_constraint::CapabilityGrant;
@@ -59,5 +59,5 @@ pub struct EffectiveGrantSnapshot {
     pub grants: Vec<EffectiveCapabilityGrantView>,
     pub state_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: DateTime<Utc>,
+    pub evaluated_at: Timestamp,
 }

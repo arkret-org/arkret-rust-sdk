@@ -1,11 +1,10 @@
-use arkret_canonical::{DigestSuite, canonical_sha256, format_timestamp_canonical};
+use arkret_canonical::{DigestSuite, Timestamp, canonical_sha256, format_timestamp_canonical};
 use arkret_models_applet::*;
 use arkret_models_identity::*;
 use arkret_signatures::Ed25519PayloadSigner;
 use arkret_signatures::detached_object::sign_detached_object;
 use arkret_signatures::webvh::{RealmActorInceptionInput, prepare_realm_actor_inception};
 use arkret_wire::*;
-use chrono::{DateTime, Utc};
 use ed25519_dalek::SigningKey;
 use serde_json::json;
 
@@ -54,7 +53,7 @@ fn control_http_metadata_is_closed_canonical_and_bound_to_private_realm() {
 }
 
 fn candidate() -> (RealmActorCreatePayload, Ed25519PayloadSigner) {
-    let at: DateTime<Utc> = "2026-10-20T00:00:00.000Z".parse().unwrap();
+    let at: Timestamp = "2026-10-20T00:00:00.000Z".parse().unwrap();
     let endpoint = "https://applet.example/".parse().unwrap();
     let root = [31; 32];
     let next = SigningKey::from_bytes(&[32; 32]);
@@ -179,7 +178,7 @@ fn manager_handover_requires_two_native_rotations_new_control_and_service_accept
                 state,
                 current_update_seed: &[seed; 32],
                 next_update_public_key_multibase: &multibase(next),
-                version_created_at: start + chrono::Duration::seconds(seconds),
+                version_created_at: start + jiff::SignedDuration::from_secs(seconds),
             },
         )
         .unwrap();
@@ -284,7 +283,7 @@ fn manager_handover_requires_two_native_rotations_new_control_and_service_accept
                 &transcript,
                 DetachedSignatureContext::RealmActorManagerAcceptance,
                 service_method.clone(),
-                start + chrono::Duration::seconds(4),
+                start + jiff::SignedDuration::from_secs(4),
                 &SigningKey::from_bytes(&[56; 32]),
             )
             .unwrap()
@@ -301,7 +300,7 @@ fn manager_handover_requires_two_native_rotations_new_control_and_service_accept
             &creation.control_method_kid,
             payload,
             &service,
-            start + chrono::Duration::seconds(5),
+            start + jiff::SignedDuration::from_secs(5),
         )
     };
     verify(&payload).unwrap();
@@ -466,7 +465,7 @@ fn creation_rejects_changed_actor_scope_proof_and_native_history() {
     };
     assert!(arkret::author_realm_actor_create(altered, DigestSuite::Sha256, at, &signer).is_err());
     let mut altered = candidate.clone();
-    altered.control_signature.created_at += chrono::Duration::seconds(1);
+    altered.control_signature.created_at += jiff::SignedDuration::from_secs(1);
     assert!(arkret::author_realm_actor_create(altered, DigestSuite::Sha256, at, &signer).is_err());
     assert!(
         arkret::author_realm_actor_create(
@@ -593,7 +592,7 @@ fn recovery_plan() -> (
     AppletManagedActorMethodHistoryEvidence,
 ) {
     let (creation, _) = candidate();
-    let at = creation.control_signature.created_at + chrono::Duration::seconds(1);
+    let at = creation.control_signature.created_at + jiff::SignedDuration::from_secs(1);
     let (_, previous, _) = creation.method_history_evidence.webvh_material();
     let next_control = SigningKey::from_bytes(&[44; 32]);
     let next_update = SigningKey::from_bytes(&[45; 32]);
@@ -722,7 +721,7 @@ fn recovery_verifies_native_successor_without_old_control_signature_and_finishes
     arkret_identity::verify_realm_actor_recovery_publication(
         &plan,
         &published,
-        plan.expires_at + chrono::Duration::days(2),
+        plan.expires_at + jiff::SignedDuration::from_hours((2) * 24),
     )
     .unwrap();
     let mut wrong = plan.clone();

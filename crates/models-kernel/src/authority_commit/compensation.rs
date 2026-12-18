@@ -11,7 +11,7 @@ pub struct CompensationStationSigner {
     pub verification_method: DidUrl,
     pub public_key_base64url: Base64UrlString,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

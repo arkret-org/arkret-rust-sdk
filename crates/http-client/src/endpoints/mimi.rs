@@ -402,7 +402,12 @@ impl Client {
     ) -> Result<crate::mimi_directory::VerifiedProviderDirectory> {
         authority.check_request_origin(self.base_url())?;
         let directory = self.read_mimi_directory_wire(provider_id, features).await?;
-        authority.verify(directory, provider_id, features, chrono::Utc::now())
+        authority.verify(
+            directory,
+            provider_id,
+            features,
+            arkret_canonical::Timestamp::now(),
+        )
     }
 
     /// Consume a public result from the host's already accepted own Station.
@@ -413,7 +418,7 @@ impl Client {
         binding: &arkret_models_discovery::StationConnectionBinding,
         provider_id: Option<&MimiUri>,
         features: &[String],
-        max_age: chrono::Duration,
+        max_age: jiff::SignedDuration,
         egress: arkret_egress_policy::OutboundPolicy,
     ) -> Result<crate::mimi_directory::OwnStationProviderDirectory> {
         let context = crate::mimi_directory::OwnStationDirectoryRead::new(
@@ -423,7 +428,12 @@ impl Client {
             egress,
         )?;
         let directory = self.read_mimi_directory_wire(provider_id, features).await?;
-        context.accept(directory, provider_id, features, chrono::Utc::now())
+        context.accept(
+            directory,
+            provider_id,
+            features,
+            arkret_canonical::Timestamp::now(),
+        )
     }
 
     async fn read_mimi_directory_wire(

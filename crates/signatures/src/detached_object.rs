@@ -17,12 +17,11 @@
 //!    another context, re-pointed at another key, or re-dated.
 
 use arkret_canonical::base64url::base64url_encode;
-use arkret_canonical::canonical;
+use arkret_canonical::{Timestamp, canonical};
 use arkret_wire::{
     Base64UrlString, DetachedObjectSignature, DetachedSignatureAlgorithm, DetachedSignatureContext,
     DidUrl, Hash,
 };
-use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signer as _, SigningKey};
 use serde::Serialize;
 
@@ -39,7 +38,7 @@ struct DetachedSignatureBinding<'a> {
     verification_method: &'a DidUrl,
     signed_digest: &'a Hash,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 }
 
 /// SHA-256 over the JCS bytes of a body that carries no signature member.
@@ -94,7 +93,7 @@ pub fn detached_object_signing_bytes(
     context: DetachedSignatureContext,
     verification_method: &DidUrl,
     signed_digest: &Hash,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 ) -> Result<Vec<u8>> {
     let binding = DetachedSignatureBinding {
         context,
@@ -121,7 +120,7 @@ pub fn sign_detached_object<T: Serialize>(
     unsigned_body: &T,
     context: DetachedSignatureContext,
     verification_method: DidUrl,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     signing_key: &SigningKey,
 ) -> Result<DetachedObjectSignature> {
     let signed_digest = detached_object_context_digest(unsigned_body, context)?;
@@ -182,7 +181,7 @@ mod tests {
         DidUrl::new("did:web:authority.example#stream-commit").unwrap()
     }
 
-    fn created_at() -> DateTime<Utc> {
+    fn created_at() -> Timestamp {
         "2026-09-16T00:00:00.000Z".parse().unwrap()
     }
 

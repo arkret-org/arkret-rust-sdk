@@ -13,9 +13,9 @@
 //! a reader that reloads after a redaction renders a tombstone marker rather
 //! than the plaintext.
 
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::exact_current_state::CanonicalEventDot;
 use arkret_wire::{MessageId, ObjectRef, Result, WireError};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -129,7 +129,7 @@ pub const REDACTED_MESSAGE_STATE: &str = "redacted";
 /// `state: "redacted"`, `redacted_at`, and (when known) `redaction_ref`.
 pub fn redaction_tombstone_message_value(
     event: &mut Value,
-    redacted_at: DateTime<Utc>,
+    redacted_at: Timestamp,
     redaction_ref: Option<&str>,
 ) {
     let Some(object) = event.as_object_mut() else {

@@ -317,7 +317,7 @@ pub struct ConsentPrivateProxyRequestBody {
     pub governance_generation: u64,
     pub nonce: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub context: ConsentPrivateContext,
     pub command: ConsentPrivateCommand,
 }
@@ -332,9 +332,9 @@ pub struct ConsentPrivateProxyResponseBody {
     pub governance_generation: u64,
     pub effective_stream_head: arkret_wire::CommitStreamHead,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: chrono::DateTime<chrono::Utc>,
+    pub evaluated_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub response_body: ConsentPrivateCommandResponseBody,
 }
 
@@ -359,9 +359,9 @@ pub struct ConsentPrivateEffectsPublishRequestBody {
     pub nonce: String,
     pub effective_stream_head: arkret_wire::CommitStreamHead,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: chrono::DateTime<chrono::Utc>,
+    pub evaluated_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub effects: ConsentPrivateEffects,
 }
 

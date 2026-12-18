@@ -195,9 +195,9 @@ pub struct DidRootRecoveryTranscript {
     pub publication_authority_context_digest: Hash,
     pub challenge: Base64UrlString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Counterpart: `recovery-session.schema.json#/$defs/recovery_session_proof_submit_request_body`.
@@ -253,11 +253,11 @@ pub struct RecoverySession {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub rejection_reason_code: Option<RecoverySessionRejectionReasonCode>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     pub current_endpoint_auth_bundle: arkret_wire::EndpointAuthBundle,
 }
 
@@ -287,9 +287,9 @@ pub struct GenericRecoveryTranscript {
     pub publication_authority_context_digest: Hash,
     pub challenge: Base64UrlString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub proof_body: RecoveryTranscriptProofBody,
 }

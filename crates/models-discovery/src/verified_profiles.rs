@@ -4,8 +4,8 @@
 //! `ServiceDescribe::verified_profiles`. Parsing and validation live here so
 //! services cannot drift on required fields, digest syntax or DID handling.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::DidCoreId;
-use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,8 +17,8 @@ pub struct VerifiedProfileArtifactEntry {
     pub artifact_ref: String,
     pub verifier_id: DidCoreId,
     pub signature: String,
-    pub verified_at: DateTime<Utc>,
-    pub expires_at: Option<DateTime<Utc>>,
+    pub verified_at: Timestamp,
+    pub expires_at: Option<Timestamp>,
     pub test_count: u64,
     pub spec_file: Option<String>,
 }
@@ -75,12 +75,12 @@ struct RawVerifiedEntry {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp"
     )]
-    verified_at: Option<DateTime<Utc>>,
+    verified_at: Option<Timestamp>,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp"
     )]
-    expires_at: Option<DateTime<Utc>>,
+    expires_at: Option<Timestamp>,
 }
 
 pub fn parse_verified_profiles_artifact(

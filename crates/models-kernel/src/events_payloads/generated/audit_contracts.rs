@@ -21,5 +21,5 @@ pub struct AuditAccessedPayload {
     pub late_recovery_original_event_id: Option<EventId>,
     pub purpose: NonEmptyString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accessed_at: DateTime<Utc>,
+    pub accessed_at: Timestamp,
 }

@@ -1,10 +1,10 @@
 //! Bounded administrator intent and Applet execution carriers.
 //! A candidate is not a governance acceptance or a business authorization.
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     ActorId, AppletId, ApprovalSignature, CommittedEventRef, DidCoreId, DidUrl, DomainSeparationId,
     Event, EventKind, Hash, PayloadSigner, RequestId, Result, ScopeRef, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 const MAX_CANONICAL_BYTES: usize = 262_144;
@@ -151,7 +151,7 @@ pub struct AppletConfigurationExecutionResponseBody {
     )]
     pub creation_refs: Option<Vec<CommittedEventRef>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: DateTime<Utc>,
+    pub evaluated_at: Timestamp,
     pub proof: AppletConfigurationSignature,
     #[serde(
         default,
@@ -304,7 +304,7 @@ fn sign<T: Serialize, S: PayloadSigner + ?Sized>(
 impl AppletConfigurationExecutionRequestBody {
     /// The consumer additionally verifies the RFC 9421 HTTP signature and current
     /// authority chain. Old intent coordinates stay immutable across a lawful handoff.
-    pub fn validate_at(&self, at: DateTime<Utc>) -> Result<()> {
+    pub fn validate_at(&self, at: Timestamp) -> Result<()> {
         self.intent.validate()?;
         match (
             &self.command,

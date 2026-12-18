@@ -411,7 +411,7 @@ pub(super) fn webvh_endpoint(
 }
 
 fn agent_package(
-    at: chrono::DateTime<chrono::Utc>,
+    at: arkret_canonical::Timestamp,
     actor: &ActorId,
     method: &str,
     authorization: &EventId,
@@ -446,8 +446,8 @@ fn agent_package(
             )
             .unwrap(),
         },
-        not_before: at - chrono::Duration::minutes(2),
-        expires_at: at + chrono::Duration::hours(2),
+        not_before: at - jiff::SignedDuration::from_mins(2),
+        expires_at: at + jiff::SignedDuration::from_hours(2),
     };
     let proof = proposal
         .clone()
@@ -541,7 +541,9 @@ pub(super) fn signed_two_page_roster() -> (
     manifest.total_record_count = 2;
     manifest.page_count = 2;
     // The fixture signs a freshly generated KeyPackage and a contemporaneous receipt.
-    let at = chrono::DateTime::from_timestamp(chrono::Utc::now().timestamp(), 0).unwrap();
+    let at =
+        arkret_canonical::Timestamp::from_parts(arkret_canonical::Timestamp::now().as_second(), 0)
+            .unwrap();
     manifest.issued_at = at;
     let actor = ActorId::account(arkret_wire::AccountId::new(
         station.clone(),
@@ -572,7 +574,7 @@ pub(super) fn signed_two_page_roster() -> (
         leaf_signature_key_base64url: leaf_key,
         claim_authority_ref: None,
         claimed_at: at,
-        expires_at: at + chrono::Duration::hours(1),
+        expires_at: at + jiff::SignedDuration::from_hours(1),
         leaf_allocation_digest: None,
         signature: KeyOperationSignature {
             kid: NonEmptyString::new(&method).unwrap(),
@@ -832,7 +834,7 @@ fn self_roster_station_uses_native_webvh_history_at_each_original_signature_time
     use rand_core::SeedableRng as _;
     let (request, mut pages, _) = signed_two_page_roster();
     let at = pages[0].manifest.issued_at;
-    let claim_at = at - chrono::Duration::minutes(1);
+    let claim_at = at - jiff::SignedDuration::from_mins(1);
     let old_seed = [41; 32];
     let new_seed = [42; 32];
     let mut rng = rand_chacha::ChaCha20Rng::from_seed([43; 32]);
@@ -848,7 +850,7 @@ fn self_roster_station_uses_native_webvh_history_at_each_original_signature_time
             provider_endpoint: &endpoint,
             registration_key: &registration,
             also_known_as: &[],
-            version_created_at: claim_at - chrono::Duration::seconds(1),
+            version_created_at: claim_at - jiff::SignedDuration::from_secs(1),
             did_key_fragment: Some("notary-key"),
         },
         &old_seed,
@@ -874,7 +876,7 @@ fn self_roster_station_uses_native_webvh_history_at_each_original_signature_time
                 .verifying_key()
                 .as_bytes(),
         ),
-        version_created_at: claim_at + chrono::Duration::seconds(1),
+        version_created_at: claim_at + jiff::SignedDuration::from_secs(1),
     })
     .unwrap();
     let resolution = arkret_identity::build_authenticated_webvh_service_resolution(

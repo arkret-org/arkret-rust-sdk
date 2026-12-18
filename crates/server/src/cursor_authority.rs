@@ -104,7 +104,12 @@ impl CursorAuthority {
         positions: Value,
         ttl_ms: i64,
     ) -> Result<(String, CursorBindingRecord), CursorAuthorityError> {
-        Self::mint_stream_at(context, positions, chrono::Utc::now(), ttl_ms)
+        Self::mint_stream_at(
+            context,
+            positions,
+            arkret_canonical::Timestamp::now(),
+            ttl_ms,
+        )
     }
 
     /// Mint a continuation with the exact original snapshot expiry. Taking
@@ -114,9 +119,9 @@ impl CursorAuthority {
         positions: Value,
         expires_at_ms: i64,
     ) -> Result<(String, CursorBindingRecord), CursorAuthorityError> {
-        let issued_at = chrono::Utc::now();
+        let issued_at = arkret_canonical::Timestamp::now();
         let ttl_ms = expires_at_ms
-            .checked_sub(issued_at.timestamp_millis())
+            .checked_sub(issued_at.as_millisecond())
             .filter(|ttl| *ttl > 0)
             .ok_or(CursorAuthorityError::Expired)?;
         Self::mint_stream_at(context, positions, issued_at, ttl_ms)
@@ -125,7 +130,7 @@ impl CursorAuthority {
     fn mint_stream_at(
         context: CursorBindingContext,
         positions: Value,
-        issued_at: chrono::DateTime<chrono::Utc>,
+        issued_at: arkret_canonical::Timestamp,
         ttl_ms: i64,
     ) -> Result<(String, CursorBindingRecord), CursorAuthorityError> {
         let cursor = Cursor::new_at(issued_at, ttl_ms)
@@ -133,14 +138,14 @@ impl CursorAuthority {
         let token = cursor
             .encode()
             .map_err(|error| CursorAuthorityError::ParamInvalid(error.to_string()))?;
-        let issued_at_ms = cursor.issued_at.timestamp_millis();
+        let issued_at_ms = cursor.issued_at.as_millisecond();
         let record = CursorBindingRecord {
             handle: cursor.h.clone(),
             context,
             purpose: CursorPurpose::Stream,
             positions,
             issued_at_ms,
-            expires_at_ms: cursor.expires_at.timestamp_millis(),
+            expires_at_ms: cursor.expires_at.as_millisecond(),
         };
         Ok((token, record))
     }
@@ -149,7 +154,7 @@ impl CursorAuthority {
     pub fn decode_stream(token: &str) -> Result<Cursor, CursorAuthorityError> {
         let cursor = Cursor::decode_for_purpose_at(
             token,
-            chrono::Utc::now().timestamp_millis(),
+            arkret_canonical::Timestamp::now().as_millisecond(),
             &CursorPurpose::Stream,
         )
         .map_err(|error| match error {
@@ -178,7 +183,7 @@ impl CursorAuthority {
             &CursorPurpose::Stream,
             expected,
             record,
-            chrono::Utc::now().timestamp_millis(),
+            arkret_canonical::Timestamp::now().as_millisecond(),
         )?;
         let record = record.ok_or(CursorAuthorityError::IntegrityInvalid)?;
         Ok(record.positions.clone())
@@ -209,8 +214,8 @@ impl CursorAuthority {
         let record = record.ok_or(CursorAuthorityError::IntegrityInvalid)?;
         if &record.purpose != purpose
             || record.handle != cursor.h
-            || record.issued_at_ms != cursor.issued_at.timestamp_millis()
-            || record.expires_at_ms != cursor.expires_at.timestamp_millis()
+            || record.issued_at_ms != cursor.issued_at.as_millisecond()
+            || record.expires_at_ms != cursor.expires_at.as_millisecond()
             || record.expires_at_ms <= now_ms
             || &record.context != expected
         {
@@ -249,7 +254,7 @@ impl MemoryCursorAuthority {
         ttl_ms: i64,
     ) -> Result<String, CursorAuthorityError> {
         let (token, record) = CursorAuthority::mint_stream(context, positions, ttl_ms)?;
-        let now_ms = chrono::Utc::now().timestamp_millis();
+        let now_ms = arkret_canonical::Timestamp::now().as_millisecond();
         let mut rows = self
             .rows
             .lock()
@@ -292,7 +297,7 @@ mod tests {
     #[test]
     fn continuation_preserves_exact_expiry_instead_of_renewing_it() {
         let context = context("did:web:alice.example", "sha256:filter-a");
-        let expiry = chrono::Utc::now().timestamp_millis() + 60_000;
+        let expiry = arkret_canonical::Timestamp::now().as_millisecond() + 60_000;
         let (token, row) = CursorAuthority::mint_stream_until(
             context.clone(),
             serde_json::json!({"offset": 20}),
@@ -309,7 +314,7 @@ mod tests {
             CursorAuthority::mint_stream_until(
                 context,
                 serde_json::json!({}),
-                chrono::Utc::now().timestamp_millis()
+                arkret_canonical::Timestamp::now().as_millisecond()
             )
             .unwrap_err(),
             CursorAuthorityError::Expired
@@ -342,17 +347,19 @@ mod tests {
     #[test]
     fn binding_lookup_preserves_expiry_priority_at_the_boundary() {
         let context = context("did:web:alice.example", "sha256:filter-a");
-        let at = chrono::DateTime::from_timestamp_millis(1_800_000_000_000).unwrap();
+        let at = arkret_canonical::Timestamp::from_millisecond(1_800_000_000_000)
+            .ok()
+            .unwrap();
         let cursor = Cursor::new_at(at, 1_000).unwrap();
         let decoded =
-            Cursor::decode_at(&cursor.encode().unwrap(), at.timestamp_millis() + 999).unwrap();
+            Cursor::decode_at(&cursor.encode().unwrap(), at.as_millisecond() + 999).unwrap();
         assert_eq!(
             CursorAuthority::validate_binding(
                 &decoded,
                 &CursorPurpose::Stream,
                 &context,
                 None,
-                at.timestamp_millis() + 1_000,
+                at.as_millisecond() + 1_000,
             ),
             Err(CursorAuthorityError::Expired)
         );
@@ -362,7 +369,7 @@ mod tests {
                 &CursorPurpose::Barrier,
                 &context,
                 None,
-                at.timestamp_millis() + 1_000,
+                at.as_millisecond() + 1_000,
             ),
             Err(CursorAuthorityError::ParamInvalid(_))
         ));
@@ -398,8 +405,12 @@ mod tests {
         let token = Cursor {
             v: "1".to_owned(),
             purpose: CursorPurpose::Stream,
-            issued_at: arkret_canonical::normalize_timestamp_canonical(chrono::Utc::now()),
-            expires_at: chrono::DateTime::from_timestamp_millis(record.expires_at_ms).unwrap(),
+            issued_at: arkret_canonical::normalize_timestamp_canonical(
+                arkret_canonical::Timestamp::now(),
+            ),
+            expires_at: arkret_canonical::Timestamp::from_millisecond(record.expires_at_ms)
+                .ok()
+                .unwrap(),
             h: record.handle,
         }
         .encode()
@@ -420,7 +431,7 @@ mod tests {
         let (token, record) =
             CursorAuthority::mint_stream(context.clone(), json!({"offset": 20}), 60_000).unwrap();
         let mut cursor = CursorAuthority::decode_stream(&token).unwrap();
-        cursor.issued_at -= chrono::Duration::seconds(1);
+        cursor.issued_at -= jiff::SignedDuration::from_secs(1);
         let tampered = cursor.encode().unwrap();
         let decoded = CursorAuthority::decode_stream(&tampered).unwrap();
         assert_eq!(

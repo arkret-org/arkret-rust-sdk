@@ -1,4 +1,3 @@
-use chrono::{TimeZone, Utc};
 use serde_json::json;
 
 use super::*;
@@ -1152,7 +1151,7 @@ fn realm(seed: u8) -> RealmId {
 fn signature(_context: DetachedSignatureContext) -> DetachedObjectSignature {
     DetachedObjectSignature {
         verification_method: DidUrl::new("did:web:station.example#key-1").unwrap(),
-        created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+        created_at: Timestamp::from_parts(1_800_000_000, 0).unwrap(),
         signature: Base64UrlString::new("AQ").unwrap(),
     }
 }
@@ -1190,7 +1189,7 @@ fn sidecar_item(stream_position: u64) -> CommittedEventFullView {
         DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
         DidCoreId::new("ak:did_core:web:station.example").unwrap(),
         json!({}),
-        Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+        Timestamp::from_parts(1_800_000_000, 0).unwrap(),
     )
     .unwrap();
     CommittedEventFullView {
@@ -1206,7 +1205,7 @@ fn sidecar_item(stream_position: u64) -> CommittedEventFullView {
                 arkret_canonical::DigestSuite::Sha256,
                 [0x33; 32],
             )),
-            committed_at: Utc.timestamp_opt(1_800_000_001, 0).unwrap(),
+            committed_at: Timestamp::from_parts(1_800_000_001, 0).unwrap(),
             producer_signer_fact_digest: None,
             signature: signature(DetachedSignatureContext::StreamCommit),
         },
@@ -1266,7 +1265,7 @@ fn independent_stream_gap_is_distinct_from_a_fork_or_rollback() {
     regressed_time.stream_position = 1;
     regressed_time.commit_id = StreamCommitId::from_digest([98; 32]);
     regressed_time.previous_commit_ref = Some(first.commit_id.clone());
-    regressed_time.committed_at = first.committed_at - TimeDelta::seconds(1);
+    regressed_time.committed_at = first.committed_at - SignedDuration::from_secs(1);
     assert!(matches!(
         regressed_time.validate_successor_of(&first),
         Err(WireError::Protocol(_))
@@ -1458,24 +1457,28 @@ fn every_signature_context_label_is_its_own_wire_string() {
 
 #[test]
 fn approval_time_uses_the_generated_future_only_boundary() {
-    let verification_time = Utc.timestamp_millis_opt(1_800_000_000_000).unwrap();
+    let verification_time = Timestamp::from_millisecond(1_800_000_000_000).ok().unwrap();
     let tolerance = arkret_identifiers::protocol_time_tolerance_scenario_descriptor(
         arkret_identifiers::ProtocolTimeToleranceScenario::ApprovalApprovedAt,
     )
     .tolerance_ms();
-    let boundary = verification_time + TimeDelta::milliseconds(tolerance);
+    let boundary = verification_time + SignedDuration::from_millis(tolerance);
 
     validate_approval_timestamp(boundary, verification_time).unwrap();
-    validate_approval_timestamp(boundary - TimeDelta::milliseconds(1), verification_time).unwrap();
+    validate_approval_timestamp(boundary - SignedDuration::from_millis(1), verification_time)
+        .unwrap();
     assert!(
-        validate_approval_timestamp(boundary + TimeDelta::milliseconds(1), verification_time)
+        validate_approval_timestamp(boundary + SignedDuration::from_millis(1), verification_time)
             .is_err()
     );
 
     // This scenario is future-only: it must not accidentally inherit the
     // symmetric expiry lower bound used by temporal constraints.
-    validate_approval_timestamp(verification_time - TimeDelta::days(365), verification_time)
-        .unwrap();
+    validate_approval_timestamp(
+        verification_time - SignedDuration::from_hours((365) * 24),
+        verification_time,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -1575,7 +1578,7 @@ fn list_wip_approval_context_is_closed_and_revision_bound() {
     }
 
     let realm = RealmId::new("ak:realm:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7").unwrap();
-    let at = Utc.timestamp_opt(1_800_000_000, 0).unwrap();
+    let at = Timestamp::from_parts(1_800_000_000, 0).unwrap();
     let event = test_support::raw_event_at(
         EventKind::StrandMove.as_str(),
         ScopeRef::Realm {
@@ -1667,7 +1670,7 @@ fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
                 oldest_position: 1,
             }],
         },
-        created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+        created_at: Timestamp::from_parts(1_800_000_000, 0).unwrap(),
         signature: signature(DetachedSignatureContext::RealmSnapshot),
     };
     snapshot.validate_purpose().unwrap();
@@ -1740,7 +1743,7 @@ fn mls_http_submission_requires_header_identity_and_rejects_embedded_identity() 
         DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
         DidCoreId::new("ak:did_core:web:station.example").unwrap(),
         json!({}),
-        Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+        Timestamp::from_parts(1_800_000_000, 0).unwrap(),
     )
     .unwrap();
     let key: UuidV7 =

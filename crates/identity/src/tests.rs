@@ -388,7 +388,6 @@ fn canonical_principal_builders_produce_a_verified_rotation_chain() {
         PrincipalInceptionInput, PrincipalRotationInput, prepare_principal_inception,
         prepare_principal_rotation,
     };
-    use chrono::{DateTime, Utc};
 
     let root_seed = [7u8; 32];
     let current_seed = [9u8; 32];
@@ -401,9 +400,9 @@ fn canonical_principal_builders_produce_a_verified_rotation_chain() {
         principal_endpoint: &endpoint,
         local_id: "alice",
         also_known_as: &[],
-        version_created_at: DateTime::parse_from_rfc3339("2026-05-06T00:00:00.000Z")
-            .unwrap()
-            .with_timezone(&Utc),
+        version_created_at: "2026-05-06T00:00:00.000Z"
+            .parse::<arkret_canonical::Timestamp>()
+            .unwrap(),
         root_seed: &root_seed,
         next_root_public_key_multibase: &current_key,
         witness_policy: None,
@@ -413,9 +412,9 @@ fn canonical_principal_builders_produce_a_verified_rotation_chain() {
         did: &inception.did,
         local_id: &inception.local_id,
         previous_entries: std::slice::from_ref(&inception.log_entry),
-        version_created_at: DateTime::parse_from_rfc3339("2026-05-07T00:00:00.000Z")
-            .unwrap()
-            .with_timezone(&Utc),
+        version_created_at: "2026-05-07T00:00:00.000Z"
+            .parse::<arkret_canonical::Timestamp>()
+            .unwrap(),
         current_root_seed: &current_seed,
         next_root_public_key_multibase: &next_key,
         state: &inception.log_entry["state"],
@@ -814,7 +813,7 @@ fn did_resolver_verifies_event_proof_from_did_document_key() {
         Hash::new(arkret_canonical::canonical::sha256_digest(&canonical_bytes)).unwrap();
     let mut proof = ProducerEventProof {
         verification_method,
-        created_at: Utc::now(),
+        created_at: Timestamp::now(),
         domain: None,
         audience: None,
         proof_purpose: None,
@@ -874,7 +873,7 @@ fn did_resolver_binds_event_proof_to_executed_by_when_present() {
         Hash::new(arkret_canonical::canonical::sha256_digest(&canonical_bytes)).unwrap();
     let mut proof = ProducerEventProof {
         verification_method,
-        created_at: Utc::now(),
+        created_at: Timestamp::now(),
         domain: None,
         audience: None,
         proof_purpose: None,

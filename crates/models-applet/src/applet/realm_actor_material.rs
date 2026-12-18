@@ -1,11 +1,11 @@
 //! Private exact-selector control material, never a member history feed.
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::authority_commit::HistoricalProducerSignerFact;
 use arkret_wire::{
     ActorId, AuthoritySubmitResponseBody, CommitStreamHead, CommittedEventRef, CurrentSelector,
     CurrentState, DetachedObjectSignature, Event, Hash, RealmId, Result, StreamCommit,
     StreamCommitAuthorityRef, StreamRef, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 /// The authenticated Account Station supplies the requester, never the client.
@@ -123,7 +123,7 @@ pub enum RealmActorRequestStatus {
             serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
             deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp"
         )]
-        decided_at: Option<DateTime<Utc>>,
+        decided_at: Option<Timestamp>,
     },
     Submitted(AuthoritySubmitResponseBody),
     Status {
@@ -181,9 +181,9 @@ pub struct RealmActorMaterialResponseBody {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub control_stream_head: Option<CommitStreamHead>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub material: RealmActorMaterial,
     pub signature: DetachedObjectSignature,
 }
@@ -204,9 +204,9 @@ pub struct RealmActorMaterialSignatureInput {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub control_stream_head: Option<CommitStreamHead>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub material: RealmActorMaterial,
 }
 
@@ -313,7 +313,7 @@ impl RealmActorMaterialResponseBody {
             .as_realm_actor_id()
             .is_none_or(|actor| actor.realm_id != self.realm_id)
             || self.issued_at >= self.expires_at
-            || self.expires_at - self.issued_at > chrono::TimeDelta::seconds(60)
+            || self.expires_at - self.issued_at > jiff::SignedDuration::from_secs(60)
             || self.signature.created_at != self.issued_at
             || arkret_canonical::canonical_json_bytes(self)?.len() > 4_194_304
         {
@@ -521,7 +521,7 @@ impl RealmActorMaterialResponseBody {
         &self,
         request: &RealmActorMaterialRequestBody,
         requester: &ActorId,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         request.validate()?;
         self.validate()?;

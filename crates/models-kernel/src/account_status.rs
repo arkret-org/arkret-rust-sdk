@@ -1,11 +1,11 @@
 //! Signed Account Authority status records and replication receipts.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, AccountStatusRecordId, AuditReasonText, Did, DidCoreId, DidUrl, Hash, PayloadProof,
     RealmId, ReceiptId, Result, SchemaId, UnsignedPayloadProof, WireError, canonical,
     project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -33,13 +33,13 @@ pub struct UnsignedAccountStatusRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<AuditReasonText>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 impl UnsignedAccountStatusRecord {
@@ -185,13 +185,13 @@ pub struct AccountStatusRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<AuditReasonText>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     pub proof: PayloadProof,
 }
 
@@ -268,7 +268,7 @@ pub struct AccountStatusReceipt {
     pub status_sequence: u64,
     pub receiver_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub proof: PayloadProof,
 }
 
@@ -281,7 +281,7 @@ pub struct UnsignedAccountStatusReceipt {
     pub account_id: AccountId,
     pub status_sequence: u64,
     pub receiver_id: DidCoreId,
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub verification_method: DidUrl,
 }
 

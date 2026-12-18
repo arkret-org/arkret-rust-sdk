@@ -555,7 +555,7 @@ impl Client {
                 signed_headers.push((canonical_name, value.to_owned()));
             }
         }
-        let created = chrono::Utc::now().timestamp();
+        let created = arkret_canonical::Timestamp::now().as_second();
         let validity = signer.validity_seconds();
         if validity <= 0 || validity > 300 {
             return Err(Error::Protocol(
@@ -691,7 +691,7 @@ impl Client {
             &applicable_conditionals,
             "sig1",
             signer.key_id(),
-            chrono::Utc::now().timestamp(),
+            arkret_canonical::Timestamp::now().as_second(),
             Some(&nonce),
             signer.signing_key(),
         )

@@ -1,5 +1,6 @@
 //! Blob object and upload response wire shapes.
 
+use arkret_canonical::Timestamp;
 pub use arkret_models_crypto::encrypted_attachment::{
     AttachmentContentKeyContext, AttachmentContentKeySalt, EncryptedAttachment,
     EncryptedAttachmentGroupStateRef, EncryptedAttachmentKeyAlgorithm, EncryptedAttachmentKeyRef,
@@ -8,7 +9,6 @@ pub use arkret_models_crypto::encrypted_attachment::{
     WholeFileEncryptionScheme,
 };
 use arkret_wire::{ActorId, BlobId, BlobRef, Hash, SchemaId};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -56,12 +56,12 @@ pub struct Blob {
     pub thumbnail_blob_ref: Option<BlobRef>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 impl Blob {
@@ -138,7 +138,7 @@ pub struct BlobPresignRequestBody {
 pub struct BlobPresignResponseBody {
     pub url: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub purpose: Option<String>,
 }

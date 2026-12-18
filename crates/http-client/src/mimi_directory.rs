@@ -1,12 +1,12 @@
 //! Directory consumption has distinct independent-provider and own-Station roles.
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 pub use arkret_egress_policy::OutboundPolicy;
 use arkret_models_collaboration::objects::interop::ProviderDirectory;
 use arkret_models_discovery::StationConnectionBinding;
 use arkret_models_identity::W3cDidDocument;
 use arkret_wire::{Did, DidCoreId, MimiUri};
-use chrono::{DateTime, Utc};
 use url::Url;
 
 use crate::{Error, Result};
@@ -19,17 +19,17 @@ fn protocol(error: impl std::fmt::Display) -> Error {
 struct DirectoryReadBinding {
     service_id: DidCoreId,
     base_url: Url,
-    max_age: chrono::Duration,
+    max_age: jiff::SignedDuration,
     egress: OutboundPolicy,
 }
 impl DirectoryReadBinding {
     fn new(
         service_id: DidCoreId,
         base_url: Url,
-        max_age: chrono::Duration,
+        max_age: jiff::SignedDuration,
         egress: OutboundPolicy,
     ) -> Result<Self> {
-        if max_age <= chrono::Duration::zero()
+        if max_age <= jiff::SignedDuration::ZERO
             || base_url.scheme() != "https"
             || !base_url.username().is_empty()
             || base_url.password().is_some()
@@ -61,7 +61,7 @@ impl DirectoryReadBinding {
         directory: &ProviderDirectory,
         provider: Option<&MimiUri>,
         features: &[String],
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<Vec<u8>> {
         directory.validate().map_err(protocol)?;
         if directory.service_id != self.service_id
@@ -90,8 +90,8 @@ impl DirectoryReadBinding {
             &self.service_id,
         )
         .map_err(protocol)?;
-        let age = now.signed_duration_since(directory.proof.0.created_at);
-        if age < chrono::Duration::zero() || age > self.max_age {
+        let age = now.duration_since(directory.proof.0.created_at);
+        if age < jiff::SignedDuration::ZERO || age > self.max_age {
             return Err(protocol(
                 "directory proof is outside the explicit freshness window",
             ));
@@ -134,7 +134,7 @@ impl MimiDirectoryAuthority {
         service_id: DidCoreId,
         document: W3cDidDocument,
         base_url: Url,
-        max_age: chrono::Duration,
+        max_age: jiff::SignedDuration,
     ) -> Result<Self> {
         document.validate().map_err(protocol)?;
         arkret_signatures::service_resolution::verify_full_to_core_binding(
@@ -165,7 +165,7 @@ impl MimiDirectoryAuthority {
         directory: ProviderDirectory,
         provider: Option<&MimiUri>,
         features: &[String],
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<VerifiedProviderDirectory> {
         let bytes = self.binding.validate(&directory, provider, features, now)?;
         arkret_signatures::service_resolution::verify_service_payload_proof(
@@ -232,7 +232,7 @@ impl OwnStationDirectoryRead {
     pub(crate) fn new(
         station: &StationConnectionBinding,
         transport: &Url,
-        max_age: chrono::Duration,
+        max_age: jiff::SignedDuration,
         egress: OutboundPolicy,
     ) -> Result<Self> {
         if station.base_url != transport.as_str() {
@@ -255,7 +255,7 @@ impl OwnStationDirectoryRead {
         directory: ProviderDirectory,
         provider: Option<&MimiUri>,
         features: &[String],
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<OwnStationProviderDirectory> {
         self.binding.validate(&directory, provider, features, now)?;
         Ok(OwnStationProviderDirectory {

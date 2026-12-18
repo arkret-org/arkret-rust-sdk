@@ -1,5 +1,6 @@
 //! Independent authority anchoring for holder-private Consent current reads.
 
+use arkret_canonical::Timestamp;
 use arkret_identity::{
     DidVerificationRelationship, VerifiedRealmAuthority,
     resolve_verification_method_key_from_document, validate_verification_method_relationship,
@@ -13,7 +14,6 @@ use arkret_wire::{
     AccountId, CommitStreamHead, CommittedEventView, Did, DidCoreId, EventId, GenesisGovernance,
     RealmId, ScopeRef, ServiceKind, StreamCommitAuthorityRef, StreamRef,
 };
-use chrono::{DateTime, Utc};
 
 use super::{BoundOwnStationResponse, OwnStationSessionSnapshot, OwnStationStateClient, protocol};
 use crate::Result;
@@ -27,7 +27,7 @@ pub struct ConsentCurrentReadAuthority {
     service_id: DidCoreId,
     service_did: Option<Did>,
     human_session: Option<OwnStationSessionSnapshot>,
-    authority_expires_at: Option<DateTime<Utc>>,
+    authority_expires_at: Option<Timestamp>,
     minimum_head: CommitStreamHead,
 }
 
@@ -93,13 +93,13 @@ impl ConsentCurrentReadAuthority {
         authority: &VerifiedRealmAuthority,
         current_route_record: &AuthenticatedServiceResolution,
     ) -> Result<Self> {
-        Self::from_verified_realm_at(authority, current_route_record, Utc::now())
+        Self::from_verified_realm_at(authority, current_route_record, Timestamp::now())
     }
 
     fn from_verified_realm_at(
         authority: &VerifiedRealmAuthority,
         current_route_record: &AuthenticatedServiceResolution,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<Self> {
         let expires_at = authority
             .current_assertion_expires_at()
@@ -145,7 +145,7 @@ impl ConsentCurrentReadAuthority {
         request.validate()?;
         if self
             .authority_expires_at
-            .is_some_and(|deadline| deadline <= Utc::now())
+            .is_some_and(|deadline| deadline <= Timestamp::now())
             || &request.holder_account_id != client.session()?.account_id()
             || &self.realm_id != registered_pcr
             || self.human_session.as_ref().is_some_and(|session| {
@@ -171,7 +171,7 @@ impl ConsentCurrentReadAuthority {
                 .client
                 .open_service_resolution(&self.service_id)
                 .await?;
-            advertised.validate_shape(&self.service_id, Utc::now())?;
+            advertised.validate_shape(&self.service_id, Timestamp::now())?;
             if advertised.service_kind != "station" {
                 return Err(protocol("Consent authority locator is not a Station"));
             }
@@ -184,7 +184,7 @@ impl ConsentCurrentReadAuthority {
             .client
             .resolve_service_from_did(&locator, ServiceKind::Station)
             .await?;
-        current.validate_shape(&self.service_id, Utc::now())?;
+        current.validate_shape(&self.service_id, Timestamp::now())?;
         if current.service_kind != "station" {
             return Err(protocol(
                 "Consent authority current method state is not a Station",
@@ -197,7 +197,7 @@ impl ConsentCurrentReadAuthority {
         &self,
         request: &ConsentCurrentReadRequestBody,
         outcome: &HumanSelfConsentCurrentReadResponseBody,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         if self.human_session.is_none() || self.generation != 0 || outcome.realm_id != self.realm_id
         {
@@ -224,7 +224,7 @@ impl ConsentCurrentReadAuthority {
         request: &ConsentCurrentReadRequestBody,
         outcome: &ConsentCurrentReadResponseBody,
         current_document: &W3cDidDocument,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         if self
             .authority_expires_at
@@ -291,7 +291,7 @@ impl OwnStationStateClient {
         authority.validate_client(self, request, registered_pcr)?;
         if authority.human_session.is_some() {
             let value = self.client.human_self_consent_current_read(request).await?;
-            authority.verify_human_self_outcome(request, &value, Utc::now())?;
+            authority.verify_human_self_outcome(request, &value, Timestamp::now())?;
             authority.validate_client(self, request, registered_pcr)?;
             let valid_until = value.expires_at;
             let mut response = self.bind(
@@ -346,7 +346,7 @@ impl OwnStationStateClient {
     > {
         authority.validate_client(self, request, registered_pcr)?;
         let value = self.client.consent_current_read(request).await?;
-        authority.verify_outcome(request, &value, document, Utc::now())?;
+        authority.verify_outcome(request, &value, document, Timestamp::now())?;
         authority.validate_client(self, request, registered_pcr)?;
         let valid_until = authority
             .authority_expires_at

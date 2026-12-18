@@ -19,7 +19,7 @@ openapi = [
     "arkret-models-identity/openapi",
     "arkret-wire/openapi",
     "arkret-identifiers/openapi",
-    "salvo-oapi/chrono",
+
 ]
 
 [dependencies]
@@ -29,7 +29,7 @@ arkret-models-crypto = { workspace = true }
 arkret-models-identity = { workspace = true }
 arkret-schema = { workspace = true }
 arkret-wire = { workspace = true }
-chrono = { workspace = true, features = ["serde"] }
+jiff = { workspace = true }
 regex = { workspace = true }
 salvo-oapi = { workspace = true, optional = true }
 serde = { workspace = true }

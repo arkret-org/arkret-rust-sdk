@@ -25,7 +25,7 @@ pub struct AgentGrantView {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_key_authorization_state`.
@@ -45,7 +45,7 @@ pub struct AgentKeyAuthorizationState {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/public_key`.

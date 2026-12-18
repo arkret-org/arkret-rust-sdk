@@ -34,16 +34,16 @@ fn scope() -> ScopeRef {
     }
 }
 fn proof() -> PayloadProof {
-    serde_json::from_value(json!({"verification_method":"did:web:alice.example#device-1", "payload_digest":format!("sha256:{}","0".repeat(64)),"created_at":arkret_canonical::format_timestamp_canonical(chrono::Utc::now()),"domain":"ak:trust_domain:station.example","audience":"ak:did_core:web:station.example","jws":"pending"})).unwrap()
+    serde_json::from_value(json!({"verification_method":"did:web:alice.example#device-1", "payload_digest":format!("sha256:{}","0".repeat(64)),"created_at":arkret_canonical::format_timestamp_canonical(arkret_canonical::Timestamp::now()),"domain":"ak:trust_domain:station.example","audience":"ak:did_core:web:station.example","jws":"pending"})).unwrap()
 }
 fn trust_domain() -> arkret_wire::TrustDomainId {
     "ak:trust_domain:testing.example".parse().unwrap()
 }
 fn key_material_request() -> arkret_models_crypto::KeyPackagesClaimRequestBody {
-    key_material_request_at(chrono::Utc::now())
+    key_material_request_at(arkret_canonical::Timestamp::now())
 }
 fn key_material_request_at(
-    at: chrono::DateTime<chrono::Utc>,
+    at: arkret_canonical::Timestamp,
 ) -> arkret_models_crypto::KeyPackagesClaimRequestBody {
     let device = "ak:device:0198ff00-0000-7000-8000-000000000001";
     let method = format!("did:web:alice.example#{device}");
@@ -54,7 +54,7 @@ fn key_material_request_at(
         "target_device_ids":["ak:device:0198ff00-0000-7000-8000-000000000002"],
         "intended_scope":scope(), "mls_group_id":scope().canonical_mls_group_id().unwrap(),
         "claim_kind":"realm_membership", "required_capabilities":["mimi.content.v1"],
-        "expires_at":arkret_canonical::format_timestamp_canonical(at+chrono::Duration::minutes(5)),
+        "expires_at":arkret_canonical::format_timestamp_canonical(at+jiff::SignedDuration::from_mins(5)),
         "service_binding":{"source_id":core("source"),"destination_id":core("destination")},
         "requester_authorization":{"kind":"device","verification_method":method,"requester_device_id":device,
             "device_authorize_event_id":EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[2;32]),
@@ -177,7 +177,7 @@ impl Captured {
                 &conditions,
             )
             .unwrap(),
-            chrono::Utc::now().timestamp(),
+            arkret_canonical::Timestamp::now().as_second(),
         )
         .is_ok()
     }
@@ -542,7 +542,7 @@ async fn own_station_directory_requires_https_before_any_authentication() {
                 &binding,
                 None,
                 &[],
-                chrono::Duration::minutes(5),
+                jiff::SignedDuration::from_mins(5),
                 arkret_egress_policy::OutboundPolicy::local_development(),
             )
             .await;

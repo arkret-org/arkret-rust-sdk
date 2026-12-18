@@ -315,7 +315,7 @@ impl ContactOperationEvidence {
             }
         }
     }
-    pub fn accepted_at(&self) -> DateTime<Utc> {
+    pub fn accepted_at(&self) -> Timestamp {
         match self {
             Self::Request {
                 request_receipt, ..
@@ -350,7 +350,7 @@ impl ContactOperationEvidence {
             _ => None,
         }
     }
-    pub fn source_authority_at(&self) -> DateTime<Utc> {
+    pub fn source_authority_at(&self) -> Timestamp {
         match self {
             Self::ScopeUpdate { .. } | Self::Tombstone { .. } => self.source_signature().created_at,
             _ => self.accepted_at(),
@@ -1486,7 +1486,7 @@ struct GlareSlotObservation<'a> {
     version: u64,
     request_receipt_digests: &'a [Hash; 2],
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     slot_state: &'static str,
 }
 #[derive(Serialize)]
@@ -1506,7 +1506,7 @@ struct UnsignedGlareConcurrencyAttestation {
     request_receipt_digests: [Hash; 2],
     unconsumed_slot_checkpoint: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
 }
 impl GlareConcurrencyAttestation {
     pub fn slot_commitment(&self) -> arkret_wire::Result<Hash> {
@@ -1543,7 +1543,7 @@ impl GlareConcurrencyAttestation {
         issuer_id: DidCoreId,
         peer_id: ActorId,
         request_receipt_digests: [Hash; 2],
-        observed_at: DateTime<Utc>,
+        observed_at: Timestamp,
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
         let unconsumed_slot_checkpoint = glare_slot_commitment(
@@ -1601,7 +1601,7 @@ fn glare_slot_commitment(
     request_event_ref: &EventId,
     version: u64,
     request_receipt_digests: &[Hash; 2],
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
 ) -> arkret_wire::Result<Hash> {
     Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(
         arkret_wire::DomainSeparationId::CONTACT_GLARE_UNCONSUMED_SLOT_V1,

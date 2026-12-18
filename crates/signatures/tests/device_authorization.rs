@@ -90,7 +90,7 @@ fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
                 verify_device_authorize_possession(&received, &account).unwrap();
             }
             received.expires_at = Some(Some(
-                received.expires_at.flatten().unwrap() + chrono::Duration::milliseconds(1),
+                received.expires_at.flatten().unwrap() + jiff::SignedDuration::from_millis(1),
             ));
             if managed {
                 assert!(verify_realm_device_authorize_possession(&received, &actor).is_err());

@@ -3,7 +3,7 @@
 
 A field carrying all three of
 
-- type ``Option<DateTime<Utc>>``,
+- type ``Option<Timestamp>``,
 - ``skip_serializing_if = "Option::is_none"``,
 - ``with = "...optional_canonical_timestamp"``,
 
@@ -225,7 +225,7 @@ def scan_file(path: Path, relative: str) -> list[Violation]:
         if field is None:
             continue
         field_name, field_type, field_line = field
-        if "Option" not in field_type or "DateTime" not in field_type:
+        if "Option" not in field_type or "Timestamp" not in field_type:
             continue
         if "skip_serializing_if" not in group_masked:
             continue

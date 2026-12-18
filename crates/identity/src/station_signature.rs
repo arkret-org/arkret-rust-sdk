@@ -5,7 +5,7 @@ use arkret_wire::{DidCoreId, DidUrl, WireError};
 
 pub fn verify_station_signature(
     station_id: &DidCoreId,
-    signed_at: chrono::DateTime<chrono::Utc>,
+    signed_at: arkret_canonical::Timestamp,
     signature: &arkret_models_crypto::KeyOperationSignature,
     signing_bytes: &[u8],
     resolution: &AuthenticatedServiceResolution,

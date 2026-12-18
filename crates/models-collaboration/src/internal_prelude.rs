@@ -5,10 +5,10 @@
 
 pub(crate) use std::collections::BTreeMap;
 
+pub(crate) use arkret_canonical::Timestamp;
 pub(crate) use arkret_models_kernel::events_payloads::event_wire::*;
 pub(crate) use arkret_models_kernel::governance::grant_constraint::*;
 pub(crate) use arkret_wire::*;
-pub(crate) use chrono::{DateTime, Utc};
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use serde_json::Value;
 

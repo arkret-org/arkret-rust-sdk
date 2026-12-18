@@ -2,8 +2,8 @@
 //!
 //! The `arkret` umbrella re-exports these owner-defined shapes at its root.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{SemanticRef, SpaceId};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 // ── Space lifecycle payloads ────────────────────────────────────────────
@@ -17,7 +17,7 @@ pub struct SpaceStateTransitionPayload {
     pub reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub effective_at: Option<DateTime<Utc>>,
+    pub effective_at: Option<Timestamp>,
 }
 
 /// Typed payload for `ak.space.tombstone`.
@@ -33,5 +33,5 @@ pub struct SpaceObjectTombstonePayload {
     pub replacement_event_id: Option<SemanticRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub effective_at: Option<DateTime<Utc>>,
+    pub effective_at: Option<Timestamp>,
 }

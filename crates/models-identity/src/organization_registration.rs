@@ -1,10 +1,10 @@
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     Did, DidCoreId, Hash, PayloadProof, ProofContextId, Result, TrustDomainId, WebOrigin,
     WireError, project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -235,9 +235,9 @@ pub struct OrganizationRegistrationChallenge {
     pub local_admin_subject_id: DidCoreId,
     pub requested_scopes: Vec<OrganizationRegistrationScope>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 impl OrganizationRegistrationChallenge {
@@ -245,7 +245,7 @@ impl OrganizationRegistrationChallenge {
         &self,
         request: &OrganizationRegistrationChallengeRequestBody,
     ) -> Result<()> {
-        self.validate_for_at(request, Utc::now())
+        self.validate_for_at(request, Timestamp::now())
     }
 
     /// Validate the challenge and its request bindings at a caller-supplied
@@ -254,7 +254,7 @@ impl OrganizationRegistrationChallenge {
     pub fn validate_for_at(
         &self,
         request: &OrganizationRegistrationChallengeRequestBody,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         request.validate()?;
         if self.organization_id != request.organization_id
@@ -283,7 +283,7 @@ impl OrganizationRegistrationChallenge {
         }
         if self.expires_at <= self.created_at
             || self.expires_at <= now
-            || self.expires_at - self.created_at > chrono::Duration::seconds(300)
+            || self.expires_at - self.created_at > jiff::SignedDuration::from_secs(300)
         {
             return Err(WireError::Protocol(
                 "organization registration challenge has invalid origin or lifetime".to_owned(),
@@ -311,7 +311,7 @@ pub struct OrganizationHandleAttestation {
     pub audience: String,
     pub status: OrganizationHandleAttestationStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -386,7 +386,7 @@ impl OrganizationRegistrationEnsureRequestBody {
     pub fn validate_for_challenge_at(
         &self,
         challenge: &OrganizationRegistrationChallenge,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> std::result::Result<(), OrganizationRegistrationValidationError> {
         self.validate()
             .map_err(OrganizationRegistrationValidationError::Request)?;
@@ -463,9 +463,9 @@ pub struct OrganizationRegistrationReceipt {
     pub delegated_scopes: Vec<OrganizationRegistrationScope>,
     pub status: OrganizationRegistrationStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub issuer_id: DidCoreId,
     pub proof: PayloadProof,
 }
@@ -610,7 +610,7 @@ pub fn validate_organization_registration_authorization_at(
     receipt: &OrganizationRegistrationReceipt,
     current_generation: u64,
     current_status: OrganizationRegistrationStatus,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<()> {
     receipt.validate()?;
     if receipt.registration_generation != current_generation
@@ -687,7 +687,7 @@ mod tests {
         }
     }
 
-    fn payload_proof(created_at: DateTime<Utc>, verification_method: &DidUrl) -> PayloadProof {
+    fn payload_proof(created_at: Timestamp, verification_method: &DidUrl) -> PayloadProof {
         PayloadProof {
             verification_method: verification_method.clone(),
             payload_digest: Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap()),
@@ -731,9 +731,7 @@ mod tests {
     #[test]
     fn challenge_rejects_expiry_and_excessive_lifetime() {
         let request = challenge_request();
-        let now = DateTime::parse_from_rfc3339("2026-07-27T12:00:00Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let now = "2026-07-27T12:00:00Z".parse::<Timestamp>().unwrap();
         let base = OrganizationRegistrationChallenge {
             challenge_id: format!("ak:organization_registration_challenge:{}", "a".repeat(64)),
             organization_id: request.organization_id.clone(),
@@ -745,7 +743,7 @@ mod tests {
             trust_domain: TrustDomainId::new("ak:trust_domain:example").unwrap(),
             local_admin_subject_id: request.local_admin_subject_id.clone(),
             requested_scopes: request.requested_scopes.clone(),
-            created_at: now - chrono::Duration::seconds(60),
+            created_at: now - jiff::SignedDuration::from_secs(60),
             expires_at: now,
         };
         let mut invalid_wire_value = serde_json::to_value(&base).unwrap();
@@ -757,7 +755,7 @@ mod tests {
         assert!(base.validate_for_at(&request, now).is_err());
         let mut too_long = base;
         too_long.created_at = now;
-        too_long.expires_at = now + chrono::Duration::seconds(301);
+        too_long.expires_at = now + jiff::SignedDuration::from_secs(301);
         assert!(too_long.validate_for_at(&request, now).is_err());
     }
 
@@ -787,9 +785,7 @@ mod tests {
         OrganizationRegistrationChallenge,
     ) {
         let request = challenge_request();
-        let created_at = DateTime::parse_from_rfc3339("2026-07-27T12:00:00Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let created_at = "2026-07-27T12:00:00Z".parse::<Timestamp>().unwrap();
         let challenge = OrganizationRegistrationChallenge {
             challenge_id: format!("ak:organization_registration_challenge:{}", "a".repeat(64)),
             organization_id: request.organization_id.clone(),
@@ -802,7 +798,7 @@ mod tests {
             local_admin_subject_id: request.local_admin_subject_id.clone(),
             requested_scopes: request.requested_scopes.clone(),
             created_at,
-            expires_at: created_at + chrono::Duration::seconds(300),
+            expires_at: created_at + jiff::SignedDuration::from_secs(300),
         };
         let version_id = "3-zQmPinnedVersion".to_owned();
         let log_head_digest = Hash::new(format!("sha256:{}", "b".repeat(64))).unwrap();
@@ -847,7 +843,10 @@ mod tests {
         let created_at = challenge.created_at;
         assert!(
             ensure
-                .validate_for_challenge_at(&challenge, created_at + chrono::Duration::seconds(1))
+                .validate_for_challenge_at(
+                    &challenge,
+                    created_at + jiff::SignedDuration::from_secs(1)
+                )
                 .is_ok()
         );
 
@@ -855,16 +854,17 @@ mod tests {
         transferred.local_admin_subject_id = core("did:webvh:zAttacker:attacker.example");
         assert!(
             transferred
-                .validate_for_challenge_at(&challenge, created_at + chrono::Duration::seconds(1))
+                .validate_for_challenge_at(
+                    &challenge,
+                    created_at + jiff::SignedDuration::from_secs(1)
+                )
                 .is_err()
         );
     }
 
     #[test]
     fn receipt_digest_layers_are_non_recursive_and_verified() {
-        let issued_at = DateTime::parse_from_rfc3339("2026-07-27T12:00:00Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let issued_at = "2026-07-27T12:00:00Z".parse::<Timestamp>().unwrap();
         let issuer_did = did("did:webvh:zService:service.example");
         let issuer = service(issuer_did.as_str());
         let mut receipt = OrganizationRegistrationReceipt {
@@ -880,7 +880,7 @@ mod tests {
             delegated_scopes: vec![OrganizationRegistrationScope::OrganizationProfileManage],
             status: OrganizationRegistrationStatus::Active,
             issued_at,
-            expires_at: issued_at + chrono::Duration::days(30),
+            expires_at: issued_at + jiff::SignedDuration::from_hours((30) * 24),
             issuer_id: issuer,
             proof: payload_proof(
                 issued_at,
@@ -892,15 +892,13 @@ mod tests {
         assert!(receipt.validate().is_ok());
         assert!(!receipt.proof_signing_bytes().unwrap().is_empty());
 
-        receipt.proof.created_at += chrono::Duration::seconds(1);
+        receipt.proof.created_at += jiff::SignedDuration::from_secs(1);
         assert!(receipt.validate().is_err());
     }
 
     #[test]
     fn challenge_replay_requires_the_committed_request_digest() {
-        let issued_at = DateTime::parse_from_rfc3339("2026-07-27T12:00:00Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let issued_at = "2026-07-27T12:00:00Z".parse::<Timestamp>().unwrap();
         let issuer_did = did("did:webvh:zService:service.example");
         let issuer = service(issuer_did.as_str());
         let mut receipt = OrganizationRegistrationReceipt {
@@ -916,7 +914,7 @@ mod tests {
             delegated_scopes: vec![OrganizationRegistrationScope::OrganizationProfileManage],
             status: OrganizationRegistrationStatus::Active,
             issued_at,
-            expires_at: issued_at + chrono::Duration::days(30),
+            expires_at: issued_at + jiff::SignedDuration::from_hours((30) * 24),
             issuer_id: issuer,
             proof: payload_proof(
                 issued_at,
@@ -941,9 +939,7 @@ mod tests {
 
     #[test]
     fn high_risk_authorization_checks_current_generation_and_status() {
-        let issued_at = DateTime::parse_from_rfc3339("2026-07-27T12:00:00Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let issued_at = "2026-07-27T12:00:00Z".parse::<Timestamp>().unwrap();
         let issuer_did = did("did:webvh:zService:service.example");
         let issuer = service(issuer_did.as_str());
         let mut receipt = OrganizationRegistrationReceipt {
@@ -959,7 +955,7 @@ mod tests {
             delegated_scopes: vec![OrganizationRegistrationScope::OrganizationRealmEndorse],
             status: OrganizationRegistrationStatus::Active,
             issued_at,
-            expires_at: issued_at + chrono::Duration::days(30),
+            expires_at: issued_at + jiff::SignedDuration::from_hours((30) * 24),
             issuer_id: issuer,
             proof: payload_proof(
                 issued_at,
@@ -968,7 +964,7 @@ mod tests {
         };
         receipt.registration_receipt_id = receipt.expected_receipt_id().unwrap();
         receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
-        let now = issued_at + chrono::Duration::days(1);
+        let now = issued_at + jiff::SignedDuration::from_hours((1) * 24);
         assert!(
             validate_organization_registration_authorization_at(
                 &receipt,
@@ -1075,10 +1071,7 @@ mod tests {
         }
     }
 
-    fn rebind_proof_time(
-        request: &mut OrganizationRegistrationEnsureRequestBody,
-        at: DateTime<Utc>,
-    ) {
+    fn rebind_proof_time(request: &mut OrganizationRegistrationEnsureRequestBody, at: Timestamp) {
         for proof in &mut request.control_proof.proofs {
             proof.created_at = at;
             let transcript = serde_json::json!({
@@ -1106,11 +1099,11 @@ mod tests {
             let mut request = base.clone();
             rebind_proof_time(
                 &mut request,
-                challenge.created_at + chrono::Duration::milliseconds(offset_ms),
+                challenge.created_at + jiff::SignedDuration::from_millis(offset_ms),
             );
             let result = request.validate_for_challenge_at(
                 &challenge,
-                challenge.expires_at - chrono::Duration::milliseconds(1),
+                challenge.expires_at - jiff::SignedDuration::from_millis(1),
             );
             if accepted {
                 assert!(result.is_ok(), "offset {offset_ms}: {result:?}");

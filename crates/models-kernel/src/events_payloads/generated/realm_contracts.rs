@@ -75,19 +75,19 @@ pub struct RealmOrganizationPayload {
     pub status: RealmOrganizationStatus,
     pub control_scopes: Vec<RealmOrganizationControlScope>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub not_before: Option<DateTime<Utc>>,
+    pub not_before: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
     pub supersedes_statement_id: Option<String>,
@@ -133,6 +133,6 @@ pub struct RealmOrganizationAuthorization {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub executed_by: Option<ActorId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub signed_at: DateTime<Utc>,
+    pub signed_at: Timestamp,
     pub proof: SignatureMaterial,
 }

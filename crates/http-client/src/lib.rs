@@ -445,10 +445,13 @@ pub(crate) fn retry_after_ms(headers: &HeaderMap) -> Option<u64> {
     if let Ok(seconds) = value.parse::<u64>() {
         return seconds.checked_mul(1000);
     }
-    let target = chrono::DateTime::parse_from_rfc2822(value).ok()?;
+    let target = jiff::fmt::rfc2822::DateTimeParser::new()
+        .parse_timestamp(value)
+        .map(arkret_canonical::Timestamp::from_jiff)
+        .ok()?;
     let delta_ms = target
-        .signed_duration_since(chrono::Utc::now())
-        .num_milliseconds();
+        .duration_since(arkret_canonical::Timestamp::now())
+        .as_millis();
     Some(u64::try_from(delta_ms).unwrap_or(0))
 }
 

@@ -63,7 +63,7 @@ impl From<EventAdmissionSubmission> for EventSubmitEnvelope {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{TimeZone, Utc};
+
     use serde_json::json;
 
     use super::*;
@@ -78,7 +78,7 @@ mod tests {
             DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
             DidCoreId::new("ak:did_core:web:station.example").unwrap(),
             json!({}),
-            Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+            arkret_canonical::Timestamp::from_parts(1_800_000_000, 0).unwrap(),
         )
         .unwrap()
     }

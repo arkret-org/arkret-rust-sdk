@@ -17,7 +17,7 @@ struct IdentityReceiptSigningFields<'a> {
     registry_id: &'a DidCoreId,
     witness_role: IdentityReceiptWitnessRole,
     #[serde(with = "canonical_timestamp")]
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 }
 
 pub trait IdentityReceiptExt {
@@ -49,7 +49,7 @@ impl IdentityReceiptExt for IdentityReceipt {
         signing_key: &ed25519_dalek::SigningKey,
         verification_method: &DidUrl,
     ) -> Result<Self> {
-        let created_at = Utc::now();
+        let created_at = Timestamp::now();
         let receipt_id = receipt_id.to_string();
         let fields = IdentityReceiptSigningFields {
             schema: arkret_wire::SchemaId::IDENTITY_RECEIPT_V1,

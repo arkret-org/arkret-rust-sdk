@@ -1,6 +1,6 @@
 //! Measure canonical bytes after actual WebVH, root, candidate and issuer verification.
 //! These fixed samples are regression evidence, not a new per-bundle wire limit.
-use arkret_canonical::{base64url_encode, canonical_json_bytes};
+use arkret_canonical::{Timestamp, base64url_encode, canonical_json_bytes};
 use arkret_identity::WebvhEndpointVerifier;
 use arkret_models_identity::{
     CurrentDeviceSigningKey, CurrentSignerKeyQuerySender, MAX_SIGNER_KEY_QUERIES,
@@ -14,8 +14,8 @@ use arkret_wire::{
     ActorId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EndpointAuthBundleEntry,
     EndpointAuthPins, EndpointSubject, ErrorCode, GenesisSalt, RequestId, StreamRef, WireError,
 };
-use chrono::{DateTime, Duration, Utc};
 use ed25519_dalek::SigningKey;
+use jiff::SignedDuration;
 use serde::Serialize;
 
 fn bytes(value: &impl Serialize) -> usize {
@@ -35,7 +35,7 @@ fn delegate(
     parent: &EndpointAuthBundleEntry,
     issuer_seed: u8,
     seed: u8,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> EndpointAuthBundleEntry {
     let mut bundle = parent.bundle.clone();
     let anchor = &bundle.generation_entries[0].certificate;
@@ -62,7 +62,7 @@ fn delegate(
             algorithms: anchor.anchor_algorithms.clone(),
         },
         not_before: at,
-        expires_at: at + Duration::days(90),
+        expires_at: at + SignedDuration::from_hours((90) * 24),
     };
     let pop = sign_endpoint_input(&proposal.signing_input().unwrap(), &[seed; 32]).unwrap();
     let proof = proposal.clone().with_candidate_pop(pop).unwrap();
@@ -84,7 +84,7 @@ fn delegate(
 fn verified(
     fixture: &HumanPcrOriginalsFixture,
     entry: &EndpointAuthBundleEntry,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> SignerKeyResolution {
     let anchor = &entry.bundle.generation_entries[0].certificate;
     let subject = entry
@@ -126,7 +126,7 @@ fn verified(
     }
 }
 
-fn originals(at: DateTime<Utc>) -> HumanPcrOriginalsFixture {
+fn originals(at: Timestamp) -> HumanPcrOriginalsFixture {
     HumanPcrOriginalsFixture::webvh(HumanPcrFixtureInput {
         station_id: &DidCoreId::new("ak:did_core:web:station.example").unwrap(),
         endpoint: &"https://station.example/".parse().unwrap(),
@@ -207,7 +207,7 @@ fn two_hop_batch(rotations: u8) -> (SignerKeysQueryRequestBody, SignerKeyQueryRe
     // Each signed DID rotation extends the complete control proof without
     // changing the root that signed the original generation at registration.
     for i in 0..rotations {
-        at += Duration::seconds(1);
+        at += SignedDuration::from_secs(1);
         let next = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
             SigningKey::from_bytes(&[68 + i; 32])
                 .verifying_key()

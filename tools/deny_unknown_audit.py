@@ -33,13 +33,15 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from schema_struct_gate import parse_struct, preceding_attributes, schema_property_names  # noqa: E402
+from schema_struct_gate import parse_struct, preceding_attributes, schema_property_names, scan_structs, rename_field, NAMED_FIELD_RE, RENAME_RE, RENAME_ALL_RE, SERDE_RE  # noqa: E402
 
 from wire_value_audit import (  # noqa: E402
     POINTER_RE,
     SchemaResolver,
     mask_non_code,
     matching_brace,
+    matching_delimiter,
+    split_top_level_fields,
     normalize_pointer,
     preceding_docs,
 )
@@ -306,7 +308,13 @@ def load_allowlist(path: Path) -> dict[str, dict[str, Any]]:
     if not path.exists():
         return {}
     payload = json.loads(path.read_text(encoding="utf-8"))
-    return {entry["rust_type"]: entry for entry in payload.get("entries", [])}
+    entries = payload.get("entries", [])
+    for entry in entries:
+        if not isinstance(entry.get("rationale"), str) or len(entry["rationale"].strip()) < 25:
+            raise ValueError(f"deny audit decision needs an explicit rationale: {entry.get('rust_type')}")
+        if entry.get("classification") == "internal_test_fixture" and "/tests/" not in entry["rust_type"]:
+            raise ValueError(f"test-only decision points outside an integration test: {entry['rust_type']}")
+    return {entry["rust_type"]: entry for entry in entries}
 
 
 def shape_matched_owner(resolver: SchemaResolver, site: DenySite,
@@ -355,8 +363,303 @@ def shape_matched_owner(resolver: SchemaResolver, site: DenySite,
     return valid[0] if len(valid) == 1 else (None, None, None)
 
 
+def contextual_owners(resolver: SchemaResolver, source_root: Path,
+                      mappings: dict[str, str]) -> dict[str, str]:
+    """Trace an explicitly registered member's exact Rust type to its schema.
+
+    An inline nested schema need not have the same name as its Rust type.
+    Accept a contextual match only when the actual referenced Rust struct is
+    unambiguous, the complete property set agrees, and all observed contexts
+    agree on the resolved schema. Reject flatten, dynamic maps and unresolved
+    unions rather than guessing at a semantic owner.
+    """
+    structs = scan_structs(source_root)
+    # Dedicated private serde decoders still carry a concrete wire shape.
+    private_struct = re.compile(r"\bstruct\s+([A-Za-z_][A-Za-z0-9_]*)[^;{]*\{")
+    for file in sorted((source_root / "crates").glob("*/src/**/*.rs")):
+        source = file.read_text(encoding="utf-8")
+        masked = mask_non_code(source)
+        for match in private_struct.finditer(masked):
+            name = match.group(1)
+            if not name.endswith(("Wire", "Fields")):
+                continue
+            key = f"{file.relative_to(source_root).as_posix()}::{name}"
+            if key not in structs:
+                structs[key] = parse_struct(file, match, source, masked, source_root)
+    by_name: dict[str, list[Any]] = {}
+    for item in structs.values():
+        by_name.setdefault(item.name, []).append(item)
+
+    def nested_member(pointer: str, name: str, seen: frozenset[tuple[Path, int]] = frozenset()) -> list[str]:
+        escaped = name.replace("~", "~0").replace("/", "~1")
+        try:
+            path, node = resolver.pointer_node(pointer)
+            path, node = resolver.resolve_ref(path, node)
+        except (FileNotFoundError, KeyError, TypeError, ValueError):
+            return []
+        marker = (path, id(node))
+        if not isinstance(node, dict) or marker in seen:
+            return []
+        seen = seen | {marker}
+        base = pointer if "#" in pointer else pointer + "#"
+        result = []
+        if name in node.get("properties", {}):
+            result.append(base + "/properties/" + escaped)
+        for kind in ("allOf", "oneOf", "anyOf"):
+            for index, _ in enumerate(node.get(kind, [])):
+                result.extend(nested_member(base + f"/{kind}/{index}", name, seen))
+        return result
+
+    def unwrap_field(pointer: str, rust_type: str) -> tuple[str, str] | None:
+        rust_type = rust_type.strip()
+        while True:
+            wrapper = re.fullmatch(r"(?:[A-Za-z_][A-Za-z0-9_]*::)*(Option|Box|Vec)\s*<\s*(.+)\s*>", rust_type, re.DOTALL)
+            if wrapper is None:
+                break
+            kind, rust_type = wrapper.groups()
+            if kind == "Vec":
+                base = pointer if "#" in pointer else pointer + "#"
+                pointer = base + "/items"
+        if not re.fullmatch(r"(?:[A-Za-z_][A-Za-z0-9_]*::)*[A-Za-z_][A-Za-z0-9_]*", rust_type.strip()):
+            return None
+        return pointer, rust_type.strip().rsplit("::", 1)[-1]
+
+    def select_child(parent: Any, name: str) -> Any | None:
+        candidates = by_name.get(name, [])
+        same_file = [item for item in candidates if item.file == parent.file]
+        same_crate = [item for item in candidates if item.file.split("/")[1] == parent.file.split("/")[1]]
+        choices = same_file or same_crate or candidates
+        return choices[0] if len(choices) == 1 else None
+
+    resolved = dict(mappings)
+    inferred: dict[str, str] = {}
+    ambiguous: set[str] = set()
+    # Re-evaluate known contexts as new nested parents become reachable. An
+    # inconsistent type never becomes an owner of further child mappings.
+    while True:
+        candidates: dict[str, list[tuple[str, str, str]]] = {}
+        for parent_key, parent_pointer in resolved.items():
+            parent = structs.get(parent_key)
+            if parent is None or parent.fields is None:
+                continue
+            for name, (rust_type, _) in parent.scalar_fields.items():
+                for pointer in nested_member(parent_pointer, name):
+                    field = unwrap_field(pointer, rust_type)
+                    if field is None:
+                        continue
+                    pointer, child_name = field
+                    child = select_child(parent, child_name)
+                    if child is None or child.rust_type in mappings or child.rust_type in ambiguous or child.fields is None or child.has_flatten:
+                        continue
+                    try:
+                        path, node = resolver.pointer_node(pointer)
+                        path, node = resolver.resolve_ref(path, node)
+                        openness = object_openness(resolver, node, path)
+                        if openness not in {"closed", "open"} or schema_property_names(resolver, path, node) != set(child.fields):
+                            continue
+                    except (FileNotFoundError, KeyError, TypeError, ValueError, AttributeError):
+                        continue
+                    canonical = json.dumps(node, sort_keys=True, separators=(",", ":"))
+                    candidates.setdefault(child.rust_type, []).append((pointer, str(path), canonical))
+        # A private decoder with the same fields as its public counterpart
+        # inherits only a known contextual owner in the same file or crate.
+        for parent_key, pointer in resolved.items():
+            parent = structs.get(parent_key)
+            if parent is None:
+                continue
+            for suffix in ("Wire", "Fields"):
+                child = select_child(parent, parent.name + suffix)
+                if child is None or child.rust_type in mappings or child.rust_type in ambiguous or child.fields is None or child.has_flatten:
+                    continue
+                try:
+                    path, node = resolver.pointer_node(pointer)
+                    path, node = resolver.resolve_ref(path, node)
+                    if object_openness(resolver, node, path) not in {"closed", "open"} or schema_property_names(resolver, path, node) != set(child.fields):
+                        continue
+                except (FileNotFoundError, KeyError, TypeError, ValueError, AttributeError):
+                    continue
+                canonical = json.dumps(node, sort_keys=True, separators=(",", ":"))
+                candidates.setdefault(child.rust_type, []).append((pointer, str(path), canonical))
+        additions = {}
+        conflicting = set()
+        for key, values in candidates.items():
+            if len({(path, node) for _, path, node in values}) == 1:
+                additions[key] = min(pointer for pointer, _, _ in values)
+            else:
+                conflicting.add(key)
+        if conflicting:
+            ambiguous.update(conflicting)
+            inferred = {}
+            resolved = dict(mappings)
+            continue
+        if additions == inferred:
+            return inferred
+        inferred = additions
+        resolved = {**mappings, **inferred}
+
+
+def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
+                           mappings: dict[str, str], sites: list[DenySite]) -> dict[str, str]:
+    """Check an internally tagged union through a registered parent's field.
+
+    The discriminator and complete serialized member set must agree in every
+    variant. Untagged, flattened or otherwise ambiguous variants stay pending.
+    """
+    structs = scan_structs(source_root)
+    enum_sites = [site for site in sites if site.kind == "enum"]
+    by_name: dict[str, list[DenySite]] = {}
+    for site in enum_sites:
+        by_name.setdefault(site.value_kind, []).append(site)
+
+    def shape(site: DenySite) -> tuple[str, dict[str, set[str]]] | None:
+        source = (source_root / site.file).read_text(encoding="utf-8")
+        masked = mask_non_code(source)
+        match = re.search(r"\b(?:pub(?:\([^)]*\))?\s+)?enum\s+" + re.escape(site.value_kind) + r"\b[^;{]*\{", masked)
+        if match is None:
+            return None
+        attrs = " ".join(SERDE_RE.findall(preceding_attributes(source, match.start(), masked)))
+        tag = re.search(r'\btag\s*=\s*"([^"]+)"', attrs)
+        if tag is None or re.search(r'\b(?:content|untagged)\b', attrs):
+            return None
+        style_match = RENAME_ALL_RE.search(attrs)
+        style = style_match.group(1) if style_match else None
+        tag_name = tag.group(1)
+        opening = masked.find("{", match.start(), match.end())
+        closing = matching_brace(masked, opening)
+        variants = {}
+        for _, raw in split_top_level_fields(source[opening + 1:closing], masked[opening + 1:closing]):
+            code = mask_non_code(raw)
+            offset = 0
+            while True:
+                while offset < len(code) and code[offset].isspace():
+                    offset += 1
+                if not code.startswith("#[", offset):
+                    break
+                offset = matching_delimiter(code, offset + 1) + 1
+            variant = re.match(r"([A-Za-z_][A-Za-z0-9_]*)\s*", code[offset:])
+            if variant is None:
+                return None
+            attrs = " ".join(SERDE_RE.findall(raw[:offset]))
+            if re.search(r"\b(?:skip|other|untagged)\b", attrs):
+                return None
+            rename = RENAME_RE.search(attrs)
+            name = rename.group(1) if rename else (
+                SchemaResolver.rust_name_to_schema_name(variant.group(1)) if style == "snake_case"
+                else rename_field(variant.group(1), style)
+            )
+            rest = code[offset + variant.end():].strip()
+            fields = {tag_name}
+            if rest.startswith("{"):
+                start = code.find("{", offset + variant.end())
+                end = matching_brace(code, start)
+                for _, field in split_top_level_fields(raw[start+1:end], code[start+1:end]):
+                    parsed = NAMED_FIELD_RE.search(mask_non_code(field).strip())
+                    field_attrs = " ".join(SERDE_RE.findall(field))
+                    if parsed is None or re.search(r"\b(?:flatten|skip)\b", field_attrs):
+                        return None
+                    rename = RENAME_RE.search(field_attrs)
+                    fields.add(rename.group(1) if rename else parsed.group(1))
+            elif rest.startswith("("):
+                wrapped = re.fullmatch(r"\(\s*(?:[A-Za-z_][A-Za-z0-9_]*::)*([A-Za-z_][A-Za-z0-9_]*)\s*\)", rest)
+                if wrapped is None:
+                    return None
+                choices = [item for item in structs.values() if item.name == wrapped.group(1)]
+                same_file = [item for item in choices if item.file == site.file]
+                same_crate = [item for item in choices if item.file.startswith(f"crates/{site.crate}/")]
+                choices = same_file or same_crate or choices
+                if len(choices) != 1 or choices[0].fields is None or choices[0].has_flatten:
+                    return None
+                fields.update(choices[0].fields)
+            elif rest:
+                return None
+            if name in variants:
+                return None
+            variants[name] = fields
+        return (tag_name, variants) if variants else None
+
+    def branch_tag(path: Path, node: Any, tag: str, seen: frozenset[tuple[Path, int]] = frozenset()) -> set[str]:
+        path, node = resolver.resolve_ref(path, node)
+        marker = (path, id(node))
+        if not isinstance(node, dict) or marker in seen:
+            return set()
+        seen = seen | {marker}
+        result = set()
+        value = node.get("properties", {}).get(tag)
+        if isinstance(value, dict):
+            _, value = resolver.resolve_ref(path, value)
+            const = value.get("const")
+            if isinstance(const, str):
+                result.add(const)
+            elif isinstance(value.get("enum"), list) and len(value["enum"]) == 1 and isinstance(value["enum"][0], str):
+                result.add(value["enum"][0])
+        for branch in node.get("allOf", []):
+            result.update(branch_tag(path, branch, tag, seen))
+        return result
+
+    def schema_matches(pointer: str, variant_shape: tuple[str, dict[str, set[str]]]) -> tuple[str, str] | None:
+        try:
+            path, node = resolver.pointer_node(pointer)
+            path, node = resolver.resolve_ref(path, node)
+            if object_openness(resolver, node, path) != "closed" or not isinstance(node, dict):
+                return None
+            tag, expected = variant_shape
+            branches = node.get("oneOf", node.get("anyOf"))
+            if not isinstance(branches, list) or len(branches) != len(expected):
+                return None
+            actual = {}
+            for branch in branches:
+                tags = branch_tag(path, branch, tag)
+                if len(tags) != 1:
+                    return None
+                name = next(iter(tags))
+                if name in actual:
+                    return None
+                actual[name] = schema_property_names(resolver, path, branch)
+            if actual == expected:
+                return str(path), json.dumps(node, sort_keys=True, separators=(",", ":"))
+        except (FileNotFoundError, KeyError, TypeError, ValueError, AttributeError):
+            return None
+        return None
+
+    result: dict[str, list[tuple[str, str, str]]] = {}
+    for parent_key, parent_pointer in mappings.items():
+        parent = structs.get(parent_key)
+        if parent is None or parent.fields is None:
+            continue
+        for name, (rust_type, _) in parent.scalar_fields.items():
+            rust_type = rust_type.strip()
+            wrappers = []
+            while (wrapper := re.fullmatch(r"(?:[A-Za-z_][A-Za-z0-9_]*::)*(Option|Box|Vec)\s*<\s*(.+)\s*>", rust_type, re.DOTALL)) is not None:
+                kind, rust_type = wrapper.groups()
+                wrappers.append(kind)
+            if not re.fullmatch(r"(?:[A-Za-z_][A-Za-z0-9_]*::)*[A-Za-z_][A-Za-z0-9_]*", rust_type.strip()):
+                continue
+            choices = by_name.get(rust_type.strip().rsplit("::", 1)[-1], [])
+            same_file = [item for item in choices if item.file == parent.file]
+            same_crate = [item for item in choices if item.file.startswith(f"crates/{parent.file.split('/')[1]}/")]
+            choices = same_file or same_crate or choices
+            if len(choices) != 1:
+                continue
+            site = choices[0]
+            variant_shape = shape(site)
+            if variant_shape is None:
+                continue
+            base = parent_pointer if "#" in parent_pointer else parent_pointer + "#"
+            escaped = name.replace("~", "~0").replace("/", "~1")
+            pointer = base + "/properties/" + escaped + "/items" * wrappers.count("Vec")
+            matched = schema_matches(pointer, variant_shape)
+            if matched is not None:
+                path, canonical = matched
+                result.setdefault(f"{site.file}::{site.value_kind}", []).append((pointer, path, canonical))
+    return {key: min(pointer for pointer, _, _ in values) for key, values in result.items()
+            if len({(path, canonical) for _, path, canonical in values}) == 1}
+
+
 def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str, dict[str, Any]], mappings: dict[str, str] | None = None, source_root: Path | None = None) -> dict[str, Any]:
     entries = []
+    contextual = contextual_owners(resolver, source_root, mappings or {}) if source_root is not None else {}
+    if source_root is not None:
+        contextual.update(contextual_enum_owners(resolver, source_root, {**(mappings or {}), **contextual}, sites))
     for site in sites:
         key = f"{site.file}::{site.value_kind}"
         if mappings and key in mappings:
@@ -366,6 +669,11 @@ def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str,
         else:
             pointer, node, owner_path = resolve_owner_node(resolver, site)
         openness = object_openness(resolver, node, owner_path) if node is not None else "unresolved"
+        if openness not in {"closed", "open"} and key in contextual:
+            pointer = contextual[key]
+            owner_path, node = resolver.pointer_node(pointer)
+            owner_path, node = resolver.resolve_ref(owner_path, node)
+            openness = object_openness(resolver, node, owner_path)
         if openness not in {"closed", "open"} and source_root is not None:
             exact = shape_matched_owner(resolver, site, source_root, mappings or {})
             if exact[1] is not None:
@@ -378,7 +686,7 @@ def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str,
         else:
             classification = "needs_review"
         override = allowlist.get(key)
-        if override and override.get("classification"):
+        if override and override.get("classification") and classification == "needs_review":
             classification = override["classification"]
         entries.append(
             {

@@ -2,18 +2,18 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_models_collaboration::events_payloads::ContentBlock;
 use arkret_models_collaboration::objects::profiles::StrandTrack;
 use arkret_models_collaboration::objects::strand::StrandMetadata;
 use arkret_models_crypto::encrypted_envelope::EncryptedEnvelope;
 use arkret_models_kernel::governance::agent_participation::AgentParticipationPolicy;
 use arkret_wire::{ActorId, ObjectStage, ObjectState, RealmId, SchemaId, StrandId};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-fn now_utc_canonical() -> DateTime<Utc> {
-    arkret_canonical::normalize_timestamp_canonical(Utc::now())
+fn now_utc_canonical() -> Timestamp {
+    arkret_canonical::normalize_timestamp_canonical(Timestamp::now())
 }
 
 /// Current wire object carried by `ak.strand.create`.
@@ -46,12 +46,12 @@ pub struct StrandCreateObject {
     pub stage: ObjectStage,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 impl arkret_models_kernel::events_payloads::object::ProtocolCreateObject for StrandCreateObject {}

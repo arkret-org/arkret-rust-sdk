@@ -1,10 +1,11 @@
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::governance::grant_constraint::{
     CapabilityGrant, GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
     GrantConstraintRecurrence, GrantConstraintRecurrenceDay, GrantConstraintRecurrenceFrequency,
     GrantConstraintScope, GrantConstraintSubkind,
 };
 use arkret_wire::{ActorId, CapabilityActionId, EvaluationClass, WireResourceSelector};
-use chrono::{DateTime, TimeDelta, Utc};
+use jiff::SignedDuration;
 
 use super::*;
 
@@ -258,10 +259,8 @@ fn strand(id: &str) -> WireResourceSelector {
     selector(serde_json::json!({"kind": "strand", "realm_id": REALM, "strand_id": id}))
 }
 
-fn at(value: &str) -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339(value)
-        .unwrap()
-        .with_timezone(&Utc)
+fn at(value: &str) -> Timestamp {
+    value.parse::<arkret_canonical::Timestamp>().unwrap()
 }
 
 fn evaluate<'g>(
@@ -269,7 +268,7 @@ fn evaluate<'g>(
     action: &str,
     target: &WireResourceSelector,
     facts: &OperationFacts,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> GrantEvaluation<'g> {
     let actor = actor();
     evaluate_grants(
@@ -426,7 +425,7 @@ fn temporal_arithmetic_overflow_does_not_panic_or_drop_refusals() {
             CapabilityActionId::MESSAGE_CREATE,
             &realm(),
             &OperationFacts::default(),
-            DateTime::<Utc>::MAX_UTC,
+            arkret_canonical::Timestamp::MAX,
         ),
         GrantEvaluation::Denied
     ));
@@ -436,7 +435,7 @@ fn constraint(kind: GrantConstraintKind, effect: GrantConstraintEffect) -> Grant
     GrantConstraint::new(kind, effect)
 }
 
-fn now() -> DateTime<Utc> {
+fn now() -> Timestamp {
     at("2026-09-21T12:00:00Z")
 }
 
@@ -642,7 +641,7 @@ fn window(not_before: Option<&str>, expires_at: Option<&str>) -> GrantConstraint
 #[test]
 fn validity_window_boundaries_follow_the_registered_tolerance() {
     let facts = OperationFacts::default();
-    let skew = TimeDelta::milliseconds(
+    let skew = SignedDuration::from_millis(
         arkret_identifiers::protocol_time_tolerance_scenario_descriptor(
             arkret_identifiers::ProtocolTimeToleranceScenario::TemporalConstraint,
         )
@@ -665,7 +664,7 @@ fn validity_window_boundaries_follow_the_registered_tolerance() {
         ))
     };
     assert!(check(expires + skew));
-    assert!(!check(expires + skew + TimeDelta::milliseconds(1)));
+    assert!(!check(expires + skew + SignedDuration::from_millis(1)));
     let starts = [grant(
         2,
         &[CapabilityActionId::REALM_ADMIN],
@@ -682,7 +681,7 @@ fn validity_window_boundaries_follow_the_registered_tolerance() {
         ))
     };
     assert!(check(expires - skew));
-    assert!(!check(expires - skew - TimeDelta::milliseconds(1)));
+    assert!(!check(expires - skew - SignedDuration::from_millis(1)));
 }
 
 fn recurring(recurrence: GrantConstraintRecurrence) -> [CapabilityGrant; 1] {
@@ -719,12 +718,12 @@ fn signed_audit_horizon_stops_at_recurring_and_physical_boundaries() {
     });
     let now = at("2026-09-21T09:00:00Z");
     assert_eq!(
-        capability_grant_temporal_horizon(&grants[0], now, now + TimeDelta::seconds(60)),
+        capability_grant_temporal_horizon(&grants[0], now, now + SignedDuration::from_secs(60)),
         at("2026-09-21T09:00:30Z")
     );
     grants[0].constraints[0].expires_at = Some(at("2026-09-21T09:00:12.123Z"));
     assert_eq!(
-        capability_grant_temporal_horizon(&grants[0], now, now + TimeDelta::seconds(60)),
+        capability_grant_temporal_horizon(&grants[0], now, now + SignedDuration::from_secs(60)),
         at("2026-09-21T09:00:12.123Z")
     );
     let tolerated = at("2026-09-21T09:05:00Z");
@@ -733,7 +732,7 @@ fn signed_audit_horizon_stops_at_recurring_and_physical_boundaries() {
         capability_grant_temporal_horizon(
             &grants[0],
             tolerated,
-            tolerated + TimeDelta::seconds(60)
+            tolerated + SignedDuration::from_secs(60)
         ),
         at("2026-09-21T09:05:30Z")
     );
@@ -1234,7 +1233,7 @@ fn a_rate_quota_is_owed_as_a_reservation_and_is_required_for_broadcast() {
     assert_eq!(reservation.grant_id, grants[0].id);
     assert_eq!(reservation.max_operation_count, 3);
     assert_eq!(reservation.period_ms, 3_600_000);
-    assert_eq!(reservation.window_id, now().timestamp_millis() / 3_600_000);
+    assert_eq!(reservation.window_id, now().as_millisecond() / 3_600_000);
     assert_eq!(
         reservation.counter_key,
         serde_json::to_string(&["per_realm", actor().to_string().as_str(), REALM]).unwrap()
@@ -1554,13 +1553,13 @@ fn approval_proof_never_discharges_mixed_predicates() {
         (
             "not_before",
             serde_json::json!(arkret_canonical::canonical::format_timestamp_canonical(
-                now() + TimeDelta::days(1)
+                now() + jiff::SignedDuration::from_hours((1) * 24)
             )),
         ),
         (
             "expires_at",
             serde_json::json!(arkret_canonical::canonical::format_timestamp_canonical(
-                now() - TimeDelta::days(1)
+                now() - jiff::SignedDuration::from_hours((1) * 24)
             )),
         ),
         ("max_resource_count", serde_json::json!(0)),
@@ -2272,11 +2271,11 @@ fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallbac
         assert!(matches!(check(&facts, start), Tri::Unknown));
         std::sync::Arc::make_mut(&mut facts.grant_accepted_at).insert(id.clone(), start);
         assert!(matches!(
-            check(&facts, start - TimeDelta::milliseconds(1)),
+            check(&facts, start - SignedDuration::from_millis(1)),
             Tri::Unknown
         ));
         assert!(matches!(
-            check(&facts, end - TimeDelta::milliseconds(1)),
+            check(&facts, end - SignedDuration::from_millis(1)),
             Tri::Yes
         ));
         assert!(matches!(check(&facts, end), Tri::No));
@@ -2322,8 +2321,8 @@ fn issuer_session_limit_expires_at_original_deadline() {
         session_budget: Some(std::sync::Arc::new(SessionBudgetCheck::Current {
             operation: Box::new(binding),
             started_at: start,
-            checked_at: start + TimeDelta::minutes(25),
-            expires_at: start + TimeDelta::hours(3),
+            checked_at: start + SignedDuration::from_mins(25),
+            expires_at: start + SignedDuration::from_hours(3),
         })),
         ..Default::default()
     };
@@ -2343,7 +2342,7 @@ fn issuer_session_limit_expires_at_original_deadline() {
             action,
             &target,
             &facts,
-            start + TimeDelta::minutes(40),
+            start + SignedDuration::from_mins(40),
         );
         assert!(match effect {
             GrantConstraintEffect::Allow => allowed(&inside),
@@ -2357,7 +2356,7 @@ fn issuer_session_limit_expires_at_original_deadline() {
             action,
             &target,
             &facts,
-            start + TimeDelta::hours(2),
+            start + SignedDuration::from_hours(2),
         );
         assert_eq!(allowed(&expired), effect != GrantConstraintEffect::Allow);
     }
@@ -2371,7 +2370,7 @@ fn issuer_reservation_requires_current_matching_anchors() {
         account,
         started_at: start,
         checked_at: start,
-        expires_at: start + TimeDelta::minutes(15),
+        expires_at: start + SignedDuration::from_mins(15),
     };
     let mut rule = constraint(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
     rule.max_session_duration_ms = Some(120_000);
@@ -2389,13 +2388,19 @@ fn issuer_reservation_requires_current_matching_anchors() {
         ))
     };
     assert!(permits(budget.clone(), start));
-    assert!(!permits(budget.clone(), start + TimeDelta::minutes(2)));
-    assert!(!permits(budget.clone(), start - TimeDelta::seconds(1)));
+    assert!(!permits(
+        budget.clone(),
+        start + SignedDuration::from_mins(2)
+    ));
+    assert!(!permits(
+        budget.clone(),
+        start - SignedDuration::from_secs(1)
+    ));
     let mut wrong = budget.clone();
     wrong.account.principal_id = wrong.account.station_id.clone();
     assert!(!permits(wrong, start));
     let mut unordered = budget;
-    unordered.started_at += TimeDelta::seconds(1);
+    unordered.started_at += SignedDuration::from_secs(1);
     assert!(!permits(unordered, start));
 }
 

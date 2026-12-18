@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::events_payloads::realm::{
     RealmCreatePayload, RealmGenesis, RealmPurpose,
 };
@@ -11,7 +12,6 @@ use arkret_wire::{
     JoinRule, ObjectState, RealmId, Result, SecurityClass, SemanticRef, TrustDomainId, WireError,
     canonical,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::contact_operations::{ContactRound, ContactRoundEvidenceBundle};
@@ -138,7 +138,7 @@ pub fn direct_conversation_realm_create_payload(
     genesis_salt: GenesisSalt,
     trust_domain: TrustDomainId,
     governance_station_id: DidCoreId,
-    _created_at: DateTime<Utc>,
+    _created_at: Timestamp,
 ) -> Result<RealmCreatePayload> {
     let genesis = RealmGenesis::new(
         RealmPurpose::DirectConversation,
@@ -202,7 +202,7 @@ pub fn direct_conversation_member_join_payload(
 pub fn direct_conversation_main_strand_create_payload(
     realm_id: RealmId,
     creator: ActorId,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 ) -> StrandCreatePayload {
     let mut strand = Strand::new_create(realm_id, "Direct conversation", creator);
     strand.tracks.clear();
@@ -587,7 +587,7 @@ mod founding_baseline_tests {
             GenesisSalt::generate().unwrap(),
             TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
             DidCoreId::new("ak:did_core:web:station.example").unwrap(),
-            Utc::now(),
+            Timestamp::now(),
         )
         .unwrap();
         assert_eq!(payload.object.purpose, RealmPurpose::DirectConversation);

@@ -4,11 +4,11 @@
 //! Fresh handoff/DPoP and current accepted-device eligibility are independently
 //! authenticated by the issuer; the original recovery grant remains historical.
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::RecoveryReceipt;
 use arkret_wire::{
     AccountId, DidCoreId, Hash, RecoveryCompletionAttestation, Result, TransactionId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::account::InitialSessionGrantIntent;
@@ -103,7 +103,7 @@ impl RecoveryCompletionGrantRequestBody {
         account_subject: &Hash,
         handoff_digest: &Hash,
         authenticated_holder_jkt: &str,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         self.validate_structural()?;
         self.validate_completion(receipt, completion)?;

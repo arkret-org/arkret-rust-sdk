@@ -6,12 +6,12 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, ActorId, AuditReasonText, Base64UrlString, DeviceId, DidCoreId, DidUrl,
     DomainSeparationId, EventId, Hash, KeyPackageRef, KeypackageClaimId, MlsGroupId,
     MlsWelcomeDeliveryId, NonEmptyString, ScopeRef, StrandId,
 };
-use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::artifacts_keys::{
@@ -49,9 +49,9 @@ pub struct KeyPackagesUploadRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
-        deserialize_with = "deserialize_upload_expiry_canonical_timestamp"
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub strand_id: Option<StrandId>,
@@ -84,9 +84,9 @@ struct UploadBodyWire {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
-        deserialize_with = "deserialize_upload_expiry_canonical_timestamp"
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    expires_at: Option<DateTime<Utc>>,
+    expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     strand_id: Option<StrandId>,
@@ -182,15 +182,6 @@ where
     deserialize_keypackage_string_list(deserializer).map(Some)
 }
 
-fn deserialize_upload_expiry_canonical_timestamp<'de, D>(
-    deserializer: D,
-) -> Result<Option<DateTime<Utc>>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    arkret_canonical::serde_helpers::canonical_timestamp::deserialize(deserializer).map(Some)
-}
-
 impl KeyPackagesUploadRequestBody {
     pub fn validate_shape(&self) -> Result<(), &'static str> {
         validate_keypackage_account_actor(&self.actor_id)?;
@@ -233,7 +224,7 @@ pub fn mls_key_package_record_upload_entry(
         capabilities: record.capabilities.clone(),
         expires_at: record
             .expires_at
-            .unwrap_or(record.created_at + Duration::days(7)),
+            .unwrap_or(record.created_at + jiff::SignedDuration::from_hours((7) * 24)),
         created_at: record.created_at,
         last_resort: record.last_resort.then_some(true),
     })
@@ -286,7 +277,7 @@ pub enum PeerKeyPackageRequesterAuthorization {
         requester_device_id: DeviceId,
         device_authorize_event_id: EventId,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        signed_at: DateTime<Utc>,
+        signed_at: Timestamp,
         signature: KeyOperationSignature,
     },
     RealmDevice {
@@ -294,7 +285,7 @@ pub enum PeerKeyPackageRequesterAuthorization {
         requester_device_id: DeviceId,
         device_authorize_event_id: EventId,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        signed_at: DateTime<Utc>,
+        signed_at: Timestamp,
         signature: KeyOperationSignature,
     },
     Agent {
@@ -302,7 +293,7 @@ pub enum PeerKeyPackageRequesterAuthorization {
         requester_agent_id: DidCoreId,
         agent_key_authorize_event_id: EventId,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        signed_at: DateTime<Utc>,
+        signed_at: Timestamp,
         signature: KeyOperationSignature,
     },
 }
@@ -356,7 +347,7 @@ pub struct PeerKeyPackagesClaimFields {
     #[serde(deserialize_with = "deserialize_keypackage_unique_nonempty")]
     pub required_capabilities: Vec<NonEmptyString>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
@@ -476,7 +467,7 @@ pub struct KeyPackagesClaimRequestBody {
     #[serde(deserialize_with = "deserialize_keypackage_unique_nonempty")]
     pub required_capabilities: Vec<NonEmptyString>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
@@ -664,9 +655,9 @@ pub struct PeerKeyPackageClaimReceipt {
     )]
     pub claim_authority_ref: Option<arkret_wire::StreamCommitAuthorityRef>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub claimed_at: DateTime<Utc>,
+    pub claimed_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub signature: KeyOperationSignature,
 }
 
@@ -836,7 +827,7 @@ pub struct KeyPackageClaimTerminalReceipt {
     pub source_id: DidCoreId,
     pub destination_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub terminal_at: DateTime<Utc>,
+    pub terminal_at: Timestamp,
     pub signature: KeyOperationSignature,
 }
 
@@ -1374,7 +1365,7 @@ struct PeerKeyPackageAuthorizationMetadata<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     agent_key_authorize_event_id: Option<&'a EventId>,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
-    signed_at: DateTime<Utc>,
+    signed_at: Timestamp,
 }
 
 pub fn keypackage_claim_authorization_signing_bytes(
@@ -1450,9 +1441,9 @@ struct PeerKeyPackageClaimReceiptUnsigned<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     claim_authority_ref: &'a Option<arkret_wire::StreamCommitAuthorityRef>,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
-    claimed_at: DateTime<Utc>,
+    claimed_at: Timestamp,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
 }
 
 pub fn peer_keypackage_claim_receipt_signing_bytes(
@@ -1490,7 +1481,7 @@ pub struct RecipientMlsDurableReceipt {
     /// (`keypackage-operations.schema.json#/$defs/recipient_mls_durable_receipt`).
     pub welcome_ref: MlsWelcomeDeliveryId,
     pub welcome_digest: Hash,
-    pub durable_at: DateTime<Utc>,
+    pub durable_at: Timestamp,
     pub signature: KeyOperationSignature,
 }
 
@@ -1574,7 +1565,7 @@ struct RecipientMlsDurableReceiptWire {
     welcome_ref: MlsWelcomeDeliveryId,
     welcome_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    durable_at: DateTime<Utc>,
+    durable_at: Timestamp,
     signature: KeyOperationSignature,
 }
 
@@ -1797,7 +1788,7 @@ pub struct KeyPackageConsumeReceipt {
     pub request_digest: Hash,
     pub recipient_durable_receipt: RecipientMlsDurableReceipt,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub consumed_at: DateTime<Utc>,
+    pub consumed_at: Timestamp,
     pub signature: KeyOperationSignature,
 }
 
@@ -1844,7 +1835,7 @@ pub struct KeyPackageConsumeReceiptProjection {
     pub domain: NonEmptyString,
     pub request_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub consumed_at: DateTime<Utc>,
+    pub consumed_at: Timestamp,
     pub signature: KeyOperationSignature,
 }
 

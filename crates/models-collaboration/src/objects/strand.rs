@@ -2,12 +2,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::encrypted_envelope::EncryptedEnvelope;
 use arkret_models_kernel::governance::agent_participation::AgentParticipationPolicy;
 use arkret_wire::{
     ActorId, ObjectStage, ObjectState, RealmId, Result, SchemaId, SpaceId, StrandId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -302,7 +302,7 @@ pub struct Strand {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub state_changed_at: Option<DateTime<Utc>>,
+    pub state_changed_at: Option<Timestamp>,
     /// Optional business-progression stage. Orthogonal to lifecycle `state`.
     /// Mutated only via `ak.strand.stage.set`; create payloads omit this field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -312,10 +312,10 @@ pub struct Strand {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub stage_changed_at: Option<DateTime<Utc>>,
+    pub stage_changed_at: Option<Timestamp>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<ActorId>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -323,7 +323,7 @@ pub struct Strand {
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     /// Last explicit write to either Synthesis body representation.
     #[serde(
         default,
@@ -405,7 +405,7 @@ impl Strand {
             stage: None,
             stage_changed_at: None,
             created_by,
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
             updated_by: None,
             updated_at: None,
             synthesis_revision: None,

@@ -1,16 +1,16 @@
 /// A protocol instant is millisecond-precision, and
 /// `VerifiedDidBinding::new` floors its freshness window to it. A raw
-/// `Utc::now()` here would leave a fixture holding sub-millisecond digits
+/// `arkret_canonical::Timestamp::now()` here would leave a fixture holding sub-millisecond digits
 /// the binding cannot carry, so window assertions would compare against a
 /// value no store could return.
-fn protocol_now() -> DateTime<Utc> {
-    arkret_canonical::canonical::normalize_timestamp_canonical(Utc::now())
+fn protocol_now() -> Timestamp {
+    arkret_canonical::canonical::normalize_timestamp_canonical(Timestamp::now())
 }
 use std::collections::BTreeMap;
 
 use arkret_signatures::jws::sign_jws_ed25519;
-use chrono::Duration;
 use ed25519_dalek::SigningKey;
+use jiff::SignedDuration;
 
 use super::*;
 use crate::binding::{FreshnessProfile, VerifiedDidBindingDocumentInput};
@@ -428,10 +428,10 @@ fn verify_with_binding_serves_a_stale_binding_without_a_resolver() {
 #[test]
 fn freshness_requirement_gates_stale_reuse() {
     let stale = BindingFreshness::Stale {
-        age: Duration::minutes(1),
+        age: SignedDuration::from_mins(1),
     };
     let high = FreshnessRequirement {
-        max_age: Some(Duration::hours(1)),
+        max_age: Some(SignedDuration::from_hours(1)),
         require_fresh: true,
     };
     let accepted_only = FreshnessRequirement {
@@ -460,7 +460,6 @@ mod event_proof {
         Ed25519DetachedJwsVerifier, EventProofBuilder, sign_ed25519_detached_jws,
     };
     use arkret_wire::{EventId, RealmId, ScopeRef};
-    use chrono::TimeZone;
 
     use super::*;
 
@@ -477,9 +476,7 @@ mod event_proof {
             actor_id: ActorId::service(
                 arkret_wire::project_did_to_core_id(&did()).expect("registered DID adapter"),
             ),
-            created_at: Utc
-                .with_ymd_and_hms(2026, 4, 26, 0, 0, 0)
-                .single()
+            created_at: Timestamp::from_utc_calendar(2026, 4, 26, 0, 0, 0)
                 .expect("valid timestamp"),
             semantic_refs: Vec::new(),
             payload: BTreeMap::from([("body".to_owned(), serde_json::json!("hello"))]),
@@ -509,9 +506,7 @@ mod event_proof {
         ProducerEventProof {
             verification_method: verification_method(),
             created_at: arkret_canonical::canonical::normalize_timestamp_canonical(
-                Utc.with_ymd_and_hms(2026, 4, 26, 0, 0, 0)
-                    .single()
-                    .expect("valid timestamp"),
+                Timestamp::from_utc_calendar(2026, 4, 26, 0, 0, 0).expect("valid timestamp"),
             ),
             domain: None,
             audience: None,
@@ -1218,9 +1213,13 @@ fn a_store_hit_keeps_its_evidence_and_never_reaches_the_resolver_again() {
     let now = protocol_now();
 
     let first = resolve_and_verify_binding(&resolver, &store, &request(), now).expect("first");
-    let second =
-        resolve_and_verify_binding(&resolver, &store, &request(), now + Duration::minutes(1))
-            .expect("store hit");
+    let second = resolve_and_verify_binding(
+        &resolver,
+        &store,
+        &request(),
+        now + SignedDuration::from_mins(1),
+    )
+    .expect("store hit");
 
     assert_eq!(resolver.calls(), 1);
     assert_eq!(
@@ -1242,16 +1241,16 @@ fn the_freshness_profile_drives_every_window() {
     assert_eq!(accepted.binding().verified_at(), now);
     assert_eq!(
         accepted.binding().refresh_at(),
-        Some(now + Duration::hours(1)),
+        Some(now + SignedDuration::from_hours(1)),
         "refresh_at is verified_at + fresh_for_seconds"
     );
     assert_eq!(
         accepted.binding().expires_at(),
-        Some(now + Duration::hours(24))
+        Some(now + SignedDuration::from_hours(24))
     );
     assert_eq!(
         request.freshness.requirement().max_age,
-        Some(Duration::hours(1)),
+        Some(SignedDuration::from_hours(1)),
         "max_age is the same fresh_for_seconds, never a second constant"
     );
     assert_eq!(store.len(), 1);

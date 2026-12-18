@@ -1,8 +1,8 @@
 //! Independent successor signatures over the finite owner-transfer intent.
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::realm_owner_transfer::RealmOwnerTransferAcceptanceIntent;
 use arkret_wire::{DetachedObjectSignature, DetachedSignatureContext, DidUrl};
-use chrono::{DateTime, Utc};
 use ed25519_dalek::SigningKey;
 
 use crate::{Error, PublicKeyMaterial, Result};
@@ -10,7 +10,7 @@ use crate::{Error, PublicKeyMaterial, Result};
 pub fn sign_realm_owner_transfer_acceptance(
     intent: &RealmOwnerTransferAcceptanceIntent,
     verification_method: DidUrl,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     signing_key: &SigningKey,
 ) -> Result<DetachedObjectSignature> {
     intent

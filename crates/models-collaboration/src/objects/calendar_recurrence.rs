@@ -7,10 +7,11 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_canonical::base64url::{base64url_decode, base64url_encode};
 use arkret_canonical::timezone::TZDB_VERSION;
 use arkret_wire::Hash;
-use chrono::{DateTime, Datelike, Days, Months, NaiveDate, NaiveDateTime, NaiveTime, Utc, Weekday};
+use jiff::civil::{Date, DateTime as CivilDateTime, Time, Weekday};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -77,13 +78,13 @@ pub struct CalendarOccurrence {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub start_instant: Option<DateTime<Utc>>,
+    pub start_instant: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub end_instant: Option<DateTime<Utc>>,
+    pub end_instant: Option<Timestamp>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -138,8 +139,8 @@ impl CalendarEventFields {
     /// slicing wire strings or independently resolving time zones.
     pub fn expand_occurrences_between_instants(
         &self,
-        range_start: DateTime<Utc>,
-        range_end: DateTime<Utc>,
+        range_start: Timestamp,
+        range_end: Timestamp,
         limit: usize,
         schedule_revision_heads: Vec<Hash>,
     ) -> Result<CalendarOccurrencePage, CalendarExpansionError> {
@@ -167,22 +168,19 @@ impl CalendarEventFields {
             // interval overlaps the instant range. A non-midnight upper bound
             // therefore includes its local date, while an exact midnight is
             // already the exclusive boundary and must not include that date.
-            let end_date = if local_end.time() == NaiveTime::MIN {
+            let end_date = if local_end.time() == Time::midnight() {
                 local_end.date()
             } else {
-                local_end
-                    .date()
-                    .checked_add_days(Days::new(1))
-                    .ok_or_else(date_overflow)?
+                local_end.date().tomorrow().map_err(|_| date_overflow())?
             };
             (
-                local_start.date().format("%Y-%m-%d").to_string(),
-                end_date.format("%Y-%m-%d").to_string(),
+                local_start.date().strftime("%Y-%m-%d").to_string(),
+                end_date.strftime("%Y-%m-%d").to_string(),
             )
         } else {
             (
-                local_start.format("%Y-%m-%dT%H:%M:%S").to_string(),
-                local_end.format("%Y-%m-%dT%H:%M:%S").to_string(),
+                local_start.strftime("%Y-%m-%dT%H:%M:%S").to_string(),
+                local_end.strftime("%Y-%m-%dT%H:%M:%S").to_string(),
             )
         };
         self.expand_occurrences(&CalendarExpansionInput {
@@ -219,7 +217,8 @@ impl CalendarEventFields {
                 && range.contains(LocalValue::parse(self.all_day, start, "override start")?)
             {
                 let original = original_override_start(self, &entry.occurrence_key)?;
-                scan_end = scan_end.max(LocalValue(original.0 + chrono::Duration::seconds(1)));
+                scan_end =
+                    scan_end.max(LocalValue(original.0 + jiff::SignedDuration::from_secs(1)));
             }
         }
         let base = LocalValue::parse(self.all_day, &self.start, "calendar start")?;
@@ -366,7 +365,7 @@ impl CalendarEventFields {
         original.occurrence_overrides = None;
         for entry in self.occurrence_overrides.iter().flatten() {
             let start = original_override_start(self, &entry.occurrence_key)?;
-            let end = LocalValue(start.0 + chrono::Duration::days(1));
+            let end = LocalValue(start.0 + jiff::SignedDuration::from_hours((1) * 24));
             let page = original.expand_occurrences(&CalendarExpansionInput {
                 range_start: start.render(self.all_day),
                 range_end: end.render(self.all_day),
@@ -583,14 +582,14 @@ fn decode_continuation(value: &str) -> Result<ContinuationPayload, CalendarExpan
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-struct LocalValue(NaiveDateTime);
+struct LocalValue(CivilDateTime);
 
 impl LocalValue {
     fn parse(all_day: bool, value: &str, field: &str) -> Result<Self, CalendarExpansionError> {
         let local = if all_day {
             parse_calendar_date(value, field)
                 .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?
-                .and_time(NaiveTime::MIN)
+                .to_datetime(Time::midnight())
         } else {
             parse_calendar_local_date_time(value, field)
                 .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?
@@ -600,9 +599,9 @@ impl LocalValue {
 
     fn render(self, all_day: bool) -> String {
         if all_day {
-            self.0.format("%Y-%m-%d").to_string()
+            self.0.strftime("%Y-%m-%d").to_string()
         } else {
-            self.0.format("%Y-%m-%dT%H:%M:%S").to_string()
+            self.0.strftime("%Y-%m-%dT%H:%M:%S").to_string()
         }
     }
 
@@ -659,16 +658,16 @@ fn recurrence_period(
                 .first_day_of_week
                 .unwrap_or(RecurrenceWeekday::Mo);
             let week_start = date
-                .checked_sub_days(Days::new(u64::from(weekday_distance(
-                    first.into(),
-                    date.weekday(),
-                ))))
-                .ok_or_else(date_overflow)?;
+                .checked_sub(
+                    jiff::Span::new()
+                        .days(i64::from(weekday_distance(first.into(), date.weekday()))),
+                )
+                .map_err(|_| date_overflow())?;
             let start = add_days(week_start, step.checked_mul(7).ok_or_else(date_overflow)?)?;
             (start, add_days(start, 7)?)
         }
         RecurrenceFrequency::Monthly => {
-            let month_start = date.with_day(1).ok_or_else(date_overflow)?;
+            let month_start = date.first_of_month();
             let start = add_months(month_start, step)?;
             (start, add_months(start, 1)?)
         }
@@ -676,16 +675,16 @@ fn recurrence_period(
             let year = i64::from(date.year())
                 .checked_add(i64::try_from(step).map_err(|_| date_overflow())?)
                 .ok_or_else(date_overflow)?;
-            let year = i32::try_from(year).map_err(|_| date_overflow())?;
-            let start = NaiveDate::from_ymd_opt(year, 1, 1).ok_or_else(date_overflow)?;
+            let year = i16::try_from(year).map_err(|_| date_overflow())?;
+            let start = Date::new(year, 1, 1).map_err(|_| date_overflow())?;
             let next_year = year.checked_add(1).ok_or_else(date_overflow)?;
-            let end = NaiveDate::from_ymd_opt(next_year, 1, 1).ok_or_else(date_overflow)?;
+            let end = Date::new(next_year, 1, 1).map_err(|_| date_overflow())?;
             (start, end)
         }
     };
     Ok(RecurrencePeriod {
-        start: LocalValue(start_date.and_time(time)),
-        end: LocalValue(end_date.and_time(time)),
+        start: LocalValue(start_date.to_datetime(time)),
+        end: LocalValue(end_date.to_datetime(time)),
     })
 }
 
@@ -700,9 +699,7 @@ fn recurrence_candidates(
         if matches_filters(date, base.0.date(), recurrence) {
             dates.push(date);
         }
-        date = date
-            .checked_add_days(Days::new(1))
-            .ok_or_else(date_overflow)?;
+        date = date.tomorrow().map_err(|_| date_overflow())?;
     }
     if let Some(positions) = &recurrence.by_set_position {
         let mut selected = BTreeSet::new();
@@ -722,17 +719,17 @@ fn recurrence_candidates(
     }
     Ok(dates
         .into_iter()
-        .map(|date| LocalValue(date.and_time(base.0.time())))
+        .map(|date| LocalValue(date.to_datetime(base.0.time())))
         .collect())
 }
 
-fn matches_filters(date: NaiveDate, base: NaiveDate, recurrence: &CalendarRecurrence) -> bool {
+fn matches_filters(date: Date, base: Date, recurrence: &CalendarRecurrence) -> bool {
     let implicit_yearly_month =
         recurrence.frequency == RecurrenceFrequency::Yearly && recurrence.by_month.is_none();
     if let Some(months) = &recurrence.by_month {
         if !months
             .iter()
-            .any(|month| month.parse::<u32>().ok() == Some(date.month()))
+            .any(|month| month.parse::<i8>().ok() == Some(date.month()))
         {
             return false;
         }
@@ -769,9 +766,9 @@ fn matches_filters(date: NaiveDate, base: NaiveDate, recurrence: &CalendarRecurr
     true
 }
 
-fn matches_month_day(date: NaiveDate, requested: i8) -> bool {
+fn matches_month_day(date: Date, requested: i8) -> bool {
     if requested > 0 {
-        return date.day() == u32::from(requested as u8);
+        return date.day() == requested;
     }
     let Some(last) = last_day_of_month(date.year(), date.month()) else {
         return false;
@@ -781,7 +778,7 @@ fn matches_month_day(date: NaiveDate, requested: i8) -> bool {
 }
 
 fn matches_by_day(
-    date: NaiveDate,
+    date: Date,
     recurrence: &CalendarRecurrence,
     rule: &CalendarRecurrenceDay,
 ) -> bool {
@@ -795,25 +792,21 @@ fn matches_by_day(
     let within_month = recurrence.frequency == RecurrenceFrequency::Monthly
         || (recurrence.frequency == RecurrenceFrequency::Yearly && recurrence.by_month.is_some());
     let bounds = if within_month {
-        date.with_day(1)
-            .zip(last_day_of_month(date.year(), date.month()))
+        Some((date.first_of_month(), date.last_of_month()))
     } else {
-        NaiveDate::from_ymd_opt(date.year(), 1, 1).zip(NaiveDate::from_ymd_opt(date.year(), 12, 31))
+        Date::new(date.year(), 1, 1)
+            .ok()
+            .zip(Date::new(date.year(), 12, 31).ok())
     };
     bounds.is_some_and(|(start, end)| nth_weekday_matches(date, start, end, nth))
 }
 
-fn nth_weekday_matches(
-    date: NaiveDate,
-    period_start: NaiveDate,
-    period_end: NaiveDate,
-    nth: i16,
-) -> bool {
+fn nth_weekday_matches(date: Date, period_start: Date, period_end: Date, nth: i16) -> bool {
     if nth > 0 {
-        let ordinal = ((date - period_start).num_days() / 7) + 1;
+        let ordinal = ((date.duration_since(period_start).as_hours() / 24) / 7) + 1;
         ordinal == i64::from(nth)
     } else {
-        let ordinal_from_end = -(((period_end - date).num_days() / 7) + 1);
+        let ordinal_from_end = -(((period_end.duration_since(date).as_hours() / 24) / 7) + 1);
         ordinal_from_end == i64::from(nth)
     }
 }
@@ -831,7 +824,7 @@ fn build_occurrence(
         return Ok(CalendarOccurrence {
             occurrence: local_start.clone(),
             local_start,
-            local_end: end.format("%Y-%m-%d").to_string(),
+            local_end: end.strftime("%Y-%m-%d").to_string(),
             location: fields.location.clone(),
             call_id: fields.call_id.clone(),
             start_instant: None,
@@ -857,7 +850,7 @@ fn build_occurrence(
                     "occurrence end outside timezone limits".into(),
                 )
             })?
-            .format("%Y-%m-%dT%H:%M:%S")
+            .strftime("%Y-%m-%dT%H:%M:%S")
             .to_string(),
         location: fields.location.clone(),
         call_id: fields.call_id.clone(),
@@ -866,29 +859,33 @@ fn build_occurrence(
     })
 }
 
-fn add_days(date: NaiveDate, days: u64) -> Result<NaiveDate, CalendarExpansionError> {
-    date.checked_add_days(Days::new(days))
-        .ok_or_else(date_overflow)
+fn add_days(date: Date, days: u64) -> Result<Date, CalendarExpansionError> {
+    let days = i64::try_from(days).map_err(|_| date_overflow())?;
+    date.checked_add(
+        jiff::Span::new()
+            .try_days(days)
+            .map_err(|_| date_overflow())?,
+    )
+    .map_err(|_| date_overflow())
 }
 
-fn add_months(date: NaiveDate, months: u64) -> Result<NaiveDate, CalendarExpansionError> {
-    let months = u32::try_from(months).map_err(|_| date_overflow())?;
-    date.checked_add_months(Months::new(months))
-        .ok_or_else(date_overflow)
+fn add_months(date: Date, months: u64) -> Result<Date, CalendarExpansionError> {
+    let months = i64::try_from(months).map_err(|_| date_overflow())?;
+    date.checked_add(
+        jiff::Span::new()
+            .try_months(months)
+            .map_err(|_| date_overflow())?,
+    )
+    .map_err(|_| date_overflow())
 }
 
-fn last_day_of_month(year: i32, month: u32) -> Option<NaiveDate> {
-    let next = if month == 12 {
-        NaiveDate::from_ymd_opt(year.checked_add(1)?, 1, 1)?
-    } else {
-        NaiveDate::from_ymd_opt(year, month.checked_add(1)?, 1)?
-    };
-    next.checked_sub_days(Days::new(1))
+fn last_day_of_month(year: i16, month: i8) -> Option<Date> {
+    Some(Date::new(year, month, 1).ok()?.last_of_month())
 }
 
 fn weekday_distance(first: Weekday, day: Weekday) -> u8 {
-    let first = first.num_days_from_monday() as i8;
-    let day = day.num_days_from_monday() as i8;
+    let first = first.to_monday_zero_offset() as i8;
+    let day = day.to_monday_zero_offset() as i8;
     (day - first).rem_euclid(7) as u8
 }
 
@@ -899,13 +896,13 @@ fn date_overflow() -> CalendarExpansionError {
 impl From<RecurrenceWeekday> for Weekday {
     fn from(value: RecurrenceWeekday) -> Self {
         match value {
-            RecurrenceWeekday::Mo => Self::Mon,
-            RecurrenceWeekday::Tu => Self::Tue,
-            RecurrenceWeekday::We => Self::Wed,
-            RecurrenceWeekday::Th => Self::Thu,
-            RecurrenceWeekday::Fr => Self::Fri,
-            RecurrenceWeekday::Sa => Self::Sat,
-            RecurrenceWeekday::Su => Self::Sun,
+            RecurrenceWeekday::Mo => Self::Monday,
+            RecurrenceWeekday::Tu => Self::Tuesday,
+            RecurrenceWeekday::We => Self::Wednesday,
+            RecurrenceWeekday::Th => Self::Thursday,
+            RecurrenceWeekday::Fr => Self::Friday,
+            RecurrenceWeekday::Sa => Self::Saturday,
+            RecurrenceWeekday::Su => Self::Sunday,
         }
     }
 }

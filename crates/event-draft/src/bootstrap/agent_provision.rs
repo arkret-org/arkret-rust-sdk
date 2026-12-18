@@ -1,16 +1,16 @@
 //! Controller-owned Agent provisioning Event authoring.
 
+use arkret_canonical::Timestamp;
 use arkret_models_collaboration::events_payloads::agent::{
     AgentProvisionAccountabilityScope, AgentProvisionPayload, AgentProvisionSchema,
 };
 use arkret_models_identity::handle::HandleVisibility;
 use arkret_wire::{AccountId, ActorId, DidCoreId, Hash, RealmId, ScopeRef};
-use chrono::{DateTime, Utc};
 
 #[derive(Clone, Debug)]
 pub struct AgentProvisionIntentOptions {
     pub controller_station_id: DidCoreId,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Draft one producer Event. Its Realm-stream position is assigned only by the

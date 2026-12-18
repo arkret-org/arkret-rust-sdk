@@ -1,6 +1,6 @@
+use arkret_canonical::Timestamp;
 use arkret_models_identity::handle::Handle;
 use arkret_wire::{AccountId, ActorId, RealmId};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -79,7 +79,7 @@ pub struct Mention {
     /// When the handle was resolved. Audit metadata.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub resolved_at: Option<DateTime<Utc>>,
+    pub resolved_at: Option<Timestamp>,
 }
 
 /// Closed set of Realm-local direct mention targets.
@@ -125,17 +125,10 @@ pub struct RealmMention {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_mention_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp",
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
-    pub resolved_at: Option<DateTime<Utc>>,
-}
-
-fn deserialize_mention_timestamp<'de, D>(deserializer: D) -> Result<Option<DateTime<Utc>>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    arkret_canonical::serde_helpers::canonical_timestamp::deserialize(deserializer).map(Some)
+    pub resolved_at: Option<Timestamp>,
 }
 
 impl RealmMention {
@@ -229,7 +222,7 @@ pub struct AudienceMention {
     pub mention_text_original: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub resolved_at: Option<DateTime<Utc>>,
+    pub resolved_at: Option<Timestamp>,
 }
 
 /// Message content AST mention node.
@@ -282,7 +275,7 @@ impl AudienceMention {
         self
     }
 
-    pub fn with_resolved_at(mut self, at: DateTime<Utc>) -> Self {
+    pub fn with_resolved_at(mut self, at: Timestamp) -> Self {
         self.resolved_at = Some(at);
         self
     }
@@ -528,7 +521,7 @@ impl Mention {
         self
     }
 
-    pub fn with_resolved_at(mut self, at: DateTime<Utc>) -> Self {
+    pub fn with_resolved_at(mut self, at: Timestamp) -> Self {
         self.resolved_at = Some(at);
         self
     }

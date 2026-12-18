@@ -1,7 +1,7 @@
 //! Capability grant event builders.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::ActorId;
-use chrono::{DateTime, Utc};
 
 use super::*;
 
@@ -9,7 +9,7 @@ use super::*;
 pub fn build_capability_relinquish_intent(
     scope_ref: arkret_wire::ScopeRef,
     subject: ActorId,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     payload: arkret_models_kernel::events_payloads::CapabilityRelinquishPayload,
 ) -> Result<arkret_event_draft::EventIntent> {
     arkret_event_draft::TypedEventDraft::<arkret_wire::event_spec::CapabilityRelinquish>::new(

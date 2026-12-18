@@ -5,6 +5,7 @@
 //! and `pcr_recovery` device authorization whose proof family or optional
 //! DID-root factor the currently accepted policy does not allow.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, Base64UrlString, DidUrl, EventId, Hash, PolicyId, Result, SchemaId, StreamCommitId,
     TrustDomainId, WireError, XExtensionMap,
@@ -15,7 +16,6 @@ pub use arkret_wire::{
     RecoveryKeyEntry, RecoveryMethod, RecoverySignatureAlgorithm,
     TRUSTED_RECOVERY_SERVICE_MAX_ENTRIES, TrustedRecoveryServiceEntry,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 // Field declaration order is byte-for-byte the properties order of
@@ -37,19 +37,19 @@ pub struct RecoveryPolicy {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cooldown_ms: Option<u64>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub not_before: Option<DateTime<Utc>>,
+    pub not_before: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     pub signature_proof: RecoveryPolicySignatureProof,
     pub methods: Vec<RecoveryMethod>,
     #[serde(default, flatten)]

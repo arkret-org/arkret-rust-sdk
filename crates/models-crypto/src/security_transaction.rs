@@ -8,18 +8,19 @@
 
 use std::collections::{BTreeSet, HashSet};
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, ActorId, BackupId, BackupSeriesId, Base64UrlString, DeviceId, DidCoreId, DidUrl,
     Event, EventId, EventKind, Hash, MlsGroupId, PolicyId, RealmId, ReceiptId,
     RecoveryCompletionAttestation, RecoverySessionId, Result, SchemaId, SessionGrantRef,
     StreamCommitId, StreamRef, TransactionId, TrustDomainId, WireError,
 };
-use chrono::{DateTime, Duration, Utc};
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use crate::KeyBackup;
 
-pub const MAX_SECURITY_TRANSACTION_TTL: Duration = Duration::hours(24);
+pub const MAX_SECURITY_TRANSACTION_TTL: SignedDuration = SignedDuration::from_hours(24);
 pub const RECOVERY_UNIT_EVENT_COUNT: usize = 2;
 
 pub const SECURITY_ROTATION_STEP_ORDER: [SecurityTransactionStep; 4] = [
@@ -38,7 +39,7 @@ pub struct RecoveryCreateResponseBody {
     pub kind: SecurityTransactionKind,
     pub account_id: AccountId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub completion_attestation: RecoveryCompletionAttestation,
 }
 
@@ -111,7 +112,7 @@ pub enum SecurityTransactionAcceptor {
 pub struct AcceptedSecurityTransactionStep {
     pub acceptor: SecurityTransactionAcceptor,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
 }
 
 /// Exact signed producer submission batch frozen for the durable transaction.
@@ -247,7 +248,7 @@ impl BackupSeriesEraseConfirmation {
 pub enum SecurityTransactionTerminalOutcome {
     Completed {
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        completed_at: DateTime<Utc>,
+        completed_at: Timestamp,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         receipt_id: Option<ReceiptId>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -255,20 +256,20 @@ pub enum SecurityTransactionTerminalOutcome {
     },
     Aborted {
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        completed_at: DateTime<Utc>,
+        completed_at: Timestamp,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         reason_code: Option<String>,
     },
     Expired {
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        completed_at: DateTime<Utc>,
+        completed_at: Timestamp,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         reason_code: Option<String>,
     },
 }
 
 impl SecurityTransactionTerminalOutcome {
-    pub fn completed_at(&self) -> DateTime<Utc> {
+    pub fn completed_at(&self) -> Timestamp {
         match self {
             Self::Completed { completed_at, .. }
             | Self::Aborted { completed_at, .. }
@@ -303,7 +304,7 @@ pub struct SecurityRotationRevokeCommandOutcome {
     pub covering_commit_id: StreamCommitId,
     pub outcome: SecurityRotationRevokeCommandDecision,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub decided_at: DateTime<Utc>,
+    pub decided_at: Timestamp,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -315,9 +316,9 @@ pub struct SecurityRotationTransaction {
     pub account_id: AccountId,
     pub authorizing_device_id: DeviceId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub request_digest: Hash,
     pub prepared_plan: SecurityRotationPlan,
     pub prepared_plan_digest: Hash,
@@ -523,7 +524,7 @@ impl SecurityTransactionCreateRequestBody {
     }
     pub fn into_rotation_resource(
         self,
-        created_at: DateTime<Utc>,
+        created_at: Timestamp,
     ) -> Result<(SecurityTransaction, Vec<u8>)> {
         self.validate()?;
         let canonical_request = arkret_canonical::canonical_json_bytes(&self)?;
@@ -636,11 +637,11 @@ pub struct SecurityRotationAaApproval {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp",
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
-    pub execution_window_expires_at: Option<DateTime<Utc>>,
+    pub execution_window_expires_at: Option<Timestamp>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub verification_method: DidUrl,
     pub signature: Base64UrlString,
 }
@@ -683,7 +684,7 @@ pub struct SecurityRotationTransactionCreateRequestBody {
     pub account_id: AccountId,
     pub authorizing_device_id: DeviceId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub prepared_plan: SecurityRotationPlan,
     #[serde(
         default,
@@ -698,7 +699,7 @@ impl SecurityRotationTransactionCreateRequestBody {
         transaction_id: TransactionId,
         account_id: AccountId,
         authorizing_device_id: DeviceId,
-        expires_at: DateTime<Utc>,
+        expires_at: Timestamp,
         revoke_unit: PreparedEventUnit,
         new_secret_commitment: Hash,
         backup_rotations: Vec<BackupRotationPlan>,
@@ -729,7 +730,7 @@ impl SecurityRotationTransactionCreateRequestBody {
         transaction_id: TransactionId,
         account_id: AccountId,
         authorizing_device_id: DeviceId,
-        expires_at: DateTime<Utc>,
+        expires_at: Timestamp,
         prepared_plan: SecurityRotationPlan,
     ) -> Result<Self> {
         validate_security_rotation_plan(&transaction_id, &account_id, &prepared_plan)?;
@@ -805,7 +806,7 @@ pub struct SecurityRotationContinuationBasis {
     pub accepted_steps_digest: Hash,
     pub accepted_step_count: u8,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub previous_window_expires_at: DateTime<Utc>,
+    pub previous_window_expires_at: Timestamp,
     pub remaining_work_commitment: Hash,
 }
 
@@ -855,7 +856,7 @@ pub enum SecurityRotationApprovalRequestBody {
         prepared_plan_digest: Hash,
         continuation_basis: SecurityRotationContinuationBasis,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        execution_window_expires_at: DateTime<Utc>,
+        execution_window_expires_at: Timestamp,
     },
 }
 
@@ -920,7 +921,7 @@ impl SecurityRotationApprovalRequestBody {
         }
     }
 
-    pub fn validate(&self, now: DateTime<Utc>) -> std::result::Result<(), String> {
+    pub fn validate(&self, now: Timestamp) -> std::result::Result<(), String> {
         self.account_id()
             .validate()
             .map_err(|error| error.to_string())?;
@@ -991,7 +992,7 @@ impl SecurityRotationApprovalRequestBody {
                     prepared_plan_digest: &'a Hash,
                     continuation_basis: &'a SecurityRotationContinuationBasis,
                     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-                    execution_window_expires_at: DateTime<Utc>,
+                    execution_window_expires_at: Timestamp,
                 }
                 let intent = ContinuationIntent {
                     rotation_kind: self.purpose(),
@@ -1016,7 +1017,7 @@ impl SecurityRotationApprovalRequestBody {
 }
 
 impl SecurityRotationApprovalRequestBody {
-    pub fn execution_window_expires_at(&self) -> Option<DateTime<Utc>> {
+    pub fn execution_window_expires_at(&self) -> Option<Timestamp> {
         match self {
             Self::Create { .. } => None,
             Self::ContinueIrreversiblePrefix {
@@ -1072,7 +1073,7 @@ impl SecurityRotationTransaction {
     pub fn approval_request(
         &self,
         device_generation: u64,
-        execution_window_expires_at: DateTime<Utc>,
+        execution_window_expires_at: Timestamp,
     ) -> Result<SecurityRotationApprovalRequestBody> {
         self.validate_structural()?;
         let continuation_basis = self
@@ -1190,7 +1191,7 @@ pub struct RecoveryReceipt {
     pub transaction_id: TransactionId,
     pub account_id: AccountId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub recovery_session_id: RecoverySessionId,
     pub session_grant_ref: SessionGrantRef,
     pub session_grant_cnf_jkt: Base64UrlString,
@@ -1214,9 +1215,9 @@ pub struct RecoveryReceipt {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome_reason_code: Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub started_at: DateTime<Utc>,
+    pub started_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub completed_at: DateTime<Utc>,
+    pub completed_at: Timestamp,
     pub signature_proof: RecoveryReceiptSignatureProof,
 }
 
@@ -1311,7 +1312,7 @@ impl RecoveryReceipt {
     pub fn validate_for_session(
         &self,
         session: &crate::RecoverySession,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         self.validate()?;
         session.validate_shape()?;
@@ -1651,14 +1652,14 @@ mod tests {
 
     #[test]
     fn rotation_continuation_binds_the_remaining_work_and_deadline() {
-        let at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        let at = Timestamp::from_parts(1_800_000_000, 0).unwrap();
         let digest = Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap();
         let basis = SecurityRotationContinuationBasis {
             transaction_request_digest: digest.clone(),
             prepared_plan_digest: digest.clone(),
             accepted_steps_digest: digest.clone(),
             accepted_step_count: 2,
-            previous_window_expires_at: at - Duration::minutes(5),
+            previous_window_expires_at: at - SignedDuration::from_mins(5),
             remaining_work_commitment: digest.clone(),
         };
         let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
@@ -1677,7 +1678,7 @@ mod tests {
             .unwrap(),
             prepared_plan_digest: digest.clone(),
             continuation_basis: basis.clone(),
-            execution_window_expires_at: at + Duration::minutes(12),
+            execution_window_expires_at: at + SignedDuration::from_mins(12),
         };
         request.validate(at).unwrap();
         let mut approval = SecurityRotationAaApproval {
@@ -1691,7 +1692,7 @@ mod tests {
             purpose: request.purpose(),
             request_intent_digest: request.derive_request_intent_digest(&station).unwrap(),
             issued_at: at,
-            expires_at: at + Duration::minutes(1),
+            expires_at: at + SignedDuration::from_mins(1),
             execution_window_expires_at: request.execution_window_expires_at(),
             verification_method: DidUrl::new("did:web:station.example#key").unwrap(),
             signature: Base64UrlString::new("A".repeat(86)).unwrap(),
@@ -1708,7 +1709,7 @@ mod tests {
             approval.request_intent_digest,
             changed.request_intent_digest(&approval).unwrap()
         );
-        approval.execution_window_expires_at = Some(at + Duration::minutes(11));
+        approval.execution_window_expires_at = Some(at + SignedDuration::from_mins(11));
         assert!(request.validate_response(&approval).is_err());
         approval.execution_window_expires_at = None;
         assert!(approval.validate_structural().is_err());

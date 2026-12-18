@@ -31,7 +31,7 @@ fn pinned_fixture_key(key: &PublicKeyMaterial, method: &DidUrl) -> Result<()> {
     Ok(())
 }
 
-fn producer(case: &Value) -> (Event, AgentProducerEvidence, DateTime<Utc>) {
+fn producer(case: &Value) -> (Event, AgentProducerEvidence, Timestamp) {
     let ev = &case["evidence"];
     // The ASRE vectors pin the runtime key only. Give this issuer a distinct
     // unresolved lookup reference and assert below that it confers no endpoint authority.

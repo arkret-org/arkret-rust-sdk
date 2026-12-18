@@ -52,6 +52,6 @@ pub struct CapabilityGrantCreateBody {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub constraints: Vec<GrantConstraint>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub issuer_authority_refs: Vec<IssuerAuthorityRef>,
 }

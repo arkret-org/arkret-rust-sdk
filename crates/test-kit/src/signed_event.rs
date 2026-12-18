@@ -5,10 +5,9 @@
 //! the builder provides fixed defaults for isolated tests and explicit inputs
 //! for live fixtures. Real and placeholder proofs carry distinct fidelity.
 
-use arkret_canonical::DigestSuite;
+use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_signatures::{Ed25519PayloadSigner, EventSigner, SignEventOptions, sign_event};
 use arkret_wire::{ActorId, AuthoredEvent, Event, Result, ScopeRef};
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::proof::{ProofFidelity, StructuralOnlyPayloadSigner};
@@ -21,7 +20,7 @@ use crate::proof::{ProofFidelity, StructuralOnlyPayloadSigner};
 pub const FIXTURE_CREATED_AT: &str = "2026-01-01T00:00:00Z";
 
 /// An injected authoring clock.
-pub type FixtureClock = Box<dyn Fn() -> DateTime<Utc> + Send + Sync>;
+pub type FixtureClock = Box<dyn Fn() -> Timestamp + Send + Sync>;
 
 /// A signed Event together with what its proof actually establishes.
 ///
@@ -112,14 +111,14 @@ impl SignedEventFixtureBuilder {
 
     /// Inject the authoring clock.
     #[must_use]
-    pub fn with_clock(mut self, clock: impl Fn() -> DateTime<Utc> + Send + Sync + 'static) -> Self {
+    pub fn with_clock(mut self, clock: impl Fn() -> Timestamp + Send + Sync + 'static) -> Self {
         self.clock = Box::new(clock);
         self
     }
 
     /// Pin the authoring instant.
     #[must_use]
-    pub fn with_created_at(self, created_at: DateTime<Utc>) -> Self {
+    pub fn with_created_at(self, created_at: Timestamp) -> Self {
         self.with_clock(move || created_at)
     }
 
@@ -218,7 +217,7 @@ pub fn sign_structural_only_event(
 fn attach_proof<S: EventSigner + ?Sized>(
     event: Event,
     signer: &S,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     digest_suite: DigestSuite,
 ) -> Result<Event> {
     let mut authored = AuthoredEvent::finalize_with_digest_suite(event, digest_suite)?;
@@ -231,8 +230,8 @@ fn attach_proof<S: EventSigner + ?Sized>(
     Ok(authored.into_event())
 }
 
-fn fixed_fixture_instant() -> DateTime<Utc> {
+fn fixed_fixture_instant() -> Timestamp {
     FIXTURE_CREATED_AT
-        .parse::<DateTime<Utc>>()
+        .parse::<Timestamp>()
         .expect("the default fixture instant is a valid timestamp")
 }

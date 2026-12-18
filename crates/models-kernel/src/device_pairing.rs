@@ -1,10 +1,10 @@
 //! Device-pairing challenge and target-possession DTOs.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, Base64UrlString, DeviceId, DidKey, EventAdmissionSubmission, EventId,
     NonEmptyString, Result, WireError, canonical,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::events_payloads::SignatureMaterial;
@@ -139,7 +139,7 @@ pub struct PairingProofContext {
     pub gate_audience_uri: String,
     pub client_nonce: DevicePairingNonce,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -154,7 +154,7 @@ pub struct DevicePairingTargetProof {
     pub gate_audience_uri: String,
     pub client_nonce: DevicePairingNonce,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub device_signature: SignatureMaterial,
 }
 
@@ -302,7 +302,7 @@ pub struct DevicePairingCreateResponseBody {
     pub gate_audience_uri: String,
     pub server_nonce: DevicePairingNonce,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -321,7 +321,7 @@ pub struct DevicePairingBootstrap {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_metadata: Option<DeviceMetadata>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

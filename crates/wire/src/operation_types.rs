@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
 use crate::DidUrl;
@@ -218,7 +218,7 @@ impl<'de> Deserialize<'de> for ProtocolOperationId {
 pub struct ProtocolSignature {
     pub verification_method: DidUrl,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub jws: String,
 }
 
@@ -232,7 +232,7 @@ impl<'de> Deserialize<'de> for ProtocolSignature {
         struct WireSignature {
             verification_method: DidUrl,
             #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-            created_at: DateTime<Utc>,
+            created_at: Timestamp,
             jws: String,
         }
 

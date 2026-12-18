@@ -1,20 +1,20 @@
 //! Holder-only reconfirmation after generation change. A valid request never grants a session.
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     DomainSeparationId, EndpointReconfirmationExchangeRequestBody as Exchange,
     EndpointReconfirmationResponseBody as Response, EndpointSubject, Result,
 };
-use chrono::{DateTime, Utc};
 
 use super::candidate::EndpointCapabilityProposal;
 use super::{invalid, key_material, require_signature, transcript};
 
-pub fn verify_exchange(request: &Exchange, now: DateTime<Utc>) -> Result<()> {
+pub fn verify_exchange(request: &Exchange, now: Timestamp) -> Result<()> {
     request.account_id.validate()?;
     request.endpoint_subject.validate_shape()?;
     if matches!(
         request.endpoint_subject,
         EndpointSubject::EphemeralSession { .. }
-    ) || (now - request.issued_at).abs() > chrono::Duration::seconds(60)
+    ) || (now - request.issued_at).abs() > jiff::SignedDuration::from_secs(60)
         || request.nonce.len() != 43
         || arkret_canonical::base64url_decode(&request.nonce)?.len() != 32
         || request
@@ -47,7 +47,7 @@ pub fn verify_exchange(request: &Exchange, now: DateTime<Utc>) -> Result<()> {
 pub fn sign_exchange(
     account_id: arkret_wire::AccountId,
     endpoint_subject: EndpointSubject,
-    issued_at: DateTime<Utc>,
+    issued_at: Timestamp,
     nonce: String,
     proof: Option<(arkret_wire::Hash, arkret_wire::Base64UrlString)>,
     key: &[u8; 32],
@@ -58,7 +58,7 @@ pub fn sign_exchange(
         account_id: &'a arkret_wire::AccountId,
         endpoint_subject: &'a EndpointSubject,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        issued_at: DateTime<Utc>,
+        issued_at: Timestamp,
         nonce: &'a str,
         #[serde(skip_serializing_if = "Option::is_none")]
         candidate_digest: Option<&'a arkret_wire::Hash>,
@@ -94,7 +94,7 @@ pub fn sign_exchange(
 }
 
 /// Checks message bindings only. The consumer must verify the prefix against its own pins.
-pub fn verify_response_binding(response: &Response, now: DateTime<Utc>) -> Result<()> {
+pub fn verify_response_binding(response: &Response, now: Timestamp) -> Result<()> {
     let proposal: EndpointCapabilityProposal = response.candidate.clone().into();
     proposal.validate_exchange(now, 2)?;
     let prefix = &response.current_endpoint_auth_bundle;
@@ -154,10 +154,10 @@ mod tests {
         )
         .unwrap();
         for delta in [-60, 60] {
-            verify_exchange(&read, at + chrono::Duration::seconds(delta)).unwrap();
+            verify_exchange(&read, at + jiff::SignedDuration::from_secs(delta)).unwrap();
         }
         for delta in [-61, 61] {
-            assert!(verify_exchange(&read, at + chrono::Duration::seconds(delta)).is_err());
+            assert!(verify_exchange(&read, at + jiff::SignedDuration::from_secs(delta)).is_err());
         }
         read.nonce = arkret_canonical::base64url_encode([19; 32]);
         assert!(verify_exchange(&read, at).is_err());

@@ -66,6 +66,7 @@ pub mod verifier;
 // modules reach through `use super::*` / `use crate::*`.
 pub(crate) use std::collections::BTreeMap;
 
+pub(crate) use arkret_canonical::Timestamp;
 pub use arkret_models_identity::primary_handle::{
     DidDocumentSnapshotResolver, HandleIssuerAuthorityClass, HandleIssuerPolicyEntry,
     MentionRender, NoHolderPreferenceResolver, PrimaryHandleSelectInput, SubjectRender,
@@ -96,7 +97,6 @@ pub use binding_store::{
     AcceptedDidBinding, BindingFreshness, BindingInvalidation, BindingStoreError,
     InMemoryVerifiedDidBindingStore, VerifiedDidBindingStore, binding_freshness_at,
 };
-pub(crate) use chrono::{DateTime, Utc};
 pub use error::{IdentityError, Result};
 /// Public re-export of the `did:webvh` splitter + outbound SSRF egress guard so
 /// downstream crates (e.g. starid) reuse the low-level classifier instead of

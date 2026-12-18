@@ -1,13 +1,14 @@
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::{KeyBackup, RecoveryPolicy};
 use arkret_wire::{ActorId, ErrorCode};
-use chrono::{DateTime, TimeDelta, Utc};
+use jiff::SignedDuration;
 use serde_json::{Value, json};
 
-fn timestamp(at: DateTime<Utc>) -> String {
+fn timestamp(at: Timestamp) -> String {
     arkret_canonical::format_timestamp_canonical(at)
 }
 
-fn fixture() -> (KeyBackup, RecoveryPolicy, DateTime<Utc>) {
+fn fixture() -> (KeyBackup, RecoveryPolicy, Timestamp) {
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/content-history-fixture.json")
             .unwrap();
@@ -28,13 +29,13 @@ fn fixture() -> (KeyBackup, RecoveryPolicy, DateTime<Utc>) {
             "verification_method":"did:web:controller.example#recovery-proof",
             "public_key_multibase":"z6MkRecoverySigningKey",
             "signature_algorithm":"Ed25519",
-            "not_before":timestamp(now-TimeDelta::minutes(1)),"expires_at":timestamp(now+TimeDelta::days(1)),
+            "not_before":timestamp(now-SignedDuration::from_mins(1)),"expires_at":timestamp(now+SignedDuration::from_hours((1) * 24)),
             "backup_hpke":{
                 "key_agreement_ref":backup.encryption.recipient_key_ref,
                 "key_agreement_algorithm":"X25519","public_key_multibase":"z6LSBackupAgreement",
                 "hpke_suites":["ak.hpke_x25519_aead_chacha20poly1305.v1"],
-                "use":"backup_hpke","not_before":timestamp(now-TimeDelta::minutes(1)),
-                "expires_at":timestamp(now+TimeDelta::days(1))
+                "use":"backup_hpke","not_before":timestamp(now-SignedDuration::from_mins(1)),
+                "expires_at":timestamp(now+SignedDuration::from_hours((1) * 24))
             }
         }]}]
     }))
@@ -136,7 +137,7 @@ fn signing_keys_expired_revoked_and_ambiguous_agreements_cannot_receive_new_root
             "expired" => key["backup_hpke"]["expires_at"] = json!(timestamp(now)),
             "future" => {
                 key["backup_hpke"]["not_before"] =
-                    json!(timestamp(now + TimeDelta::milliseconds(1)))
+                    json!(timestamp(now + SignedDuration::from_millis(1)))
             }
             "duplicate" => {
                 let duplicate = key.clone();
@@ -150,7 +151,7 @@ fn signing_keys_expired_revoked_and_ambiguous_agreements_cannot_receive_new_root
             }
             "policy_expired" => wrong["expires_at"] = json!(timestamp(now)),
             "policy_future" => {
-                wrong["not_before"] = json!(timestamp(now + TimeDelta::milliseconds(1)))
+                wrong["not_before"] = json!(timestamp(now + SignedDuration::from_millis(1)))
             }
             _ => wrong["methods"] = json!([]),
         }

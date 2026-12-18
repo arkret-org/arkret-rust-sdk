@@ -1,13 +1,11 @@
 use arkret_wire::{AccountId, ActorId, DidCoreId, DidUrl, Hash, ProducerEventProof};
-use chrono::{TimeZone, Timelike, Utc};
 
 fn proof_with_submillisecond_created_at() -> ProducerEventProof {
     ProducerEventProof {
         verification_method: DidUrl::new("did:web:alice.example#key-1").unwrap(),
-        created_at: Utc
-            .with_ymd_and_hms(2026, 7, 21, 12, 34, 56)
+        created_at: arkret_canonical::Timestamp::from_utc_calendar(2026, 7, 21, 12, 34, 56)
             .unwrap()
-            .with_nanosecond(123_456_789)
+            .replace_nanosecond(123_456_789)
             .unwrap(),
         domain: None,
         audience: None,

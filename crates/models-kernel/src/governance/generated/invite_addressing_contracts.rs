@@ -23,7 +23,7 @@
 pub struct InviteDelivery {
     pub schema: String,
     #[serde(with = "canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     pub delivery_entries: Vec<InviteDeliveryEntry>,
 }
 
@@ -40,9 +40,9 @@ pub struct InviteDeliveryEntry {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub authority_locator_hints: Vec<RealmJoinCandidate>,
     #[serde(with = "canonical_timestamp")]
-    pub received_at: DateTime<Utc>,
+    pub received_at: Timestamp,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 /// Counterpart: `invite-delivery-request.schema.json`.

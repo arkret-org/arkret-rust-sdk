@@ -2,12 +2,12 @@
 
 use std::fmt::Display;
 
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::{
     RealmOrganizationControlScope, RealmOrganizationPayload, RealmOrganizationRelationship,
     RealmOrganizationStatus, SignatureMaterial,
 };
 use arkret_wire::{DidCoreId, ErrorCode, ObjectRef, RealmId, ReasonCode};
-use chrono::{DateTime, Utc};
 use thiserror::Error;
 
 /// Error returned by the organization-statement policy verifier.
@@ -104,7 +104,7 @@ impl RealmOrganizationDelegationResolver for NoDelegationResolver {
 pub fn verify_realm_organization_statement<R>(
     payload: &RealmOrganizationPayload,
     expected_realm_id: &RealmId,
-    now: DateTime<Utc>,
+    now: Timestamp,
     resolver: &R,
 ) -> RealmOrganizationVerificationResult<()>
 where
@@ -237,7 +237,6 @@ where
 mod realm_organization_verifier_tests {
     use arkret_models_kernel::{RealmOrganizationAuthorization, RealmOrganizationIssuerRole};
     use arkret_wire::{DidUrl, NonEmptyString};
-    use chrono::TimeZone;
 
     use super::*;
 
@@ -253,8 +252,8 @@ mod realm_organization_verifier_tests {
         DidCoreId::new("ak:did_core:webvh:z6mkfixtureorg1").unwrap()
     }
 
-    fn now() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 6, 25, 12, 0, 0).unwrap()
+    fn now() -> Timestamp {
+        Timestamp::from_utc_calendar(2026, 6, 25, 12, 0, 0).unwrap()
     }
 
     fn active_payload() -> RealmOrganizationPayload {
@@ -444,7 +443,7 @@ mod realm_organization_verifier_tests {
     #[test]
     fn expired_and_not_yet_valid_fail() {
         let mut expired = active_payload();
-        expired.expires_at = Some(Utc.with_ymd_and_hms(2026, 6, 25, 6, 0, 0).unwrap());
+        expired.expires_at = Some(Timestamp::from_utc_calendar(2026, 6, 25, 6, 0, 0).unwrap());
         assert!(
             verify_realm_organization_statement(
                 &expired,
@@ -456,7 +455,7 @@ mod realm_organization_verifier_tests {
         );
 
         let mut future = active_payload();
-        future.not_before = Some(Utc.with_ymd_and_hms(2026, 6, 26, 0, 0, 0).unwrap());
+        future.not_before = Some(Timestamp::from_utc_calendar(2026, 6, 26, 0, 0, 0).unwrap());
         assert!(
             verify_realm_organization_statement(&future, &realm_id(), now(), &NoDelegationResolver)
                 .is_err()

@@ -110,7 +110,7 @@
     "current-state.schema.json#/$defs/revision": "arkret_wire::CurrentRevision",
     "realm-invite-link.schema.json#/$defs/realm_invite_link_id": "arkret_wire::RealmInviteLinkId",
     "realm-join-intake.schema.json#/$defs/request_id": "arkret_wire::RequestId",
-    "event-payload.schema.json#/$defs/timestamp": "chrono::DateTime<chrono::Utc>",
+    "event-payload.schema.json#/$defs/timestamp": "arkret_canonical::Timestamp",
     "realm-invite-link.schema.json#/$defs/proof/properties/transcript_digest": "arkret_wire::Hash",
     "realm-invite-link.schema.json#/$defs/limits/properties/max_lifetime_ms": "u64",
     "realm-invite-link.schema.json#/$defs/limits/properties/max_use_count_per_link": "u32",
@@ -273,7 +273,7 @@
     "keys-operations.schema.json#/$defs/base64url": "arkret_wire::Base64UrlString",
     "keys-operations.schema.json#/$defs/cursor": "arkret_wire::Cursor",
     "keys-operations.schema.json#/$defs/non_empty_string": "arkret_wire::NonEmptyString",
-    "keys-operations.schema.json#/$defs/timestamp": "chrono::DateTime<chrono::Utc>",
+    "keys-operations.schema.json#/$defs/timestamp": "arkret_canonical::Timestamp",
     "keys-operations.schema.json#/$defs/keys_backups_page": "arkret_models_crypto::KeysBackupsPage",
     "keys-operations.schema.json#/$defs/keys_backups_unlock_challenge": "arkret_models_crypto::KeysBackupsUnlockChallenge",
     "keys-operations.schema.json#/$defs/backup_active_series_pointer": "arkret_models_crypto::BackupActiveSeriesPointer",
@@ -648,7 +648,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -657,7 +657,7 @@
               "updated_at": {
                 "name": "updated_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -1079,7 +1079,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -1130,7 +1130,7 @@
               "rejected_at": {
                 "name": "rejected_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -1197,7 +1197,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -1232,7 +1232,7 @@
               "status_changed_at": {
                 "name": "status_changed_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -1406,7 +1406,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -1414,7 +1414,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"optional_canonical_timestamp\"\n    )]"
                 ]
@@ -1493,7 +1493,7 @@
               "revoked_at": {
                 "name": "revoked_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -1536,7 +1536,7 @@
               "status_changed_at": {
                 "name": "status_changed_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -1579,7 +1579,7 @@
               "status_changed_at": {
                 "name": "status_changed_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -1724,7 +1724,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -1984,7 +1984,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -2026,7 +2026,7 @@
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -2035,7 +2035,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -2608,7 +2608,7 @@
               "closes_at": {
                 "name": "closes_at",
                 "visibility": "pub",
-                "type": "Option<chrono::DateTime<chrono::Utc>>",
+                "type": "Option<arkret_canonical::Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp\"\n    )]"
                 ]
@@ -3044,7 +3044,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -3052,7 +3052,7 @@
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -3061,7 +3061,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -3182,7 +3182,7 @@
               "signed_at": {
                 "name": "signed_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -3961,7 +3961,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -3998,7 +3998,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -4135,7 +4135,7 @@
               "updated_at": {
                 "name": "updated_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -4191,7 +4191,7 @@
               "received_at": {
                 "name": "received_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -4199,7 +4199,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -5223,7 +5223,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -5231,7 +5231,7 @@
               "updated_at": {
                 "name": "updated_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\"\n    )]"
                 ]
@@ -5492,7 +5492,7 @@
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -5500,7 +5500,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
                 ]
@@ -5576,7 +5576,7 @@
               "attested_at": {
                 "name": "attested_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -5584,7 +5584,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -5666,7 +5666,7 @@
               "attested_at": {
                 "name": "attested_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -5674,7 +5674,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -5910,7 +5910,7 @@
               "accepted_at": {
                 "name": "accepted_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -5976,7 +5976,7 @@
               "attested_at": {
                 "name": "attested_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -5984,7 +5984,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -6828,7 +6828,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -6836,7 +6836,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\"\n    )]"
                 ]
@@ -6844,7 +6844,7 @@
               "accepted_at": {
                 "name": "accepted_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\"\n    )]"
                 ]
@@ -6938,7 +6938,7 @@
               "observed_at": {
                 "name": "observed_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\"\n    )]"
                 ]
@@ -6982,7 +6982,7 @@
               "evaluated_at": {
                 "name": "evaluated_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\"\n    )]"
                 ]
@@ -7718,7 +7718,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -7726,7 +7726,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -7932,7 +7932,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -7940,7 +7940,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -7948,7 +7948,7 @@
               "updated_at": {
                 "name": "updated_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -8077,7 +8077,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -8085,7 +8085,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -9270,7 +9270,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -9444,7 +9444,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -9452,7 +9452,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -9621,7 +9621,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -9629,7 +9629,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -9997,7 +9997,7 @@
               "revoked_at": {
                 "name": "revoked_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -10221,7 +10221,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\"\n    )]"
                 ]
@@ -10383,7 +10383,7 @@
               "updated_at": {
                 "name": "updated_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"canonical_timestamp\")]"
                 ]
@@ -10714,15 +10714,15 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
-                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        serialize_with = \"arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp\",\n        deserialize_with = \"deserialize_present_timestamp\"\n    )]"
+                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        serialize_with = \"arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp\",\n        deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp\"\n    )]"
                 ]
               },
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -10730,9 +10730,9 @@
               "updated_at": {
                 "name": "updated_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
-                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        serialize_with = \"arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp\",\n        deserialize_with = \"deserialize_present_timestamp\"\n    )]"
+                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        serialize_with = \"arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp\",\n        deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp\"\n    )]"
                 ]
               },
               "ciphertext_digest": {
@@ -11241,7 +11241,7 @@
               "mls_admission_floor_at": {
                 "name": "mls_admission_floor_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -11316,7 +11316,7 @@
               "committed_at": {
                 "name": "committed_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"crate::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -11485,7 +11485,7 @@
               "updated_at": {
                 "name": "updated_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -11764,7 +11764,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -11979,7 +11979,7 @@
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -11987,7 +11987,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -12101,7 +12101,7 @@
               "accepted_at": {
                 "name": "accepted_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_wire::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -12355,7 +12355,7 @@
               "accepted_at": {
                 "name": "accepted_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_wire::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -12432,7 +12432,7 @@
               "accepted_at": {
                 "name": "accepted_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_wire::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -12501,7 +12501,7 @@
               "accepted_at": {
                 "name": "accepted_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_wire::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -12581,7 +12581,7 @@
               "accepted_at": {
                 "name": "accepted_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -13062,7 +13062,7 @@
               "accessed_at": {
                 "name": "accessed_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -13182,7 +13182,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -13290,7 +13290,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -13680,7 +13680,7 @@
               "authorized_at": {
                 "name": "authorized_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -13689,7 +13689,7 @@
               "last_seen_at": {
                 "name": "last_seen_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -13698,7 +13698,7 @@
               "revoked_at": {
                 "name": "revoked_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
@@ -13873,7 +13873,7 @@
               "version_created_at": {
                 "name": "version_created_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]",
                   "#[serde(skip_serializing_if = \"Option::is_none\")]"
@@ -13993,7 +13993,7 @@
               "resolved_at": {
                 "name": "resolved_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -14189,7 +14189,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -14369,7 +14369,7 @@
               "evaluated_at": {
                 "name": "evaluated_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -14377,7 +14377,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -14443,7 +14443,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -14451,7 +14451,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -14648,7 +14648,7 @@
               "evaluated_at": {
                 "name": "evaluated_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -14656,7 +14656,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -14717,7 +14717,7 @@
               "evaluated_at": {
                 "name": "evaluated_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -14725,7 +14725,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -15375,7 +15375,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -15432,7 +15432,7 @@
               "evaluated_at": {
                 "name": "evaluated_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -15440,7 +15440,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -15503,7 +15503,7 @@
               "evaluated_at": {
                 "name": "evaluated_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -15511,7 +15511,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -15708,7 +15708,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -15858,7 +15858,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -16407,7 +16407,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -16526,7 +16526,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -16859,7 +16859,7 @@
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -16867,7 +16867,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -17960,7 +17960,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -17968,7 +17968,7 @@
               "updated_at": {
                 "name": "updated_at",
                 "visibility": "pub",
-                "type": "Option<chrono::DateTime<chrono::Utc>>",
+                "type": "Option<arkret_canonical::Timestamp>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp\", serialize_with = \"arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp\")]"
                 ]
@@ -18132,7 +18132,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -18140,7 +18140,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -18346,7 +18346,7 @@
               "accepted_at": {
                 "name": "accepted_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -18464,7 +18464,7 @@
               "accepted_at": {
                 "name": "accepted_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -18670,7 +18670,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -18690,7 +18690,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -18824,7 +18824,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -18844,7 +18844,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -19844,7 +19844,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -19913,7 +19913,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "chrono::DateTime<chrono::Utc>",
+                "type": "arkret_canonical::Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -20260,7 +20260,7 @@
               "created_at": {
                 "name": "created_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -20376,7 +20376,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -20664,7 +20664,7 @@
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -20672,7 +20672,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -20680,7 +20680,7 @@
               "revoked_at": {
                 "name": "revoked_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\"\n    )]"
                 ]
@@ -20738,7 +20738,7 @@
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -20746,7 +20746,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -20754,7 +20754,7 @@
               "revoked_at": {
                 "name": "revoked_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\"\n    )]"
                 ]
@@ -20806,7 +20806,7 @@
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -20814,7 +20814,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -20878,7 +20878,7 @@
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -20886,7 +20886,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "Option<DateTime<Utc>>",
+                "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\")]"
                 ]
@@ -21092,7 +21092,7 @@
               "issued_at": {
                 "name": "issued_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -21254,7 +21254,7 @@
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -21262,7 +21262,7 @@
               "expires_at": {
                 "name": "expires_at",
                 "visibility": "pub",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ]
@@ -21315,7 +21315,7 @@
               },
               "issued_at": {
                 "name": "issued_at",
-                "type": "DateTime<Utc>",
+                "type": "Timestamp",
                 "attributes": [
                   "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
                 ],

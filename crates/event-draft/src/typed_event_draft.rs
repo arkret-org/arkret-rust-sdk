@@ -3,12 +3,11 @@
 use std::collections::BTreeMap;
 use std::marker::PhantomData;
 
-use arkret_canonical::DigestSuite;
+use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_wire::{
     ActorId, AppletId, AuthoredEvent, AuthorizationRef, EventKind, ExtensionManifest,
     RegistryContentRef, ScopeRef, SemanticRef,
 };
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::{EventDraftError, EventIntent, EventSpec, Result};
@@ -76,7 +75,7 @@ impl<K: EventSpec> TypedEventDraft<K> {
 
     /// Erase the marker only after its payload has been validated. Authority
     /// stream position is intentionally not part of this producer draft.
-    pub fn into_intent(self, created_at: DateTime<Utc>) -> Result<EventIntent> {
+    pub fn into_intent(self, created_at: Timestamp) -> Result<EventIntent> {
         let payload = serde_json::to_value(self.payload)?;
         let Value::Object(payload) = payload else {
             return Err(EventDraftError::Protocol(format!(
@@ -100,7 +99,7 @@ impl<K: EventSpec> TypedEventDraft<K> {
 
     pub fn author_with_digest_suite(
         self,
-        created_at: DateTime<Utc>,
+        created_at: Timestamp,
         digest_suite: DigestSuite,
     ) -> Result<AuthoredEvent> {
         self.into_intent(created_at)?
@@ -122,7 +121,7 @@ pub trait ExtensionPayloadValidator {
 pub struct EventAuthoringContext {
     pub scope_ref: ScopeRef,
     pub actor_id: ActorId,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub digest_suite: DigestSuite,
 }
 

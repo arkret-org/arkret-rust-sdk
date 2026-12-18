@@ -1,11 +1,11 @@
 //! Method-native recovery verification for an accepted Realm-owned identity.
+use arkret_canonical::Timestamp;
 use arkret_models_applet::{
     AppletManagedActorMethodHistoryEvidence, RealmActorRecoveryAcceptanceTranscript,
     RealmActorRecoveryBeginPayload,
 };
 use arkret_models_identity::{PrincipalResolutionProjection, ResolutionCommitment};
 use arkret_wire::{ActorId, AppletId, DetachedSignatureContext, DidCoreId, DidUrl};
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::{DidVerificationRelationship, IdentityError, Result, W3cDidDocument};
@@ -22,7 +22,7 @@ pub fn verify_realm_actor_native_history(
     resolution: &ResolutionCommitment,
     entries: &[Value],
     control_method: &DidUrl,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> Result<W3cDidDocument> {
     let subject = actor
         .as_realm_actor_id()
@@ -176,15 +176,15 @@ pub fn verify_realm_actor_recovery_plan(
     current: &PrincipalResolutionProjection,
     current_method: &DidUrl,
     payload: &RealmActorRecoveryBeginPayload,
-    created_at: DateTime<Utc>,
-    accepted_at: DateTime<Utc>,
+    created_at: Timestamp,
+    accepted_at: Timestamp,
 ) -> Result<W3cDidDocument> {
     if current.did != payload.next_resolution.did
         || payload.next_control_method_kid == *current_method
         || payload.expires_at <= accepted_at
-        || payload.expires_at > created_at + chrono::Duration::minutes(10)
+        || payload.expires_at > created_at + jiff::SignedDuration::from_mins(10)
         || payload.control_signature.created_at > accepted_at
-        || payload.control_signature.created_at < created_at - chrono::Duration::minutes(10)
+        || payload.control_signature.created_at < created_at - jiff::SignedDuration::from_mins(10)
         || payload.control_signature.verification_method != payload.next_control_method_kid
         || payload.expected_generation.checked_add(1) != Some(payload.new_generation)
         || payload.expected_generation == 0
@@ -265,7 +265,7 @@ pub fn verify_realm_actor_recovery_plan(
 pub fn verify_realm_actor_recovery_publication(
     begin: &RealmActorRecoveryBeginPayload,
     published: &AppletManagedActorMethodHistoryEvidence,
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 ) -> Result<W3cDidDocument> {
     published.validate_shape()?;
     let (receipt, entries, records) = published.webvh_material();

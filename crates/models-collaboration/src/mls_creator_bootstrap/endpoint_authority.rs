@@ -15,7 +15,7 @@ pub struct MlsCreatorBootstrapAgentAuthority {
     #[serde(deserialize_with = "deserialize_current_agent")]
     outcome: SignerKeyResolution,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    verified_at: chrono::DateTime<chrono::Utc>,
+    verified_at: arkret_canonical::Timestamp,
 }
 
 fn deserialize_current_agent<'de, D: serde::Deserializer<'de>>(
@@ -42,7 +42,7 @@ impl MlsCreatorBootstrapAgentAuthority {
     pub fn from_current_signer_query(
         intent: &MlsCreatorBootstrapIntent,
         outcome: SignerKeyResolution,
-        verified_at: chrono::DateTime<chrono::Utc>,
+        verified_at: arkret_canonical::Timestamp,
     ) -> Result<Self> {
         let value = Self {
             outcome,
@@ -139,7 +139,7 @@ impl MlsCreatorBootstrapEndpointAuthority {
         }
     }
 
-    pub fn verified_at(&self) -> chrono::DateTime<chrono::Utc> {
+    pub fn verified_at(&self) -> arkret_canonical::Timestamp {
         match self {
             Self::Device(value) => value.verified_at,
             Self::Agent(value) => value.verified_at,

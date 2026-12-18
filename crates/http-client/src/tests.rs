@@ -401,21 +401,31 @@ fn retry_after_is_combined_with_local_backoff_as_a_lower_bound() {
 #[test]
 fn retry_after_http_date_form_is_parsed_as_relative_delay() {
     // Future IMF-fixdate → positive delay near the actual delta.
-    let target = chrono::Utc::now() + chrono::Duration::seconds(30);
+    let target = arkret_canonical::Timestamp::now() + jiff::SignedDuration::from_secs(30);
     let mut headers = HeaderMap::new();
     headers.insert(
         RETRY_AFTER,
-        HeaderValue::from_str(&target.to_rfc2822().replace("+0000", "GMT")).unwrap(),
+        HeaderValue::from_str(
+            &jiff::fmt::rfc2822::DateTimePrinter::new()
+                .timestamp_to_rfc9110_string(&target.to_jiff().unwrap())
+                .unwrap(),
+        )
+        .unwrap(),
     );
     let ms = retry_after_ms(&headers).expect("HTTP-date Retry-After must parse");
     assert!((20_000..=31_000).contains(&ms), "unexpected delay: {ms}");
 
     // Past HTTP-date → clamped to zero, not an error / fallback.
-    let past = chrono::Utc::now() - chrono::Duration::seconds(30);
+    let past = arkret_canonical::Timestamp::now() - jiff::SignedDuration::from_secs(30);
     let mut headers = HeaderMap::new();
     headers.insert(
         RETRY_AFTER,
-        HeaderValue::from_str(&past.to_rfc2822().replace("+0000", "GMT")).unwrap(),
+        HeaderValue::from_str(
+            &jiff::fmt::rfc2822::DateTimePrinter::new()
+                .timestamp_to_rfc9110_string(&past.to_jiff().unwrap())
+                .unwrap(),
+        )
+        .unwrap(),
     );
     assert_eq!(retry_after_ms(&headers), Some(0));
 

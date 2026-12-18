@@ -76,7 +76,7 @@ fn current_device_challenge_binds_history_selection_and_freshness_exactly() {
             .is_err()
     );
     let mut expired = challenge.clone();
-    expired.expires_at += chrono::Duration::seconds(1);
+    expired.expires_at += jiff::SignedDuration::from_secs(1);
     assert!(
         expired
             .validate_for_request(&request, &challenge.backup_id)

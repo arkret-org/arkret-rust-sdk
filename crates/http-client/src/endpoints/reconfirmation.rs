@@ -20,14 +20,14 @@ impl Client {
                 &options,
             )
             .await?;
-        verify_response_binding(&response, chrono::Utc::now())?;
+        verify_response_binding(&response, arkret_canonical::Timestamp::now())?;
         if response.candidate != request.candidate {
             return Err(WireError::Protocol("reconfirmation candidate replaced".into()).into());
         }
         Ok(response)
     }
     pub async fn exchange_endpoint_reconfirmation(&self, request: &Exchange) -> Result<Response> {
-        verify_exchange(request, chrono::Utc::now())?;
+        verify_exchange(request, arkret_canonical::Timestamp::now())?;
         let key = arkret_canonical::canonical_sha256(request).map_err(WireError::from)?;
         let options = ClientRequestOptions::new().idempotency_key(&key);
         let response: Response = self
@@ -37,7 +37,7 @@ impl Client {
                 &options,
             )
             .await?;
-        verify_response_binding(&response, chrono::Utc::now())?;
+        verify_response_binding(&response, arkret_canonical::Timestamp::now())?;
         if request.account_id != response.candidate.account_id
             || request.endpoint_subject != response.candidate.endpoint_subject
             || request

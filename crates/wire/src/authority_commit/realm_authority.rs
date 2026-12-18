@@ -91,7 +91,7 @@ pub struct RealmAuthorityCurrentAssertion {
     pub realm_stream_head: CommitStreamHead,
     pub nonce: Base64UrlString,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub signature: DetachedObjectSignature,
 }
 
@@ -132,7 +132,7 @@ pub struct RealmAuthorityBundle {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub producer_signer_fact: Option<crate::OrganizationGenesisSignerFact>,
+    pub producer_signer_fact: Option<OrganizationGenesisSignerFact>,
     pub authority_transitions: Vec<RealmAuthorityTransition>,
     pub current_route_record: crate::AuthenticatedServiceResolution,
     pub current_assertion: RealmAuthorityCurrentAssertion,
@@ -401,7 +401,7 @@ impl RealmAuthorityBundle {
     pub fn validate_for_request(
         &self,
         request: &RealmAuthorityBundleRequestBody,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         request.validate()?;
         self.validate_shape()?;

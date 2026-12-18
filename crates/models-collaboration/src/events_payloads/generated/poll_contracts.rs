@@ -33,7 +33,7 @@ pub struct PollBody {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub closes_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub closes_at: Option<arkret_canonical::Timestamp>,
 }
 
 /// Counterpart: `content-block-poll.schema.json#/$defs/poll_vote`.

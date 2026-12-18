@@ -30,7 +30,7 @@ MISSING_DEFAULT = """\
 pub struct Record {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 """
 
@@ -39,7 +39,7 @@ WITH_DEFAULT = """\
 pub struct Record {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 """
 
@@ -89,7 +89,7 @@ pub struct Record {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 """
         self.assertEqual(self.scan({"models/src/record.rs": source}, []), 0)
@@ -103,7 +103,7 @@ pub struct Record {
         skip_serializing_if = "Option::is_none"
     )]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 """
         self.assertEqual(self.scan({"models/src/record.rs": source}, []), 0)
@@ -117,7 +117,7 @@ pub struct Record {
     /// Field doc comment must not sever the attribute group.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 """
         self.assertEqual(self.scan({"models/src/record.rs": source}, []), 0)
@@ -130,7 +130,7 @@ pub enum Constraint {
     Temporal {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-        not_before: Option<DateTime<Utc>>,
+        not_before: Option<Timestamp>,
     },
 }
 """
@@ -144,7 +144,7 @@ struct Transcript<'a> {
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
-    expires_at: Option<DateTime<Utc>>,
+    expires_at: Option<Timestamp>,
     marker: &'a str,
 }
 """
@@ -152,7 +152,7 @@ struct Transcript<'a> {
 
     def test_ignores_adapter_path_in_plain_code(self) -> None:
         source = """\
-fn deserialize<'de, D>(deserializer: D) -> Result<Option<DateTime<Utc>>, D::Error> {
+fn deserialize<'de, D>(deserializer: D) -> Result<Option<Timestamp>, D::Error> {
     arkret_canonical::serde_helpers::optional_canonical_timestamp::deserialize(deserializer)
 }
 """
@@ -163,7 +163,7 @@ fn deserialize<'de, D>(deserializer: D) -> Result<Option<DateTime<Utc>>, D::Erro
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Record {
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub completed_at: Option<DateTime<Utc>>,
+    pub completed_at: Option<Timestamp>,
 }
 """
         self.assertEqual(self.scan({"models/src/record.rs": source}, []), 0)
@@ -176,7 +176,7 @@ mod tests {
     struct Fixture {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-        expires_at: Option<DateTime<Utc>>,
+        expires_at: Option<Timestamp>,
     }
 }
 """
@@ -217,7 +217,7 @@ pub struct Record {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 """
         self.assertEqual(self.scan({"models/src/record.rs": source}, []), 1)
@@ -232,7 +232,7 @@ pub struct Payload {
         skip_serializing_if = "Option::is_none",
         serialize_with = "serialize_optional_canonical_timestamp"
     )]
-    pub effective_at: Option<DateTime<Utc>>,
+    pub effective_at: Option<Timestamp>,
 }
 """
         self.assertEqual(self.scan({"models/src/payload.rs": source}, []), 1)
@@ -246,7 +246,7 @@ pub enum Binding {
     Claim {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[serde(with = "optional_canonical_timestamp")]
-        resolved_at: Option<DateTime<Utc>>,
+        resolved_at: Option<Timestamp>,
     },
 }
 """

@@ -42,7 +42,7 @@ pub struct PresencePreference {
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
-    pub clears_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub clears_at: Option<arkret_canonical::Timestamp>,
 }
 
 /// Counterpart: `presence-visibility.schema.json#/properties/presence_visibility`.

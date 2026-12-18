@@ -20,7 +20,7 @@ pub struct IceConfig {
     pub ice_servers: Vec<MediaIceServer>,
     /// Issuance time, including time spent ringing before connection.
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: chrono::DateTime<chrono::Utc>,
+    pub issued_at: arkret_canonical::Timestamp,
     /// Credential lifetime in milliseconds.
     pub ttl_ms: u64,
     /// Refresh lead — clients SHOULD re-fetch once remaining ≤ this (always

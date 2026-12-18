@@ -280,7 +280,7 @@ struct GrantHeader<'a> {
     recipient_key_event_ref: &'a arkret_wire::EventId,
     history_cut: &'a arkret_wire::CommittedEventRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    expires_at: &'a chrono::DateTime<chrono::Utc>,
+    expires_at: &'a arkret_canonical::Timestamp,
     selector: &'a HistoryKeySelector,
 }
 
@@ -460,7 +460,7 @@ pub fn content_root_backup_info(envelope: &arkret_models_crypto::KeyBackup) -> R
         backup_kind: arkret_models_crypto::BackupKind,
         backup_version: &'a str,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        created_at: &'a chrono::DateTime<chrono::Utc>,
+        created_at: &'a arkret_canonical::Timestamp,
     }
     Ok(canonical_json_bytes(&Info {
         backup_id: &envelope.backup_id,

@@ -4,12 +4,12 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::recovery_policy::RecoveryPolicy;
 use arkret_wire::{
     AccountId, ActorId, GrantId, Hash, InviteId, InviteState, PolicyEffect, PolicyId, PolicyKind,
     RealmId, Result, SchemaId, StreamCommitId, WireError, XExtensionMap,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -33,14 +33,14 @@ pub struct Policy {
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub not_before: Option<DateTime<Utc>>,
+    pub not_before: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<ActorId>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -48,7 +48,7 @@ pub struct Policy {
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     #[serde(default, flatten)]
     pub extra: XExtensionMap,
 }
@@ -458,9 +458,9 @@ pub struct Invite {
     pub state: InviteState,
     /// Required by `invite.schema.json` — every invite carries a hard expiry.
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// Reducer-derived actor that produced the most recent state update.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<ActorId>,
@@ -469,7 +469,7 @@ pub struct Invite {
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 impl Invite {

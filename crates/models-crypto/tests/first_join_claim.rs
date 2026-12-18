@@ -85,10 +85,10 @@ fn existing_member_claim_binds_the_private_authorization_to_both_transcripts() {
     outcome.validate_shape().unwrap();
     outcome.validate_for_request(&request).unwrap();
     let mut unrelated = request.clone();
-    unrelated.expires_at += chrono::Duration::seconds(1);
+    unrelated.expires_at += jiff::SignedDuration::from_secs(1);
     assert!(outcome.validate_for_request(&unrelated).is_err());
     let mut clipped = outcome;
-    clipped.claim_receipt.expires_at -= chrono::Duration::seconds(1);
+    clipped.claim_receipt.expires_at -= jiff::SignedDuration::from_secs(1);
     for record in &mut clipped.claims {
         record.claim_attestation.expires_at =
             record.expires_at.min(clipped.claim_receipt.expires_at);
@@ -97,7 +97,7 @@ fn existing_member_claim_binds_the_private_authorization_to_both_transcripts() {
         arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&clipped.claims).unwrap())
             .unwrap();
     clipped.validate_for_request(&request).unwrap();
-    clipped.claim_receipt.expires_at = request.expires_at + chrono::Duration::seconds(1);
+    clipped.claim_receipt.expires_at = request.expires_at + jiff::SignedDuration::from_secs(1);
     assert!(clipped.validate_for_request(&request).is_err());
     request.leaf_allocation.as_mut().unwrap().committer =
         request.leaf_allocation.as_ref().unwrap().target.clone();

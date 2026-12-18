@@ -2,6 +2,7 @@
 //! The originals do not claim a live Station admission, session or database.
 
 use anyhow::Result;
+use arkret_canonical::Timestamp;
 use arkret_models_identity::{
     CurrentPrincipalResponseBody, DidMethodUri, IdentityDocumentView, IdentityLogListResponseBody,
     PrincipalRegistrationAnchor, PrincipalResolutionProjection, ResolutionCommitment,
@@ -20,7 +21,6 @@ use arkret_wire::{
     AccountId, ActorId, DeviceId, Did, DidCoreId, DidUrl, Discoverability, GenesisSalt,
     HistoryAccess, JoinRule, NonEmptyString, PcrGenesisUnit, ScopeRef, TrustDomainId,
 };
-use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signer as _, SigningKey};
 
 fn non_empty(value: impl Into<String>) -> Result<NonEmptyString> {
@@ -36,7 +36,7 @@ pub struct HumanPcrFixtureInput<'a> {
     pub device_hpke_private_key: [u8; 32],
     pub device_id: DeviceId,
     pub genesis_salt: GenesisSalt,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub struct HumanPcrOriginalsFixture {

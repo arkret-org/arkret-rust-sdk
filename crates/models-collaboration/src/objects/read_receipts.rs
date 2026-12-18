@@ -3,13 +3,13 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, ActorId, BlobRef, DeviceId, EventId, Hlc, MessageId, NotificationKind,
     NotificationPriority, NotificationProjectionId, NotificationState, OrdinaryNotificationKind,
     ReadCursorScope, RealmId, RelationId, Result, SchemaId, StrandId, WireError, canonical,
 };
 pub use arkret_wire::{ReadCursorMarker, ReadCursorPosition};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -626,13 +626,13 @@ pub struct Notification {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub preview: Option<BTreeMap<String, Value>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 #[derive(Deserialize)]
@@ -655,12 +655,12 @@ struct NotificationWire {
     #[serde(default)]
     preview: Option<BTreeMap<String, Value>>,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_canonical_timestamp")]
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp"
     )]
-    updated_at: Option<DateTime<Utc>>,
+    updated_at: Option<Timestamp>,
 }
 
 impl TryFrom<NotificationWire> for Notification {

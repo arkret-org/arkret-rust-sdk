@@ -5,6 +5,7 @@
 //! verified ownership, and resolved actual resource facts from one enforcing cut.
 //! An allow result still requires controller, grant, membership and delivery gates.
 
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::governance::operation_wire::{
     AgentPolicyOperation, AgentPolicyTarget, Policy, PolicyResourceKind, PolicyResourceSelector,
     PolicyRuleKind,
@@ -12,7 +13,6 @@ use arkret_models_kernel::governance::operation_wire::{
 use arkret_wire::{
     AccountId, CapabilityActionId, PolicyEffect, PolicyKind, RealmId, ServiceOperationId,
 };
-use chrono::{DateTime, Utc};
 
 /// Local evaluation inputs, not a wire object or caller-provided authority claim.
 pub struct AgentManagementContext<'a> {
@@ -26,7 +26,7 @@ pub struct AgentManagementContext<'a> {
     /// Complete actual resource identities, including the exact Realm anchor.
     /// Strand/Space facts are actual scope facts, never navigation ancestors.
     pub resources: Option<&'a [PolicyResourceSelector]>,
-    pub at: DateTime<Utc>,
+    pub at: Timestamp,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]

@@ -7,6 +7,9 @@ import re
 import sys
 from pathlib import Path
 
+from schema_struct_gate import attached_prefix
+from wire_value_audit import mask_non_code, matching_brace
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CRATES = ROOT / "crates"
@@ -46,44 +49,36 @@ def main() -> int:
                 if re.search(pattern, text):
                     errors.append(f"{relative}: forbidden cursor t/x representation remains")
 
+    type_pattern = re.compile(r"\b(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum)\s+\w+[^;{]*\{")
+    field_pattern = re.compile(
+        r"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*"
+        r"[^,\n]*\b(?:arkret_canonical::)?Timestamp\b[^,\n]*,?\s*$"
+    )
     for path in sorted(CRATES.rglob("*.rs")):
-        lines = path.read_text(encoding="utf-8").splitlines()
-        depth = 0
-        serde_struct_depth: int | None = None
-        pending_serde = False
-        derive_buffer: list[str] | None = None
-        for index, line in enumerate(lines):
-            if derive_buffer is None and "#[derive(" in line:
-                derive_buffer = [line]
-            elif derive_buffer is not None:
-                derive_buffer.append(line)
-            if derive_buffer is not None and ")]" in line:
-                pending_serde = bool(
-                    re.search(r"\b(?:Serialize|Deserialize)\b", "\n".join(derive_buffer))
-                )
-                derive_buffer = None
-            if pending_serde and re.search(r"\b(?:struct|enum)\b", line) and "{" in line:
-                serde_struct_depth = depth + line.count("{") - line.count("}")
-                pending_serde = False
-            field = re.search(
-                r"^\s*(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*"
-                r".*(?:chrono::)?DateTime<(?:chrono::)?Utc>",
-                line,
-            )
-            if field and serde_struct_depth is not None and depth >= serde_struct_depth:
-                relative = path.relative_to(ROOT)
-                context = "\n".join(lines[max(0, index - 12) : index])
-                if (
-                    (relative, field.group(1)) not in EXTERNAL_DATETIME_FIELDS
-                    and "canonical_timestamp" not in context
-                    and "deserialize_non_null_optional_timestamp" not in context
-                ):
-                    errors.append(
-                        f"{relative}:{index + 1}: serde DateTime field lacks canonical timestamp adapter"
-                    )
-            depth += line.count("{") - line.count("}")
-            if serde_struct_depth is not None and depth < serde_struct_depth:
-                serde_struct_depth = None
+        source = path.read_text(encoding="utf-8")
+        masked = mask_non_code(source)
+        relative = path.relative_to(ROOT)
+        for match in type_pattern.finditer(masked):
+            attributes = attached_prefix(source, match.start(), masked)
+            derives = " ".join(re.findall(r"\bderive\s*\(([^)]*)\)", attributes, re.DOTALL))
+            serializes = bool(re.search(r"\bSerialize\b", derives))
+            deserializes = bool(re.search(r"\bDeserialize\b", derives)) and not bool(re.search(r"\b(?:try_from|from)\s*=", attributes))
+            if not (serializes or deserializes):
+                continue
+            opening = masked.find("{", match.start(), match.end())
+            closing = matching_brace(masked, opening)
+            for field in field_pattern.finditer(masked, opening + 1, closing):
+                field_attrs = attached_prefix(source, field.start(), masked)
+                if re.search(r"\bskip\b", field_attrs):
+                    continue
+                if (relative, field.group(1)) in EXTERNAL_DATETIME_FIELDS:
+                    continue
+                with_adapter = bool(re.search(r'\bwith\s*=\s*"[^"]*canonical_timestamp"', field_attrs))
+                serialize_adapter = bool(re.search(r'\bserialize_with\s*=\s*"[^"]*(?:serialize_(?:optional_)?canonical_timestamp|canonical_timestamp::serialize)"', field_attrs))
+                deserialize_adapter = bool(re.search(r'\bdeserialize_with\s*=\s*"[^"]*(?:deserialize_(?:optional_canonical_timestamp|canonical_timestamp|non_null_optional_timestamp)|canonical_timestamp::deserialize)"', field_attrs))
+                if not with_adapter and ((serializes and not serialize_adapter) or (deserializes and not deserialize_adapter)):
+                    line = source.count("\n", 0, field.start()) + 1
+                    errors.append(f"{relative}:{line}: serde Timestamp field lacks canonical timestamp adapter")
 
     if errors:
         print("time representation lint failed:", file=sys.stderr)

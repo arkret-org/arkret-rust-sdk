@@ -12,11 +12,8 @@ use crate::grant_authority::current_sources;
 // finite root approval with an actually owner-grantable registered action.
 const FINITE_ROOT_ACTION: &str = "ak.message.mention.broadcast";
 
-fn at(hour: i64) -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339("2026-11-01T00:00:00.000Z")
-        .unwrap()
-        .with_timezone(&Utc)
-        + TimeDelta::hours(hour)
+fn at(hour: i64) -> Timestamp {
+    "2026-11-01T00:00:00.000Z".parse::<Timestamp>().unwrap() + SignedDuration::from_hours(hour)
 }
 fn realm() -> RealmId {
     RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [1; 32]))
@@ -105,7 +102,7 @@ fn child(
         issued_at: at(-100),
     }
 }
-fn commit(seed: u8, position: u64, time: DateTime<Utc>) -> StreamCommit {
+fn commit(seed: u8, position: u64, time: Timestamp) -> StreamCommit {
     // This fixture models already qualified native facts. Signature verification
     // is deliberately not claimed by this pure policy test.
     let event = EventId::from_digest(DigestSuite::Sha256, [seed; 32]);
@@ -173,7 +170,7 @@ fn union_does_not_bridge_a_gap_and_matches_a_pointwise_oracle() {
                 for d in c + 1..5 {
                     let sources = [interval(a, b), interval(c, d)];
                     let expected = (0..8).all(|half| {
-                        let x = at(0) + TimeDelta::minutes(half * 30);
+                        let x = at(0) + SignedDuration::from_mins(half * 30);
                         sources.iter().any(|source| {
                             source.not_before.unwrap() <= x && x < source.expires_at.unwrap()
                         })
@@ -283,7 +280,7 @@ fn required_finite_root_uses_this_accepting_commit_and_new_approval_can_start_la
         )
     );
     assert!(validate(&body, &[], &accepting, 3_600_000).is_ok());
-    body.constraints[1].not_before = Some(at(20) + TimeDelta::minutes(30));
+    body.constraints[1].not_before = Some(at(20) + SignedDuration::from_mins(30));
     assert!(validate(&body, &[], &accepting, 3_600_000).is_ok());
     body.issued_at = at(100);
     assert!(validate(&body, &[], &accepting, 3_600_000).is_ok());

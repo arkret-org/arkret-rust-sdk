@@ -17,7 +17,7 @@ invented here):
   ``deny_unknown_fields``;
 * an ``^x_`` ``patternProperties`` or an open object becomes a flattened
   ``extra: BTreeMap<String, Value>``;
-* a timestamp binds to ``DateTime<Utc>`` through the canonical serde helper.
+* a timestamp binds to ``Timestamp`` through the canonical serde helper.
 """
 
 from __future__ import annotations

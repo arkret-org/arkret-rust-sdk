@@ -10,7 +10,7 @@ use arkret_wire::{
     ActorId, Base64UrlString, CommitStreamHead, CommittedEventFullView, DetachedSignatureContext,
     RealmAuthorityBundle, RealmAuthorityCurrentAssertion,
 };
-use chrono::Duration;
+use jiff::SignedDuration;
 use serde_json::json;
 
 use super::super::{OwnStationSessionSnapshot, OwnStationSessionSource};
@@ -24,8 +24,8 @@ impl OwnStationSessionSource for Source {
     }
 }
 
-fn now() -> DateTime<Utc> {
-    DateTime::from_timestamp(Utc::now().timestamp(), 0).unwrap()
+fn now() -> Timestamp {
+    Timestamp::from_parts(Timestamp::now().as_second(), 0).unwrap()
 }
 
 fn station_fixture(seed: u8) -> ServiceIdentityFixture {
@@ -34,7 +34,7 @@ fn station_fixture(seed: u8) -> ServiceIdentityFixture {
         seed.into(),
         [seed; 32],
         "consent-authority",
-        now() - Duration::days(1),
+        now() - SignedDuration::from_hours((1) * 24),
         now(),
     )
     .unwrap()
@@ -107,7 +107,7 @@ fn genesis(station: &ServiceIdentityFixture, human: bool) -> CommittedEventFullV
         json!({"object":{"purpose":"principal_control",
             "governance_station_id":station.service_id}}),
     )
-    .with_created_at(now() - Duration::minutes(1))
+    .with_created_at(now() - SignedDuration::from_mins(1))
     .build_unsigned()
     .unwrap();
     let event = arkret_test_kit::sign_verifiable_event(
@@ -149,7 +149,7 @@ fn organization_genesis(
         ServiceOperationId,
     };
 
-    let at = now() - Duration::minutes(1);
+    let at = now() - SignedDuration::from_mins(1);
     let control = ed25519_dalek::SigningKey::from_bytes(&[103; 32]);
     let next_root = ed25519_dalek::SigningKey::from_bytes(&[102; 32]);
     let next_multibase =
@@ -158,7 +158,7 @@ fn organization_genesis(
         &arkret_signatures::webvh::OrganizationInceptionInput {
             provider_endpoint: &url::Url::parse("https://organization-consent.example/").unwrap(),
             local_id: "organization",
-            version_created_at: at - Duration::days(1),
+            version_created_at: at - SignedDuration::from_hours((1) * 24),
             root_seed: &[101; 32],
             next_root_public_key_multibase: &next_multibase,
             control_public_key: &control.verifying_key().to_bytes(),
@@ -310,7 +310,7 @@ fn outcome(
             "stream_position":2,"commit_id":arkret_wire::StreamCommitId::from_digest([47;32])},
         "current":{"state":"never_written"},
         "evaluated_at":arkret_canonical::format_timestamp_canonical(now()),
-        "expires_at":arkret_canonical::format_timestamp_canonical(now()+Duration::seconds(30)),
+        "expires_at":arkret_canonical::format_timestamp_canonical(now()+SignedDuration::from_secs(30)),
         "proof":{"verification_method":station.verification_method,"signature":"pending"},
     })).unwrap();
     arkret_signatures::call_invitation::sign_consent_current_read(
@@ -528,7 +528,7 @@ fn verified_nonhuman(station: &ServiceIdentityFixture) -> (VerifiedRealmAuthorit
         last_handoff_ref: None,
         realm_stream_head: head,
         nonce: nonce.clone(),
-        expires_at: now() + Duration::minutes(2),
+        expires_at: now() + SignedDuration::from_mins(2),
         signature: full.commit.signature.clone(),
     };
     assertion.signature = sign_detached_object(
@@ -587,7 +587,7 @@ fn nonhuman_consent_uses_verified_authority_and_retains_current_assertion_deadli
         ConsentCurrentReadAuthority::from_verified_realm_at(
             &verified,
             &station.resolution,
-            verified.current_assertion_expires_at().unwrap() + Duration::seconds(1),
+            verified.current_assertion_expires_at().unwrap() + SignedDuration::from_secs(1),
         )
         .is_err()
     );
@@ -671,7 +671,7 @@ fn nonhuman_consent_uses_verified_authority_and_retains_current_assertion_deadli
             )
             .is_err()
     );
-    authority.authority_expires_at = Some(now() - Duration::seconds(1));
+    authority.authority_expires_at = Some(now() - SignedDuration::from_secs(1));
     assert!(
         authority
             .verify_outcome(&request, &signed, document, now())
@@ -680,7 +680,7 @@ fn nonhuman_consent_uses_verified_authority_and_retains_current_assertion_deadli
 
     let (client, _) = client(&station);
     let mut bound = client.bind(request, signed).unwrap();
-    bound.valid_until = Some(now() - Duration::seconds(1));
+    bound.valid_until = Some(now() - SignedDuration::from_secs(1));
     assert!(bound.value().is_err());
     assert!(bound.into_value().is_err());
 }

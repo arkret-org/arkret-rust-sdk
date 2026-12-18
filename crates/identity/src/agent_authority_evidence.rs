@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::agent_signer_evidence::ControllerAccountEligibility;
 use arkret_models_identity::{
     AgentAuthorityState, AgentProducerEvidence, AgentSignerDependency,
@@ -11,7 +12,6 @@ use arkret_signatures::{Ed25519DetachedJwsVerifier, EventProofBuilder, PublicKey
 use arkret_wire::{
     AccountId, Did, DidCoreId, DidUrl, ErrorCode, Event, SignerEvidenceRef, WireError,
 };
-use chrono::{DateTime, Utc};
 
 use crate::realm_authority_chain::{RealmAuthorityKeyMap, verify_accepted_agent_authority_bundle};
 use crate::{DidVerificationRelationship, IdentityError, Result};
@@ -35,7 +35,7 @@ impl VerifiedAgentProducer {
     pub fn bind_endpoint_authority(
         mut self,
         entry: arkret_wire::EndpointAuthBundleEntry,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> Result<Self> {
         use arkret_models_collaboration::events_payloads::agent::AgentKeyAuthorizePayload;
         let state = self
@@ -141,7 +141,7 @@ pub fn verify_forwarded_agent_producer(
     event: &Event,
     evidence: &AgentProducerEvidence,
     source_station: &DidCoreId,
-    now: DateTime<Utc>,
+    now: Timestamp,
     verified_state: Option<&AgentAuthorityState>,
 ) -> Result<VerifiedAgentProducer> {
     verify_producer(
@@ -182,7 +182,7 @@ fn verify_producer(
     event: &Event,
     evidence: &AgentProducerEvidence,
     source_station: &DidCoreId,
-    now: DateTime<Utc>,
+    now: Timestamp,
     verified_state: Option<&AgentAuthorityState>,
     check_key: KeyCheck,
 ) -> Result<VerifiedAgentProducer> {
@@ -253,7 +253,7 @@ fn verify_producer(
 fn verify_closure(
     carrier: &mut AgentProducerEvidence,
     account: &AccountId,
-    at: DateTime<Utc>,
+    at: Timestamp,
     visiting: &mut BTreeSet<SignerEvidenceRef>,
     check_key: KeyCheck,
     verified_state: Option<&AgentAuthorityState>,
@@ -462,7 +462,7 @@ fn verify_closure(
 fn verify_dependency(
     event: &Event,
     dependency: &AgentSignerDependency,
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
     visiting: &mut BTreeSet<SignerEvidenceRef>,
     check_key: KeyCheck,
 ) -> Result<()> {
@@ -610,7 +610,7 @@ fn service_key(
     resolution: &AuthenticatedServiceResolution,
     station: &DidCoreId,
     method: &DidUrl,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> Result<PublicKeyMaterial> {
     if method_subject(method)? != *station {
         return Err(rejected(

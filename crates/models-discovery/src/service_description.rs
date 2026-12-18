@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::str::FromStr;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{Did, DidCoreId, ProfileId, SchemaId, *};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -346,10 +346,7 @@ pub struct ServiceDescribe {
 
 impl ServiceDescribe {
     /// Confirm the exact route after independent DID-method verification.
-    pub fn validate_route_projection(
-        &self,
-        route: &arkret_models_identity::ServiceResolutionProjection,
-    ) -> Result<()> {
+    pub fn validate_route_projection(&self, route: &ServiceResolutionProjection) -> Result<()> {
         self.validate()?;
         if self.protocol_version.as_str() != PROTOCOL_VERSION
             || self.service_id != route.service_id
@@ -1288,7 +1285,7 @@ pub struct EgressPrivateException {
     #[serde(rename = "development_only")]
     pub development_mode_only: Option<bool>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 fn deserialize_egress_private_exception_ports<'de, D: serde::Deserializer<'de>>(
@@ -1324,10 +1321,10 @@ pub struct VerifiedProfileEntry {
     pub verifier_id: DidCoreId,
     pub signature: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub verified_at: DateTime<Utc>,
+    pub verified_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     #[serde(default, flatten)]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub extra: BTreeMap<String, Value>,
@@ -1440,10 +1437,10 @@ pub struct RateLimitPolicy {
     pub entries: Vec<RateLimitEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub effective_at: Option<DateTime<Utc>>,
+    pub effective_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache_ttl_ms: Option<u64>,
 }
@@ -1507,7 +1504,7 @@ pub struct RateLimitEntry {
     pub backoff_hint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub next_retry_at: Option<DateTime<Utc>>,
+    pub next_retry_at: Option<Timestamp>,
 }
 
 impl Default for RateLimitScope {

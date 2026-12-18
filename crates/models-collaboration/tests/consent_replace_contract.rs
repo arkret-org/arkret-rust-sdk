@@ -65,7 +65,7 @@ fn native_event_requires_peer_precondition_and_full_set() {
 // by http-client own_station_results::consent_current's real-JWS tests.
 fn permission_read(
     value: &ConsentValue,
-    now: chrono::DateTime<chrono::Utc>,
+    now: arkret_canonical::Timestamp,
 ) -> (
     ConsentCurrentReadRequestBody,
     ConsentCurrentReadResponseBody,
@@ -86,7 +86,7 @@ fn permission_read(
         "current":{"state":"present","current_state":{"selector":{"kind":"consent","peer_actor_id":actor_id},
             "revision":{"commit_id":commit,"stream_position":7},"value":value}},
         "evaluated_at":format_timestamp_canonical(now),
-        "expires_at":format_timestamp_canonical(now+chrono::Duration::seconds(30)),
+        "expires_at":format_timestamp_canonical(now+jiff::SignedDuration::from_secs(30)),
         "proof":{"verification_method":"did:web:station.example#authority","signature":"A".repeat(86)}
     })).unwrap();
     (request, outcome)

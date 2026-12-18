@@ -10,6 +10,7 @@
 //! from every other host at the first optional member.
 
 use argon2::{Algorithm, Argon2, Params, Version};
+use arkret_canonical::Timestamp;
 use arkret_canonical::base64url::{base64url_decode, base64url_encode};
 use arkret_canonical::canonical::{
     canonical_json_bytes, format_timestamp_canonical, normalize_timestamp_canonical, sha256_digest,
@@ -27,7 +28,6 @@ use arkret_wire::{
 };
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
-use chrono::{DateTime, Utc};
 use getrandom::fill;
 use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
@@ -216,7 +216,7 @@ pub struct VaultBinding {
     pub device_id: Option<DeviceId>,
     pub backup_kind: BackupKind,
     pub backup_version: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub item_kinds: Vec<String>,
     pub recipient_method: KeyBackupRecipientMethod,
     pub recipient_key_ref: Option<String>,
@@ -939,7 +939,7 @@ fn build_key_backup_envelope_in_series(
 
     // Truncate to the canonical timestamp resolution so the AAD binding
     // round-trips byte-for-byte through the persisted `created_at`.
-    let created_at = normalize_timestamp_canonical(Utc::now());
+    let created_at = normalize_timestamp_canonical(Timestamp::now());
     let binding = VaultBinding {
         backup_id: backup_id.clone(),
         subdomain: domain_separation.subdomain.clone(),

@@ -20,7 +20,7 @@ struct MaterialCommitKeys<'a> {
     base: &'a (dyn arkret_identity::RealmAuthorityKeyDirectory + Sync),
     commit_key: Option<(
         arkret_wire::DidUrl,
-        chrono::DateTime<chrono::Utc>,
+        arkret_canonical::Timestamp,
         arkret_signatures::PublicKeyMaterial,
     )>,
 }
@@ -34,7 +34,7 @@ impl arkret_identity::RealmAuthorityKeyDirectory for MaterialCommitKeys<'_> {
     fn public_key_at(
         &self,
         method: &arkret_wire::DidUrl,
-        at: chrono::DateTime<chrono::Utc>,
+        at: arkret_canonical::Timestamp,
     ) -> Option<arkret_signatures::PublicKeyMaterial> {
         self.commit_key
             .as_ref()
@@ -114,7 +114,7 @@ impl Client {
         idempotency_key: &str,
         request: &arkret_models_applet::AppletConfigurationExecutionRequestBody,
     ) -> Result<arkret_models_applet::AppletConfigurationExecutionResponseBody> {
-        request.validate_at(chrono::Utc::now())?;
+        request.validate_at(arkret_canonical::Timestamp::now())?;
         let body = arkret_canonical::canonical_json_bytes(request)?;
         let builder = self
             .service_request(Operation::EdgeAppletConfigurationCommandExecuteV1)?
@@ -170,7 +170,7 @@ impl Client {
         let outcome: arkret_models_applet::RealmActorMaterialResponseBody = self
             .send_operation(Operation::SelfRealmActorMaterialReadResolveV1, request)
             .await?;
-        outcome.validate_for_request(request, requester, chrono::Utc::now())?;
+        outcome.validate_for_request(request, requester, arkret_canonical::Timestamp::now())?;
         let mut material_keys = MaterialCommitKeys {
             base: keys,
             commit_key: None,
@@ -220,7 +220,7 @@ impl Client {
             authority,
             resolution,
             &material_keys,
-            chrono::Utc::now(),
+            arkret_canonical::Timestamp::now(),
         )
         .map_err(|error| crate::Error::Protocol(error.to_string()))
     }
@@ -666,7 +666,7 @@ mod native_retry_tests {
                     &body,
                     &public,
                     &policy,
-                    chrono::Utc::now().timestamp(),
+                    arkret_canonical::Timestamp::now().as_second(),
                 )
                 .unwrap();
                 assert_eq!(verified.signature_input.key_id, method);
@@ -695,7 +695,7 @@ mod native_retry_tests {
                         &body,
                         &public,
                         &policy,
-                        chrono::Utc::now().timestamp()
+                        arkret_canonical::Timestamp::now().as_second()
                     )
                     .is_err()
                 );
@@ -877,7 +877,7 @@ mod native_retry_tests {
                         &body,
                         &public_key,
                         &policy,
-                        chrono::Utc::now().timestamp(),
+                        arkret_canonical::Timestamp::now().as_second(),
                     )
                     .unwrap();
                     assert_eq!(verified.signature_input.key_id, expected_method);
@@ -945,7 +945,7 @@ mod native_retry_tests {
                             &body,
                             &public_key,
                             &policy,
-                            chrono::Utc::now().timestamp()
+                            arkret_canonical::Timestamp::now().as_second()
                         )
                         .is_err()
                     );
@@ -1027,13 +1027,14 @@ mod native_retry_tests {
             effective_scope: scope.clone(),
         };
         let method = format!("did:webvh:zmanaged:managed.example#{device}");
-        let at = arkret_canonical::normalize_timestamp_canonical(chrono::Utc::now());
+        let at =
+            arkret_canonical::normalize_timestamp_canonical(arkret_canonical::Timestamp::now());
         let mut entropy = [0u8; 32];
         getrandom::fill(&mut entropy).unwrap();
         let id = arkret_canonical::base64url_encode(entropy);
         let mut body:KeyPackagesClaimRequestBody=serde_json::from_value(json!({
             "claim_request_id":id,"target_actor_id":metadata.actor_id,"requester_actor_id":metadata.actor_id,"intended_scope":scope,"mls_group_id":scope.canonical_mls_group_id().unwrap(),"claim_kind":"realm_membership","required_capabilities":["ak.content.v1"],
-            "expires_at":arkret_canonical::format_timestamp_canonical(at+chrono::Duration::minutes(1)),"target_device_ids":[device],"service_binding":{"source_id":station,"destination_id":station},
+            "expires_at":arkret_canonical::format_timestamp_canonical(at+jiff::SignedDuration::from_mins(1)),"target_device_ids":[device],"service_binding":{"source_id":station,"destination_id":station},
             "requester_authorization":{"kind":"realm_device","verification_method":method,"requester_device_id":device,"device_authorize_event_id":authorization,"signed_at":arkret_canonical::format_timestamp_canonical(at),"signature":{"verification_method":method,"signature":"AA"}}
         })).unwrap();
         let input = arkret_models_crypto::keypackage_claim_authorization_signing_bytes(
@@ -1090,7 +1091,7 @@ mod native_retry_tests {
                     &bytes,
                     &public,
                     &policy,
-                    chrono::Utc::now().timestamp(),
+                    arkret_canonical::Timestamp::now().as_second(),
                 )
                 .unwrap();
                 let received: KeyPackagesClaimRequestBody = serde_json::from_slice(&bytes).unwrap();

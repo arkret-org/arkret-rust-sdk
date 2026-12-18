@@ -15,11 +15,11 @@
 //! (`signer-key-operations.schema.json`); that face lives in
 //! [`crate::agent_signer_state`].
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountStatusRecordId, Base64UrlString, DidCoreId, DidUrl, ErrorCode, Event, EventId,
     EventKind, Hash, NonEmptyString, RequestId, Result, SchemaId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -122,9 +122,9 @@ pub struct ControllerAccountGateAttestation {
     pub authority_id: DidCoreId,
     pub verification_method: DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub proof: AgentDetachedJws,
 }
 
@@ -188,7 +188,7 @@ impl ControllerAccountGateAttestation {
                 "controller gate must carry a positive validity window",
             ));
         }
-        if (self.expires_at - self.issued_at).num_seconds()
+        if (self.expires_at - self.issued_at).as_secs()
             > CONTROLLER_ACCOUNT_GATE_MAX_VALIDITY_SECONDS
         {
             return Err(gate_error(
@@ -213,7 +213,7 @@ impl ControllerAccountGateAttestation {
     }
 
     /// `true` while `now` lies inside the half-open validity window.
-    pub fn is_valid_at(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_valid_at(&self, now: Timestamp) -> bool {
         now >= self.issued_at && now < self.expires_at
     }
 
@@ -276,8 +276,8 @@ pub struct AgentAuthorizedSigningKey {
     pub public_key: AgentSigningPublicKey,
     pub public_key_digest: Hash,
     pub agent_key_authorize_event_id: EventId,
-    pub issued_at: DateTime<Utc>,
-    pub expires_at: Option<DateTime<Utc>>,
+    pub issued_at: Timestamp,
+    pub expires_at: Option<Timestamp>,
     pub controller_principal_id: DidCoreId,
 }
 
@@ -392,7 +392,7 @@ fn gate_error(code: ErrorCode, message: &str) -> WireError {
 
 #[cfg(test)]
 mod tests {
-    use chrono::Duration;
+    use jiff::SignedDuration;
 
     use super::*;
 
@@ -539,7 +539,7 @@ mod tests {
         gate.validate().expect_err("window must be positive");
 
         let mut gate = attestation();
-        gate.expires_at = gate.issued_at + Duration::seconds(301);
+        gate.expires_at = gate.issued_at + SignedDuration::from_secs(301);
         gate.validate().expect_err("window must not exceed 300s");
 
         let gate = attestation();

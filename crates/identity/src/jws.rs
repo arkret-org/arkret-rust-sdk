@@ -185,7 +185,6 @@ mod tests {
     use std::collections::BTreeMap;
 
     use arkret_canonical::base64url_encode;
-    use chrono::Utc;
     use ed25519_dalek::SigningKey;
 
     use super::*;
@@ -216,7 +215,7 @@ mod tests {
                 id: self.did.clone(),
                 verification_methods,
                 also_known_as: Vec::new(),
-                updated_at: Some(Utc::now()),
+                updated_at: Some(arkret_canonical::Timestamp::now()),
                 raw_properties: BTreeMap::new(),
             }))
         }

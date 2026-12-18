@@ -1,3 +1,4 @@
+use arkret_canonical::Timestamp;
 use arkret_identity::{
     build_authenticated_webvh_service_resolution, verify_authenticated_service_resolution_history,
     verify_current_service_resolution, verify_service_resolution_floor,
@@ -13,12 +14,12 @@ use arkret_signatures::webvh::{
     prepare_service_registration_inception, prepare_service_rotation,
 };
 use arkret_wire::{Did, ServiceKind};
-use chrono::{DateTime, Duration, Utc};
+use jiff::SignedDuration;
 use rand_chacha::ChaCha20Rng;
 use rand_core::SeedableRng;
 use serde_json::json;
 
-fn now() -> DateTime<Utc> {
+fn now() -> Timestamp {
     "2026-09-08T00:00:00Z".parse().unwrap()
 }
 fn key(seed: &[u8; 32]) -> String {
@@ -70,7 +71,7 @@ fn fixture() -> (
         state: &state,
         current_update_seed: &inception.next_update_key_seed,
         next_update_public_key_multibase: &key(&[43; 32]),
-        version_created_at: now() + Duration::seconds(1),
+        version_created_at: now() + SignedDuration::from_secs(1),
     })
     .unwrap();
     logs.push(next.log_entry);
@@ -81,7 +82,7 @@ fn fixture() -> (
         state: &state,
         current_update_seed: &[43; 32],
         next_update_public_key_multibase: &key(&[44; 32]),
-        version_created_at: now() + Duration::seconds(2),
+        version_created_at: now() + SignedDuration::from_secs(2),
     })
     .unwrap();
     logs.push(next.log_entry);
@@ -91,7 +92,7 @@ fn fixture() -> (
         serde_json::from_value(state).unwrap(),
         logs,
         vec![],
-        now() + Duration::days(1),
+        now() + SignedDuration::from_hours((1) * 24),
     )
     .unwrap();
     (original, updated)
@@ -137,7 +138,7 @@ fn offline_route_skips_updates_and_persists_only_native_state() {
         &new.service_id,
         "station",
         &current(&new),
-        now() + Duration::days(90),
+        now() + SignedDuration::from_hours((90) * 24),
     )
     .unwrap();
     assert_eq!(route.base_url, "https://new.example/");
@@ -151,7 +152,7 @@ fn offline_route_skips_updates_and_persists_only_native_state() {
         &old.service_id,
         "station",
         &current(&old),
-        now() + Duration::days(90),
+        now() + SignedDuration::from_hours((90) * 24),
     )
     .unwrap();
 }
@@ -264,7 +265,7 @@ fn portable_method_relocation_preserves_the_accepted_service_state() {
         current_did: &old_did,
         target_did: &target,
         previous_entries: &log_entries,
-        version_created_at: now() + Duration::seconds(3),
+        version_created_at: now() + SignedDuration::from_secs(3),
         current_update_seed: &[44; 32],
         next_update_public_key_multibase: &key(&[45; 32]),
         state: &state,
@@ -290,7 +291,7 @@ fn portable_method_relocation_preserves_the_accepted_service_state() {
         serde_json::from_value(state).unwrap(),
         log_entries,
         vec![],
-        now() + Duration::days(1),
+        now() + SignedDuration::from_hours((1) * 24),
     )
     .unwrap();
     verify_service_resolution_floor(&moved, &floor(&old)).unwrap();
@@ -351,7 +352,7 @@ fn independently_valid_native_forks_cannot_replace_an_accepted_branch() {
             state: &state,
             current_update_seed: &[44; 32],
             next_update_public_key_multibase: &key(seed),
-            version_created_at: now() + Duration::seconds(3),
+            version_created_at: now() + SignedDuration::from_secs(3),
         })
         .unwrap();
         let mut entries = log_entries.clone();

@@ -15,16 +15,16 @@ pub struct RecoveryKeyEntry {
     pub public_key_multibase: String,
     pub signature_algorithm: RecoverySignatureAlgorithm,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: DateTime<Utc>,
+    pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub revoked_at: Option<DateTime<Utc>>,
+    pub revoked_at: Option<Timestamp>,
     pub backup_hpke: RecoveryKeyAgreementEntry,
 }
 
@@ -39,16 +39,16 @@ pub struct RecoveryKeyAgreementEntry {
     pub hpke_suites: Vec<RecoveryBackupHpkeSuite>,
     pub r#use: RecoveryKeyAgreementUse,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: DateTime<Utc>,
+    pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub revoked_at: Option<DateTime<Utc>>,
+    pub revoked_at: Option<Timestamp>,
 }
 
 /// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_cert`.
@@ -62,9 +62,9 @@ pub struct EndpointCapabilityCert {
     pub issuer_device_id: DeviceId,
     pub endpoint_subject: EndpointSubject,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: DateTime<Utc>,
+    pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub candidate_pop_signature: Base64UrlString,
     pub issuer_signature: Base64UrlString,
 }
@@ -80,9 +80,9 @@ pub struct EndpointRecoveryPolicyCore {
     pub methods: Vec<RecoveryMethod>,
     pub cooldown_ms: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: DateTime<Utc>,
+    pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 /// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/authority_proof`.
@@ -147,7 +147,7 @@ pub struct AccountGenerationCert {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub previous_policy_digest: Option<Hash>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub anchor_device_pop_signature: Base64UrlString,
     pub authority_proof: EndpointAuthorityProof,
 }
@@ -198,9 +198,9 @@ pub struct EndpointCapabilityProposal {
     pub issuer_device_id: DeviceId,
     pub endpoint_subject: EndpointSubject,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: DateTime<Utc>,
+    pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 /// Counterpart:
@@ -221,7 +221,7 @@ pub struct EndpointReconfirmationExchangeRequestBody {
     pub account_id: AccountId,
     pub endpoint_subject: EndpointSubject,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub nonce: String,
     pub holder_signature: Base64UrlString,
     #[serde(

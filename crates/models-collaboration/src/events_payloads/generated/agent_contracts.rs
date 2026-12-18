@@ -28,7 +28,7 @@ pub struct AgentActionApprovePayload {
     pub approved_event_id: EventId,
     pub approval_nonce: String,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_action_reject_payload`.
@@ -48,7 +48,7 @@ pub struct AgentActionRejectPayload {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,
     #[serde(with = "canonical_timestamp")]
-    pub rejected_at: DateTime<Utc>,
+    pub rejected_at: Timestamp,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_action_request_payload`.
@@ -68,7 +68,7 @@ pub struct AgentActionRequestPayload {
     pub target: AgentActionTarget,
     pub request_canonical_digest: Hash,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_deactivate_payload`.
@@ -80,7 +80,7 @@ pub struct AgentDeactivatePayload {
     pub transition: String,
     pub expected_status: String,
     #[serde(with = "canonical_timestamp")]
-    pub status_changed_at: DateTime<Utc>,
+    pub status_changed_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,
@@ -147,13 +147,13 @@ pub struct AgentKeyAuthorizePayload {
     pub agent_key_scope: AgentKeyScope,
     pub audience: Vec<String>,
     #[serde(with = "canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "optional_canonical_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub supersedes: Vec<AgentKeySupersession>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -182,7 +182,7 @@ pub struct AgentKeyRevokePayload {
     pub key_id: NonEmptyString,
     pub revoked_by: DidCoreId,
     #[serde(with = "canonical_timestamp")]
-    pub revoked_at: DateTime<Utc>,
+    pub revoked_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,
@@ -197,7 +197,7 @@ pub struct AgentPausePayload {
     pub transition: String,
     pub expected_status: String,
     #[serde(with = "canonical_timestamp")]
-    pub status_changed_at: DateTime<Utc>,
+    pub status_changed_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,
@@ -212,7 +212,7 @@ pub struct AgentResumePayload {
     pub transition: String,
     pub expected_status: String,
     #[serde(with = "canonical_timestamp")]
-    pub status_changed_at: DateTime<Utc>,
+    pub status_changed_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,
@@ -260,7 +260,7 @@ pub struct AgentProvisionPayload {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub selector_audience: Option<String>,
     #[serde(with = "canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_action_target`.

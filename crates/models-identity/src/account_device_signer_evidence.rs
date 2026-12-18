@@ -165,7 +165,6 @@ mod tests {
         DeviceAuthorizationWindow, DeviceProjectionAttestationCore, DeviceStatus,
     };
     use arkret_wire::{Did, DidCoreId, DidKey, DidUrl, EventId, NonEmptyString, ProtocolSignature};
-    use chrono::{TimeZone as _, Utc};
     use serde_json::json;
     use sha2::{Digest as _, Sha256};
 
@@ -193,7 +192,7 @@ mod tests {
             "synthetic-jcs-sha256:{}",
             digest.as_str().trim_start_matches("sha256:")
         );
-        let at = Utc.with_ymd_and_hms(2026, 9, 24, 0, 0, 0).unwrap();
+        let at = arkret_canonical::Timestamp::from_utc_calendar(2026, 9, 24, 0, 0, 0).unwrap();
         AccountDeviceSignerEvidence {
             device_projection_attestation: DeviceProjectionAttestation {
                 attestation: DeviceProjectionAttestationCore {
@@ -224,7 +223,7 @@ mod tests {
                         expires_at: None,
                     },
                     attested_at: at,
-                    expires_at: at + chrono::Duration::minutes(5),
+                    expires_at: at + jiff::SignedDuration::from_mins(5),
                     owner_transfer_acceptance_intent_digest: None,
                 },
                 proof: ProtocolSignature {
@@ -287,7 +286,8 @@ mod tests {
                 .is_err()
         );
         changed = root.clone();
-        changed.device_projection_attestation.proof.created_at -= chrono::Duration::seconds(1);
+        changed.device_projection_attestation.proof.created_at -=
+            jiff::SignedDuration::from_secs(1);
         assert!(
             changed
                 .validate_binding(&core.account_id, &core.device_id)

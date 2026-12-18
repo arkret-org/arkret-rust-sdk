@@ -25,7 +25,7 @@ pub struct ResolverPolicy {
     /// up to the underlying resolver implementation.
     pub trust_root_ids: Vec<String>,
     /// Maximum lifetime of a cached resolution. `None` disables caching.
-    pub ttl: Option<chrono::Duration>,
+    pub ttl: Option<jiff::SignedDuration>,
     /// Fail-mode for upstream errors.
     pub fail_mode: ResolverFailMode,
 }
@@ -84,7 +84,7 @@ impl Default for ResolverPolicy {
             ],
             default_principal_method: Some("did:webvh:".to_owned()),
             trust_root_ids: Vec::new(),
-            ttl: Some(chrono::Duration::days(7)),
+            ttl: Some(jiff::SignedDuration::from_hours((7) * 24)),
             fail_mode: ResolverFailMode::FailClosed,
         }
     }

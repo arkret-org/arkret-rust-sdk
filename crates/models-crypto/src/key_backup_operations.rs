@@ -1,11 +1,11 @@
 //! Typed request and response models for the encrypted key-backup service.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, ActorId, AuditReasonText, BackupId, BackupSeriesId, Base64UrlString, Cursor,
     DeviceId, DidCoreId, DidUrl, Hash, NonEmptyString, RecoverySessionId, RequestId,
     StreamCommitId,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{BackupKind, KeyBackupRecipientMethod, KeyBackupSignatureAlgorithm};
@@ -203,13 +203,6 @@ mod active_series_state_tests {
 
 // A present optional member must carry a value: `null` is schema-invalid.
 
-fn deserialize_present_timestamp<'de, D>(deserializer: D) -> Result<Option<DateTime<Utc>>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    arkret_canonical::serde_helpers::deserialize_canonical_timestamp(deserializer).map(Some)
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -248,9 +241,9 @@ pub struct KeysBackupsUnlockChallenge {
     pub service_id: DidCoreId,
     pub request_id: RequestId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -260,7 +253,7 @@ pub struct KeysBackupsUnlockChallenge {
 }
 
 impl KeysBackupsUnlockChallenge {
-    pub fn validate_at(&self, now: DateTime<Utc>) -> arkret_wire::Result<()> {
+    pub fn validate_at(&self, now: Timestamp) -> arkret_wire::Result<()> {
         self.validate_for_request(&self.request_body(), &self.backup_id)?;
         if now < self.issued_at || now >= self.expires_at {
             return Err(arkret_wire::WireError::Protocol(
@@ -276,7 +269,7 @@ impl KeysBackupsUnlockChallenge {
     pub fn sign_unlock_proof_at(
         &self,
         verification_method: DidUrl,
-        now: DateTime<Utc>,
+        now: Timestamp,
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<Vec<u8>>,
     ) -> arkret_wire::Result<AccountKeyBackupUnlockProof> {
         self.validate_at(now)?;
@@ -328,7 +321,7 @@ impl KeysBackupsUnlockChallenge {
             || !is_canonical_backup_challenge(&self.challenge)
             || !(22..=128).contains(&self.challenge_id.as_str().len())
             || self.expires_at <= self.issued_at
-            || self.expires_at - self.issued_at > chrono::Duration::seconds(300)
+            || self.expires_at - self.issued_at > jiff::SignedDuration::from_secs(300)
         {
             return Err(arkret_wire::WireError::Protocol(
                 "unlock challenge differs from exact request or freshness binding".into(),
@@ -376,9 +369,9 @@ pub struct AccountKeyBackupUnlockProof {
     pub service_id: DidCoreId,
     pub audience: NonEmptyString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub signature_proof: KeyBackupUnlockSignatureProof,
     #[serde(
         default,
@@ -403,9 +396,9 @@ struct KeyBackupUnlockProofFields {
     service_id: DidCoreId,
     audience: NonEmptyString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    issued_at: DateTime<Utc>,
+    issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
     signature_proof: KeyBackupUnlockSignatureProof,
     #[serde(
         default,
@@ -511,7 +504,7 @@ impl AccountKeyBackupUnlockProof {
         }
         if let KeyBackupUnlockAuthority::CurrentDevice { challenge_id } = &self.authority
             && (!(22..=128).contains(&challenge_id.as_str().len())
-                || self.expires_at - self.issued_at > chrono::Duration::seconds(300))
+                || self.expires_at - self.issued_at > jiff::SignedDuration::from_secs(300))
         {
             return Err(arkret_wire::WireError::Protocol(
                 "invalid current-device unlock freshness".to_owned(),
@@ -604,9 +597,9 @@ pub struct KeysBackupsDeleteChallenge {
     pub service_id: DidCoreId,
     pub request_id: RequestId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 impl KeysBackupsDeleteChallenge {
@@ -625,7 +618,7 @@ impl KeysBackupsDeleteChallenge {
         Ok(())
     }
 
-    pub fn validate_at(&self, now: DateTime<Utc>) -> arkret_wire::Result<()> {
+    pub fn validate_at(&self, now: Timestamp) -> arkret_wire::Result<()> {
         self.validate()?;
         if now < self.issued_at || now >= self.expires_at {
             return Err(arkret_wire::WireError::Protocol(
@@ -641,7 +634,7 @@ impl KeysBackupsDeleteChallenge {
             || !is_canonical_backup_challenge(&self.challenge)
             || !(22..=128).contains(&self.challenge_id.as_str().len())
             || self.expires_at <= self.issued_at
-            || self.expires_at - self.issued_at > chrono::Duration::seconds(300)
+            || self.expires_at - self.issued_at > jiff::SignedDuration::from_secs(300)
         {
             return Err(arkret_wire::WireError::Protocol(
                 "invalid exact backup delete challenge binding".into(),

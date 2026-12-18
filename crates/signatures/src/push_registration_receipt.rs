@@ -44,7 +44,6 @@ pub fn verify_push_registration_installation_receipt(
 mod tests {
     use arkret_push::{PushRegistrationHandoffState, PushRegistrationId};
     use arkret_wire::{Audience, Did, DidUrl, Hash, PayloadProof, project_did_to_core_id};
-    use chrono::{DateTime, Utc};
     use ed25519_dalek::SigningKey;
     use serde_json::json;
 
@@ -72,9 +71,9 @@ mod tests {
             project_did_to_core_id(&Did::new("did:web:source.example").unwrap()).unwrap();
         let destination_gateway_id =
             project_did_to_core_id(&Did::new("did:web:gateway.example").unwrap()).unwrap();
-        let stored_at = DateTime::parse_from_rfc3339("2026-09-20T12:34:56Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let stored_at = "2026-09-20T12:34:56Z"
+            .parse::<arkret_canonical::Timestamp>()
+            .unwrap();
         let mut receipt = PushRegistrationInstallationReceipt {
             registration_id: request.registration_id().clone(),
             push_target_id: request.push_target_id().clone(),

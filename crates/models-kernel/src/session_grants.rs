@@ -3,6 +3,7 @@
 //! termination adapters.
 
 mod builders;
+use arkret_canonical::Timestamp;
 use arkret_models_identity::{SessionGrantAdminIntrospectionStatus, SessionGrantMetadata};
 pub use arkret_models_identity::{SessionGrantResponseBody, SessionGrantValidationMetadata};
 pub use arkret_wire::{AcceptedDeviceIssuePossessionProof, AcceptedDeviceRefreshPossessionProof};
@@ -15,7 +16,6 @@ pub use builders::{
     agent_key_proof_session_grant_request, human_session_grant_refresh_request,
     human_session_grant_request,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -45,11 +45,11 @@ pub enum SessionBudgetCheck {
     Current {
         operation: Box<SessionBudgetOperation>,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        started_at: DateTime<Utc>,
+        started_at: Timestamp,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        checked_at: DateTime<Utc>,
+        checked_at: Timestamp,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        expires_at: DateTime<Utc>,
+        expires_at: Timestamp,
     },
     Unknown,
     Inactive,
@@ -229,7 +229,7 @@ impl AgentSessionGrantProof {
             || !valid_agent_session_challenge(&self.challenge)
             || self.expires_at <= self.issued_at
             || self.expires_at - self.issued_at
-                > chrono::Duration::seconds(AGENT_SESSION_PROOF_MAX_LIFETIME_SECONDS)
+                > jiff::SignedDuration::from_secs(AGENT_SESSION_PROOF_MAX_LIFETIME_SECONDS)
         {
             return Err(WireError::Protocol(
                 "invalid Agent session proof challenge or time window".into(),
@@ -242,10 +242,10 @@ impl AgentSessionGrantProof {
     /// `issued_at <= now + 30s` and `now < expires_at`. There is no additional
     /// nonce; an exact completed issuer-ledger replay reuses the durable
     /// one-shot verification instead of re-running this check.
-    pub fn validate_at(&self, now: DateTime<Utc>) -> Result<()> {
+    pub fn validate_at(&self, now: Timestamp) -> Result<()> {
         self.validate_structure()?;
         if self.issued_at
-            > now + chrono::Duration::seconds(AGENT_SESSION_PROOF_MAX_CLOCK_SKEW_SECONDS)
+            > now + jiff::SignedDuration::from_secs(AGENT_SESSION_PROOF_MAX_CLOCK_SKEW_SECONDS)
             || now >= self.expires_at
         {
             return Err(WireError::Protocol(
@@ -269,8 +269,8 @@ impl AgentSessionGrantProof {
 pub struct AgentSessionGrantProofInput {
     pub challenge: String,
     pub audience_id: DidCoreId,
-    pub issued_at: DateTime<Utc>,
-    pub expires_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
+    pub expires_at: Timestamp,
     pub verification_method: DidUrl,
 }
 
@@ -487,9 +487,9 @@ pub struct SessionGrantHolderProofClaims {
     pub audience_id: DidCoreId,
     pub challenge: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 impl SessionGrantHolderProofClaims {
@@ -499,7 +499,7 @@ impl SessionGrantHolderProofClaims {
         secret: &SessionGrantSecret,
         audience: &DidCoreId,
         challenge: &str,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         let digest = Hash::new(canonical::sha256_digest(secret.as_str().as_bytes()))?;
         if &self.session_grant_ref != grant_ref
@@ -649,7 +649,7 @@ impl SessionGrantValidationBinding {
         expected_issuer: &DidCoreId,
         expected_account: &AccountId,
         expected_audience: &DidCoreId,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<&SessionGrantMetadata> {
         self.response.validate()?;
         if &self.session_grant != presented_secret
@@ -703,7 +703,7 @@ pub struct AuthenticationSessionTerminationInput {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub validated_at: Option<DateTime<Utc>>,
+    pub validated_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason_code: Option<AuthenticationSessionTerminationReason>,
 }
@@ -906,7 +906,7 @@ mod session_grant_private_adapter_tests {
             audience_id: metadata.audience_id.clone(),
             challenge: "one-server-challenge".into(),
             issued_at: metadata.not_before,
-            expires_at: metadata.not_before + chrono::Duration::seconds(60),
+            expires_at: metadata.not_before + jiff::SignedDuration::from_secs(60),
         };
         proof
             .validate_binding(

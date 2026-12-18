@@ -40,9 +40,9 @@ pub struct PublicRealmDirectoryEntry {
     pub realm_id: arkret_wire::RealmId,
     pub public_metadata: PublicRealmMetadata,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub indexed_at: chrono::DateTime<chrono::Utc>,
+    pub indexed_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
 }
 
 /// Counterpart: `directory-operations.schema.json#/$defs/directory_search_realms_request_body`.

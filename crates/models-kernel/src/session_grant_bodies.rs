@@ -10,12 +10,12 @@
 //! branch, which revalidates current runtime-key authorization through its own
 //! validator instead of a device possession proof.
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::SessionGrantCredentialClass;
 use arkret_wire::{
     Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId, Hash, RequestId, Result,
     SessionGrantRef, SessionGrantSecret, WireError, canonical,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 /// Canonical intent label shared by every SessionGrant rotation digest.
@@ -122,9 +122,9 @@ pub struct UnsignedAgentSessionRefreshProof {
     pub request_canonical_digest: Hash,
     pub audience_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub verification_method: DidUrl,
 }
 
@@ -151,12 +151,12 @@ impl UnsignedAgentSessionRefreshProof {
 }
 
 fn validate_agent_session_refresh_window(
-    issued_at: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    issued_at: Timestamp,
+    expires_at: Timestamp,
 ) -> Result<()> {
     if expires_at <= issued_at
         || expires_at - issued_at
-            > chrono::Duration::seconds(AGENT_SESSION_REFRESH_PROOF_MAX_LIFETIME_SECONDS)
+            > jiff::SignedDuration::from_secs(AGENT_SESSION_REFRESH_PROOF_MAX_LIFETIME_SECONDS)
     {
         return Err(WireError::Protocol(format!(
             "agent refresh proof validity window must be positive and at most {AGENT_SESSION_REFRESH_PROOF_MAX_LIFETIME_SECONDS} seconds"

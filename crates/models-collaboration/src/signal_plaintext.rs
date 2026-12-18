@@ -19,12 +19,12 @@
 //! the corresponding closed type, and rejects an unregistered `kind` as
 //! `schema_violation`. Nothing here parses a plaintext by field name.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::signal::MAX_SIGNAL_PLAINTEXT_BYTES;
 use arkret_wire::{
     ActorId, DeviceId, ErrorCode, EventId, Hash, Hlc, ReadReceiptScope, Result, SchemaId, ScopeRef,
     SignalClass, SignalEnvelope, WireError, canonical,
 };
-use chrono::{DateTime, Utc};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -404,8 +404,8 @@ impl SignalPlaintext {
     pub fn bind_to_envelope(
         &self,
         sender_actor_id: &ActorId,
-        sent_at: DateTime<Utc>,
-        expires_at: DateTime<Utc>,
+        sent_at: Timestamp,
+        expires_at: Timestamp,
     ) -> Result<()> {
         if let Some(actor_id) = self.actor_id()
             && actor_id != sender_actor_id
@@ -416,7 +416,7 @@ impl SignalPlaintext {
             )));
         }
         if let Some(ttl_ms) = self.ttl_ms() {
-            let envelope_ms = (expires_at - sent_at).num_milliseconds();
+            let envelope_ms = (expires_at - sent_at).as_millis();
             if envelope_ms <= 0 || i128::from(ttl_ms) > i128::from(envelope_ms) {
                 return Err(schema_violation(format!(
                     "{} ttl_ms may only tighten the envelope expires_at",
@@ -428,13 +428,9 @@ impl SignalPlaintext {
     }
 
     /// Effective lifetime: the minimum of the plaintext hint and the envelope.
-    pub fn effective_expires_at(
-        &self,
-        sent_at: DateTime<Utc>,
-        expires_at: DateTime<Utc>,
-    ) -> DateTime<Utc> {
+    pub fn effective_expires_at(&self, sent_at: Timestamp, expires_at: Timestamp) -> Timestamp {
         match self.ttl_ms().and_then(|ttl_ms| i64::try_from(ttl_ms).ok()) {
-            Some(ttl_ms) => expires_at.min(sent_at + chrono::Duration::milliseconds(ttl_ms)),
+            Some(ttl_ms) => expires_at.min(sent_at + jiff::SignedDuration::from_millis(ttl_ms)),
             None => expires_at,
         }
     }

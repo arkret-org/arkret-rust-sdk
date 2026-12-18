@@ -28,10 +28,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use arkret_canonical::Timestamp;
 use arkret_identifiers::{
     AppletId, Did, DidCoreId, EventId, GrantId, Hash, RealmId, project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -160,7 +160,7 @@ pub struct Event {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub external_ref: Option<BTreeMap<String, Value>>,
     #[serde(serialize_with = "crate::serde_helpers::serialize_canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub semantic_refs: Vec<SemanticRef>,
     pub payload: BTreeMap<String, Value>,
@@ -181,7 +181,7 @@ pub struct ProjectedEventInput {
     pub actor_id: ActorId,
     pub authorization_ref: Option<AuthorizationRef>,
     pub scope_ref: ScopeRef,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub payload: BTreeMap<String, Value>,
     pub semantic_refs: Vec<SemanticRef>,
 }
@@ -334,7 +334,7 @@ impl RegistrationDidEvidenceDraft {
     /// Attach the registry's own original acceptance time. That instant and
     /// `control_proof.created_at` come from independent Authority clocks, so
     /// their order is never compared.
-    pub fn accept(self, accepted_at: DateTime<Utc>) -> Result<RegistrationDidEvidence> {
+    pub fn accept(self, accepted_at: Timestamp) -> Result<RegistrationDidEvidence> {
         self.validate_shape()?;
         let evidence = RegistrationDidEvidence {
             principal_id: self.principal_id,
@@ -363,7 +363,7 @@ pub struct RegistrationDidEvidence {
     pub did: Did,
     pub adapter_version: String,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub method_history_head: String,
     pub version_id: String,
     pub control_key_digest: Hash,
@@ -524,7 +524,7 @@ struct EventWire {
     #[serde(default)]
     pub external_ref: Option<BTreeMap<String, Value>>,
     #[serde(deserialize_with = "crate::serde_helpers::deserialize_canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(default)]
     pub semantic_refs: Option<Vec<SemanticRef>>,
     pub payload: BTreeMap<String, Value>,
@@ -1486,7 +1486,7 @@ impl Event {
         actor_id: ActorId,
         payload: Value,
     ) -> Result<Self> {
-        Self::new_at(kind, scope_ref, actor_id, payload, Utc::now())
+        Self::new_at(kind, scope_ref, actor_id, payload, Timestamp::now())
     }
 
     /// Construct an Event at a caller-supplied instant.
@@ -1501,7 +1501,7 @@ impl Event {
         scope_ref: ScopeRef,
         actor_id: ActorId,
         payload: Value,
-        created_at: DateTime<Utc>,
+        created_at: Timestamp,
     ) -> Result<Self> {
         Self::new_with_derived_id_at(kind, scope_ref, actor_id, payload, created_at)
     }
@@ -1518,7 +1518,7 @@ impl Event {
         scope_ref: ScopeRef,
         actor_id: ActorId,
         payload: Value,
-        created_at: DateTime<Utc>,
+        created_at: Timestamp,
     ) -> Result<Self> {
         // The placeholder never enters the digest preimage, so any valid id
         // works here; it is overwritten before the Event is observable.
@@ -1540,7 +1540,7 @@ impl Event {
         scope_ref: ScopeRef,
         actor_id: ActorId,
         payload: Value,
-        created_at: DateTime<Utc>,
+        created_at: Timestamp,
     ) -> Result<Self> {
         let Value::Object(payload) = payload else {
             return Err(WireError::Protocol(
@@ -1892,7 +1892,7 @@ mod event_wire_surface_tests {
 
         assert_eq!(
             event.created_at,
-            "2026-06-03T12:34:56.987Z".parse::<DateTime<Utc>>().unwrap()
+            "2026-06-03T12:34:56.987Z".parse::<Timestamp>().unwrap()
         );
         event
             .verify_event_id_matches_content_with_digest_suite(

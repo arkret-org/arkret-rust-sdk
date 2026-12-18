@@ -1,9 +1,9 @@
 //! Agent-lifecycle and agent-key payloads.
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::handle::HandleVisibility;
 use arkret_wire::serde_helpers::{canonical_timestamp, optional_canonical_timestamp};
 use arkret_wire::{AccountId, AuditReasonText, DidCoreId};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::internal_prelude::*;
@@ -227,7 +227,7 @@ impl AgentActionApprovePayload {
     /// the approval Event and the approved Event are admitted exactly when
     /// their covering `committed_at <= expires_at`, inclusive and with zero
     /// tolerance. Envelope `created_at` and the current time never participate.
-    pub fn admits_commit_at(&self, committed_at: DateTime<Utc>) -> bool {
+    pub fn admits_commit_at(&self, committed_at: Timestamp) -> bool {
         committed_at <= self.expires_at
     }
 }
@@ -390,7 +390,7 @@ impl TryFrom<&Event> for AgentKeyAuthorizePayload {
 
 #[cfg(test)]
 mod tests {
-    use chrono::Duration;
+    use jiff::SignedDuration;
     use serde_json::json;
 
     use super::*;
@@ -514,8 +514,8 @@ mod tests {
     fn action_approve_window_is_inclusive_on_covering_commit_time() {
         let payload: AgentActionApprovePayload = serde_json::from_value(approve_value()).unwrap();
         assert!(payload.admits_commit_at(payload.expires_at));
-        assert!(payload.admits_commit_at(payload.expires_at - Duration::milliseconds(1)));
-        assert!(!payload.admits_commit_at(payload.expires_at + Duration::milliseconds(1)));
+        assert!(payload.admits_commit_at(payload.expires_at - SignedDuration::from_millis(1)));
+        assert!(!payload.admits_commit_at(payload.expires_at + SignedDuration::from_millis(1)));
     }
 }
 

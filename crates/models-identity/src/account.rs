@@ -1,9 +1,9 @@
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountDeviceRevocationGateRecord, DetachedSignatureAlgorithm, DeviceId, Did, DidCoreId,
     DidUrl, EventId, Hash, PcrGenesisUnit, RealmId, RequestId, Result, ServiceOperationId,
     TrustDomainId, WebOrigin, WireError, canonical, project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -93,7 +93,7 @@ pub struct AccountDataEntry {
     pub revision: u64,
     pub content: Value,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 /// Closed top-level RFC 9457 extensions for one Account Data revision.
@@ -178,13 +178,13 @@ pub struct AccountDeviceSummary {
     pub authorized_event_ref: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub authorized_at: Option<DateTime<Utc>>,
+    pub authorized_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub last_seen_at: Option<DateTime<Utc>>,
+    pub last_seen_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub revoked_at: Option<DateTime<Utc>>,
+    pub revoked_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revocation_states: Option<Vec<AccountDeviceRevocationGateRecord>>,
 }
@@ -609,7 +609,7 @@ pub struct IdentityCreationLease {
 
     pub state: IdentityCreationLeaseState,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reserved_identity: Option<ReservedIdentityCreation>,
 }
@@ -685,7 +685,7 @@ pub enum AccountHandoffBinding {
     IdentityCreationBusy {
         retry_after_ms: u64,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        expires_at: DateTime<Utc>,
+        expires_at: Timestamp,
     },
     Bound {
         principal_id: DidCoreId,
@@ -716,7 +716,7 @@ pub struct AccountHandoffResponseBody {
     pub preferred_locale: Option<arkret_locale::UiLocale>,
     pub account_handoff_grant: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub allowed_operations: [AccountHandoffAllowedOperation; 6],
     pub binding: AccountHandoffBinding,
 }
@@ -749,7 +749,7 @@ pub struct AccountOnboardingState {
     pub handoff_request_id: RequestId,
     pub account_subject: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub observed_at: DateTime<Utc>,
+    pub observed_at: Timestamp,
     pub binding: AccountHandoffBinding,
     pub goal: AccountOnboardingGoal,
 }
@@ -824,7 +824,7 @@ pub struct IdentityAbandonmentResponseBody {
     pub principal_id: DidCoreId,
     pub did_version_id: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub abandoned_at: DateTime<Utc>,
+    pub abandoned_at: Timestamp,
 }
 
 /// Request body of `ak.gate.account.erasure_request.command.create.v1`
@@ -865,7 +865,7 @@ pub struct AccountRequestErasureResponseBody {
     pub request_id: RequestId,
     pub principal_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub recorded_at: DateTime<Utc>,
+    pub recorded_at: Timestamp,
     /// Present only when the deployment grants a withdrawal window; the
     /// Account Authority MUST NOT sign the `erasure_pending` AccountStatusRecord
     /// before this time, and once the record is signed no withdrawal is
@@ -873,7 +873,7 @@ pub struct AccountRequestErasureResponseBody {
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub withdrawal_window_ends_at: Option<DateTime<Utc>>,
+    pub withdrawal_window_ends_at: Option<Timestamp>,
 }
 
 impl AccountRequestErasureResponseBody {
@@ -1478,7 +1478,7 @@ pub struct AccountBindingReceipt {
     pub operation_status: IdentityCreationOperationStatus,
     pub registration_anchor_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
 }
 
 impl AccountBindingReceipt {
@@ -1634,7 +1634,7 @@ mod account_handoff_tests {
 
     #[test]
     fn account_binding_receipt_rejects_portable_proofs() {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let authority_did = Did::new("did:webvh:z6mkaccountauthority:auth.example").unwrap();
         let authority_core_id = project_did_to_core_id(&authority_did).unwrap();
         let principal_did = Did::new("did:webvh:z6mkprincipal:example.com").unwrap();
@@ -1706,11 +1706,11 @@ mod account_handoff_tests {
             account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
             preferred_locale: Some(arkret_locale::UiLocale::En),
             account_handoff_grant: "g".repeat(32),
-            expires_at: Utc::now(),
+            expires_at: Timestamp::now(),
             allowed_operations: ACCOUNT_HANDOFF_ALLOWED_OPERATIONS,
             binding: AccountHandoffBinding::IdentityCreationBusy {
                 retry_after_ms: 1,
-                expires_at: Utc::now(),
+                expires_at: Timestamp::now(),
             },
         };
         outcome.validate().unwrap();
@@ -1737,11 +1737,11 @@ mod account_handoff_tests {
             account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
             preferred_locale: Some(arkret_locale::UiLocale::Zh),
             account_handoff_grant: "g".repeat(32),
-            expires_at: Utc::now(),
+            expires_at: Timestamp::now(),
             allowed_operations: ACCOUNT_HANDOFF_ALLOWED_OPERATIONS,
             binding: AccountHandoffBinding::IdentityCreationBusy {
                 retry_after_ms: 1,
-                expires_at: Utc::now(),
+                expires_at: Timestamp::now(),
             },
         };
         let mut value = serde_json::to_value(outcome).unwrap();
@@ -1763,11 +1763,11 @@ mod account_handoff_tests {
             account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
             preferred_locale: Some(arkret_locale::UiLocale::En),
             account_handoff_grant: "g".repeat(32),
-            expires_at: Utc::now(),
+            expires_at: Timestamp::now(),
             allowed_operations: ACCOUNT_HANDOFF_ALLOWED_OPERATIONS,
             binding: AccountHandoffBinding::IdentityCreationBusy {
                 retry_after_ms: 1,
-                expires_at: Utc::now(),
+                expires_at: Timestamp::now(),
             },
         };
         let value = serde_json::to_value(&outcome).unwrap();
@@ -1784,7 +1784,7 @@ mod account_handoff_tests {
             identity_creation_lease_id: "lease-fixture".to_owned(),
             fence: 1,
             state: IdentityCreationLeaseState::Active,
-            expires_at: Utc::now() + chrono::Duration::minutes(15),
+            expires_at: Timestamp::now() + jiff::SignedDuration::from_mins(15),
             reserved_identity: None,
         };
         lease.validate().unwrap();
@@ -1803,7 +1803,7 @@ mod account_handoff_tests {
             identity_creation_lease_id: "lease-fixture".to_owned(),
             fence: 1,
             state: IdentityCreationLeaseState::PcrAccepted,
-            expires_at: Utc::now() + chrono::Duration::minutes(15),
+            expires_at: Timestamp::now() + jiff::SignedDuration::from_mins(15),
             reserved_identity: None,
         };
         assert_eq!(
@@ -1823,7 +1823,7 @@ mod account_handoff_tests {
         let snapshot = AccountOnboardingState {
             handoff_request_id: realm_authority_handoff_request_body().request_id,
             account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
-            observed_at: Utc::now(),
+            observed_at: Timestamp::now(),
             binding: AccountHandoffBinding::Bound {
                 principal_id: project_did_to_core_id(&did).unwrap(),
                 did,
@@ -1843,7 +1843,7 @@ mod account_handoff_tests {
         let snapshot = AccountOnboardingState {
             handoff_request_id: realm_authority_handoff_request_body().request_id,
             account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
-            observed_at: Utc::now(),
+            observed_at: Timestamp::now(),
             binding: AccountHandoffBinding::Bound {
                 principal_id: project_did_to_core_id(&alice).unwrap(),
                 did: Did::new("did:webvh:z6mkbob:bob.example").unwrap(),
@@ -1868,7 +1868,7 @@ mod account_handoff_tests {
             // fixture is pinned to a whole millisecond: a `now()` with
             // sub-millisecond digits would fail the round-trip on the
             // serializer's truncation rather than on the field's optionality.
-            recorded_at: DateTime::from_timestamp_millis(1_775_000_000_000).unwrap(),
+            recorded_at: Timestamp::from_millisecond(1_775_000_000_000).ok().unwrap(),
             withdrawal_window_ends_at: None,
         };
         outcome.validate().unwrap();
@@ -1882,7 +1882,7 @@ mod account_handoff_tests {
     /// a malformed acceptance rather than a zero-length window.
     #[test]
     fn acceptance_outcome_rejects_a_window_that_does_not_outlast_recording() {
-        let recorded_at = DateTime::from_timestamp_millis(1_775_000_000_000).unwrap();
+        let recorded_at = Timestamp::from_millisecond(1_775_000_000_000).ok().unwrap();
         let outcome = AccountRequestErasureResponseBody {
             request_id: RequestId::new("ak:request:0196419b-0000-7000-8000-00000000000b").unwrap(),
             principal_id: DidCoreId::new("ak:did_core:web:alice.example").unwrap(),

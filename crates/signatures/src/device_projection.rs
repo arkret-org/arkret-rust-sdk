@@ -13,11 +13,11 @@
 //! exact device projection, and that signature is the whole closure. PCR
 //! material stays behind `ak.self.identity.resolution_audit.read.list.v1`.
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::{
     DeviceProjectionAttestation, DeviceProjectionAttestationCore, DeviceStatus,
 };
 use arkret_wire::{Did, DidCoreId, DidUrl, ProtocolSignature};
-use chrono::{DateTime, Utc};
 use ed25519_dalek::{SigningKey, VerifyingKey};
 
 use crate::{Ed25519DetachedJwsVerifier, PublicKeyMaterial, sign_ed25519_detached_jws};
@@ -38,7 +38,7 @@ pub fn sign_device_projection_attestation(
         ));
     }
     if core.owner_transfer_acceptance_intent_digest.is_some()
-        && core.expires_at - core.attested_at > chrono::Duration::seconds(30)
+        && core.expires_at - core.attested_at > jiff::SignedDuration::from_secs(30)
     {
         return Err(arkret_wire::WireError::Protocol(
             "owner transfer current observation exceeds thirty seconds".into(),
@@ -89,12 +89,12 @@ pub fn sign_device_projection_attestation(
 pub fn verify_device_projection_attestation(
     attestation: &DeviceProjectionAttestation,
     station_key: &VerifyingKey,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> arkret_wire::Result<()> {
     let core = &attestation.attestation;
     if core.owner_transfer_acceptance_intent_digest.is_some()
         && (core.attested_at > now
-            || core.expires_at - core.attested_at > chrono::Duration::seconds(30))
+            || core.expires_at - core.attested_at > jiff::SignedDuration::from_secs(30))
     {
         return Err(arkret_wire::WireError::Protocol(
             "owner transfer current observation is future or exceeds thirty seconds".into(),
@@ -207,7 +207,7 @@ pub fn sign_forward_device_projection_attestation(
 pub fn verify_forward_device_projection_attestation(
     attestation: &arkret_models_crypto::ForwardDeviceProjectionAttestation,
     station_key: &VerifyingKey,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> arkret_wire::Result<()> {
     let core = &attestation.attestation;
     core.validate_event_authorization()?;
@@ -277,7 +277,7 @@ impl VerifiedDeviceProjection {
 
     /// Check the original device grant at the signed publication time. The
     /// attestation's freshness deadline is deliberately not a grant expiry.
-    pub fn validate_publication_time(&self, signed_at: DateTime<Utc>) -> arkret_wire::Result<()> {
+    pub fn validate_publication_time(&self, signed_at: Timestamp) -> arkret_wire::Result<()> {
         let window = &self.core.authorization_window;
         if signed_at < window.not_before
             || window.expires_at.is_some_and(|expiry| signed_at >= expiry)
@@ -297,7 +297,7 @@ impl VerifiedDeviceProjection {
 pub fn authenticate_device_projection_for_caching(
     attestation: &DeviceProjectionAttestation,
     station_key: &VerifyingKey,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
 ) -> arkret_wire::Result<VerifiedDeviceProjection> {
     if attestation
         .attestation
@@ -322,7 +322,7 @@ pub fn authenticate_device_projection_for_caching(
 pub fn verify_device_projection_with_key_material(
     attestation: &DeviceProjectionAttestation,
     station_key: &PublicKeyMaterial,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> arkret_wire::Result<()> {
     if at < attestation.attestation.attested_at {
         return Err(arkret_wire::WireError::Protocol(
@@ -355,12 +355,11 @@ fn proof_controller(verification_method: &DidUrl) -> arkret_wire::Result<DidCore
 #[cfg(test)]
 mod tests {
     use arkret_wire::{DeviceId, DidKey, EventId, NonEmptyString};
-    use chrono::TimeZone as _;
 
     use super::*;
 
     fn core() -> DeviceProjectionAttestationCore {
-        let attested_at = Utc.with_ymd_and_hms(2026, 8, 15, 0, 0, 0).unwrap();
+        let attested_at = Timestamp::from_utc_calendar(2026, 8, 15, 0, 0, 0).unwrap();
         DeviceProjectionAttestationCore {
             endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
                 "ak:endpoint_bundle:sha256:{}",
@@ -388,7 +387,7 @@ mod tests {
                 expires_at: None,
             },
             attested_at,
-            expires_at: attested_at + chrono::Duration::minutes(10),
+            expires_at: attested_at + jiff::SignedDuration::from_mins(10),
             owner_transfer_acceptance_intent_digest: None,
         }
     }
@@ -443,13 +442,13 @@ mod tests {
         let key = SigningKey::from_bytes(&[21; 32]);
         let mut core = core();
         let observed_at = core.attested_at;
-        let grant_expiry = observed_at + chrono::Duration::hours(1);
+        let grant_expiry = observed_at + jiff::SignedDuration::from_hours(1);
         core.authorization_window.expires_at = Some(grant_expiry);
         let signed = sign_device_projection_attestation(core, verification_method(), &key).unwrap();
         let cached =
             authenticate_device_projection_for_caching(&signed, &key.verifying_key(), observed_at)
                 .unwrap();
-        let after_cache = observed_at + chrono::Duration::minutes(20);
+        let after_cache = observed_at + jiff::SignedDuration::from_mins(20);
         assert!(
             verify_device_projection_attestation(&signed, &key.verifying_key(), after_cache)
                 .is_err()
@@ -458,7 +457,7 @@ mod tests {
         assert!(cached.validate_publication_time(grant_expiry).is_err());
         assert!(
             cached
-                .validate_publication_time(observed_at - chrono::Duration::seconds(1))
+                .validate_publication_time(observed_at - jiff::SignedDuration::from_secs(1))
                 .is_err()
         );
         let mut tampered = signed;
@@ -478,10 +477,11 @@ mod tests {
         let key = SigningKey::from_bytes(&[22; 32]);
         let mut outside = core();
         outside.authorization_window.expires_at =
-            Some(outside.expires_at - chrono::Duration::seconds(1));
+            Some(outside.expires_at - jiff::SignedDuration::from_secs(1));
         assert!(sign_device_projection_attestation(outside, verification_method(), &key).is_err());
         let mut future = core();
-        future.authorization_window.not_before = future.attested_at + chrono::Duration::seconds(1);
+        future.authorization_window.not_before =
+            future.attested_at + jiff::SignedDuration::from_secs(1);
         assert!(sign_device_projection_attestation(future, verification_method(), &key).is_err());
         let mut absent = serde_json::to_value(core()).unwrap();
         absent["authorization_window"]
@@ -557,7 +557,7 @@ mod tests {
             verify_device_projection_with_key_material(
                 &attestation,
                 &material,
-                at - chrono::Duration::seconds(1)
+                at - jiff::SignedDuration::from_secs(1)
             )
             .is_err()
         );
@@ -609,7 +609,7 @@ mod tests {
         let old: serde_json::Value =
             serde_json::from_slice(&original.proof_signing_bytes().unwrap()).unwrap();
         assert!(old.get("owner_transfer_acceptance_intent_digest").is_none());
-        core.expires_at = core.attested_at + chrono::Duration::seconds(30);
+        core.expires_at = core.attested_at + jiff::SignedDuration::from_secs(30);
         core.owner_transfer_acceptance_intent_digest =
             Some(arkret_wire::Hash::new(format!("sha256:{}", "ab".repeat(32))).unwrap());
         let signed =
@@ -620,7 +620,7 @@ mod tests {
             verify_device_projection_attestation(
                 &signed,
                 &key.verifying_key(),
-                core.attested_at - chrono::Duration::milliseconds(1)
+                core.attested_at - jiff::SignedDuration::from_millis(1)
             )
             .is_err()
         );
@@ -643,7 +643,7 @@ mod tests {
             verify_device_projection_attestation(&changed, &key.verifying_key(), core.attested_at)
                 .is_err()
         );
-        core.expires_at += chrono::Duration::milliseconds(1);
+        core.expires_at += jiff::SignedDuration::from_millis(1);
         assert!(sign_device_projection_attestation(core, verification_method(), &key).is_err());
     }
 }

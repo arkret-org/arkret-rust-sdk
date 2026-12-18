@@ -11,13 +11,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use arkret_canonical::Timestamp;
 use arkret_keystore::KeyStore;
 use arkret_models_identity::service_identity::{
     CanonicalServiceUrl, ServiceDidDocument, ServiceRegistrationKey, ServiceRegistrationReceipt,
     ServiceWebvhInceptionOperation, service_registration_key_digest,
 };
 use arkret_wire::{Did, DidCoreId, ServiceKind, project_did_to_core_id};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -63,7 +63,7 @@ pub struct LocalDidCoreIdentity {
     pub control_key_ref: DidCoreIdentityKeyRef,
     pub version_id: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub last_verified_at: DateTime<Utc>,
+    pub last_verified_at: Timestamp,
 }
 
 impl LocalDidCoreIdentity {
@@ -95,7 +95,7 @@ pub struct StoredDidCoreIdentity {
     pub did_document: ServiceDidDocument,
     pub registration_receipt: ServiceRegistrationReceipt,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub stored_at: DateTime<Utc>,
+    pub stored_at: Timestamp,
 }
 
 impl StoredDidCoreIdentity {
@@ -142,7 +142,7 @@ pub struct DidCoreIdentityBundle {
     /// bundle at all.
     pub webvh_history_entries: Vec<Value>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub exported_at: DateTime<Utc>,
+    pub exported_at: Timestamp,
 }
 
 impl DidCoreIdentityBundle {
@@ -286,13 +286,13 @@ pub enum DidCoreIdentityState {
     DegradedStored {
         identity: LocalDidCoreIdentity,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        retry_at: DateTime<Utc>,
+        retry_at: Timestamp,
         last_error: String,
     },
     WaitingProvider {
         registration_key: ServiceRegistrationKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        retry_at: DateTime<Utc>,
+        retry_at: Timestamp,
     },
     RegistrationKeyDrift {
         identity: LocalDidCoreIdentity,
@@ -380,10 +380,10 @@ pub struct ResolvedService {
     pub service_kind: ServiceKind,
     pub endpoint: CanonicalServiceUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub resolved_at: DateTime<Utc>,
+    pub resolved_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 impl ResolvedService {
@@ -559,7 +559,7 @@ pub fn verify_registration_receipt_provider_proof(
 ) -> Result<crate::VerifiedDidWebvhLog> {
     let verified = crate::verify_did_webvh_v1_chain_bytes(provider_did, provider_log_bytes)?;
     receipt.validate_provider_did(provider_did)?;
-    let mut previous_version_time: Option<DateTime<Utc>> = None;
+    let mut previous_version_time: Option<Timestamp> = None;
     for entry in &verified.entries {
         if previous_version_time.is_some_and(|previous| entry.version_created_at <= previous) {
             return Err(IdentityError::Protocol(
@@ -594,6 +594,7 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::{Arc, Mutex};
 
+    use arkret_canonical::Timestamp;
     use arkret_keystore::{KeyBytes, KeyStore, KeyStoreError};
     use arkret_models_identity::service_identity::{
         CanonicalServiceUrl, ServiceDidEndpoint, ServiceRegistrationEnsureRequestBody,
@@ -603,7 +604,6 @@ mod tests {
     use arkret_wire::{
         Did, DidCoreId, DidUrl, Hash, PayloadProof, ServiceKind, project_did_to_core_id,
     };
-    use chrono::{DateTime, Utc};
     use rand_core::SeedableRng;
 
     use super::{
@@ -935,7 +935,7 @@ mod tests {
     #[test]
     fn degraded_stored_runs_but_cannot_mutate_identity() {
         let identity = stored_identity().identity;
-        let retry_at: DateTime<Utc> = "2026-07-15T00:05:00.000Z".parse().unwrap();
+        let retry_at: Timestamp = "2026-07-15T00:05:00.000Z".parse().unwrap();
         let state = DidCoreIdentityState::DegradedStored {
             identity,
             retry_at,
@@ -1045,7 +1045,7 @@ mod tests {
     fn provider_signed_receipt(
         provider: &arkret_signatures::webvh::PreparedInception,
         provider_assertion_seed: &[u8; 32],
-        issued_at: DateTime<Utc>,
+        issued_at: Timestamp,
     ) -> ServiceRegistrationReceipt {
         let provider_did = Did::new(provider.did.clone()).unwrap();
         let operation = inception();

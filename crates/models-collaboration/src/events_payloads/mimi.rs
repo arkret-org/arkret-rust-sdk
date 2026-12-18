@@ -63,7 +63,7 @@ pub struct MimiRoomBindingPayload {
     pub migration_proof: Option<MimiRoomBindingMigrationProof>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub created_at: Option<DateTime<Utc>>,
+    pub created_at: Option<Timestamp>,
 }
 
 impl MimiRoomBindingPayload {

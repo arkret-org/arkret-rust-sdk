@@ -1,4 +1,4 @@
-use arkret_canonical::DigestSuite;
+use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_identity::account_device_signer_evidence::{
     verify_current_account_device_signer_evidence, verify_forwarded_account_device_producer,
     verify_historical_account_device_signer_evidence,
@@ -21,8 +21,8 @@ use arkret_wire::{
     AccountId, ActorId, AuthoredEvent, DeviceId, Did, DidCoreId, DidKey, DidUrl, ErrorCode, Event,
     EventId, NonEmptyString, ProtocolSignature, RealmId, ScopeRef, ServiceKind,
 };
-use chrono::{DateTime, Duration, TimeZone as _, Utc};
 use ed25519_dalek::SigningKey;
+use jiff::SignedDuration;
 use rand_chacha::ChaCha20Rng;
 use rand_core::SeedableRng;
 use serde_json::json;
@@ -37,11 +37,11 @@ struct Station {
     method: DidUrl,
     signing_key: SigningKey,
     service_resolution: arkret_models_identity::AuthenticatedServiceResolution,
-    registered_at: DateTime<Utc>,
+    registered_at: Timestamp,
 }
 
 fn station(seed: u8, host: &str) -> Station {
-    let registered_at = Utc.with_ymd_and_hms(2026, 9, 24, 0, 0, 0).unwrap();
+    let registered_at = Timestamp::from_utc_calendar(2026, 9, 24, 0, 0, 0).unwrap();
     let mut rng = ChaCha20Rng::from_seed([seed; 32]);
     let registration = ServiceRegistrationKey::new(
         ServiceKind::Station,
@@ -67,7 +67,7 @@ fn station(seed: u8, host: &str) -> Station {
         serde_json::from_value(inception.log_entry["state"].clone()).unwrap(),
         vec![inception.log_entry.clone()],
         vec![],
-        registered_at + Duration::seconds(10),
+        registered_at + SignedDuration::from_secs(10),
     )
     .unwrap();
     Station {
@@ -98,7 +98,7 @@ fn account(station: &Station) -> AccountId {
 }
 
 fn core(station: &Station) -> DeviceProjectionAttestationCore {
-    let attested_at = station.registered_at + Duration::seconds(10);
+    let attested_at = station.registered_at + SignedDuration::from_secs(10);
     DeviceProjectionAttestationCore {
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
@@ -120,7 +120,7 @@ fn core(station: &Station) -> DeviceProjectionAttestationCore {
             expires_at: None,
         },
         attested_at,
-        expires_at: attested_at + Duration::minutes(5),
+        expires_at: attested_at + SignedDuration::from_mins(5),
 
         owner_transfer_acceptance_intent_digest: None,
     }
@@ -223,12 +223,7 @@ fn signed_root() -> AccountDeviceSignerEvidence {
     }
 }
 
-fn device_event(
-    actor: ActorId,
-    fragment: &str,
-    created_at: DateTime<Utc>,
-    seed: [u8; 32],
-) -> Event {
+fn device_event(actor: ActorId, fragment: &str, created_at: Timestamp, seed: [u8; 32]) -> Event {
     device_event_with_method(
         actor,
         &format!("{PRINCIPAL_DID}#{fragment}"),
@@ -240,7 +235,7 @@ fn device_event(
 fn device_event_with_method(
     actor: ActorId,
     method: &str,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     seed: [u8; 32],
 ) -> Event {
     let event = arkret_wire::test_support::raw_event_for_actor_at(
@@ -274,13 +269,13 @@ fn human_event(station: &Station) -> Event {
     device_event(
         ActorId::account(account(station)),
         DEVICE,
-        station.registered_at + Duration::seconds(30),
+        station.registered_at + SignedDuration::from_secs(30),
         DEVICE_SEED,
     )
 }
 
-fn now(station: &Station) -> DateTime<Utc> {
-    station.registered_at + Duration::minutes(1)
+fn now(station: &Station) -> Timestamp {
+    station.registered_at + SignedDuration::from_mins(1)
 }
 
 #[test]
@@ -307,12 +302,12 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
     let signature = arkret_signatures::realm_owner_transfer::sign_realm_owner_transfer_acceptance(
         &intent,
         DidUrl::new(format!("{PRINCIPAL_DID}#{DEVICE}")).unwrap(),
-        c.registered_at + Duration::seconds(1),
+        c.registered_at + SignedDuration::from_secs(1),
         &SigningKey::from_bytes(&DEVICE_SEED),
     )
     .unwrap();
     let mut core = core(&c);
-    core.expires_at = core.attested_at + Duration::seconds(30);
+    core.expires_at = core.attested_at + SignedDuration::from_secs(30);
     core.owner_transfer_acceptance_intent_digest = Some(intent.digest().unwrap());
     let evidence = AccountDeviceSignerEvidence {
         device_projection_attestation: sign_device_projection_attestation(
@@ -323,14 +318,14 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
         .unwrap(),
         service_resolution: c.service_resolution.clone(),
     };
-    let commit_at = core.attested_at + Duration::seconds(1);
+    let commit_at = core.attested_at + SignedDuration::from_secs(1);
     verify_owner_transfer_successor_evidence(&evidence, &intent, &signature, commit_at).unwrap();
     assert!(
         verify_owner_transfer_successor_evidence(
             &evidence,
             &intent,
             &signature,
-            core.attested_at - Duration::milliseconds(1)
+            core.attested_at - SignedDuration::from_millis(1)
         )
         .is_err()
     );
@@ -366,7 +361,7 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
     );
     let mut changed = evidence;
     let mut other = core;
-    other.expires_at += Duration::milliseconds(1);
+    other.expires_at += SignedDuration::from_millis(1);
     // Shape permits raw decoded candidates, but C and G both enforce 30s.
     let mut raw = serde_json::to_value(&changed.device_projection_attestation).unwrap();
     raw["attestation"] = serde_json::to_value(other).unwrap();
@@ -381,7 +376,7 @@ fn rejection(
     evidence: &ForwardAccountDeviceSignerEvidence,
     event: &Event,
     source: &DidCoreId,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Option<ErrorCode> {
     verify_forwarded_account_device_producer(
         (evidence, std::slice::from_ref(resolution)),
@@ -404,7 +399,7 @@ fn complete_signed_root_verifies_current_and_historical_use() {
         &root,
         &core.account_id,
         &core.device_id,
-        core.attested_at + Duration::seconds(1),
+        core.attested_at + SignedDuration::from_secs(1),
     )
     .unwrap();
     assert!(
@@ -535,7 +530,7 @@ fn source_station_and_attestation_signature_bind_the_origin() {
 
     // Step 2: the Service history does not yet contain the method at attested_at.
     let before_registration = evidence_with(&station, |core| {
-        core.attested_at = station.registered_at - Duration::seconds(1);
+        core.attested_at = station.registered_at - SignedDuration::from_secs(1);
         core.authorization_window.not_before = core.attested_at;
     });
     assert_eq!(
@@ -554,7 +549,7 @@ fn source_station_and_attestation_signature_bind_the_origin() {
     tampered
         .device_projection_attestation
         .attestation
-        .expires_at += Duration::hours(1);
+        .expires_at += SignedDuration::from_hours(1);
     assert_eq!(
         rejection(
             &station.service_resolution,
@@ -590,7 +585,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
     let early_event = device_event(
         ActorId::account(account(&station)),
         DEVICE,
-        station.registered_at - Duration::seconds(1),
+        station.registered_at - SignedDuration::from_secs(1),
         DEVICE_SEED,
     );
     let early_evidence = evidence_with(&station, |core| {
@@ -610,7 +605,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
 
     // Step 4: the original window ended before the Event was created.
     let ended = evidence_with(&station, |core| {
-        core.expires_at = core.attested_at + Duration::seconds(15);
+        core.expires_at = core.attested_at + SignedDuration::from_secs(15);
         core.authorization_window.expires_at = Some(core.expires_at);
     });
     assert_eq!(
@@ -619,7 +614,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
             &ended,
             &event,
             &station.service_id,
-            station.registered_at + Duration::seconds(20),
+            station.registered_at + SignedDuration::from_secs(20),
         ),
         Some(ErrorCode::DeviceUnauthorized)
     );
@@ -627,7 +622,8 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
     // Step 4: an origin-signed cache deadline beyond the original window
     // never extends the window past now.
     let overlong = evidence_with(&station, |core| {
-        core.authorization_window.expires_at = Some(core.attested_at + Duration::seconds(40));
+        core.authorization_window.expires_at =
+            Some(core.attested_at + SignedDuration::from_secs(40));
     });
     verify_forwarded_account_device_producer(
         (&overlong, std::slice::from_ref(&station.service_resolution)),
@@ -636,7 +632,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
         &destination(),
         &body_digest_for_event(&event),
         DigestSuite::Sha256,
-        station.registered_at + Duration::seconds(45),
+        station.registered_at + SignedDuration::from_secs(45),
     )
     .unwrap();
     assert_eq!(
@@ -645,7 +641,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
             &overlong,
             &event,
             &station.service_id,
-            station.registered_at + Duration::seconds(50),
+            station.registered_at + SignedDuration::from_secs(50),
         ),
         Some(ErrorCode::DeviceUnauthorized)
     );
@@ -674,7 +670,7 @@ fn attested_device_must_be_the_producer_and_verify_its_proof() {
     let other_device = device_event(
         ActorId::account(account(&station)),
         "ak:device:0196419b-0000-7000-8000-000000000002",
-        station.registered_at + Duration::seconds(30),
+        station.registered_at + SignedDuration::from_secs(30),
         DEVICE_SEED,
     );
     assert_eq!(
@@ -695,7 +691,7 @@ fn attested_device_must_be_the_producer_and_verify_its_proof() {
             station.service_id.clone(),
         )),
         DEVICE,
-        station.registered_at + Duration::seconds(30),
+        station.registered_at + SignedDuration::from_secs(30),
         DEVICE_SEED,
     );
     assert_eq!(
@@ -713,7 +709,7 @@ fn attested_device_must_be_the_producer_and_verify_its_proof() {
     let other_key = device_event(
         ActorId::account(account(&station)),
         DEVICE,
-        station.registered_at + Duration::seconds(30),
+        station.registered_at + SignedDuration::from_secs(30),
         [8; 32],
     );
     assert_eq!(
@@ -735,7 +731,7 @@ fn non_device_producer_has_no_forwarded_evidence_to_verify() {
     let service_actor = device_event(
         ActorId::service(station.service_id.clone()),
         DEVICE,
-        station.registered_at + Duration::seconds(30),
+        station.registered_at + SignedDuration::from_secs(30),
         DEVICE_SEED,
     );
     assert_eq!(
@@ -751,7 +747,7 @@ fn non_device_producer_has_no_forwarded_evidence_to_verify() {
     let agent_key = device_event(
         ActorId::account(account(&station)),
         "agent-runtime-1",
-        station.registered_at + Duration::seconds(30),
+        station.registered_at + SignedDuration::from_secs(30),
         DEVICE_SEED,
     );
     assert_eq!(
@@ -955,7 +951,7 @@ fn four_originals_cannot_share_or_permute_origin_authorizations() {
         device_event(
             ActorId::account(account(&station)),
             DEVICE,
-            station.registered_at + Duration::seconds(seconds),
+            station.registered_at + SignedDuration::from_secs(seconds),
             DEVICE_SEED,
         )
     });
@@ -1000,7 +996,7 @@ fn four_originals_cannot_share_or_permute_origin_authorizations() {
         .device_projection_attestation
         .attestation
         .event_authorization
-        .accepted_at += Duration::seconds(1);
+        .accepted_at += SignedDuration::from_secs(1);
     assert!(verify(&changed, &digest).is_err());
     let mut wrong_index = evidences.clone();
     wrong_index[3].service_resolution_index = 1;

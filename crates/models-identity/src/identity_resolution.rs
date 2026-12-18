@@ -1,10 +1,10 @@
 //! Typed identity-resolution carriers shared by service discovery and
 //! high-risk service-to-service authentication.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, Did, DidCoreId, Event, EventId, Hash, ProtocolSignature, RealmId, StreamCommit,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
@@ -26,7 +26,7 @@ pub struct PrincipalResolutionProjection {
     pub version_id: String,
     pub resolution_event_ref: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -116,9 +116,9 @@ pub struct PrincipalResolutionProjectionAttestationCore {
     pub resolution_projection: PrincipalResolutionProjection,
     pub method_history_evidence_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -447,7 +447,7 @@ pub fn validate_service_resolution_url(
 impl ServiceResolutionCarrier {
     pub fn validate_shape(&self, expected_service_id: &DidCoreId) -> arkret_wire::Result<()> {
         match self {
-            Self::Inline { inline } => inline.validate_shape(expected_service_id, Utc::now()),
+            Self::Inline { inline } => inline.validate_shape(expected_service_id, Timestamp::now()),
             Self::ResolutionUrl { resolution_url } => {
                 validate_service_resolution_url(resolution_url, expected_service_id)
             }
@@ -476,7 +476,7 @@ pub struct ServiceMethodState {
     pub method_history_head: String,
     pub version_id: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub verified_at: DateTime<Utc>,
+    pub verified_at: Timestamp,
 }
 /// One verified service route together with the local window in which it may
 /// be reused.
@@ -491,25 +491,26 @@ pub struct ServiceMethodState {
 pub struct VerifiedServiceRoute {
     pub projection: ServiceResolutionProjection,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub verified_at: DateTime<Utc>,
+    pub verified_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub cache_expires_at: DateTime<Utc>,
+    pub cache_expires_at: Timestamp,
 }
 impl VerifiedServiceRoute {
     /// Cache one freshly verified projection for the full permitted window.
     #[must_use]
-    pub fn new(projection: ServiceResolutionProjection, verified_at: DateTime<Utc>) -> Self {
+    pub fn new(projection: ServiceResolutionProjection, verified_at: Timestamp) -> Self {
         Self {
             projection,
             verified_at,
             cache_expires_at: verified_at
-                + chrono::Duration::seconds(SERVICE_ROUTE_CACHE_MAX_SECONDS),
+                + jiff::SignedDuration::from_secs(SERVICE_ROUTE_CACHE_MAX_SECONDS),
         }
     }
-    pub fn is_routable_at(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_routable_at(&self, now: Timestamp) -> bool {
         self.verified_at <= now
             && self.cache_expires_at
-                <= self.verified_at + chrono::Duration::seconds(SERVICE_ROUTE_CACHE_MAX_SECONDS)
+                <= self.verified_at
+                    + jiff::SignedDuration::from_secs(SERVICE_ROUTE_CACHE_MAX_SECONDS)
             && now < self.cache_expires_at
     }
     #[must_use]
@@ -582,7 +583,7 @@ mod current_principal_tests {
             DidCoreId::new("ak:did_core:web:station.example").unwrap(),
         );
         let request = account_id;
-        let at = DateTime::<Utc>::from_timestamp(1_800_000_000, 0).unwrap();
+        let at = Timestamp::from_parts(1_800_000_000, 0).unwrap();
         let result = CurrentPrincipalResponseBody {
             principal_control_realm_id: RealmId::new(
                 "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",

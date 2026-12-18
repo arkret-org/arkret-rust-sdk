@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::events_payloads::CapabilityGrantCreateBody;
 use arkret_models_kernel::governance::grant_constraint::{
     AuthorityRootRef, CapabilityGrant, CapabilityGrantStatus, CapabilitySubject, GrantConstraint,
@@ -13,7 +14,6 @@ use arkret_models_kernel::governance::grant_constraint::{
     ManagedActorRole,
 };
 use arkret_wire::{ActorId, CapabilityActionId, GrantId, WireResourceSelector};
-use chrono::{DateTime, Utc};
 
 use crate::grant_evaluation::resource_selector_covers;
 
@@ -55,13 +55,13 @@ pub fn contributes(
             .any(|r| resource_selector_covers(r, resource))
 }
 
-fn window(grant: &CapabilityGrant, action: &str) -> (Option<DateTime<Utc>>, Option<DateTime<Utc>>) {
+fn window(grant: &CapabilityGrant, action: &str) -> (Option<Timestamp>, Option<Timestamp>) {
     constraint_window(&grant.constraints, action)
 }
 fn constraint_window(
     constraints: &[GrantConstraint],
     action: &str,
-) -> (Option<DateTime<Utc>>, Option<DateTime<Utc>>) {
+) -> (Option<Timestamp>, Option<Timestamp>) {
     let temporal = || {
         constraints.iter().filter(|c| {
             c.constraint_kind == GrantConstraintKind::Temporal
@@ -76,19 +76,19 @@ fn constraint_window(
     )
 }
 /// Earliest valid signing time of a grant-context vote for its signed action.
-pub fn approval_not_before(grant: &CapabilityGrant, action: CapabilityActionId) -> DateTime<Utc> {
+pub fn approval_not_before(grant: &CapabilityGrant, action: CapabilityActionId) -> Timestamp {
     let (start, _) = window(grant, action.as_str());
     start.map_or(grant.issued_at, |start| start.max(grant.issued_at))
 }
 
-fn active(grant: &CapabilityGrant, at: DateTime<Utc>, action: &str) -> bool {
+fn active(grant: &CapabilityGrant, at: Timestamp, action: &str) -> bool {
     let (from, until) = window(grant, action);
     grant.status == CapabilityGrantStatus::Active
         && from.is_none_or(|v| v <= at)
         && until.is_none_or(|v| at < v)
 }
 
-fn candidate_active(grant: &CapabilityGrant, at: DateTime<Utc>) -> bool {
+fn candidate_active(grant: &CapabilityGrant, at: Timestamp) -> bool {
     let from = grant
         .constraints
         .iter()
@@ -112,20 +112,15 @@ fn candidate_active(grant: &CapabilityGrant, at: DateTime<Utc>) -> bool {
 /// bounds retain the registered inclusive temporal tolerance; their complete
 /// predicates, required facts and every other constraint still belong to the
 /// business evaluator. Admission window geometry is unchanged.
-pub fn current_action_window_is_open(
-    grant: &CapabilityGrant,
-    action: &str,
-    at: DateTime<Utc>,
-) -> bool {
+pub fn current_action_window_is_open(grant: &CapabilityGrant, action: &str, at: Timestamp) -> bool {
     if !candidate_active(grant, at) {
         return false;
     }
     let descriptor = arkret_identifiers::protocol_time_tolerance_scenario_descriptor(
         arkret_identifiers::ProtocolTimeToleranceScenario::TemporalConstraint,
     );
-    let skew = chrono::TimeDelta::milliseconds(descriptor.tolerance_ms());
-    let (Some(earliest), Some(latest)) = (at.checked_sub_signed(skew), at.checked_add_signed(skew))
-    else {
+    let skew = jiff::SignedDuration::from_millis(descriptor.tolerance_ms());
+    let (Some(earliest), Some(latest)) = (at.checked_sub(skew), at.checked_add(skew)) else {
         return false;
     };
     grant
@@ -366,7 +361,7 @@ pub fn current_sources<'g>(
     action: &str,
     target: &WireResourceSelector,
     grants: &'g BTreeMap<GrantId, CapabilityGrant>,
-    at: DateTime<Utc>,
+    at: Timestamp,
     root_current: impl Fn(&IssuerAuthorityRef) -> bool,
 ) -> Result<Vec<&'g CapabilityGrant>, AuthorityError> {
     sources_with_window(
@@ -396,7 +391,7 @@ pub fn current_candidate_sources<'g>(
     action: &str,
     target: &WireResourceSelector,
     grants: &'g BTreeMap<GrantId, CapabilityGrant>,
-    at: DateTime<Utc>,
+    at: Timestamp,
     root_current: impl Fn(&IssuerAuthorityRef) -> bool,
 ) -> Result<Vec<&'g CapabilityGrant>, AuthorityError> {
     sources_with_window(
@@ -418,7 +413,7 @@ pub fn current_sources_with_issuer_paths<'g>(
     action: &str,
     target: &WireResourceSelector,
     grants: &'g BTreeMap<GrantId, CapabilityGrant>,
-    at: DateTime<Utc>,
+    at: Timestamp,
     root_current: impl Fn(&IssuerAuthorityRef) -> bool,
     paths: &BTreeMap<GrantId, Vec<arkret_wire::DidCoreId>>,
 ) -> Result<Vec<&'g CapabilityGrant>, AuthorityError> {
@@ -443,7 +438,7 @@ fn sources_with_window<'g, 'a>(
     action: &'a str,
     target: &WireResourceSelector,
     grants: &'g BTreeMap<GrantId, CapabilityGrant>,
-    at: DateTime<Utc>,
+    at: Timestamp,
     root_current: impl Fn(&IssuerAuthorityRef) -> bool,
     window: SourceWindow,
     paths: &BTreeMap<GrantId, Vec<arkret_wire::DidCoreId>>,
@@ -489,7 +484,7 @@ fn walk<'g, 'a>(
     action: &'a str,
     target: &WireResourceSelector,
     grants: &'g BTreeMap<GrantId, CapabilityGrant>,
-    at: DateTime<Utc>,
+    at: Timestamp,
     root_current: &impl Fn(&IssuerAuthorityRef) -> bool,
     window: SourceWindow,
     output: &mut BTreeMap<(GrantId, &'a str), &'g CapabilityGrant>,
@@ -734,7 +729,7 @@ pub fn current_subject_grants<'g>(
     action: &str,
     target: &WireResourceSelector,
     grants: &'g BTreeMap<GrantId, CapabilityGrant>,
-    at: DateTime<Utc>,
+    at: Timestamp,
     root_current: impl Fn(&IssuerAuthorityRef) -> bool,
 ) -> Result<Vec<&'g CapabilityGrant>, AuthorityError> {
     let mut current = Vec::new();

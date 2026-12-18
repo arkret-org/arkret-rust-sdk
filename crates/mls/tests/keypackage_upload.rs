@@ -196,7 +196,7 @@ fn human_and_restored_agent_produce_the_exact_closed_upload_and_full_actor_crede
             .unwrap(),
         },
         not_before: anchor.issued_at,
-        expires_at: anchor.issued_at + chrono::Duration::days(30),
+        expires_at: anchor.issued_at + jiff::SignedDuration::from_hours((30) * 24),
         candidate_pop_signature: placeholder.clone(),
         issuer_signature: placeholder,
     };

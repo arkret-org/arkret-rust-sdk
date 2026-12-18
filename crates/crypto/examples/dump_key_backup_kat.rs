@@ -1,10 +1,9 @@
 //! Recompute the current key-backup unlock transcript without modifying the fixture.
 use std::fs;
 
-use arkret_canonical::{base64url_decode, base64url_encode, canonical_json_bytes};
+use arkret_canonical::{Timestamp, base64url_decode, base64url_encode, canonical_json_bytes};
 use chacha20poly1305::ChaCha20Poly1305;
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
-use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -26,9 +25,7 @@ fn main() {
     let actor: arkret_wire::ActorId =
         serde_json::from_value(envelope["actor_id"].clone()).expect("full ActorId");
     let created_at = arkret_canonical::format_timestamp_canonical(
-        string(envelope, "created_at")
-            .parse::<DateTime<Utc>>()
-            .unwrap(),
+        string(envelope, "created_at").parse::<Timestamp>().unwrap(),
     );
     let aad = canonical_json_bytes(&json!({
         "actor_id": actor,

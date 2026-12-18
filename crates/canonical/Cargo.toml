@@ -12,15 +12,21 @@ rust-version.workspace = true
 version.workspace = true
 
 [features]
-timezone = ["dep:jiff", "dep:jiff-tzdb"]
+timezone = ["dep:jiff-tzdb"]
+openapi = ["dep:salvo-oapi"]
+json-schema = ["dep:schemars"]
+postgres = ["dep:diesel", "dep:jiff-diesel", "jiff-diesel/postgres"]
 
 [dependencies]
 base64 = { workspace = true }
 blake3 = { workspace = true }
 bs58 = { workspace = true }
-chrono = { workspace = true, features = ["serde"] }
+diesel = { workspace = true, optional = true }
+jiff-diesel = { workspace = true, optional = true }
+salvo-oapi = { workspace = true, optional = true }
+schemars = { workspace = true, optional = true }
 hex = { workspace = true }
-jiff = { workspace = true, optional = true }
+jiff = { workspace = true }
 jiff-tzdb = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

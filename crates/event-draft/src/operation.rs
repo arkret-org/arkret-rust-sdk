@@ -4,6 +4,7 @@
 //! There is no second signed operation envelope and no producer-side causal
 //! chain; ordering belongs exclusively to Station-authored StreamCommit streams.
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::mls_envelopes::{
     MlsCommitEnvelope, MlsProposalEnvelope, MlsWelcomeEnvelope,
 };
@@ -11,7 +12,6 @@ use arkret_wire::{
     ActorId, AuthorizationRef, DeviceId, Did, Event, EventId, EventKind, Hash, OperationId,
     OperationKind, RealmId, ScopeRef, SemanticRef, canonical, project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -52,7 +52,7 @@ pub struct ProjectedEventOperation {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub idempotency_key: Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub context: ProjectionContext,
 }
 
@@ -236,7 +236,7 @@ pub struct LocalOperationDraft<K: LocalOperationSpec> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub idempotency_key: Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 impl<K: LocalOperationSpec> LocalOperationDraft<K> {
@@ -254,7 +254,7 @@ impl<K: LocalOperationSpec> LocalOperationDraft<K> {
             payload,
             semantic_refs: Vec::new(),
             idempotency_key: None,
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
         }
     }
 
@@ -342,7 +342,6 @@ mod committed_projection_tests {
     use arkret_wire::{
         AccountId, CommittedEventRef, DidCoreId, StrandId, StreamCommitId, StreamRef, event_spec,
     };
-    use chrono::TimeZone;
 
     use super::*;
 
@@ -372,7 +371,7 @@ mod committed_projection_tests {
         )
         .unwrap()
         .author_with_digest_suite(
-            Utc.with_ymd_and_hms(2026, 9, 28, 0, 0, 0).single().unwrap(),
+            Timestamp::from_utc_calendar(2026, 9, 28, 0, 0, 0).unwrap(),
             arkret_canonical::DigestSuite::Sha256,
         )
         .unwrap();

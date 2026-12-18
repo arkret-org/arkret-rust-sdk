@@ -1,5 +1,6 @@
 //! Request/cut consistency only; these fixtures do not claim live installation admission.
 
+use arkret_canonical::Timestamp;
 use arkret_models_applet::applet_installation_authority::{
     AppletAuthorityMaterialRequestBody, AppletAuthorityMaterialResponseBody, AppletCommittedEvent,
     AppletInstallationCurrentBinding,
@@ -14,7 +15,6 @@ use arkret_test_kit::authority_objects::signed_commit;
 use arkret_wire::{
     ActorId, AppletId, CommitStreamHead, CurrentRevision, EventId, GrantId, RealmId, ScopeRef,
 };
-use chrono::{DateTime, Utc};
 use serde_json::json;
 
 fn fixture() -> (
@@ -22,7 +22,7 @@ fn fixture() -> (
     AppletAuthorityMaterialRequestBody,
     AppletAuthorityMaterialResponseBody,
 ) {
-    let now: DateTime<Utc> = "2026-10-21T01:00:00.000Z".parse().unwrap();
+    let now: Timestamp = "2026-10-21T01:00:00.000Z".parse().unwrap();
     let applet: AppletId = "ak:applet:01964137-0000-7000-8000-000000000081"
         .parse()
         .unwrap();

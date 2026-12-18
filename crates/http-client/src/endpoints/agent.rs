@@ -206,7 +206,7 @@ impl Client {
         let resolution = self
             .resolve_service_from_did(locator, arkret_wire::ServiceKind::Station)
             .await?;
-        let now = chrono::Utc::now();
+        let now = arkret_canonical::Timestamp::now();
         resolution.validate_shape(&station.service_id, now)?;
         let commit = view.current_key_authorization.commit();
         let signed_at = commit.signature.created_at;
@@ -341,7 +341,7 @@ fn verify_runtime_authorization(
     local_key: &[u8; 32],
     granted_actions: &[String],
     pins: &arkret_wire::EndpointAuthPins,
-    now: chrono::DateTime<chrono::Utc>,
+    now: arkret_canonical::Timestamp,
 ) -> Result<()> {
     use arkret_models_collaboration::events_payloads::agent::AgentKeyAuthorizePayload;
     use arkret_wire::{EndpointSubject, StreamRef};
@@ -532,7 +532,7 @@ mod tests {
         use arkret_test_kit::pcr_genesis::{HumanPcrFixtureInput, HumanPcrOriginalsFixture};
         use arkret_wire::{Base64UrlString, DidCoreId, EndpointAuthPins, EndpointSubject};
         let now = "2026-09-11T00:00:00Z"
-            .parse::<chrono::DateTime<chrono::Utc>>()
+            .parse::<arkret_canonical::Timestamp>()
             .unwrap();
         let f = HumanPcrOriginalsFixture::webvh(HumanPcrFixtureInput {
             station_id: &DidCoreId::new("ak:did_core:web:station.example").unwrap(),
@@ -547,7 +547,7 @@ mod tests {
                 "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
             )
             .unwrap(),
-            created_at: now - chrono::Duration::days(1),
+            created_at: now - jiff::SignedDuration::from_hours((1) * 24),
         })
         .unwrap();
         let key = ed25519_dalek::SigningKey::from_bytes(&[33; 32]);
@@ -580,7 +580,7 @@ mod tests {
             issuer_device_id: f.device_id.clone(),
             endpoint_subject: subject.clone(),
             not_before: now,
-            expires_at: now + chrono::Duration::hours(1),
+            expires_at: now + jiff::SignedDuration::from_hours(1),
         };
         let pop = sign_endpoint_input(&proposal.signing_input().unwrap(), &key.to_bytes()).unwrap();
         let proof = proposal.clone().with_candidate_pop(pop).unwrap();

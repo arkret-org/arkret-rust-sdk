@@ -3,11 +3,11 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, ActorId, Base64UrlString, CommittedEventRef, CurrentRevision, DeviceId, DidUrl,
     ErrorCode, EventId, RealmId, RequestId, Result, StreamCommitId, StreamRef,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::agent_signer_state::{
@@ -677,20 +677,20 @@ pub enum SignerKeyResolution {
     CompensationStationResolved {
         selector: SignerKeyQuerySelector,
         key: CurrentDeviceSigningKey,
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
         compensation_basis_digest: arkret_wire::Hash,
     },
     CompensationDeviceResolved {
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         selector: SignerKeyQuerySelector,
         key: ResolvedSignerKey,
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
         compensation_basis_digest: arkret_wire::Hash,
     },
     HistoricalRealmDeviceResolved {
         selector: SignerKeyQuerySelector,
         key: CurrentDeviceSigningKey,
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
     },
     CurrentRealmDeviceResolved {
         selector: SignerKeyQuerySelector,
@@ -710,17 +710,17 @@ pub enum SignerKeyResolution {
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         selector: SignerKeyQuerySelector,
         key: ResolvedSignerKey,
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
     },
     HistoricalServiceResolved {
         selector: SignerKeyQuerySelector,
         key: ServiceHistoricalSigningKey,
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
     },
     HistoricalCallServiceResolved {
         selector: SignerKeyQuerySelector,
         key: CallServiceHistoricalSigningKey,
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
     },
     /// The Station holds no answer it may give for this exact selector.
     ///
@@ -854,7 +854,7 @@ impl SignerKeyResolution {
     }
 
     /// Effective time of a historical authorization fact.
-    pub fn accepted_at(&self) -> Option<DateTime<Utc>> {
+    pub fn accepted_at(&self) -> Option<Timestamp> {
         match self {
             Self::HistoricalResolved { accepted_at, .. }
             | Self::HistoricalServiceResolved { accepted_at, .. }
@@ -1033,7 +1033,7 @@ where
 #[derive(Deserialize)]
 #[serde(transparent)]
 struct CanonicalAcceptedAt(
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")] DateTime<Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")] Timestamp,
 );
 
 #[derive(Serialize)]
@@ -1048,7 +1048,7 @@ struct SignerKeyQueryResultWireRef<'a> {
         skip_serializing_if = "Option::is_none",
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
-    accepted_at: Option<DateTime<Utc>>,
+    accepted_at: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
     compensation_basis_digest: Option<&'a arkret_wire::Hash>,
 }
@@ -1517,40 +1517,40 @@ pub enum ResolvedKeyWire {
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         key: ResolvedSignerKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
     },
     Agent {
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         key: ResolvedSignerKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
     },
     HistoricalService {
         key: ServiceHistoricalSigningKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
     },
     HistoricalCallService {
         key: CallServiceHistoricalSigningKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
     },
     HistoricalRealmDevice {
         key: CurrentDeviceSigningKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
     },
     CompensationAccountDevice {
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         key: ResolvedSignerKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
         compensation_basis_digest: arkret_wire::Hash,
     },
     CompensationService {
         key: CurrentDeviceSigningKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
         compensation_basis_digest: arkret_wire::Hash,
     },
 }
@@ -2009,7 +2009,7 @@ mod tests {
         }
     }
 
-    fn accepted_at() -> DateTime<Utc> {
+    fn accepted_at() -> Timestamp {
         "2026-09-20T00:00:00.000Z".parse().unwrap()
     }
 

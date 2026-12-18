@@ -2,8 +2,8 @@
 
 #[path = "generated/consent_private_contracts.rs"]
 mod contracts;
+use arkret_canonical::Timestamp;
 use arkret_wire::{DidCoreId, Result, WireError};
-use chrono::{DateTime, Utc};
 pub use contracts::*;
 
 fn invalid(message: &str) -> WireError {
@@ -97,7 +97,7 @@ impl ConsentPrivateProxyRequestBody {
     /// Shape and authenticated Source binding only. The receiver must still
     /// verify the holder's accepted inception, tenure, active device and root
     /// in the same private accepting transaction as its operation.
-    pub fn validate_at(&self, source: &DidCoreId, at: DateTime<Utc>) -> Result<()> {
+    pub fn validate_at(&self, source: &DidCoreId, at: Timestamp) -> Result<()> {
         let nonce = arkret_canonical::base64url_decode(&self.nonce)
             .map_err(|_| invalid("private proxy nonce must be canonical Base64URL"))?;
         if nonce.len() < 16
@@ -105,7 +105,7 @@ impl ConsentPrivateProxyRequestBody {
             || arkret_canonical::base64url_encode(&nonce) != self.nonce
             || source != &self.holder_account_id.station_id
             || self.expires_at <= at
-            || self.expires_at > at + chrono::Duration::seconds(30)
+            || self.expires_at > at + jiff::SignedDuration::from_secs(30)
         {
             return Err(invalid(
                 "private proxy source, nonce or outstanding window mismatch",
@@ -126,7 +126,7 @@ impl ConsentPrivateProxyResponseBody {
     pub fn validate_for_request(
         &self,
         request: &ConsentPrivateProxyRequestBody,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> Result<()> {
         if self.request_digest != request.digest()?
             || self.realm_id != request.realm_id
@@ -140,7 +140,7 @@ impl ConsentPrivateProxyResponseBody {
             || self.expires_at <= at
             || self.expires_at <= self.evaluated_at
             || self.expires_at > request.expires_at
-            || self.expires_at > self.evaluated_at + chrono::Duration::seconds(30)
+            || self.expires_at > self.evaluated_at + jiff::SignedDuration::from_secs(30)
         {
             return Err(invalid(
                 "private proxy outcome does not bind the outstanding current request",
@@ -203,7 +203,7 @@ mod tests {
         );
         assert!(request.validate_at(source, request.expires_at).is_err());
         let mut wrong = request.clone();
-        wrong.expires_at = at + chrono::Duration::seconds(31);
+        wrong.expires_at = at + jiff::SignedDuration::from_secs(31);
         assert!(wrong.validate_at(source, at).is_err());
         wrong = request.clone();
         wrong.context = ConsentPrivateContext::Station(ConsentPrivateStationContext {
@@ -252,7 +252,7 @@ mod tests {
         wrong.governance_generation = 1;
         assert!(wrong.validate_for_request(&request, at).is_err());
         wrong = outcome;
-        wrong.expires_at = request.expires_at + chrono::Duration::milliseconds(1);
+        wrong.expires_at = request.expires_at + jiff::SignedDuration::from_millis(1);
         assert!(wrong.validate_for_request(&request, at).is_err());
         assert!(
             serde_json::from_value::<ConsentPrivateEffects>(
@@ -333,7 +333,7 @@ impl ConsentPrivateEffectsPublishRequestBody {
         realm: &arkret_wire::RealmId,
         current_service: &DidCoreId,
         generation: u64,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> Result<()> {
         let nonce = arkret_canonical::base64url_decode(&self.nonce)
             .map_err(|_| invalid("private publication nonce is not canonical Base64URL"))?;
@@ -351,7 +351,7 @@ impl ConsentPrivateEffectsPublishRequestBody {
             || self.evaluated_at > at
             || self.expires_at <= at
             || self.expires_at <= self.evaluated_at
-            || self.expires_at > self.evaluated_at + chrono::Duration::seconds(30)
+            || self.expires_at > self.evaluated_at + jiff::SignedDuration::from_secs(30)
         {
             return Err(invalid(
                 "private publication source, holder, authority cut or outstanding window mismatch",
@@ -398,7 +398,7 @@ mod publication_tests {
                 commit_id: arkret_wire::StreamCommitId::from_digest([22; 32]),
             },
             evaluated_at: at,
-            expires_at: at + chrono::Duration::seconds(30),
+            expires_at: at + jiff::SignedDuration::from_secs(30),
             effects: ConsentPrivateEffects {
                 holder_quarantine: None,
                 invite_delivery: None,
@@ -470,7 +470,7 @@ mod publication_tests {
                 .is_err()
         );
         let mut wrong = request.clone();
-        wrong.expires_at += chrono::Duration::milliseconds(1);
+        wrong.expires_at += jiff::SignedDuration::from_millis(1);
         assert!(validate(&wrong).is_err());
         wrong = request.clone();
         wrong.nonce = "short".into();

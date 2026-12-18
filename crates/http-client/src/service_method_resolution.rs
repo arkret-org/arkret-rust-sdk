@@ -7,7 +7,6 @@ use arkret_egress_policy::OutboundPolicy;
 use arkret_identity::{DidResolver as _, DidWebResolver, DidWebvhResolver};
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_wire::{Did, ServiceKind};
-use chrono::Utc;
 use reqwest::header::{ACCEPT_ENCODING, CONTENT_ENCODING, CONTENT_TYPE};
 use url::Url;
 
@@ -205,8 +204,11 @@ where
             }
             _ => return Err(protocol("service DID method has no route adapter")),
         };
-        let now = chrono::DateTime::from_timestamp_millis(Utc::now().timestamp_millis())
-            .ok_or_else(|| protocol("service resolution timestamp is invalid"))?;
+        let now = arkret_canonical::Timestamp::from_millisecond(
+            arkret_canonical::Timestamp::now().as_millisecond(),
+        )
+        .ok()
+        .ok_or_else(|| protocol("service resolution timestamp is invalid"))?;
         let resolution = match current_did.method() {
             "webvh" => arkret_identity::build_authenticated_webvh_service_resolution(
                 service_id.clone(),
@@ -364,7 +366,8 @@ mod tests {
                 provider_endpoint: &provider,
                 registration_key: &registration,
                 also_known_as: &[],
-                version_created_at: Utc::now() - chrono::Duration::minutes(1),
+                version_created_at: arkret_canonical::Timestamp::now()
+                    - jiff::SignedDuration::from_mins(1),
                 did_key_fragment: None,
             },
         )

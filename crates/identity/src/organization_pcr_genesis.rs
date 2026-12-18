@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::{OrganizationGovernance, ResolutionCommitment};
 use arkret_models_kernel::authority_commit::OrganizationGenesisSignerFactExt as _;
 use arkret_signatures::PublicKeyMaterial;
@@ -10,7 +11,6 @@ use arkret_wire::{
     AccountId, ActorId, ApprovalContext, ApprovalSignature, CapabilityActionId, DidUrl, ErrorCode,
     EventAdmissionSubmission, GenesisGovernance, ServiceOperationId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::{IdentityError, Result, W3cDidDocument};
@@ -107,7 +107,7 @@ pub fn verify_organization_pcr_genesis_authority(
     submission: &EventAdmissionSubmission,
     log_entries: &[Value],
     witness_records: &[Value],
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 ) -> Result<VerifiedOrganizationPcrGenesis> {
     submission.validate()?;
     arkret_event_draft::validate_event_for_submit(&submission.event)
@@ -262,7 +262,7 @@ pub fn verify_organization_pcr_genesis_authority(
 fn require_bootstrap_delegation(
     governance: Option<&OrganizationGovernance>,
     service_id: &arkret_wire::DidCoreId,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> Result<()> {
     let delegation = governance
         .and_then(|g| g.delegations.as_ref())
@@ -296,7 +296,7 @@ fn require_bootstrap_delegation(
 pub fn verify_organization_pcr_service_producer(
     event: &arkret_wire::Event,
     resolution: &arkret_models_identity::AuthenticatedServiceResolution,
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 ) -> Result<()> {
     let ActorId::Service { service_id } = event.actual_signer() else {
         return Err(invalid(
@@ -494,7 +494,7 @@ pub fn verify_organization_pcr_genesis_source(
     entries: &[Value],
     witnesses: &[Value],
     producer_resolution: Option<&arkret_models_identity::AuthenticatedServiceResolution>,
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 ) -> Result<(
     VerifiedOrganizationPcrGenesis,
     arkret_models_kernel::authority_commit::OrganizationGenesisSignerFact,
@@ -589,7 +589,7 @@ fn finite_votes(
     entries: &[Value],
     policy: Option<&OrganizationGovernance>,
     action: CapabilityActionId,
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 ) -> Result<FiniteVotes> {
     let event = &submission.event;
     let threshold = policy.and_then(|policy| policy.threshold.as_ref());
@@ -637,7 +637,7 @@ pub fn verify_organization_pcr_governance_change_authority(
     submission: &EventAdmissionSubmission,
     entries: &[Value],
     witnesses: &[Value],
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 ) -> Result<Vec<(ApprovalSignature, [u8; 32])>> {
     submission.validate()?;
     arkret_event_draft::validate_event_for_submit(&submission.event)

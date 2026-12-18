@@ -25,7 +25,7 @@ arkret-models-collaboration = { workspace = true }
 arkret-models-identity = { workspace = true }
 arkret-signatures = { workspace = true, features = ["collaboration", "signer", "webvh"] }
 arkret-wire = { workspace = true, features = ["test-support"] }
-chrono = { workspace = true, features = ["serde"] }
+jiff = { workspace = true }
 ed25519-dalek = { workspace = true }
 rand_chacha = { workspace = true }
 rand_core = { workspace = true }

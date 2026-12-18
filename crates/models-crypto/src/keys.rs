@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::num::NonZeroU64;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{AccountId, DeviceId, DidKey, EventId, Hash, NonEmptyString, ProtocolSignature};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::artifacts_keys::QueryAccountDeviceSelector;

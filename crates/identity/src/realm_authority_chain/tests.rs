@@ -7,7 +7,7 @@
 //! about that chain, so the assertion is about the mutation and not about a
 //! fixture that was never valid in the first place.
 
-use arkret_canonical::canonical;
+use arkret_canonical::{Timestamp, canonical};
 use arkret_models_identity::W3cDidDocument;
 use arkret_signatures::PublicKeyMaterial;
 use arkret_signatures::detached_object::sign_detached_object;
@@ -18,8 +18,8 @@ use arkret_wire::{
     RealmAuthorityHandoffId, RealmAuthorityTransition, RealmId, RealmSnapshotId, ScopeRef,
     StreamCommit, StreamCommitAuthorityRef, StreamCommitId, StreamRef,
 };
-use chrono::{DateTime, Duration, TimeZone, Utc};
 use ed25519_dalek::SigningKey;
+use jiff::SignedDuration;
 use serde_json::json;
 
 use super::*;
@@ -28,16 +28,16 @@ const STATION_A: &str = "did:web:station-a.example";
 const STATION_B: &str = "did:web:station-b.example";
 const NONCE: &str = "AAAAAAAAAAAAAAAAAAAAAA";
 
-fn now() -> DateTime<Utc> {
-    Utc.timestamp_opt(1_800_000_100, 0).unwrap()
+fn now() -> Timestamp {
+    Timestamp::from_parts(1_800_000_100, 0).unwrap()
 }
 
-fn issued_at() -> DateTime<Utc> {
-    Utc.timestamp_opt(1_800_000_050, 0).unwrap()
+fn issued_at() -> Timestamp {
+    Timestamp::from_parts(1_800_000_050, 0).unwrap()
 }
 
-fn expires_at() -> DateTime<Utc> {
-    Utc.timestamp_opt(1_800_000_400, 0).unwrap()
+fn expires_at() -> Timestamp {
+    Timestamp::from_parts(1_800_000_400, 0).unwrap()
 }
 
 fn signing_key(seed: u8) -> SigningKey {
@@ -65,7 +65,7 @@ fn authority_key_map_keeps_rotated_keys_at_their_signed_times() {
     assert_eq!(keys.public_key_at(&method, earlier), Some(old_key));
     assert_eq!(keys.public_key_at(&method, later), Some(new_key.clone()));
     assert_eq!(
-        keys.public_key_at(&method, later + Duration::seconds(1)),
+        keys.public_key_at(&method, later + SignedDuration::from_secs(1)),
         None
     );
     assert_eq!(keys.public_key(&method), Some(new_key));
@@ -122,7 +122,7 @@ fn event(kind: EventKind, seconds: i64) -> Event {
         } else {
             json!({})
         },
-        Utc.timestamp_opt(1_800_000_000 + seconds, 0).unwrap(),
+        Timestamp::from_parts(1_800_000_000 + seconds, 0).unwrap(),
     )
     .unwrap()
 }
@@ -592,14 +592,14 @@ fn private_artifact_issuer_must_match_its_original_tenure_and_reference() {
     assert!(!verified.authorizes_issuer_at(
         old,
         Some(original),
-        freeze + Duration::milliseconds(1)
+        freeze + SignedDuration::from_millis(1)
     ));
     assert!(verified.authorizes_issuer_at(new, Some(&successor), accepted));
-    assert!(!verified.authorizes_issuer_at(new, None, accepted - Duration::milliseconds(1)));
+    assert!(!verified.authorizes_issuer_at(new, None, accepted - SignedDuration::from_millis(1)));
     assert!(!verified.authorizes_issuer_at(
         old,
         None,
-        fixture.bundle.genesis_commit.committed_at - Duration::milliseconds(1)
+        fixture.bundle.genesis_commit.committed_at - SignedDuration::from_millis(1)
     ));
     assert!(!verified.authorizes_issuer_at(&core_id("did:web:outsider.example"), None, accepted));
 }
@@ -661,7 +661,7 @@ fn identical_verified_results_from_multiple_locators_converge() {
         &canonical::unsigned_value(assertion, &["signature"]).unwrap(),
         DetachedSignatureContext::RealmAuthorityCurrentAssertion,
         method(STATION_B),
-        issued_at() + Duration::seconds(1),
+        issued_at() + SignedDuration::from_secs(1),
         &signing_key(0xB2),
     )
     .unwrap();
@@ -752,7 +752,7 @@ fn a_structurally_perfect_commit_signed_by_the_wrong_station_is_refused() {
 fn one_changed_byte_in_a_signed_commit_fails_closed() {
     let mut chain = chain();
     chain.bundle.genesis_commit.stream_position = 0;
-    chain.bundle.genesis_commit.committed_at -= Duration::milliseconds(1);
+    chain.bundle.genesis_commit.committed_at -= SignedDuration::from_millis(1);
     chain.bundle.genesis_commit.commit_id =
         StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
             canonical::canonical_json_bytes(
@@ -904,7 +904,7 @@ fn stale_replayed_and_foreign_nonce_bundles_are_refused() {
     ));
 
     let expired = RealmAuthorityFreshness::new(
-        expires_at() + Duration::seconds(1),
+        expires_at() + SignedDuration::from_secs(1),
         Base64UrlString::new(NONCE.to_owned()).unwrap(),
     );
     assert!(matches!(
@@ -916,7 +916,7 @@ fn stale_replayed_and_foreign_nonce_bundles_are_refused() {
     // fresh while its nonce-bound assertion has not expired: no caller-side
     // bundle age limit exists.
     let late_but_unexpired = RealmAuthorityFreshness::new(
-        expires_at() - Duration::milliseconds(1),
+        expires_at() - SignedDuration::from_millis(1),
         Base64UrlString::new(NONCE.to_owned()).unwrap(),
     );
     verify_realm_authority_bundle(&chain.bundle, &late_but_unexpired, &chain.keys)
@@ -1034,7 +1034,7 @@ fn chain_errors_map_to_registered_protocol_codes() {
 
 #[derive(Default)]
 struct HistoricalKeys {
-    keys: BTreeMap<(DidUrl, DateTime<Utc>), PublicKeyMaterial>,
+    keys: BTreeMap<(DidUrl, Timestamp), PublicKeyMaterial>,
 }
 
 impl RealmAuthorityKeyDirectory for HistoricalKeys {
@@ -1042,7 +1042,7 @@ impl RealmAuthorityKeyDirectory for HistoricalKeys {
         None
     }
 
-    fn public_key_at(&self, method: &DidUrl, at: DateTime<Utc>) -> Option<PublicKeyMaterial> {
+    fn public_key_at(&self, method: &DidUrl, at: Timestamp) -> Option<PublicKeyMaterial> {
         self.keys.get(&(method.clone(), at)).cloned()
     }
 }
@@ -1078,7 +1078,7 @@ fn same_method_rotation() -> (RealmAuthorityBundle, CommittedEventFullView, Hist
         .into_iter()
         .enumerate()
     {
-        let at = issued_at() - Duration::seconds(40 - index as i64);
+        let at = issued_at() - SignedDuration::from_secs(40 - index as i64);
         commit.committed_at = at;
         commit.previous_commit_ref = previous;
         commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
@@ -2231,7 +2231,11 @@ fn artifact_generation_lookup_cannot_borrow_a_returned_stations_later_window() {
         .change_commit
         .committed_at;
     assert!(verified.authorizes_generation_issuer_at(&old, 0, end));
-    assert!(!verified.authorizes_generation_issuer_at(&old, 0, end + Duration::milliseconds(1)));
+    assert!(!verified.authorizes_generation_issuer_at(
+        &old,
+        0,
+        end + SignedDuration::from_millis(1)
+    ));
     assert!(!verified.authorizes_generation_issuer_at(&old, 1, end));
     assert!(!verified.authorizes_generation_issuer_at(&old, 3, end));
 
@@ -2240,10 +2244,10 @@ fn artifact_generation_lookup_cannot_borrow_a_returned_stations_later_window() {
     // in a later generation must not lend its new window to generation zero.
     let mut returned = verified;
     let mut later = returned.generations[&0].clone();
-    later.effective_from = end + Duration::seconds(2);
+    later.effective_from = end + SignedDuration::from_secs(2);
     later.frozen_at = None;
     returned.generations.insert(2, later);
-    let at = end + Duration::seconds(3);
+    let at = end + SignedDuration::from_secs(3);
     assert!(returned.authorizes_issuer_at(&old, None, at));
     assert!(!returned.authorizes_generation_issuer_at(&old, 0, at));
     assert!(returned.authorizes_generation_issuer_at(&old, 2, at));
@@ -2281,7 +2285,7 @@ mod cleanup_delivery {
                     .unwrap(),
                     registration_key: &registration,
                     also_known_as: &[],
-                    version_created_at: now() - Duration::seconds(200),
+                    version_created_at: now() - SignedDuration::from_secs(200),
                     did_key_fragment: Some("realm-authority"),
                 },
                 &[seed; 32],
@@ -2330,7 +2334,7 @@ mod cleanup_delivery {
             assert_eq!(authority.current_service_id(), &current.service_id);
             let mut source =
                 crate::content_scope_cleanup::original_cleanup_source_for_delivery_test(
-                    now() - Duration::seconds(10),
+                    now() - SignedDuration::from_secs(10),
                 );
             source.attestation.inventory_entry.effective_scope = ScopeRef::Realm {
                 realm_id: chain.bundle.realm_id.clone(),
@@ -2382,7 +2386,7 @@ mod cleanup_delivery {
                 nonce_base64url: a.nonce_base64url.clone(),
                 delivery_challenge_base64url: a.delivery_challenge_base64url.clone(),
                 attested_at: now(),
-                expires_at: now() + Duration::seconds(60),
+                expires_at: now() + SignedDuration::from_secs(60),
                 verification_method: method(new_did.as_str()),
                 signature: a.signature.clone(),
             };
@@ -2445,7 +2449,7 @@ mod cleanup_delivery {
         }
         fn verify(
             &self,
-            at: DateTime<Utc>,
+            at: Timestamp,
         ) -> crate::Result<arkret_models_crypto::ContentRecoveryScopeCleanupSelfResponseBody>
         {
             crate::content_scope_cleanup::verify_content_scope_cleanup_delivery(
@@ -2517,9 +2521,9 @@ mod cleanup_delivery {
             match mode {
                 0 => d.delivery_challenge_base64url = arkret_canonical::base64url_encode([231; 32]),
                 1 => d.recipient_service_id = core_id(STATION_A),
-                2 => d.expires_at = d.attested_at + Duration::seconds(301),
+                2 => d.expires_at = d.attested_at + SignedDuration::from_secs(301),
                 3 => {
-                    d.attested_at = now() - Duration::seconds(2);
+                    d.attested_at = now() - SignedDuration::from_secs(2);
                     d.expires_at = now();
                 }
                 _ => d.governance_generation = 0,
@@ -2585,7 +2589,7 @@ mod cleanup_delivery {
     #[test]
     fn current_bundle_cutoff_is_independent_from_still_live_source_and_delivery() {
         let mut f = Fixture::new();
-        f.chain.bundle.current_assertion.expires_at = now() + Duration::seconds(20);
+        f.chain.bundle.current_assertion.expires_at = now() + SignedDuration::from_secs(20);
         f.chain.bundle.current_assertion.signature = sign_detached_object(
             &canonical::unsigned_value(&f.chain.bundle.current_assertion, &["signature"]).unwrap(),
             DetachedSignatureContext::RealmAuthorityCurrentAssertion,
@@ -2596,10 +2600,10 @@ mod cleanup_delivery {
         .unwrap();
         f.authority = verify(&f.chain).unwrap();
         f.verify(now()).unwrap();
-        assert!(f.source.attestation.expires_at > now() + Duration::seconds(21));
-        assert!(f.verify(now() + Duration::seconds(21)).is_err());
+        assert!(f.source.attestation.expires_at > now() + SignedDuration::from_secs(21));
+        assert!(f.verify(now() + SignedDuration::from_secs(21)).is_err());
     }
-    fn commit_at(mut value: StreamCommit, did: &str, seed: u8, at: DateTime<Utc>) -> StreamCommit {
+    fn commit_at(mut value: StreamCommit, did: &str, seed: u8, at: Timestamp) -> StreamCommit {
         value.committed_at = at;
         value.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
             canonical::canonical_json_bytes(
@@ -2622,7 +2626,7 @@ mod cleanup_delivery {
     fn returned_station_generation_does_not_reopen_its_original_proof_window() {
         let mut f = Fixture::new();
         let realm = f.chain.bundle.realm_id.clone();
-        let return_at = now() - Duration::seconds(10);
+        let return_at = now() - SignedDuration::from_secs(10);
         let predecessor = f.chain.item.commit.clone();
         let previous = f.chain.bundle.authority_transitions[0].handoff.clone();
         let mut change = event(EventKind::RealmGovernanceStationChange, 3);
@@ -2706,7 +2710,7 @@ mod cleanup_delivery {
         latest.scope_ref = ScopeRef::Realm {
             realm_id: realm.clone(),
         };
-        latest.created_at = now() - Duration::seconds(5);
+        latest.created_at = now() - SignedDuration::from_secs(5);
         latest
             .refresh_content_bound_identity_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
             .unwrap();
@@ -2724,7 +2728,7 @@ mod cleanup_delivery {
             ),
             f.old_did.as_str(),
             0xA1,
-            now() - Duration::seconds(5),
+            now() - SignedDuration::from_secs(5),
         );
         f.chain
             .bundle
@@ -2746,7 +2750,8 @@ mod cleanup_delivery {
             event: latest,
             commit: latest_commit,
         };
-        f.chain.bundle.current_assertion.signature.created_at = now() - Duration::seconds(1);
+        f.chain.bundle.current_assertion.signature.created_at =
+            now() - SignedDuration::from_secs(1);
         let assertion = &mut f.chain.bundle.current_assertion;
         assertion.current_generation = 2;
         assertion.current_service_id = f.original.service_id.clone();
@@ -2755,7 +2760,7 @@ mod cleanup_delivery {
             &canonical::unsigned_value(assertion, &["signature"]).unwrap(),
             DetachedSignatureContext::RealmAuthorityCurrentAssertion,
             method(f.old_did.as_str()),
-            now() - Duration::seconds(1),
+            now() - SignedDuration::from_secs(1),
             &signing_key(0xA1),
         )
         .unwrap();

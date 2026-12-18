@@ -35,12 +35,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::governance::grant_constraint::GrantConstraintSubkind;
 pub use arkret_models_kernel::governance::grant_constraint::IssuerAuthorityRef;
 #[cfg(test)]
 use arkret_wire::AccountId;
 use arkret_wire::{ActorId, AppletId, GrantId, Hash, RealmId};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::authz::ConstraintDuration;
@@ -76,7 +76,7 @@ pub struct Grant {
     pub constraints: Vec<GrantConstraint>,
     pub revoked: bool,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// The authority this grant was issued under (`capabilities.md` §10).
     /// A `realm_root` ref is a rooted terminal; a `grant` ref is an edge, and
     /// revoking the grant it names invalidates this one at read time.
@@ -130,7 +130,7 @@ pub enum GrantConstraint {
     Temporal {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-        expires_at: Option<DateTime<Utc>>,
+        expires_at: Option<Timestamp>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         constraint_subkind: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -249,13 +249,11 @@ impl std::error::Error for AppletAuthorityBindingError {}
 
 /// Returns the earliest expiry across the grant's temporal constraints.
 /// `None` means the grant never expires.
-pub fn grant_effective_expiry(grant: &Grant) -> Option<DateTime<Utc>> {
+pub fn grant_effective_expiry(grant: &Grant) -> Option<Timestamp> {
     grant_effective_expiry_from_constraints(&grant.constraints)
 }
 
-fn grant_effective_expiry_from_constraints(
-    constraints: &[GrantConstraint],
-) -> Option<DateTime<Utc>> {
+fn grant_effective_expiry_from_constraints(constraints: &[GrantConstraint]) -> Option<Timestamp> {
     constraints
         .iter()
         .filter_map(|constraint| match constraint {
@@ -273,7 +271,7 @@ fn is_false(value: &bool) -> bool {
 
 /// Returns `true` when the grant has reached or passed its effective
 /// expiry. A grant with no expiry never expires.
-pub fn is_grant_expired(grant: &Grant, now: DateTime<Utc>) -> bool {
+pub fn is_grant_expired(grant: &Grant, now: Timestamp) -> bool {
     grant_effective_expiry(grant).is_some_and(|expiry| now >= expiry)
 }
 
@@ -385,7 +383,7 @@ pub fn validate_applet_authority_binding(
 /// `grants` is treated as a flat slice; lookup is O(N) per hop. For a hot
 /// path with many grants, the caller may prefer to build a `BTreeMap` once
 /// and call [`authority_chain_intact_map`] directly.
-pub fn authority_chain_intact(grants: &[Grant], grant_id: &GrantId, now: DateTime<Utc>) -> bool {
+pub fn authority_chain_intact(grants: &[Grant], grant_id: &GrantId, now: Timestamp) -> bool {
     let map: BTreeMap<&GrantId, &Grant> = grants.iter().map(|g| (&g.grant_id, g)).collect();
     authority_chain_intact_map(&map, grant_id, now)
 }
@@ -395,7 +393,7 @@ pub fn authority_chain_intact(grants: &[Grant], grant_id: &GrantId, now: DateTim
 pub fn authority_chain_intact_map<G>(
     snapshot: &BTreeMap<&GrantId, G>,
     grant_id: &GrantId,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> bool
 where
     G: std::borrow::Borrow<Grant>,
@@ -464,7 +462,7 @@ where
 #[cfg(test)]
 mod tests {
     use arkret_wire::{DidCoreId, EventId, RealmId};
-    use chrono::Duration;
+    use jiff::SignedDuration;
 
     use super::*;
 
@@ -485,7 +483,7 @@ mod tests {
         assert!(!authority_chain_intact(
             &[grant.clone()],
             &test_grant_id("owned"),
-            Utc::now()
+            Timestamp::now()
         ));
         let child = child_grant(
             "child",
@@ -499,7 +497,7 @@ mod tests {
         assert!(!authority_chain_intact(
             &[grant, child],
             &test_grant_id("child"),
-            Utc::now()
+            Timestamp::now()
         ));
     }
 
@@ -524,7 +522,7 @@ mod tests {
             actions: actions.iter().map(|s| (*s).to_owned()).collect(),
             constraints: Vec::new(),
             revoked: false,
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
             issuer_authority_refs: vec![IssuerAuthorityRef::RealmRoot {
                 realm_id: realm_id.clone(),
                 authority_event_ref: EventId::from_digest(
@@ -553,7 +551,7 @@ mod tests {
         subject: &str,
         actions: &[&str],
         resource: &str,
-        expires_at: Option<DateTime<Utc>>,
+        expires_at: Option<Timestamp>,
     ) -> Grant {
         let realm_id = RealmId::from_event_id(&EventId::from_digest(
             arkret_canonical::DigestSuite::Sha256,
@@ -577,7 +575,7 @@ mod tests {
                 .into_iter()
                 .collect(),
             revoked: false,
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
             issuer_authority_refs: vec![IssuerAuthorityRef::Grant {
                 grant_id: test_grant_id(parent),
             }],
@@ -597,11 +595,11 @@ mod tests {
         }
     }
 
-    fn set_expiry(grant: &mut Grant, expires_at: DateTime<Utc>) {
+    fn set_expiry(grant: &mut Grant, expires_at: Timestamp) {
         grant.constraints.extend(expiry_constraints(expires_at));
     }
 
-    fn expiry_constraints(expires_at: DateTime<Utc>) -> Vec<GrantConstraint> {
+    fn expiry_constraints(expires_at: Timestamp) -> Vec<GrantConstraint> {
         vec![GrantConstraint::Temporal {
             expires_at: Some(expires_at),
             constraint_subkind: None,
@@ -624,7 +622,7 @@ mod tests {
             None,
         );
         let grants = vec![root, child];
-        let now = Utc::now();
+        let now = Timestamp::now();
         assert!(authority_chain_intact(&grants, &test_grant_id("g1"), now));
         assert!(authority_chain_intact(&grants, &test_grant_id("g2"), now));
     }
@@ -643,16 +641,16 @@ mod tests {
             None,
         );
         let grants = vec![root, child];
-        let now = Utc::now();
+        let now = Timestamp::now();
         assert!(!authority_chain_intact(&grants, &test_grant_id("g1"), now));
         assert!(!authority_chain_intact(&grants, &test_grant_id("g2"), now));
     }
 
     #[test]
     fn parent_expired_breaks_chain() {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let mut root = root_grant("g1", &["read"], "ak:realm:1");
-        set_expiry(&mut root, now - Duration::seconds(1));
+        set_expiry(&mut root, now - SignedDuration::from_secs(1));
         let child = child_grant(
             "g2",
             "g1",
@@ -685,7 +683,7 @@ mod tests {
 
     #[test]
     fn three_level_chain_middle_revoke_breaks_both_descendants() {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let root = root_grant("g1", &["read"], "ak:realm:1");
         let mut middle = child_grant(
             "g2",
@@ -722,7 +720,7 @@ mod tests {
 
     #[test]
     fn deserialized_chain_with_cross_station_parent_edge_is_not_intact() {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let root = root_grant("g1", &["read"], "ak:realm:1");
         let mut forged = child_grant(
             "g2",
@@ -747,11 +745,11 @@ mod tests {
 
     #[test]
     fn grant_effective_expiry_picks_earliest_temporal_constraint() {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let mut grant = root_grant("g1", &["read"], "ak:realm:1");
-        set_expiry(&mut grant, now + Duration::hours(2));
+        set_expiry(&mut grant, now + SignedDuration::from_hours(2));
         grant.constraints.push(GrantConstraint::Temporal {
-            expires_at: Some(now + Duration::hours(1)),
+            expires_at: Some(now + SignedDuration::from_hours(1)),
             constraint_subkind: None,
             message_edit_window: None,
             message_redact_window: None,
@@ -759,8 +757,8 @@ mod tests {
         });
         let effective = grant_effective_expiry(&grant).expect("has expiry");
         // Temporal constraints intersect, so the earliest expiry wins.
-        assert!(effective <= now + Duration::hours(1));
-        assert!(effective > now + Duration::minutes(59));
+        assert!(effective <= now + SignedDuration::from_hours(1));
+        assert!(effective > now + SignedDuration::from_mins(59));
     }
 
     #[test]
@@ -1074,7 +1072,7 @@ mod managed_service_child_tests {
                 binding(&service),
             ],
             revoked: false,
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
             issuer_authority_refs: vec![],
             authority_depth: 1,
             authority_root_ref:
@@ -1294,7 +1292,7 @@ mod managed_service_child_tests {
                 period: "PT1H".into(),
             },
             GrantConstraint::Temporal {
-                expires_at: Some(Utc::now()),
+                expires_at: Some(Timestamp::now()),
                 constraint_subkind: Some("edit_window".into()),
                 message_edit_window: None,
                 message_redact_window: None,
@@ -1322,7 +1320,7 @@ mod managed_service_child_tests {
     #[test]
     fn only_expiry_may_narrow_while_other_temporal_fields_are_preserved() {
         let (mut parent, mut child) = pair();
-        let expiry = Utc::now() + chrono::Duration::hours(1);
+        let expiry = Timestamp::now() + jiff::SignedDuration::from_hours(1);
         let temporal = |expires_at, redact_after_window_allowed| GrantConstraint::Temporal {
             expires_at,
             constraint_subkind: Some("window".into()),
@@ -1331,9 +1329,10 @@ mod managed_service_child_tests {
             redact_after_window_allowed,
         };
         parent.constraints.push(temporal(Some(expiry), false));
-        child
-            .constraints
-            .push(temporal(Some(expiry - chrono::Duration::minutes(1)), false));
+        child.constraints.push(temporal(
+            Some(expiry - jiff::SignedDuration::from_mins(1)),
+            false,
+        ));
         assert!(validate_managed_service_child(
             &parent,
             &child,
@@ -1342,7 +1341,7 @@ mod managed_service_child_tests {
         ));
         for candidate in [
             temporal(None, false),
-            temporal(Some(expiry + chrono::Duration::seconds(1)), false),
+            temporal(Some(expiry + jiff::SignedDuration::from_secs(1)), false),
             temporal(Some(expiry), true),
         ] {
             *child.constraints.last_mut().unwrap() = candidate;

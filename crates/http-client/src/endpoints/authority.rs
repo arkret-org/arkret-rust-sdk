@@ -141,7 +141,12 @@ impl Client {
         let result: arkret_models_kernel::authority_commit::ProjectHeadFreshness = self
             .send_operation_with_options(Operation::PeerCommittedEventReadScanV1, request, options)
             .await?;
-        result.validate_for_request(request, governance, destination, chrono::Utc::now())?;
+        result.validate_for_request(
+            request,
+            governance,
+            destination,
+            arkret_canonical::Timestamp::now(),
+        )?;
         Ok(result)
     }
 
@@ -156,7 +161,7 @@ impl Client {
             request,
         )?;
         let outcome: RealmAuthorityBundle = self.send_json(builder).await?;
-        outcome.validate_for_request(request, chrono::Utc::now())?;
+        outcome.validate_for_request(request, arkret_canonical::Timestamp::now())?;
         Ok(outcome)
     }
 

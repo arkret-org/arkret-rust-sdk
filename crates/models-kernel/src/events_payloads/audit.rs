@@ -1,7 +1,7 @@
 //! Audit access event payload.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{ActorId, EventId, NonEmptyString, ObjectRef};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

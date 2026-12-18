@@ -5,12 +5,12 @@
 //! policy. Stream position, predecessor binding, and admission are supplied
 //! only by the governance Station's [`arkret_wire::StreamCommit`].
 
+use arkret_canonical::Timestamp;
 use arkret_event_draft::{EventIntent, EventPayloadExt, TypedEventDraft};
 use arkret_models_kernel::events_payloads::{
     RealmCreatePayload, RealmGovernanceStationChangePayload, RealmOwnerTransferPayload,
 };
 use arkret_wire::{ActorId, Event, EventKind, RealmId, Result, ScopeRef, WireError, event_spec};
-use chrono::{DateTime, Utc};
 
 /// Validated immutable facts extracted from the Realm genesis Event.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -58,7 +58,7 @@ pub fn validate_realm_genesis_event(
 #[cfg(feature = "extension-agent")]
 pub fn sidecar_main_strand_payload(
     create: &Event,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 ) -> Result<arkret_models_collaboration::events_payloads::StrandCreatePayload> {
     use arkret_models_collaboration::objects::profiles::StrandTrack;
     use arkret_models_collaboration::objects::strand::Strand;
@@ -142,7 +142,7 @@ pub fn validate_sidecar_creation_pair(
 pub fn build_realm_owner_transfer_intent(
     scope_ref: ScopeRef,
     actor_id: ActorId,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     payload: RealmOwnerTransferPayload,
 ) -> Result<EventIntent> {
     if scope_ref.realm_id().is_none()
@@ -170,7 +170,7 @@ pub fn build_realm_owner_transfer_intent(
 pub fn build_governance_station_change_intent(
     scope_ref: ScopeRef,
     actor_id: ActorId,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     payload: RealmGovernanceStationChangePayload,
 ) -> Result<EventIntent> {
     if !matches!(scope_ref, ScopeRef::Realm { .. })

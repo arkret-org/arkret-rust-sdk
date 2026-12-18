@@ -4,6 +4,7 @@
 //! authority. There is no prepare/reservation phase and no client-authored
 //! acceptance or history checkpoint.
 
+use arkret_canonical::Timestamp;
 pub use arkret_models_identity::AgentLifecycleState;
 use arkret_models_identity::{AuthenticatedSignerResolutionEvidence, ResolutionCommitment};
 use arkret_models_kernel::governance::agent_artifacts::AgentKeyAuthorizationState;
@@ -13,7 +14,6 @@ use arkret_wire::{
     NonEmptyString, OpaqueLocalId, RealmId, Result, SignerEvidenceRef, StreamCommitId, WireError,
     canonical,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -242,9 +242,9 @@ pub enum AgentPresenceState {
 pub struct AgentPresence {
     pub state: AgentPresenceState,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "canonical_timestamp")]
-    pub refresh_at: DateTime<Utc>,
+    pub refresh_at: Timestamp,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -265,7 +265,7 @@ pub struct AgentPairingBootstrap {
     pub pairing_request_id: OpaqueLocalId,
     pub pairing_code: String,
     #[serde(with = "canonical_timestamp")]
-    pub pairing_expires_at: DateTime<Utc>,
+    pub pairing_expires_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime_identity: Option<AgentPairingRuntimeIdentity>,
 }
@@ -451,7 +451,7 @@ pub fn agent_key_pairing_request_binding_digest(
     agent_id: &DidCoreId,
     pairing_request_id: &OpaqueLocalId,
     approval_request_id: &OpaqueLocalId,
-    pairing_expires_at: DateTime<Utc>,
+    pairing_expires_at: Timestamp,
     audience: &DidCoreId,
     runtime_key_binding_digest: &Hash,
 ) -> Result<Hash> {

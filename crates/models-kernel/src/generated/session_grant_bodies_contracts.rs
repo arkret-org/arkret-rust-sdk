@@ -49,9 +49,9 @@ pub struct AgentSessionRefreshProof {
     pub request_canonical_digest: Hash,
     pub audience_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub verification_method: DidUrl,
     pub signature: Base64UrlString,
 }

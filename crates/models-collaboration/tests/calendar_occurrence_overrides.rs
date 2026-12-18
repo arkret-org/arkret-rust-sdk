@@ -66,7 +66,7 @@ fn timed_calendar_projection_preserves_original_key_after_move() {
     assert_eq!(
         moved.next().unwrap().start_instant.unwrap(),
         "2026-12-04T14:00:00Z"
-            .parse::<chrono::DateTime<chrono::Utc>>()
+            .parse::<arkret_canonical::Timestamp>()
             .unwrap()
     );
     assert!(moved.next().is_none());

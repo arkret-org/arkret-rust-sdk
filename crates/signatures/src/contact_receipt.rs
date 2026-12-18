@@ -130,7 +130,7 @@ mod tests {
             vec![],
             None,
             receipt.core.accepted_at,
-            receipt.core.accepted_at + chrono::Duration::minutes(1),
+            receipt.core.accepted_at + jiff::SignedDuration::from_mins(1),
             |bytes| {
                 let mut signature = signature_metadata;
                 use ed25519_dalek::Signer as _;

@@ -144,7 +144,7 @@ pub enum MemberJoinMethod {
 pub struct MemberJoinOriginValue {
     pub method: MemberJoinMethod,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub joined_at: chrono::DateTime<chrono::Utc>,
+    pub joined_at: arkret_canonical::Timestamp,
     pub preceded_by_knock: bool,
 }
 
@@ -521,7 +521,7 @@ impl ModerationStateValue {
     pub fn active_decision_at(
         &self,
         id: &EventId,
-        at: chrono::DateTime<chrono::Utc>,
+        at: arkret_canonical::Timestamp,
     ) -> Option<&str> {
         let entry = self
             .assertions

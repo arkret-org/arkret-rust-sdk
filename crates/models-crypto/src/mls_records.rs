@@ -7,10 +7,10 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     ActorId, DeviceId, Did, DidCoreId, DidUrl, EventId, Hash, MlsGroupId, project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 /// Encode the only Arkret v1 RFC 9420 BasicCredential identity.
@@ -164,11 +164,11 @@ pub struct MlsKeyPackageRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claim_id: Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     /// Whether this is a reusable last-resort KeyPackage. Last-resort
     /// KeyPackages are NOT consumed on claim (the server keeps them
     /// claimable), so a member is always (re-)addable even after its
@@ -213,14 +213,14 @@ pub struct LocalMlsKeyPackageInventoryEntry {
     pub state: MlsKeyPackageState,
     pub has_private_state: bool,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub last_resort: bool,
 }
 
 impl LocalMlsKeyPackageInventory {
-    pub fn usable_single_use_count(&self, now: DateTime<Utc>) -> usize {
+    pub fn usable_single_use_count(&self, now: Timestamp) -> usize {
         self.entries
             .values()
             .filter(|entry| {
@@ -234,7 +234,7 @@ impl LocalMlsKeyPackageInventory {
 
     /// One automatic maintenance cycle produces at most this many fresh
     /// packages and never uses an upload response as a follow-up probe.
-    pub fn maintenance_deficit(&self, now: DateTime<Utc>, low_water: usize) -> usize {
+    pub fn maintenance_deficit(&self, now: Timestamp, low_water: usize) -> usize {
         low_water.saturating_sub(self.usable_single_use_count(now))
     }
 }
@@ -242,7 +242,6 @@ impl LocalMlsKeyPackageInventory {
 #[cfg(test)]
 mod tests {
     use arkret_wire::{ActorId, DeviceId, DidCoreId, Hash};
-    use chrono::{DateTime, Utc};
 
     use super::{
         MlsEndpointIdentity, MlsGroupStateRecord, MlsKeyPackageRecord, MlsKeyPackageState,
@@ -295,9 +294,9 @@ mod tests {
         let principal_id = DidCoreId::new("ak:did_core:web:alice.example".to_owned()).unwrap();
         let device_id =
             DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001".to_owned()).unwrap();
-        let updated_at = DateTime::parse_from_rfc3339("2026-08-25T00:00:00.000Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let updated_at = "2026-08-25T00:00:00.000Z"
+            .parse::<arkret_canonical::Timestamp>()
+            .unwrap();
         let actor_id = ActorId::account(arkret_wire::AccountId::new(
             principal_id.clone(),
             DidCoreId::new("ak:did_core:web:station.example".to_owned()).unwrap(),
@@ -362,7 +361,7 @@ pub struct MlsGroupStateRecord {
     pub epoch: u64,
     pub serialized_state: Vec<u8>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 // `serialized_state` is the full OpenMLS group snapshot (ratchet secrets +

@@ -2,13 +2,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::events_payloads::CapabilityGrantCreateBody;
 use arkret_models_kernel::governance::grant_constraint::{
     AuthorityRootRef, CapabilityGrant, GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
     IssuerAuthorityRef, ManagedActorRole,
 };
 use arkret_wire::{GrantId, StreamCommit, StreamRef, WireResourceSelector};
-use chrono::{DateTime, TimeDelta, Utc};
+use jiff::SignedDuration;
 
 use super::{AuthorityError, active, constraint_window, contributes, root_from_source};
 
@@ -49,12 +50,12 @@ pub struct DerivedGrantAuthority {
 /// authored by a producer or a new protocol language.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GrantWindow {
-    pub not_before: Option<DateTime<Utc>>,
-    pub expires_at: Option<DateTime<Utc>>,
+    pub not_before: Option<Timestamp>,
+    pub expires_at: Option<Timestamp>,
 }
 
-impl From<(Option<DateTime<Utc>>, Option<DateTime<Utc>>)> for GrantWindow {
-    fn from((not_before, expires_at): (Option<DateTime<Utc>>, Option<DateTime<Utc>>)) -> Self {
+impl From<(Option<Timestamp>, Option<Timestamp>)> for GrantWindow {
+    fn from((not_before, expires_at): (Option<Timestamp>, Option<Timestamp>)) -> Self {
         Self {
             not_before,
             expires_at,
@@ -109,9 +110,9 @@ pub fn window_union_covers(child: GrantWindow, sources: &[GrantWindow]) -> bool 
 fn simple_window(
     constraints: &[GrantConstraint],
     action: &str,
-    source_accepted_at: Option<DateTime<Utc>>,
-    issuer_session_start: Option<DateTime<Utc>>,
-    now: DateTime<Utc>,
+    source_accepted_at: Option<Timestamp>,
+    issuer_session_start: Option<Timestamp>,
+    now: Timestamp,
 ) -> Result<GrantWindow, AuthorityError> {
     let mut result = GrantWindow::from(constraint_window(constraints, action));
     for constraint in constraints.iter().filter(|c| {
@@ -471,12 +472,12 @@ pub fn validate_grant_admission(
                     });
                     let milliseconds =
                         i64::try_from(maximum).map_err(|_| AuthorityError::Window)?;
-                    let duration =
-                        TimeDelta::try_milliseconds(milliseconds).ok_or(AuthorityError::Window)?;
+                    let duration = Some(SignedDuration::from_millis(milliseconds))
+                        .ok_or(AuthorityError::Window)?;
                     source.expires_at = Some(
                         accepting
                             .committed_at
-                            .checked_add_signed(duration)
+                            .checked_add(duration)
                             .ok_or(AuthorityError::Window)?,
                     );
                 }

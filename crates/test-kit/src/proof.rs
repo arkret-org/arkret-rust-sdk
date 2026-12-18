@@ -20,7 +20,6 @@ use arkret_canonical::canonical;
 use arkret_signatures::{EventSigner, SignerError};
 use arkret_wire::test_support::structural_only_detached_jws;
 use arkret_wire::{Did, DidUrl, Hash, PayloadSignature, PayloadSigner, Result};
-use chrono::Utc;
 use sha2::Digest as _;
 
 /// What a fixture's proof actually establishes.
@@ -82,7 +81,7 @@ impl PayloadSigner for StructuralOnlyPayloadSigner {
             verification_method: self.verification_method.clone(),
             jws: structural_only_detached_jws(&payload_digest),
             payload_digest,
-            created_at: Utc::now(),
+            created_at: arkret_canonical::Timestamp::now(),
         })
     }
 }

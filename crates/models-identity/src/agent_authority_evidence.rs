@@ -1,11 +1,11 @@
 //! Closed portable Agent authority closure and its peer producer sibling.
 
+use arkret_canonical::Timestamp;
 use arkret_canonical::canonical::{canonical_json_bytes, sha256_digest};
 use arkret_wire::{
     AccountId, Base64UrlString, CurrentState, DidCoreId, DidUrl, Event, EventId, Hash,
     NonEmptyString, RealmId, Result, SignerEvidenceRef, StreamCommit, StreamCommitId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::agent_signer_evidence::{AgentDetachedJws, ControllerAccountGateAttestation};
@@ -38,15 +38,15 @@ pub struct AgentKeyAuthorization {
     pub controller_principal_id: DidCoreId,
     pub accepted_commit_id: StreamCommitId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -175,9 +175,9 @@ pub struct AgentAuthorityStateAttestation {
     pub verification_method: DidUrl,
     pub state_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub proof: AgentDetachedJws,
 }
 

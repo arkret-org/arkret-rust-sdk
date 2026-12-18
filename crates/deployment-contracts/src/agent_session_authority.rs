@@ -15,11 +15,11 @@ pub struct AgentIssuanceBudget {
     pub grant_id: arkret_identifiers::SessionGrantId,
     pub audience_id: arkret_identifiers::DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub started_at: chrono::DateTime<chrono::Utc>,
+    pub started_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub checked_at: chrono::DateTime<chrono::Utc>,
+    pub checked_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
 }
 
 /// Called only after this deployment's Account Authority authenticates the

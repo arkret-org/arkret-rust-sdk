@@ -16,9 +16,9 @@
 #[serde(deny_unknown_fields)]
 pub struct DeviceAuthorizationWindow {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: DateTime<Utc>,
+    pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/device_projection_attestation_core`.
@@ -46,9 +46,9 @@ pub struct DeviceProjectionAttestationCore {
     pub authorized_generation_ref: u64,
     pub device_status: DeviceStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub attested_at: DateTime<Utc>,
+    pub attested_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub authorization_window: DeviceAuthorizationWindow,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -81,9 +81,9 @@ pub struct VerifiedDeviceProjection {
     pub authorized_generation_ref: u64,
     pub device_status: DeviceStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub attested_at: DateTime<Utc>,
+    pub attested_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub authorization_window: DeviceAuthorizationWindow,
 }
 
@@ -169,7 +169,7 @@ pub struct AccountDeviceEventAuthorization {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub governance_generation: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/forward_device_projection_attestation_core`.
@@ -187,9 +187,9 @@ pub struct ForwardDeviceProjectionAttestationCore {
     pub authorized_generation_ref: u64,
     pub device_status: DeviceStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub attested_at: DateTime<Utc>,
+    pub attested_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub authorization_window: DeviceAuthorizationWindow,
     pub event_authorization: AccountDeviceEventAuthorization,
     #[serde(

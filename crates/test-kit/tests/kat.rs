@@ -6,6 +6,7 @@
 //! and the canonical bytes and identity of a standard signed Event — so a
 //! change to any of them has to be a deliberate edit here.
 
+use arkret_canonical::Timestamp;
 use arkret_signatures::proof::{PublicKeyMaterial, verify_ed25519_detached_jws_proof};
 use arkret_test_kit::hlc::{pinned_hlc, wall_hlc};
 use arkret_test_kit::keys::{
@@ -16,7 +17,6 @@ use arkret_test_kit::proof::{ProofFidelity, StructuralOnlyPayloadSigner};
 use arkret_test_kit::signed_event::SignedEventFixtureBuilder;
 use arkret_test_kit::subjects;
 use arkret_wire::{ActorId, ScopeRef, SemanticRef};
-use chrono::{DateTime, Utc};
 use serde_json::json;
 
 fn hex(bytes: &[u8]) -> String {
@@ -57,7 +57,7 @@ fn the_pinned_hlc_logical_counter_is_hexadecimal_past_nine() {
 #[test]
 fn a_wall_clock_hlc_keeps_the_pinned_node_component() {
     let at = "2026-01-01T00:00:00Z"
-        .parse::<DateTime<Utc>>()
+        .parse::<Timestamp>()
         .expect("fixture instant");
     assert_eq!(wall_hlc(at, 1).as_str(), "019b76daa800-0001-a13f9c2e");
 }
@@ -211,7 +211,7 @@ fn complete_event_signing_preserves_inputs_and_matches_direct_sdk_bytes() {
     use arkret_wire::AuthoredEvent;
 
     let signer = seeded_signer(subjects::alice_did(), subjects::alice_verification_method());
-    let created_at = "2026-08-17T12:34:56.789Z".parse::<DateTime<Utc>>().unwrap();
+    let created_at = "2026-08-17T12:34:56.789Z".parse::<Timestamp>().unwrap();
     let mut event = SignedEventFixtureBuilder::new(
         "ak.message.create",
         ScopeRef::Realm {

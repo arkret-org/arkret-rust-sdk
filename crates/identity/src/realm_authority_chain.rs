@@ -35,7 +35,7 @@
 
 use std::collections::BTreeMap;
 
-use arkret_canonical::canonical;
+use arkret_canonical::{Timestamp, canonical};
 use arkret_models_identity::{AuthenticatedServiceResolution, ResolutionMethodHistoryEvidence};
 use arkret_signatures::PublicKeyMaterial;
 use arkret_signatures::detached_object::verify_detached_object_signature;
@@ -45,7 +45,6 @@ use arkret_wire::{
     RealmAuthorityHandoffId, RealmId, StreamCommit, StreamCommitAuthorityRef,
     project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 
 /// Every way the authority chain can fail to establish its claim.
 ///
@@ -154,7 +153,7 @@ pub trait RealmAuthorityKeyDirectory {
     fn public_key_at(
         &self,
         verification_method: &DidUrl,
-        signed_at: DateTime<Utc>,
+        signed_at: Timestamp,
     ) -> Option<PublicKeyMaterial> {
         let _ = signed_at;
         self.public_key(verification_method)
@@ -165,7 +164,7 @@ pub trait RealmAuthorityKeyDirectory {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RealmAuthorityKeyMap {
     keys: BTreeMap<String, PublicKeyMaterial>,
-    historical_keys: BTreeMap<(String, DateTime<Utc>), PublicKeyMaterial>,
+    historical_keys: BTreeMap<(String, Timestamp), PublicKeyMaterial>,
 }
 
 impl RealmAuthorityKeyMap {
@@ -187,7 +186,7 @@ impl RealmAuthorityKeyMap {
     pub fn insert_at(
         &mut self,
         verification_method: &DidUrl,
-        signed_at: DateTime<Utc>,
+        signed_at: Timestamp,
         key: PublicKeyMaterial,
     ) -> Option<PublicKeyMaterial> {
         self.historical_keys
@@ -219,7 +218,7 @@ impl RealmAuthorityKeyDirectory for RealmAuthorityKeyMap {
     fn public_key_at(
         &self,
         verification_method: &DidUrl,
-        signed_at: DateTime<Utc>,
+        signed_at: Timestamp,
     ) -> Option<PublicKeyMaterial> {
         let method = verification_method.as_str();
         if let Some(key) = self.historical_keys.get(&(method.to_owned(), signed_at)) {
@@ -259,12 +258,12 @@ where
 /// answers somebody else's nonce is accepting a replay.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RealmAuthorityFreshness {
-    pub now: DateTime<Utc>,
+    pub now: Timestamp,
     pub expected_nonce: Base64UrlString,
 }
 
 impl RealmAuthorityFreshness {
-    pub fn new(now: DateTime<Utc>, expected_nonce: Base64UrlString) -> Self {
+    pub fn new(now: Timestamp, expected_nonce: Base64UrlString) -> Self {
         Self {
             now,
             expected_nonce,
@@ -277,8 +276,8 @@ impl RealmAuthorityFreshness {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct GenerationAuthority {
     service_id: DidCoreId,
-    effective_from: DateTime<Utc>,
-    frozen_at: Option<DateTime<Utc>>,
+    effective_from: Timestamp,
+    frozen_at: Option<Timestamp>,
     /// Generation 0: the genesis Event. Generation `k > 0`: either the handoff
     /// record or the governance-station change Event it carries — the closed
     /// union `StreamCommitAuthorityRef` admits exactly these two spellings.
@@ -317,7 +316,7 @@ pub struct VerifiedRealmAuthority {
     /// same-id handoff equivocation or a same-generation different cut
     /// visible to convergence instead of collapsing both to coordinates.
     chain_and_cut_identity: Vec<u8>,
-    current_assertion_expires_at: Option<DateTime<Utc>>,
+    current_assertion_expires_at: Option<Timestamp>,
     current_realm_stream_head: Option<arkret_wire::CommitStreamHead>,
 }
 
@@ -387,7 +386,7 @@ impl VerifiedRealmAuthority {
 
     /// Deadline of the independently verified online assertion. Accepted
     /// historical authority material has no current-tenure lease.
-    pub fn current_assertion_expires_at(&self) -> Option<DateTime<Utc>> {
+    pub fn current_assertion_expires_at(&self) -> Option<Timestamp> {
         self.current_assertion_expires_at
     }
 
@@ -412,7 +411,7 @@ impl VerifiedRealmAuthority {
         &self,
         issuer: &DidCoreId,
         reference: Option<&StreamCommitAuthorityRef>,
-        issued_at: DateTime<Utc>,
+        issued_at: Timestamp,
     ) -> bool {
         self.generations.values().any(|authority| {
             &authority.service_id == issuer
@@ -427,7 +426,7 @@ impl VerifiedRealmAuthority {
         &self,
         original: &DidCoreId,
         signer: &DidCoreId,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> bool {
         let mut original_seen = false;
         for tenure in self.generations.values() {
@@ -451,7 +450,7 @@ impl VerifiedRealmAuthority {
         &self,
         issuer: &DidCoreId,
         generation: u64,
-        issued_at: DateTime<Utc>,
+        issued_at: Timestamp,
     ) -> bool {
         self.generations.get(&generation).is_some_and(|authority| {
             &authority.service_id == issuer
@@ -956,7 +955,7 @@ fn walk_history_parts(
 /// must be signed by a verification method that same document carries.
 fn verify_route_record(
     bundle: &RealmAuthorityBundle,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> ChainResult<AuthenticatedServiceResolution> {
     let resolution = bundle.current_route_record.clone();
     resolution

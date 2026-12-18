@@ -35,8 +35,8 @@ fn direct_comparison_and_introduction_bind_the_four_original_device_signatures()
         match &block.verification {
             ContactVerification::Request(request) => request
                 .validate_at(
-                    request.expires_at - chrono::Duration::minutes(3),
-                    request.expires_at - chrono::Duration::seconds(10),
+                    request.expires_at - jiff::SignedDuration::from_mins(3),
+                    request.expires_at - jiff::SignedDuration::from_secs(10),
                 )
                 .unwrap(),
             ContactVerification::Introduction(proof) => verify_contact_introduction(proof).unwrap(),

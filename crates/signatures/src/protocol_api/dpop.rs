@@ -1,6 +1,6 @@
 //! DPoP helper types for session-grant issuance and self-surface requests.
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -38,9 +38,9 @@ pub struct DpopVerificationRequest<'a> {
     pub htu: &'a str,
     pub access_token: Option<&'a str>,
     pub expected_nonce: Option<&'a str>,
-    pub now: DateTime<Utc>,
-    pub max_age: chrono::Duration,
-    pub max_future_skew: chrono::Duration,
+    pub now: Timestamp,
+    pub max_age: jiff::SignedDuration,
+    pub max_future_skew: jiff::SignedDuration,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -173,8 +173,8 @@ pub fn verify_dpop_proof(
     if actual_htu != expected_htu {
         return Err(DpopVerificationError::TargetUriMismatch);
     }
-    let issued_at = DateTime::<Utc>::from_timestamp(claims.iat, 0)
-        .ok_or(DpopVerificationError::IssuedAtOutOfRange)?;
+    let issued_at =
+        Timestamp::from_parts(claims.iat, 0).ok_or(DpopVerificationError::IssuedAtOutOfRange)?;
     if issued_at < request.now - request.max_age
         || issued_at > request.now + request.max_future_skew
     {
@@ -213,7 +213,7 @@ pub struct DpopProofRequest {
     pub htu: String,
     pub access_token: Option<String>,
     pub nonce: Option<String>,
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub jti: String,
 }
 
@@ -224,7 +224,7 @@ impl DpopProofRequest {
             htu: htu.into(),
             access_token: None,
             nonce: None,
-            issued_at: Utc::now(),
+            issued_at: Timestamp::now(),
             jti: format!("urn:uuid:{}", Uuid::now_v7()),
         }
     }
@@ -239,7 +239,7 @@ impl DpopProofRequest {
         self
     }
 
-    pub fn issued_at(mut self, issued_at: DateTime<Utc>) -> Self {
+    pub fn issued_at(mut self, issued_at: Timestamp) -> Self {
         self.issued_at = issued_at;
         self
     }
@@ -305,7 +305,7 @@ pub fn build_dpop_proof(request: &DpopProofRequest, signing_key: &SigningKey) ->
     claims.insert("htu".to_owned(), Value::String(request.htu.clone()));
     claims.insert(
         "iat".to_owned(),
-        Value::Number(serde_json::Number::from(request.issued_at.timestamp())),
+        Value::Number(serde_json::Number::from(request.issued_at.as_second())),
     );
     claims.insert("jti".to_owned(), Value::String(request.jti.clone()));
     if let Some(ath) = &ath {
@@ -339,7 +339,6 @@ pub fn build_dpop_proof(request: &DpopProofRequest, signing_key: &SigningKey) ->
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeZone;
 
     use super::*;
 
@@ -396,9 +395,9 @@ mod tests {
             htu: row["uri"].as_str().unwrap(),
             access_token: Some(secret.as_str()),
             expected_nonce: row["nonce"].as_str(),
-            now: Utc.timestamp_opt(row["iat"].as_i64().unwrap(), 0).unwrap(),
-            max_age: chrono::Duration::seconds(30),
-            max_future_skew: chrono::Duration::seconds(30),
+            now: Timestamp::from_parts(row["iat"].as_i64().unwrap(), 0).unwrap(),
+            max_age: jiff::SignedDuration::from_secs(30),
+            max_future_skew: jiff::SignedDuration::from_secs(30),
         };
         let verified = verify_dpop_proof(&request).unwrap();
         assert_eq!(
@@ -430,7 +429,7 @@ mod tests {
         let request = DpopProofRequest::new("post", "https://arkret.example/_arkret/self/events")
             .access_token("grant-token")
             .nonce("server-nonce")
-            .issued_at(Utc.timestamp_opt(1_780_000_000, 0).unwrap())
+            .issued_at(Timestamp::from_parts(1_780_000_000, 0).unwrap())
             .jti("urn:uuid:01970000-0000-7000-8000-000000000001");
 
         let proof = build_dpop_proof(&request, &key).unwrap();
@@ -459,7 +458,7 @@ mod tests {
     #[test]
     fn verifier_rejects_signed_algorithm_aliases_without_skipping_signature_verification() {
         let key = signing_key();
-        let now = Utc.timestamp_opt(1_780_000_000, 0).unwrap();
+        let now = Timestamp::from_parts(1_780_000_000, 0).unwrap();
         let proof = build_dpop_proof(
             &DpopProofRequest::new("GET", "https://account.example/_arkret/self/account")
                 .issued_at(now)
@@ -474,8 +473,8 @@ mod tests {
             access_token: None,
             expected_nonce: None,
             now,
-            max_age: chrono::Duration::seconds(30),
-            max_future_skew: chrono::Duration::seconds(30),
+            max_age: jiff::SignedDuration::from_secs(30),
+            max_future_skew: jiff::SignedDuration::from_secs(30),
         };
         verify_dpop_proof(&request).unwrap();
         let parts = proof.proof_jwt.split('.').collect::<Vec<_>>();
@@ -523,7 +522,7 @@ mod tests {
     #[test]
     fn verifier_checks_full_target_and_access_token() {
         let key = signing_key();
-        let now = Utc.timestamp_opt(1_780_000_000, 0).unwrap();
+        let now = Timestamp::from_parts(1_780_000_000, 0).unwrap();
         let proof = build_dpop_proof(
             &DpopProofRequest::new(
                 "POST",
@@ -543,8 +542,8 @@ mod tests {
             access_token: Some("grant-token"),
             expected_nonce: Some("server-nonce"),
             now,
-            max_age: chrono::Duration::seconds(300),
-            max_future_skew: chrono::Duration::seconds(30),
+            max_age: jiff::SignedDuration::from_secs(300),
+            max_future_skew: jiff::SignedDuration::from_secs(30),
         };
         let verified = verify_dpop_proof(&request).unwrap();
         assert_eq!(verified.jkt, proof.jkt);
@@ -571,10 +570,10 @@ mod tests {
     #[test]
     fn verifier_rejects_stale_proof() {
         let key = signing_key();
-        let now = Utc.timestamp_opt(1_780_000_000, 0).unwrap();
+        let now = Timestamp::from_parts(1_780_000_000, 0).unwrap();
         let proof = build_dpop_proof(
             &DpopProofRequest::new("GET", "https://account.example/_arkret/self")
-                .issued_at(now - chrono::Duration::seconds(301))
+                .issued_at(now - jiff::SignedDuration::from_secs(301))
                 .jti("proof-2"),
             &key,
         )
@@ -586,8 +585,8 @@ mod tests {
             access_token: None,
             expected_nonce: None,
             now,
-            max_age: chrono::Duration::seconds(300),
-            max_future_skew: chrono::Duration::seconds(30),
+            max_age: jiff::SignedDuration::from_secs(300),
+            max_future_skew: jiff::SignedDuration::from_secs(30),
         })
         .unwrap_err();
         assert_eq!(error, DpopVerificationError::IssuedAtOutOfRange);

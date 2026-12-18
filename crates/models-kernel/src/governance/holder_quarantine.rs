@@ -12,11 +12,11 @@
 //! reviews it or its TTL discards it, and leaving that state removes it from
 //! the array.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, ActorId, ConsentRequestScope, ConsentScope, DidCoreId, EventId, Hash, Result,
     WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 crate::string_marker!(HolderQuarantineSchema, V1, "ak.schema.holder_quarantine.v1");
@@ -141,9 +141,9 @@ pub struct HolderQuarantineEntry {
     #[serde(flatten)]
     pub surface: HolderQuarantineSurface,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub received_at: DateTime<Utc>,
+    pub received_at: Timestamp,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 impl HolderQuarantineEntry {
@@ -188,9 +188,9 @@ struct HolderQuarantineEntryWire {
     request_digest: Option<Hash>,
     idempotency_key_digest: Option<Hash>,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    received_at: DateTime<Utc>,
+    received_at: Timestamp,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
 }
 
 fn holder_quarantine_surface_from_parts(
@@ -283,7 +283,7 @@ pub struct HolderQuarantineInvalidation {
     pub peer_actor_id: ActorId,
     pub consent_scope: HolderQuarantineInvalidationScope,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub revoked_at: DateTime<Utc>,
+    pub revoked_at: Timestamp,
     pub removed_entry_count: u64,
 }
 
@@ -293,14 +293,14 @@ pub struct HolderQuarantineInvalidation {
 pub struct HolderQuarantine {
     pub schema: HolderQuarantineSchema,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     pub quarantine_entries: Vec<HolderQuarantineEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_invalidation: Option<HolderQuarantineInvalidation>,
 }
 
 impl HolderQuarantine {
-    pub fn new(updated_at: DateTime<Utc>) -> Self {
+    pub fn new(updated_at: Timestamp) -> Self {
         Self {
             schema: HolderQuarantineSchema::V1,
             updated_at,

@@ -1,7 +1,7 @@
 //! Transient Signal submission requests and results.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{Hash, ScopeRef, SignalEnvelope};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -39,7 +39,7 @@ pub struct SignalBatchSubmitResponseBody {
     #[serde(rename = "outcomes")]
     pub results: Vec<SignalBatchItemOutcome>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub server_received_at: DateTime<Utc>,
+    pub server_received_at: Timestamp,
 }
 
 /// Local projection of an accepted batch item plus its batch timestamp.
@@ -55,5 +55,5 @@ pub struct SignalSubmitResponseBody {
     pub dispatched_recipient_count: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub server_received_at: Option<DateTime<Utc>>,
+    pub server_received_at: Option<Timestamp>,
 }

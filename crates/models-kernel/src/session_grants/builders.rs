@@ -3,8 +3,8 @@
 //! Human issuance is account-handoff + accepted-device proof only. Agent
 //! issuance remains an explicitly scoped runtime-key-signed branch.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{DeviceId, DidCoreId, DidUrl, EventId, NonEmptyString, SessionGrantSecret};
-use chrono::{DateTime, Utc};
 
 use super::{
     AcceptedDeviceIssuePossessionProof, AcceptedDeviceRefreshPossessionProof,
@@ -48,8 +48,8 @@ pub fn agent_key_proof_session_grant_request(
     verification_method: DidUrl,
     challenge: impl Into<String>,
     audience_id: DidCoreId,
-    issued_at: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    issued_at: Timestamp,
+    expires_at: Timestamp,
     signature: impl Into<String>,
 ) -> arkret_wire::Result<SessionGrantRequestBody> {
     let request = AgentSessionGrantSigningInput::new(

@@ -3859,7 +3859,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:flagon/crates/server/src/audit.rs::compute_row_digest:a32777448262ea00",
+      "finding": "json_authoring:flagon/crates/server/src/audit.rs::compute_row_digest:260fbad9e96319d6",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3972,7 +3972,7 @@
       "adjudication": "manual"
     },
     {
-      "finding": "json_authoring:inkson/src/views/global_search.rs::search_local_with_clock:c48c1cc66b82bc30",
+      "finding": "json_authoring:inkson/src/views/global_search.rs::search_local_with_clock:e9de134639141397",
       "classification": "internal_or_fixture",
       "lifecycle": "retained_boundary",
       "decision": "raw",

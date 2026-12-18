@@ -17,8 +17,8 @@
 //! codmin) depend on this authoritative implementation directly instead of
 //! mirroring the algorithm by hand.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{AccountId, DidCoreId, Result};
-use chrono::{DateTime, Utc};
 
 use crate::{Handle, HandleClaim, HandleClaimStatus};
 
@@ -58,7 +58,7 @@ pub trait DidDocumentSnapshotResolver {
     fn resolve_metadata_primary_handle(
         &self,
         subject: &DidCoreId,
-        evaluated_at: &DateTime<Utc>,
+        evaluated_at: &Timestamp,
     ) -> Result<Option<String>>;
 }
 
@@ -75,7 +75,7 @@ impl DidDocumentSnapshotResolver for NoHolderPreferenceResolver {
     fn resolve_metadata_primary_handle(
         &self,
         _subject: &DidCoreId,
-        _as_of: &DateTime<Utc>,
+        _as_of: &Timestamp,
     ) -> Result<Option<String>> {
         Ok(None)
     }
@@ -101,7 +101,7 @@ pub struct PrimaryHandleSelectInput<'a> {
     /// materialised from the DID Document snapshot). `None` skips the
     /// holder-flagged layer.
     pub holder_primary_handle_at_as_of: Option<&'a str>,
-    pub resolution_as_of: DateTime<Utc>,
+    pub resolution_as_of: Timestamp,
 }
 
 /// §3.2.1 — select the deterministic primary handle claim for a subject in
@@ -399,11 +399,11 @@ mod tests {
     fn verified_claim(
         handle: &str,
         issuer_did: &str,
-        created: DateTime<Utc>,
-        expires: DateTime<Utc>,
+        created: Timestamp,
+        expires: Timestamp,
         audience: Option<&str>,
     ) -> HandleClaim {
-        let evaluated_at = Utc::now();
+        let evaluated_at = Timestamp::now();
         let mut core = crate::HandleClaimCore {
             schema: crate::HandleClaimCore::SCHEMA.to_owned(),
             handle: Handle::parse(handle).unwrap(),
@@ -447,7 +447,7 @@ mod tests {
             verifier_id: DidCoreId::new(issuer_did).unwrap(),
             verified_at: None,
             revocation: None,
-            cache_expires_at: evaluated_at + chrono::Duration::minutes(5),
+            cache_expires_at: evaluated_at + jiff::SignedDuration::from_mins(5),
             status_proof: placeholder_payload_proof(
                 PayloadProofPurpose::StatusAttestation,
                 crate::HANDLE_CLAIM_STATUS_DOMAIN,
@@ -470,7 +470,7 @@ mod tests {
     fn placeholder_payload_proof(
         purpose: PayloadProofPurpose,
         domain: &str,
-        created_at: DateTime<Utc>,
+        created_at: Timestamp,
         audience: Option<&str>,
     ) -> PayloadProof {
         PayloadProof {
@@ -494,7 +494,7 @@ mod tests {
             claim_set_snapshot: &[],
             handle_issuer_policies: &[],
             holder_primary_handle_at_as_of: None,
-            resolution_as_of: Utc::now(),
+            resolution_as_of: Timestamp::now(),
         };
         assert!(select_primary_handle(&input).is_none());
     }
@@ -505,9 +505,9 @@ mod tests {
     /// about the other, even though both share a `principal_id`.
     #[test]
     fn a_claim_at_another_station_never_wins_for_this_account() {
-        let now = Utc::now();
-        let issued = now - chrono::Duration::hours(1);
-        let expires = now + chrono::Duration::days(30);
+        let now = Timestamp::now();
+        let issued = now - jiff::SignedDuration::from_hours(1);
+        let expires = now + jiff::SignedDuration::from_hours((30) * 24);
         let policies = vec![issuer_policy(
             "ak:did_core:webvh:z6mkfixtureacme",
             "acme.example",
@@ -528,7 +528,7 @@ mod tests {
             expires,
             None,
         )];
-        let resolution_as_of = Utc::now();
+        let resolution_as_of = Timestamp::now();
 
         let select_for = |account_id: &AccountId| {
             select_primary_handle(&PrimaryHandleSelectInput {
@@ -550,10 +550,10 @@ mod tests {
 
     #[test]
     fn audience_match_wins_over_most_recent() {
-        let now = Utc::now();
-        let earlier = now - chrono::Duration::hours(2);
-        let later = now - chrono::Duration::hours(1);
-        let expires = now + chrono::Duration::days(30);
+        let now = Timestamp::now();
+        let earlier = now - jiff::SignedDuration::from_hours(2);
+        let later = now - jiff::SignedDuration::from_hours(1);
+        let expires = now + jiff::SignedDuration::from_hours((30) * 24);
         let acc = vec![
             issuer_policy("ak:did_core:webvh:z6mkfixtureacme", "acme.example"),
             issuer_policy("ak:did_core:webvh:z6mkfixtureother", "other.example"),
@@ -578,7 +578,7 @@ mod tests {
         // The status views are stamped `evaluated_at` at construction time, and step 0
         // rejects a resolution instant earlier than `evaluated_at`. Read after the
         // snapshot exists rather than before it.
-        let resolution_as_of = Utc::now();
+        let resolution_as_of = Timestamp::now();
         let input = PrimaryHandleSelectInput {
             account_id: &s,
             context: Some("ak:realm:r1"),
@@ -593,13 +593,13 @@ mod tests {
 
     #[test]
     fn issuer_not_in_accepted_is_dropped() {
-        let now = Utc::now();
-        let expires = now + chrono::Duration::days(30);
+        let now = Timestamp::now();
+        let expires = now + jiff::SignedDuration::from_hours((30) * 24);
         let s = subject();
         let claim = verified_claim(
             "alice:rogue.example",
             "ak:did_core:webvh:z6mkfixturerogue",
-            now - chrono::Duration::hours(1),
+            now - jiff::SignedDuration::from_hours(1),
             expires,
             None,
         );
@@ -620,12 +620,12 @@ mod tests {
 
     #[test]
     fn issuer_is_not_authorized_outside_its_declared_handle_domain() {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let snapshot = vec![verified_claim(
             "alice:rogue.example",
             "ak:did_core:webvh:z6mkfixtureacme",
-            now - chrono::Duration::hours(1),
-            now + chrono::Duration::days(30),
+            now - jiff::SignedDuration::from_hours(1),
+            now + jiff::SignedDuration::from_hours((30) * 24),
             None,
         )];
         let policy = vec![issuer_policy(
@@ -648,8 +648,8 @@ mod tests {
 
     #[test]
     fn claim_digest_stable_under_hint_mutation() {
-        let now = Utc::now();
-        let expires = now + chrono::Duration::days(30);
+        let now = Timestamp::now();
+        let expires = now + jiff::SignedDuration::from_hours((30) * 24);
         let mut a = verified_claim(
             "alice:acme.example",
             "ak:did_core:webvh:z6mkfixtureacme",
@@ -660,7 +660,7 @@ mod tests {
         let mut b = a.clone();
         // Status-view metadata is outside the immutable core digest.
         a.verified_at = Some(now);
-        b.verified_at = Some(now - chrono::Duration::hours(5));
+        b.verified_at = Some(now - jiff::SignedDuration::from_hours(5));
         assert_eq!(claim_digest(&a).unwrap(), claim_digest(&b).unwrap());
     }
 
@@ -673,7 +673,7 @@ mod tests {
             claim_set_snapshot: &[],
             handle_issuer_policies: &[],
             holder_primary_handle_at_as_of: None,
-            resolution_as_of: Utc::now(),
+            resolution_as_of: Timestamp::now(),
         };
         // No claims, no cache → NameOnly when display name present.
         let r = render_mention(&input, None, Some("Alice Zhang"));
@@ -700,7 +700,7 @@ mod tests {
             claim_set_snapshot: &[],
             handle_issuer_policies: &[],
             holder_primary_handle_at_as_of: None,
-            resolution_as_of: Utc::now(),
+            resolution_as_of: Timestamp::now(),
         };
         let named = render_subject(&input, Some("Alice"));
         assert_eq!(named, SubjectRender::NameOnly("Alice".to_owned()));

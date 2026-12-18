@@ -80,7 +80,7 @@ class ClosedModelsTests(unittest.TestCase):
     def test_indirect_timestamp_reference_keeps_canonical_timestamp_adapter(self):
         (self.root / "time.schema.json").write_text(json.dumps({"$defs": {"timestamp": {"type": "string"}}}), encoding="utf-8")
         (self.root / "alias.schema.json").write_text(json.dumps({"$ref": "time.schema.json#/$defs/timestamp"}), encoding="utf-8")
-        self.bindings["references"]["alias.schema.json"] = "chrono::DateTime<chrono::Utc>"
+        self.bindings["references"]["alias.schema.json"] = "arkret_canonical::Timestamp"
         self.schema["properties"]["second"] = {"$ref": "alias.schema.json"}
         output = self.generate()
         self.assertIn("::canonical_timestamp", output)
@@ -254,7 +254,7 @@ class ClosedModelsTests(unittest.TestCase):
         rust = self.representation()
         self.schema["properties"]["first"] = {"type": ["string", "null"]}
         for typ, attr in (
-            ("Option<chrono::DateTime<chrono::Utc>>", '#[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]'),
+            ("Option<arkret_canonical::Timestamp>", '#[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]'),
             ("Option<Option<String>>", '#[serde(default, deserialize_with = "deserialize_present_nullable")]'),
         ):
             rust["members"]["first"]["type"] = typ
@@ -267,7 +267,7 @@ class ClosedModelsTests(unittest.TestCase):
     def test_representation_non_null_timestamp_keeps_canonical_adapter(self):
         rust = self.representation()
         self.schema["properties"]["first"] = {"type": "string"}
-        rust["members"]["first"]["type"] = "Option<chrono::DateTime<chrono::Utc>>"
+        rust["members"]["first"]["type"] = "Option<arkret_canonical::Timestamp>"
         rust["members"]["first"]["attributes"] = ['#[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]']
         output = self.generate()
         self.assertIn("deserialize_non_null_optional_timestamp", output)

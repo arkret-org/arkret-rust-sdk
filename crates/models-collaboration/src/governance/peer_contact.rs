@@ -1,9 +1,9 @@
+use arkret_canonical::Timestamp;
 use arkret_canonical::serde_helpers::optional_canonical_timestamp;
 use arkret_identifiers::{DidCoreId, EventId, RealmId};
 use arkret_models_identity::handle::Handle;
 use arkret_models_identity::{HandleClaim, RouteAssistance, ServiceResolutionCarrier};
 use arkret_models_kernel::governance::invite_addressing::PrincipalLocator;
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::contact_operations::ContactPeer;
@@ -92,7 +92,7 @@ pub enum ContactIntroductionEvidence {
             skip_serializing_if = "Option::is_none",
             with = "optional_canonical_timestamp"
         )]
-        resolved_at: Option<DateTime<Utc>>,
+        resolved_at: Option<Timestamp>,
     },
     SameStation,
     ExplicitAddress,

@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_canonical::base64url::base64url_decode;
 use arkret_canonical::canonical::canonical_json_bytes;
 use arkret_models_collaboration::events_payloads::call::ParticipantBinding;
@@ -10,7 +11,6 @@ use arkret_models_collaboration::objects::media::{
 };
 pub use arkret_models_kernel::objects::media_types::MediaBackendKind;
 use arkret_wire::{ActorId, CallId, Did, DidCoreId, EndpointId, ScopeRef};
-use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::Serialize;
 
@@ -25,14 +25,14 @@ pub use ice::{IceConfig, verify_ice_config_outcome};
 /// ([`MEDIA_TOKEN_TTL_MAX_SECS`](arkret_wire::MEDIA_TOKEN_TTL_MAX_SECS)).
 /// Returns `Ok(())` when the TTL is within bounds, otherwise a
 /// `participant_binding_invalid` protocol error.
-pub fn validate_token_ttl(now: DateTime<Utc>, expires_at: DateTime<Utc>) -> Result<()> {
+pub fn validate_token_ttl(now: Timestamp, expires_at: Timestamp) -> Result<()> {
     let remaining = expires_at - now;
-    if remaining <= chrono::Duration::zero() {
+    if remaining <= jiff::SignedDuration::ZERO {
         return Err(Error::Protocol(
             "participant_binding_invalid: token already expired".to_owned(),
         ));
     }
-    if remaining > chrono::Duration::seconds(arkret_wire::MEDIA_TOKEN_TTL_MAX_SECS as i64) {
+    if remaining > jiff::SignedDuration::from_secs(arkret_wire::MEDIA_TOKEN_TTL_MAX_SECS as i64) {
         return Err(Error::Protocol(
             "participant_binding_invalid: token TTL exceeds 600s ceiling".to_owned(),
         ));
@@ -189,7 +189,7 @@ pub struct ParticipantBindingContext<'a> {
     pub call_id: &'a CallId,
     pub endpoint: &'a EndpointId,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub focus_id: &'a str,
     pub participant_id: &'a str,
     pub scope_ref: &'a ScopeRef,
@@ -493,7 +493,7 @@ pub fn verify_call_media_token_outcome(
     request: &CallMediaTokenExchangeRequestBody,
     outcome: &CallMediaTokenExchangeResponseBody,
     anchors: &MediaServiceAnchors,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<CallMediaTokenVerification> {
     request.validate()?;
     outcome.validate()?;

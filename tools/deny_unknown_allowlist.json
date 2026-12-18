@@ -1,3 +1,174 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/archive_recovery.rs::Origin",
+      "classification": "internal_test_fixture",
+      "rationale": "Origin is compiled only in the isolated encrypted archive proof-of-concept; its module explicitly states that the archive is not a registered backup format. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/archive_recovery.rs::Record",
+      "classification": "internal_test_fixture",
+      "rationale": "Record is compiled only in the isolated encrypted archive proof-of-concept; its module explicitly states that the archive is not a registered backup format. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/archive_recovery.rs::Header",
+      "classification": "internal_test_fixture",
+      "rationale": "Header is compiled only in the isolated encrypted archive proof-of-concept; its module explicitly states that the archive is not a registered backup format. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/archive_recovery.rs::Archive",
+      "classification": "internal_test_fixture",
+      "rationale": "Archive is compiled only in the isolated encrypted archive proof-of-concept; its module explicitly states that the archive is not a registered backup format. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/archive_recovery.rs::RecoveryInput",
+      "classification": "internal_test_fixture",
+      "rationale": "RecoveryInput is compiled only in the isolated encrypted archive proof-of-concept; its module explicitly states that the archive is not a registered backup format. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/archive_recovery.rs::RecoveryOutput",
+      "classification": "internal_test_fixture",
+      "rationale": "RecoveryOutput is compiled only in the isolated encrypted archive proof-of-concept; its module explicitly states that the archive is not a registered backup format. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::Coordinate",
+      "classification": "internal_test_fixture",
+      "rationale": "Coordinate is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::EpochFact",
+      "classification": "internal_test_fixture",
+      "rationale": "EpochFact is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::ContentHeader",
+      "classification": "internal_test_fixture",
+      "rationale": "ContentHeader is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::OriginalContent",
+      "classification": "internal_test_fixture",
+      "rationale": "OriginalContent is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::RootHeader",
+      "classification": "internal_test_fixture",
+      "rationale": "RootHeader is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::RootPacket",
+      "classification": "internal_test_fixture",
+      "rationale": "RootPacket is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::Input",
+      "classification": "internal_test_fixture",
+      "rationale": "Input is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::Output",
+      "classification": "internal_test_fixture",
+      "rationale": "Output is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::Hello",
+      "classification": "internal_test_fixture",
+      "rationale": "Hello is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::GrantEntry",
+      "classification": "internal_test_fixture",
+      "rationale": "GrantEntry is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/epoch_content_recovery.rs::RuntimeGrant",
+      "classification": "internal_test_fixture",
+      "rationale": "RuntimeGrant is compiled only in the isolated candidate application-ciphertext experiment; its module explicitly states that it is not a registered wire format and uses trusted fixture manifests. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/main.rs::Binding",
+      "classification": "internal_test_fixture",
+      "rationale": "Binding is compiled only in the isolated external-commit recovery feasibility integration-test subprocess, not an exported SDK or protocol type. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/main.rs::PublicCapsule",
+      "classification": "internal_test_fixture",
+      "rationale": "PublicCapsule is compiled only in the isolated external-commit recovery feasibility integration-test subprocess, not an exported SDK or protocol type. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/mls/tests/external_commit_recovery_feasibility/main.rs::PublicResult",
+      "classification": "internal_test_fixture",
+      "rationale": "PublicResult is compiled only in the isolated external-commit recovery feasibility integration-test subprocess, not an exported SDK or protocol type. Retaining closed deserialization rejects accidental fixture drift."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/account_projection.rs::AccountProjectionRequestBody",
+      "classification": "deployment_private_contract",
+      "rationale": "The module documents and routes this carrier exclusively through deployment-private /_coland/gate/account/project; rejection protects the private authority-to-station contract."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/admin/account_localparts.rs::AccountLocalpartAddRequestBody",
+      "classification": "deployment_private_contract",
+      "rationale": "The input is the deployment-private account localparts route documented in account_projection.rs; the body is the private add command consumed by the Station."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/agent_session_authority.rs::AgentIssuanceBudget",
+      "classification": "deployment_private_contract",
+      "rationale": "The module expressly defines deployment-local source supply; the budget carries issuer-owned reservation anchors and has no interoperable schema identity."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/agent_session_authority.rs::AgentSessionAuthorityRequest",
+      "classification": "deployment_private_contract",
+      "rationale": "Authenticated private Account Authority to Station supply request for issue/refresh qualification, carried on /_coland/account-authority/agent-session-authority/read."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/agent_session_authority.rs::AgentSessionAuthorityView",
+      "classification": "deployment_private_contract",
+      "rationale": "Bounded source snapshot response for the same private authority read; its documented role is source supply with no authority evidence."
+    },
+    {
+      "rust_type": "crates/event-draft/src/event_intent.rs::EventIntent",
+      "classification": "sdk_local_contract",
+      "rationale": "Pre-finalization producer intent used before deriving the Event id; the finalized Event has its separate registered wire type and schema."
+    },
+    {
+      "rust_type": "crates/event-draft/src/ghost_profile.rs::GhostActorProfileRequest",
+      "classification": "sdk_local_contract",
+      "rationale": "SDK author input request omits the schema, Realm and timestamps derived by the reducer from the accepted create Event; the resulting profile has a separate normative wire type."
+    },
+    {
+      "rust_type": "crates/identity/src/mls_join_delegation.rs::JoinDelegationAcknowledgement",
+      "classification": "sdk_local_contract",
+      "rationale": "Local custody acknowledgment on the original authenticated channel; constructed from the admission id and digest of the actual signed delegation."
+    },
+    {
+      "rust_type": "crates/identity/src/realm_actor_backup_handover.rs::PrivateHandoverCheckpoint",
+      "classification": "sdk_local_contract",
+      "rationale": "Private checkpoint serialized in the handover implementation and loaded at the exact checkpoint decoder before restoring secret local recovery state."
+    },
+    {
+      "rust_type": "crates/mls/src/group/external_recovery.rs::FrozenRecoveryCandidate",
+      "classification": "sdk_local_contract",
+      "rationale": "Private encrypted journal payload constructed by freezing a prepared external commit and read by its restore method; contains private state and is not the submitted Event."
+    },
+    {
+      "rust_type": "crates/mls/src/public_group_state.rs::PublicTrackerSnapshot",
+      "classification": "sdk_local_contract",
+      "rationale": "Local persisted state emitted by the public group tracker snapshot writer and accepted by its matching decoder; its format includes staged leaf state."
+    },
+    {
+      "rust_type": "crates/mls/src/group.rs::InstalledMlsRecovery",
+      "classification": "sdk_local_contract",
+      "rationale": "Source documentation defines local checkpoint evidence for the epoch binding in AAD, public material retained as a local checkpoint rather than an authority assertion."
+    },
+    {
+      "rust_type": "crates/mls/src/signal.rs::SignalNonceCounter",
+      "classification": "sdk_local_contract",
+      "rationale": "Source documentation defines continuity of local nonce counter state for an exact encryption domain. Strict decode protects continuity of persisted state."
+    },
+    {
+      "rust_type": "crates/schema/src/conformance.rs::ConformanceFixtureSet",
+      "classification": "sdk_local_contract",
+      "rationale": "Loadable test fixture set shared by SDK and external fixture runners; the type represents conformance harness suites, not production wire models."
+    }
+  ]
 }

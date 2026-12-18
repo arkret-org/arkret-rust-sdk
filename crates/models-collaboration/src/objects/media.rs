@@ -1,7 +1,7 @@
 //! ICE configuration and call media token wire shapes.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{ActorId, CallId, DidUrl, EndpointId, GrantId, ScopeRef, XExtensionMap};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 pub const MEDIA_ICE_BUCKET_SECONDS: i64 = 300;
@@ -42,7 +42,7 @@ pub struct MediaIceConfigurationResponseBody {
     pub ttl_ms: u64,
     pub refresh_lead_ms: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(default, skip_serializing_if = "is_false")]
     pub turn_required: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -50,7 +50,7 @@ pub struct MediaIceConfigurationResponseBody {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub next_retry_at: Option<DateTime<Utc>>,
+    pub next_retry_at: Option<Timestamp>,
     #[serde(default, flatten)]
     pub extensions: XExtensionMap,
 }
@@ -60,14 +60,14 @@ impl MediaIceConfigurationResponseBody {
         MEDIA_ICE_BUCKET_SECONDS
     }
 
-    pub fn expires_at(&self) -> arkret_wire::Result<DateTime<Utc>> {
+    pub fn expires_at(&self) -> arkret_wire::Result<Timestamp> {
         let ttl = i64::try_from(self.ttl_ms)
             .ok()
-            .and_then(chrono::Duration::try_milliseconds)
+            .map(jiff::SignedDuration::from_millis)
             .ok_or_else(|| {
                 arkret_wire::WireError::Protocol("ICE configuration expiry overflows".to_owned())
             })?;
-        self.issued_at.checked_add_signed(ttl).ok_or_else(|| {
+        self.issued_at.checked_add(ttl).ok_or_else(|| {
             arkret_wire::WireError::Protocol("ICE configuration expiry overflows".to_owned())
         })
     }
@@ -220,21 +220,21 @@ pub struct PeerCallMediaTokenRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct ConsentAdmissionCut {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: DateTime<Utc>,
+    pub evaluated_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 impl ConsentAdmissionCut {
     pub fn validate(
         &self,
-        now: DateTime<Utc>,
-        invitation_expires_at: DateTime<Utc>,
+        now: Timestamp,
+        invitation_expires_at: Timestamp,
     ) -> arkret_wire::Result<()> {
         if self.evaluated_at > now
             || self.expires_at <= now
             || self.expires_at > invitation_expires_at
-            || self.expires_at - self.evaluated_at > chrono::Duration::seconds(10)
+            || self.expires_at - self.evaluated_at > jiff::SignedDuration::from_secs(10)
         {
             return Err(arkret_wire::WireError::Protocol(
                 "media consent cut is outside its invitation or admission window".into(),
@@ -273,9 +273,9 @@ pub struct ArkretNativeMediaTokenPayload {
     pub focus_id: String,
     pub participant_id: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub media: ArkretNativeMediaPermissions,
 }
 
@@ -311,7 +311,7 @@ struct CallMediaTokenExchangeOutcomeWire {
     participant_id: String,
     participant_binding: CallMediaParticipantBinding,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
     backend_kind: MediaBackendKind,
     scope_ref: ScopeRef,
     call_id: CallId,
@@ -331,7 +331,7 @@ pub struct CallMediaTokenExchangeResponseBody {
     pub participant_id: String,
     pub participant_binding: CallMediaParticipantBinding,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub backend_kind: MediaBackendKind,
     pub scope_ref: ScopeRef,
     pub call_id: CallId,
@@ -418,7 +418,7 @@ impl CallMediaTokenExchangeRequestBody {
         }
     }
 
-    pub fn validate_join_context_at(&self, now: DateTime<Utc>) -> arkret_wire::Result<()> {
+    pub fn validate_join_context_at(&self, now: Timestamp) -> arkret_wire::Result<()> {
         use crate::call_invitation::CallMediaJoinContext;
         self.validate()?;
         match &self.join_context {
@@ -450,7 +450,7 @@ impl CallMediaTokenExchangeRequestBody {
                 if context.created_at > now
                     || context.expires_at <= now
                     || context.expires_at <= context.created_at
-                    || context.expires_at > context.created_at + chrono::Duration::seconds(60)
+                    || context.expires_at > context.created_at + jiff::SignedDuration::from_secs(60)
                     || !crate::call_invitation::valid_nonce(&context.nonce)
                     || !context
                         .nonce
@@ -475,7 +475,7 @@ impl CallMediaTokenExchangeRequestBody {
         &self,
         issuer: &arkret_wire::DidCoreId,
         participants: impl IntoIterator<Item = &'a crate::events_payloads::call::CallParticipant>,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> bool {
         if self
             .actor_id
@@ -525,8 +525,8 @@ mod admission_tests {
 
     #[test]
     fn consent_cut_is_bounded_by_invitation_and_ten_seconds() {
-        let at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
-        let expires = at + chrono::Duration::seconds(10);
+        let at = Timestamp::from_parts(1_800_000_000, 0).unwrap();
+        let expires = at + jiff::SignedDuration::from_secs(10);
         let mut cut = ConsentAdmissionCut {
             evaluated_at: at,
             expires_at: expires,
@@ -534,14 +534,14 @@ mod admission_tests {
         cut.validate(at, expires).unwrap();
         assert!(cut.validate(expires, expires).is_err());
         assert!(
-            cut.validate(at, expires - chrono::Duration::milliseconds(1))
+            cut.validate(at, expires - jiff::SignedDuration::from_millis(1))
                 .is_err()
         );
         assert!(
-            cut.validate(at - chrono::Duration::milliseconds(1), expires)
+            cut.validate(at - jiff::SignedDuration::from_millis(1), expires)
                 .is_err()
         );
-        cut.expires_at += chrono::Duration::milliseconds(1);
+        cut.expires_at += jiff::SignedDuration::from_millis(1);
         assert!(cut.validate(at, cut.expires_at).is_err());
     }
 }

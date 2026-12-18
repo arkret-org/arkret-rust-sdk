@@ -160,7 +160,7 @@ pub enum Freshness {
     /// Cache hit inside the TTL window.
     Fresh,
     /// Cache hit after expiry; `age` is the duration past `expires_at`.
-    Stale { age: chrono::Duration },
+    Stale { age: jiff::SignedDuration },
     /// No usable cache entry exists.
     Missing,
 }
@@ -179,9 +179,9 @@ pub struct CachedResolution {
     /// What the method proved about that document.
     pub method_evidence: MethodEvidence,
     /// Time when the entry was stored.
-    pub cached_at: DateTime<Utc>,
+    pub cached_at: Timestamp,
     /// Expiry time (`cached_at + ttl`).
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     /// Normalized DID Document digest, including the `sha256:` prefix.
     pub document_hash: String,
 }
@@ -190,8 +190,8 @@ impl CachedResolution {
     /// Build a cache entry and compute its canonical document hash.
     pub fn new(
         document: W3cDidDocument,
-        cached_at: DateTime<Utc>,
-        expires_at: DateTime<Utc>,
+        cached_at: Timestamp,
+        expires_at: Timestamp,
     ) -> Result<Self> {
         Self::for_resolution(ResolvedDid::proofless(document), cached_at, expires_at)
     }
@@ -199,8 +199,8 @@ impl CachedResolution {
     /// Build a cache entry from a full resolution.
     pub fn for_resolution(
         resolved: ResolvedDid,
-        cached_at: DateTime<Utc>,
-        expires_at: DateTime<Utc>,
+        cached_at: Timestamp,
+        expires_at: Timestamp,
     ) -> Result<Self> {
         let document_hash = document_canonical_hash(&resolved.document)?;
         Ok(Self {
@@ -218,7 +218,7 @@ impl CachedResolution {
     }
 
     /// Return this entry's freshness relative to `now`.
-    pub fn freshness_at(&self, now: DateTime<Utc>) -> Freshness {
+    pub fn freshness_at(&self, now: Timestamp) -> Freshness {
         if now < self.expires_at {
             Freshness::Fresh
         } else {
@@ -245,7 +245,7 @@ struct CacheState {
 
 impl CacheState {
     /// Return a fresh cloned entry or lazily remove an expired entry.
-    fn get_fresh(&mut self, key: &str, now: DateTime<Utc>) -> Option<CachedResolution> {
+    fn get_fresh(&mut self, key: &str, now: Timestamp) -> Option<CachedResolution> {
         match self.entries.get(key) {
             Some(entry) if now < entry.expires_at => Some(entry.clone()),
             Some(_) => {
@@ -336,7 +336,7 @@ impl DidResolutionCache {
     }
 
     /// Return a fresh resolution and lazily evict an expired entry.
-    pub fn get(&self, did: &Did, now: DateTime<Utc>) -> Option<ResolvedDid> {
+    pub fn get(&self, did: &Did, now: Timestamp) -> Option<ResolvedDid> {
         self.state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -349,8 +349,8 @@ impl DidResolutionCache {
         &self,
         did: Did,
         resolved: ResolvedDid,
-        now: DateTime<Utc>,
-        ttl: chrono::Duration,
+        now: Timestamp,
+        ttl: jiff::SignedDuration,
     ) -> Result<()> {
         let entry = CachedResolution::for_resolution(resolved, now, now + ttl)?;
         self.state
@@ -388,7 +388,7 @@ impl DidResolutionCache {
         entries
     }
 
-    pub fn health(&self, now: DateTime<Utc>) -> DidResolutionCacheHealth {
+    pub fn health(&self, now: Timestamp) -> DidResolutionCacheHealth {
         let state = self
             .state
             .lock()
@@ -405,11 +405,11 @@ impl DidResolutionCache {
         }
     }
 
-    pub fn has_fresh_entry(&self, now: DateTime<Utc>) -> bool {
+    pub fn has_fresh_entry(&self, now: Timestamp) -> bool {
         self.health(now).fresh_entries > 0
     }
 
-    pub fn has_only_stale_entries(&self, now: DateTime<Utc>) -> bool {
+    pub fn has_only_stale_entries(&self, now: Timestamp) -> bool {
         let health = self.health(now);
         health.entries > 0 && health.fresh_entries == 0
     }

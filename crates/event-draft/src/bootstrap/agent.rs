@@ -1,5 +1,6 @@
 //! Agent control-Realm bootstrap Event authoring.
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::ResolutionCommitment;
 use arkret_models_kernel::events_payloads::realm::{
     RealmCreatePayload, RealmGenesis, RealmPurpose,
@@ -8,7 +9,6 @@ use arkret_wire::{
     AccountId, ActorId, AuthorizationRef, DidCoreId, Discoverability, GenesisSalt, HistoryAccess,
     JoinRule, ScopeRef, SecurityClass, TrustDomainId, WireError, project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 
 #[derive(Clone, Debug)]
 pub struct AgentPcrCreatePayloadInput {
@@ -52,7 +52,7 @@ pub fn build_agent_pcr_create_payload(
 pub struct AgentPcrCreateEventInput {
     pub payload: AgentPcrCreatePayloadInput,
     pub executed_by: ActorId,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Build a content-bound Agent Realm-create Event ready for the controller's

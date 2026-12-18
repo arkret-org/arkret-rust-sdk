@@ -408,7 +408,7 @@ fn keypackage_fixture_credentials_decode_to_the_exact_actor() {
             serde_json::to_value(&original.actor_id).unwrap(),
             case["endpoint"]["actor_id"]
         );
-        let expiry = chrono::DateTime::from_timestamp(1_794_936_782, 0).unwrap();
+        let expiry = arkret_canonical::Timestamp::from_parts(1_794_936_782, 0).unwrap();
         assert!(crate::verify_add_proposal_leaf_at(&proposal, expiry).is_err());
         *proposal.last_mut().unwrap() ^= 1;
         assert!(crate::verify_add_proposal_leaf_at(&proposal, issued).is_err());
@@ -1149,7 +1149,7 @@ fn public_rotation_framing_requires_exact_group_epoch_and_real_update_path() {
         &no_path_bytes,
         no_path.group_id().as_str(),
         0,
-        Utc::now(),
+        arkret_canonical::Timestamp::now(),
     )
     .unwrap();
     assert!(
@@ -1301,7 +1301,7 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
         &decode(&added.commit.commit).unwrap(),
         group.group_id().as_str(),
         previous_epoch,
-        Utc::now(),
+        arkret_canonical::Timestamp::now(),
     )
     .unwrap();
     assert_eq!(accepted_adds, vec![parsed_add.clone()]);
@@ -1312,7 +1312,7 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
             &trailing,
             group.group_id().as_str(),
             previous_epoch,
-            Utc::now()
+            arkret_canonical::Timestamp::now()
         )
         .is_err()
     );
@@ -1321,7 +1321,7 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
             &decode(&added.commit.commit).unwrap(),
             &base64url_encode([0; 32]),
             previous_epoch,
-            Utc::now()
+            arkret_canonical::Timestamp::now()
         )
         .is_err()
     );
@@ -1330,7 +1330,7 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
             &decode(&added.commit.commit).unwrap(),
             group.group_id().as_str(),
             epoch,
-            Utc::now()
+            arkret_canonical::Timestamp::now()
         )
         .is_err()
     );

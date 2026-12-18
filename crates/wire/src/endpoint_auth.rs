@@ -4,7 +4,7 @@
 //! pinning, replay fences and liveness are verified at the admission boundary.
 use std::collections::BTreeSet;
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -435,7 +435,7 @@ impl EndpointCapabilityCert {
         if !(1..=2).contains(&self.delegation_depth)
             || !(1..=9_007_199_254_740_991).contains(&self.device_generation)
             || self.not_before >= self.expires_at
-            || self.expires_at - self.not_before > chrono::Duration::days(max_days)
+            || self.expires_at - self.not_before > jiff::SignedDuration::from_hours((max_days) * 24)
             || !fixed_bytes(&self.candidate_pop_signature, 64)
             || !fixed_bytes(&self.issuer_signature, 64)
         {
@@ -675,11 +675,7 @@ impl ServiceResolutionProjection {
     }
 }
 impl AuthenticatedServiceResolution {
-    pub fn validate_shape(
-        &self,
-        expected_service_id: &DidCoreId,
-        _now: DateTime<Utc>,
-    ) -> Result<()> {
+    pub fn validate_shape(&self, expected_service_id: &DidCoreId, _now: Timestamp) -> Result<()> {
         self.method_history_evidence.validate_shape()?;
         self.normalized_did_document.validate()?;
         if !crate::ServiceKind::ALL
@@ -701,7 +697,7 @@ impl AuthenticatedServiceResolution {
     }
     /// Derive the route only after method-native verification by the caller.
     pub fn projection(&self) -> Result<ServiceResolutionProjection> {
-        self.validate_shape(&self.service_id, Utc::now())?;
+        self.validate_shape(&self.service_id, Timestamp::now())?;
         let did = &self.normalized_did_document.id;
         let normalized = crate::normalized_did_document(&self.normalized_did_document)?;
         let entries = normalized["services"].as_array().ok_or_else(|| {
@@ -780,7 +776,7 @@ fn recovery_service_id(method: &DidUrl) -> Result<DidCoreId> {
     if fragment.is_empty() {
         return Err(invalid("empty recovery service key fragment"));
     }
-    Ok(crate::project_did_to_core_id(&crate::Did::new(did)?)?)
+    Ok(crate::project_did_to_core_id(&Did::new(did)?)?)
 }
 
 fn deserialize_service_histories<'de, D: serde::Deserializer<'de>>(

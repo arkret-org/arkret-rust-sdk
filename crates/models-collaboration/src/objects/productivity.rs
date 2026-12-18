@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use arkret_canonical::Timestamp;
 use arkret_canonical::timezone::IanaTimeZone;
 use arkret_models_crypto::encrypted_envelope::EncryptedEnvelope;
 use arkret_wire::base64url::base64url_encode;
@@ -8,7 +9,7 @@ use arkret_wire::{
     HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hlc, RealmId, Result, ScheduledSendId, SchemaId,
     ScopeRef, StrandId, WireError, canonical,
 };
-use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
+use jiff::civil::{Date, DateTime as CivilDateTime};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::Sha256;
@@ -754,7 +755,7 @@ impl CalendarEventFields {
         };
         if self.all_day {
             let date = parse_calendar_date(occurrence, "calendar occurrence")?;
-            return Ok(Some(date.format("%Y-%m-%d").to_string()));
+            return Ok(Some(date.strftime("%Y-%m-%d").to_string()));
         }
         let (local, zone) = split_bracketed_occurrence(occurrence)?;
         if zone != self.timezone {
@@ -764,7 +765,7 @@ impl CalendarEventFields {
         }
         Ok(Some(format!(
             "{}[{}]",
-            local.format("%Y-%m-%dT%H:%M:%S"),
+            local.strftime("%Y-%m-%dT%H:%M:%S"),
             self.timezone
         )))
     }
@@ -772,12 +773,14 @@ impl CalendarEventFields {
     /// Base interval length. Recurring timed events reuse this elapsed duration
     /// for every occurrence; v1 has no ISO duration wire field, so an
     /// implementation MUST NOT pick between elapsed and wall-clock deltas.
-    pub fn base_duration(&self) -> Result<chrono::Duration> {
+    pub fn base_duration(&self) -> Result<jiff::SignedDuration> {
         let timezone = parse_calendar_timezone(&self.timezone)?;
         if self.all_day {
             let start = parse_calendar_date(&self.start, "calendar start")?;
             let end = parse_calendar_date(&self.end, "calendar end")?;
-            return Ok(chrono::Duration::days((end - start).num_days()));
+            return Ok(jiff::SignedDuration::from_hours(
+                (end.duration_since(start).as_hours() / 24) * 24,
+            ));
         }
         let start = resolve_local_to_instant(
             parse_calendar_local_date_time(&self.start, "calendar start")?,
@@ -877,7 +880,7 @@ pub fn validate_canonical_occurrence_key(occurrence: &str) -> Result<()> {
         return Ok(());
     }
     let (local, zone) = split_bracketed_occurrence(occurrence)?;
-    let rendered = format!("{}[{}]", local.format("%Y-%m-%dT%H:%M:%S"), zone);
+    let rendered = format!("{}[{}]", local.strftime("%Y-%m-%dT%H:%M:%S"), zone);
     if rendered != occurrence {
         return Err(WireError::Protocol(
             "calendar occurrence key is not canonical".to_owned(),
@@ -1771,10 +1774,10 @@ pub struct RealmRemark {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub verified_owning_organization_at_save_ids: Vec<DidCoreId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub saved_at: DateTime<Utc>,
+    pub saved_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1802,18 +1805,14 @@ pub struct ContactRemark {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub confirmed_display_name: Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub saved_at: DateTime<Utc>,
+    pub saved_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 impl ContactRemark {
-    pub fn new(
-        principal_id: DidCoreId,
-        petname: impl Into<String>,
-        saved_at: DateTime<Utc>,
-    ) -> Self {
+    pub fn new(principal_id: DidCoreId, petname: impl Into<String>, saved_at: Timestamp) -> Self {
         Self {
             version: 1,
             subject: ContactRemarkSubject {
@@ -1835,7 +1834,7 @@ impl ContactRemark {
         principal_id: DidCoreId,
         existing: Option<&Self>,
         pinned: bool,
-        updated_at: DateTime<Utc>,
+        updated_at: Timestamp,
     ) -> Self {
         let mut next = existing
             .cloned()
@@ -1856,7 +1855,7 @@ impl ContactRemark {
         principal_id: DidCoreId,
         existing: Option<&Self>,
         confirmed_display_name: impl Into<String>,
-        updated_at: DateTime<Utc>,
+        updated_at: Timestamp,
     ) -> Self {
         let mut next = existing
             .cloned()
@@ -2004,9 +2003,9 @@ pub struct AccountBlocklistEntry {
     pub reason_code: Option<arkret_wire::NonEmptyString>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -2158,7 +2157,7 @@ impl AccountBlocklistEntry {
 }
 
 impl RealmRemark {
-    pub fn new(realm_id: RealmId, saved_at: DateTime<Utc>) -> Self {
+    pub fn new(realm_id: RealmId, saved_at: Timestamp) -> Self {
         Self {
             version: 1,
             subject: RealmRemarkSubject {
@@ -2180,7 +2179,7 @@ impl RealmRemark {
         realm_id: RealmId,
         existing: Option<&Self>,
         pinned: bool,
-        updated_at: DateTime<Utc>,
+        updated_at: Timestamp,
     ) -> Self {
         let mut next = existing
             .cloned()
@@ -2619,8 +2618,8 @@ pub(crate) fn parse_calendar_timezone(value: &str) -> Result<IanaTimeZone> {
     })
 }
 
-pub(crate) fn parse_calendar_date(value: &str, field: &str) -> Result<NaiveDate> {
-    NaiveDate::parse_from_str(value, "%Y-%m-%d")
+pub(crate) fn parse_calendar_date(value: &str, field: &str) -> Result<Date> {
+    Date::strptime("%Y-%m-%d", value)
         .map_err(|_| WireError::Protocol(format!("{field} must be YYYY-MM-DD")))
 }
 
@@ -2630,18 +2629,18 @@ pub(crate) fn parse_calendar_date(value: &str, field: &str) -> Result<NaiveDate>
 /// rejected: the schedule never carries an absolute instant, and accepting a
 /// second spelling would let two producers sign different bytes for the same
 /// wall-clock time.
-pub(crate) fn parse_calendar_local_date_time(value: &str, field: &str) -> Result<NaiveDateTime> {
+pub(crate) fn parse_calendar_local_date_time(value: &str, field: &str) -> Result<CivilDateTime> {
     if value.len() != 19 || value.as_bytes()[10] != b'T' {
         return Err(WireError::Protocol(format!(
             "{field} must be a whole-second local date-time YYYY-MM-DDTHH:mm:ss"
         )));
     }
-    let parsed = NaiveDateTime::parse_from_str(value, "%Y-%m-%dT%H:%M:%S").map_err(|_| {
+    let parsed = CivilDateTime::strptime("%Y-%m-%dT%H:%M:%S", value).map_err(|_| {
         WireError::Protocol(format!(
             "{field} must be a whole-second local date-time YYYY-MM-DDTHH:mm:ss"
         ))
     })?;
-    if parsed.format("%Y-%m-%dT%H:%M:%S").to_string() != value {
+    if parsed.strftime("%Y-%m-%dT%H:%M:%S").to_string() != value {
         return Err(WireError::Protocol(format!("{field} is not canonical")));
     }
     Ok(parsed)
@@ -2661,7 +2660,7 @@ fn validate_tzdb_version(value: &str) -> Result<()> {
 }
 
 /// Splits a canonical timed occurrence key `YYYY-MM-DDTHH:mm:ss[Zone]`.
-fn split_bracketed_occurrence(value: &str) -> Result<(NaiveDateTime, String)> {
+fn split_bracketed_occurrence(value: &str) -> Result<(CivilDateTime, String)> {
     let Some(zone_start) = value.find('[') else {
         return Err(WireError::Protocol(
             "timed calendar occurrence must be YYYY-MM-DDTHH:mm:ss[Zone]".to_owned(),
@@ -2683,9 +2682,9 @@ fn split_bracketed_occurrence(value: &str) -> Result<(NaiveDateTime, String)> {
 /// *before* the transition, so a fixed local meeting time never drifts and an
 /// ambiguous time yields exactly one occurrence.
 pub(crate) fn resolve_local_to_instant(
-    local: NaiveDateTime,
+    local: CivilDateTime,
     timezone: &IanaTimeZone,
-) -> Result<DateTime<Utc>> {
+) -> Result<Timestamp> {
     timezone.resolve_compatible(local).ok_or_else(|| {
         WireError::Protocol(
             "calendar local time could not be resolved in the event timezone".to_owned(),

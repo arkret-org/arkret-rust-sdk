@@ -5,7 +5,8 @@
 //! records are domain values used inside one Station trust boundary; they do
 //! not define a canonical Arkret service operation.
 
-use chrono::{DateTime, Duration, Utc};
+use arkret_canonical::Timestamp;
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -16,7 +17,7 @@ use crate::{
 /// Hard admission-use deadline bound: `expires_at` is no later than 30 seconds
 /// after `linearized_at`. It is a freshness bound, not a cache TTL and not a
 /// revocation deadline.
-pub const MAX_DEVICE_REVOCATION_ADMISSION_LIFETIME: Duration = Duration::seconds(30);
+pub const MAX_DEVICE_REVOCATION_ADMISSION_LIFETIME: SignedDuration = SignedDuration::from_secs(30);
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -92,7 +93,7 @@ pub struct AccountDeviceRevocationPendingState {
     /// Durable atomic-commit time assigned by the authority transaction, never
     /// producer supplied.
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub acceptance_sequence: u64,
     pub status: DeviceRevocationPendingStatus,
     pub denied_actions: [DeviceRevocationDeniedAction; 5],
@@ -115,7 +116,7 @@ pub struct AccountDeviceRevocationRejectedState {
     pub target_device_generation_ref: u64,
     pub proposal_event_id: EventId,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub acceptance_sequence: u64,
     pub status: DeviceRevocationRejectedStatus,
 }
@@ -135,11 +136,11 @@ pub struct AccountDeviceRevokedState {
     pub target_device_generation_ref: u64,
     pub proposal_event_id: EventId,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub acceptance_sequence: u64,
     pub status: DeviceRevokedStatus,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub committed_at: DateTime<Utc>,
+    pub committed_at: Timestamp,
 }
 
 /// Every durable Account-device record shape for one exact device generation, including the
@@ -330,7 +331,7 @@ pub struct AccountDeviceRevocationAdmissionInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accepted_device_possession_proof: Option<AcceptedDevicePossessionProof>,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub requested_at: DateTime<Utc>,
+    pub requested_at: Timestamp,
 }
 
 impl AccountDeviceRevocationAdmissionInput {
@@ -452,9 +453,9 @@ pub struct AccountDeviceRevocationAdmissionRecord {
     /// device-revocation log.
     pub linearization_seq: u64,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub linearized_at: DateTime<Utc>,
+    pub linearized_at: Timestamp,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     /// Present only when `decision` is
     /// [`AccountDeviceRevocationAdmissionDecision::Revoked`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -623,7 +624,7 @@ impl AccountDeviceRevocationAdmissionAssessment {
     pub fn session_grant_admission(
         &self,
         request: &AccountDeviceRevocationAdmissionInput,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<SessionGrantAdmission<'_>> {
         self.validate_for_request(request)?;
         if now >= self.admission_record.expires_at {
@@ -693,7 +694,7 @@ pub enum SessionGrantAdmissionBlockReason {
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeZone;
+
     use serde::de::DeserializeOwned;
     use serde_json::Value;
 
@@ -705,8 +706,8 @@ mod tests {
         SessionGrantId,
     };
 
-    fn at(seconds: i64) -> DateTime<Utc> {
-        Utc.timestamp_opt(1_776_000_000 + seconds, 0).unwrap()
+    fn at(seconds: i64) -> Timestamp {
+        Timestamp::from_parts(1_776_000_000 + seconds, 0).unwrap()
     }
 
     fn hash(byte: char) -> Hash {
@@ -988,7 +989,7 @@ mod tests {
         assert!(expired.validate_for_request(&request).is_err());
 
         let mut overlong = receipt();
-        overlong.expires_at = overlong.linearized_at + Duration::seconds(31);
+        overlong.expires_at = overlong.linearized_at + SignedDuration::from_secs(31);
         assert!(overlong.validate().is_err());
 
         let mut stray_proof = receipt();

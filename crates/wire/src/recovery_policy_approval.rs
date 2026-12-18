@@ -1,4 +1,5 @@
-use chrono::{DateTime, TimeDelta, Utc};
+use arkret_canonical::Timestamp;
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -7,8 +8,8 @@ use crate::{
     AccountId, DeviceId, DidUrl, Event, EventId, EventKind, Hash, RealmId, SessionGrantRef,
 };
 
-pub const RECOVERY_POLICY_APPROVAL_MAX_AGE: TimeDelta = TimeDelta::seconds(120);
-pub const RECOVERY_POLICY_AUTHENTICATION_MAX_AGE: TimeDelta = TimeDelta::seconds(300);
+pub const RECOVERY_POLICY_APPROVAL_MAX_AGE: SignedDuration = SignedDuration::from_secs(120);
+pub const RECOVERY_POLICY_AUTHENTICATION_MAX_AGE: SignedDuration = SignedDuration::from_secs(300);
 
 pub fn is_recovery_policy_event(event: &Event) -> bool {
     event.kind == EventKind::PolicySet
@@ -62,9 +63,9 @@ pub struct RecoveryPolicyApprovalCore {
     pub holder_jkt: String,
     pub target: RecoveryPolicyApprovalRequestBody,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub verification_method: DidUrl,
 }
 

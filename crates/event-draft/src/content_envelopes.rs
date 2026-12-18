@@ -153,7 +153,7 @@ pub fn validate_cross_station_content_backup_sources(
     resolutions: &[arkret_models_identity::AuthenticatedServiceResolution],
     actual_producers: &[arkret_models_crypto::ContentEndpoint],
     destination: &arkret_wire::DidCoreId,
-    now: chrono::DateTime<chrono::Utc>,
+    now: arkret_canonical::Timestamp,
 ) -> Result<()> {
     if events.is_empty() || events.len() != actual_producers.len() || events.len() > 2 {
         return Err(invalid(

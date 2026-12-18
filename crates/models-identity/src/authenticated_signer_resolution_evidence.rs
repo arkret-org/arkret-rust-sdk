@@ -13,12 +13,12 @@
 //! [`crate::agent_signer_evidence`]; the query-local current-key projection
 //! lives in [`crate::agent_signer_state`].
 
+use arkret_canonical::Timestamp;
 use arkret_canonical::canonical::{canonical_json_bytes, sha256_hex};
 use arkret_wire::{
     DidCoreId, DidUrl, ErrorCode, NonEmptyJsonObject, Result, SignerEvidenceRef, StreamCommitId,
     WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 /// Minimum property count a public key JWK must carry to be a usable key.
@@ -96,7 +96,7 @@ pub fn build_signer_resolution_evidence(
     verification_method: DidUrl,
     public_key_jwk: NonEmptyJsonObject,
     authority_commit_id: StreamCommitId,
-    resolved_at: DateTime<Utc>,
+    resolved_at: Timestamp,
 ) -> Result<AuthenticatedSignerResolutionEvidence> {
     let evidence = AuthenticatedSignerResolutionEvidence {
         signer_kind,
@@ -120,7 +120,7 @@ pub fn build_agent_signer_evidence(
     verification_method: DidUrl,
     public_key_jwk: NonEmptyJsonObject,
     authority_commit_id: StreamCommitId,
-    resolved_at: DateTime<Utc>,
+    resolved_at: Timestamp,
 ) -> Result<AuthenticatedSignerResolutionEvidence> {
     build_signer_resolution_evidence(
         AuthenticatedSignerKind::Agent,
@@ -138,7 +138,7 @@ pub fn build_principal_signer_evidence(
     verification_method: DidUrl,
     public_key_jwk: NonEmptyJsonObject,
     authority_commit_id: StreamCommitId,
-    resolved_at: DateTime<Utc>,
+    resolved_at: Timestamp,
 ) -> Result<AuthenticatedSignerResolutionEvidence> {
     build_signer_resolution_evidence(
         AuthenticatedSignerKind::Principal,
@@ -156,7 +156,7 @@ pub fn build_service_signer_evidence(
     verification_method: DidUrl,
     public_key_jwk: NonEmptyJsonObject,
     authority_commit_id: StreamCommitId,
-    resolved_at: DateTime<Utc>,
+    resolved_at: Timestamp,
 ) -> Result<AuthenticatedSignerResolutionEvidence> {
     build_signer_resolution_evidence(
         AuthenticatedSignerKind::Service,
@@ -324,7 +324,7 @@ mod tests {
             DidUrl,
             NonEmptyJsonObject,
             StreamCommitId,
-            DateTime<Utc>,
+            Timestamp,
         ) -> Result<AuthenticatedSignerResolutionEvidence>;
         let cases: [(EvidenceConstructor, AuthenticatedSignerKind); 3] = [
             (build_agent_signer_evidence, AuthenticatedSignerKind::Agent),

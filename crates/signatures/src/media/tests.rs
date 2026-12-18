@@ -42,9 +42,11 @@ fn token_request() -> CallMediaTokenExchangeRequestBody {
             arkret_models_collaboration::call_invitation::CallVoluntaryJoinContext {
                 kind:
                     arkret_models_collaboration::call_invitation::CallVoluntaryJoinKind::Voluntary,
-                created_at: arkret_canonical::canonical::normalize_timestamp_canonical(Utc::now()),
+                created_at: arkret_canonical::canonical::normalize_timestamp_canonical(
+                    Timestamp::now(),
+                ),
                 expires_at: arkret_canonical::canonical::normalize_timestamp_canonical(
-                    Utc::now() + chrono::Duration::seconds(30),
+                    Timestamp::now() + jiff::SignedDuration::from_secs(30),
                 ),
                 nonce: arkret_canonical::base64url_encode([18u8; 32]),
                 proof: Some(
@@ -73,10 +75,10 @@ fn voluntary_proof_is_optional_only_at_authenticated_admission_boundary() {
     let mut null = value;
     null["join_context"]["proof"] = serde_json::Value::Null;
     assert!(serde_json::from_value::<CallMediaTokenExchangeRequestBody>(null).is_err());
-    assert!(request.requires_voluntary_proof(&actor("other"), [], Utc::now()));
+    assert!(request.requires_voluntary_proof(&actor("other"), [], Timestamp::now()));
     request.actor_id = ActorId::account(arkret_wire::AccountId::new(actor("alice"), actor("home")));
-    assert!(!request.requires_voluntary_proof(&actor("home"), [], Utc::now()));
-    assert!(request.requires_voluntary_proof(&actor("other"), [], Utc::now()));
+    assert!(!request.requires_voluntary_proof(&actor("home"), [], Timestamp::now()));
+    assert!(request.requires_voluntary_proof(&actor("other"), [], Timestamp::now()));
     assert!(crate::call_invitation::sign_call_voluntary_join(&mut request, &issuer_key()).is_err());
 }
 
@@ -106,7 +108,7 @@ fn home_relay_preserves_the_voluntary_signature_input() {
 /// [`sign_outcome`] after any field tampering.
 fn token_outcome(
     request: &CallMediaTokenExchangeRequestBody,
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
 ) -> CallMediaTokenExchangeResponseBody {
     let identity = "ak:rtc_participant:0198c2f4-0000-7000-8000-000000000000".to_owned();
     CallMediaTokenExchangeResponseBody {
@@ -144,7 +146,7 @@ fn sign_outcome(outcome: &mut CallMediaTokenExchangeResponseBody, key: &SigningK
 fn signed_outcome(
     request: &CallMediaTokenExchangeRequestBody,
     key: &SigningKey,
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
 ) -> CallMediaTokenExchangeResponseBody {
     let mut outcome = token_outcome(request, expires_at);
     sign_outcome(&mut outcome, key);
@@ -226,8 +228,8 @@ fn normative_current_bindings_verify_original_keys_and_reject_tuple_substitution
 fn media_token_outcome_roundtrips_and_verifies() {
     let request = token_request();
     let key = issuer_key();
-    let now = Utc::now();
-    let expires_at = now + chrono::Duration::minutes(5);
+    let now = Timestamp::now();
+    let expires_at = now + jiff::SignedDuration::from_mins(5);
     let outcome = signed_outcome(&request, &key, expires_at);
 
     // Wire roundtrip: request + outcome survive a JSON round-trip.
@@ -258,8 +260,8 @@ fn media_token_outcome_roundtrips_and_verifies() {
 fn media_token_outcome_rejects_backend_shape_mismatch() {
     let request = token_request();
     let key = issuer_key();
-    let now = Utc::now();
-    let outcome = signed_outcome(&request, &key, now + chrono::Duration::minutes(5));
+    let now = Timestamp::now();
+    let outcome = signed_outcome(&request, &key, now + jiff::SignedDuration::from_mins(5));
     let mut wire = serde_json::to_value(outcome).unwrap();
 
     wire["backend_kind"] = serde_json::json!("arkret_native");
@@ -293,8 +295,8 @@ fn media_token_outcome_rejects_backend_shape_mismatch() {
 fn media_token_rejects_unanchored_issuer() {
     let request = token_request();
     let key = issuer_key();
-    let now = Utc::now();
-    let outcome = signed_outcome(&request, &key, now + chrono::Duration::minutes(5));
+    let now = Timestamp::now();
+    let outcome = signed_outcome(&request, &key, now + jiff::SignedDuration::from_mins(5));
 
     // Issuer DID not in the anchor set.
     let anchors = MediaServiceAnchors::new([(actor("other"), did("other"))]).unwrap();
@@ -316,8 +318,8 @@ fn media_token_rejects_unanchored_issuer() {
 fn media_token_verifies_signatures_and_rejects_tampering() {
     let request = token_request();
     let key = issuer_key();
-    let now = Utc::now();
-    let expires_at = now + chrono::Duration::minutes(5);
+    let now = Timestamp::now();
+    let expires_at = now + jiff::SignedDuration::from_mins(5);
     let anchors = anchors_with_issuer_key(&key);
 
     // A correctly signed outcome verifies.
@@ -351,7 +353,7 @@ fn media_token_verifies_signatures_and_rejects_tampering() {
     // expires_at: re-sign would change it; here we move it within TTL but
     // do NOT re-sign, so the signature over the old expires_at fails.
     let mut t_expiry = signed_outcome(&request, &key, expires_at);
-    t_expiry.participant_binding.expires_at = expires_at - chrono::Duration::seconds(30);
+    t_expiry.participant_binding.expires_at = expires_at - jiff::SignedDuration::from_secs(30);
     t_expiry.expires_at = t_expiry.participant_binding.expires_at;
     assert!(
         verify_call_media_token_outcome(&request, &t_expiry, &anchors, now)
@@ -374,23 +376,23 @@ fn media_token_verifies_signatures_and_rejects_tampering() {
 fn media_token_rejects_ttl_over_ceiling_and_tuple_mismatch() {
     let request = token_request();
     let key = issuer_key();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let anchors = anchors_with_issuer_key(&key);
 
     // TTL over 600s ceiling.
-    let long = signed_outcome(&request, &key, now + chrono::Duration::minutes(20));
+    let long = signed_outcome(&request, &key, now + jiff::SignedDuration::from_mins(20));
     assert!(verify_call_media_token_outcome(&request, &long, &anchors, now).is_err());
 
     // Focus mismatch in the binding tuple (re-signed so the failure is the
     // structural tuple check, not the signature).
-    let mut tampered = token_outcome(&request, now + chrono::Duration::minutes(5));
+    let mut tampered = token_outcome(&request, now + jiff::SignedDuration::from_mins(5));
     tampered.focus_id = "fra-2".to_owned();
     sign_outcome(&mut tampered, &key);
     let err = verify_call_media_token_outcome(&request, &tampered, &anchors, now).unwrap_err();
     assert!(err.to_string().contains("participant_binding_invalid"));
 
     // Tampering the sole participant_id carrier invalidates the signature.
-    let mut id_mismatch = signed_outcome(&request, &key, now + chrono::Duration::minutes(5));
+    let mut id_mismatch = signed_outcome(&request, &key, now + jiff::SignedDuration::from_mins(5));
     id_mismatch.participant_id = "ak:rtc_participant:elsewhere".to_owned();
     assert!(verify_call_media_token_outcome(&request, &id_mismatch, &anchors, now).is_err());
 }
@@ -402,9 +404,9 @@ fn complete_account_device_and_media_are_directly_signed() {
         actor("station_a"),
     ));
     let key = issuer_key();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let anchors = anchors_with_issuer_key(&key);
-    let accepted = signed_outcome(&request, &key, now + chrono::Duration::minutes(5));
+    let accepted = signed_outcome(&request, &key, now + jiff::SignedDuration::from_mins(5));
     verify_call_media_token_outcome(&request, &accepted, &anchors, now).unwrap();
     let mut wrong_request = request.clone();
     wrong_request.actor_id = ActorId::account(arkret_wire::AccountId::new(
@@ -435,8 +437,8 @@ fn compact_binding_rejects_retired_fields_and_preserves_exact_account() {
         actor("station_a"),
     ));
     let key = issuer_key();
-    let now = Utc::now();
-    let outcome = signed_outcome(&request, &key, now + chrono::Duration::minutes(5));
+    let now = Timestamp::now();
+    let outcome = signed_outcome(&request, &key, now + jiff::SignedDuration::from_mins(5));
     let anchors = anchors_with_issuer_key(&key);
     verify_call_media_token_outcome(&request, &outcome, &anchors, now).unwrap();
     let compact = serde_json::to_value(&outcome.participant_binding).unwrap();
@@ -466,16 +468,16 @@ fn compact_binding_rejects_retired_fields_and_preserves_exact_account() {
 
 #[test]
 fn token_ttl_ceiling_does_not_round_down_fractional_seconds() {
-    let now = Utc::now();
-    assert!(validate_token_ttl(now, now + chrono::Duration::milliseconds(600001)).is_err());
-    assert!(validate_token_ttl(now, now + chrono::Duration::milliseconds(1)).is_ok());
+    let now = Timestamp::now();
+    assert!(validate_token_ttl(now, now + jiff::SignedDuration::from_millis(600001)).is_err());
+    assert!(validate_token_ttl(now, now + jiff::SignedDuration::from_millis(1)).is_ok());
 }
 
 #[test]
 fn direct_media_focus_carriers_are_checked_before_signing_and_verification() {
     let key = issuer_key();
     let anchors = anchors_with_issuer_key(&key);
-    let now = arkret_canonical::normalize_timestamp_canonical(Utc::now());
+    let now = arkret_canonical::normalize_timestamp_canonical(Timestamp::now());
     for literal in [
         " ".to_owned(),
         "é".to_owned(),
@@ -491,9 +493,9 @@ fn direct_media_focus_carriers_are_checked_before_signing_and_verification() {
             panic!("voluntary fixture")
         };
         intent.created_at = now;
-        intent.expires_at = now + chrono::Duration::seconds(30);
+        intent.expires_at = now + jiff::SignedDuration::from_secs(30);
         request.focus_id = literal.clone();
-        let mut outcome = token_outcome(&request, now + chrono::Duration::seconds(30));
+        let mut outcome = token_outcome(&request, now + jiff::SignedDuration::from_secs(30));
         let fields = ParticipantBindingContext::from_outcome(&outcome);
         let input = participant_binding_signing_input(&fields);
         let profile_valid =

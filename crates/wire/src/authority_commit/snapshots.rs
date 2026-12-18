@@ -79,7 +79,7 @@ pub struct RealmStateSnapshot {
     pub current_state_entries: Vec<CurrentState>,
     pub retention_and_history_floor: RetentionAndHistoryFloor,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub signature: DetachedObjectSignature,
 }
 

@@ -42,7 +42,7 @@ pub struct CallRecordingArtifact {
     #[serde(rename = "recording_initiator_capability_grant_id")]
     pub recording_initiator_capability_ref: Option<GrantId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub deletion_audit: Option<CallRecordingDeletionAudit>,
@@ -81,7 +81,7 @@ pub struct CallStatePayload {
 #[serde(deny_unknown_fields)]
 pub struct ParticipantBinding {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub issuer_kid: DidUrl,
     pub signature: String,
 }

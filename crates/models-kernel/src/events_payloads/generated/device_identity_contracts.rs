@@ -21,7 +21,7 @@ pub struct DeviceRevokePayload {
     pub device_id: DeviceId,
     pub revoked_by: DeviceOrPrincipalRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub revoked_at: DateTime<Utc>,
+    pub revoked_at: Timestamp,
     pub reason: DeviceRevocationReason,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

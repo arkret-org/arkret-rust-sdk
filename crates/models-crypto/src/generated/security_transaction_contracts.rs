@@ -33,7 +33,7 @@ pub struct RecoveryTransactionCompletion {
     pub kind: SecurityTransactionKind,
     pub account_id: AccountId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub recovery_receipt: RecoveryReceipt,
     pub completion_attestation: RecoveryCompletionAttestation,
 }

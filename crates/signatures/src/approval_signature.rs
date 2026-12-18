@@ -5,8 +5,8 @@
 //! and List WIP qualification plus atomic nonce consumption remain the
 //! governing Station's same-cut responsibilities.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{ApprovalSignature, ApprovalTarget, CapabilityActionId, Event, WireError};
-use chrono::{DateTime, Utc};
 
 use crate::PublicKeyMaterial;
 
@@ -46,7 +46,7 @@ pub fn verify_event_approval_signature(
     event: &Event,
     operation: &str,
     action: CapabilityActionId,
-    verification_time: DateTime<Utc>,
+    verification_time: Timestamp,
     approver_public_key: &PublicKeyMaterial,
 ) -> Result<(), ApprovalEventVerificationError> {
     verify_event_approval_signature_with_verified_controller(
@@ -69,7 +69,7 @@ pub fn verify_event_approval_signature_with_verified_controller(
     event: &Event,
     operation: &str,
     action: CapabilityActionId,
-    verification_time: DateTime<Utc>,
+    verification_time: Timestamp,
     approver_public_key: &PublicKeyMaterial,
     verified_controller: Option<&arkret_wire::DidCoreId>,
 ) -> Result<(), ApprovalEventVerificationError> {
@@ -131,8 +131,8 @@ pub struct ManagementApprovalBinding<'a> {
     pub request_id: &'a str,
     pub management_operation: arkret_wire::ManagementOperation,
     pub effective_scope: &'a arkret_wire::ScopeRef,
-    pub created_at: DateTime<Utc>,
-    pub expires_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub expires_at: Timestamp,
     pub requester_actor_id: &'a arkret_wire::ActorId,
     pub target_actor_id: Option<&'a arkret_wire::ActorId>,
 }
@@ -145,7 +145,7 @@ pub fn verify_management_event_approval_signature_with_verified_controller(
     event: &Event,
     operation: &str,
     action: CapabilityActionId,
-    verification_time: DateTime<Utc>,
+    verification_time: Timestamp,
     approver_public_key: &PublicKeyMaterial,
     binding: &ManagementApprovalBinding<'_>,
     verified_controller: Option<&arkret_wire::DidCoreId>,
@@ -169,7 +169,7 @@ pub fn verify_management_event_approval_signature_with_verified_controller(
 
 fn validate_management_binding(
     signature: &ApprovalSignature,
-    at: DateTime<Utc>,
+    at: Timestamp,
     binding: &ManagementApprovalBinding<'_>,
 ) -> Result<(), ApprovalEventVerificationError> {
     if !matches!(&signature.input.approval_context,arkret_wire::ApprovalContext::Management{management_operation,effective_scope,request_id} if management_operation==&binding.management_operation && effective_scope==binding.effective_scope && request_id==binding.request_id)
@@ -206,7 +206,7 @@ pub fn verify_management_operation_approval_signature_with_verified_controller(
     operation: &str,
     action: CapabilityActionId,
     initiating_actor: &arkret_wire::ActorId,
-    at: DateTime<Utc>,
+    at: Timestamp,
     approver_public_key: &PublicKeyMaterial,
     binding: &ManagementApprovalBinding<'_>,
     verified_controller: Option<&arkret_wire::DidCoreId>,
@@ -239,7 +239,7 @@ pub fn verify_operation_approval_signature_with_verified_controller(
     action: CapabilityActionId,
     realm: &arkret_wire::RealmId,
     initiating_actor: &arkret_wire::ActorId,
-    at: DateTime<Utc>,
+    at: Timestamp,
     approver_public_key: &PublicKeyMaterial,
     verified_controller: Option<&arkret_wire::DidCoreId>,
 ) -> Result<(), ApprovalEventVerificationError> {
@@ -290,7 +290,6 @@ mod tests {
         ApprovalContext, ApprovalSignatureInput, ApprovalSignatureProof, Did, DidCoreId, DidUrl,
         EventId, Hash, ProducerEventProof, RealmId, ScopeRef, test_support,
     };
-    use chrono::TimeZone;
     use serde_json::json;
 
     use super::*;
@@ -298,7 +297,7 @@ mod tests {
 
     #[test]
     fn exact_event_approval_verifies_and_rejects_changed_binding() {
-        let at = Utc.timestamp_opt(1_800_000_000, 0).unwrap();
+        let at = Timestamp::from_parts(1_800_000_000, 0).unwrap();
         let realm = RealmId::from_event_id(&EventId::from_digest(
             arkret_canonical::DigestSuite::Sha256,
             [3; 32],

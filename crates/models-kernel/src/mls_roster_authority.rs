@@ -1,12 +1,12 @@
 //! Closed MLS historical leaf authority and signed roster read carriers.
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::KeyOperationSignature;
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_wire::cursor::validate_stream_cursor;
 use arkret_wire::{
     ActorId, Base64UrlString, BlobRef, DidCoreId, EndpointId, EventId, Hash, ScopeRef,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::internal_prelude::{Result, WireError};
@@ -170,7 +170,7 @@ impl MlsRosterAuthorityReadRequestBody {
 pub enum MlsRosterRecord {
     Genesis {
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        committed_at: DateTime<Utc>,
+        committed_at: Timestamp,
         #[serde(rename = "genesis_event_id")]
         genesis_event_ref: EventId,
         actor_id: ActorId,
@@ -181,7 +181,7 @@ pub enum MlsRosterRecord {
     },
     Add {
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        committed_at: DateTime<Utc>,
+        committed_at: Timestamp,
         #[serde(rename = "commit_event_id")]
         commit_event_ref: EventId,
         consumed_proposal_ordinal: u64,
@@ -340,7 +340,7 @@ pub struct MlsRosterAuthorityManifest {
     pub page_count: u64,
     pub records_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub signature: KeyOperationSignature,
 }
 

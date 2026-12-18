@@ -147,14 +147,14 @@ pub struct Cursor {
     /// Issuing-service internal field — clients MUST NOT read or depend on
     /// it (`conformance-vectors.md`: cursor opacity).
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: chrono::DateTime<chrono::Utc>,
+    pub issued_at: arkret_canonical::Timestamp,
     /// Expiration instant in the same canonical Arkret profile.
     ///
     /// Issuing-service internal field — clients MUST NOT inspect it (e.g. to
     /// pre-check expiry) or depend on it (`conformance-vectors.md`: cursor
     /// opacity; expiry is signalled by the service via `cursor_expired`).
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     /// Stateful cursor handle.
     ///
     /// Issuing-service internal field — clients MUST NOT read or depend on
@@ -198,11 +198,14 @@ impl Cursor {
 
     /// Create a new cursor with current timestamp and default expiration.
     pub fn new() -> Result<Self> {
-        Self::new_at(chrono::Utc::now(), Self::DEFAULT_EXPIRATION_MS)
+        Self::new_at(
+            arkret_canonical::Timestamp::now(),
+            Self::DEFAULT_EXPIRATION_MS,
+        )
     }
 
     /// Create a stream cursor at an explicit instant and TTL.
-    pub fn new_at(now: chrono::DateTime<chrono::Utc>, ttl_ms: i64) -> Result<Self> {
+    pub fn new_at(now: arkret_canonical::Timestamp, ttl_ms: i64) -> Result<Self> {
         if !(1..=Self::STREAM_TTL_MAX_MS).contains(&ttl_ms) {
             return Err(WireError::Protocol(format!(
                 "stream cursor TTL must be between 1 and {} ms",
@@ -210,14 +213,15 @@ impl Cursor {
             )));
         }
         let issued_at = arkret_canonical::canonical::normalize_timestamp_canonical(now);
-        let expires_at = chrono::DateTime::from_timestamp_millis(
+        let expires_at = arkret_canonical::Timestamp::from_millisecond(
             issued_at
-                .timestamp_millis()
+                .as_millisecond()
                 .checked_add(ttl_ms)
                 .ok_or_else(|| {
                     WireError::Protocol("cursor expiry overflows i64 milliseconds".to_owned())
                 })?,
         )
+        .ok()
         .ok_or_else(|| {
             WireError::Protocol("cursor expiry is outside the supported UTC range".to_owned())
         })?;
@@ -245,9 +249,10 @@ impl Cursor {
     /// receiver.
     pub fn with_barrier(mut self) -> Self {
         self.purpose = CursorPurpose::Barrier;
-        let max_expiry_ms = self.issued_at.timestamp_millis() + Self::BARRIER_TTL_MAX_MS;
-        if self.expires_at.timestamp_millis() > max_expiry_ms
-            && let Some(max_expiry) = chrono::DateTime::from_timestamp_millis(max_expiry_ms)
+        let max_expiry_ms = self.issued_at.as_millisecond() + Self::BARRIER_TTL_MAX_MS;
+        if self.expires_at.as_millisecond() > max_expiry_ms
+            && let Some(max_expiry) =
+                arkret_canonical::Timestamp::from_millisecond(max_expiry_ms).ok()
         {
             self.expires_at = max_expiry;
         }
@@ -399,7 +404,7 @@ impl Cursor {
         self.validate_core_wire_shape()?;
 
         self.validate_ttl_bound(now_ms)?;
-        if self.expires_at.timestamp_millis() <= now_ms {
+        if self.expires_at.as_millisecond() <= now_ms {
             return Err(WireError::ProtocolCode {
                 code: crate::ErrorCode::CursorExpired,
                 message: "cursor has expired".to_owned(),
@@ -415,8 +420,8 @@ impl Cursor {
     /// Both instants have already passed the strict serde parser. This check
     /// enforces ordering, clock skew, and purpose-specific TTL bounds.
     fn validate_ttl_bound(&self, now_ms: i64) -> Result<()> {
-        let issued_at_ms = self.issued_at.timestamp_millis();
-        let expires_at_ms = self.expires_at.timestamp_millis();
+        let issued_at_ms = self.issued_at.as_millisecond();
+        let expires_at_ms = self.expires_at.as_millisecond();
         if issued_at_ms >= expires_at_ms {
             return Err(WireError::Protocol(
                 "cursor `issued_at` is after `expires_at`; param_invalid".to_owned(),
@@ -473,7 +478,7 @@ impl Cursor {
 
     /// Check if the cursor is expired.
     pub fn is_expired(&self) -> bool {
-        unix_time_millis().map_or(true, |now_ms| self.expires_at.timestamp_millis() <= now_ms)
+        unix_time_millis().map_or(true, |now_ms| self.expires_at.as_millisecond() <= now_ms)
     }
 }
 
@@ -503,12 +508,14 @@ mod tests {
 
     #[test]
     fn cursor_validation_order_and_expiry_boundary() {
-        let at = chrono::DateTime::from_timestamp_millis(1_800_000_000_000).unwrap();
+        let at = arkret_canonical::Timestamp::from_millisecond(1_800_000_000_000)
+            .ok()
+            .unwrap();
         let cursor = Cursor::new_at(at, 1_000).unwrap();
         let token = cursor.encode().unwrap();
-        assert!(Cursor::decode_at(&token, at.timestamp_millis() + 999).is_ok());
+        assert!(Cursor::decode_at(&token, at.as_millisecond() + 999).is_ok());
         assert!(matches!(
-            Cursor::decode_at(&token, at.timestamp_millis() + 1_000),
+            Cursor::decode_at(&token, at.as_millisecond() + 1_000),
             Err(WireError::ProtocolCode {
                 code: crate::ErrorCode::CursorExpired,
                 ..
@@ -517,7 +524,7 @@ mod tests {
         assert!(matches!(
             Cursor::decode_for_purpose_at(
                 &token,
-                at.timestamp_millis() + 1_000,
+                at.as_millisecond() + 1_000,
                 &CursorPurpose::Barrier
             ),
             Err(WireError::Protocol(_))
@@ -525,16 +532,16 @@ mod tests {
         let mut invalid = cursor;
         invalid.issued_at = invalid.expires_at;
         assert!(matches!(
-            Cursor::decode_at(&invalid.encode().unwrap(), at.timestamp_millis() + 1_000),
+            Cursor::decode_at(&invalid.encode().unwrap(), at.as_millisecond() + 1_000),
             Err(WireError::Protocol(_))
         ));
     }
 
     #[test]
     fn cursor_new_at_preserves_milliseconds_and_exact_ttl() {
-        let issued_at = chrono::DateTime::parse_from_rfc3339("2026-07-18T12:34:56.789Z")
-            .unwrap()
-            .with_timezone(&chrono::Utc);
+        let issued_at = "2026-07-18T12:34:56.789Z"
+            .parse::<arkret_canonical::Timestamp>()
+            .unwrap();
         let cursor = Cursor::new_at(issued_at, 3_600_000).unwrap();
 
         assert_eq!(
@@ -542,7 +549,7 @@ mod tests {
             "2026-07-18T12:34:56.789Z"
         );
         assert_eq!(
-            cursor.expires_at.timestamp_millis() - cursor.issued_at.timestamp_millis(),
+            cursor.expires_at.as_millisecond() - cursor.issued_at.as_millisecond(),
             3_600_000
         );
     }
@@ -566,8 +573,12 @@ mod tests {
         let cursor = Cursor {
             v: "2".to_owned(),
             purpose: CursorPurpose::Stream,
-            issued_at: arkret_canonical::normalize_timestamp_canonical(chrono::Utc::now()),
-            expires_at: chrono::DateTime::from_timestamp_millis(4_102_444_800_000).unwrap(),
+            issued_at: arkret_canonical::normalize_timestamp_canonical(
+                arkret_canonical::Timestamp::now(),
+            ),
+            expires_at: arkret_canonical::Timestamp::from_millisecond(4_102_444_800_000)
+                .ok()
+                .unwrap(),
             h: generate_cursor_handle().unwrap(),
         };
 
@@ -607,9 +618,10 @@ mod tests {
             )
         };
 
-        let now_ms = chrono::DateTime::parse_from_rfc3339("2026-07-18T12:34:56.789Z")
+        let now_ms = "2026-07-18T12:34:56.789Z"
+            .parse::<arkret_canonical::Timestamp>()
             .unwrap()
-            .timestamp_millis();
+            .as_millisecond();
 
         let short_handle = "A".repeat(CURSOR_HANDLE_MIN_LEN - 1);
         assert_eq!(short_handle.len(), 21);
@@ -661,7 +673,9 @@ mod tests {
 
     #[test]
     fn cursor_auxiliary_namespace_cannot_override_the_core() {
-        let at = chrono::DateTime::from_timestamp_millis(1_800_000_000_000).unwrap();
+        let at = arkret_canonical::Timestamp::from_millisecond(1_800_000_000_000)
+            .ok()
+            .unwrap();
         let cursor = Cursor::new_at(at, 1_000).unwrap();
         let mut body = serde_json::to_value(&cursor).unwrap();
         body["_kid"] = serde_json::json!("untrusted-private-key-name");
@@ -683,14 +697,14 @@ mod tests {
             body["h"]
         ]);
         assert!(matches!(
-            Cursor::decode_at(&encode(&array), at.timestamp_millis()),
+            Cursor::decode_at(&encode(&array), at.as_millisecond()),
             Err(WireError::Protocol(_))
         ));
-        let decoded = Cursor::decode_at(&token, at.timestamp_millis()).unwrap();
+        let decoded = Cursor::decode_at(&token, at.as_millisecond()).unwrap();
         assert_eq!(decoded.h, cursor.h);
         assert_eq!(decoded.expires_at, cursor.expires_at);
         assert_eq!(
-            Cursor::decode_at(&token, at.timestamp_millis() + 1_000)
+            Cursor::decode_at(&token, at.as_millisecond() + 1_000)
                 .unwrap_err()
                 .error_code(),
             Some(crate::ErrorCode::CursorExpired)
@@ -700,7 +714,7 @@ mod tests {
             invalid[key] = serde_json::json!("cannot-supply-authority");
             assert!(
                 matches!(
-                    Cursor::decode_at(&encode(&invalid), at.timestamp_millis()),
+                    Cursor::decode_at(&encode(&invalid), at.as_millisecond()),
                     Err(WireError::Protocol(_))
                 ),
                 "{key}"
@@ -725,9 +739,10 @@ mod tests {
     fn cursor_expires_after_7_days() {
         let mut cursor = Cursor::new().unwrap();
         // Simulate a cursor from 1 day ago
-        cursor.expires_at = chrono::DateTime::from_timestamp_millis(
-            cursor.expires_at.timestamp_millis() - 6 * 24 * 60 * 60 * 1000,
+        cursor.expires_at = arkret_canonical::Timestamp::from_millisecond(
+            cursor.expires_at.as_millisecond() - 6 * 24 * 60 * 60 * 1000,
         )
+        .ok()
         .unwrap();
 
         assert!(!cursor.is_expired());

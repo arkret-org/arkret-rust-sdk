@@ -79,7 +79,7 @@ pub struct SessionGrantResponseBody {
     pub device_id: Option<DeviceId>,
     pub session_grant: arkret_wire::SessionGrantSecret,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub session_grant_id: SessionGrantId,
     pub session_public_key: CanonicalSessionPublicJwk,
     pub audience_id: DidCoreId,

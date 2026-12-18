@@ -28,6 +28,7 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_canonical::base64url::base64url_encode;
 use arkret_canonical::multibase::decode_ed25519_multibase;
 use arkret_models_identity::identity::DidOperationSubmitRequestBody;
@@ -44,7 +45,6 @@ use arkret_wire::{
     DidBindingMethodProofKind, DidCoreId, DidUrl, Hash, ProtocolSignature,
     RegistrationDidEvidenceDraft, ServiceKind,
 };
-use chrono::{DateTime, Utc};
 use ed25519_dalek::{SECRET_KEY_LENGTH, Signer, SigningKey};
 use rand_core::Rng;
 use serde_json::{Value, json};
@@ -190,7 +190,7 @@ pub struct ValidatedPrincipalInception {
     /// Method-native inception versionId.
     pub did_version_id: String,
     /// Canonical method-native inception versionTime.
-    pub did_version_time: DateTime<Utc>,
+    pub did_version_time: Timestamp,
     /// Canonical digest of the exact method-native inception log entry.
     pub log_head_digest: Hash,
     /// Digest of the active inception update key bytes.
@@ -211,7 +211,7 @@ pub struct ValidatedPrincipalInception {
 pub struct ValidatedWebvhHistoryPoint {
     pub did: Did,
     pub version_id: String,
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub document: Value,
     pub active_update_key_multibase: String,
 }
@@ -222,7 +222,7 @@ pub struct ValidatedWebvhHistoryPoint {
 pub fn validate_webvh_history_at(
     did: &Did,
     entries: &[Value],
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> Result<ValidatedWebvhHistoryPoint, WebvhInceptionError> {
     if did.method() != "webvh" {
         return Err(WebvhInceptionError::InvalidDid(
@@ -242,7 +242,7 @@ pub fn validate_webvh_history_at(
                     "webvh history entry is missing versionTime".to_owned(),
                 )
             })?
-            .parse::<DateTime<Utc>>()
+            .parse::<Timestamp>()
             .map_err(|_| {
                 WebvhInceptionError::InvalidProof(
                     "webvh history entry has a non-canonical versionTime".to_owned(),
@@ -388,7 +388,7 @@ pub fn validate_principal_inception_operation(
                 "principal inception must declare versionTime".to_owned(),
             )
         })?
-        .parse::<DateTime<Utc>>()
+        .parse::<Timestamp>()
         .map_err(|_| {
             WebvhInceptionError::InvalidProof(
                 "principal inception versionTime must be canonical RFC3339".to_owned(),
@@ -564,7 +564,7 @@ pub fn verify_registration_did_evidence_draft(
 /// `accepted_at`; the Account Authority assigns that after registry acceptance.
 pub fn sign_registration_did_evidence_draft(
     request: &DidOperationSubmitRequestBody,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     root_seed: &[u8; SECRET_KEY_LENGTH],
 ) -> Result<RegistrationDidEvidenceDraft, WebvhInceptionError> {
     let validated = validate_principal_inception_operation(request)?;
@@ -643,7 +643,7 @@ pub struct PrincipalRotationInput<'a> {
     pub did: &'a str,
     pub local_id: &'a str,
     pub previous_entries: &'a [Value],
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub current_root_seed: &'a [u8; SECRET_KEY_LENGTH],
     pub next_root_public_key_multibase: &'a str,
     pub state: &'a Value,
@@ -673,7 +673,7 @@ pub struct WebvhRelocationInput<'a> {
     pub current_did: &'a str,
     pub target_did: &'a str,
     pub previous_entries: &'a [Value],
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub current_update_seed: &'a [u8; SECRET_KEY_LENGTH],
     pub next_update_public_key_multibase: &'a str,
     /// Complete successor DID Document. Its `id` must equal `target_did` and
@@ -760,7 +760,7 @@ pub struct PrincipalInceptionInput<'a> {
     /// Optional `alsoKnownAs` entries (e.g. the user's `@handle@host`).
     pub also_known_as: &'a [String],
     /// `versionTime` for the inception entry. Coland requires RFC3339.
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub root_seed: &'a [u8; SECRET_KEY_LENGTH],
     pub next_root_public_key_multibase: &'a str,
     /// Optional method-native did:webvh v1.0 witness policy.
@@ -772,7 +772,7 @@ pub struct PrincipalInceptionInput<'a> {
 pub struct OrganizationInceptionInput<'a> {
     pub provider_endpoint: &'a Url,
     pub local_id: &'a str,
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub root_seed: &'a [u8; SECRET_KEY_LENGTH],
     pub next_root_public_key_multibase: &'a str,
     pub control_public_key: &'a [u8; 32],
@@ -785,7 +785,7 @@ pub struct AgentInceptionInput<'a> {
     pub principal_endpoint: &'a Url,
     pub local_id: &'a str,
     pub controller_principal_id: &'a DidCoreId,
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub root_seed: &'a [u8; SECRET_KEY_LENGTH],
     pub next_root_public_key_multibase: &'a str,
 }
@@ -794,7 +794,7 @@ pub struct AgentInceptionInput<'a> {
 pub struct RealmActorInceptionInput<'a> {
     pub principal_endpoint: &'a Url,
     pub local_id: &'a str,
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub root_seed: &'a [u8; SECRET_KEY_LENGTH],
     pub next_root_public_key_multibase: &'a str,
     pub controller_public_key: &'a [u8; 32],
@@ -809,7 +809,7 @@ pub struct AgentBindingUpdateInput<'a> {
     pub did: &'a str,
     pub local_id: &'a str,
     pub previous_entries: &'a [Value],
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub current_root_seed: &'a [u8; SECRET_KEY_LENGTH],
     pub next_root_public_key_multibase: &'a str,
     pub controller_principal_id: &'a DidCoreId,
@@ -1010,7 +1010,7 @@ fn prepare_identity_inception<F, V>(
     principal_endpoint: &Url,
     local_id: &str,
     _also_known_as: &[String],
-    version_time_value: DateTime<Utc>,
+    version_time_value: Timestamp,
     root_seed: &[u8; SECRET_KEY_LENGTH],
     next_root_public_key_multibase: &str,
     witness_policy: Option<&arkret_models_identity::DidWebvhWitnessPolicy>,
@@ -1032,7 +1032,10 @@ where
     let placeholder_did = webvh_placeholder_did(&method_authority, &local_id);
     let service_endpoint = CanonicalServiceUrl::canonicalize(principal_endpoint.as_str())
         .map_err(|error| WebvhInceptionError::InvalidProof(error.to_string()))?;
-    let version_created_at = version_time_value.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let version_created_at = version_time_value
+        .utc_datetime()
+        .strftime("%Y-%m-%dT%H:%M:%SZ")
+        .to_string();
     let document_skeleton = document_builder(&placeholder_did, service_endpoint.as_str())?;
     document_validator(
         &placeholder_did,
@@ -1112,7 +1115,7 @@ fn validate_principal_rotation_history<'a>(
     let mut activated_roots = BTreeSet::new();
     let mut previous_version_id: Option<&str> = None;
     let mut previous_next_hash: Option<String> = None;
-    let mut previous_version_time: Option<DateTime<Utc>> = None;
+    let mut previous_version_time: Option<Timestamp> = None;
     let mut effective_portable = false;
     let mut previous_state_id: Option<&str> = None;
 
@@ -1147,7 +1150,7 @@ fn validate_principal_rotation_history<'a>(
                     "principal history entry {sequence} is missing versionTime"
                 ))
             })?
-            .parse::<DateTime<Utc>>()
+            .parse::<Timestamp>()
             .map_err(|_| {
                 WebvhInceptionError::InvalidProof(format!(
                     "principal history entry {sequence} has an invalid versionTime"
@@ -1545,14 +1548,16 @@ fn prepare_principal_rotation_inner(
     // to seconds can put it before the already accepted PCR genesis.
     let version_created_at = input
         .version_created_at
-        .to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        .utc_datetime()
+        .strftime("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string();
     let previous_version_time = previous_entry
         .get("versionTime")
         .and_then(Value::as_str)
-        .and_then(|value| value.parse::<DateTime<Utc>>().ok())
+        .and_then(|value| value.parse::<Timestamp>().ok())
         .expect("validated history head has a versionTime");
     let canonical_version_time = version_created_at
-        .parse::<DateTime<Utc>>()
+        .parse::<Timestamp>()
         .expect("canonical RFC3339 timestamp parses");
     if canonical_version_time <= previous_version_time {
         return Err(WebvhInceptionError::InvalidProof(
@@ -1641,7 +1646,7 @@ pub struct ServiceRotationInput<'a> {
     /// service generates it before this entry is published and must persist it:
     /// losing it forecloses every later change to this DID.
     pub next_update_public_key_multibase: &'a str,
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
 }
 
 /// One prepared service successor entry, ready to publish.
@@ -1759,14 +1764,16 @@ pub fn prepare_service_rotation(
     let next_update_key_hash = webvh_next_key_hash(input.next_update_public_key_multibase)?;
     let version_created_at = input
         .version_created_at
-        .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+        .utc_datetime()
+        .strftime("%Y-%m-%dT%H:%M:%SZ")
+        .to_string();
     let previous_version_time = previous_entry
         .get("versionTime")
         .and_then(Value::as_str)
-        .and_then(|value| value.parse::<DateTime<Utc>>().ok())
+        .and_then(|value| value.parse::<Timestamp>().ok())
         .expect("validated history head has a versionTime");
     let canonical_version_time = version_created_at
-        .parse::<DateTime<Utc>>()
+        .parse::<Timestamp>()
         .expect("canonical RFC3339 timestamp parses");
     if canonical_version_time <= previous_version_time {
         return Err(WebvhInceptionError::InvalidProof(
@@ -1943,7 +1950,9 @@ pub fn prepare_webvh_relocation(
     let next_update_key_hash = webvh_next_key_hash(input.next_update_public_key_multibase)?;
     let version_created_at = input
         .version_created_at
-        .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+        .utc_datetime()
+        .strftime("%Y-%m-%dT%H:%M:%SZ")
+        .to_string();
     let mut log_entry = json!({
         "versionId": previous_version_id,
         "versionTime": version_created_at,
@@ -2016,7 +2025,7 @@ pub struct ServiceInceptionInput<'a> {
     /// Optional `alsoKnownAs` entries. Usually empty for a service DID.
     pub also_known_as: &'a [String],
     /// `versionTime` for the inception entry (RFC3339-serialised internally).
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     /// Optional verification-method fragment; defaults to `did-key-1`.
     pub did_key_fragment: Option<&'a str>,
 }
@@ -2030,7 +2039,7 @@ pub struct ServiceRegistrationInceptionInput<'a> {
     pub provider_endpoint: &'a Url,
     pub registration_key: &'a ServiceRegistrationKey,
     pub also_known_as: &'a [String],
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub did_key_fragment: Option<&'a str>,
 }
 
@@ -2169,7 +2178,7 @@ fn prepare_service_inception_parts<R: Rng + ?Sized>(
     service_kind: ServiceKind,
     local_id: &str,
     also_known_as: &[String],
-    version_created_at: DateTime<Utc>,
+    version_created_at: Timestamp,
     did_key_fragment: Option<&str>,
     supplied_did_key_seed: Option<&[u8; SECRET_KEY_LENGTH]>,
     assertion_keys: &[(&str, &str)],
@@ -2198,7 +2207,10 @@ fn prepare_service_inception_parts<R: Rng + ?Sized>(
     let placeholder_did = webvh_placeholder_did(&method_authority, &local_id);
     let placeholder_key_id = format!("{placeholder_did}#{did_key_fragment}");
     let service_endpoint = public_base_url.as_str();
-    let version_created_at = version_created_at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let version_created_at = version_created_at
+        .utc_datetime()
+        .strftime("%Y-%m-%dT%H:%M:%SZ")
+        .to_string();
     let mut document_skeleton = embedded_webvh_document_value_without_enrollment(
         &placeholder_did,
         &placeholder_key_id,
@@ -2294,7 +2306,7 @@ pub fn prepare_supplied_principal_inception(
         input.root_public_key_multibase,
         input.next_root_public_key_multibase,
     )?;
-    DateTime::parse_from_rfc3339(input.version_created_at).map_err(|_| {
+    input.version_created_at.parse::<Timestamp>().map_err(|_| {
         WebvhInceptionError::InvalidProof("version_created_at must be RFC3339".to_owned())
     })?;
 
@@ -2879,7 +2891,7 @@ fn valid_multibase_key(value: &str) -> bool {
 
 #[cfg(test)]
 mod historical_verification_tests {
-    use chrono::{Duration, TimeZone as _};
+    use jiff::SignedDuration;
     use rand_chacha::ChaChaRng;
     use rand_core::SeedableRng as _;
 
@@ -2898,16 +2910,19 @@ mod historical_verification_tests {
         let input = OrganizationInceptionInput {
             provider_endpoint: &endpoint,
             local_id: "organization",
-            version_created_at: Utc::now() - Duration::seconds(2),
+            version_created_at: Timestamp::now() - SignedDuration::from_secs(2),
             root_seed: &root,
             next_root_public_key_multibase: &next_key,
             control_public_key: &control_key,
         };
         let prepared = prepare_organization_inception(&input).unwrap();
         let did = Did::new(&prepared.did).unwrap();
-        let point =
-            validate_webvh_history_at(&did, std::slice::from_ref(&prepared.log_entry), Utc::now())
-                .unwrap();
+        let point = validate_webvh_history_at(
+            &did,
+            std::slice::from_ref(&prepared.log_entry),
+            Timestamp::now(),
+        )
+        .unwrap();
         assert!(point.document.get("service").is_none());
         assert!(point.document.get("registration_receipt").is_none());
         let future_key = encode_ed25519_pubkey_multibase(&public(&future));
@@ -2915,14 +2930,18 @@ mod historical_verification_tests {
             did: &prepared.did,
             local_id: "organization",
             previous_entries: std::slice::from_ref(&prepared.log_entry),
-            version_created_at: Utc::now(),
+            version_created_at: Timestamp::now(),
             current_root_seed: &next,
             next_root_public_key_multibase: &future_key,
             state: &point.document,
         })
         .unwrap();
-        validate_webvh_history_at(&did, &[prepared.log_entry, rotated.log_entry], Utc::now())
-            .unwrap();
+        validate_webvh_history_at(
+            &did,
+            &[prepared.log_entry, rotated.log_entry],
+            Timestamp::now(),
+        )
+        .unwrap();
         assert!(
             prepare_organization_inception(&OrganizationInceptionInput {
                 control_public_key: &public(&root),
@@ -2941,8 +2960,8 @@ mod historical_verification_tests {
 
     struct HistoryFixture {
         did: Did,
-        first_time: DateTime<Utc>,
-        second_time: DateTime<Utc>,
+        first_time: Timestamp,
+        second_time: Timestamp,
         first_key: String,
         second_key: String,
         first_assertion_key: String,
@@ -2953,8 +2972,8 @@ mod historical_verification_tests {
 
     fn history_fixture() -> HistoryFixture {
         let endpoint = Url::parse("https://history.example/").unwrap();
-        let first_time = Utc.with_ymd_and_hms(2026, 8, 9, 10, 0, 0).unwrap();
-        let second_time = first_time + Duration::hours(1);
+        let first_time = Timestamp::from_utc_calendar(2026, 8, 9, 10, 0, 0).unwrap();
+        let second_time = first_time + SignedDuration::from_hours(1);
         let mut rng = ChaChaRng::seed_from_u64(0x4849_5354);
         let third_seed = [0x33; SECRET_KEY_LENGTH];
         let third_key = encode_ed25519_pubkey_multibase(
@@ -2994,7 +3013,7 @@ mod historical_verification_tests {
             .to_owned();
         let mut rotation = json!({
             "versionId": previous_version_id,
-            "versionTime": second_time.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+            "versionTime": second_time.utc_datetime().strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),
             "parameters": {
                 "scid": scid,
                 "method": WEBVH_METHOD_VERSION,
@@ -3026,7 +3045,7 @@ mod historical_verification_tests {
     fn registration_fixture() -> (
         PreparedPrincipalInception,
         [u8; SECRET_KEY_LENGTH],
-        DateTime<Utc>,
+        Timestamp,
     ) {
         let root_seed = [0x51; SECRET_KEY_LENGTH];
         let next_seed = [0x52; SECRET_KEY_LENGTH];
@@ -3035,7 +3054,7 @@ mod historical_verification_tests {
                 .verifying_key()
                 .to_bytes(),
         );
-        let created_at = Utc.with_ymd_and_hms(2026, 8, 11, 2, 0, 0).unwrap();
+        let created_at = Timestamp::from_utc_calendar(2026, 8, 11, 2, 0, 0).unwrap();
         let prepared = prepare_principal_inception(&PrincipalInceptionInput {
             provider_endpoint: &Url::parse("https://registration.example/").unwrap(),
             principal_endpoint: &Url::parse("https://registration.example/").unwrap(),
@@ -3182,7 +3201,7 @@ mod historical_verification_tests {
             principal_endpoint: &principal,
             local_id: "witnessed",
             also_known_as: &[],
-            version_created_at: Utc::now(),
+            version_created_at: Timestamp::now(),
             root_seed: &[93u8; 32],
             next_root_public_key_multibase: &next,
             witness_policy: Some(&policy),
@@ -3349,13 +3368,13 @@ mod historical_verification_tests {
         // -- including the smallest representable millisecond step and a large
         // skew in either direction -- MUST survive this comparison alone.
         for delta in [
-            Duration::zero(),
-            Duration::milliseconds(-1),
-            Duration::milliseconds(1),
-            Duration::seconds(-3),
-            Duration::seconds(3),
-            Duration::hours(-30),
-            Duration::hours(30),
+            SignedDuration::ZERO,
+            SignedDuration::from_millis(-1),
+            SignedDuration::from_millis(1),
+            SignedDuration::from_secs(-3),
+            SignedDuration::from_secs(3),
+            SignedDuration::from_hours(-30),
+            SignedDuration::from_hours(30),
         ] {
             let evidence = draft
                 .clone()
@@ -3376,11 +3395,11 @@ mod historical_verification_tests {
         let evidence =
             sign_registration_did_evidence_draft(&prepared.submit_body, created_at, &root_seed)
                 .unwrap()
-                .accept(created_at - Duration::seconds(2))
+                .accept(created_at - SignedDuration::from_secs(2))
                 .unwrap();
 
         let mut tampered = evidence.draft();
-        tampered.control_proof.created_at = created_at - Duration::seconds(4);
+        tampered.control_proof.created_at = created_at - SignedDuration::from_secs(4);
         assert!(verify_registration_did_evidence_draft(&prepared.submit_body, &tampered).is_err());
     }
 
@@ -3390,7 +3409,7 @@ mod historical_verification_tests {
         let before_rotation = validate_webvh_history_at(
             &fixture.did,
             &fixture.entries,
-            fixture.second_time - Duration::milliseconds(1),
+            fixture.second_time - SignedDuration::from_millis(1),
         )
         .unwrap();
         assert_eq!(
@@ -3430,7 +3449,9 @@ mod historical_verification_tests {
         fixture.entries[1]["versionTime"] = Value::String(
             fixture
                 .first_time
-                .to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+                .utc_datetime()
+                .strftime("%Y-%m-%dT%H:%M:%SZ")
+                .to_string(),
         );
         let error = validate_webvh_history_at(&fixture.did, &fixture.entries, fixture.second_time)
             .unwrap_err();
@@ -3480,7 +3501,7 @@ mod historical_verification_tests {
                 .verifying_key()
                 .to_bytes(),
         );
-        let inception_time = Utc.with_ymd_and_hms(2026, 8, 11, 6, 0, 0).unwrap();
+        let inception_time = Timestamp::from_utc_calendar(2026, 8, 11, 6, 0, 0).unwrap();
         let inception = prepare_agent_inception(&AgentInceptionInput {
             principal_endpoint: &endpoint,
             local_id: "agent-01",
@@ -3503,8 +3524,8 @@ mod historical_verification_tests {
             arkret_wire::RealmId::new("ak:realm:AZbOMvW-csKhom4LhjgFr2cuYB-cQ9oR21-cRX94cL9M")
                 .unwrap();
         let scope_digest = Hash::new(format!("sha256:{}", "7".repeat(64))).unwrap();
-        let genesis_accepted_at = inception_time + Duration::milliseconds(1422);
-        let binding_time = inception_time + Duration::milliseconds(1935);
+        let genesis_accepted_at = inception_time + SignedDuration::from_millis(1422);
+        let binding_time = inception_time + SignedDuration::from_millis(1935);
         let binding = prepare_agent_binding_update(&AgentBindingUpdateInput {
             did: &inception.did,
             local_id: &inception.local_id,

@@ -6,7 +6,6 @@ use arkret_models_collaboration::events_payloads::{ContentBlock, MessageCreatePa
 use arkret_wire::{
     AccountId, ActorId, DidCoreId, EventKind, RealmId, ScopeRef, StrandId, event_spec,
 };
-use chrono::{TimeZone, Utc};
 
 #[test]
 fn typed_authoring_matches_the_minimal_event_envelope() {
@@ -18,7 +17,7 @@ fn typed_authoring_matches_the_minimal_event_envelope() {
         "main",
         ContentBlock::text("typed authoring KAT"),
     );
-    let created_at = Utc.with_ymd_and_hms(2026, 8, 9, 1, 2, 3).single().unwrap();
+    let created_at = arkret_canonical::Timestamp::from_utc_calendar(2026, 8, 9, 1, 2, 3).unwrap();
     let typed = TypedEventDraft::<event_spec::MessageCreate>::new(
         scope.clone(),
         ActorId::account(AccountId::new(actor.clone(), actor.clone())),

@@ -9,7 +9,6 @@ use arkret_models_kernel::events_payloads::realm::RealmOrganizationPayload;
 use arkret_wire::{
     AccountId, ActorId, DidCoreId, EventId, NonEmptyString, RealmId, ScopeRef, event_spec,
 };
-use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
 
 fn scope() -> ScopeRef {
@@ -23,8 +22,8 @@ fn actor() -> ActorId {
         DidCoreId::new("ak:did_core:web:station.example").unwrap(),
     ))
 }
-fn now() -> chrono::DateTime<Utc> {
-    Utc.with_ymd_and_hms(2026, 11, 12, 0, 0, 0).unwrap()
+fn now() -> arkret_canonical::Timestamp {
+    arkret_canonical::Timestamp::from_utc_calendar(2026, 11, 12, 0, 0, 0).unwrap()
 }
 fn event() -> EventId {
     EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [7; 32])

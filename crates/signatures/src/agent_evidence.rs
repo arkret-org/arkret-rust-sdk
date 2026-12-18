@@ -9,9 +9,9 @@
 //! the DID projection of the signing method, the validity window and only then
 //! the detached proof.
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::agent_signer_evidence::ControllerAccountGateAttestation;
 use arkret_wire::{Did, DidCoreId, NonEmptyString, project_did_to_core_id};
-use chrono::{DateTime, Utc};
 use ed25519_dalek::SigningKey;
 
 use crate::{
@@ -49,7 +49,7 @@ pub fn verify_controller_account_gate_attestation(
     expected_principal_id: &DidCoreId,
     expected_authority_id: &DidCoreId,
     authority_public_key: &PublicKeyMaterial,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<()> {
     attestation.validate()?;
     if &attestation.principal_id != expected_principal_id {
@@ -158,7 +158,7 @@ mod tests {
         }
     }
 
-    fn inside_window() -> DateTime<Utc> {
+    fn inside_window() -> Timestamp {
         "2026-09-16T00:02:00.000Z".parse().unwrap()
     }
 
@@ -225,8 +225,8 @@ mod tests {
         sign_controller_account_gate_attestation(&mut gate, &signing_key).unwrap();
 
         for instant in [
-            "2026-09-15T23:59:59.000Z".parse::<DateTime<Utc>>().unwrap(),
-            "2026-09-16T00:05:00.000Z".parse::<DateTime<Utc>>().unwrap(),
+            "2026-09-15T23:59:59.000Z".parse::<Timestamp>().unwrap(),
+            "2026-09-16T00:05:00.000Z".parse::<Timestamp>().unwrap(),
         ] {
             let error = verify_controller_account_gate_attestation(
                 &gate,

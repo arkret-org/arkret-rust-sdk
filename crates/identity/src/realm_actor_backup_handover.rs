@@ -31,7 +31,7 @@ fn offer_input(
 pub fn sign_realm_actor_backup_handover_offer(
     input: RealmActorContentBackupHandoverOfferSignatureInput,
     method: DidUrl,
-    signed_at: chrono::DateTime<chrono::Utc>,
+    signed_at: arkret_canonical::Timestamp,
     key: &SigningKey,
 ) -> Result<RealmActorContentBackupHandoverOffer> {
     input.realm_actor_id.validate()?;
@@ -89,7 +89,7 @@ fn verify_handover_offer_original(
 pub fn verify_realm_actor_backup_handover_offer(
     offer: &RealmActorContentBackupHandoverOffer,
     accepted_original_service_document: &W3cDidDocument,
-    evaluated_at: chrono::DateTime<chrono::Utc>,
+    evaluated_at: arkret_canonical::Timestamp,
 ) -> Result<()> {
     verify_handover_offer_original(offer, accepted_original_service_document)?;
     import_evaluated_at(offer, evaluated_at, None)?;
@@ -98,9 +98,9 @@ pub fn verify_realm_actor_backup_handover_offer(
 
 fn import_evaluated_at(
     offer: &RealmActorContentBackupHandoverOffer,
-    confirmed_at: chrono::DateTime<chrono::Utc>,
-    retained_imported_at: Option<chrono::DateTime<chrono::Utc>>,
-) -> Result<chrono::DateTime<chrono::Utc>> {
+    confirmed_at: arkret_canonical::Timestamp,
+    retained_imported_at: Option<arkret_canonical::Timestamp>,
+) -> Result<arkret_canonical::Timestamp> {
     let imported_at = retained_imported_at.unwrap_or(confirmed_at);
     if imported_at < offer.signature.created_at
         || imported_at >= offer.expires_at
@@ -377,7 +377,7 @@ pub fn seal_realm_actor_backup_handover(
     accepted_new_service_document: &W3cDidDocument,
     manifest: RealmActorArchiveInventoryManifest,
     recipient_keys: Vec<RealmActorContentBackupPrivateRecipientKey>,
-    evaluated_at: chrono::DateTime<chrono::Utc>,
+    evaluated_at: arkret_canonical::Timestamp,
 ) -> Result<PendingRealmActorBackupHandover> {
     verify_realm_actor_backup_handover_offer(&offer, accepted_new_service_document, evaluated_at)?;
     let mut challenge = [0; 32];
@@ -420,7 +420,7 @@ pub struct RealmActorBackupHandoverImportContext<'a> {
     pub confirmation_current_document: &'a W3cDidDocument,
     pub confirmation_method: DidUrl,
     pub confirmation_signing_key: &'a SigningKey,
-    pub confirmed_at: chrono::DateTime<chrono::Utc>,
+    pub confirmed_at: arkret_canonical::Timestamp,
 }
 
 /// Exact private-vault lookup identity. Its hashes bind the complete sealed
@@ -478,11 +478,11 @@ pub fn import_realm_actor_backup_handover(
     context: &RealmActorBackupHandoverImportContext<'_>,
     retained_imported_at: impl FnOnce(
         &RealmActorBackupHandoverImportIdentity,
-    ) -> Result<Option<chrono::DateTime<chrono::Utc>>>,
+    ) -> Result<Option<arkret_canonical::Timestamp>>,
     durable_import: impl FnOnce(
         &RealmActorBackupHandoverImportIdentity,
         &RealmActorContentBackupHandoverPlaintext,
-        chrono::DateTime<chrono::Utc>,
+        arkret_canonical::Timestamp,
     ) -> Result<()>,
 ) -> Result<RealmActorContentBackupHandoverConfirmation> {
     verify_handover_offer_original(&sealed.offer, context.offer_original_document)?;
@@ -728,8 +728,9 @@ mod tests {
     #[test]
     fn cold_import_after_service_key_rotation_preserves_offer_and_signs_confirmation_at_real_now() {
         let (fixture, sealed, original_document) = formal_offer_document();
-        let first_imported_at = sealed.offer.signature.created_at + chrono::Duration::seconds(1);
-        let now = sealed.offer.expires_at + chrono::Duration::hours(1);
+        let first_imported_at =
+            sealed.offer.signature.created_at + jiff::SignedDuration::from_secs(1);
+        let now = sealed.offer.expires_at + jiff::SignedDuration::from_hours(1);
         assert_eq!(
             import_evaluated_at(&sealed.offer, now, Some(first_imported_at)).unwrap(),
             first_imported_at
@@ -796,13 +797,13 @@ mod tests {
     #[test]
     fn expired_offer_without_durable_import_and_invalid_retained_import_times_are_refused() {
         let (_, sealed, document) = formal_offer_document();
-        let now = sealed.offer.expires_at + chrono::Duration::seconds(1);
+        let now = sealed.offer.expires_at + jiff::SignedDuration::from_secs(1);
         assert!(verify_realm_actor_backup_handover_offer(&sealed.offer, &document, now).is_err());
         assert!(import_evaluated_at(&sealed.offer, now, None).is_err());
         for invalid in [
-            sealed.offer.signature.created_at - chrono::Duration::seconds(1),
+            sealed.offer.signature.created_at - jiff::SignedDuration::from_secs(1),
             sealed.offer.expires_at,
-            now + chrono::Duration::seconds(1),
+            now + jiff::SignedDuration::from_secs(1),
         ] {
             assert!(import_evaluated_at(&sealed.offer, now, Some(invalid)).is_err());
         }

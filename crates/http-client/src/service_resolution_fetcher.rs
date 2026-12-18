@@ -166,7 +166,7 @@ impl ServiceResolutionFetcher {
             arkret_canonical::canonical::from_canonical_json_slice(&canonical_bytes)
                 .map_err(|error| Error::Protocol(error.to_string()))?;
         resolution
-            .validate_shape(expected_service_id, chrono::Utc::now())
+            .validate_shape(expected_service_id, arkret_canonical::Timestamp::now())
             .map_err(|error| Error::Protocol(error.to_string()))?;
         Ok(MaterializedServiceResolution {
             resolution: Box::new(resolution),

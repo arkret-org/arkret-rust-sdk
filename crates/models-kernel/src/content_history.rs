@@ -1,12 +1,12 @@
 //! Original owning-Station recovery proof; never a current routing source.
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::{
     ContentBackupSourceAttestation, ContentEndpoint, ContentRecoveryBinding,
     ContentRecoverySourceAttestation,
 };
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_wire::{Event, EventKind, Hash, Result, WireError};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::authority_commit::HistoricalProducerSignerFact;
@@ -143,9 +143,9 @@ struct UnsignedRecoverySourceAttestation<'a> {
     inventory_digest: &'a Hash,
     verification_method: &'a arkret_wire::DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    attested_at: &'a DateTime<Utc>,
+    attested_at: &'a Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    expires_at: &'a DateTime<Utc>,
+    expires_at: &'a Timestamp,
 }
 
 impl ContentRecoverySource {
@@ -212,7 +212,7 @@ impl ContentRecoverySource {
                 != Some(source.previous_epoch.to_string().as_str())
             || source.previous_epoch != binding.expected_epoch
             || source.inventory_digest != binding.inventory_digest
-            || source.expires_at - source.attested_at > chrono::Duration::seconds(300)
+            || source.expires_at - source.attested_at > jiff::SignedDuration::from_secs(300)
             || source.expires_at <= source.attested_at
             || event.producer_proof.is_none()
         {
@@ -227,7 +227,7 @@ impl ContentRecoverySource {
     pub fn validate_original_binding(
         &self,
         event: &Event,
-        committed_at: DateTime<Utc>,
+        committed_at: Timestamp,
         fact: &HistoricalProducerSignerFact,
     ) -> Result<()> {
         self.validate_submission_binding(event)?;

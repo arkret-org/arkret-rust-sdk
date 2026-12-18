@@ -1,10 +1,10 @@
 //! Projection read-model wire shapes: the Space / Strand rows a projection list hands back.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     ActorId, Cursor, ObjectStage, ObjectState, RealmId, RelationId, Result, SpaceId, SpaceState,
     StrandId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 #[cfg(test)]
 use serde_json::Value;
@@ -57,7 +57,7 @@ pub struct SpaceView {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub state_changed_at: Option<DateTime<Utc>>,
+    pub state_changed_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_by: Option<ActorId>,
     #[serde(
@@ -65,13 +65,13 @@ pub struct SpaceView {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub created_at: Option<DateTime<Utc>>,
+    pub created_at: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 /// Projected Strand read-model row.
@@ -89,7 +89,7 @@ pub struct StrandView {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub state_changed_at: Option<DateTime<Utc>>,
+    pub state_changed_at: Option<Timestamp>,
     /// Business-progression stage from the domain current result; `None` when
     /// the object has never been written by `ak.strand.stage.set`. Orthogonal
     /// to the physical lifecycle in `state`.
@@ -102,7 +102,7 @@ pub struct StrandView {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub stage_changed_at: Option<DateTime<Utc>>,
+    pub stage_changed_at: Option<Timestamp>,
     /// Derived display title from plaintext-visible Strand `metadata.title`;
     /// `None` when metadata is encrypted or hidden from the service profile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -145,7 +145,7 @@ pub struct StrandView {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub created_at: Option<DateTime<Utc>>,
+    pub created_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<ActorId>,
     #[serde(
@@ -153,7 +153,7 @@ pub struct StrandView {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     /// Derived, never independent storage: `true` exactly when `strand_id`
     /// equals the parent Realm projection default_strand_id pointer written by
     /// `ak.realm.set_default_strand`. A stale pointer never resolves to `true`
@@ -173,7 +173,7 @@ impl StrandView {
 
 fn validate_stage_pairing(
     stage: Option<&ObjectStage>,
-    stage_changed_at: Option<&DateTime<Utc>>,
+    stage_changed_at: Option<&Timestamp>,
 ) -> Result<()> {
     if stage.is_none() && stage_changed_at.is_some() {
         return Err(WireError::Protocol(

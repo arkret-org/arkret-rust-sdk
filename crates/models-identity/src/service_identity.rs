@@ -7,12 +7,11 @@
 //! Runtime state (local identity bundles and KeyStore/file persistence) is
 //! owned by `arkret-identity`.
 
-use arkret_canonical::canonical;
+use arkret_canonical::{Timestamp, canonical};
 use arkret_wire::{
     Did, DidCoreId, DidUrl, Hash, PayloadProof, Result, ServiceKind, ServiceRegistrationReceiptId,
     WireError, project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
 
 pub const SERVICE_REGISTRATION_ENSURE_PATH: &str =
@@ -277,7 +276,7 @@ impl ServiceWebvhDataIntegrityProof {
 pub struct ServiceWebvhInceptionOperation {
     pub version_id: String,
     #[serde(rename = "versionTime")]
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub parameters: ServiceWebvhInceptionParameters,
     pub state: ServiceDidDocument,
     pub proof: Vec<ServiceWebvhDataIntegrityProof>,
@@ -374,7 +373,7 @@ pub struct ServiceRegistrationReceipt {
     pub log_head_digest: String,
     pub control_key_digest: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub provider_id: DidCoreId,
     pub proof: PayloadProof,
 }
@@ -426,7 +425,7 @@ impl ServiceRegistrationReceipt {
             #[serde(
                 serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp"
             )]
-            created_at: DateTime<Utc>,
+            created_at: Timestamp,
             #[serde(skip_serializing_if = "Option::is_none")]
             domain: &'a Option<String>,
             #[serde(skip_serializing_if = "Option::is_none")]

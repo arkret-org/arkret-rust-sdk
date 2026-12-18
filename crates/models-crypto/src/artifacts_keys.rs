@@ -2,11 +2,11 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, ActorId, Base64UrlString, DeviceId, DidCoreId, DidUrl, EventId, KeypackageClaimId,
     ReasonCode, Result, WireError, XExtensionMap,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::{SecretStorageContentIndex, SecretStorageItemKind};
@@ -252,7 +252,7 @@ pub struct KeyPackageClaimRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_key_authorize_event_id: Option<EventId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revocation_status: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -306,7 +306,7 @@ struct KeyPackageClaimRecordWire {
     )]
     agent_key_authorize_event_id: Option<EventId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -445,9 +445,9 @@ pub struct KeyPackageUploadEntry {
     #[serde(deserialize_with = "crate::http_bodies::deserialize_keypackage_string_list")]
     pub capabilities: Vec<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

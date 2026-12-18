@@ -1,5 +1,6 @@
 //! Complete method-native verification for retained service signer evidence.
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::{
     AuthenticatedServiceResolution, DidBindingEvidenceKind, DidBindingEvidenceReceipt,
     DidBindingMethodProof, DidBindingMethodProofKind, DidBindingWitness, PublicPrincipalResolution,
@@ -7,7 +8,6 @@ use arkret_models_identity::{
     ServiceResolutionProjection, W3cDidDocument,
 };
 use arkret_wire::{Did, DidCoreId, Hash, WireError, project_did_to_core_id};
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::{
@@ -23,7 +23,7 @@ pub fn verify_principal_locator(
     expected: &arkret_wire::AccountId,
     resolution: &AuthenticatedServiceResolution,
     token: Option<&str>,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<()> {
     use arkret_models_kernel::governance::invite_addressing::PrincipalLocatorProofPurpose;
     use arkret_signatures::Ed25519DetachedJwsVerifier;
@@ -95,7 +95,7 @@ pub fn build_authenticated_webvh_service_resolution(
     normalized_did_document: W3cDidDocument,
     log_entries: Vec<Value>,
     witness_records: Vec<Value>,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<AuthenticatedServiceResolution> {
     let method_history_evidence = build_webvh_method_history_evidence(
         &normalized_did_document,
@@ -181,7 +181,7 @@ pub fn build_authenticated_did_key_service_resolution(
     service_id: DidCoreId,
     service_kind: String,
     did: Did,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<AuthenticatedServiceResolution> {
     if did.method() != "key" {
         return Err(IdentityError::Protocol(
@@ -223,7 +223,7 @@ pub fn build_authenticated_did_web_service_resolution(
     service_id: DidCoreId,
     service_kind: String,
     normalized_did_document: W3cDidDocument,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<AuthenticatedServiceResolution> {
     if normalized_did_document.id.method() != "web" {
         return Err(IdentityError::Protocol(
@@ -267,7 +267,7 @@ pub fn build_authenticated_did_web_service_resolution(
 pub fn verify_authenticated_service_resolution_history(
     resolution: &AuthenticatedServiceResolution,
     expected_service_id: &DidCoreId,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<()> {
     resolution
         .validate_shape(expected_service_id, now)
@@ -334,7 +334,7 @@ pub fn verify_public_principal_resolution_history(
     resolution: &PublicPrincipalResolution,
     station_resolution: &AuthenticatedServiceResolution,
     principal_document: &W3cDidDocument,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<arkret_models_identity::PrincipalResolutionProjection> {
     verify_authenticated_service_resolution_history(
         station_resolution,
@@ -457,7 +457,7 @@ pub fn verify_public_principal_resolution_history(
 pub fn verify_embedded_public_principal_resolution_history(
     resolution: &PublicPrincipalResolution,
     station_resolution: &AuthenticatedServiceResolution,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<(
     arkret_models_identity::PrincipalResolutionProjection,
     W3cDidDocument,
@@ -524,7 +524,7 @@ fn verify_synthetic_projection_coordinates(
 pub fn authenticated_service_document_at(
     resolution: &AuthenticatedServiceResolution,
     expected_service_id: &DidCoreId,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> Result<W3cDidDocument> {
     verify_authenticated_service_resolution_history(resolution, expected_service_id, at)?;
     let did = &resolution.normalized_did_document.id;
@@ -627,7 +627,7 @@ pub fn verify_endpoint_control_history(
 pub fn endpoint_update_key_at(
     log: &crate::VerifiedDidWebvhLog,
     method: &arkret_wire::DidUrl,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> Result<arkret_signatures::PublicKeyMaterial> {
     let key = method
         .as_str()
@@ -834,7 +834,7 @@ pub fn verify_current_service_resolution(
     expected_service_id: &DidCoreId,
     expected_kind: &str,
     current: &crate::ResolvedDid,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<ServiceResolutionProjection> {
     resolution
         .validate_shape(expected_service_id, now)

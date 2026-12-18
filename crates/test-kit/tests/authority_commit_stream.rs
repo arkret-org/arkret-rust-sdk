@@ -156,7 +156,7 @@ fn another_valid_signature_for_the_same_commit_preserves_its_identity() {
         &body,
         arkret_wire::DetachedSignatureContext::StreamCommit,
         method,
-        commit.signature.created_at + chrono::Duration::seconds(1),
+        commit.signature.created_at + jiff::SignedDuration::from_secs(1),
         &authority,
     )
     .unwrap();

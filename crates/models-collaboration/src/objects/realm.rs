@@ -2,11 +2,11 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     ActorId, BlobRef, DidCoreId, Discoverability, FederationPolicy, HistoryAccess, JoinRule,
     PolicyId, RealmId, SchemaId, SecurityClass, StrandId, TrustDomainId,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -53,7 +53,7 @@ pub struct Realm {
     pub avatar_blob_ref: Option<BlobRef>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<ActorId>,
     #[serde(
@@ -61,7 +61,7 @@ pub struct Realm {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_participation:
         Option<arkret_models_kernel::governance::agent_participation::AgentParticipationPolicy>,
@@ -115,7 +115,7 @@ impl Realm {
             retention_policy_id: None,
             avatar_blob_ref: None,
             created_by,
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
             updated_by: None,
             updated_at: None,
         }

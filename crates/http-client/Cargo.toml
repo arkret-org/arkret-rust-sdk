@@ -52,7 +52,7 @@ arkret-models-applet = { workspace = true }
 arkret-retry = { workspace = true }
 arkret-signatures = { workspace = true, features = ["collaboration"] }
 arkret-wire = { workspace = true }
-chrono = { workspace = true, features = ["serde"] }
+jiff = { workspace = true }
 ed25519-dalek.workspace = true
 futures-util = { workspace = true, default-features = false, features = ["std"] }
 reqwest = { workspace = true, features = ["json", "gzip", "http2", "multipart", "stream"] }

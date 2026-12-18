@@ -1,10 +1,11 @@
 //! Closed HandleClaim core, revocation and signed status-view wire models.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, Audience, DidCoreId, DidUrl, EventId, Hash, PayloadProof, PayloadProofPurpose,
     Result, SchemaId, WireError,
 };
-use chrono::{DateTime, Duration, Utc};
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use crate::handle::{Handle, HandleVisibility};
@@ -52,9 +53,9 @@ pub struct HandleClaimCore {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub audience: Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     #[serde(rename = "source_event_ids")]
     pub source_refs: Vec<EventId>,
     pub proofs: [PayloadProof; 2],
@@ -71,9 +72,9 @@ struct HandleClaimCoreDigestInput<'a> {
     visibility: HandleVisibility,
     audience: &'a Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    issued_at: DateTime<Utc>,
+    issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    expires_at: &'a Option<DateTime<Utc>>,
+    expires_at: &'a Option<Timestamp>,
     #[serde(rename = "source_event_ids")]
     source_refs: &'a [EventId],
 }
@@ -149,7 +150,7 @@ pub struct HandleClaimRevocation {
     pub schema: String,
     pub claim_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub revoked_at: DateTime<Utc>,
+    pub revoked_at: Timestamp,
     pub revoker: HandleClaimRevoker,
     pub proof: PayloadProof,
 }
@@ -159,7 +160,7 @@ struct HandleClaimRevocationDigestInput<'a> {
     schema: &'a str,
     claim_digest: &'a Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    revoked_at: DateTime<Utc>,
+    revoked_at: Timestamp,
     revoker: &'a HandleClaimRevoker,
 }
 
@@ -178,7 +179,7 @@ impl HandleClaimRevocation {
         )
     }
 
-    fn validate_for(&self, core: &HandleClaimCore, now: DateTime<Utc>) -> Result<()> {
+    fn validate_for(&self, core: &HandleClaimCore, now: Timestamp) -> Result<()> {
         if self.schema != Self::SCHEMA
             || self.claim_digest != core.claim_digest()?
             || self.revoked_at < core.issued_at
@@ -208,14 +209,14 @@ pub struct HandleClaim {
     pub claim: HandleClaimCore,
     pub status: HandleClaimStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: DateTime<Utc>,
+    pub evaluated_at: Timestamp,
     pub verifier_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub verified_at: Option<DateTime<Utc>>,
+    pub verified_at: Option<Timestamp>,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub revocation: Option<HandleClaimRevocation>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub cache_expires_at: DateTime<Utc>,
+    pub cache_expires_at: Timestamp,
     pub status_proof: PayloadProof,
 }
 
@@ -230,13 +231,13 @@ struct HandleClaimStatusDigestInput<'a> {
     claim: &'a HandleClaimCore,
     status: HandleClaimStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    evaluated_at: DateTime<Utc>,
+    evaluated_at: Timestamp,
     verifier_id: &'a DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    verified_at: &'a Option<DateTime<Utc>>,
+    verified_at: &'a Option<Timestamp>,
     revocation: &'a Option<HandleClaimRevocation>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    cache_expires_at: DateTime<Utc>,
+    cache_expires_at: Timestamp,
 }
 
 impl HandleClaim {
@@ -271,7 +272,8 @@ impl HandleClaim {
         }
         if self.cache_expires_at <= self.evaluated_at
             || self.cache_expires_at
-                > self.evaluated_at + Duration::seconds(HANDLE_CLAIM_STATUS_MAX_FRESHNESS_SECONDS)
+                > self.evaluated_at
+                    + SignedDuration::from_secs(HANDLE_CLAIM_STATUS_MAX_FRESHNESS_SECONDS)
             || self
                 .claim
                 .expires_at
@@ -314,7 +316,7 @@ impl HandleClaim {
         expected_audience: Option<&str>,
         expected_account_id: Option<&AccountId>,
         trusted_verifier_ids: &[DidCoreId],
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         self.validate()?;
         if self.status != HandleClaimStatus::Verified
@@ -369,7 +371,7 @@ struct HandleClaimProofSigningInput<'a> {
     verification_method: &'a DidUrl,
     payload_digest: &'a Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     domain: &'a Option<String>,
     audience: &'a Option<Audience>,
     proof_purpose: &'a Option<PayloadProofPurpose>,

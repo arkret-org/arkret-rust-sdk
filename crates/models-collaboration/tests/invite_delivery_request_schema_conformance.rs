@@ -411,7 +411,7 @@ fn invite_fact_presence_and_closed_source_match_the_original_commit_schema() {
     let body = sdk_parse(&delivery_body()).unwrap();
     body.validate_minimal().unwrap();
     let mut mismatched = body.clone();
-    mismatched.producer_signer_fact.accepted_at += chrono::Duration::seconds(1);
+    mismatched.producer_signer_fact.accepted_at += jiff::SignedDuration::from_secs(1);
     mismatched.validate_minimal().unwrap();
     assert!(
         mismatched
@@ -467,7 +467,7 @@ fn crate_payload(
     arkret_models_kernel::governance::membership_invite::InviteCreatePayload::new(
         address.account_id.clone(),
         arkret_wire::Hash::new(arkret_canonical::canonical_sha256(evidence).unwrap()).unwrap(),
-        event.created_at + chrono::Duration::hours(1),
+        event.created_at + jiff::SignedDuration::from_hours(1),
     )
     .to_value()
     .unwrap()

@@ -294,7 +294,7 @@ pub fn initial_recovery_policy_draft(
     key_material: &IdentityRecoveryKeyMaterial,
     verification_method: &str,
     policy_id: arkret_wire::PolicyId,
-    issued_at: chrono::DateTime<chrono::Utc>,
+    issued_at: arkret_canonical::Timestamp,
 ) -> arkret_wire::Result<arkret_models_crypto::RecoveryPolicy> {
     use arkret_models_crypto::{
         RecoveryBackupHpkeSuite, RecoveryKeyAgreementAlgorithm, RecoveryKeyAgreementEntry,
@@ -302,7 +302,7 @@ pub fn initial_recovery_policy_draft(
         RecoverySignatureAlgorithm,
     };
     use arkret_wire::{DidUrl, WireError};
-    let key_expires_at = issued_at + chrono::Duration::days(3650);
+    let key_expires_at = issued_at + jiff::SignedDuration::from_hours((3650) * 24);
     let recovery_proof_ref = DidUrl::new(format!("{principal_did}#recovery-proof-0"))
         .map_err(|error| WireError::Protocol(error.to_string()))?;
     let backup_hpke_ref = DidUrl::new(format!("{principal_did}#backup-hpke-0"))

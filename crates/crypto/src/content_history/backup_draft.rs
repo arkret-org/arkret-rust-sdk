@@ -33,8 +33,8 @@ pub enum ContentRootBackupAuthor {
 pub struct ContentRootBackupDraft {
     pub backup_id: BackupId,
     pub actor_id: ActorId,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    pub expires_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub created_at: arkret_canonical::Timestamp,
+    pub expires_at: Option<arkret_canonical::Timestamp>,
     pub author: ContentRootBackupAuthor,
     pub recipient_key_ref: String,
     pub recovery_policy_ref: RecoveryPolicyRef,
@@ -51,7 +51,7 @@ pub struct ContentRootBackupDraft {
 pub struct RealmActorContentRootBackupDraft {
     pub backup_id: BackupId,
     pub realm_actor_id: arkret_wire::RealmActorId,
-    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub created_at: arkret_canonical::Timestamp,
     pub author: KeyBackupAuthorizationBinding,
     pub prepare_input: arkret_models_crypto::ContentBackupNextPrepareInput,
     pub domain_separation: KeyBackupDomainSeparation,
@@ -633,7 +633,7 @@ mod native_tests {
                         hpke_suites: vec![RecoveryBackupHpkeSuite::X25519AeadChacha20Poly1305V1],
                         r#use: RecoveryKeyAgreementUse::BackupHpke,
                         not_before: base.created_at,
-                        expires_at: base.created_at + chrono::Duration::days(1),
+                        expires_at: base.created_at + jiff::SignedDuration::from_hours((1) * 24),
                         revoked_at: None,
                     },
                 };
@@ -651,7 +651,10 @@ mod native_tests {
                 base.seal(vec![root.clone()], &public, sign)
             }
             .unwrap();
-            for expires in [None, Some(original.created_at + chrono::Duration::days(1))] {
+            for expires in [
+                None,
+                Some(original.created_at + jiff::SignedDuration::from_hours((1) * 24)),
+            ] {
                 let mut packet = base.clone();
                 packet.expires_at = Some(expires);
                 packet.signature_proof.signature =

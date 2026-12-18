@@ -2,12 +2,12 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::actor_profile::ActorProfile;
 pub use arkret_wire::{AccountabilityScopeKind, AccountabilityScopeSet};
 use arkret_wire::{
     DidCoreId, Hash, PayloadProof, ProofContextId, Result, SchemaId, WireError, canonical,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -95,10 +95,10 @@ pub struct AccountabilityGrantPayload {
     pub subject_id: DidCoreId,
     pub accountability_scope: AccountabilityScope,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: DateTime<Utc>,
+    pub not_before: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     pub grant_status: AccountabilityGrantStatus,
     pub proof: PayloadProof,
 }
@@ -109,8 +109,8 @@ impl AccountabilityGrantPayload {
         issuer_id: DidCoreId,
         subject_id: DidCoreId,
         accountability_scope: AccountabilityScope,
-        not_before: DateTime<Utc>,
-        expires_at: Option<DateTime<Utc>>,
+        not_before: Timestamp,
+        expires_at: Option<Timestamp>,
         proof: PayloadProof,
     ) -> Self {
         Self {
@@ -208,7 +208,7 @@ impl AccountabilityGrantPayload {
         self.proof.validate_production()
     }
 
-    pub fn validate_lifecycle_at(&self, now: DateTime<Utc>) -> Result<()> {
+    pub fn validate_lifecycle_at(&self, now: Timestamp) -> Result<()> {
         self.accountability_scope.validate()?;
         if let Some(expires_at) = self.expires_at {
             if self.not_before >= expires_at {
@@ -235,7 +235,7 @@ impl AccountabilityGrantPayload {
         self.proof.validate_production()
     }
 
-    pub fn validate_for_profile(&self, profile: &ActorProfile, now: DateTime<Utc>) -> Result<()> {
+    pub fn validate_for_profile(&self, profile: &ActorProfile, now: Timestamp) -> Result<()> {
         self.validate_lifecycle_at(now)?;
         if Some(&self.subject_id) != profile.principal_id.as_ref() || profile.actor_id.is_some() {
             return Err(WireError::Protocol(
@@ -275,7 +275,7 @@ impl AccountabilityProjection {
 
     /// Whether this record verifies an `accountable_principal_ids` entry at
     /// the frozen admission time `now` (`zh/models/actor.md` section 3.3.1).
-    pub fn verifies_at(&self, now: DateTime<Utc>) -> bool {
+    pub fn verifies_at(&self, now: Timestamp) -> bool {
         self.grant_status == AccountabilityGrantStatus::Active
             && self.not_before <= now
             && self.expires_at.is_none_or(|expires_at| now <= expires_at)
@@ -329,7 +329,7 @@ mod projection_tests {
             Some("2026-06-01T00:00:00.000Z"),
         ))
         .unwrap();
-        let at = |value: &str| value.parse::<DateTime<Utc>>().unwrap();
+        let at = |value: &str| value.parse::<Timestamp>().unwrap();
         assert!(!projection.verifies_at(at("2025-12-31T23:59:59.999Z")));
         assert!(projection.verifies_at(at("2026-01-01T00:00:00.000Z")));
         assert!(projection.verifies_at(at("2026-06-01T00:00:00.000Z")));

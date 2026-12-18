@@ -1260,7 +1260,7 @@ pub fn reconstruct_effective_detached_jws(
 pub struct ProducerEventProof {
     pub verification_method: DidUrl,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub domain: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1297,7 +1297,7 @@ pub struct UnsignedPayloadProof {
     pub kind: String,
     pub verification_method: DidUrl,
     pub payload_digest: Hash,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub domain: Option<String>,
     pub audience: Option<Audience>,
     pub proof_purpose: Option<PayloadProofPurpose>,
@@ -1381,7 +1381,7 @@ pub fn service_operation_proof_binding_prefix(
     targets: Vec<(&'static str, Value)>,
     payload_digest: &Hash,
     verification_method: &DidUrl,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 ) -> Result<serde_json::Map<String, Value>> {
     let mut binding = serde_json::Map::new();
     binding.insert("context".to_owned(), Value::String(context.to_owned()));
@@ -1467,7 +1467,7 @@ pub struct PayloadProof {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payload_digest: Option<Hash>,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub domain: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1712,10 +1712,10 @@ impl ProducerEventProof {
         } else {
             expected.created_at - self.created_at
         };
-        if diff > chrono::Duration::minutes(PROOF_CREATED_AT_HARD_SKEW_MINUTES) {
+        if diff > jiff::SignedDuration::from_mins(PROOF_CREATED_AT_HARD_SKEW_MINUTES) {
             return Err(WireError::Protocol(format!(
                 "proof created_at differs from expected by {} seconds (max {} seconds)",
-                diff.num_seconds(),
+                diff.as_secs(),
                 PROOF_CREATED_AT_HARD_SKEW_MINUTES
                     .checked_mul(60)
                     .expect("proof skew constant fits seconds")
@@ -1773,7 +1773,7 @@ pub struct SignatureBindingPayload {
     pub actor_id: ActorId,
     pub verification_method: DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub domain: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

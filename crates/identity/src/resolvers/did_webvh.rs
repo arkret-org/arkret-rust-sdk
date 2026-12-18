@@ -37,7 +37,7 @@ pub struct DidWebvhLogEntry {
     #[serde(rename = "versionId")]
     pub version_id: String,
     #[serde(rename = "versionTime")]
-    pub version_created_at: DateTime<Utc>,
+    pub version_created_at: Timestamp,
     pub parameters: Value,
     pub state: Value,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -666,7 +666,7 @@ pub fn verify_did_webvh_v1_history_and_witness_records_at(
     did: &Did,
     raw_entries: &[Value],
     witness_records: &[Value],
-    at: DateTime<Utc>,
+    at: Timestamp,
     principal_profile: bool,
 ) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
     let native = verify_did_webvh_v1_internal(did, raw_entries, principal_profile, None, true)?;
@@ -824,7 +824,7 @@ pub fn verify_did_webvh_v1_chain(did: &Did, raw_entries: &[Value]) -> Result<Ver
 pub fn verify_did_webvh_v1_history_at(
     did: &Did,
     raw_entries: &[Value],
-    at: DateTime<Utc>,
+    at: Timestamp,
     principal_profile: bool,
 ) -> Result<VerifiedDidWebvhLog> {
     verify_did_webvh_v1_internal(did, raw_entries, principal_profile, Some(at), false)
@@ -846,7 +846,7 @@ fn verify_did_webvh_v1_internal(
     did: &Did,
     raw_entries: &[Value],
     principal_profile: bool,
-    historical_at: Option<DateTime<Utc>>,
+    historical_at: Option<Timestamp>,
     allow_terminal_result: bool,
 ) -> Result<VerifiedDidWebvhLog> {
     if did.method() != "webvh" {
@@ -1153,7 +1153,7 @@ fn verify_did_webvh_v1_internal(
 
 fn project_webvh_history(
     mut log: VerifiedDidWebvhLog,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> Result<VerifiedDidWebvhLog> {
     if log
         .entries
@@ -1433,7 +1433,7 @@ mod deactivation_contract_tests {
                         Some(arkret_wire::ErrorCode::DidRevoked),
                         "{name}"
                     );
-                    let before: DateTime<Utc> =
+                    let before: Timestamp =
                         serde_json::from_value(case["historical_before"].clone()).unwrap();
                     let prefix =
                         verify_did_webvh_v1_history_at(&did, entries, before, false).unwrap();
@@ -1485,8 +1485,7 @@ mod deactivation_contract_tests {
                         "{name}"
                     );
                     for boundary in ["terminal_at", "historical_after"] {
-                        let at: DateTime<Utc> =
-                            serde_json::from_value(case[boundary].clone()).unwrap();
+                        let at: Timestamp = serde_json::from_value(case[boundary].clone()).unwrap();
                         assert_eq!(
                             verify_did_webvh_v1_history_at(&did, entries, at, false)
                                 .unwrap_err()

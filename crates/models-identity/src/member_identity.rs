@@ -23,10 +23,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use arkret_canonical::Timestamp;
 #[cfg(test)]
 use arkret_wire::DidCoreId;
 use arkret_wire::{ActorId, BlobRef, DidUrl, EventId, Hash, RealmId, Result, SchemaId, canonical};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -45,13 +45,13 @@ pub struct MemberIdentity {
     pub subject_actor_id: ActorId,
     pub display_profile: DisplayProfile,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub asserted_at: DateTime<Utc>,
+    pub asserted_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     pub proof: MemberIdentityProof,
 }
 
@@ -64,7 +64,7 @@ impl MemberIdentity {
         actor_id: ActorId,
         subject_actor_id: ActorId,
         display_profile: DisplayProfile,
-        asserted_at: DateTime<Utc>,
+        asserted_at: Timestamp,
         proof: MemberIdentityProof,
     ) -> Self {
         Self {
@@ -277,7 +277,7 @@ pub struct RosterHandleClaimDigestEntry {
     pub status: crate::HandleClaimStatus,
     pub revocation_digest: Option<Hash>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub cache_expires_at: DateTime<Utc>,
+    pub cache_expires_at: Timestamp,
 }
 
 /// MID-6 — effective-set helper.
@@ -420,7 +420,7 @@ mod tests {
                 display_name: name.to_owned(),
                 avatar_blob_ref: None,
             },
-            Utc::now(),
+            Timestamp::now(),
             MemberIdentityProof {
                 verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1")
                     .unwrap(),

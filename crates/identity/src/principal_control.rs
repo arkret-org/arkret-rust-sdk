@@ -75,7 +75,7 @@ pub fn verify_native_control_event_approval(
     event: &arkret_wire::Event,
     operation: &str,
     action: arkret_wire::CapabilityActionId,
-    at: chrono::DateTime<chrono::Utc>,
+    at: arkret_canonical::Timestamp,
 ) -> std::result::Result<(), arkret_signatures::approval_signature::ApprovalEventVerificationError>
 {
     use arkret_signatures::approval_signature::ApprovalEventVerificationError as Error;
@@ -106,7 +106,7 @@ pub fn verify_native_control_operation_approval(
     action: arkret_wire::CapabilityActionId,
     realm: &arkret_wire::RealmId,
     initiating_actor: &arkret_wire::ActorId,
-    at: chrono::DateTime<chrono::Utc>,
+    at: arkret_canonical::Timestamp,
 ) -> std::result::Result<(), arkret_signatures::approval_signature::ApprovalEventVerificationError>
 {
     use arkret_signatures::approval_signature::ApprovalEventVerificationError as Error;
@@ -137,7 +137,7 @@ pub fn verify_native_control_management_event_approval(
     event: &arkret_wire::Event,
     operation: &str,
     action: arkret_wire::CapabilityActionId,
-    at: chrono::DateTime<chrono::Utc>,
+    at: arkret_canonical::Timestamp,
     binding: &arkret_signatures::approval_signature::ManagementApprovalBinding<'_>,
 ) -> std::result::Result<(), arkret_signatures::approval_signature::ApprovalEventVerificationError>
 {
@@ -162,7 +162,7 @@ pub fn verify_native_control_management_operation_approval(
     operation: &str,
     action: arkret_wire::CapabilityActionId,
     initiating_actor: &arkret_wire::ActorId,
-    at: chrono::DateTime<chrono::Utc>,
+    at: arkret_canonical::Timestamp,
     binding: &arkret_signatures::approval_signature::ManagementApprovalBinding<'_>,
 ) -> std::result::Result<(), arkret_signatures::approval_signature::ApprovalEventVerificationError>
 {

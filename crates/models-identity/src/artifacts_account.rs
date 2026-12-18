@@ -3,8 +3,8 @@
 //! The account-subscribe sync frame containers stay in the `arkret` umbrella
 //! (`models/artifacts/account_sync.rs`).
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{AccountDeviceRevocationGateRecord, DeviceId, EventId, Result, WireError};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

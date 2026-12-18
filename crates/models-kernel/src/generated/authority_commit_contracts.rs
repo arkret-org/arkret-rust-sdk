@@ -18,7 +18,7 @@ pub struct AccountDeviceHistoricalSignerFact {
     pub verification_method: DidUrl,
     pub key: ResolvedSignerKey,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 
@@ -113,7 +113,7 @@ pub struct RealmDeviceHistoricalSignerFact {
     pub verification_method: DidUrl,
     pub public_key_base64url: arkret_wire::Base64UrlString,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub device_id: arkret_wire::DeviceId,
     pub authorization_event_id: EventId,
     #[serde(rename = "authorized_device_generation")]
@@ -140,7 +140,7 @@ pub struct RealmControlHistoricalSignerFact {
     pub verification_method: DidUrl,
     pub public_key_base64url: arkret_wire::Base64UrlString,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub control_event_ref: arkret_wire::CommittedEventRef,
 }
 
@@ -165,7 +165,7 @@ pub struct RealmRecoveryServiceHistoricalSignerFact {
     pub verification_method: DidUrl,
     pub public_key_base64url: arkret_wire::Base64UrlString,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub applet_id: arkret_wire::AppletId,
     pub registration_epoch: Hash,
     pub registration_ref: arkret_wire::CommittedEventRef,
@@ -198,7 +198,7 @@ pub struct AgentRuntimeHistoricalSignerFact {
     #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 

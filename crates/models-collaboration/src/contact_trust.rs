@@ -1,10 +1,10 @@
 //! One-round Direct verification evidence. Accepted Device authority and the
 //! pending challenge are local facts and cannot be established by these bytes.
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, Base64UrlString, DeviceId, DidUrl, DomainSeparationId, EventId, Hash, RealmId,
     Result, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::events_payloads::message::ContentBlock;
@@ -64,7 +64,7 @@ pub struct ContactVerificationRequest {
     pub peer: ContactVerificationDevice,
     pub challenge: Base64UrlString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 impl ContactVerificationRequest {
     pub fn validate(&self) -> Result<()> {
@@ -77,11 +77,11 @@ impl ContactVerificationRequest {
         }
         check(&self.challenge, 32)
     }
-    pub fn validate_at(&self, created_at: DateTime<Utc>, now: DateTime<Utc>) -> Result<()> {
+    pub fn validate_at(&self, created_at: Timestamp, now: Timestamp) -> Result<()> {
         self.validate()?;
         if created_at > now
             || self.expires_at <= now
-            || self.expires_at - created_at > chrono::Duration::minutes(5)
+            || self.expires_at - created_at > jiff::SignedDuration::from_mins(5)
         {
             return Err(invalid());
         }

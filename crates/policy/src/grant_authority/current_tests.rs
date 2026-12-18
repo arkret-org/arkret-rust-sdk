@@ -1,7 +1,7 @@
 //! Actual current-candidate and positive-source boundaries, without I/O.
 use arkret_canonical::DigestSuite;
 use arkret_wire::{AccountId, CapabilityActionId, EventId, RealmId};
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 
 use super::*;
 use crate::grant_evaluation::{
@@ -10,11 +10,8 @@ use crate::grant_evaluation::{
 
 const ACTION: &str = CapabilityActionId::CALL_RECORD;
 
-fn at(minute: i64) -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339("2026-11-01T00:00:00.000Z")
-        .unwrap()
-        .with_timezone(&Utc)
-        + TimeDelta::minutes(minute)
+fn at(minute: i64) -> Timestamp {
+    "2026-11-01T00:00:00.000Z".parse::<Timestamp>().unwrap() + SignedDuration::from_mins(minute)
 }
 
 fn actor(name: &str) -> ActorId {
@@ -79,7 +76,7 @@ fn global_window() -> GrantConstraint {
 fn evaluate<'g>(
     subject: &ActorId,
     candidates: impl IntoIterator<Item = &'g CapabilityGrant>,
-    time: DateTime<Utc>,
+    time: Timestamp,
 ) -> GrantEvaluation<'g> {
     evaluate_grants(
         &AuthorizationOperation {
@@ -346,7 +343,7 @@ fn candidate_lineage_never_downgrades_unknown_or_invalid_sources_to_absence() {
 
 #[test]
 fn current_action_windows_preserve_registered_local_temporal_boundaries() {
-    let skew = TimeDelta::milliseconds(
+    let skew = SignedDuration::from_millis(
         arkret_identifiers::protocol_time_tolerance_scenario_descriptor(
             arkret_identifiers::ProtocolTimeToleranceScenario::TemporalConstraint,
         )
@@ -359,14 +356,14 @@ fn current_action_windows_preserve_registered_local_temporal_boundaries() {
         (
             Some(60),
             None,
-            at(60) - skew - TimeDelta::milliseconds(1),
+            at(60) - skew - SignedDuration::from_millis(1),
             false,
         ),
         (None, Some(60), at(60) + skew, true),
         (
             None,
             Some(60),
-            at(60) + skew + TimeDelta::milliseconds(1),
+            at(60) + skew + SignedDuration::from_millis(1),
             false,
         ),
     ] {
@@ -421,18 +418,18 @@ fn current_local_tolerance_does_not_change_global_lifecycle_or_admission_geometr
     assert!(!current_action_window_is_open(
         &source,
         ACTION,
-        at(20) - TimeDelta::milliseconds(1),
+        at(20) - SignedDuration::from_millis(1),
     ));
     assert!(!current_action_window_is_open(&source, ACTION, at(120)));
     assert!(current_action_window_is_open(
         &source,
         ACTION,
-        at(60) - TimeDelta::milliseconds(1),
+        at(60) - SignedDuration::from_millis(1),
     ));
     // Admission continues to use its original exact interval and geometry.
     assert!(!active(
         &source,
-        at(60) - TimeDelta::milliseconds(1),
+        at(60) - SignedDuration::from_millis(1),
         ACTION
     ));
     assert_eq!(window(&source, ACTION), (Some(at(60)), Some(at(90))));
@@ -440,18 +437,18 @@ fn current_local_tolerance_does_not_change_global_lifecycle_or_admission_geometr
     assert!(!current_action_window_is_open(
         &unbounded,
         ACTION,
-        DateTime::<Utc>::MIN_UTC,
+        Timestamp::MIN,
     ));
     assert!(!current_action_window_is_open(
         &unbounded,
         ACTION,
-        DateTime::<Utc>::MAX_UTC,
+        Timestamp::MAX,
     ));
 }
 
 #[test]
 fn delegated_current_candidates_keep_the_same_local_temporal_tolerance() {
-    let skew = TimeDelta::milliseconds(
+    let skew = SignedDuration::from_millis(
         arkret_identifiers::protocol_time_tolerance_scenario_descriptor(
             arkret_identifiers::ProtocolTimeToleranceScenario::TemporalConstraint,
         )
@@ -475,7 +472,7 @@ fn delegated_current_candidates_keep_the_same_local_temporal_tolerance() {
     let target = WireResourceSelector::realm(realm());
     for (time, expected) in [
         (at(60) + skew, true),
-        (at(60) + skew + TimeDelta::milliseconds(1), false),
+        (at(60) + skew + SignedDuration::from_millis(1), false),
     ] {
         assert_eq!(
             current_sources(&child, ACTION, &target, &rows, time, root_current).is_ok(),

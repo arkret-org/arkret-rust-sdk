@@ -1,4 +1,5 @@
 //! Recipient product decisions over one delivery's authority-qualified material.
+use arkret_canonical::Timestamp;
 use arkret_models_collaboration::{
     RealmSignalProductAuthority, SidecarSignalAction, SidecarSignalProductAuthority,
     SidecarSignalSender,
@@ -8,7 +9,6 @@ use arkret_models_kernel::governance::operation_wire::AgentPolicyOperation;
 use arkret_wire::{
     ActorId, CapabilityActionId, ScopeRef, SidecarContextRef, StrandId, WireResourceSelector,
 };
-use chrono::{DateTime, Utc};
 
 use crate::grant_evaluation::{AuthorizationOperation, OperationFacts, evaluate_grants};
 
@@ -18,7 +18,7 @@ pub fn sidecar_typing_allowed(
     authority: &SidecarSignalProductAuthority,
     scope: &ScopeRef,
     context: &SidecarContextRef,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> bool {
     sidecar_actions_allowed(
         authority,
@@ -34,7 +34,7 @@ pub fn sidecar_message_stream_allowed(
     authority: &SidecarSignalProductAuthority,
     scope: &ScopeRef,
     context: &SidecarContextRef,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> bool {
     sidecar_actions_allowed(
         authority,
@@ -52,7 +52,7 @@ fn sidecar_actions_allowed(
     authority: &SidecarSignalProductAuthority,
     scope: &ScopeRef,
     context: &SidecarContextRef,
-    now: DateTime<Utc>,
+    now: Timestamp,
     actions: &[SidecarSignalAction],
 ) -> bool {
     if !matches!(scope, ScopeRef::Realm { .. })
@@ -105,7 +105,7 @@ fn allows(
     current: &[CapabilityGrant],
     owner_actions: &[String],
     profile_actions: &[String],
-    sent_at: DateTime<Utc>,
+    sent_at: Timestamp,
 ) -> bool {
     let original = evaluate_grants(
         &AuthorizationOperation {
@@ -133,7 +133,7 @@ fn controller_allows(
     agent: &arkret_models_collaboration::SignalAgentProductAuthority,
     controller: &arkret_models_collaboration::signal_delivery::CurrentSignalController<'_>,
     profile_actions: &[String],
-    sent_at: DateTime<Utc>,
+    sent_at: Timestamp,
 ) -> bool {
     let original = evaluate_grants(
         &AuthorizationOperation {
@@ -159,8 +159,8 @@ fn controller_allows(
 /// Split the authenticated envelope time from the receiver evaluation time.
 #[derive(Clone, Copy, Debug)]
 pub struct SignalPolicyTimes {
-    pub sent_at: DateTime<Utc>,
-    pub now: DateTime<Utc>,
+    pub sent_at: Timestamp,
+    pub now: Timestamp,
 }
 
 /// Both actions are mandatory. No network call, history replay, quota write or
@@ -531,7 +531,7 @@ mod tests {
             station.parse().unwrap(),
         ))
     }
-    fn at() -> DateTime<Utc> {
+    fn at() -> Timestamp {
         "2026-10-13T15:00:00.000Z".parse().unwrap()
     }
     fn times() -> SignalPolicyTimes {
@@ -613,7 +613,7 @@ mod tests {
         retention.rules[0].effect = arkret_wire::PolicyEffect::Deny;
         retention.default_effect = arkret_wire::PolicyEffect::Allow;
         assert!(!product_policies_allow(&[retention.clone()], &operation));
-        retention.not_before = Some(at() + chrono::Duration::seconds(1));
+        retention.not_before = Some(at() + jiff::SignedDuration::from_secs(1));
         assert!(product_policies_allow(&[retention.clone()], &operation));
         retention.not_before = None;
         retention.expires_at = Some(at());
@@ -781,7 +781,7 @@ mod tests {
         assert!(gate(&evidence));
         evidence.current_product_policies.as_mut().unwrap()[0].expires_at = None;
         evidence.current_product_policies.as_mut().unwrap()[0].not_before =
-            Some(at() + chrono::Duration::seconds(1));
+            Some(at() + jiff::SignedDuration::from_secs(1));
         assert!(gate(&evidence));
     }
 

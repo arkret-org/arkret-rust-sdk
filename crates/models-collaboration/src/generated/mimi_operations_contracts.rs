@@ -108,7 +108,7 @@ pub struct MimiProxyDownloadResponseBody {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_room_update_request_body`.
@@ -172,7 +172,7 @@ pub struct MimiUpdateConsentResponseBody {
     pub consent_id: ConsentId,
     pub decision: MimiConsentDecision,
     #[serde(with = "canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     #[serde(rename = "event_id")]
     pub event_ref: EventId,
 }

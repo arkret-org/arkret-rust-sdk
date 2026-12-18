@@ -2,7 +2,6 @@ use arkret_wire::{
     AccountId, ActorId, Audience, DidCoreId, DidUrl, Hash, ProducerEventProof,
     ProofBindingRequirements, RealmId,
 };
-use chrono::Utc;
 use serde_json::json;
 
 fn test_realm_id() -> RealmId {
@@ -212,7 +211,7 @@ fn event_validate_proof_bindings_accepts_valid_proof() {
     let jws = arkret_wire::test_support::structural_only_detached_jws(&event_digest);
     let proof = ProducerEventProof {
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-        created_at: Utc::now(),
+        created_at: arkret_canonical::Timestamp::now(),
         domain: None,
         audience: None,
         proof_purpose: None,
@@ -249,7 +248,7 @@ fn event_validate_proof_bindings_with_context_requires_cross_domain_binding() {
     let jws = arkret_wire::test_support::structural_only_detached_jws(&event_digest);
     let proof = ProducerEventProof {
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-        created_at: Utc::now(),
+        created_at: arkret_canonical::Timestamp::now(),
         domain: None,
         audience: Some(Audience::Single(
             "did:webvh:z6mkfixture:service.example".to_owned(),

@@ -558,7 +558,7 @@ pub struct EffectiveGrantsRequestBody {
         skip_serializing_if = "Option::is_none",
         with = "crate::serde_helpers::optional_canonical_timestamp"
     )]
-    pub evaluation_at: Option<DateTime<Utc>>,
+    pub evaluation_at: Option<Timestamp>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

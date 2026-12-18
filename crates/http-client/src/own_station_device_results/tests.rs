@@ -22,7 +22,7 @@ fn native(base: &str) -> (Client, Arc<Source>) {
             realm_id: RealmId::from_event_id(&event),
             principal_id: arkret_wire::DidCoreId::new("ak:did_core:webvh:zbot").unwrap(),
         }),
-        device_id: DeviceId::new_v7_at(Utc::now().timestamp_millis().try_into().unwrap()),
+        device_id: DeviceId::new_v7_at(Timestamp::now().as_millisecond().try_into().unwrap()),
         authorization_event_id: event.clone(),
         applet_id: AppletId::new("ak:applet:01964137-0000-7000-8000-000000000123").unwrap(),
         effective_scope: ScopeRef::Realm {
@@ -34,7 +34,7 @@ fn native(base: &str) -> (Client, Arc<Source>) {
         base_url: base.into(),
         trust_domain: arkret_wire::TrustDomainId::new("ak:trust_domain:station.example").unwrap(),
     };
-    let now = Utc::now();
+    let now = Timestamp::now();
     // This private fixture isolates transport lifetime checks; production
     // construction separately requires a cryptographically verified governance chain.
     let snapshot = OwnStationDeviceSnapshot {
@@ -46,8 +46,8 @@ fn native(base: &str) -> (Client, Arc<Source>) {
         applet_id: metadata.applet_id.clone(),
         effective_scope: metadata.effective_scope.clone(),
         public_key: key.verifying_key().to_bytes(),
-        not_before: now - chrono::TimeDelta::minutes(1),
-        expires_at: now + chrono::TimeDelta::minutes(1),
+        not_before: now - jiff::SignedDuration::from_mins(1),
+        expires_at: now + jiff::SignedDuration::from_mins(1),
         epoch: 0,
         instance: Default::default(),
     };
@@ -145,7 +145,7 @@ fn native_bound_results_expire_without_a_new_network_request() {
     let (raw, source) = native("http://localhost:1234/");
     let own = OwnStationDeviceClient::new(raw, source.clone()).unwrap();
     let response = own.bind((), ()).unwrap();
-    source.0.lock().unwrap().expires_at = Utc::now() - chrono::TimeDelta::seconds(1);
+    source.0.lock().unwrap().expires_at = Timestamp::now() - jiff::SignedDuration::from_secs(1);
     assert!(response.value().is_err());
     assert!(own.check_context().is_err());
 }
@@ -192,10 +192,10 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
                 oldest_position: 0,
             }],
         },
-        created_at: Utc::now(),
+        created_at: Timestamp::now(),
         signature: arkret_wire::DetachedObjectSignature {
             verification_method: arkret_wire::DidUrl::new("did:web:station.example#key").unwrap(),
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
             signature: arkret_wire::Base64UrlString::new("AA").unwrap(),
         },
     };

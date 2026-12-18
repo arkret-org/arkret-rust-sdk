@@ -115,7 +115,7 @@ fn source_is_closed_required_and_observation_window_is_bounded() {
     assert!(serde_json::from_value::<ContentBackupSourceAttestation>(value).is_err());
     let mut source: ContentBackupSourceAttestation =
         serde_json::from_value(original.clone()).unwrap();
-    source.expires_at = source.attested_at + chrono::Duration::seconds(301);
+    source.expires_at = source.attested_at + jiff::SignedDuration::from_secs(301);
     assert!(source.validate().is_err());
 }
 

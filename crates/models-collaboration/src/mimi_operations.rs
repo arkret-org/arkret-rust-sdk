@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::num::NonZeroU64;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
     AccountId, ActorId, AuditReasonText, ConsentId, DidCoreId, EventAdmissionSubmission, EventId,
@@ -10,7 +11,6 @@ use arkret_wire::{
     ProofContextId, Result, SchemaId, ServiceOperationId, StrandId, UnsignedPayloadProof,
     WireError, canonical, event_kind_str,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -95,7 +95,7 @@ pub struct MimiRequestConsentRequestBody {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     /// Required requester operation proof over
     /// `ak.mimi_request_consent_request_proof.v1`. Missing authorized current
     /// evidence fails closed before correlation creation or holder lookup.
@@ -188,7 +188,7 @@ pub struct MimiUpdateConsentRequestBody {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 impl MimiUpdateConsentRequestBody {
@@ -351,7 +351,6 @@ fn mimi_proof_binding_bytes(
 #[cfg(test)]
 mod tests {
     use arkret_wire::{Audience, DidCoreId, DidUrl, EventId, RealmId, ScopeRef, test_support};
-    use chrono::TimeZone;
     use serde_json::json;
 
     use super::*;
@@ -380,7 +379,7 @@ mod tests {
         PayloadProof {
             verification_method: DidUrl::new("did:web:alice.example#device-1").unwrap(),
             payload_digest: Some(Hash::new(format!("sha256:{}", "ab".repeat(32))).unwrap()),
-            created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+            created_at: Timestamp::from_parts(1_800_000_000, 0).unwrap(),
             domain: Some("ak:trust_domain:station.example".to_owned()),
             audience: Some(Audience::Single(
                 "ak:did_core:web:station.example".to_owned(),
@@ -396,7 +395,7 @@ mod tests {
             arkret_canonical::DigestSuite::Sha256,
             [0x21; 32],
         ));
-        let at = Utc.timestamp_opt(1_800_000_000, 0).unwrap();
+        let at = Timestamp::from_parts(1_800_000_000, 0).unwrap();
         let event = test_support::raw_event_for_actor_at(
             kind.as_str(),
             ScopeRef::Realm { realm_id },
@@ -958,7 +957,7 @@ pub struct MimiContentMappingReceipt {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub accepted_at: Option<DateTime<Utc>>,
+    pub accepted_at: Option<Timestamp>,
     pub proof: PayloadProof,
     #[serde(flatten)]
     pub extensions: BTreeMap<String, Value>,

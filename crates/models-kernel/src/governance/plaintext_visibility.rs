@@ -1,4 +1,3 @@
-use arkret_wire::serde_helpers::serialize_optional_canonical_timestamp;
 use arkret_wire::{DidCoreId, PlaintextDataClassKind, Result, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -31,9 +30,9 @@ pub struct PlaintextVisibleService {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        serialize_with = "serialize_optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub expires_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub expires_at: Option<arkret_canonical::Timestamp>,
 }
 
 impl PlaintextVisibleService {

@@ -201,8 +201,8 @@ async fn directory_queries_use_public_operations_without_changing_typed_bodies()
             public_locator: Some("https://station.example/rooms/public".to_owned()),
             avatar_blob_ref: None,
         },
-        indexed_at: chrono::DateTime::from_timestamp(1_800_000_000, 0).unwrap(),
-        expires_at: chrono::DateTime::from_timestamp(1_800_003_600, 0).unwrap(),
+        indexed_at: arkret_canonical::Timestamp::from_parts(1_800_000_000, 0).unwrap(),
+        expires_at: arkret_canonical::Timestamp::from_parts(1_800_003_600, 0).unwrap(),
     };
     entry.validate().unwrap();
     for search in [false, true] {

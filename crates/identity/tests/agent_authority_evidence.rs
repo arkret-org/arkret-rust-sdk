@@ -1,6 +1,6 @@
 #![cfg(feature = "extension-agent")]
 
-use arkret_canonical::DigestSuite;
+use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_identity::build_authenticated_webvh_service_resolution;
 use arkret_models_collaboration::events_payloads::agent::AgentKeyScope;
 use arkret_models_crypto::{
@@ -19,8 +19,8 @@ use arkret_wire::{
     AccountId, ActorId, AuthoredEvent, DeviceId, Did, DidCoreId, DidKey, DidUrl, ErrorCode, Event,
     EventId, NonEmptyString, ProtocolSignature, RealmId, ScopeRef, ServiceKind,
 };
-use chrono::{DateTime, Duration, TimeZone as _, Utc};
 use ed25519_dalek::SigningKey;
+use jiff::SignedDuration;
 use rand_chacha::ChaCha20Rng;
 use rand_core::SeedableRng;
 use serde_json::json;
@@ -36,11 +36,11 @@ struct Station {
     method: DidUrl,
     signing_key: SigningKey,
     service_resolution: arkret_models_identity::AuthenticatedServiceResolution,
-    registered_at: DateTime<Utc>,
+    registered_at: Timestamp,
 }
 
 fn station(seed: u8, host: &str) -> Station {
-    let registered_at = Utc.with_ymd_and_hms(2026, 9, 24, 0, 0, 0).unwrap();
+    let registered_at = Timestamp::from_utc_calendar(2026, 9, 24, 0, 0, 0).unwrap();
     let mut rng = ChaCha20Rng::from_seed([seed; 32]);
     let registration = ServiceRegistrationKey::new(
         ServiceKind::Station,
@@ -66,7 +66,7 @@ fn station(seed: u8, host: &str) -> Station {
         serde_json::from_value(inception.log_entry["state"].clone()).unwrap(),
         vec![inception.log_entry.clone()],
         vec![],
-        registered_at + Duration::seconds(10),
+        registered_at + SignedDuration::from_secs(10),
     )
     .unwrap();
     Station {
@@ -97,7 +97,7 @@ fn account(station: &Station) -> AccountId {
 }
 
 fn core(station: &Station) -> DeviceProjectionAttestationCore {
-    let attested_at = station.registered_at + Duration::seconds(10);
+    let attested_at = station.registered_at + SignedDuration::from_secs(10);
     DeviceProjectionAttestationCore {
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
@@ -119,7 +119,7 @@ fn core(station: &Station) -> DeviceProjectionAttestationCore {
             expires_at: None,
         },
         attested_at,
-        expires_at: attested_at + Duration::minutes(5),
+        expires_at: attested_at + SignedDuration::from_mins(5),
 
         owner_transfer_acceptance_intent_digest: None,
     }
@@ -189,7 +189,7 @@ fn commit(
     previous: Option<&StreamCommit>,
     station: &Station,
 ) -> StreamCommit {
-    let at = event.created_at + Duration::seconds(1);
+    let at = event.created_at + SignedDuration::from_secs(1);
     let mut commit: StreamCommit = serde_json::from_value(json!({
         "commit_id": StreamCommitId::from_digest([0;32]),
         "stream_ref": {"kind":"realm", "realm_id":event.require_realm_id().unwrap()},
@@ -220,7 +220,7 @@ fn commit(
 fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let station = station(75, "station.example");
     let controller = account(&station);
-    let at = station.registered_at + Duration::seconds(20);
+    let at = station.registered_at + SignedDuration::from_secs(20);
     let multibase = arkret_canonical::ed25519_pubkey_to_did_key_multibase(
         SigningKey::from_bytes(&[89; 32]).verifying_key().as_bytes(),
     );
@@ -287,7 +287,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let raw = SigningKey::from_bytes(&[88; 32]).verifying_key().to_bytes();
     let encoded = arkret_canonical::base64url_encode(raw);
     let runtime = format!("{agent_did}#runtime-key");
-    let issued = at + Duration::seconds(10);
+    let issued = at + SignedDuration::from_secs(10);
     let first = commit(&genesis, &genesis, None, &station);
     let mut key = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.agent.key.authorize",
@@ -390,8 +390,8 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         }],
         producer_bindings: bindings,
     };
-    let at = station.registered_at + Duration::seconds(60);
-    let expires = at + Duration::seconds(120);
+    let at = station.registered_at + SignedDuration::from_secs(60);
+    let expires = at + SignedDuration::from_secs(120);
     let digest = state.digest().unwrap();
     let mut attestation = AgentAuthorityStateAttestation {
         authority_id: station.service_id.clone(),
@@ -460,7 +460,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
 #[test]
 fn cold_full_agent_proof_and_exact_compact_cache() {
     let (station, event, evidence) = fixture();
-    let now = station.registered_at + Duration::seconds(61);
+    let now = station.registered_at + SignedDuration::from_secs(61);
     let verified =
         verify_forwarded_agent_producer(&event, &evidence, &station.service_id, now, None).unwrap();
     assert_eq!(
@@ -499,7 +499,7 @@ fn cold_full_agent_proof_and_exact_compact_cache() {
             &event,
             &evidence,
             &station.service_id,
-            now + Duration::seconds(120),
+            now + SignedDuration::from_secs(120),
             None
         )
         .is_err()

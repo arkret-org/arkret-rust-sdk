@@ -4,11 +4,12 @@
 //! current Realm-stream revision. It is a bounded routing cache, not a second
 //! authority or a portable authorization credential.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     Did, DidCoreId, DidUrl, ErrorCode, ReasonCode, RequestId, Result, ScopeRef, ServiceKind,
     WireError,
 };
-use chrono::{DateTime, Duration, Utc};
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use crate::identity_resolution::ServiceResolutionProjection;
@@ -105,9 +106,9 @@ pub struct MediaServiceBindingResponseBody {
     pub route: ServiceResolutionProjection,
     pub signing_keys: Vec<ServiceSigningKey>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub observed_at: DateTime<Utc>,
+    pub observed_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 impl MediaServiceBindingResponseBody {
@@ -144,7 +145,7 @@ impl MediaServiceBindingResponseBody {
         }
         if self.expires_at <= self.observed_at
             || self.expires_at - self.observed_at
-                > Duration::seconds(MEDIA_SERVICE_BINDING_MAX_REUSE_SECONDS)
+                > SignedDuration::from_secs(MEDIA_SERVICE_BINDING_MAX_REUSE_SECONDS)
         {
             return Err(binding_error(
                 ErrorCode::SchemaViolation,
@@ -180,7 +181,7 @@ impl MediaServiceBindingResponseBody {
     }
 
     #[must_use]
-    pub fn is_reusable_at(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_reusable_at(&self, now: Timestamp) -> bool {
         self.observed_at <= now && now < self.expires_at
     }
 
@@ -210,7 +211,7 @@ mod tests {
         extra["account_id"] = serde_json::json!({});
         assert!(serde_json::from_value::<MediaServiceBindingRequestBody>(extra).is_err());
         let did = Did::new("did:web:issuer.example").unwrap();
-        let now = arkret_canonical::normalize_timestamp_canonical(Utc::now());
+        let now = arkret_canonical::normalize_timestamp_canonical(Timestamp::now());
         let mut outcome = MediaServiceBindingResponseBody {
             request_id: request.request_id.clone(),
             scope_ref: request.scope_ref.clone(),
@@ -228,7 +229,7 @@ mod tests {
                 public_key_base64url: arkret_canonical::base64url_encode([7; 32]),
             }],
             observed_at: now,
-            expires_at: now + Duration::seconds(300),
+            expires_at: now + SignedDuration::from_secs(300),
         };
         outcome
             .validate_for_request(&request, &outcome.route.service_id)

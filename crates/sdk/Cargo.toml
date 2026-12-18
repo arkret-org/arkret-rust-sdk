@@ -79,7 +79,7 @@ arkret-signatures = { workspace = true, features = [
     "webvh",
 ] }
 arkret-wire = { workspace = true }
-chrono = { workspace = true }
+jiff = { workspace = true }
 ed25519-dalek = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

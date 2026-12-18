@@ -30,7 +30,6 @@
 use arkret_canonical::base64url::{base64url_decode, base64url_encode};
 use arkret_canonical::canonical;
 use arkret_wire::{DidUrl, Hash, PayloadProof, ProducerEventProof, SignalEnvelope};
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
 use crate::{Error, Result};
@@ -880,7 +879,7 @@ pub fn build_proof_envelope(
 ) -> ProducerEventProof {
     ProducerEventProof {
         verification_method,
-        created_at: Utc::now(),
+        created_at: arkret_canonical::Timestamp::now(),
         domain,
         audience,
         proof_purpose: None,

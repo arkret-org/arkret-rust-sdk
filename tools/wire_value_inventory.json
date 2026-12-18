@@ -8690,7 +8690,7 @@
       "evidence": "json!({ \"id\": format!(\"{did}#arkret-principal-control-realm\"), \"type\": \"ArkretPrincipalControlRealm\", \"serviceEndpoint\": { \"realm_id\": binding.realm_id, \"controller_did\": controller_principal_id, \"authorization_ref\": format!(\"{did}#managed-controller\"), \"requested_scope_digest..."
     },
     {
-      "finding": "json_authoring:flagon/crates/server/src/audit.rs::compute_row_digest:a32777448262ea00",
+      "finding": "json_authoring:flagon/crates/server/src/audit.rs::compute_row_digest:260fbad9e96319d6",
       "category": "json_authoring",
       "rust_field": null,
       "crate": null,
@@ -8712,7 +8712,7 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary.",
-      "evidence": "json!({ \"occurred_at\": occurred_at.to_rfc3339(), \"kind\": kind.as_pg(), \"resource_kind\": resource_kind.map(DirectoryResourceKindDb::as_pg), \"resource_id\": resource_id, \"actor_id\": actor_id, \"detail\": detail, \"authentication_method\": identity.authentication_method, \"authenticate..."
+      "evidence": "json!({ \"occurred_at\": occurred_at.format_rfc3339(false), \"kind\": kind.as_pg(), \"resource_kind\": resource_kind.map(DirectoryResourceKindDb::as_pg), \"resource_id\": resource_id, \"actor_id\": actor_id, \"detail\": detail, \"authentication_method\": identity.authentication_method, \"aut..."
     },
     {
       "finding": "json_authoring:garth/src/mls/content_roots/native_root_publication.rs::current_publication_intent:4df4653736738256",
@@ -8940,7 +8940,7 @@
       "evidence": "json!({\"event_id\": message.id, \"strand_id\": message.strand_id, \"body\": body})"
     },
     {
-      "finding": "json_authoring:inkson/src/views/global_search.rs::search_local_with_clock:c48c1cc66b82bc30",
+      "finding": "json_authoring:inkson/src/views/global_search.rs::search_local_with_clock:e9de134639141397",
       "category": "json_authoring",
       "rust_field": null,
       "crate": null,

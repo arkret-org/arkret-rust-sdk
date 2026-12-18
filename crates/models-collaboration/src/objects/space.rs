@@ -2,9 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::encrypted_envelope::EncryptedEnvelope;
 use arkret_wire::{ActorId, BlobRef, RealmId, Result, SchemaId, SpaceId, SpaceState, WireError};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -96,10 +96,10 @@ pub struct Space {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub state_changed_at: Option<DateTime<Utc>>,
+    pub state_changed_at: Option<Timestamp>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<ActorId>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -107,7 +107,7 @@ pub struct Space {
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 impl Space {
@@ -137,7 +137,7 @@ impl Space {
             state: Some(SpaceState::Active),
             state_changed_at: None,
             created_by,
-            created_at: arkret_canonical::normalize_timestamp_canonical(Utc::now()),
+            created_at: arkret_canonical::normalize_timestamp_canonical(Timestamp::now()),
             updated_by: None,
             updated_at: None,
         }
@@ -175,7 +175,7 @@ impl Space {
             state: Some(SpaceState::Active),
             state_changed_at: None,
             created_by,
-            created_at: arkret_canonical::normalize_timestamp_canonical(Utc::now()),
+            created_at: arkret_canonical::normalize_timestamp_canonical(Timestamp::now()),
             updated_by: None,
             updated_at: None,
         }

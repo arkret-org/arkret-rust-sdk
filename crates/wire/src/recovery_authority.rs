@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -93,7 +93,7 @@ pub struct RecoveryCompletionAttestation {
     #[serde(rename = "new_device_generation")]
     pub new_model_generation_ref: u64,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub completed_at: DateTime<Utc>,
+    pub completed_at: Timestamp,
     pub signature_proof: RecoveryCompletionAttestationSignatureProof,
     /// Exact authority commitment of the accepted recovery re-anchor Event.
     pub reanchor_event_ref: CommittedEventRef,
@@ -158,7 +158,7 @@ pub struct UnsignedRecoveryCompletionAttestationBody {
     pub terminal_receipt_digest: Hash,
     pub replacement_device_id: DeviceId,
     pub new_model_generation_ref: u64,
-    pub completed_at: DateTime<Utc>,
+    pub completed_at: Timestamp,
     pub reanchor_event_ref: CommittedEventRef,
     pub device_authorization_event_ref: CommittedEventRef,
 }

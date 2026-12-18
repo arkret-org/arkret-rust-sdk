@@ -1,8 +1,8 @@
 //! Call-state and call-participant payloads.
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::EncryptedAttachmentKeyRef;
 use arkret_wire::{ActorId, CurrentRevision, DidCoreId, ExporterLabelId, SchemaId};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::internal_prelude::*;
@@ -43,7 +43,7 @@ pub struct CallParticipantMedia {
 pub struct CallAnswerInvitation {
     pub invitation_digest: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 impl CallAnswerInvitation {
@@ -66,7 +66,7 @@ pub struct CallParticipant {
     pub endpoint: EndpointId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub joined_at: Option<DateTime<Utc>>,
+    pub joined_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub foci_preferred: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -92,7 +92,7 @@ struct CallParticipantWire {
     endpoint: EndpointId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    joined_at: Option<DateTime<Utc>>,
+    joined_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     foci_preferred: Option<Vec<String>>,
     #[serde(
@@ -161,7 +161,7 @@ impl CallParticipant {
 
         if self
             .joined_at
-            .is_some_and(|at| at.timestamp_millis().rem_euclid(300_000) != 0)
+            .is_some_and(|at| at.as_millisecond().rem_euclid(300_000) != 0)
         {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
@@ -195,7 +195,7 @@ pub struct CallParticipantRemoval {
     pub action: CallParticipantRemovalAction,
     pub removed_by: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub removed_at: DateTime<Utc>,
+    pub removed_at: Timestamp,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -225,7 +225,7 @@ pub enum CallModerationDelta {
         actor_id: ActorId,
         restored_by: DidCoreId,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        restored_at: DateTime<Utc>,
+        restored_at: Timestamp,
         /// Exact source Commit ID of the complete moderation axis the producer read.
         expected_commit_id: StreamCommitId,
     },
@@ -704,7 +704,7 @@ impl CallTranscriptEncryption {
 pub struct CallRecordingRetention {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub retention_expires_at: Option<DateTime<Utc>>,
+    pub retention_expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deletion_trigger: Option<CallRecordingDeletionTrigger>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -724,10 +724,10 @@ pub struct CallRecordingDeletionAudit {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trigger_event_id: Option<EventId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub requested_at: DateTime<Utc>,
+    pub requested_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub completed_at: Option<DateTime<Utc>>,
+    pub completed_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub erasure_receipt_ref: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -981,7 +981,7 @@ pub struct CallTranscriptArtifact {
     #[serde(rename = "transcript_initiator_capability_grant_id")]
     pub transcript_initiator_capability_ref: Option<GrantId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

@@ -13,12 +13,12 @@
 //! private claims: they are bound indirectly through the server-side
 //! [`WebSocketChallengeRecord`] the service wrote before sending `challenge`.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::websocket_binding::{
     WEBSOCKET_AUTH_METHOD_TOKEN, WebSocketChallengeRecord, WebSocketDpopClaims, WebSocketDpopProof,
     WebSocketDpopProtectedHeader, WebSocketDpopPublicJwk, WebSocketReplayLedgerKey,
     canonical_http_origin, validate_websocket_base_url, validate_websocket_session_grant,
 };
-use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 
 use crate::{Error, Result};
@@ -33,7 +33,7 @@ pub struct WebSocketAuthProofRequest<'a> {
     /// The `nonce` of the challenge being answered.
     pub nonce: &'a str,
     /// Proof `iat`; MUST fall inside the challenge window.
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     /// Fresh per-proof identifier with ≥96 bits of entropy.
     pub jti: &'a str,
 }
@@ -71,7 +71,7 @@ pub fn build_websocket_auth_proof(
         jti: request.jti.to_owned(),
         htm: WEBSOCKET_AUTH_METHOD_TOKEN.to_owned(),
         htu: request.base_url.to_owned(),
-        iat: request.issued_at.timestamp(),
+        iat: request.issued_at.as_second(),
         ath: websocket_session_grant_hash(request.session_grant),
         nonce: request.nonce.to_owned(),
     };
@@ -136,7 +136,7 @@ pub struct WebSocketAuthVerificationRequest<'a> {
     pub grant_cnf_jkt: &'a str,
     /// Whether the replay ledger already holds `(cnf.jkt, jti, context)`.
     pub replay_ledger_hit: bool,
-    pub now: DateTime<Utc>,
+    pub now: Timestamp,
 }
 
 /// Why one `authenticate` frame failed. Every variant closes the connection
@@ -252,8 +252,8 @@ pub fn verify_websocket_auth_proof(
     if !request.challenge.is_open_at(request.now) {
         return Err(WebSocketAuthError::ChallengeUnusable);
     }
-    let issued_at = DateTime::<Utc>::from_timestamp(proof.claims.iat, 0)
-        .ok_or(WebSocketAuthError::IssuedAtOutOfRange)?;
+    let issued_at =
+        Timestamp::from_parts(proof.claims.iat, 0).ok_or(WebSocketAuthError::IssuedAtOutOfRange)?;
     if issued_at < request.challenge.issued_at || issued_at > request.challenge.expires_at {
         return Err(WebSocketAuthError::IssuedAtOutOfRange);
     }
@@ -300,7 +300,6 @@ where
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeZone;
 
     use super::*;
 
@@ -331,8 +330,8 @@ mod tests {
             nonce: NONCE.to_owned(),
             canonical_origin: arkret_wire::WebOrigin::new(ORIGIN).unwrap(),
             canonical_base_url: BASE_URL.to_owned(),
-            issued_at: Utc.timestamp_opt(1_785_283_200, 0).unwrap(),
-            expires_at: Utc.timestamp_opt(1_785_283_205, 0).unwrap(),
+            issued_at: Timestamp::from_parts(1_785_283_200, 0).unwrap(),
+            expires_at: Timestamp::from_parts(1_785_283_205, 0).unwrap(),
             consumed: false,
         }
     }
@@ -343,7 +342,7 @@ mod tests {
                 base_url: BASE_URL,
                 session_grant: SESSION_GRANT,
                 nonce: NONCE,
-                issued_at: Utc.timestamp_opt(1_785_283_200, 0).unwrap(),
+                issued_at: Timestamp::from_parts(1_785_283_200, 0).unwrap(),
                 jti: JTI,
             },
             &signing_key(),
@@ -363,7 +362,7 @@ mod tests {
             challenge,
             grant_cnf_jkt: "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k",
             replay_ledger_hit: false,
-            now: Utc.timestamp_opt(1_785_283_201, 0).unwrap(),
+            now: Timestamp::from_parts(1_785_283_201, 0).unwrap(),
         }
     }
 
@@ -401,9 +400,9 @@ mod tests {
             htu: BASE_URL,
             access_token: Some(SESSION_GRANT),
             expected_nonce: None,
-            now: Utc.timestamp_opt(1_785_283_201, 0).unwrap(),
-            max_age: chrono::Duration::seconds(300),
-            max_future_skew: chrono::Duration::seconds(30),
+            now: Timestamp::from_parts(1_785_283_201, 0).unwrap(),
+            max_age: jiff::SignedDuration::from_secs(300),
+            max_future_skew: jiff::SignedDuration::from_secs(30),
         })
         .expect_err("a wss htu must never reach the HTTP DPoP validator");
         assert_eq!(error, crate::dpop::DpopVerificationError::InvalidTargetUri);
@@ -420,7 +419,7 @@ mod tests {
 
         let challenge = challenge();
         let mut expired = verification(EXPECTED_JWS, &challenge);
-        expired.now = Utc.timestamp_opt(1_785_283_206, 0).unwrap();
+        expired.now = Timestamp::from_parts(1_785_283_206, 0).unwrap();
         assert_eq!(
             verify_websocket_auth_proof(&expired),
             Err(WebSocketAuthError::ChallengeUnusable)

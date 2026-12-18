@@ -1,4 +1,5 @@
 //! Deterministic human endpoint signature fixtures. Keys are test inputs.
+use arkret_canonical::Timestamp;
 use arkret_signatures::endpoint_auth::{
     generation_certificate_input, sign_endpoint_input, sign_generation_anchor_pop,
 };
@@ -7,7 +8,6 @@ use arkret_wire::{
     EndpointAuthorityProof, EndpointCustodyMode, EndpointRecoveryPolicyCore, Hash, RecoveryMethod,
     Result, WireError,
 };
-use chrono::{DateTime, Utc};
 
 pub fn generation_cert(
     account: AccountId,
@@ -15,7 +15,7 @@ pub fn generation_cert(
     root_method: DidUrl,
     root_seed: [u8; 32],
     anchor_seed: [u8; 32],
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<AccountGenerationCert> {
     let public = crate::hpke::x25519_public_key(&anchor_seed)
         .map_err(|e| WireError::Protocol(e.to_string()))?;
@@ -36,7 +36,7 @@ pub fn generation_cert_with_hpke(
     root_method: DidUrl,
     root_seed: [u8; 32],
     anchor_seed: [u8; 32],
-    now: DateTime<Utc>,
+    now: Timestamp,
     hpke: [u8; 32],
 ) -> Result<AccountGenerationCert> {
     let bytes = |raw: &[u8]| {

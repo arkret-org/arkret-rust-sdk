@@ -5,7 +5,6 @@ use arkret_canonical::canonical;
 use arkret_wire::{
     Did, DidUrl, Hash, PayloadSignature, PayloadSigner, Result as WireResult, WireError,
 };
-use chrono::Utc;
 use ed25519_dalek::{Signer as _, SigningKey};
 
 use crate::{Error, EventSigner, Result, SignerError};
@@ -57,7 +56,7 @@ impl PayloadSigner for Ed25519PayloadSigner {
         Ok(PayloadSignature {
             verification_method: self.kid.clone(),
             payload_digest,
-            created_at: Utc::now(),
+            created_at: arkret_canonical::Timestamp::now(),
             jws: format!("{header_b64}..{}", base64url_encode(signature.to_bytes())),
         })
     }

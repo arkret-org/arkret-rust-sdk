@@ -13,7 +13,7 @@ fn original_source() -> ContentRecoveryScopeCleanupSource {
     original_source_at(None)
 }
 
-pub(super) fn original_source_at(at: Option<DateTime<Utc>>) -> ContentRecoveryScopeCleanupSource {
+pub(super) fn original_source_at(at: Option<Timestamp>) -> ContentRecoveryScopeCleanupSource {
     // The protocol fixture supplies only typed coordinates. Native episode or
     // inventory authority is not claimed by this pure cryptographic test.
     let fixture =
@@ -23,7 +23,7 @@ pub(super) fn original_source_at(at: Option<DateTime<Utc>>) -> ContentRecoverySc
         serde_json::from_value(fixture["scope_retirement"]["authorization"].clone()).unwrap();
     if let Some(at) = at {
         attestation.attested_at = at;
-        attestation.expires_at = at + chrono::Duration::seconds(120);
+        attestation.expires_at = at + jiff::SignedDuration::from_secs(120);
     }
     let at = attestation.attested_at;
     let mut rng = rand_chacha::ChaCha20Rng::from_seed([174; 32]);
@@ -40,7 +40,7 @@ pub(super) fn original_source_at(at: Option<DateTime<Utc>>) -> ContentRecoverySc
                     .unwrap(),
                 registration_key: &key,
                 also_known_as: &[],
-                version_created_at: at - chrono::Duration::seconds(60),
+                version_created_at: at - jiff::SignedDuration::from_secs(60),
                 did_key_fragment: Some("cleanup"),
             },
             &SEED,
@@ -138,7 +138,7 @@ fn current_transport_window_history_and_original_signature_are_independent_gates
             &source,
             &source.origin_resolution.service_id,
             &source.attestation.destination_service_id,
-            now - chrono::Duration::milliseconds(1)
+            now - jiff::SignedDuration::from_millis(1)
         )
         .is_err()
     );
@@ -178,8 +178,8 @@ fn stable_intent_projection_before_signing_is_the_original_instance_formula() {
     renewed.delivery_challenge_base64url = arkret_canonical::base64url_encode([193; 32]);
     renewed.destination_service_id =
         DidCoreId::new("ak:did_core:web:renewed-cleanup.example").unwrap();
-    renewed.attested_at += chrono::Duration::milliseconds(1);
-    renewed.expires_at += chrono::Duration::milliseconds(1);
+    renewed.attested_at += jiff::SignedDuration::from_millis(1);
+    renewed.expires_at += jiff::SignedDuration::from_millis(1);
     assert_eq!(renewed.intent_digest().unwrap(), digest);
     renewed.nonce_base64url = arkret_canonical::base64url_encode([194; 32]);
     assert_ne!(renewed.intent_digest().unwrap(), digest);
@@ -247,10 +247,10 @@ fn unsigned_source_projection_matches_the_complete_signing_preimage() {
     verify(&original).unwrap();
 
     let mut changed = source.clone();
-    changed.attested_at += chrono::Duration::milliseconds(1);
+    changed.attested_at += jiff::SignedDuration::from_millis(1);
     assert_ne!(changed.signing_bytes().unwrap(), expected);
     changed = source.clone();
-    changed.expires_at -= chrono::Duration::milliseconds(1);
+    changed.expires_at -= jiff::SignedDuration::from_millis(1);
     assert_ne!(changed.signing_bytes().unwrap(), expected);
     changed = source.clone();
     changed.delivery_challenge_base64url = arkret_canonical::base64url_encode([191; 32]);
@@ -268,7 +268,7 @@ fn independently_signed_recovery_source() -> (
     arkret_models_kernel::content_history::ContentRecoverySource,
     arkret_wire::Event,
     arkret_models_kernel::authority_commit::HistoricalProducerSignerFact,
-    DateTime<Utc>,
+    Timestamp,
 ) {
     use arkret_models_crypto::{
         ContentRecoveryBinding, ContentRecoverySourceAttestation, MlsCommitEnvelope,
@@ -366,7 +366,7 @@ fn independently_signed_recovery_source() -> (
     )
     .unwrap();
     let event = authored.into_event();
-    let committed_at = a.attested_at + chrono::Duration::seconds(1);
+    let committed_at = a.attested_at + jiff::SignedDuration::from_secs(1);
     let mut source = arkret_models_kernel::content_history::ContentRecoverySource {
         attestation: ContentRecoverySourceAttestation {
             event_ref: event.event_id.clone(),
@@ -421,7 +421,7 @@ fn independently_signed_recovery_source() -> (
             },
             governance_generation: 0,
         },
-        accepted_at: source.attestation.attested_at - chrono::Duration::hours(1),
+        accepted_at: source.attestation.attested_at - jiff::SignedDuration::from_hours(1),
     });
     (source, event, fact, committed_at)
 }
@@ -528,7 +528,7 @@ fn independent_methods_preserve_original_fact_endpoint_authorization_time_and_pr
             }
             3 => {
                 device.accepted_at =
-                    source.attestation.attested_at + chrono::Duration::milliseconds(1)
+                    source.attestation.attested_at + jiff::SignedDuration::from_millis(1)
             }
             _ => {
                 device.actor = arkret_wire::ActorId::account(arkret_wire::AccountId::new(

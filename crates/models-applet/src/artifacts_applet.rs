@@ -8,11 +8,11 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     DidUrl, EventId, EventProofAudience, RealmId, ReasonCode, SemanticRef, WebOrigin,
     WireResourceSelector, XExtensionMap,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -42,7 +42,7 @@ pub struct AppletPackageE2eePolicy {
 pub struct DetachedProof {
     pub verification_method: DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
@@ -96,7 +96,7 @@ pub struct WidgetTokenScope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm_ids: Option<Vec<RealmId>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_ttl_ms: Option<u64>,
     #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]

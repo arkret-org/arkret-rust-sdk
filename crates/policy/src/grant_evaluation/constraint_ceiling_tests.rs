@@ -11,7 +11,7 @@ fn actor() -> ActorId {
     ))
 }
 
-fn at() -> DateTime<Utc> {
+fn at() -> Timestamp {
     "2026-10-12T12:00:00.000Z".parse().unwrap()
 }
 
@@ -99,7 +99,7 @@ fn temporal_ceiling_uses_actual_evaluation_time() {
     let op = operation(&actor, &target, &facts);
     let mut temporal =
         GrantConstraint::new(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
-    temporal.expires_at = Some(at() + TimeDelta::hours(1));
+    temporal.expires_at = Some(at() + SignedDuration::from_hours(1));
     assert!(accepts(&evaluate_constraint_ceiling(
         &op,
         &[temporal.clone()]
@@ -127,7 +127,7 @@ fn temporal_ceiling_uses_actual_evaluation_time() {
         ),
         "an unrelated neutral action cannot replace a required unknown own-window fact"
     );
-    temporal.expires_at = Some(at() - TimeDelta::hours(1));
+    temporal.expires_at = Some(at() - SignedDuration::from_hours(1));
     assert!(matches!(
         evaluate_constraint_ceiling(&op, &[temporal]),
         GrantEvaluation::Unsatisfied

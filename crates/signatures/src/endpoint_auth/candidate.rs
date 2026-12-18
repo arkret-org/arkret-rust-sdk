@@ -1,10 +1,10 @@
 //! Out-of-band exchange of the candidate transcript before issuing an endpoint.
 //! Neither message authorizes an endpoint. Only a fully verified path does.
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, Base64UrlString, DeviceId, DomainSeparationId, EndpointCapabilityCert,
     EndpointSubject, Result,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use super::{invalid, key_material, require_signature, transcript};
@@ -18,9 +18,9 @@ pub struct EndpointCapabilityProposal {
     pub issuer_device_id: DeviceId,
     pub endpoint_subject: EndpointSubject,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: DateTime<Utc>,
+    pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,11 +37,11 @@ impl EndpointCapabilityProposal {
             self,
         )?)?)
     }
-    pub fn validate_exchange(&self, now: DateTime<Utc>, min_generation: u64) -> Result<()> {
+    pub fn validate_exchange(&self, now: Timestamp, min_generation: u64) -> Result<()> {
         self.signing_input()?;
         if self.device_generation < min_generation
-            || self.not_before > now + chrono::Duration::seconds(60)
-            || now - self.not_before > chrono::Duration::seconds(900)
+            || self.not_before > now + jiff::SignedDuration::from_secs(60)
+            || now - self.not_before > jiff::SignedDuration::from_secs(900)
             || now >= self.expires_at
         {
             return Err(invalid("stale or future candidate or rejected generation"));
@@ -62,7 +62,7 @@ impl EndpointCapabilityProposal {
         if !(1..=2).contains(&self.delegation_depth)
             || !(1..=9_007_199_254_740_991).contains(&self.device_generation)
             || self.not_before >= self.expires_at
-            || self.expires_at - self.not_before > chrono::Duration::days(days)
+            || self.expires_at - self.not_before > jiff::SignedDuration::from_hours((days) * 24)
             || matches!(&self.endpoint_subject,EndpointSubject::HumanDevice{device_id,..} if device_id==&self.issuer_device_id)
         {
             return Err(invalid(
@@ -105,7 +105,7 @@ impl EndpointCapabilityCandidateProof {
     pub fn issuer_signing_input(
         &self,
         frozen: &EndpointCapabilityProposal,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<Vec<u8>> {
         frozen.validate_exchange(now, frozen.device_generation)?;
         if frozen != &self.proposal || now < frozen.not_before || now >= frozen.expires_at {
@@ -131,7 +131,7 @@ impl EndpointCapabilityCandidateProof {
     pub fn finish(
         self,
         frozen: &EndpointCapabilityProposal,
-        now: DateTime<Utc>,
+        now: Timestamp,
         issuer_key: &Base64UrlString,
         issuer_signature: Base64UrlString,
     ) -> Result<EndpointCapabilityCert> {
@@ -202,7 +202,7 @@ pub struct EndpointAgentCandidate {
 }
 #[cfg(feature = "collaboration")]
 impl EndpointAgentCandidate {
-    pub fn validate_exchange(&self, now: DateTime<Utc>, min_generation: u64) -> Result<()> {
+    pub fn validate_exchange(&self, now: Timestamp, min_generation: u64) -> Result<()> {
         self.candidate.validate_exchange(now, min_generation)?;
         let EndpointSubject::OwnedAgentRuntime {
             agent_key_scope_digest,

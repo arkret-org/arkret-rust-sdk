@@ -14,8 +14,8 @@
 //!   devices;
 //! - the deterministic multi-device aggregation order (§3.3).
 
+use arkret_canonical::Timestamp;
 use arkret_wire::canonical::is_nfc;
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 pub use crate::generated::presence::{
@@ -208,7 +208,7 @@ pub fn validate_last_active_at(value: &str) -> Result<(), PresenceValidationErro
         if bucket_seconds < LAST_ACTIVE_BUCKET_FLOOR_SECONDS {
             return Err(PresenceValidationError::BucketBelowFloor);
         }
-        if start.timestamp().rem_euclid(bucket_seconds) != 0 {
+        if start.as_second().rem_euclid(bucket_seconds) != 0 {
             return Err(PresenceValidationError::BucketUnaligned);
         }
         return Ok(());
@@ -216,15 +216,16 @@ pub fn validate_last_active_at(value: &str) -> Result<(), PresenceValidationErro
     parse_utc_timestamp(value).map(|_| ())
 }
 
-fn parse_utc_timestamp(value: &str) -> Result<DateTime<Utc>, PresenceValidationError> {
+fn parse_utc_timestamp(value: &str) -> Result<Timestamp, PresenceValidationError> {
     // encoding.md §2.1: wire timestamps are UTC with the `Z`
     // designator; local-offset forms are rejected rather than
     // converted.
     if !value.ends_with('Z') {
         return Err(PresenceValidationError::MalformedLastActiveAt);
     }
-    DateTime::parse_from_rfc3339(value)
-        .map(|dt| dt.with_timezone(&Utc))
+    value
+        .parse::<Timestamp>()
+        .map(|dt| dt)
         .map_err(|_| PresenceValidationError::MalformedLastActiveAt)
 }
 
@@ -310,7 +311,7 @@ impl PresencePreference {
     /// Whether the preference is active at `now` (expiry is decided
     /// on the send side; an expired preference is equivalent to the
     /// key being absent).
-    pub fn is_active(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_active(&self, now: Timestamp) -> bool {
         match self.clears_at {
             Some(clears_at) => now < clears_at,
             None => true,
@@ -318,7 +319,7 @@ impl PresencePreference {
     }
 
     /// The manual state to pin broadcasts to at `now`, if any.
-    pub fn effective_manual_state(&self, now: DateTime<Utc>) -> Option<PresenceStatus> {
+    pub fn effective_manual_state(&self, now: Timestamp) -> Option<PresenceStatus> {
         if self.is_active(now) {
             self.manual_state.map(Into::into)
         } else {
@@ -327,7 +328,7 @@ impl PresencePreference {
     }
 
     /// The status-message override to broadcast at `now`, if any.
-    pub fn effective_status_message(&self, now: DateTime<Utc>) -> Option<&str> {
+    pub fn effective_status_message(&self, now: Timestamp) -> Option<&str> {
         if self.is_active(now) {
             self.status_message.as_deref()
         } else {
@@ -336,7 +337,7 @@ impl PresencePreference {
     }
 
     /// The next active expiry, if any. Expired values return `None`.
-    pub fn next_clears_at(&self, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
+    pub fn next_clears_at(&self, now: Timestamp) -> Option<Timestamp> {
         self.clears_at.filter(|clears_at| now < *clears_at)
     }
 }

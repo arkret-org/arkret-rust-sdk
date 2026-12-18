@@ -1,8 +1,8 @@
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, ActorId, BlobRef, DetachedObjectSignature, Did, DidCoreId, Event, EventId, Hash,
     RealmId, StrandId,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::governance::peer_contact::{ContactIntroductionEvidence, PeerContactAddress};
@@ -264,7 +264,7 @@ pub struct RequestAcceptanceReceiptCore {
     pub request_event_ref: EventId,
     pub producer_signer: ContactProducerSigner,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub issuer_id: DidCoreId,
 }
 
@@ -421,9 +421,9 @@ pub struct ContactCurrentProof {
     )]
     pub closed_round: Option<Box<ContactRoundClosure>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub cache_expires_at: DateTime<Utc>,
+    pub cache_expires_at: Timestamp,
     #[serde(deserialize_with = "deserialize_contact_signature")]
     pub signature: DetachedObjectSignature,
 }
@@ -457,9 +457,9 @@ struct UnsignedContactCurrentProof {
     )]
     closed_round: Option<Box<ContactRoundClosure>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    issued_at: DateTime<Utc>,
+    issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    cache_expires_at: DateTime<Utc>,
+    cache_expires_at: Timestamp,
 }
 
 impl ContactCurrentProof {
@@ -475,8 +475,8 @@ impl ContactCurrentProof {
         version: u64,
         scope_instances: Vec<ContactScopeInstance>,
         closed_round: Option<Box<ContactRoundClosure>>,
-        issued_at: DateTime<Utc>,
-        cache_expires_at: DateTime<Utc>,
+        issued_at: Timestamp,
+        cache_expires_at: Timestamp,
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
         let unsigned = UnsignedContactCurrentProof {
@@ -709,7 +709,7 @@ pub struct NormalResponseAcceptanceReceipt {
     pub producer_signer: ContactProducerSigner,
     pub outgoing_slot_absence_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub issuer_id: DidCoreId,
     #[serde(deserialize_with = "deserialize_contact_signature")]
     pub signature: DetachedObjectSignature,
@@ -739,7 +739,7 @@ struct UnsignedNormalResponseAcceptanceReceipt {
     producer_signer: ContactProducerSigner,
     outgoing_slot_absence_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
     issuer_id: DidCoreId,
 }
 
@@ -755,7 +755,7 @@ impl NormalResponseAcceptanceReceipt {
         response_event_ref: EventId,
         producer_signer: ContactProducerSigner,
         outgoing_slot_absence_digest: Hash,
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
         issuer_id: DidCoreId,
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
@@ -842,7 +842,7 @@ pub struct OutgoingSlotAbsenceTranscript {
     #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: Option<EventId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub observed_at: DateTime<Utc>,
+    pub observed_at: Timestamp,
     pub outgoing_request_state: OutgoingRequestState,
 }
 
@@ -915,7 +915,7 @@ pub struct RejectAcceptanceReceipt {
     pub reject_event_ref: EventId,
     pub producer_signer: ContactProducerSigner,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     pub issuer_id: DidCoreId,
     #[serde(deserialize_with = "deserialize_contact_signature")]
     pub signature: DetachedObjectSignature,
@@ -943,7 +943,7 @@ struct UnsignedRejectAcceptanceReceipt {
     reject_event_ref: EventId,
     producer_signer: ContactProducerSigner,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
     issuer_id: DidCoreId,
 }
 
@@ -957,7 +957,7 @@ impl RejectAcceptanceReceipt {
         request_receipt: RequestAcceptanceReceipt,
         reject_event_ref: EventId,
         producer_signer: ContactProducerSigner,
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
         issuer_id: DidCoreId,
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
@@ -1043,7 +1043,7 @@ pub struct ContactLineage {
     pub producer_signer: ContactProducerSigner,
     pub granted_to_peer_scopes: Vec<ContactScope>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     #[serde(deserialize_with = "deserialize_contact_signature")]
     pub signature: DetachedObjectSignature,
 }
@@ -1078,7 +1078,7 @@ struct UnsignedContactLineage {
     producer_signer: ContactProducerSigner,
     granted_to_peer_scopes: Vec<ContactScope>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 }
 
 impl ContactLineage {
@@ -1094,7 +1094,7 @@ impl ContactLineage {
         event_ref: EventId,
         producer_signer: ContactProducerSigner,
         granted_to_peer_scopes: Vec<ContactScope>,
-        accepted_at: DateTime<Utc>,
+        accepted_at: Timestamp,
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
         let unsigned = UnsignedContactLineage {
@@ -1770,7 +1770,7 @@ pub struct GlareConcurrencyAttestation {
     pub request_receipt_digests: [Hash; 2],
     pub unconsumed_slot_checkpoint: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub observed_at: DateTime<Utc>,
+    pub observed_at: Timestamp,
     #[serde(deserialize_with = "deserialize_contact_signature")]
     pub signature: DetachedObjectSignature,
 }
@@ -1809,7 +1809,7 @@ pub struct PeerContactMirrorReceipt {
     pub outcome: PeerContactAdmissionAttemptOutcome,
     pub recipient_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub received_at: DateTime<Utc>,
+    pub received_at: Timestamp,
     pub issuer_id: DidCoreId,
     #[serde(deserialize_with = "deserialize_contact_signature")]
     pub signature: DetachedObjectSignature,
@@ -1821,7 +1821,7 @@ impl PeerContactControlReceipt {
         request_digest: Hash,
         outcome: PeerContactAdmissionAttemptOutcome,
         control_material_digest: Option<Hash>,
-        (recipient_id, received_at, issuer_id): (DidCoreId, DateTime<Utc>, DidCoreId),
+        (recipient_id, received_at, issuer_id): (DidCoreId, Timestamp, DidCoreId),
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
         #[derive(Serialize)]
@@ -1833,7 +1833,7 @@ impl PeerContactControlReceipt {
             control_material_digest: Option<&'a Hash>,
             recipient_id: &'a DidCoreId,
             #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-            received_at: DateTime<Utc>,
+            received_at: Timestamp,
             issuer_id: &'a DidCoreId,
         }
         let bytes = contact_signature_bytes(
@@ -1869,7 +1869,7 @@ impl PeerContactMirrorReceipt {
         signed_event_ref: EventId,
         outcome: PeerContactAdmissionAttemptOutcome,
         recipient_id: DidCoreId,
-        received_at: DateTime<Utc>,
+        received_at: Timestamp,
         issuer_id: DidCoreId,
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
     ) -> arkret_wire::Result<Self> {
@@ -1880,7 +1880,7 @@ impl PeerContactMirrorReceipt {
             outcome: PeerContactAdmissionAttemptOutcome,
             recipient_id: &'a DidCoreId,
             #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-            received_at: DateTime<Utc>,
+            received_at: Timestamp,
             issuer_id: &'a DidCoreId,
         }
         let bytes = contact_signature_bytes(
@@ -1961,7 +1961,7 @@ pub struct PeerContactControlReceipt {
     pub control_material_digest: Option<Hash>,
     pub recipient_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub received_at: DateTime<Utc>,
+    pub received_at: Timestamp,
     pub issuer_id: DidCoreId,
     #[serde(deserialize_with = "deserialize_contact_signature")]
     pub signature: DetachedObjectSignature,

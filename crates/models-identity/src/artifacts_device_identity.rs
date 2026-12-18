@@ -1,10 +1,10 @@
 //! Device identity receipt shapes.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     Audience, Did, DidCoreId, DidUrl, Hash, PayloadProof, ProofContextId, ReceiptId, Result,
     SchemaId, WireError, canonical, project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -55,7 +55,7 @@ pub struct IdentityReceipt {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audience: Option<String>,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub signature: PayloadProof,
 }
 

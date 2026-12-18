@@ -10,6 +10,7 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use arkret_canonical::Timestamp;
 use arkret_identity::binding::{
     DidBindingPurpose, DidBindingStatus, DidFreshnessRiskTier, FreshnessProfile, LimitedTrust,
     VerifiedDidBinding, VerifiedDidBindingDocumentInput,
@@ -26,8 +27,8 @@ use arkret_identity::verifier::{
 use arkret_identity::{DidResolver, ResolvedDid, W3cDidDocument, document_canonical_digest};
 use arkret_signatures::jws::sign_jws_ed25519;
 use arkret_wire::{Did, DidUrl, Hash, TrustDomainId};
-use chrono::{DateTime, Duration, Utc};
 use ed25519_dalek::SigningKey;
+use jiff::SignedDuration;
 
 // ============================================================================
 // Fixtures
@@ -160,7 +161,7 @@ fn request() -> BindingResolveRequest {
     }
 }
 
-fn accepted_without_resolver(now: DateTime<Utc>) -> AcceptedDidBinding {
+fn accepted_without_resolver(now: Timestamp) -> AcceptedDidBinding {
     let document = document();
     let receipt = DidBindingEvidenceReceipt::new(
         did().method(),
@@ -180,8 +181,8 @@ fn accepted_without_resolver(now: DateTime<Utc>) -> AcceptedDidBinding {
             evidence_dependencies: receipt.evidence_dependencies().expect("dependencies"),
             policy_digest: hash(0x44),
             verified_at: now,
-            refresh_at: Some(now + Duration::minutes(30)),
-            expires_at: Some(now + Duration::hours(24)),
+            refresh_at: Some(now + SignedDuration::from_mins(30)),
+            expires_at: Some(now + SignedDuration::from_hours(24)),
             status: DidBindingStatus::Active,
         },
     )
@@ -199,7 +200,7 @@ fn ordinary_verification_never_calls_the_resolver() {
     // APIs — they take no resolver parameter, so this is a compile-time
     // guarantee that the counter assertion merely re-confirms.
     let spy = spy();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let accepted = accepted_without_resolver(now);
     let jws = sign_jws_ed25519(CANONICAL, &signing_key()).expect("sign");
 
@@ -235,7 +236,7 @@ fn authority_miss_resolves_exactly_once_and_a_hit_adds_nothing() {
     let spy = spy();
     let store = InMemoryVerifiedDidBindingStore::default();
     let request = request();
-    let now = Utc::now();
+    let now = Timestamp::now();
 
     // 2. First call is a store miss: exactly one upstream resolution.
     let first = resolve_and_verify_binding(&spy, &store, &request, now).expect("first resolve");
@@ -244,9 +245,13 @@ fn authority_miss_resolves_exactly_once_and_a_hit_adds_nothing() {
 
     // 3. Same key, still fresh: the store answers, the resolver is untouched.
     for minute in 1..=5 {
-        let hit =
-            resolve_and_verify_binding(&spy, &store, &request, now + Duration::minutes(minute))
-                .expect("binding hit");
+        let hit = resolve_and_verify_binding(
+            &spy,
+            &store,
+            &request,
+            now + SignedDuration::from_mins(minute),
+        )
+        .expect("binding hit");
         assert_eq!(
             hit.binding().verified_at(),
             first.binding().verified_at(),
@@ -260,7 +265,7 @@ fn authority_miss_resolves_exactly_once_and_a_hit_adds_nothing() {
     let removed =
         store.invalidate(&BindingInvalidation::for_did(did()).with_trust_domain(trust_domain()));
     assert_eq!(removed, 1);
-    resolve_and_verify_binding(&spy, &store, &request, now + Duration::minutes(6))
+    resolve_and_verify_binding(&spy, &store, &request, now + SignedDuration::from_mins(6))
         .expect("resolve after invalidation");
     assert_eq!(spy.calls(), 2, "invalidation costs exactly one refresh");
 }
@@ -270,13 +275,13 @@ fn hard_expiry_reads_as_a_miss_and_refreshes_once() {
     let spy = spy();
     let store = InMemoryVerifiedDidBindingStore::default();
     let request = request();
-    let now = Utc::now();
+    let now = Timestamp::now();
 
     resolve_and_verify_binding(&spy, &store, &request, now).expect("first resolve");
     assert_eq!(spy.calls(), 1);
 
     // Past `hard_expiry` (24h) the entry is invisible: one refresh, no more.
-    resolve_and_verify_binding(&spy, &store, &request, now + Duration::hours(25))
+    resolve_and_verify_binding(&spy, &store, &request, now + SignedDuration::from_hours(25))
         .expect("refresh after hard expiry");
     assert_eq!(spy.calls(), 2);
 }
@@ -284,8 +289,8 @@ fn hard_expiry_reads_as_a_miss_and_refreshes_once() {
 #[test]
 fn a_stale_binding_blocks_a_fresh_authority_call_but_not_a_low_risk_one() {
     let store = InMemoryVerifiedDidBindingStore::default();
-    let now = Utc::now();
-    let after_refresh = now + Duration::minutes(45); // past refresh_at (30m), inside 24h.
+    let now = Timestamp::now();
+    let after_refresh = now + SignedDuration::from_mins(45); // past refresh_at (30m), inside 24h.
 
     // High-risk caller demands freshness: the stale entry does not satisfy it.
     let strict_spy = spy();
@@ -332,7 +337,7 @@ fn one_authority_resolve_then_five_ordinary_verifications_add_no_resolver_calls(
     let spy = spy();
     let store = InMemoryVerifiedDidBindingStore::default();
     let request = request();
-    let now = Utc::now();
+    let now = Timestamp::now();
 
     let accepted = resolve_and_verify_binding(&spy, &store, &request, now).expect("resolve");
     assert_eq!(spy.calls(), 1, "authority_network_call_count = 1");
@@ -361,7 +366,7 @@ fn a_tampered_payload_still_fails_without_falling_back_to_the_resolver() {
     let spy = spy();
     let store = InMemoryVerifiedDidBindingStore::default();
     let request = request();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let accepted = resolve_and_verify_binding(&spy, &store, &request, now).expect("resolve");
     assert_eq!(spy.calls(), 1);
 
@@ -381,7 +386,7 @@ fn a_tampered_payload_still_fails_without_falling_back_to_the_resolver() {
 
 #[test]
 fn did_key_wrong_selector_and_substituted_material_never_install_a_binding() {
-    let now = Utc::now();
+    let now = Timestamp::now();
     let store = InMemoryVerifiedDidBindingStore::default();
     let canonical_method = verification_method();
     let signature = sign_jws_ed25519(CANONICAL, &signing_key()).unwrap();

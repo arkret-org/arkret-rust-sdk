@@ -1,6 +1,6 @@
 //! Agent key-pairing canonical binding helpers.
 
-use arkret_canonical::{base64url_decode, canonical};
+use arkret_canonical::{Timestamp, base64url_decode, canonical};
 use arkret_models_collaboration::agent_operations::AgentPairingBootstrap;
 /// The immutable provision ceiling commitment digest is defined with the
 /// agent lifecycle models and surfaced by the signature owner.
@@ -20,7 +20,6 @@ use arkret_wire::{
     DeviceId, Did, DidCoreId, DidUrl, Event, EventKind, Hash, NonEmptyString, ProofContextId,
     RealmId, project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::Serialize;
 use serde_json::Value;
@@ -60,8 +59,8 @@ pub struct RuntimeKeyRequestBuilder<'a> {
     signing_key: &'a SigningKey,
     bootstrap: AgentPairingBootstrap,
     verification_method: String,
-    proof_created_at: DateTime<Utc>,
-    proof_expires_at: DateTime<Utc>,
+    proof_created_at: Timestamp,
+    proof_expires_at: Timestamp,
     runtime_attestation: Option<AgentKeyAuthorizePayloadRuntimeAttestation>,
 }
 
@@ -104,10 +103,10 @@ impl<'a> RuntimeKeyRequestBuilder<'a> {
         bootstrap: AgentPairingBootstrap,
         verification_method: &DidUrl,
     ) -> Self {
-        let proof_created_at = Utc::now();
+        let proof_created_at = Timestamp::now();
         let proof_expires_at = std::cmp::min(
             bootstrap.pairing_expires_at,
-            proof_created_at + chrono::Duration::seconds(300),
+            proof_created_at + jiff::SignedDuration::from_secs(300),
         );
         Self {
             signing_key,
@@ -135,7 +134,7 @@ impl<'a> RuntimeKeyRequestBuilder<'a> {
     }
 
     #[must_use]
-    pub fn proof_expires_at(mut self, proof_expires_at: DateTime<Utc>) -> Self {
+    pub fn proof_expires_at(mut self, proof_expires_at: Timestamp) -> Self {
         self.proof_expires_at = proof_expires_at;
         self
     }
@@ -143,7 +142,7 @@ impl<'a> RuntimeKeyRequestBuilder<'a> {
     /// Override the verifier-visible proof creation time, primarily for
     /// deterministic protocol vectors.
     #[must_use]
-    pub fn proof_created_at(mut self, proof_created_at: DateTime<Utc>) -> Self {
+    pub fn proof_created_at(mut self, proof_created_at: Timestamp) -> Self {
         self.proof_created_at = proof_created_at;
         self
     }
@@ -251,22 +250,22 @@ impl<'a> RuntimeKeyRequestBuilder<'a> {
         let public_key_value = self.public_key()?;
         let public_key: PublicKey = serde_json::from_value(public_key_value.clone())?;
         let public_key_digest = agent_runtime_public_key_digest(&public_key_value)?;
-        let proof_created_at =
-            DateTime::<Utc>::from_timestamp_millis(self.proof_created_at.timestamp_millis())
-                .ok_or_else(|| {
-                    Error::Protocol(
-                        "agent key proof created_at is outside the wire timestamp range".into(),
-                    )
-                })?;
-        let proof_expires_at =
-            DateTime::<Utc>::from_timestamp_millis(self.proof_expires_at.timestamp_millis())
-                .ok_or_else(|| {
-                    Error::Protocol(
-                        "agent key proof expires_at is outside the wire timestamp range".into(),
-                    )
-                })?;
+        let proof_created_at = Timestamp::from_millisecond(self.proof_created_at.as_millisecond())
+            .ok()
+            .ok_or_else(|| {
+                Error::Protocol(
+                    "agent key proof created_at is outside the wire timestamp range".into(),
+                )
+            })?;
+        let proof_expires_at = Timestamp::from_millisecond(self.proof_expires_at.as_millisecond())
+            .ok()
+            .ok_or_else(|| {
+                Error::Protocol(
+                    "agent key proof expires_at is outside the wire timestamp range".into(),
+                )
+            })?;
         if proof_created_at >= proof_expires_at
-            || proof_expires_at > proof_created_at + chrono::Duration::seconds(300)
+            || proof_expires_at > proof_created_at + jiff::SignedDuration::from_secs(300)
             || proof_expires_at > self.bootstrap.pairing_expires_at
         {
             return Err(Error::Protocol(
@@ -493,9 +492,9 @@ struct AgentRuntimeKeyClaimTranscript<'a> {
     context: &'static str,
     controller_account_id: &'a AccountId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
     principal_control_realm_id: &'a RealmId,
     public_key_digest: &'a str,
     signature_algorithm: &'static str,
@@ -509,8 +508,8 @@ pub fn agent_runtime_key_claim_proof_transcript(
     principal_control_realm_id: &RealmId,
     public_key_digest: &Hash,
     runtime_attestation: Option<&AgentRuntimeAttestation>,
-    created_at: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    created_at: Timestamp,
+    expires_at: Timestamp,
 ) -> Result<Vec<u8>> {
     let attestation_digest = match runtime_attestation {
         Some(att) => Some(Hash::new(canonical::canonical_sha256(att)?).map_err(Error::from)?),
@@ -537,8 +536,8 @@ pub fn build_agent_runtime_key_claim(
     controller_account_id: AccountId,
     principal_control_realm_id: RealmId,
     runtime_attestation: Option<AgentRuntimeAttestation>,
-    created_at: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    created_at: Timestamp,
+    expires_at: Timestamp,
 ) -> Result<AgentRuntimeKeyClaim> {
     let raw_pk = signing_key.verifying_key().to_bytes();
     let key_b64 = Base64UrlString::new(arkret_canonical::base64url_encode(raw_pk))
@@ -580,7 +579,7 @@ pub fn build_agent_runtime_key_claim(
 /// and its SHA-256 digest.
 pub fn verify_agent_runtime_key_claim(
     claim: &AgentRuntimeKeyClaim,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<([u8; 32], Hash)> {
     let raw_pk = claim.public_key.validate()?;
     let raw_sig = claim.proof_of_possession.validate()?;
@@ -620,7 +619,6 @@ pub fn verify_agent_runtime_key_claim(
 mod tests {
     use arkret_models_collaboration::events_payloads::agent::AgentKeyScope;
     use arkret_wire::{DeviceId, Did, DidCoreId, EventId, RealmId, RequestId, SchemaId};
-    use chrono::TimeZone;
     use serde_json::json;
 
     use super::*;
@@ -777,13 +775,9 @@ mod tests {
             )
             .unwrap(),
             pairing_code: "01234567".to_owned(),
-            pairing_expires_at: "2026-07-14T14:43:48.784473Z"
-                .parse::<DateTime<Utc>>()
-                .unwrap(),
+            pairing_expires_at: "2026-07-14T14:43:48.784473Z".parse::<Timestamp>().unwrap(),
         };
-        let proof_created_at = "2026-07-14T14:40:00.123456Z"
-            .parse::<DateTime<Utc>>()
-            .unwrap();
+        let proof_created_at = "2026-07-14T14:40:00.123456Z".parse::<Timestamp>().unwrap();
         let request = RuntimeKeyRequestBuilder::new(
             &signing_key,
             bootstrap,
@@ -818,7 +812,7 @@ mod tests {
         let signing_key = SigningKey::from_bytes(&[7_u8; 32]);
         let agent_did = Did::new("did:webvh:z6mkfixture:runtime-builder.agent.example").unwrap();
         let agent_id = DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap();
-        let pairing_expires_at = Utc::now() + chrono::Duration::minutes(10);
+        let pairing_expires_at = Timestamp::now() + jiff::SignedDuration::from_mins(10);
         let bootstrap = AgentPairingBootstrap {
             runtime_identity: None,
             arkret_base_url: "https://arkret.example".to_owned(),
@@ -844,7 +838,7 @@ mod tests {
 
         assert_eq!(
             proof.expires_at,
-            proof.created_at + chrono::Duration::seconds(300)
+            proof.created_at + jiff::SignedDuration::from_secs(300)
         );
         assert!(proof.expires_at <= pairing_expires_at);
     }
@@ -863,7 +857,7 @@ mod tests {
             )
             .unwrap(),
             pairing_code: "01234567".to_owned(),
-            pairing_expires_at: Utc::now() + chrono::Duration::minutes(5),
+            pairing_expires_at: Timestamp::now() + jiff::SignedDuration::from_mins(5),
         };
         for literal in [
             "did:web:agent.example#runtime-1".to_owned(),
@@ -902,7 +896,7 @@ mod tests {
             )
             .unwrap(),
             pairing_code: "01234567".to_owned(),
-            pairing_expires_at: Utc::now() + chrono::Duration::minutes(5),
+            pairing_expires_at: Timestamp::now() + jiff::SignedDuration::from_mins(5),
         };
         let wrong_method = DidUrl::new("did:web:other.example#runtime-1").unwrap();
 
@@ -926,7 +920,7 @@ mod tests {
         let controller_principal_id = DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap();
         let service_id = DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap();
         let pairing_request_id = "agent_pairing_request:01970000-0000-7000-8000-000000000021";
-        let issued_at = Utc.with_ymd_and_hms(2026, 7, 17, 0, 0, 0).unwrap();
+        let issued_at = Timestamp::from_utc_calendar(2026, 7, 17, 0, 0, 0).unwrap();
         let requested_scope = AgentKeyScope {
             actions: vec!["ak.message.create".to_owned()],
             resources: vec![],
@@ -942,7 +936,7 @@ mod tests {
             audience: NonEmptyString::new("ak.gate.account.command.pair_agent_key.v1").unwrap(),
             challenge: NonEmptyString::new(pairing_request_id).unwrap(),
             issued_at,
-            expires_at: issued_at + chrono::Duration::minutes(5),
+            expires_at: issued_at + jiff::SignedDuration::from_mins(5),
             proofs: [
                 arkret_models_collaboration::agent_scope::AgentRequestedScopeDisclosureProof {
                     verification_method: DidUrl::new(format!("{controller_did}#key-1")).unwrap(),
@@ -975,7 +969,7 @@ mod tests {
             agent_id: agent_actor_id.clone(),
             pairing_request_id: arkret_wire::OpaqueLocalId::new(pairing_request_id).unwrap(),
             pairing_code: "01234567".to_owned(),
-            pairing_expires_at: issued_at + chrono::Duration::minutes(5),
+            pairing_expires_at: issued_at + jiff::SignedDuration::from_mins(5),
         };
         let endpoint_device_id =
             DeviceId::new("ak:device:01970000-0000-7000-8000-000000000023").unwrap();
@@ -983,7 +977,7 @@ mod tests {
         let builder =
             RuntimeKeyRequestBuilder::new(&signing_key, bootstrap, &agent_did, endpoint_device_id)
                 .proof_created_at(issued_at)
-                .proof_expires_at(issued_at + chrono::Duration::minutes(5));
+                .proof_expires_at(issued_at + jiff::SignedDuration::from_mins(5));
         let runtime_public_key: PublicKey =
             serde_json::from_value(builder.public_key().unwrap()).unwrap();
         let agent_key_id = NonEmptyString::new(verification_method.to_string()).unwrap();
@@ -1098,15 +1092,15 @@ mod tests {
         disclosure.validate_at(disclosure.issued_at).unwrap();
         assert!(
             disclosure
-                .validate_at(disclosure.issued_at - chrono::Duration::milliseconds(1))
+                .validate_at(disclosure.issued_at - jiff::SignedDuration::from_millis(1))
                 .is_err()
         );
         assert!(disclosure.validate_at(disclosure.expires_at).is_err());
         let mut future = disclosure.clone();
-        future.proofs[0].created_at += chrono::Duration::milliseconds(1);
+        future.proofs[0].created_at += jiff::SignedDuration::from_millis(1);
         assert!(future.validate_at(disclosure.issued_at).is_err());
         let mut expired = disclosure;
-        expired.expires_at = expired.issued_at + chrono::Duration::milliseconds(300_001);
+        expired.expires_at = expired.issued_at + jiff::SignedDuration::from_millis(300_001);
         assert!(expired.validate().is_err());
         for field in [
             "agent_id",
@@ -1147,7 +1141,7 @@ mod tests {
             .expect("target_bound_runtime_key_claim case");
         let claim: AgentRuntimeKeyClaim =
             serde_json::from_value(vector_case["instance"].clone()).unwrap();
-        let now = claim.proof_of_possession.created_at + chrono::Duration::seconds(30);
+        let now = claim.proof_of_possession.created_at + jiff::SignedDuration::from_secs(30);
         let (_raw_pk, digest) = verify_agent_runtime_key_claim(&claim, now).unwrap();
 
         let acceptance_case = fixture["cases"]

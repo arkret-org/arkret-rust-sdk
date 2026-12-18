@@ -20,5 +20,5 @@ pub struct AuthenticatedSignerResolutionEvidence {
     pub public_key_jwk: NonEmptyJsonObject,
     pub authority_commit_id: StreamCommitId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub resolved_at: DateTime<Utc>,
+    pub resolved_at: Timestamp,
 }

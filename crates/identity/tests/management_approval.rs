@@ -11,7 +11,7 @@ use arkret_signatures::approval_signature::{
     management_creation_request_digest,
 };
 use arkret_wire::*;
-use chrono::{TimeDelta, TimeZone, Utc};
+use jiff::SignedDuration;
 use serde_json::json;
 
 fn native_approver() -> (Ed25519DetachedJwsSigner, Did, NativeIdentityControlKey) {
@@ -46,7 +46,7 @@ fn sign(signature: &mut ApprovalSignature, signer: &Ed25519DetachedJwsSigner) {
 #[test]
 fn native_management_event_binds_actual_producer_and_never_borrows_controller() {
     let (signer, did, control) = native_approver();
-    let at = Utc.timestamp_opt(1_800_000_000, 0).unwrap();
+    let at = arkret_canonical::Timestamp::from_parts(1_800_000_000, 0).unwrap();
     let realm = RealmId::from_event_id(&EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,
         [3; 32],
@@ -80,8 +80,8 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
         request_id: request,
         management_operation: ManagementOperation::Join,
         effective_scope: &scope,
-        created_at: at - TimeDelta::seconds(1),
-        expires_at: at + TimeDelta::seconds(60),
+        created_at: at - SignedDuration::from_secs(1),
+        expires_at: at + SignedDuration::from_secs(60),
         requester_actor_id: &controller,
         target_actor_id: Some(&producer),
     };
@@ -167,7 +167,7 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
         Err(ApprovalEventVerificationError::Binding)
     ));
     let early_ledger = ManagementApprovalBinding {
-        created_at: at + TimeDelta::seconds(1),
+        created_at: at + SignedDuration::from_secs(1),
         ..binding
     };
     assert!(matches!(
@@ -186,7 +186,7 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
 #[test]
 fn native_management_creation_omits_only_outer_evidence_and_binds_ledger() {
     let (signer, did, control) = native_approver();
-    let at = Utc.timestamp_opt(1_800_000_000, 0).unwrap();
+    let at = arkret_canonical::Timestamp::from_parts(1_800_000_000, 0).unwrap();
     let realm = RealmId::from_event_id(&EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,
         [4; 32],
@@ -202,8 +202,8 @@ fn native_management_creation_omits_only_outer_evidence_and_binds_ledger() {
         request_id: request,
         management_operation: ManagementOperation::CreateBot,
         effective_scope: &scope,
-        created_at: at - TimeDelta::seconds(1),
-        expires_at: at + TimeDelta::seconds(60),
+        created_at: at - SignedDuration::from_secs(1),
+        expires_at: at + SignedDuration::from_secs(60),
         requester_actor_id: &service,
         target_actor_id: None,
     };

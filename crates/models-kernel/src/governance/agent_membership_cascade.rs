@@ -12,10 +12,10 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, ActorId, Event, EventAdmissionSubmission, EventId, Hash, RealmId, Result, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::governance::membership_invite::{MembershipPayload, MembershipPayloadState};
@@ -108,23 +108,23 @@ pub struct AgentCleanupRecord {
     pub expected_agent_ids: Vec<ActorId>,
     pub cleanup_intent_digest: Hash,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
     /// Governance alert deadline only. Crossing it changes pending to overdue
     /// and never restores controller or Agent authority.
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub cleanup_due_at: DateTime<Utc>,
+    pub cleanup_due_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_wire::serde_helpers::optional_canonical_timestamp"
     )]
-    pub completed_at: Option<DateTime<Utc>>,
+    pub completed_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_transition_event_ids: Option<Vec<EventId>>,
 }
 
 impl AgentCleanupRecord {
-    pub fn cleanup_status(&self, now: DateTime<Utc>) -> AgentCleanupStatus {
+    pub fn cleanup_status(&self, now: Timestamp) -> AgentCleanupStatus {
         if self.completed_at.is_some() {
             AgentCleanupStatus::Completed
         } else if self.cleanup_due_at <= now {
@@ -444,9 +444,7 @@ mod tests {
     }
 
     fn record() -> AgentCleanupRecord {
-        let accepted_at = DateTime::parse_from_rfc3339("2026-08-15T00:00:00Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let accepted_at = "2026-08-15T00:00:00Z".parse::<Timestamp>().unwrap();
         let mut record = AgentCleanupRecord {
             schema: AgentMembershipCascadeSchema::V1,
             realm_id: realm_id(),
@@ -460,7 +458,7 @@ mod tests {
             ],
             cleanup_intent_digest: hash('2'),
             accepted_at,
-            cleanup_due_at: accepted_at + chrono::Duration::hours(1),
+            cleanup_due_at: accepted_at + jiff::SignedDuration::from_hours(1),
             completed_at: None,
             agent_transition_event_ids: None,
         };
@@ -531,14 +529,14 @@ mod tests {
     fn cleanup_status_is_computed_never_stored() {
         let mut record = record();
         assert_eq!(
-            record.cleanup_status(record.accepted_at + chrono::Duration::minutes(30)),
+            record.cleanup_status(record.accepted_at + jiff::SignedDuration::from_mins(30)),
             AgentCleanupStatus::Pending
         );
         assert_eq!(
-            record.cleanup_status(record.accepted_at + chrono::Duration::hours(2)),
+            record.cleanup_status(record.accepted_at + jiff::SignedDuration::from_hours(2)),
             AgentCleanupStatus::Overdue
         );
-        record.completed_at = Some(record.accepted_at + chrono::Duration::minutes(1));
+        record.completed_at = Some(record.accepted_at + jiff::SignedDuration::from_mins(1));
         assert!(
             record.validate().is_err(),
             "completion without the transition Event ids is not a completed cleanup"
@@ -546,7 +544,7 @@ mod tests {
         record.agent_transition_event_ids = Some(vec![event_id(0xc3), event_id(0xd4)]);
         record.validate().unwrap();
         assert_eq!(
-            record.cleanup_status(record.accepted_at + chrono::Duration::hours(2)),
+            record.cleanup_status(record.accepted_at + jiff::SignedDuration::from_hours(2)),
             AgentCleanupStatus::Completed
         );
     }
@@ -554,7 +552,7 @@ mod tests {
     #[test]
     fn completed_cleanup_must_cover_the_whole_frozen_set() {
         let mut record = record();
-        record.completed_at = Some(record.accepted_at + chrono::Duration::minutes(1));
+        record.completed_at = Some(record.accepted_at + jiff::SignedDuration::from_mins(1));
         record.agent_transition_event_ids = Some(vec![event_id(0xc3)]);
         assert!(record.validate().is_err());
     }

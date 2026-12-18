@@ -148,7 +148,7 @@ pub struct BoundOwnStationResponse<Q, T> {
     value: T,
     session: OwnStationSessionSnapshot,
     source: Arc<dyn OwnStationSessionSource>,
-    valid_until: Option<chrono::DateTime<chrono::Utc>>,
+    valid_until: Option<arkret_canonical::Timestamp>,
 }
 
 impl<Q: std::fmt::Debug, T: std::fmt::Debug> std::fmt::Debug for BoundOwnStationResponse<Q, T> {
@@ -169,7 +169,7 @@ impl<Q, T> BoundOwnStationResponse<Q, T> {
         }
         if self
             .valid_until
-            .is_some_and(|deadline| deadline <= chrono::Utc::now())
+            .is_some_and(|deadline| deadline <= arkret_canonical::Timestamp::now())
         {
             return Err(protocol("own Station result authority lease expired"));
         }
@@ -344,7 +344,7 @@ impl OwnStationStateClient {
                     .query(&pairs),
             )
             .await?;
-        result.validate_for_request(query, chrono::Utc::now())?;
+        result.validate_for_request(query, arkret_canonical::Timestamp::now())?;
         self.bind(query.clone(), result)
     }
 
@@ -370,7 +370,7 @@ impl OwnStationStateClient {
                     .query(&pairs),
             )
             .await?;
-        result.validate_for_request(query, chrono::Utc::now())?;
+        result.validate_for_request(query, arkret_canonical::Timestamp::now())?;
         self.bind(query.clone(), result)
     }
 

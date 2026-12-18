@@ -445,13 +445,12 @@ fn participant_authority_digest_sorts_pairs_and_matches_kats() {
 
 mod history {
     use arkret_wire::{test_support, *};
-    use chrono::TimeZone;
 
     use super::*;
     fn signature(_context: DetachedSignatureContext) -> DetachedObjectSignature {
         DetachedObjectSignature {
             verification_method: DidUrl::new("did:web:station.example#key-1").unwrap(),
-            created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+            created_at: Timestamp::from_parts(1_800_000_000, 0).unwrap(),
             signature: Base64UrlString::new("AQ").unwrap(),
         }
     }
@@ -468,7 +467,7 @@ mod history {
             DidCoreId::new("ak:did_core:web:agent.example").unwrap(),
             station,
         );
-        let created_at = Utc.timestamp_opt(1_800_000_000, 0).unwrap();
+        let created_at = Timestamp::from_parts(1_800_000_000, 0).unwrap();
         let mut event = test_support::raw_event_at(
             EventKind::RealmCreate.as_str(),
             ScopeRef::RealmGenesis,

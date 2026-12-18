@@ -2,13 +2,13 @@
 //! A static proof is insufficient for live admission or for issuing secrets.
 pub mod candidate;
 pub mod reconfirmation;
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountGenerationCert, AccountId, Base64UrlString, DeviceId, DomainSeparationId,
     EndpointAuthBundleEntry, EndpointAuthorityMethod, EndpointAuthorityProof,
     EndpointCapabilityCert, EndpointRecoveryPolicyCore, EndpointSubject, RecoveryMethod,
     RecoveryPolicyCert, ResolutionMethodHistoryEvidence, Result, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use crate::PublicKeyMaterial;
@@ -149,7 +149,7 @@ pub trait EndpointAuthorityVerifier {
         account: &AccountId,
         generation: u64,
         device: &DeviceId,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> Result<()>;
 }
 
@@ -180,7 +180,7 @@ fn verify_authority(
 fn verify_path(
     anchor: &AccountGenerationCert,
     path: &[EndpointCapabilityCert],
-    at: DateTime<Utc>,
+    at: Timestamp,
     verifier: &impl EndpointAuthorityVerifier,
 ) -> Result<PublicKeyMaterial> {
     anchor.validate_path(path)?;
@@ -227,7 +227,7 @@ fn verify_previous_authority(
     anchor: &AccountGenerationCert,
     policy: &EndpointRecoveryPolicyCore,
     proof: &EndpointAuthorityProof,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> Result<()> {
     if policy.not_before > at || policy.expires_at.is_some_and(|expiry| expiry <= at) {
         return Err(invalid("prior policy inactive at authorization cut"));
@@ -286,7 +286,7 @@ pub fn verify_endpoint_auth_bundle(
     entry: &EndpointAuthBundleEntry,
     account: &AccountId,
     expected: &EndpointSubject,
-    at: DateTime<Utc>,
+    at: Timestamp,
     verifier: &impl EndpointAuthorityVerifier,
 ) -> Result<PublicKeyMaterial> {
     entry.validate_content_address()?;

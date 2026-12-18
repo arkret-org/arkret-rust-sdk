@@ -1,12 +1,12 @@
 //! Agent Event materialization.
 
+use arkret_canonical::Timestamp;
 use arkret_models_collaboration::events_payloads::agent::{
     AgentDeactivatePayload, AgentKeyAuthorizePayload, AgentKeyRevokePayload, AgentPausePayload,
     AgentResumePayload,
 };
 pub use arkret_models_identity::AgentLifecycleState;
 use arkret_wire::{ActorId, EventId, ScopeRef, event_spec};
-use chrono::{DateTime, Utc};
 
 use crate::{EventIntent, EventSpec, Result, TypedEventDraft};
 
@@ -18,7 +18,7 @@ pub fn build_agent_key_authorize_intent(
     agent_actor_id: ActorId,
     controller_actor_id: ActorId,
     pcr_genesis_event_id: EventId,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 ) -> Result<EventIntent> {
     TypedEventDraft::<event_spec::AgentKeyAuthorize>::new(
         scope_ref,
@@ -36,7 +36,7 @@ pub fn build_agent_key_revoke_intent(
     agent_actor_id: ActorId,
     controller_actor_id: ActorId,
     pcr_genesis_event_id: EventId,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 ) -> Result<EventIntent> {
     TypedEventDraft::<event_spec::AgentKeyRevoke>::new(scope_ref, agent_actor_id, payload.clone())?
         .with_executed_by(controller_actor_id)
@@ -50,7 +50,7 @@ struct AgentLifecycleEventInput<P> {
     controller_actor_id: ActorId,
     principal_control_scope_ref: ScopeRef,
     pcr_genesis_event_id: EventId,
-    status_changed_at: DateTime<Utc>,
+    status_changed_at: Timestamp,
 }
 
 fn build_agent_lifecycle_intent<K: EventSpec>(
@@ -77,7 +77,7 @@ pub fn build_agent_pause_intent(
     principal_control_scope_ref: ScopeRef,
     pcr_genesis_event_id: EventId,
     reason: Option<arkret_wire::AuditReasonText>,
-    status_changed_at: DateTime<Utc>,
+    status_changed_at: Timestamp,
 ) -> Result<EventIntent> {
     let payload = AgentPausePayload {
         transition: "pause".to_owned(),
@@ -100,7 +100,7 @@ pub fn build_agent_resume_intent(
     controller_actor_id: ActorId,
     principal_control_scope_ref: ScopeRef,
     pcr_genesis_event_id: EventId,
-    status_changed_at: DateTime<Utc>,
+    status_changed_at: Timestamp,
 ) -> Result<EventIntent> {
     let payload = AgentResumePayload {
         transition: "resume".to_owned(),
@@ -126,7 +126,7 @@ pub fn build_agent_deactivate_intent(
     pcr_genesis_event_id: EventId,
     expected_status: AgentLifecycleState,
     reason: Option<arkret_wire::AuditReasonText>,
-    status_changed_at: DateTime<Utc>,
+    status_changed_at: Timestamp,
 ) -> Result<EventIntent> {
     let expected_status = match expected_status {
         AgentLifecycleState::Active => "active",

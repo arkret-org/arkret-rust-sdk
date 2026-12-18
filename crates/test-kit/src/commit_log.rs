@@ -237,7 +237,6 @@ mod tests {
         ActorId, Base64UrlString, DetachedObjectSignature, DidUrl, EventKind, ScopeRef,
         StreamCommitAuthorityRef,
     };
-    use chrono::{TimeZone, Utc};
 
     use super::*;
 
@@ -257,7 +256,8 @@ mod tests {
             authorization_ref: None,
             applet_id: None,
             external_ref: None,
-            created_at: Utc.with_ymd_and_hms(2026, 9, 16, 0, 0, 0).unwrap(),
+            created_at: arkret_canonical::Timestamp::from_utc_calendar(2026, 9, 16, 0, 0, 0)
+                .unwrap(),
             semantic_refs: Vec::new(),
             payload: Default::default(),
             producer_proof: None,
@@ -282,11 +282,13 @@ mod tests {
                 DigestSuite::Sha256,
                 [9; 32],
             )),
-            committed_at: Utc.with_ymd_and_hms(2026, 9, 16, 0, 0, 1).unwrap(),
+            committed_at: arkret_canonical::Timestamp::from_utc_calendar(2026, 9, 16, 0, 0, 1)
+                .unwrap(),
             producer_signer_fact_digest: None,
             signature: DetachedObjectSignature {
                 verification_method: DidUrl::new("did:web:authority.example#key-1").unwrap(),
-                created_at: Utc.with_ymd_and_hms(2026, 9, 16, 0, 0, 1).unwrap(),
+                created_at: arkret_canonical::Timestamp::from_utc_calendar(2026, 9, 16, 0, 0, 1)
+                    .unwrap(),
                 signature: Base64UrlString::new("AA").unwrap(),
             },
         }

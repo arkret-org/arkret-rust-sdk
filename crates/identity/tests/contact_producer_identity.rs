@@ -1,5 +1,6 @@
 #![cfg(feature = "extension-contact")]
 
+use arkret_canonical::Timestamp;
 use arkret_identity::contact_producer_identity::{
     agent_contact_identity_did, validate_agent_contact_birth_identity,
 };
@@ -8,11 +9,10 @@ use arkret_wire::{
     AccountId, ActorId, AuthorizationRef, Base64UrlString, Did, DidCoreId, DidUrl, Event, EventId,
     EventKind, RealmId, ScopeRef,
 };
-use chrono::{DateTime, Utc};
 use ed25519_dalek::SigningKey;
 use serde_json::json;
 
-fn at(value: &str) -> DateTime<Utc> {
+fn at(value: &str) -> Timestamp {
     value.parse().unwrap()
 }
 

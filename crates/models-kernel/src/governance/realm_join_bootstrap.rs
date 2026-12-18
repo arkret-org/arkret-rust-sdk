@@ -220,7 +220,6 @@ mod tests {
         RealmAuthorityCurrentAssertion, RealmId, RealmSnapshotId, RealmStateSnapshot, RequestId,
         RetentionAndHistoryFloor, ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamCommitId,
     };
-    use chrono::{TimeZone, Utc};
     use serde_json::json;
 
     use super::*;
@@ -244,7 +243,7 @@ mod tests {
     fn signature(_context: DetachedSignatureContext) -> DetachedObjectSignature {
         DetachedObjectSignature {
             verification_method: DidUrl::new("did:web:station.example#key-1").unwrap(),
-            created_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+            created_at: arkret_canonical::Timestamp::from_parts(1_800_000_000, 0).unwrap(),
             signature: Base64UrlString::new("AQ").unwrap(),
         }
     }
@@ -277,7 +276,7 @@ mod tests {
             DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
             DidCoreId::new("ak:did_core:web:station.example").unwrap(),
             json!({}),
-            Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+            arkret_canonical::Timestamp::from_parts(1_800_000_000, 0).unwrap(),
         )
         .unwrap()
     }
@@ -300,7 +299,7 @@ mod tests {
                 authority_ref: StreamCommitAuthorityRef::GenesisOrChangeEvent(
                     EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [0x33; 32]),
                 ),
-                committed_at: Utc.timestamp_opt(1_800_000_001, 0).unwrap(),
+                committed_at: arkret_canonical::Timestamp::from_parts(1_800_000_001, 0).unwrap(),
                 producer_signer_fact_digest: None,
                 signature: signature(DetachedSignatureContext::StreamCommit),
             },
@@ -325,7 +324,7 @@ mod tests {
                 authority_ref: StreamCommitAuthorityRef::GenesisOrChangeEvent(
                     genesis_event.event_id.clone(),
                 ),
-                committed_at: Utc.timestamp_opt(1_800_000_000, 0).unwrap(),
+                committed_at: arkret_canonical::Timestamp::from_parts(1_800_000_000, 0).unwrap(),
                 producer_signer_fact_digest: None,
                 signature: signature(DetachedSignatureContext::StreamCommit),
             },
@@ -340,7 +339,7 @@ mod tests {
                 last_handoff_ref: None,
                 realm_stream_head: head(realm_stream, 1, 0x02),
                 nonce: Base64UrlString::new("AAAAAAAAAAAAAAAAAAAAAA").unwrap(),
-                expires_at: Utc.timestamp_opt(1_800_000_300, 0).unwrap(),
+                expires_at: arkret_canonical::Timestamp::from_parts(1_800_000_300, 0).unwrap(),
                 signature: signature(DetachedSignatureContext::RealmAuthorityCurrentAssertion),
             },
         }
@@ -359,7 +358,7 @@ mod tests {
                 history_access: HistoryAccess::SinceJoin,
                 stream_floors: Vec::new(),
             },
-            created_at: Utc.timestamp_opt(1_800_000_003, 0).unwrap(),
+            created_at: arkret_canonical::Timestamp::from_parts(1_800_000_003, 0).unwrap(),
             signature: signature(DetachedSignatureContext::RealmSnapshot),
         }
     }

@@ -4,7 +4,7 @@
 //! validated extension boundary. Keeping these helpers out of `impl Event`
 //! makes the standard raw constructor unavailable as an ordinary API.
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -21,8 +21,8 @@ pub fn structural_signal_envelope_at(
     verification_method: crate::DidUrl,
     authority_commit_id: crate::StreamCommitId,
     signal_class: crate::SignalClass,
-    sent_at: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    sent_at: Timestamp,
+    expires_at: Timestamp,
 ) -> crate::SignalEnvelope {
     crate::SignalEnvelope {
         scope_ref,
@@ -60,7 +60,7 @@ pub fn structural_stream_commit_at(
     realm_id: crate::RealmId,
     position: u64,
     verification_method: crate::DidUrl,
-    committed_at: DateTime<Utc>,
+    committed_at: Timestamp,
 ) -> crate::StreamCommit {
     crate::StreamCommit {
         producer_signer_fact_digest: None,
@@ -171,7 +171,7 @@ pub fn raw_event_at(
     actor_id: DidCoreId,
     station_id: DidCoreId,
     payload: Value,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 ) -> Result<Event> {
     Event::new_at(
         kind,
@@ -189,7 +189,7 @@ pub fn raw_event_for_actor_at(
     scope_ref: ScopeRef,
     actor_id: ActorId,
     payload: Value,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 ) -> Result<Event> {
     Event::new_at(kind, scope_ref, actor_id, payload, created_at)
 }

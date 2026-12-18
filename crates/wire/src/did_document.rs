@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -80,7 +80,7 @@ pub struct HandleAttestation {
     pub issuer_id: DidCoreId,
     pub proof: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Shared identity wire helper for DID resolution producers/consumers.
@@ -105,7 +105,7 @@ pub struct W3cDidDocument {
     pub id: Did,
     pub verification_methods: BTreeMap<String, String>,
     pub also_known_as: Vec<String>,
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     /// Exact DID Document properties received on the wire. This preserves
     /// standard relationships, services, contexts, controller declarations,
     /// and extension properties that the convenience indexes above do not
@@ -1132,7 +1132,7 @@ impl Serialize for W3cDidDocument {
         let keep_raw_updated = properties
             .get("updated")
             .cloned()
-            .and_then(|value| serde_json::from_value::<DateTime<Utc>>(value).ok())
+            .and_then(|value| serde_json::from_value::<Timestamp>(value).ok())
             .as_ref()
             == self.updated_at.as_ref();
         match (self.updated_at.as_ref(), keep_raw_updated) {
@@ -1232,7 +1232,7 @@ impl W3cDidDocument {
             id,
             verification_methods: BTreeMap::from([(key_id, public_key.into())]),
             also_known_as: Vec::new(),
-            updated_at: Some(Utc::now()),
+            updated_at: Some(Timestamp::now()),
             raw_properties: BTreeMap::new(),
         }
     }

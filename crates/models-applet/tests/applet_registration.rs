@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use arkret_canonical as canonical;
+use arkret_canonical::Timestamp;
 use arkret_models_applet::{
     AppletBotAuthoringRequestBasis, AppletDidMethodVersionEvidence, AppletEndpointAuth,
     AppletEndpointEntry, AppletEndpointMethod, AppletInstallIntent, AppletInstallPlan,
@@ -18,7 +19,6 @@ use arkret_wire::{
     PayloadSignature, PayloadSigner, PlanId, ProducerEventProof, RealmId, Result as WireResult,
     ScopeRef, StreamCommitId, StreamRef,
 };
-use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 
 struct StubSigner {
@@ -76,8 +76,10 @@ fn sample_epoch() -> Hash {
     Hash::new(format!("sha256:{}", "bb".repeat(32))).unwrap()
 }
 
-fn canonical_now() -> DateTime<Utc> {
-    DateTime::from_timestamp_millis(Utc::now().timestamp_millis()).unwrap()
+fn canonical_now() -> Timestamp {
+    Timestamp::from_millisecond(Timestamp::now().as_millisecond())
+        .ok()
+        .unwrap()
 }
 
 /// Attach the one structural-only producer proof the wire contract requires of
@@ -289,7 +291,7 @@ fn applet_package_derives_registration_and_rejects_stale_epoch() {
     package.stamp_package_digest().unwrap();
     package.proof = Some(DetachedProof {
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-        created_at: Utc::now(),
+        created_at: Timestamp::now(),
         domain: None,
         audience: None,
         signature: arkret_canonical::base64url_encode([1u8; 64]),
@@ -412,7 +414,9 @@ fn epoch_method_version_rules_follow_the_active_v1_adapters() {
         AppletDidMethodVersionEvidence::versioned("did:web", Some("synthetic".to_owned()), None)
             .is_err()
     );
-    assert!(AppletDidMethodVersionEvidence::versioned("did:key", None, Some(Utc::now())).is_err());
+    assert!(
+        AppletDidMethodVersionEvidence::versioned("did:key", None, Some(Timestamp::now())).is_err()
+    );
     assert!(AppletDidMethodVersionEvidence::versioned("did:webvh", None, None).is_err());
     assert!(
         AppletDidMethodVersionEvidence::versioned(
@@ -786,7 +790,7 @@ fn sample_authoring_request() -> AppletManagedActorAuthoringRequest {
         actor("station"),
     ));
     let requested_at = canonical_now();
-    let requested_expires_at = requested_at + chrono::Duration::minutes(5);
+    let requested_expires_at = requested_at + jiff::SignedDuration::from_mins(5);
     let registration_epoch_evidence = sample_epoch_evidence(&package.service_id);
     let registration_event = with_caller_proof(
         arkret_wire::test_support::raw_event(
@@ -1201,7 +1205,7 @@ fn authoring_request_signing_is_byte_identical_for_exact_basis_replay() {
             basis,
             governance_station_id(),
             request.issued_at,
-            request.issued_at + chrono::Duration::minutes(6),
+            request.issued_at + jiff::SignedDuration::from_mins(6),
             &signer
         )
         .is_err()

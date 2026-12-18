@@ -3,13 +3,14 @@
 //! A Realm and each Sidecar own separate linear streams. There
 //! is deliberately no Realm-global position or ordering across those streams.
 
+use arkret_canonical::Timestamp;
 use arkret_identifiers::{
     ActorProfileId, AppletId, CallId, CallRecordingId, Did, DidCoreId, EventId, GrantId, Hash,
     InviteId, KeypackageClaimId, MessageId, MlsWelcomeDeliveryId, PolicyId,
     RealmAuthorityHandoffId, RealmId, RealmSnapshotId, RelationId, SpaceId, StrandId,
     StreamCommitId,
 };
-use chrono::{DateTime, TimeDelta, Utc};
+use jiff::SignedDuration;
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;

@@ -7,6 +7,7 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::authenticated_signer_resolution_evidence::{
     AuthenticatedSignerKind, AuthenticatedSignerResolutionEvidence,
 };
@@ -16,7 +17,6 @@ use arkret_wire::{
     ReasonCode, Result, ScopeRef, SignalEnvelope, SignerEvidenceRef, StreamCommitId, WireError,
     canonical,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::applet::{AppletPackage, AppletRegistrationEpochEvidence, GhostExternalTuple};
@@ -1340,7 +1340,7 @@ impl AppletManagedActorAuthoringBasis {
 pub struct AppletManagedActorProof {
     pub verification_method: DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub audience_id: DidCoreId,
     pub signature: String,
 }
@@ -1379,9 +1379,9 @@ pub struct AppletManagedActorAuthoringRequest {
     /// staler answer to a question the commit re-asks.
     pub governance_station_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub proof: AppletManagedActorProof,
 }
 
@@ -1432,7 +1432,7 @@ impl AppletManagedActorAuthoringRequest {
                 != self.governance_station_id
             || self.governance_station_id != *self.basis.target_station_id()
             || self.issued_at >= self.expires_at
-            || self.expires_at - self.issued_at > chrono::Duration::minutes(5)
+            || self.expires_at - self.issued_at > jiff::SignedDuration::from_mins(5)
             || self.proof.created_at >= self.expires_at
             || self.proof.created_at != self.issued_at
             || !arkret_canonical::base64url_decode(&self.proof.signature)
@@ -1448,8 +1448,8 @@ impl AppletManagedActorAuthoringRequest {
     pub fn sign_bot<S: PayloadSigner + ?Sized>(
         basis: AppletBotAuthoringRequestBasis,
         governance_station_id: DidCoreId,
-        issued_at: DateTime<Utc>,
-        expires_at: DateTime<Utc>,
+        issued_at: Timestamp,
+        expires_at: Timestamp,
         signer: &S,
     ) -> Result<Self> {
         basis.validate()?;
@@ -1699,7 +1699,7 @@ pub struct AppletInstallIntent {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub expected_commit_id: Option<StreamCommitId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub authority_ref: EventId,
     pub capability_grants: Vec<InstallCapabilityGrantIntent>,
     #[serde(

@@ -1,11 +1,10 @@
 //! Immutable erasure receipts and their delivery acknowledgements.
 //! All verification linkage is covered by the detached receipt signature.
 
-use arkret_canonical::canonical;
+use arkret_canonical::{Timestamp, canonical};
 use arkret_wire::{
     AccountStatusRecordId, DidCoreId, DidUrl, Hash, PolicyId, RealmId, Result, SchemaId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 
@@ -266,11 +265,11 @@ pub struct ErasureReceipt {
     )]
     pub legal_hold_ref: Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub completed_at: DateTime<Utc>,
+    pub completed_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub issued_at: Option<DateTime<Utc>>,
+    pub issued_at: Option<Timestamp>,
     pub proofs: Vec<ErasureReceiptProof>,
 }
 
@@ -454,7 +453,7 @@ mod tests {
             erased_classes: Vec::new(),
             verification_linkage: None,
             legal_hold_ref: None,
-            completed_at: arkret_canonical::normalize_timestamp_canonical(Utc::now()),
+            completed_at: arkret_canonical::normalize_timestamp_canonical(Timestamp::now()),
             issued_at: None,
             proofs: Vec::new(),
         };

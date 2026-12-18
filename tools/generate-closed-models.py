@@ -327,7 +327,7 @@ class Generator:
                 time_seen.add(time_target)
                 if time_target == TIMESTAMP:
                     self.node(time_target)
-                    return "chrono::DateTime<chrono::Utc>", True
+                    return "arkret_canonical::Timestamp", True
                 time_node = self.node(time_target)
                 if "$ref" not in time_node:
                     break

@@ -682,18 +682,18 @@ impl RealmOrganizationPayload {
 
     /// `true` when `not_before` is set and lies strictly after `now` (the
     /// statement is not yet within its validity window).
-    pub fn is_not_yet_valid(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_not_yet_valid(&self, now: Timestamp) -> bool {
         self.not_before.is_some_and(|nbf| now < nbf)
     }
 
     /// `true` when `expires_at` is set and lies at or before `now`.
-    pub fn is_expired(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_expired(&self, now: Timestamp) -> bool {
         self.expires_at.is_some_and(|exp| now >= exp)
     }
 
     /// `true` when the statement is an `active` relationship currently inside
     /// its validity window (`not_before <= now < expires_at`).
-    pub fn is_effective_active(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_effective_active(&self, now: Timestamp) -> bool {
         self.is_active_status() && !self.is_not_yet_valid(now) && !self.is_expired(now)
     }
 }
@@ -721,17 +721,17 @@ struct OrganizationStatementTranscript<'a> {
     status: &'a RealmOrganizationStatus,
     control_scopes: &'a [RealmOrganizationControlScope],
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
-    issued_at: DateTime<Utc>,
+    issued_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
-    not_before: Option<DateTime<Utc>>,
+    not_before: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
-    expires_at: Option<DateTime<Utc>>,
+    expires_at: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
     supersedes_statement_id: Option<&'a String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1264,7 +1264,7 @@ pub struct RealmGhostStatusValue {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub avatar_blob_ref: Option<BlobRef>,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 /// Payload for `ak.realm.ghost.profile.update`.

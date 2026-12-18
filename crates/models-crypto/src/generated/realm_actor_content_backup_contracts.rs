@@ -202,14 +202,14 @@ pub struct RealmActorBackupMetadata {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub supersedes_digest: Option<arkret_wire::Hash>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub created_at: arkret_canonical::Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp",
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
-    pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub updated_at: Option<arkret_canonical::Timestamp>,
     pub ciphertext_digest: arkret_wire::Hash,
     pub encryption: RealmActorBackupMetadataEncryption,
     pub authorization_binding: RealmActorBackupAuthorizationBinding,
@@ -283,9 +283,9 @@ pub struct RealmActorBackupUnlockChallenge {
     pub service_id: arkret_wire::DidCoreId,
     pub request_id: arkret_wire::RequestId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: chrono::DateTime<chrono::Utc>,
+    pub issued_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub series_id: arkret_wire::BackupSeriesId,
     pub ciphertext_digest: arkret_wire::Hash,
     pub kind: RealmActorBackupUnlockChallengeKind,
@@ -335,7 +335,7 @@ pub struct RealmActorContentBackupAdmission {
     pub recovery_ref: arkret_wire::CommittedEventRef,
     pub recipient_ref: arkret_wire::CommittedEventRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: chrono::DateTime<chrono::Utc>,
+    pub accepted_at: arkret_canonical::Timestamp,
     pub service_id: arkret_wire::DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -363,7 +363,7 @@ pub struct RealmActorContentBackupAdmissionSignatureInput {
     pub recovery_ref: arkret_wire::CommittedEventRef,
     pub recipient_ref: arkret_wire::CommittedEventRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: chrono::DateTime<chrono::Utc>,
+    pub accepted_at: arkret_canonical::Timestamp,
     pub service_id: arkret_wire::DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -422,11 +422,11 @@ pub struct RealmActorDeviceKeyBackupUnlockProof {
     pub ciphertext_digest: arkret_wire::Hash,
     pub challenge: arkret_wire::Base64UrlString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: chrono::DateTime<chrono::Utc>,
+    pub issued_at: arkret_canonical::Timestamp,
     pub signature_proof: crate::KeyBackupUnlockSignatureProof,
     pub kind: RealmActorBackupUnlockChallengeKind,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub audience: arkret_wire::NonEmptyString,
     pub service_id: arkret_wire::DidCoreId,
     pub challenge_id: arkret_wire::Base64UrlString,
@@ -455,11 +455,11 @@ pub struct RealmActorManagerKeyBackupUnlockProof {
     pub ciphertext_digest: arkret_wire::Hash,
     pub challenge: arkret_wire::Base64UrlString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: chrono::DateTime<chrono::Utc>,
+    pub issued_at: arkret_canonical::Timestamp,
     pub signature_proof: crate::KeyBackupUnlockSignatureProof,
     pub kind: RealmActorBackupUnlockChallengeKind,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub audience: arkret_wire::NonEmptyString,
     pub service_id: arkret_wire::DidCoreId,
     pub challenge_id: arkret_wire::Base64UrlString,

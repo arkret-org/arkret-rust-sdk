@@ -17,6 +17,7 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::cursor::validate_stream_cursor;
 use arkret_wire::websocket_binding::{
     WEBSOCKET_HARD_MAX_FRAME_BYTES, WebSocketCloseCode, validate_websocket_channel_id,
@@ -25,7 +26,6 @@ use arkret_wire::websocket_binding::{
 use arkret_wire::{
     ActorId, Result, StreamRef, WebSocketOperationId, WebSocketTransportError, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::SignalStreamFrame;
@@ -748,7 +748,7 @@ pub struct WebSocketConnectionDrainPayload {
     pub kind: WebSocketDrainMarker,
     pub reconnect_after_ms: u32,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub close_at: DateTime<Utc>,
+    pub close_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 }
@@ -859,11 +859,11 @@ pub enum WebSocketServerFrame {
     Challenge {
         connection_id: String,
         nonce: String,
-        expires_at: DateTime<Utc>,
+        expires_at: Timestamp,
     },
     Welcome {
         limits: WebSocketConnectionLimits,
-        authentication_expires_at: DateTime<Utc>,
+        authentication_expires_at: Timestamp,
     },
     Opened {
         channel_id: String,
@@ -892,11 +892,11 @@ pub enum WebSocketServerFrame {
     },
     Ping {
         ping_id: String,
-        sent_at: DateTime<Utc>,
+        sent_at: Timestamp,
     },
     ReauthRequired {
         nonce: String,
-        expires_at: DateTime<Utc>,
+        expires_at: Timestamp,
     },
 }
 
@@ -912,13 +912,13 @@ enum ServerFrameWire {
         connection_id: String,
         nonce: String,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        expires_at: DateTime<Utc>,
+        expires_at: Timestamp,
     },
     Welcome {
         #[serde(flatten)]
         limits: WebSocketConnectionLimits,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        authentication_expires_at: DateTime<Utc>,
+        authentication_expires_at: Timestamp,
     },
     Opened {
         channel_id: String,
@@ -934,12 +934,12 @@ enum ServerFrameWire {
     Ping {
         ping_id: String,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        sent_at: DateTime<Utc>,
+        sent_at: Timestamp,
     },
     ReauthRequired {
         nonce: String,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        expires_at: DateTime<Utc>,
+        expires_at: Timestamp,
     },
 }
 
@@ -1785,7 +1785,7 @@ mod tests {
             Some(WebSocketCloseCode::MessageTooBig)
         );
     }
-    use chrono::TimeZone;
+
     use serde_json::json;
 
     use super::*;
@@ -1802,8 +1802,8 @@ mod tests {
         }
     }
 
-    fn instant() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 9, 16, 12, 0, 0).unwrap()
+    fn instant() -> Timestamp {
+        Timestamp::from_utc_calendar(2026, 9, 16, 12, 0, 0).unwrap()
     }
 
     fn connection_id() -> String {

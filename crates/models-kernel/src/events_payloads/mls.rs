@@ -1,5 +1,6 @@
 //! MLS event payloads under governance-Station commit finality.
 
+use arkret_canonical::Timestamp;
 pub use arkret_models_crypto::MlsCommitPayload;
 use arkret_models_crypto::{MlsGovernanceBindingPayload, MlsKeyPackageState};
 pub use arkret_wire::MlsCommitSubmission;
@@ -8,7 +9,6 @@ use arkret_wire::{
     EventKind, Hash, MlsGroupId, MlsWelcomeDelivery, NonEmptyString, ObjectRef, Result, ScopeRef,
     WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 /// Closed client-local carrier for the immutable pre-Genesis governance
@@ -239,7 +239,7 @@ pub struct MlsCommitFailedPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error_code: Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub failed_at: DateTime<Utc>,
+    pub failed_at: Timestamp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -268,9 +268,9 @@ pub struct MlsKeypackagePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub intended_scope: Option<ScopeRef>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,10 +1,10 @@
 use std::fmt;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountDeviceRevocationAdmissionAssessment, AccountDeviceRevocationAdmissionInput, AccountId,
     DeviceId, DidCoreId, DidUrl, EventId, Result, SessionGrantAdmission, SessionGrantId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
@@ -73,7 +73,7 @@ impl SessionGrantDeviceBinding {
     pub fn from_revocation_admission(
         outcome: &AccountDeviceRevocationAdmissionAssessment,
         request: &AccountDeviceRevocationAdmissionInput,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<Self> {
         match outcome.session_grant_admission(request, now)? {
             SessionGrantAdmission::Authorized {
@@ -199,9 +199,9 @@ pub struct SessionGrantMetadata {
     pub audience_id: DidCoreId,
     pub scopes: Vec<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: DateTime<Utc>,
+    pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub session_id: String,
     pub session_public_key: CanonicalSessionPublicJwk,
     pub cnf_jkt: String,
@@ -229,9 +229,9 @@ struct RawSessionGrantMetadata {
     audience_id: DidCoreId,
     scopes: Vec<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    not_before: DateTime<Utc>,
+    not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
     session_id: String,
     session_public_key: CanonicalSessionPublicJwk,
     cnf_jkt: String,
@@ -291,7 +291,7 @@ pub struct SessionGrantValidationMetadata {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub revoked_at: Option<DateTime<Utc>>,
+    pub revoked_at: Option<Timestamp>,
     pub revocation_ref: String,
 }
 
@@ -361,14 +361,14 @@ impl<'de> Deserialize<'de> for SessionGrantValidationMetadata {
 // decoded by RawSessionGrantMetadata, including unknown/duplicate-key rejection.
 struct ValidationMetadataMap<'a, M> {
     inner: M,
-    revoked_at: &'a mut Option<DateTime<Utc>>,
+    revoked_at: &'a mut Option<Timestamp>,
     revocation_ref: &'a mut Option<String>,
 }
 
 #[derive(Deserialize)]
 #[serde(transparent)]
 struct CanonicalRevokedAt(
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")] DateTime<Utc>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")] Timestamp,
 );
 
 impl<'de, M: serde::de::MapAccess<'de>> serde::de::MapAccess<'de> for ValidationMetadataMap<'_, M> {
@@ -497,7 +497,7 @@ impl SessionGrantMetadata {
                 if self.device_id.as_ref() != Some(device_id)
                     || self.device_binding.is_some()
                     || self.scope_details.is_some()
-                    || self.expires_at - self.not_before > chrono::Duration::minutes(15)
+                    || self.expires_at - self.not_before > jiff::SignedDuration::from_mins(15)
                     || self
                         .proof_kind
                         .is_some_and(|kind| kind != SessionGrantProofKind::AccountHandoff)
@@ -523,7 +523,7 @@ impl SessionGrantMetadata {
         grant_ref: &arkret_wire::SessionGrantRef,
         account_id: &AccountId,
         audience_id: &DidCoreId,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         self.validate()?;
         if &self.grant_ref() != grant_ref
@@ -623,7 +623,7 @@ impl SessionGrantResponseBody {
         account: &AccountId,
         audience: &DidCoreId,
         holder: &CanonicalSessionPublicJwk,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         if &self.issuer_id != issuer
             || &self.account_id != account
@@ -646,7 +646,7 @@ impl SessionGrantResponseBody {
 
     /// Validate an authenticated refresh outcome against the client's original issuance result.
     /// The predecessor may now be expired or superseded during an exact replay; it is not reissued.
-    pub fn validate_refresh_binding(&self, predecessor: &Self, now: DateTime<Utc>) -> Result<()> {
+    pub fn validate_refresh_binding(&self, predecessor: &Self, now: Timestamp) -> Result<()> {
         self.validate_binding(
             &predecessor.issuer_id,
             &predecessor.account_id,
@@ -779,7 +779,7 @@ mod tests {
             )
             .unwrap();
         for now in [
-            value.not_before - chrono::Duration::milliseconds(1),
+            value.not_before - jiff::SignedDuration::from_millis(1),
             value.expires_at,
         ] {
             assert!(
@@ -852,9 +852,9 @@ mod tests {
     #[test]
     fn recovery_lifetime_cannot_round_down_one_extra_millisecond() {
         let mut value = metadata("recovery_candidate");
-        value.expires_at = value.not_before + chrono::Duration::minutes(15);
+        value.expires_at = value.not_before + jiff::SignedDuration::from_mins(15);
         value.validate().unwrap();
-        value.expires_at += chrono::Duration::milliseconds(1);
+        value.expires_at += jiff::SignedDuration::from_millis(1);
         assert!(value.validate().is_err());
     }
 
@@ -888,7 +888,7 @@ mod tests {
         let mut next = response("refresh_successor");
         next.previous_session_grant_id = Some(previous.session_grant_id.clone());
         let now = metadata("issuer_a_standard").not_before;
-        previous.expires_at = now - chrono::Duration::seconds(1);
+        previous.expires_at = now - jiff::SignedDuration::from_secs(1);
         next.validate_refresh_binding(&previous, now).unwrap();
         let mut reused = next.clone();
         reused.session_grant = previous.session_grant.clone();

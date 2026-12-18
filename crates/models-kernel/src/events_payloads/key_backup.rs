@@ -70,7 +70,7 @@ pub struct KeyBackupActiveSeries {
     )]
     pub recipient_ref: Option<CommittedEventRef>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub signature_proof: KeyBackupActiveSeriesSignatureProof,
 
     #[serde(flatten)]
@@ -111,7 +111,7 @@ pub struct UnsignedKeyBackupActiveSeries {
     previous_series_ids: Vec<BackupSeriesId>,
     source_commit_ref: KeyBackupSourceCommitRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    issued_at: DateTime<Utc>,
+    issued_at: Timestamp,
     signature_proof: UnsignedKeyBackupActiveSeriesAuthData,
     #[serde(flatten)]
     extra: XExtensionMap,
@@ -126,7 +126,7 @@ impl UnsignedKeyBackupActiveSeries {
         series_pointer_version: u64,
         previous_series_ids: Vec<BackupSeriesId>,
         stream_commit_id: StreamCommitId,
-        issued_at: DateTime<Utc>,
+        issued_at: Timestamp,
         verification_method: DidUrl,
         trust_anchor: ControllerBackupTrustAnchor,
     ) -> Result<Self> {
@@ -466,7 +466,7 @@ pub struct UnsignedRealmActorKeyBackupActiveSeries {
     manager_ref: CommittedEventRef,
     recovery_ref: CommittedEventRef,
     recipient_ref: CommittedEventRef,
-    issued_at: DateTime<Utc>,
+    issued_at: Timestamp,
     verification_method: DidUrl,
 }
 
@@ -481,7 +481,7 @@ impl UnsignedRealmActorKeyBackupActiveSeries {
         manager_ref: CommittedEventRef,
         recovery_ref: CommittedEventRef,
         recipient_ref: CommittedEventRef,
-        issued_at: DateTime<Utc>,
+        issued_at: Timestamp,
         verification_method: DidUrl,
     ) -> Result<Self> {
         arkret_models_crypto::validate_realm_actor_backup_scope(&actor_id, &effective_scope)?;
@@ -552,7 +552,6 @@ mod tests {
 
     use arkret_schema::ProtocolSchemaRegistry;
     use arkret_schema_conformance::schema_registry_from_spec_artifacts;
-    use chrono::TimeZone;
     use serde_json::{Value, json};
 
     use super::*;
@@ -568,7 +567,7 @@ mod tests {
             1,
             Vec::new(),
             StreamCommitId::from_digest([7; 32]),
-            Utc.with_ymd_and_hms(2026, 9, 20, 0, 0, 0).unwrap(),
+            Timestamp::from_utc_calendar(2026, 9, 20, 0, 0, 0).unwrap(),
             DidUrl::new("did:web:account.example#device-1").unwrap(),
             ControllerBackupTrustAnchor {
                 authorize_event_id: EventId::from_digest(

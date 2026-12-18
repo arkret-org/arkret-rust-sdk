@@ -926,7 +926,7 @@ fn history_verifies_the_original_endpoint_window_and_binds_admission_time() {
         body.as_object_mut().unwrap().remove("signature");
         body["records_digest"] = json!(canonical_sha256(&roster.records).unwrap());
         body["issued_at"] = json!(arkret_canonical::format_timestamp_canonical(
-            roster.manifest.issued_at + chrono::Duration::days(3)
+            roster.manifest.issued_at + jiff::SignedDuration::from_hours((3) * 24)
         ));
         roster.manifest = sign_manifest(body);
         input.pages[0].add_signing_keys[0].record_digest =
@@ -944,11 +944,11 @@ fn history_verifies_the_original_endpoint_window_and_binds_admission_time() {
         unreachable!()
     };
     let claim_time = claim_attestation.claimed_at;
-    *committed_at = claim_time + chrono::Duration::seconds(1);
+    *committed_at = claim_time + jiff::SignedDuration::from_secs(1);
     assert!(verify_mls_self_historical_content_roster(input.input()).is_err());
     for cut in [
-        claim_time - chrono::Duration::seconds(1),
-        claim_time + chrono::Duration::days(1),
+        claim_time - jiff::SignedDuration::from_secs(1),
+        claim_time + jiff::SignedDuration::from_hours((1) * 24),
     ] {
         let MlsRosterRecord::Add { committed_at, .. } = &mut input.pages[0].roster.records[1]
         else {

@@ -6,12 +6,11 @@
 
 use std::collections::BTreeMap;
 
-use arkret_canonical::DigestSuite;
+use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_wire::{
     ActorId, AppletId, AuthoredEvent, AuthorizationRef, EventId, EventKind, RealmId, ScopeRef,
     SemanticRef,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -26,7 +25,7 @@ pub struct EventIntent {
     scope_ref: ScopeRef,
     actor_id: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     payload: BTreeMap<String, Value>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     semantic_refs: Vec<SemanticRef>,
@@ -49,7 +48,7 @@ pub struct EventContentDraft<K: crate::EventSpec> {
 }
 
 impl<K: crate::EventSpec> EventContentDraft<K> {
-    pub fn new(scope: ScopeRef, actor: ActorId, created_at: DateTime<Utc>) -> Result<Self> {
+    pub fn new(scope: ScopeRef, actor: ActorId, created_at: Timestamp) -> Result<Self> {
         scope.canonical_mls_group_id()?;
         Ok(Self {
             intent: EventIntent::new(K::KIND, scope, actor, created_at, BTreeMap::new()),
@@ -98,7 +97,7 @@ impl EventIntent {
         kind: EventKind,
         scope_ref: ScopeRef,
         actor_id: ActorId,
-        created_at: DateTime<Utc>,
+        created_at: Timestamp,
         payload: BTreeMap<String, Value>,
     ) -> Self {
         Self {
@@ -131,7 +130,7 @@ impl EventIntent {
         &self.actor_id
     }
 
-    pub fn created_at(&self) -> DateTime<Utc> {
+    pub fn created_at(&self) -> Timestamp {
         self.created_at
     }
 
@@ -243,7 +242,7 @@ impl EventIntent {
         Ok(self)
     }
 
-    pub fn with_created_at(mut self, created_at: DateTime<Utc>) -> Self {
+    pub fn with_created_at(mut self, created_at: Timestamp) -> Self {
         self.created_at = arkret_canonical::normalize_timestamp_canonical(created_at);
         self
     }

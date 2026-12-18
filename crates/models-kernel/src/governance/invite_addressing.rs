@@ -4,6 +4,7 @@
 //! `principal-locator.schema.json`, `invite-delivery-request.schema.json`,
 //! and `invite-receive-policy.schema.json`.
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::handle::Handle;
 use arkret_models_identity::{HandleClaim, RouteAssistance, ServiceResolutionCarrier};
 use arkret_wire::event_envelope::Event;
@@ -13,7 +14,6 @@ use arkret_wire::{
     InviteReceiveAction, RealmId, Result, SchemaId, StreamCommit, StreamRef, UnknownInviteAction,
     WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 pub use super::holder_quarantine::*;
@@ -141,7 +141,7 @@ pub struct InviteLocatorIssueResponseBody {
     pub locator_id: InviteLocatorId,
     pub locator_token: String,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(rename = "single_use")]
     pub one_time_use: bool,
 }
@@ -159,7 +159,7 @@ impl std::fmt::Debug for InviteLocatorIssueResponseBody {
 pub struct InviteLocatorRevokeResponseBody {
     pub locator_id: InviteLocatorId,
     #[serde(with = "canonical_timestamp")]
-    pub revoked_at: DateTime<Utc>,
+    pub revoked_at: Timestamp,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -192,9 +192,9 @@ pub struct PrincipalLocator {
     )]
     pub route_assistance: Option<RouteAssistance>,
     #[serde(with = "canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub locator_ref_digest: Hash,
     #[serde(
         default,
@@ -395,7 +395,7 @@ pub enum IntroductionEvidence {
             skip_serializing_if = "Option::is_none",
             with = "optional_canonical_timestamp"
         )]
-        resolved_at: Option<DateTime<Utc>>,
+        resolved_at: Option<Timestamp>,
     },
     ExplicitAddress,
 }
@@ -440,7 +440,7 @@ pub enum InviteDeliveryEvidence {
             skip_serializing_if = "Option::is_none",
             with = "optional_canonical_timestamp"
         )]
-        resolved_at: Option<DateTime<Utc>>,
+        resolved_at: Option<Timestamp>,
     },
     ExplicitAddress,
 }
@@ -697,7 +697,7 @@ pub struct InviteDeliveryResponseBody {
         skip_serializing_if = "Option::is_none",
         with = "optional_canonical_timestamp"
     )]
-    pub received_at: Option<DateTime<Utc>>,
+    pub received_at: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retry_after_ms: Option<u64>,
 }
@@ -716,7 +716,7 @@ impl InviteDelivery {
     pub const MAX_ENTRIES: usize = 200;
 
     /// Constructor that pins the canonical schema discriminator.
-    pub fn new(updated_at: DateTime<Utc>, entries: Vec<InviteDeliveryEntry>) -> Self {
+    pub fn new(updated_at: Timestamp, entries: Vec<InviteDeliveryEntry>) -> Self {
         Self {
             schema: SchemaId::INVITE_DELIVERY_V1.to_owned(),
             updated_at,

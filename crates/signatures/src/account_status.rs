@@ -225,7 +225,7 @@ mod tests {
             let replay = sign_account_status_record(core, authority_method(), &key).unwrap();
             assert_eq!(record, replay);
             let mut changed = record;
-            changed.issued_at += chrono::Duration::seconds(1);
+            changed.issued_at += jiff::SignedDuration::from_secs(1);
             assert!(verify_account_status_record(&changed, &public_key).is_err());
         }
     }

@@ -947,7 +947,7 @@ pub fn validate_timestamp_canonical(timestamp: &str) -> Result<()> {
 /// Parse an Arkret-owned absolute instant after enforcing its unique wire
 /// spelling. This is the only parser that protocol consumers should use for
 /// Arkret timestamp strings; external protocols keep their own adapters.
-pub fn parse_timestamp_canonical(timestamp: &str) -> Result<chrono::DateTime<chrono::Utc>> {
+pub fn parse_timestamp_canonical(timestamp: &str) -> Result<crate::Timestamp> {
     let bytes = timestamp.as_bytes();
     let shape_matches = bytes.len() == 24
         && bytes.get(4) == Some(&b'-')
@@ -968,21 +968,21 @@ pub fn parse_timestamp_canonical(timestamp: &str) -> Result<chrono::DateTime<chr
             "canonical millisecond timestamp must not encode a leap second: {timestamp}"
         )));
     }
-    chrono::DateTime::parse_from_rfc3339(timestamp)
-        .map_err(|_| {
-            Error::Protocol(format!(
-                "canonical millisecond timestamp is not a valid RFC 3339 date: {timestamp}"
-            ))
-        })
-        .map(|value| value.with_timezone(&chrono::Utc))
+    timestamp.parse::<crate::Timestamp>().map_err(|_| {
+        Error::Protocol(format!(
+            "canonical millisecond timestamp is not a valid RFC 3339 date: {timestamp}"
+        ))
+    })
 }
 
 /// Format a UTC timestamp as canonical RFC 3339 milliseconds. Formatting
 /// truncates sub-millisecond precision toward negative infinity on the Unix
 /// timeline, matching [`normalize_timestamp_canonical`].
 #[must_use]
-pub fn format_timestamp_canonical(when: chrono::DateTime<chrono::Utc>) -> String {
-    when.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+pub fn format_timestamp_canonical(when: crate::Timestamp) -> String {
+    when.utc_datetime()
+        .strftime("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string()
 }
 
 /// Normalize a UTC timestamp to the canonical millisecond precision used by
@@ -990,13 +990,11 @@ pub fn format_timestamp_canonical(when: chrono::DateTime<chrono::Utc>) -> String
 ///
 /// Keeping this as a typed helper prevents producers from formatting a string
 /// canonically and then accidentally serializing the original sub-second
-/// [`chrono::DateTime`] value on the wire.
+/// [`crate::Timestamp`] value on the wire.
 #[must_use]
-pub fn normalize_timestamp_canonical(
-    when: chrono::DateTime<chrono::Utc>,
-) -> chrono::DateTime<chrono::Utc> {
-    chrono::DateTime::from_timestamp_millis(when.timestamp_millis())
-        .expect("an existing DateTime<Utc> timestamp remains representable at milliseconds")
+pub fn normalize_timestamp_canonical(when: crate::Timestamp) -> crate::Timestamp {
+    crate::Timestamp::from_millisecond(when.as_millisecond())
+        .expect("an existing timestamp remains representable at millisecond precision")
 }
 
 fn write_canonical_value(value: &Value, out: &mut Vec<u8>) -> Result<()> {
@@ -1306,9 +1304,9 @@ mod tests {
 
     #[test]
     fn format_timestamp_canonical_roundtrips_through_validate() {
-        let when = chrono::DateTime::parse_from_rfc3339("2026-06-03T12:34:56.789Z")
-            .unwrap()
-            .with_timezone(&chrono::Utc);
+        let when = "2026-06-03T12:34:56.789Z"
+            .parse::<crate::Timestamp>()
+            .unwrap();
         let formatted = format_timestamp_canonical(when);
         assert_eq!(formatted, "2026-06-03T12:34:56.789Z");
         assert_eq!(formatted.len(), 24);
@@ -1318,9 +1316,9 @@ mod tests {
 
     #[test]
     fn millisecond_timestamp_helpers_fix_precision_before_serde() {
-        let when = chrono::DateTime::parse_from_rfc3339("2026-06-03T12:34:56.789123Z")
-            .unwrap()
-            .with_timezone(&chrono::Utc);
+        let when = "2026-06-03T12:34:56.789123Z"
+            .parse::<crate::Timestamp>()
+            .unwrap();
         let normalized = normalize_timestamp_canonical(when);
 
         assert_eq!(
@@ -1339,12 +1337,12 @@ mod tests {
 
     #[test]
     fn timestamp_normalization_floors_before_the_unix_epoch() {
-        let value = chrono::DateTime::parse_from_rfc3339("1969-12-31T23:59:59.999500Z")
-            .unwrap()
-            .with_timezone(&chrono::Utc);
+        let value = "1969-12-31T23:59:59.999500Z"
+            .parse::<crate::Timestamp>()
+            .unwrap();
         let normalized = normalize_timestamp_canonical(value);
 
-        assert_eq!(normalized.timestamp_millis(), -1);
+        assert_eq!(normalized.as_millisecond(), -1);
         assert_eq!(
             format_timestamp_canonical(normalized),
             "1969-12-31T23:59:59.999Z"
@@ -1364,8 +1362,8 @@ mod tests {
             validate_timestamp_canonical(pair[1]).unwrap();
             assert!(pair[0] < pair[1]);
             assert!(
-                chrono::DateTime::parse_from_rfc3339(pair[0]).unwrap()
-                    < chrono::DateTime::parse_from_rfc3339(pair[1]).unwrap()
+                pair[0].parse::<crate::Timestamp>().unwrap()
+                    < pair[1].parse::<crate::Timestamp>().unwrap()
             );
         }
     }

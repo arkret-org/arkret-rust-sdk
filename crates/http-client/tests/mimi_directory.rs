@@ -3,12 +3,11 @@ use arkret_http_client::mimi_directory::MimiDirectoryAuthority;
 use arkret_models_collaboration::objects::interop::ProviderDirectory;
 use arkret_models_identity::W3cDidDocument;
 use arkret_wire::{Did, MimiUri};
-use chrono::{TimeZone, Utc};
 use ed25519_dalek::SigningKey;
 use serde_json::json;
 
-fn now() -> chrono::DateTime<Utc> {
-    Utc.timestamp_opt(1_800_000_000, 0).unwrap()
+fn now() -> arkret_canonical::Timestamp {
+    arkret_canonical::Timestamp::from_parts(1_800_000_000, 0).unwrap()
 }
 fn key() -> SigningKey {
     SigningKey::from_bytes(&[31; 32])
@@ -30,7 +29,7 @@ fn authority_with(document: W3cDidDocument) -> MimiDirectoryAuthority {
         "https://provider.example/_arkret/open/mimi"
             .parse()
             .unwrap(),
-        chrono::Duration::minutes(5),
+        jiff::SignedDuration::from_mins(5),
     )
     .unwrap()
 }
@@ -108,7 +107,7 @@ fn projection_digest_and_all_security_metadata_substitutions_fail() {
         (
             "/proof/created_at",
             json!(arkret_canonical::format_timestamp_canonical(
-                now() - chrono::Duration::seconds(1)
+                now() - jiff::SignedDuration::from_secs(1)
             )),
         ),
         (
@@ -200,11 +199,11 @@ fn current_assertion_authority_and_requested_bindings_are_independent() {
 fn fresh_signed_metadata_is_required_and_cannot_be_rewritten() {
     for seconds in [-301, 1] {
         let mut value = directory();
-        value.proof.0.created_at = now() + chrono::Duration::seconds(seconds);
+        value.proof.0.created_at = now() + jiff::SignedDuration::from_secs(seconds);
         assert!(!accepts(sign(value)));
     }
     let mut value = directory();
-    value.proof.0.created_at = now() - chrono::Duration::seconds(300);
+    value.proof.0.created_at = now() - jiff::SignedDuration::from_secs(300);
     assert!(accepts(sign(value)));
 }
 
@@ -299,7 +298,7 @@ fn https_and_egress_are_independent_of_a_valid_directory_signature() {
                 service.clone(),
                 document(),
                 base.parse().unwrap(),
-                chrono::Duration::minutes(5)
+                jiff::SignedDuration::from_mins(5)
             )
             .is_err()
         );
@@ -310,7 +309,7 @@ fn https_and_egress_are_independent_of_a_valid_directory_signature() {
         service,
         document(),
         value.mimi.base_url.parse().unwrap(),
-        chrono::Duration::minutes(5),
+        jiff::SignedDuration::from_mins(5),
     )
     .unwrap();
     assert!(authority.verify(sign(value), None, &[], now()).is_err());
@@ -321,7 +320,7 @@ fn https_and_egress_are_independent_of_a_valid_directory_signature() {
             value.service_id.clone(),
             document(),
             value.mimi.base_url.parse().unwrap(),
-            chrono::Duration::minutes(5),
+            jiff::SignedDuration::from_mins(5),
         )
         .unwrap()
         .with_egress_policy(arkret_egress_policy::OutboundPolicy::controlled_network(
@@ -350,7 +349,7 @@ async fn forbidden_directory_target_is_rejected_before_transport() {
         directory().service_id,
         document(),
         "https://127.0.0.1:9/_arkret/open/mimi".parse().unwrap(),
-        chrono::Duration::minutes(5),
+        jiff::SignedDuration::from_mins(5),
     )
     .unwrap();
     assert!(

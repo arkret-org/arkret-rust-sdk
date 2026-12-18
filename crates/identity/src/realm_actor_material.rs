@@ -1,11 +1,11 @@
 //! Cryptographic verification of exact, private Realm actor material.
+use arkret_canonical::Timestamp;
 use arkret_models_applet::{
     AccountRealmMaterialRequest, AccountRealmMaterialResponseBody, RealmActorMaterial,
     RealmActorMaterialRequestBody, RealmActorMaterialResponseBody, RealmGhostMaterial,
 };
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_wire::{ActorId, DetachedSignatureContext};
-use chrono::{DateTime, Utc};
 
 use crate::{IdentityError, RealmAuthorityKeyDirectory, Result, VerifiedRealmAuthority};
 
@@ -27,7 +27,7 @@ pub fn verify_realm_actor_material(
     authority: &VerifiedRealmAuthority,
     resolution: &AuthenticatedServiceResolution,
     keys: &dyn RealmAuthorityKeyDirectory,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<VerifiedRealmActorMaterial> {
     material.validate_for_request(request, requester, now)?;
     let invalid = || {
@@ -79,7 +79,7 @@ pub fn verify_account_realm_material(
     authority: &VerifiedRealmAuthority,
     resolution: &AuthenticatedServiceResolution,
     keys: &dyn RealmAuthorityKeyDirectory,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<AccountRealmMaterialResponseBody> {
     outcome.validate_for_request(request, requester, now)?;
     match (outcome, request) {
@@ -144,7 +144,7 @@ pub fn verify_account_realm_material(
 fn verify_material_signature(
     material: &impl serde::Serialize,
     signature: &arkret_wire::DetachedObjectSignature,
-    issued_at: DateTime<Utc>,
+    issued_at: Timestamp,
     authority: &VerifiedRealmAuthority,
     resolution: &AuthenticatedServiceResolution,
 ) -> Result<()> {

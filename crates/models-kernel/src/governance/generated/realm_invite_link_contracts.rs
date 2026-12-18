@@ -58,7 +58,7 @@ pub enum RealmInviteLinkStatus {
 pub struct RealmInviteLinkCreatePayload {
     pub public_key: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub max_use_count: u32,
 }
 
@@ -90,7 +90,7 @@ pub struct RealmInviteLinkAcceptPayload {
 pub struct RealmInviteLinkDefinitionValue {
     pub public_key: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub max_use_count: u32,
     pub create_event_id: arkret_wire::EventId,
     pub creator_actor_id: arkret_wire::ActorId,
@@ -113,11 +113,11 @@ pub struct RealmInviteLinkView {
     pub realm_id: arkret_wire::RealmId,
     pub inviter_account_id: arkret_wire::AccountId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub max_use_count: u32,
     pub use_count: u32,
     pub status: RealmInviteLinkStatus,
     pub create_event_id: arkret_wire::EventId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: chrono::DateTime<chrono::Utc>,
+    pub evaluated_at: arkret_canonical::Timestamp,
 }

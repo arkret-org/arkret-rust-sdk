@@ -9,8 +9,8 @@
 //! One template, one format. `encoding.md` section 7 requires a four-digit
 //! lowercase hexadecimal logical counter.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::Hlc;
-use chrono::{DateTime, Utc};
 
 /// Physical component of the pinned HLC.
 pub const PINNED_HLC_PHYSICAL: &str = "01970e589d21";
@@ -41,8 +41,8 @@ pub fn pinned_hlc(logical: u16) -> Hlc {
 ///
 /// Panics if the instant precedes the Unix epoch.
 #[must_use]
-pub fn wall_hlc(at: DateTime<Utc>, logical: u16) -> Hlc {
-    let millis = u64::try_from(at.timestamp_millis())
+pub fn wall_hlc(at: Timestamp, logical: u16) -> Hlc {
+    let millis = u64::try_from(at.as_millisecond())
         .expect("a fixture instant is at or after the Unix epoch");
     Hlc::new(format!("{millis:012x}-{logical:04x}-{PINNED_HLC_NODE}"))
         .expect("a wall-clock HLC composes a valid HLC")
@@ -54,13 +54,13 @@ pub fn wall_hlc(at: DateTime<Utc>, logical: u16) -> Hlc {
 /// Events authored in the same millisecond still order. This returns a closure
 /// over an interior floor rather than a type so it drops straight into
 /// [`crate::signed_event::SignedEventFixtureBuilder::with_clock`].
-pub fn monotonic_floor_clock() -> impl Fn() -> DateTime<Utc> + Send + Sync + 'static {
-    monotonic_floor_clock_from(Utc::now)
+pub fn monotonic_floor_clock() -> impl Fn() -> Timestamp + Send + Sync + 'static {
+    monotonic_floor_clock_from(Timestamp::now)
 }
 
 fn monotonic_floor_clock_from(
-    clock: impl Fn() -> DateTime<Utc> + Send + Sync + 'static,
-) -> impl Fn() -> DateTime<Utc> + Send + Sync + 'static {
+    clock: impl Fn() -> Timestamp + Send + Sync + 'static,
+) -> impl Fn() -> Timestamp + Send + Sync + 'static {
     let floor = std::sync::Mutex::new(None);
     move || {
         let mut floor = floor
@@ -68,7 +68,7 @@ fn monotonic_floor_clock_from(
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let now = clock();
         let next = match *floor {
-            Some(previous) if now <= previous => previous + chrono::TimeDelta::milliseconds(1),
+            Some(previous) if now <= previous => previous + jiff::SignedDuration::from_millis(1),
             _ => now,
         };
         *floor = Some(next);
@@ -82,20 +82,20 @@ mod tests {
 
     #[test]
     fn floor_advances_for_equal_and_backwards_clock_samples_then_catches_up() {
-        let start = "2026-01-01T00:00:00Z".parse::<DateTime<Utc>>().unwrap();
+        let start = "2026-01-01T00:00:00Z".parse::<Timestamp>().unwrap();
         let samples = std::sync::Mutex::new(
             [
                 start,
                 start,
-                start - chrono::TimeDelta::seconds(1),
-                start + chrono::TimeDelta::seconds(1),
+                start - jiff::SignedDuration::from_secs(1),
+                start + jiff::SignedDuration::from_secs(1),
             ]
             .into_iter(),
         );
         let clock = monotonic_floor_clock_from(move || samples.lock().unwrap().next().unwrap());
         assert_eq!(clock(), start);
-        assert_eq!(clock(), start + chrono::TimeDelta::milliseconds(1));
-        assert_eq!(clock(), start + chrono::TimeDelta::milliseconds(2));
-        assert_eq!(clock(), start + chrono::TimeDelta::seconds(1));
+        assert_eq!(clock(), start + jiff::SignedDuration::from_millis(1));
+        assert_eq!(clock(), start + jiff::SignedDuration::from_millis(2));
+        assert_eq!(clock(), start + jiff::SignedDuration::from_secs(1));
     }
 }

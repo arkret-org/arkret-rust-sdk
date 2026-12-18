@@ -384,7 +384,7 @@ pub struct ReadCursorMarker {
     pub read_scope: ReadCursorScope,
     pub position: ReadCursorPosition,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 /// Outcome of `ak.self.actor_private_events.command.submit.v1`, discriminated
@@ -400,7 +400,7 @@ pub enum ActorPrivateEventSubmitResponseBody {
         accepted_event_id: EventId,
         revision: u64,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        updated_at: DateTime<Utc>,
+        updated_at: Timestamp,
     },
     #[serde(rename = "ak.agent.action_reject")]
     AgentActionReject { accepted_event_id: EventId },
@@ -537,7 +537,7 @@ pub struct ApprovalSignatureInput {
     pub initiating_actor_id: ActorId,
     pub approver_did: Did,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub approved_at: DateTime<Utc>,
+    pub approved_at: Timestamp,
     pub nonce: String,
 }
 
@@ -547,7 +547,7 @@ impl ApprovalSignatureInput {
     /// Grant-specific lower bounds (`issued_at` and a temporal constraint's
     /// `not_before`) require the authoritative grant projection and therefore
     /// remain the governing Station reducer's responsibility.
-    pub fn validate_approved_at(&self, verification_time: DateTime<Utc>) -> Result<()> {
+    pub fn validate_approved_at(&self, verification_time: Timestamp) -> Result<()> {
         validate_approval_timestamp(self.approved_at, verification_time)
     }
 
@@ -589,8 +589,8 @@ impl ApprovalSignatureInput {
 /// Apply the canonical `ak.time_tolerance.approval_approved_at.v1` scenario.
 /// Past timestamps are not rejected by this future-only guard.
 pub fn validate_approval_timestamp(
-    approved_at: DateTime<Utc>,
-    verification_time: DateTime<Utc>,
+    approved_at: Timestamp,
+    verification_time: Timestamp,
 ) -> Result<()> {
     use arkret_identifiers::{
         ProtocolTimeToleranceDirection, ProtocolTimeToleranceScenario,
@@ -605,7 +605,7 @@ pub fn validate_approval_timestamp(
         ProtocolTimeToleranceDirection::FutureOnly
     );
     let latest = verification_time
-        .checked_add_signed(TimeDelta::milliseconds(scenario.tolerance_ms()))
+        .checked_add(SignedDuration::from_millis(scenario.tolerance_ms()))
         .ok_or_else(|| {
             WireError::Protocol(
                 "approval verification time cannot represent the registered future bound"

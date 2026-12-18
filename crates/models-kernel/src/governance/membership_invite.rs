@@ -315,7 +315,7 @@ pub struct InviteCreatePayload {
     pub invitee_account_id: AccountId,
     pub introduction_evidence_digest: Hash,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     /// `x_*` extension properties.
     #[serde(flatten, default)]
     pub extensions: XExtensionMap,
@@ -325,7 +325,7 @@ impl InviteCreatePayload {
     pub fn new(
         invitee_account_id: AccountId,
         introduction_evidence_digest: Hash,
-        expires_at: chrono::DateTime<chrono::Utc>,
+        expires_at: arkret_canonical::Timestamp,
     ) -> Self {
         Self {
             invitee_account_id,

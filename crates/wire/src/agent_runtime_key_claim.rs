@@ -1,6 +1,7 @@
 //! Direct-authorization Agent runtime key claim wire types (`0940`).
 
-use chrono::{DateTime, TimeDelta, Utc};
+use arkret_canonical::Timestamp;
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Result, WireError};
@@ -8,11 +9,11 @@ use crate::{AccountId, Base64UrlString, BlobRef, RealmId};
 
 /// Maximum permitted validity window (`expires_at - created_at`) for an
 /// `ak.agent_runtime_key_claim_proof.v1` PoP (`900s`).
-pub const AGENT_RUNTIME_KEY_CLAIM_MAX_LIFETIME: TimeDelta = TimeDelta::seconds(900);
+pub const AGENT_RUNTIME_KEY_CLAIM_MAX_LIFETIME: SignedDuration = SignedDuration::from_secs(900);
 
 /// Maximum permitted future clock skew (`created_at <= now + 60s`) for an
 /// `ak.agent_runtime_key_claim_proof.v1` PoP.
-pub const AGENT_RUNTIME_KEY_CLAIM_MAX_CLOCK_SKEW: TimeDelta = TimeDelta::seconds(60);
+pub const AGENT_RUNTIME_KEY_CLAIM_MAX_CLOCK_SKEW: SignedDuration = SignedDuration::from_secs(60);
 
 /// Closed three-member raw public key carried by [`AgentRuntimeKeyClaim`].
 ///
@@ -77,9 +78,9 @@ impl AgentRuntimeClaimPublicKey {
 pub struct AgentRuntimeKeyClaimProof {
     pub signature_algorithm: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub signature: Base64UrlString,
 }
 

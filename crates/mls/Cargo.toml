@@ -33,7 +33,7 @@ arkret-models-kernel = { workspace = true }
 arkret-policy = { workspace = true }
 arkret-signatures = { workspace = true, features = ["keypackages"] }
 arkret-wire = { workspace = true }
-chrono = { workspace = true, features = ["serde"] }
+jiff = { workspace = true }
 ed25519-dalek = { workspace = true }
 hkdf = { workspace = true }
 hmac = { workspace = true }

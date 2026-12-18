@@ -55,7 +55,7 @@ pub enum SidecarSignalSender {
         reply_allowed: bool,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         #[serde(rename = "project_expires_at")]
-        project_valid_until: chrono::DateTime<chrono::Utc>,
+        project_valid_until: arkret_canonical::Timestamp,
         key_scope: Vec<SidecarSignalAction>,
     },
 }
@@ -67,7 +67,7 @@ pub struct SidecarSignalProductAuthority {
     pub kind: SidecarSignalProductKind,
     pub authority_commit_id: StreamCommitId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub sent_at: chrono::DateTime<chrono::Utc>,
+    pub sent_at: arkret_canonical::Timestamp,
     pub current_scope_head: CommitStreamHead,
     pub historical_sender: SidecarSignalSender,
     pub current_sender: SidecarSignalSender,
@@ -496,10 +496,10 @@ pub enum SignalStreamFrame {
         call_key_access_revision: u64,
         granted_media: crate::call_invitation::CallInvitationMedia,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        issued_at: chrono::DateTime<chrono::Utc>,
+        issued_at: arkret_canonical::Timestamp,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         #[serde(rename = "authority_expires_at")]
-        authority_valid_until: chrono::DateTime<chrono::Utc>,
+        authority_valid_until: arkret_canonical::Timestamp,
     },
     Heartbeat,
     Drain {
@@ -543,7 +543,7 @@ impl SignalStreamFrame {
                 scope_ref.validate_chat()?;
                 actor_id.validate()?;
                 if authority_valid_until <= issued_at
-                    || *authority_valid_until - *issued_at > chrono::Duration::seconds(60)
+                    || *authority_valid_until - *issued_at > jiff::SignedDuration::from_secs(60)
                 {
                     return Err(WireError::Protocol(
                         "invalid Call media lease window".into(),
@@ -582,15 +582,16 @@ fn validate_signal_stream_reason(reason: Option<&str>) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{DateTime, Duration, TimeZone, Utc};
+    use arkret_canonical::Timestamp;
+    use jiff::SignedDuration;
 
     use super::*;
     fn realm() -> RealmId {
         RealmId::new("ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI").unwrap()
     }
 
-    fn sent_at() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 7, 28, 12, 0, 0).unwrap()
+    fn sent_at() -> Timestamp {
+        Timestamp::from_utc_calendar(2026, 7, 28, 12, 0, 0).unwrap()
     }
 
     fn actor() -> ActorId {
@@ -617,7 +618,7 @@ mod tests {
             StreamCommitId::from_digest([0xaa; 32]),
             signal_class,
             sent_at(),
-            sent_at() + Duration::seconds(ttl_seconds),
+            sent_at() + SignedDuration::from_secs(ttl_seconds),
         )
     }
 

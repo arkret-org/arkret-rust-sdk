@@ -26,7 +26,7 @@ arkret-models-discovery = { workspace = true, optional = true }
 arkret-models-applet = { workspace = true, optional = true }
 arkret-signatures.workspace = true
 arkret-wire = { workspace = true }
-chrono = { workspace = true }
+jiff = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

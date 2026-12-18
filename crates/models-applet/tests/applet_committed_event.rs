@@ -273,7 +273,7 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
     null["producer_signer_fact"] = Value::Null;
     assert!(serde_json::from_value::<AppletCommittedEvent>(null).is_err());
     let fact = pair.producer_signer_fact.as_mut().unwrap();
-    fact.accepted_at += chrono::Duration::milliseconds(1);
+    fact.accepted_at += jiff::SignedDuration::from_millis(1);
     pair.commit.producer_signer_fact_digest = Some(fact.digest().unwrap());
     assert!(pair.validate_structural().is_err());
 }

@@ -149,7 +149,8 @@ impl BlobDownloadOptions {
 pub(super) fn upload_request_options(options: &ClientRequestOptions) -> ClientRequestOptions {
     let mut options = options.clone();
     options.idempotency_key.get_or_insert_with(|| {
-        arkret_wire::uuid_v7_at(chrono::Utc::now().timestamp_millis().max(0) as u64).to_string()
+        arkret_wire::uuid_v7_at(arkret_canonical::Timestamp::now().as_millisecond().max(0) as u64)
+            .to_string()
     });
     options
 }

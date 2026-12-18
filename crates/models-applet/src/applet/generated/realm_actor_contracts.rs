@@ -64,7 +64,7 @@ pub struct RealmActorCreatePayload {
     pub method_history_evidence: crate::AppletManagedActorMethodHistoryEvidence,
     pub control_method_kid: arkret_wire::DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub control_signature: arkret_wire::DetachedObjectSignature,
     pub recovery: RealmActorCreatePayloadRecovery,
 }
@@ -111,7 +111,7 @@ pub struct RealmActorCreationTranscript {
     pub method_history_evidence: crate::AppletManagedActorMethodHistoryEvidence,
     pub control_method_kid: arkret_wire::DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub recovery: RealmActorCreationTranscriptRecovery,
 }
 
@@ -268,7 +268,7 @@ pub struct RealmActorRecoveryBeginPayload {
     pub next_content_backup_recipient:
         Option<arkret_models_crypto::RealmActorContentBackupRecipient>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub control_signature: arkret_wire::DetachedObjectSignature,
 }
 
@@ -298,7 +298,7 @@ pub struct RealmActorRecoveryAcceptanceTranscriptPayloadWithoutControlSignature 
     pub next_content_backup_recipient:
         Option<arkret_models_crypto::RealmActorContentBackupRecipient>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
 }
 
 /// Counterpart: `realm-actor.schema.json#/$defs/recovery_acceptance_transcript`.
@@ -393,9 +393,9 @@ pub struct RealmActorDeviceAuthorizationValue {
     #[serde(rename = "authorized_device_generation")]
     pub authorized_generation_ref: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: chrono::DateTime<chrono::Utc>,
+    pub not_before: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub scopes: arkret_models_kernel::events_payloads::device_identity::AppletManagedDeviceScopes,
     pub applet_id: arkret_wire::AppletId,
     pub device_signature: arkret_models_kernel::events_payloads::signature::SignatureMaterial,

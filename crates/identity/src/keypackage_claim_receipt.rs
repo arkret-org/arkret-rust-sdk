@@ -99,7 +99,7 @@ pub fn verify_mls_join_device_check(
     request: &arkret_models_crypto::PeerKeysQueryRequestBody,
     response: &arkret_models_crypto::PeerKeysQueryResponseBody,
     history: &AuthenticatedServiceResolution,
-    received_at: chrono::DateTime<chrono::Utc>,
+    received_at: arkret_canonical::Timestamp,
 ) -> Result<(), WireError> {
     response.validate_for_request(request)?;
     let arkret_models_crypto::PeerKeysRelationshipBasis::MlsJoinReservation { reservation } =
@@ -212,7 +212,7 @@ pub fn verify_mls_claim_finality(
 fn verify_claim_station_signature(
     resolution: &AuthenticatedServiceResolution,
     issuer: &arkret_wire::DidCoreId,
-    at: chrono::DateTime<chrono::Utc>,
+    at: arkret_canonical::Timestamp,
     signature: &arkret_models_crypto::KeyOperationSignature,
     signing_bytes: &[u8],
 ) -> Result<(), WireError> {

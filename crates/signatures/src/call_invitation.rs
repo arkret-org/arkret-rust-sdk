@@ -1,10 +1,10 @@
 //! Producer and holder-authority proofs for transient call admission.
 
+use arkret_canonical::Timestamp;
 use arkret_models_collaboration::call_invitation::{
     CallInvitationAdmissionDecision, CallInvitationAdmissionRequestBody, CallInvitationEnvelope,
 };
 use arkret_wire::{DidUrl, SignalEnvelope};
-use chrono::{DateTime, Utc};
 use ed25519_dalek::SigningKey;
 
 use crate::{Error, PublicKeyMaterial, Result};
@@ -33,7 +33,7 @@ pub fn verify_consent_current_read(
     authority_method: &DidUrl,
     key: &PublicKeyMaterial,
     generation: u64,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<()> {
     if outcome.proof.verification_method != authority_method.as_str() {
         return Err(Error::Protocol(
@@ -56,7 +56,7 @@ pub fn verify_call_invitation(
     invitation: &CallInvitationEnvelope,
     envelope: &SignalEnvelope,
     key: &PublicKeyMaterial,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<()> {
     invitation.validate_for_envelope(envelope)?;
     if invitation.expires_at <= now || envelope.expires_at <= now {
@@ -103,7 +103,7 @@ pub fn verify_call_voluntary_join(
     request: &arkret_models_collaboration::objects::media::CallMediaTokenExchangeRequestBody,
     method: &DidUrl,
     key: &PublicKeyMaterial,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<()> {
     request.validate_join_context_at(now)?;
     let arkret_models_collaboration::call_invitation::CallMediaJoinContext::Voluntary(context) =
@@ -140,7 +140,7 @@ pub fn verify_call_invitation_admission(
     method: &DidUrl,
     key: &PublicKeyMaterial,
     generation: u64,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<bool> {
     if outcome.proof.verification_method.as_str() != method.as_str() {
         return Err(Error::Protocol(
@@ -162,13 +162,12 @@ mod tests {
     use arkret_models_collaboration::call_invitation::*;
     use arkret_models_collaboration::consent_operations::CurrentConsent;
     use arkret_wire::{AccountId, ActorId};
-    use chrono::TimeZone;
     use serde_json::json;
 
     use super::*;
 
-    fn now() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 10, 14, 8, 0, 0).unwrap()
+    fn now() -> Timestamp {
+        Timestamp::from_utc_calendar(2026, 10, 14, 8, 0, 0).unwrap()
     }
     fn account(name: &str) -> AccountId {
         AccountId::new(
@@ -240,7 +239,7 @@ mod tests {
                         .parse()
                         .unwrap()
                 }
-                _ => changed.expires_at += chrono::Duration::seconds(1),
+                _ => changed.expires_at += jiff::SignedDuration::from_secs(1),
             }
             assert!(verify_call_invitation(&changed, &envelope, &key, now()).is_err());
         }
@@ -268,7 +267,7 @@ mod tests {
             admitted: true,
             authority_generation: 4,
             evaluated_at: now(),
-            expires_at: now() + chrono::Duration::seconds(30),
+            expires_at: now() + jiff::SignedDuration::from_secs(30),
             proof: CallInvitationAdmissionProof {
                 verification_method: method.to_string(),
                 signature: String::new(),
@@ -295,7 +294,7 @@ mod tests {
                 &method,
                 &key,
                 4,
-                now() + chrono::Duration::seconds(30)
+                now() + jiff::SignedDuration::from_secs(30)
             )
             .is_err()
         );
@@ -321,7 +320,7 @@ mod tests {
         })).unwrap();
         assert!(consent_value_permits_call(&row, &peer, &media, now()));
         let mut future = row.clone();
-        future.value.permissions[0].not_before = Some(now() + chrono::Duration::seconds(1));
+        future.value.permissions[0].not_before = Some(now() + jiff::SignedDuration::from_secs(1));
         let mut expired = row.clone();
         expired.value.permissions[0].expires_at = Some(now());
         let mut constrained = row.clone();

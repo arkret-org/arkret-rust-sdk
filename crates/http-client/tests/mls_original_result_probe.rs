@@ -215,7 +215,7 @@ async fn verified_original_probe_uses_the_standard_typed_peer_http_endpoint() {
                     &["content-digest", "idempotency-key"],
                 )
                 .unwrap(),
-                chrono::Utc::now().timestamp(),
+                arkret_canonical::Timestamp::now().as_second(),
             )
             .unwrap();
             socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",response.len()).as_bytes()).await.unwrap();

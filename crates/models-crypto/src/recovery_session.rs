@@ -8,12 +8,12 @@
 //! [`arkret_wire::CommittedEventRef`] values in the same PCR Realm stream, as
 //! carried by [`arkret_wire::RecoveryCompletionAttestation`].
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, Base64UrlString, CommitStreamHead, DeviceId, DidCoreId, DidKey, DidUrl, Hash,
     PolicyId, RecoverySessionId, RequestId, Result, SchemaId, ScopeRef, SessionGrantRef,
     StreamCommitId, TransactionId, TrustDomainId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::authority_set_policy::AuthoritySetPolicy;
@@ -117,7 +117,7 @@ impl RecoverySession {
         }
         if self.expires_at <= self.created_at
             || self.expires_at - self.created_at
-                > chrono::Duration::seconds(RECOVERY_SESSION_DEFAULT_TTL_SECONDS)
+                > jiff::SignedDuration::from_secs(RECOVERY_SESSION_DEFAULT_TTL_SECONDS)
             || self.updated_at < self.created_at
             || (self.state == RecoverySessionState::Completed) != self.transaction_id.is_some()
         {
@@ -769,9 +769,9 @@ pub struct InlineRecoveryProof {
     pub publication_authority_context_digest: Hash,
     pub verification_method: DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub signature: Base64UrlString,
 }
 

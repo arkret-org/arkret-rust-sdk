@@ -99,8 +99,8 @@ pub struct AgentParticipationObservation {
     pub agent_key_authorization_ref: arkret_wire::EventId,
     pub verification_method: arkret_wire::DidUrl,
     pub session_id: String,
-    pub observed_at: chrono::DateTime<chrono::Utc>,
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub observed_at: arkret_canonical::Timestamp,
+    pub expires_at: arkret_canonical::Timestamp,
     pub entries: Vec<AgentParticipationView>,
 }
 

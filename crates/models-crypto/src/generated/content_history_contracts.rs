@@ -148,7 +148,7 @@ pub struct HistoryGrant {
     pub recipient_key_event_ref: arkret_wire::EventId,
     pub history_cut: arkret_wire::CommittedEventRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub entries: Vec<HistoryGrantEntry>,
     #[serde(
         default,
@@ -250,7 +250,7 @@ pub struct HistoryRequest {
     pub recipient_hpke_key_base64url: String,
     pub history_cut: arkret_wire::CommittedEventRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -315,7 +315,7 @@ pub enum ContentScopeRetirementProof {
         epoch: u64,
         nonce_base64url: String,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        attested_at: chrono::DateTime<chrono::Utc>,
+        attested_at: arkret_canonical::Timestamp,
         verification_method: arkret_wire::DidUrl,
         remaining_old_leaf_count: u32,
         signature: crate::artifacts_keys::KeyOperationSignature,
@@ -339,7 +339,7 @@ pub enum ContentScopeRetirementProof {
         epoch: u64,
         nonce_base64url: String,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        attested_at: chrono::DateTime<chrono::Utc>,
+        attested_at: arkret_canonical::Timestamp,
         verification_method: arkret_wire::DidUrl,
         terminal_source_digest: arkret_wire::Hash,
         signature: crate::artifacts_keys::KeyOperationSignature,
@@ -372,9 +372,9 @@ pub struct ContentRecoverySourceAttestation {
     pub inventory_digest: arkret_wire::Hash,
     pub verification_method: arkret_wire::DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub attested_at: chrono::DateTime<chrono::Utc>,
+    pub attested_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub signature: crate::artifacts_keys::KeyOperationSignature,
 }
 
@@ -393,9 +393,9 @@ pub struct ContentBackupSourceAttestation {
     pub protections_digest: arkret_wire::Hash,
     pub verification_method: arkret_wire::DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub attested_at: chrono::DateTime<chrono::Utc>,
+    pub attested_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub signature: crate::artifacts_keys::KeyOperationSignature,
 }
 
@@ -441,9 +441,9 @@ pub struct ContentRecoveryScopeCleanupAuthorization {
     pub delivery_challenge_base64url: String,
     pub verification_method: arkret_wire::DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub attested_at: chrono::DateTime<chrono::Utc>,
+    pub attested_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub signature: crate::artifacts_keys::KeyOperationSignature,
 }
 
@@ -488,9 +488,9 @@ pub struct ContentScopeRetirementDeliveryAttestation {
     pub nonce_base64url: String,
     pub delivery_challenge_base64url: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub attested_at: chrono::DateTime<chrono::Utc>,
+    pub attested_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub verification_method: arkret_wire::DidUrl,
     pub signature: crate::artifacts_keys::KeyOperationSignature,
 }

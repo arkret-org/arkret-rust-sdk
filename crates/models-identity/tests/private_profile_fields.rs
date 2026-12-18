@@ -29,7 +29,7 @@ fn account_projection_keeps_the_principal_and_distinguishes_realm_profiles() {
         definition.clone(),
         id.clone(),
         realm.clone(),
-        chrono::Utc::now(),
+        arkret_canonical::Timestamp::now(),
     )
     .unwrap();
     let profile = AccountMaterializedProfile::new(profile).unwrap();
@@ -47,8 +47,13 @@ fn account_projection_keeps_the_principal_and_distinguishes_realm_profiles() {
         }))
         .unwrap(),
     );
-    let realm_profile =
-        ActorProfile::materialize_create(realm_definition, id, realm, chrono::Utc::now()).unwrap();
+    let realm_profile = ActorProfile::materialize_create(
+        realm_definition,
+        id,
+        realm,
+        arkret_canonical::Timestamp::now(),
+    )
+    .unwrap();
     assert!(AccountMaterializedProfile::new(realm_profile).is_err());
 }
 

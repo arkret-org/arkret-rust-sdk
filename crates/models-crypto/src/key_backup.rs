@@ -5,12 +5,12 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     ActorId, BackupId, BackupSeriesId, Base64UrlString, DeviceId, DidUrl, EventId,
     HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hash, ReasonCode, Result, SchemaId, StreamCommitId,
     WireError, XExtensionMap,
 };
-use chrono::{DateTime, Utc};
 use serde::de::Error as _;
 use serde::ser::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -106,20 +106,20 @@ pub struct KeyBackup {
     pub mixed_secret_storage: Option<bool>,
     pub backup_version: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     /// Outer None is absent; Some(None) preserves an explicit signed null.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    pub expires_at: Option<Option<DateTime<Utc>>>,
+    pub expires_at: Option<Option<Timestamp>>,
     pub encryption: KeyBackupEncryption,
     pub domain_separation: KeyBackupDomainSeparation,
     #[serde(
@@ -200,20 +200,20 @@ struct KeyBackupEnvelopeWire {
     mixed_secret_storage: Option<bool>,
     backup_version: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    updated_at: Option<DateTime<Utc>>,
+    updated_at: Option<Timestamp>,
     /// Outer None is absent; Some(None) preserves an explicit signed null.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    expires_at: Option<Option<DateTime<Utc>>>,
+    expires_at: Option<Option<Timestamp>>,
     encryption: KeyBackupEncryption,
     #[serde(
         serialize_with = "serialize_nonempty_contents",
@@ -291,20 +291,20 @@ pub struct KeyBackupUpload {
     mixed_secret_storage: Option<bool>,
     backup_version: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    updated_at: Option<DateTime<Utc>>,
+    updated_at: Option<Timestamp>,
     /// Outer None is absent; Some(None) preserves an explicit signed null.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    expires_at: Option<Option<DateTime<Utc>>>,
+    expires_at: Option<Option<Timestamp>>,
     encryption: KeyBackupEncryption,
     #[serde(
         serialize_with = "serialize_nonempty_contents",
@@ -738,7 +738,7 @@ impl KeyBackup {
     pub fn validate_recovery_recipient(
         &self,
         policy: &RecoveryPolicy,
-        evaluated_at: DateTime<Utc>,
+        evaluated_at: Timestamp,
     ) -> Result<()> {
         self.validate()?;
         let mismatch = |message: &str| WireError::ProtocolCode {
@@ -786,7 +786,7 @@ pub struct BackupRecoveryRecipient<'a> {
 }
 
 impl BackupRecoveryRecipient<'_> {
-    pub fn validate(&self, policy: &RecoveryPolicy, evaluated_at: DateTime<Utc>) -> Result<()> {
+    pub fn validate(&self, policy: &RecoveryPolicy, evaluated_at: Timestamp) -> Result<()> {
         policy.validate_shape()?;
         let mismatch = |message: &str| WireError::ProtocolCode {
             code: arkret_wire::ErrorCode::RecoveryPolicyMismatch,
@@ -1456,7 +1456,7 @@ pub struct KeyBackupRetention {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    pub deletion_eligible_at: Option<Option<DateTime<Utc>>>,
+    pub deletion_eligible_at: Option<Option<Timestamp>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

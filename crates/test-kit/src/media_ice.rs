@@ -1,10 +1,10 @@
 //! Unsigned ICE protocol fixture material; no TURN allocation or live service admission.
 
 use anyhow::Result;
+use arkret_canonical::Timestamp;
 use arkret_models_collaboration::objects::media::{
     MediaIceConfigurationRequestBody, MediaIceConfigurationResponseBody, MediaIceServer,
 };
-use chrono::{DateTime, Utc};
 
 use crate::service_identity::ServiceIdentityFixture;
 
@@ -13,7 +13,7 @@ use crate::service_identity::ServiceIdentityFixture;
 pub fn signed_config(
     request: &MediaIceConfigurationRequestBody,
     _authority: &ServiceIdentityFixture,
-    issued_at: DateTime<Utc>,
+    issued_at: Timestamp,
 ) -> Result<MediaIceConfigurationResponseBody> {
     let outcome = MediaIceConfigurationResponseBody {
         scope_ref: request.scope_ref.clone(),
@@ -31,7 +31,7 @@ pub fn signed_config(
                 urls: vec!["turn:turn.server.local:3478?transport=udp".into()],
                 username: Some(format!(
                     "{}:{}",
-                    issued_at.timestamp() + 600,
+                    issued_at.as_second() + 600,
                     "fixture_only_not_private"
                 )),
                 credential: Some("fixture-turn-credential".into()),

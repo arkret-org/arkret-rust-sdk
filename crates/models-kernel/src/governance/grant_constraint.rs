@@ -4,12 +4,12 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::serde_helpers::{canonical_timestamp, optional_canonical_timestamp};
 use arkret_wire::{
     AccountId, ActorId, AppletId, DidCoreId, EncryptionProfile, EventId, Facet, GrantId, Hash,
     HistoryAccess, RealmId, Result, SchemaId, WireError, WireResourceSelector, XExtensionMap,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -409,10 +409,10 @@ pub struct GrantConstraint {
     pub applies_to_actions: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub not_before: Option<DateTime<Utc>>,
+    pub not_before: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recurrence: Option<GrantConstraintRecurrence>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -961,7 +961,7 @@ pub struct CapabilityGrant {
     /// This member is reducer-derived and absent from the create body.
     pub authority_root_ref: AuthorityRootRef,
     #[serde(with = "canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     /// Station-derived lifecycle state. Producers cannot author this member;
     /// it is present on the materialized capability-grant current result.
     pub status: CapabilityGrantStatus,
@@ -972,7 +972,7 @@ pub struct CapabilityGrant {
         skip_serializing_if = "Option::is_none",
         with = "optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub revoked_by: Option<ActorId>,
     #[serde(
@@ -980,7 +980,7 @@ pub struct CapabilityGrant {
         skip_serializing_if = "Option::is_none",
         with = "optional_canonical_timestamp"
     )]
-    pub revoked_at: Option<DateTime<Utc>>,
+    pub revoked_at: Option<Timestamp>,
 }
 
 pub(crate) fn validate_ghost_lookup(

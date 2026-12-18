@@ -5,12 +5,12 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
     AccountId, ActorPrivateUpdateKind, DeviceId, DeviceMessageId, DidCoreId, DidUrl, EventId,
     MlsWelcomeDelivery, ProtocolKind,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
@@ -45,9 +45,9 @@ pub struct DeviceMessageEnvelope {
     pub recipient_account_id: AccountId,
     pub recipient_device_id: DeviceId,
     #[serde(with = "canonical_timestamp")]
-    pub sent_at: DateTime<Utc>,
+    pub sent_at: Timestamp,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub content: BTreeMap<String, Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unsigned: Option<BTreeMap<String, Value>>,
@@ -66,9 +66,9 @@ struct DeviceMessageEnvelopeFields {
     recipient_account_id: AccountId,
     recipient_device_id: DeviceId,
     #[serde(with = "canonical_timestamp")]
-    sent_at: DateTime<Utc>,
+    sent_at: Timestamp,
     #[serde(with = "canonical_timestamp")]
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
     content: BTreeMap<String, Value>,
     unsigned: Option<BTreeMap<String, Value>>,
 }
@@ -197,7 +197,7 @@ pub struct DeviceMessageTarget {
     pub device_message_id: DeviceMessageId,
     pub kind: ProtocolKind,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub content: BTreeMap<String, Value>,
 }
 

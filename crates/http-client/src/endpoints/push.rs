@@ -141,7 +141,6 @@ mod tests {
         SignatureVerificationPolicy, verify_signed_http_message,
     };
     use arkret_wire::{Audience, DidUrl, Hash, PayloadProof};
-    use chrono::{DateTime, Utc};
     use ed25519_dalek::SigningKey;
     use serde_json::json;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -178,9 +177,9 @@ mod tests {
         source: &DidCoreId,
         destination: &DidCoreId,
     ) -> PushRegistrationHandoffResponseBody {
-        let stored_at = DateTime::parse_from_rfc3339("2026-09-20T12:34:56Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let stored_at = "2026-09-20T12:34:56Z"
+            .parse::<arkret_canonical::Timestamp>()
+            .unwrap();
         let mut receipt = PushRegistrationInstallationReceipt {
             registration_id: request.registration_id().clone(),
             push_target_id: request.push_target_id().clone(),
@@ -253,7 +252,7 @@ mod tests {
             arkret_canonical::DigestSuite::Sha256,
             [4; 32],
         ));
-        let created_at = Utc::now();
+        let created_at = arkret_canonical::Timestamp::now();
         let mut event=arkret_wire::test_support::raw_event_for_actor_at("ak.device.push_route",arkret_wire::ScopeRef::Realm{realm_id},arkret_wire::ActorId::account(account.clone()),json!({"account_id":account,"device_id":device,"push_route":"gateway:test","expected_server_revision":1,"registration_intent_digest":digest,"revoked":true}),created_at).unwrap();
         event.producer_proof = Some(arkret_wire::ProducerEventProof {
             verification_method: DidUrl::new(format!("did:web:alice.example#{device}")).unwrap(),
@@ -392,7 +391,7 @@ mod tests {
             body,
             &signing_key.verifying_key(),
             &policy,
-            Utc::now().timestamp(),
+            arkret_canonical::Timestamp::now().as_second(),
         )
         .unwrap();
         let decoded: PushRegistrationHandoffRequestBody = serde_json::from_slice(body).unwrap();
@@ -505,7 +504,7 @@ mod tests {
             body,
             &signing_key.verifying_key(),
             &policy,
-            Utc::now().timestamp(),
+            arkret_canonical::Timestamp::now().as_second(),
         )
         .unwrap();
         let mut changed_headers = headers.clone();
@@ -526,7 +525,7 @@ mod tests {
                 body,
                 &signing_key.verifying_key(),
                 &policy,
-                Utc::now().timestamp(),
+                arkret_canonical::Timestamp::now().as_second(),
             )
             .is_err(),
             "changing Idempotency-Key must invalidate the service signature"

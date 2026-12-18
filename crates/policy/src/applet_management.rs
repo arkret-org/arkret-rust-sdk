@@ -5,6 +5,7 @@
 //! verified ownership, and resolved actual resource facts from one enforcing cut.
 //! An allow result still requires controller, grant, membership and delivery gates.
 
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::governance::operation_wire::{
     AppletPolicyOperation, AppletPolicyTarget, ManagementReviewRequirement, Policy,
     PolicyResourceKind, PolicyResourceSelector, PolicyRuleKind,
@@ -13,7 +14,6 @@ use arkret_wire::{
     ActorId, AppletId, CapabilityActionId, PolicyEffect, PolicyKind, RealmId, ScopeRef,
     ServiceOperationId,
 };
-use chrono::{DateTime, Utc};
 
 /// Local evaluation inputs, not a wire object or caller-provided authority claim.
 pub struct AppletManagementContext<'a> {
@@ -34,7 +34,7 @@ pub struct AppletManagementContext<'a> {
     /// Complete actual resource identities, including the exact Realm anchor.
     /// Strand/Space facts are actual scope facts, never navigation ancestors.
     pub resources: Option<&'a [PolicyResourceSelector]>,
-    pub at: DateTime<Utc>,
+    pub at: Timestamp,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -453,7 +453,7 @@ mod tests {
             operation: AppletPolicyOperation::CreateBot,
             content_action: None,
             resources: Some(&resources),
-            at: Utc::now(),
+            at: Timestamp::now(),
         };
         let policy = |id, deny| {
             serde_json::from_value::<Policy>(json!({"schema":"ak.schema.policy.v1","id":format!("ak:policy:0198ff00-0000-7000-8000-{id:012}"),"realm_id":realm,"policy_kind":"applet","rules":[{"rule_id":"creator","kind":"applet","effect":if deny {"deny"} else {"allow"},"priority":5,"applet_target":{"kind":"requester","actor_id":requester},"applet_operations":["create_bot"]}],"default_effect":"deny","created_by":requester,"created_at":arkret_canonical::format_timestamp_canonical(context.at)})).unwrap()
@@ -518,7 +518,7 @@ mod tests {
             content_action: None,
             device_control: Some(ServiceOperationId::SelfKeysKeypackagesCommandUploadV1),
             resources: Some(&resources),
-            at: Utc::now(),
+            at: Timestamp::now(),
         };
         assert_eq!(
             evaluate_applet_management(Some(&[]), &context),

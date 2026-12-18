@@ -575,7 +575,7 @@ fn checked_recovery_key(
 
 fn station_signing_key(
     station: &DidCoreId,
-    at: chrono::DateTime<chrono::Utc>,
+    at: arkret_canonical::Timestamp,
     signature: &arkret_models_crypto::KeyOperationSignature,
     bytes: &[u8],
     resolution: &AuthenticatedServiceResolution,
@@ -1404,7 +1404,7 @@ mod roster_bindings {
             endpoint: &EndpointId,
             key: &arkret_wire::Base64UrlString,
             id: Option<&EndpointAuthBundleId>,
-            at: chrono::DateTime<chrono::Utc>,
+            at: arkret_canonical::Timestamp,
             in_prefix: bool,
         ) -> Result<(), String> {
             if let Some(account) = actor.as_account_id() {

@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::did_document::W3cDidDocument;
 use arkret_models_identity::{
     DidBindingEvidenceReceipt, ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence,
@@ -8,7 +9,6 @@ use arkret_wire::{
     AppletId, Did, DidCoreId, DidUrl, EventKind, Hash, PayloadSigner, ProfileId, Result, SchemaId,
     WireError, XExtensionMap, canonical,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
@@ -405,7 +405,7 @@ struct AppletDidMethodVersionEvidenceWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    version_created_at: Option<DateTime<Utc>>,
+    version_created_at: Option<Timestamp>,
     #[serde(rename = "unversioned_refetch_performed")]
     unversioned_refetch: bool,
 }
@@ -431,7 +431,7 @@ impl AppletDidMethodVersionEvidence {
     pub fn versioned(
         method: impl Into<String>,
         version_id: Option<String>,
-        version_created_at: Option<DateTime<Utc>>,
+        version_created_at: Option<Timestamp>,
     ) -> Result<Self> {
         let evidence = Self {
             method: method.into(),
@@ -510,7 +510,7 @@ pub struct AppletRegistrationEpochDerivedRegistration {
     pub rate_limited: bool,
     pub requested_scopes: Vec<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -1313,9 +1313,9 @@ pub struct AppletPackage {
     pub registration_epoch: Hash,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// Controller DID detached proof. `None` until [`sign`](Self::sign).
     #[serde(
         skip_serializing_if = "Option::is_none",
@@ -1374,7 +1374,7 @@ impl AppletPackage {
             package_digest: None,
             registration_epoch: Hash::new(format!("sha256:{}", "0".repeat(64)))
                 .expect("the registration epoch sentinel is a valid SHA-256 hash"),
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
             expires_at: None,
             proof: None,
         }
@@ -1446,7 +1446,7 @@ impl AppletPackage {
         }
         let mut proof = DetachedProof {
             verification_method: verification_method.clone(),
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
             domain: None,
             audience: None,
             signature: String::new(),

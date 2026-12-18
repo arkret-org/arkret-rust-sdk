@@ -62,14 +62,14 @@ pub fn verify_add_proposal_leaf(proposal_wire: &[u8]) -> Result<MlsVerifiedAddPr
 /// Verify an original Add at the timestamp established by the authenticated record.
 pub fn verify_add_proposal_leaf_at(
     proposal_wire: &[u8],
-    at: chrono::DateTime<chrono::Utc>,
+    at: arkret_canonical::Timestamp,
 ) -> Result<MlsVerifiedAddProposalLeaf> {
     verify_add_leaf(proposal_wire, Some(at))
 }
 
 fn verify_add_leaf(
     proposal_wire: &[u8],
-    at: Option<chrono::DateTime<chrono::Utc>>,
+    at: Option<arkret_canonical::Timestamp>,
 ) -> Result<MlsVerifiedAddProposalLeaf> {
     let proposal = ProposalIn::tls_deserialize_exact(proposal_wire).map_err(mls_error)?;
     if proposal.tls_serialize_detached().map_err(mls_error)? != proposal_wire {
@@ -108,7 +108,7 @@ pub fn verify_adds_from_accepted_public_commit(
     bytes: &[u8],
     expected_group_id: &str,
     expected_previous_epoch: u64,
-    accepted_at: chrono::DateTime<chrono::Utc>,
+    accepted_at: arkret_canonical::Timestamp,
 ) -> Result<Vec<MlsVerifiedAddProposalLeaf>> {
     public_commit_framing(
         bytes,
@@ -168,7 +168,7 @@ fn public_commit_framing(
     bytes: &[u8],
     expected_group_id: &str,
     expected_previous_epoch: u64,
-    accepted_at: Option<chrono::DateTime<chrono::Utc>>,
+    accepted_at: Option<arkret_canonical::Timestamp>,
 ) -> Result<(Vec<MlsVerifiedAddProposalLeaf>, bool)> {
     if recovery_commit_is_external(bytes, expected_group_id, expected_previous_epoch)? {
         return Err(Error::Protocol(

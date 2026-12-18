@@ -167,7 +167,7 @@ fn changed_original_or_actual_endpoint_cannot_rebind_a_sealed_message() {
         serde_json::from_value(fixture["kat"]["content_context"]["producer"].clone()).unwrap();
     let event = original_event(&fixture, &intent);
     let mut changed = event.clone();
-    changed.created_at += chrono::Duration::milliseconds(1);
+    changed.created_at += jiff::SignedDuration::from_millis(1);
     assert!(
         intent
             .validate_encryption_binding(&changed, &producer)

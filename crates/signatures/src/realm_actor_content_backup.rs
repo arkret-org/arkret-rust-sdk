@@ -328,7 +328,7 @@ mod tests {
                     .is_err()
             );
             let mut widened = challenge;
-            widened.expires_at += chrono::Duration::milliseconds(1);
+            widened.expires_at += jiff::SignedDuration::from_millis(1);
             assert!(widened.validate_at(widened.issued_at).is_err());
         }
     }

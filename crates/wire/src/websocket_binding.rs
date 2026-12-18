@@ -14,7 +14,7 @@
 //! verification live in `arkret-signatures`; this crate stays free of crypto
 //! dependencies.
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{BindingKind, ErrorCode, Result, WebOrigin, WireError};
@@ -698,9 +698,9 @@ pub struct WebSocketChallengeRecord {
     pub canonical_origin: WebOrigin,
     pub canonical_base_url: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub consumed: bool,
 }
 
@@ -715,8 +715,9 @@ impl WebSocketChallengeRecord {
         validate_websocket_opaque_id(&self.nonce, "nonce")?;
         validate_websocket_base_url(&self.canonical_base_url)?;
         let window = self.expires_at - self.issued_at;
-        if window <= chrono::Duration::zero()
-            || window > chrono::Duration::milliseconds(WEBSOCKET_AUTHENTICATION_DEADLINE_MS as i64)
+        if window <= jiff::SignedDuration::ZERO
+            || window
+                > jiff::SignedDuration::from_millis(WEBSOCKET_AUTHENTICATION_DEADLINE_MS as i64)
         {
             return Err(WireError::Protocol(format!(
                 "WebSocket challenge window must be 0..={WEBSOCKET_AUTHENTICATION_DEADLINE_MS}ms"
@@ -726,7 +727,7 @@ impl WebSocketChallengeRecord {
     }
 
     /// A challenge is usable while it is unconsumed and `now <= expires_at`.
-    pub fn is_open_at(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_open_at(&self, now: Timestamp) -> bool {
         !self.consumed && now >= self.issued_at && now <= self.expires_at
     }
 }

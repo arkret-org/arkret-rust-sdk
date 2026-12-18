@@ -524,7 +524,7 @@ impl MlsCreatorBootstrapAuthority {
         }
         Ok(())
     }
-    fn validate_fresh_at(&self, at: chrono::DateTime<chrono::Utc>) -> Result<()> {
+    fn validate_fresh_at(&self, at: arkret_canonical::Timestamp) -> Result<()> {
         let valid = match self {
             Self::NativeAudit(b) => {
                 at >= b.current_assertion.signature.created_at
@@ -579,14 +579,14 @@ pub struct MlsCreatorBootstrapDeviceAuthority {
     projection: arkret_models_crypto::VerifiedDeviceProjection,
     generation: arkret_models_crypto::DeviceGenerationState,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    verified_at: chrono::DateTime<chrono::Utc>,
+    verified_at: arkret_canonical::Timestamp,
 }
 
 impl MlsCreatorBootstrapDeviceAuthority {
     pub fn from_self_keys_query(
         intent: &MlsCreatorBootstrapIntent,
         outcome: &arkret_models_crypto::KeysQueryResponseBody,
-        verified_at: chrono::DateTime<chrono::Utc>,
+        verified_at: arkret_canonical::Timestamp,
     ) -> Result<Self> {
         outcome.validate()?;
         let account_id = intent.owner_actor_id().as_account_id().ok_or_else(|| {
@@ -1623,7 +1623,7 @@ pub struct MlsCreatorBootstrapQuarantine {
     accepted_winner: Option<Box<MlsCreatorBootstrapKnownGenesis>>,
     reason_code: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    detected_at: chrono::DateTime<chrono::Utc>,
+    detected_at: arkret_canonical::Timestamp,
     recovery_record: Box<serde_json::Value>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     related_recovery_records: Vec<serde_json::Value>,
@@ -2077,7 +2077,7 @@ impl MlsCreatorBootstrapRecord {
         invariant: MlsCreatorBootstrapInvariant,
         invariant_detail: String,
         accepted_winner: Option<MlsCreatorBootstrapKnownGenesis>,
-        detected_at: chrono::DateTime<chrono::Utc>,
+        detected_at: arkret_canonical::Timestamp,
     ) -> Result<Self> {
         Self::quarantine_authenticated_records(
             vec![recovery_record],
@@ -2097,7 +2097,7 @@ impl MlsCreatorBootstrapRecord {
         invariant: MlsCreatorBootstrapInvariant,
         invariant_detail: String,
         accepted_winner: Option<MlsCreatorBootstrapKnownGenesis>,
-        detected_at: chrono::DateTime<chrono::Utc>,
+        detected_at: arkret_canonical::Timestamp,
     ) -> Result<Self> {
         if recovery_records.is_empty() {
             return Err(WireError::Protocol(

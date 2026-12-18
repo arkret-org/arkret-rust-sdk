@@ -1,5 +1,6 @@
 //! Self-principal Realm bootstrap Event authoring.
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::ResolutionCommitment;
 use arkret_models_kernel::events_payloads::realm::{
     FoundingDeviceDescriptor, RealmCreatePayload, RealmGenesis, RealmPurpose,
@@ -9,7 +10,6 @@ use arkret_wire::{
     HistoryAccess, JoinRule, PcrGenesisUnit, ScopeRef, SecurityClass, TrustDomainId, WireError,
     project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 
 /// Producer-selected content for the self-principal Realm-create Event.
 ///
@@ -27,7 +27,7 @@ pub struct SelfPrincipalPcrCreateInput {
     pub initial_join_rule: JoinRule,
     pub initial_history_access: HistoryAccess,
     pub initial_discoverability: Discoverability,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Build the unsigned, content-bound self-principal Realm-create Event.

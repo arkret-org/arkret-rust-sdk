@@ -5,8 +5,8 @@
 //! lifecycle/scope enums (`AgentLifecycleState`, `AgentRuntimeState`,
 //! Agent lifecycle types) that remain core-resident.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{Base64UrlString, DidUrl, EventId, GrantId, Hash, NonEmptyString, RealmId};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

@@ -4,11 +4,11 @@
 //! Each owner/source-Realm pair has one Sidecar. Strand bindings select the
 //! displayed context. Project reads and publication use the project's authority.
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     AccountId, CommitStreamHead, DeviceId, DidCoreId, EventId, Hash, Hlc, RealmId, Result,
     StrandId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 /// Failure reason a controller derives when it closes an exchange that produced
@@ -55,15 +55,15 @@ pub struct Sidecar {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub state_changed_at: Option<DateTime<Utc>>,
+    pub state_changed_at: Option<Timestamp>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     pub encryption_mode: SidecarEncryptionMode,
 }
 
@@ -632,7 +632,7 @@ pub struct SidecarAudienceUnsigned {
     pub encryption_mode: SidecarEncryptionMode,
     pub confirmation_pending: bool,
     pub governance_station_id: DidCoreId,
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
 }
 
 impl SidecarAudienceUnsigned {

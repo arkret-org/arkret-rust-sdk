@@ -58,6 +58,7 @@ pub use websocket_auth::{
 
 pub mod error;
 
+use arkret_canonical::Timestamp;
 /// Production-grade proof algorithms this SDK can actually produce and verify.
 ///
 /// Re-export of the single source of truth in `arkret-wire`
@@ -70,8 +71,8 @@ use arkret_wire::{
     ActorId, Audience, Did, DidCoreId, DidUrl, Hash, ProducerEventProof, ProofBindingRequirements,
     SignatureBindingPayload,
 };
-use chrono::{DateTime, Duration, Utc};
 pub use error::{Error, Result};
+use jiff::SignedDuration;
 pub use jwk::{JsonWebKey, JsonWebKeyOperation, JsonWebKeySet, JsonWebKeyUse};
 pub use jwt::{
     JsonWebTokenClaims, JsonWebTokenHeader, JwtAlgorithm, JwtAudience, JwtType,
@@ -121,14 +122,14 @@ pub struct ProofVerificationContext {
     pub actor_id: ActorId,
     pub expected_payload_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub now: DateTime<Utc>,
+    pub now: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub domain: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub audience: Option<Audience>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub service_id: Option<DidCoreId>,
-    pub replay_window: Duration,
+    pub replay_window: SignedDuration,
     #[serde(default)]
     pub binding_requirements: ProofBindingRequirements,
 }
@@ -138,11 +139,11 @@ impl ProofVerificationContext {
         Self {
             actor_id,
             expected_payload_digest,
-            now: Utc::now(),
+            now: Timestamp::now(),
             domain: None,
             audience: None,
             service_id: None,
-            replay_window: Duration::minutes(5),
+            replay_window: SignedDuration::from_mins(5),
             binding_requirements: ProofBindingRequirements::local(),
         }
     }
@@ -175,7 +176,7 @@ where
         audience: context.audience.clone(),
     };
     proof.validate_binding_with_requirements(&expected_binding, context.binding_requirements)?;
-    if proof.created_at > context.now + Duration::minutes(5) {
+    if proof.created_at > context.now + SignedDuration::from_mins(5) {
         return Err(Error::Protocol(
             "proof created_at is too far in the future".to_owned(),
         ));
@@ -237,7 +238,7 @@ pub struct SignatureVerification {
 mod tests {
     use std::collections::BTreeMap;
 
-    use chrono::Duration;
+    use jiff::SignedDuration;
 
     use super::*;
 
@@ -305,7 +306,7 @@ mod tests {
         });
         let proof = ProducerEventProof {
             verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
             domain: Some("api.example".to_owned()),
             audience: Some(Audience::Single(actor("service").to_string())),
             proof_purpose: None,
@@ -334,7 +335,7 @@ mod tests {
         ));
 
         let mut stale = context;
-        stale.now = proof.created_at + Duration::minutes(10);
+        stale.now = proof.created_at + SignedDuration::from_mins(10);
         assert!(matches!(
             verify_proof_with_resolver(&proof, &stale, &resolver, |_, _| Ok(true)),
             Err(Error::Protocol(_))
@@ -356,7 +357,7 @@ mod tests {
         });
         let mut proof = ProducerEventProof {
             verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
             domain: None,
             audience: Some(Audience::Single(
                 "did:webvh:z6mkfixture:service.example".to_owned(),

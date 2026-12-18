@@ -28,8 +28,9 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{Did, DidUrl, Hash, TrustDomainId};
-use chrono::{DateTime, Duration, Utc};
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use crate::W3cDidDocument;
@@ -196,7 +197,7 @@ pub enum BindingFreshness {
     Fresh,
     /// Past `refresh_at` but not hard-expired; `age` is the time since the
     /// refresh point.
-    Stale { age: Duration },
+    Stale { age: SignedDuration },
     /// Past `expires_at`. Treated as absent by [`VerifiedDidBindingStore::get`].
     Expired,
     /// No entry under this key.
@@ -381,7 +382,7 @@ pub trait VerifiedDidBindingStore: Send + Sync {
     /// Returns `None` when the key is unknown **or** when `now` is past the
     /// entry's `expires_at`. A stale-but-not-expired entry is returned with its
     /// status downgraded to [`DidBindingStatus::Stale`].
-    fn get(&self, key: &VerifiedDidBindingKey, now: DateTime<Utc>) -> Option<AcceptedDidBinding> {
+    fn get(&self, key: &VerifiedDidBindingKey, now: Timestamp) -> Option<AcceptedDidBinding> {
         self.get_with_freshness(key, now).0
     }
 
@@ -389,7 +390,7 @@ pub trait VerifiedDidBindingStore: Send + Sync {
     fn get_with_freshness(
         &self,
         key: &VerifiedDidBindingKey,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> (Option<AcceptedDidBinding>, BindingFreshness);
 
     /// Store an accepted binding, re-verifying the binding/document pairing.
@@ -403,7 +404,7 @@ pub trait VerifiedDidBindingStore: Send + Sync {
 }
 
 /// Compute an entry's freshness without consulting a store.
-pub fn binding_freshness_at(binding: &VerifiedDidBinding, now: DateTime<Utc>) -> BindingFreshness {
+pub fn binding_freshness_at(binding: &VerifiedDidBinding, now: Timestamp) -> BindingFreshness {
     if binding.is_hard_expired(now) {
         return BindingFreshness::Expired;
     }
@@ -476,7 +477,7 @@ impl VerifiedDidBindingStore for InMemoryVerifiedDidBindingStore {
     fn get_with_freshness(
         &self,
         key: &VerifiedDidBindingKey,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> (Option<AcceptedDidBinding>, BindingFreshness) {
         let entries = self.lock();
         let Some(entry) = entries.get(key) else {
@@ -607,9 +608,9 @@ mod tests {
         fragment: &'static str,
         history_head: Option<String>,
         policy_digest: Hash,
-        verified_at: DateTime<Utc>,
-        refresh_at: Option<DateTime<Utc>>,
-        expires_at: Option<DateTime<Utc>>,
+        verified_at: Timestamp,
+        refresh_at: Option<Timestamp>,
+        expires_at: Option<Timestamp>,
         status: DidBindingStatus,
     }
 
@@ -623,9 +624,11 @@ mod tests {
                 history_head: Some("1-abc".to_owned()),
                 policy_digest: hash(0x44),
                 // A protocol instant is millisecond-precision; taking a raw
-                // `Utc::now()` here would give the fixture sub-millisecond
+                // `arkret_canonical::Timestamp::now()` here would give the fixture sub-millisecond
                 // digits the constructor floors away.
-                verified_at: arkret_canonical::canonical::normalize_timestamp_canonical(Utc::now()),
+                verified_at: arkret_canonical::canonical::normalize_timestamp_canonical(
+                    Timestamp::now(),
+                ),
                 refresh_at: None,
                 expires_at: None,
                 status: DidBindingStatus::Active,
@@ -782,17 +785,17 @@ mod tests {
     #[test]
     fn hard_expired_entry_is_invisible_to_readers() {
         let mut fixture = Fixture::new();
-        fixture.expires_at = Some(fixture.verified_at + Duration::minutes(10));
+        fixture.expires_at = Some(fixture.verified_at + SignedDuration::from_mins(10));
         let store = store_with(std::slice::from_ref(&fixture));
         let key = fixture.accepted().binding().key();
 
         let (hit, freshness) =
-            store.get_with_freshness(&key, fixture.verified_at + Duration::minutes(5));
+            store.get_with_freshness(&key, fixture.verified_at + SignedDuration::from_mins(5));
         assert!(hit.is_some());
         assert_eq!(freshness, BindingFreshness::Fresh);
 
         let (hit, freshness) =
-            store.get_with_freshness(&key, fixture.verified_at + Duration::minutes(11));
+            store.get_with_freshness(&key, fixture.verified_at + SignedDuration::from_mins(11));
         assert!(hit.is_none(), "hard-expired binding must read as absent");
         assert_eq!(freshness, BindingFreshness::Expired);
     }
@@ -800,13 +803,13 @@ mod tests {
     #[test]
     fn past_refresh_point_returns_a_stale_entry_rather_than_nothing() {
         let mut fixture = Fixture::new();
-        fixture.refresh_at = Some(fixture.verified_at + Duration::minutes(10));
-        fixture.expires_at = Some(fixture.verified_at + Duration::hours(24));
+        fixture.refresh_at = Some(fixture.verified_at + SignedDuration::from_mins(10));
+        fixture.expires_at = Some(fixture.verified_at + SignedDuration::from_hours(24));
         let store = store_with(std::slice::from_ref(&fixture));
         let key = fixture.accepted().binding().key();
 
         let (hit, freshness) =
-            store.get_with_freshness(&key, fixture.verified_at + Duration::minutes(30));
+            store.get_with_freshness(&key, fixture.verified_at + SignedDuration::from_mins(30));
         let hit = hit.expect("stale binding must still be readable");
         assert_eq!(hit.binding().status(), DidBindingStatus::Stale);
         assert!(
@@ -820,11 +823,11 @@ mod tests {
     fn deactivated_status_is_not_overwritten_by_the_stale_downgrade() {
         let mut fixture = Fixture::new();
         fixture.status = DidBindingStatus::Deactivated;
-        fixture.refresh_at = Some(fixture.verified_at + Duration::minutes(10));
+        fixture.refresh_at = Some(fixture.verified_at + SignedDuration::from_mins(10));
         let store = store_with(std::slice::from_ref(&fixture));
         let key = fixture.accepted().binding().key();
         let hit = store
-            .get(&key, fixture.verified_at + Duration::minutes(30))
+            .get(&key, fixture.verified_at + SignedDuration::from_mins(30))
             .expect("entry present");
         assert_eq!(hit.binding().status(), DidBindingStatus::Deactivated);
         assert!(!hit.binding().is_usable_for_ordinary_verification());
@@ -997,16 +1000,16 @@ mod tests {
     #[test]
     fn capacity_evicts_the_oldest_verification_deterministically() {
         let store = InMemoryVerifiedDidBindingStore::new(2);
-        let base = Utc::now();
+        let base = Timestamp::now();
         let mut first = Fixture::new();
         first.purpose = DidBindingPurpose::Principal;
         first.verified_at = base;
         let mut second = Fixture::new();
         second.purpose = DidBindingPurpose::Service;
-        second.verified_at = base + Duration::seconds(1);
+        second.verified_at = base + SignedDuration::from_secs(1);
         let mut third = Fixture::new();
         third.purpose = DidBindingPurpose::Issuer;
-        third.verified_at = base + Duration::seconds(2);
+        third.verified_at = base + SignedDuration::from_secs(2);
 
         store.accept(first.accepted()).expect("accept");
         store.accept(second.accepted()).expect("accept");
@@ -1029,7 +1032,7 @@ mod tests {
         let fixture = Fixture::new();
         let store = store_with(std::slice::from_ref(&fixture));
         let mut refreshed = Fixture::new();
-        refreshed.verified_at = fixture.verified_at + Duration::hours(1);
+        refreshed.verified_at = fixture.verified_at + SignedDuration::from_hours(1);
         store.accept(refreshed.accepted()).expect("accept");
         assert_eq!(store.len(), 1);
         assert_eq!(

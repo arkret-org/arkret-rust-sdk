@@ -1,12 +1,11 @@
-use arkret_canonical::canonical;
+use arkret_canonical::{Timestamp, canonical};
 use arkret_models_kernel::governance::accountability::*;
 use arkret_wire::{Result, WireError};
-use chrono::{DateTime, Utc};
 
 pub trait AccountabilityProjectionProvisionExt: Sized {
     fn from_provision(
         provision: &crate::events_payloads::agent::AgentProvisionPayload,
-        envelope_created_at: DateTime<Utc>,
+        envelope_created_at: Timestamp,
     ) -> Result<Self>;
 }
 
@@ -17,7 +16,7 @@ impl AccountabilityProjectionProvisionExt for AccountabilityProjection {
     /// the literal `active`.
     fn from_provision(
         provision: &crate::events_payloads::agent::AgentProvisionPayload,
-        envelope_created_at: DateTime<Utc>,
+        envelope_created_at: Timestamp,
     ) -> Result<Self> {
         if canonical::format_timestamp_canonical(provision.created_at)
             != canonical::format_timestamp_canonical(envelope_created_at)

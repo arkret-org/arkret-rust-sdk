@@ -1,7 +1,7 @@
 //! Verify independent Realm actor native identity and control possession.
+use arkret_canonical::Timestamp;
 use arkret_models_applet::RealmActorCreatePayload;
 use arkret_wire::{DetachedSignatureContext, ErrorCode};
-use chrono::{DateTime, Utc};
 
 use crate::{DidVerificationRelationship, Result};
 fn rejected(code: ErrorCode, message: &str) -> crate::IdentityError {
@@ -9,7 +9,7 @@ fn rejected(code: ErrorCode, message: &str) -> crate::IdentityError {
 }
 pub fn verify_realm_actor_initial_resolution(
     payload: &RealmActorCreatePayload,
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 ) -> Result<crate::W3cDidDocument> {
     if accepted_at >= payload.expires_at {
         return Err(rejected(
@@ -24,7 +24,7 @@ pub fn verify_realm_actor_initial_resolution(
 /// admitting a new identity must enforce freshness or consume its approved review.
 pub fn verify_realm_actor_creation_identity(
     payload: &RealmActorCreatePayload,
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 ) -> Result<crate::W3cDidDocument> {
     payload.validate()?;
     let did = &payload.initial_resolution.did;
@@ -220,7 +220,7 @@ pub fn verify_realm_actor_control_successor(
     current: &arkret_models_identity::PrincipalResolutionProjection,
     current_method: &arkret_wire::DidUrl,
     payload: &arkret_models_applet::RealmActorControlUpdatePayload,
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 ) -> Result<crate::W3cDidDocument> {
     let invalid = |message: &str| rejected(ErrorCode::SignatureInvalid, message);
     payload.method_history_evidence.validate_shape()?;
@@ -318,7 +318,7 @@ pub fn verify_realm_actor_manager_successor(
     previous_control_method: &arkret_wire::DidUrl,
     payload: &arkret_models_applet::RealmActorManagerChangePayload,
     service_document: &crate::W3cDidDocument,
-    accepted_at: DateTime<Utc>,
+    accepted_at: Timestamp,
 ) -> Result<crate::W3cDidDocument> {
     let invalid = |message: &str| rejected(ErrorCode::SignatureInvalid, message);
     payload.method_history_evidence.validate_shape()?;

@@ -24,5 +24,5 @@ pub struct IssueRecoveryCompletionGrantResponseBody {
     pub transaction_id: TransactionId,
     pub issued_session: crate::session_credential::SessionGrantResponseBody,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
 }

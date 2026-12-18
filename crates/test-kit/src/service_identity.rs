@@ -1,6 +1,7 @@
 //! Native service identity material for protocol tests. No database or process setup.
 
 use anyhow::Result;
+use arkret_canonical::Timestamp;
 use arkret_identity::{
     DidResolver as _, DidWebvhDocumentHttpResponse, DidWebvhLogHttpResponse, DidWebvhResolver,
 };
@@ -8,7 +9,6 @@ use arkret_models_identity::{
     AuthenticatedServiceResolution, DidMethodUri, IdentityLogListResponseBody,
 };
 use arkret_wire::{Did, DidCoreId, DidUrl, ProtocolSignature, ServiceKind};
-use chrono::{DateTime, Utc};
 use ed25519_dalek::SigningKey;
 use rand_core::SeedableRng as _;
 
@@ -27,8 +27,8 @@ impl ServiceIdentityFixture {
         rng_seed: u64,
         signing_seed: [u8; 32],
         fragment: &str,
-        inception_at: DateTime<Utc>,
-        observed_at: DateTime<Utc>,
+        inception_at: Timestamp,
+        observed_at: Timestamp,
     ) -> Result<Self> {
         Self::webvh_for_kind(
             endpoint,
@@ -47,8 +47,8 @@ impl ServiceIdentityFixture {
         rng_seed: u64,
         signing_seed: [u8; 32],
         fragment: &str,
-        inception_at: DateTime<Utc>,
-        observed_at: DateTime<Utc>,
+        inception_at: Timestamp,
+        observed_at: Timestamp,
     ) -> Result<Self> {
         Self::webvh_for_kind(
             endpoint,
@@ -67,8 +67,8 @@ impl ServiceIdentityFixture {
         rng_seed: u64,
         signing_seed: [u8; 32],
         fragment: &str,
-        inception_at: DateTime<Utc>,
-        observed_at: DateTime<Utc>,
+        inception_at: Timestamp,
+        observed_at: Timestamp,
     ) -> Result<Self> {
         Self::webvh_for_kind(
             endpoint,
@@ -86,8 +86,8 @@ impl ServiceIdentityFixture {
         rng_seed: u64,
         signing_seed: [u8; 32],
         fragment: &str,
-        inception_at: DateTime<Utc>,
-        observed_at: DateTime<Utc>,
+        inception_at: Timestamp,
+        observed_at: Timestamp,
         service_kind: ServiceKind,
     ) -> Result<Self> {
         let mut rng = rand_chacha::ChaCha20Rng::seed_from_u64(rng_seed);
@@ -172,7 +172,7 @@ impl ServiceIdentityFixture {
     pub fn sign_contact(
         &self,
         bytes: &[u8],
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> arkret_wire::Result<arkret_wire::DetachedObjectSignature> {
         use ed25519_dalek::Signer as _;
         Ok(arkret_wire::DetachedObjectSignature {
@@ -185,7 +185,7 @@ impl ServiceIdentityFixture {
         })
     }
 
-    pub fn sign(&self, bytes: &[u8], at: DateTime<Utc>) -> arkret_wire::Result<ProtocolSignature> {
+    pub fn sign(&self, bytes: &[u8], at: Timestamp) -> arkret_wire::Result<ProtocolSignature> {
         Ok(ProtocolSignature {
             verification_method: self.verification_method.clone(),
             created_at: at,

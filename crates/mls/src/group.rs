@@ -17,7 +17,6 @@ use arkret_wire::{
     EndpointId, EventId, EventKind, Hash, KeypackageClaimId, MLS_CIPHERSUITES, MlsGroupId,
     MlsGroupValue, MlsWelcomeDelivery, ReasonCode, ScopeRef, StreamRef, canonical,
 };
-use chrono::Utc;
 use openmls::prelude::{
     BasicCredential, Capabilities, ContentType, CredentialWithKey, Extension, ExtensionType,
     Extensions, GroupContext, GroupId, LeafNode, LeafNodeIndex, LeafNodeParameters, MlsGroup,
@@ -972,7 +971,7 @@ impl ArkretMlsGroup {
             endpoint: snapshot.endpoint.clone(),
             epoch: snapshot.epoch,
             serialized_state: serde_json::to_vec(&snapshot)?,
-            updated_at: Utc::now(),
+            updated_at: arkret_canonical::Timestamp::now(),
         })
     }
 
@@ -1820,7 +1819,7 @@ impl ArkretMlsGroup {
         let accepted_at = accepted_commit
             .commit
             .committed_at
-            .timestamp()
+            .as_second()
             .try_into()
             .map_err(|_| Error::Protocol("Welcome admission predates Unix epoch".into()))?;
         package

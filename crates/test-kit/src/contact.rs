@@ -4,7 +4,7 @@
 //! Reject is an alternative to Response, never a successor to an accepted round.
 
 use anyhow::{Result, ensure};
-use arkret_canonical::DigestSuite;
+use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_event_draft::{EventSpec, TypedEventDraft};
 use arkret_models_collaboration::contact_operations::*;
 use arkret_models_collaboration::events_payloads::contact::*;
@@ -14,7 +14,7 @@ use arkret_models_collaboration::governance::peer_contact::{
 use arkret_models_identity::ServiceResolutionCarrier;
 use arkret_signatures::{Ed25519PayloadSigner, SignEventOptions, sign_event};
 use arkret_wire::{AccountId, Base64UrlString, DidUrl, Event, EventId, Hash, RealmId, ScopeRef};
-use chrono::{DateTime, Duration, Utc};
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use crate::service_identity::ServiceIdentityFixture;
@@ -46,7 +46,7 @@ impl ContactParticipant<'_> {
         )?)
     }
 
-    pub fn event<K: EventSpec>(&self, payload: K::Payload, at: DateTime<Utc>) -> Result<Event> {
+    pub fn event<K: EventSpec>(&self, payload: K::Payload, at: Timestamp) -> Result<Event> {
         ensure!(
             self.account_id.station_id == self.authority.service_id,
             "Contact holder Station mismatch"
@@ -94,7 +94,7 @@ impl ContactParticipant<'_> {
         head: EventId,
         version: u64,
         scope_instances: Vec<ContactScopeInstance>,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> Result<ContactCurrentProof> {
         self.current_in_domain(
             &contact_trust_domain(),
@@ -113,7 +113,7 @@ impl ContactParticipant<'_> {
         round: Hash,
         (head, version): (EventId, u64),
         scope_instances: Vec<ContactScopeInstance>,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> Result<ContactCurrentProof> {
         Ok(ContactCurrentProof::sign_with(
             domain.clone(),
@@ -127,7 +127,7 @@ impl ContactParticipant<'_> {
             scope_instances,
             None,
             at,
-            at + Duration::minutes(15),
+            at + SignedDuration::from_mins(15),
             |bytes| self.authority.sign_contact(bytes, at),
         )?)
     }
@@ -152,7 +152,7 @@ impl ContactCeremonyFixture {
     pub fn normal(
         requester: &ContactParticipant<'_>,
         responder: &ContactParticipant<'_>,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> Result<Self> {
         Self::normal_in_domain(&contact_trust_domain(), requester, responder, at)
     }
@@ -161,7 +161,7 @@ impl ContactCeremonyFixture {
         domain: &arkret_wire::TrustDomainId,
         requester: &ContactParticipant<'_>,
         responder: &ContactParticipant<'_>,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> Result<Self> {
         use arkret_wire::event_spec;
         ensure!(
@@ -413,7 +413,7 @@ impl ContactCeremonyFixture {
             vec![],
             Some(Box::new(closure.clone())),
             at,
-            at + Duration::minutes(15),
+            at + SignedDuration::from_mins(15),
             |bytes| requester.authority.sign_contact(bytes, at),
         )?;
         let terminal_proof = ContactCurrentProof::sign_with(
@@ -428,7 +428,7 @@ impl ContactCeremonyFixture {
             vec![],
             Some(Box::new(closure)),
             at,
-            at + Duration::minutes(15),
+            at + SignedDuration::from_mins(15),
             |bytes| responder.authority.sign_contact(bytes, at),
         )?;
         let request_op = ContactOperationEvidence::Request {

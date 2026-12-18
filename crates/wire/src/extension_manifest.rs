@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use chrono::{DateTime, Utc};
+use arkret_canonical::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -113,7 +113,7 @@ pub struct ExtensionManifest {
     pub manifest_digest: Hash,
     pub publisher_id: DidCoreId,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub published_at: DateTime<Utc>,
+    pub published_at: Timestamp,
     pub dependency_refs: Vec<RegistryContentRef>,
     pub payload_schema_refs: Vec<RegistryContentRef>,
     pub reducer_contract_refs: Vec<ReducerContractRef>,

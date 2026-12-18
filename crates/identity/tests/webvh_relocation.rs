@@ -1,3 +1,4 @@
+use arkret_canonical::Timestamp;
 use arkret_identity::verify_did_webvh_v1_log;
 use arkret_signatures::webvh::{
     PrincipalInceptionInput, PrincipalRotationInput, WebvhRelocationInput,
@@ -5,7 +6,6 @@ use arkret_signatures::webvh::{
     prepare_principal_portability_update, prepare_webvh_relocation, validate_webvh_history_at,
 };
 use arkret_wire::Did;
-use chrono::{DateTime, Utc};
 use ed25519_dalek::SigningKey;
 use serde_json::{Value, json};
 
@@ -27,9 +27,7 @@ fn portable_relocation_preserves_scid_and_requires_direct_predecessor_link() {
         principal_endpoint: &endpoint,
         local_id: "alice",
         also_known_as: &[],
-        version_created_at: DateTime::parse_from_rfc3339("2026-05-06T00:00:00.000Z")
-            .unwrap()
-            .with_timezone(&Utc),
+        version_created_at: "2026-05-06T00:00:00.000Z".parse::<Timestamp>().unwrap(),
         root_seed: &[7u8; 32],
         next_root_public_key_multibase: &current_key,
         witness_policy: None,
@@ -48,9 +46,7 @@ fn portable_relocation_preserves_scid_and_requires_direct_predecessor_link() {
         current_did: &inception.did,
         target_did: &target_did,
         previous_entries: std::slice::from_ref(&inception.log_entry),
-        version_created_at: DateTime::parse_from_rfc3339("2026-05-07T00:00:00.000Z")
-            .unwrap()
-            .with_timezone(&Utc),
+        version_created_at: "2026-05-07T00:00:00.000Z".parse::<Timestamp>().unwrap(),
         current_update_seed: &current_seed,
         next_update_public_key_multibase: &next_key,
         state: &successor_state,
@@ -69,9 +65,7 @@ fn portable_relocation_preserves_scid_and_requires_direct_predecessor_link() {
             current_did: &inception.did,
             target_did: target.as_str(),
             previous_entries: std::slice::from_ref(&inception.log_entry),
-            version_created_at: DateTime::parse_from_rfc3339("2026-05-07T00:00:00.000Z")
-                .unwrap()
-                .with_timezone(&Utc),
+            version_created_at: "2026-05-07T00:00:00.000Z".parse::<Timestamp>().unwrap(),
             current_update_seed: &current_seed,
             next_update_public_key_multibase: &next_key,
             state: &missing_link,
@@ -84,9 +78,7 @@ fn portable_relocation_preserves_scid_and_requires_direct_predecessor_link() {
             current_did: &inception.did,
             target_did: &different_core,
             previous_entries: std::slice::from_ref(&inception.log_entry),
-            version_created_at: DateTime::parse_from_rfc3339("2026-05-07T00:00:00.000Z")
-                .unwrap()
-                .with_timezone(&Utc),
+            version_created_at: "2026-05-07T00:00:00.000Z".parse::<Timestamp>().unwrap(),
             current_update_seed: &current_seed,
             next_update_public_key_multibase: &next_key,
             state: &successor_state,
@@ -95,10 +87,8 @@ fn portable_relocation_preserves_scid_and_requires_direct_predecessor_link() {
     );
 }
 
-fn at(value: &str) -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339(value)
-        .unwrap()
-        .with_timezone(&Utc)
+fn at(value: &str) -> Timestamp {
+    value.parse::<Timestamp>().unwrap()
 }
 
 fn relocated_state(inception: &Value, predecessor: &str, target: &str) -> Value {

@@ -3,10 +3,10 @@
 use std::collections::BTreeMap;
 use std::ops::Deref;
 
+use arkret_canonical::Timestamp;
 use arkret_wire::{
     ActorId, ActorKind, ActorProfileId, BlobRef, DidCoreId, RealmId, SchemaId, WireError,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize, de};
 use serde_json::Value;
 
@@ -50,13 +50,13 @@ pub struct ActorProfile {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub profile_fields: BTreeMap<String, Value>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<ActorId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -77,7 +77,7 @@ impl ActorProfile {
         definition: ActorProfileDefinition,
         id: ActorProfileId,
         realm_id: RealmId,
-        created_at: DateTime<Utc>,
+        created_at: Timestamp,
     ) -> arkret_wire::Result<Self> {
         definition.validate()?;
         if definition

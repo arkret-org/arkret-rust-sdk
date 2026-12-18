@@ -5,6 +5,7 @@
 
 use std::sync::Arc;
 
+use arkret_canonical::Timestamp;
 use arkret_models_applet::AppletManagedDeviceMetadata;
 use arkret_models_applet::exact_current_state::{
     ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
@@ -26,7 +27,6 @@ use arkret_wire::{
     RealmStateSnapshot, ScopeRef, ServiceOperationId as Operation, StreamRef,
     StreamScanRequestBody, StreamScanResponseBody,
 };
-use chrono::{DateTime, Utc};
 
 use crate::request::bind;
 use crate::{Client, Error, Result};
@@ -142,8 +142,8 @@ pub struct OwnStationDeviceSnapshot {
     applet_id: AppletId,
     effective_scope: ScopeRef,
     public_key: [u8; 32],
-    not_before: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    not_before: Timestamp,
+    expires_at: Timestamp,
     epoch: u64,
     instance: OwnStationDeviceInstance,
 }
@@ -163,8 +163,8 @@ impl OwnStationDeviceSnapshot {
         governance: &arkret_identity::VerifiedRealmAuthority,
         metadata: &AppletManagedDeviceMetadata,
         public_key: [u8; 32],
-        not_before: DateTime<Utc>,
-        expires_at: DateTime<Utc>,
+        not_before: Timestamp,
+        expires_at: Timestamp,
         epoch: u64,
         instance: OwnStationDeviceInstance,
     ) -> Result<Self> {
@@ -212,7 +212,7 @@ impl OwnStationDeviceSnapshot {
         &self.binding
     }
     fn check_window(&self) -> Result<()> {
-        let now = Utc::now();
+        let now = Timestamp::now();
         if now < self.not_before || now >= self.expires_at {
             return Err(protocol(
                 "own Station Device authorization window is closed",

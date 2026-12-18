@@ -22,6 +22,7 @@ use std::future::Future;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use arkret_canonical::Timestamp;
 use arkret_egress_policy::OutboundPolicy;
 use arkret_egress_reqwest::EgressGuard;
 use arkret_identity::{
@@ -30,7 +31,6 @@ use arkret_identity::{
     ResolverFailMode, ResolverPolicy, W3cDidDocument, verify_did_webvh_v1_chain_and_witness_bytes,
 };
 use arkret_wire::Did;
-use chrono::{DateTime, Utc};
 use reqwest::Client as HttpClient;
 use tokio::sync::OnceCell;
 
@@ -54,8 +54,8 @@ pub const DEFAULT_HTTP_DID_RESOLVER_MAX_ENTRIES: usize = 1_024;
 #[derive(Clone, Debug)]
 struct CacheEntry {
     resolved: ResolvedDid,
-    fetched_at: DateTime<Utc>,
-    last_accessed_at: DateTime<Utc>,
+    fetched_at: Timestamp,
+    last_accessed_at: Timestamp,
 }
 
 type InflightResolution<T> = Arc<OnceCell<std::result::Result<T, String>>>;
@@ -257,7 +257,7 @@ impl HttpDidResolver {
     fn ttl_secs(&self) -> i64 {
         self.policy
             .ttl
-            .map(|d| d.num_seconds())
+            .map(|d| d.as_secs())
             .unwrap_or(DEFAULT_HTTP_DID_RESOLVER_TTL_SECS)
     }
 
@@ -275,11 +275,9 @@ impl HttpDidResolver {
     fn cached(&self, did: &Did) -> Option<ResolvedDid> {
         let mut cache = self.cache.lock().ok()?;
         let entry = cache.get_mut(did)?;
-        let age = Utc::now()
-            .signed_duration_since(entry.fetched_at)
-            .num_seconds();
+        let age = Timestamp::now().duration_since(entry.fetched_at).as_secs();
         if age >= 0 && age < self.ttl_secs() {
-            entry.last_accessed_at = Utc::now();
+            entry.last_accessed_at = Timestamp::now();
             Some(entry.resolved.clone())
         } else {
             None
@@ -289,11 +287,9 @@ impl HttpDidResolver {
     fn stale_within_outage(&self, did: &Did) -> Option<ResolvedDid> {
         let mut cache = self.cache.lock().ok()?;
         let entry = cache.get_mut(did)?;
-        let age = Utc::now()
-            .signed_duration_since(entry.fetched_at)
-            .num_seconds();
+        let age = Timestamp::now().duration_since(entry.fetched_at).as_secs();
         if age >= 0 && age <= self.max_stale_secs() {
-            entry.last_accessed_at = Utc::now();
+            entry.last_accessed_at = Timestamp::now();
             Some(entry.resolved.clone())
         } else {
             cache.remove(did);
@@ -303,7 +299,7 @@ impl HttpDidResolver {
 
     fn cache_put(&self, did: &Did, resolved: &ResolvedDid) {
         if let Ok(mut cache) = self.cache.lock() {
-            let now = Utc::now();
+            let now = Timestamp::now();
             if let Some(entry) = cache.get_mut(did) {
                 *entry = CacheEntry {
                     resolved: resolved.clone(),
@@ -772,7 +768,7 @@ mod tests {
             .unwrap()
             .get_mut(&expired)
             .unwrap()
-            .fetched_at = Utc::now() - chrono::TimeDelta::days(9);
+            .fetched_at = Timestamp::now() - jiff::SignedDuration::from_hours((9) * 24);
         assert!(resolver.stale_within_outage(&expired).is_none());
         assert_eq!(resolver.cache.lock().unwrap().len(), 1);
     }

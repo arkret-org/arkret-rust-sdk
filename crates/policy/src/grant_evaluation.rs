@@ -26,6 +26,7 @@
 //! Strand scope shorthand whose narrowing the covering resource selector
 //! already expresses (`authz/resource-selector-grammar.md` §2.2).
 
+use arkret_canonical::Timestamp;
 use arkret_canonical::timezone::IanaTimeZone;
 use arkret_models_kernel::governance::grant_constraint::{
     CapabilityGrant, GrantConstraint, GrantConstraintConditionKind, GrantConstraintEffect,
@@ -36,7 +37,8 @@ use arkret_wire::{
     ActorId, CapabilityActionId, EvaluationClass, Facet, GrantId, ResourceSelectorKind,
     WireResourceSelector,
 };
-use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, Utc};
+use jiff::SignedDuration;
+use jiff::civil::{Date, Time};
 
 /// The output field set of a known read. A signed envelope can contain fields
 /// whose object-relative paths cannot be reconstructed from the envelope alone.
@@ -50,9 +52,9 @@ pub enum ReadFieldSet {
 #[derive(Clone, Debug)]
 pub struct IssuanceBudgetFacts {
     pub account: arkret_wire::AccountId,
-    pub started_at: DateTime<Utc>,
-    pub checked_at: DateTime<Utc>,
-    pub expires_at: DateTime<Utc>,
+    pub started_at: Timestamp,
+    pub checked_at: Timestamp,
+    pub expires_at: Timestamp,
 }
 
 /// The facts of one operation that constraint matchers read beyond its
@@ -71,7 +73,7 @@ pub struct OperationFacts {
     /// actor's exact operation. Missing issuer observations never populate it.
     pub sessionless_operation: Option<(ActorId, CapabilityActionId, WireResourceSelector)>,
     /// Original Realm grant acceptance times from the evaluating authority cut.
-    pub grant_accepted_at: std::sync::Arc<std::collections::BTreeMap<GrantId, DateTime<Utc>>>,
+    pub grant_accepted_at: std::sync::Arc<std::collections::BTreeMap<GrantId, Timestamp>>,
     /// Applet identity and signer epoch independently resolved at the write cut.
     pub applet_id: Option<String>,
     pub executed_by: Option<ActorId>,
@@ -97,7 +99,7 @@ pub struct OperationFacts {
     /// Field paths a read returns. Present only for a read operation.
     pub read_fields: Option<ReadFieldSet>,
     /// The verified `created_at` of the target object (§16.1 windows).
-    pub target_created_at: Option<DateTime<Utc>>,
+    pub target_created_at: Option<Timestamp>,
     /// Current controller of the exact Realm being read.
     pub realm_controller: Option<(arkret_wire::RealmId, ActorId)>,
     /// Encryption of the original Message actually being disclosed.
@@ -120,7 +122,7 @@ pub struct AuthorizationOperation<'a> {
     pub actions: &'a [&'a str],
     pub target: &'a WireResourceSelector,
     /// The verification time, fixed once for the whole evaluation.
-    pub at: DateTime<Utc>,
+    pub at: Timestamp,
     pub facts: &'a OperationFacts,
 }
 
@@ -945,11 +947,11 @@ fn canonical_evaluation_class(constraint: &GrantConstraint) -> Option<Evaluation
 
 // ── temporal (§16.1) ────────────────────────────────────────────────────
 
-fn temporal_skew() -> TimeDelta {
+fn temporal_skew() -> SignedDuration {
     let descriptor = arkret_identifiers::protocol_time_tolerance_scenario_descriptor(
         arkret_identifiers::ProtocolTimeToleranceScenario::TemporalConstraint,
     );
-    TimeDelta::milliseconds(descriptor.tolerance_ms())
+    SignedDuration::from_millis(descriptor.tolerance_ms())
 }
 
 fn temporal_matches(
@@ -975,9 +977,7 @@ fn temporal_matches(
     if window_subkind && constraint.applies_to_actions.is_empty() {
         return Tri::Unknown;
     }
-    let (Some(earliest), Some(latest)) =
-        (now.checked_sub_signed(skew), now.checked_add_signed(skew))
-    else {
+    let (Some(earliest), Some(latest)) = (now.checked_sub(skew), now.checked_add(skew)) else {
         return Tri::Unknown;
     };
     let mut result = Tri::Yes;
@@ -1072,17 +1072,17 @@ fn temporal_matches(
 const MAX_DURATION_MS: u64 = 9_007_199_254_740_991;
 
 fn object_window_predicate(
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     window_ms: u64,
-    now: DateTime<Utc>,
-    skew: TimeDelta,
+    now: Timestamp,
+    skew: SignedDuration,
 ) -> Tri {
     let deadline = (1..=MAX_DURATION_MS)
         .contains(&window_ms)
-        .then(|| TimeDelta::try_milliseconds(window_ms as i64))
+        .then(|| Some(SignedDuration::from_millis(window_ms as i64)))
         .flatten()
-        .and_then(|window| created_at.checked_add_signed(window))
-        .zip(now.checked_sub_signed(skew));
+        .and_then(|window| created_at.checked_add(window))
+        .zip(now.checked_sub(skew));
     match deadline {
         Some((deadline, earliest)) => Tri::from_bool(earliest <= deadline),
         None => Tri::Unknown,
@@ -1090,33 +1090,33 @@ fn object_window_predicate(
 }
 
 /// Add a fixed elapsed millisecond duration within the IEEE-754 safe-integer range.
-pub(crate) fn budget_deadline(start: DateTime<Utc>, duration_ms: u64) -> Option<DateTime<Utc>> {
+pub(crate) fn budget_deadline(start: Timestamp, duration_ms: u64) -> Option<Timestamp> {
     if duration_ms > MAX_DURATION_MS {
         return None;
     }
-    let delta = TimeDelta::try_milliseconds(duration_ms as i64)?;
-    start.checked_add_signed(delta)
+    let delta = Some(SignedDuration::from_millis(duration_ms as i64))?;
+    start.checked_add(delta)
 }
 
-fn parse_local_time(value: &str) -> Option<NaiveTime> {
+fn parse_local_time(value: &str) -> Option<Time> {
     let bytes = value.as_bytes();
     let format = match bytes.len() {
         5 => "%H:%M",
         8 => "%H:%M:%S",
         _ => return None,
     };
-    NaiveTime::parse_from_str(value, format).ok()
+    Time::strptime(format, value).ok()
 }
 
-fn weekday_token(day: chrono::Weekday) -> GrantConstraintRecurrenceDay {
+fn weekday_token(day: jiff::civil::Weekday) -> GrantConstraintRecurrenceDay {
     match day {
-        chrono::Weekday::Mon => GrantConstraintRecurrenceDay::Mon,
-        chrono::Weekday::Tue => GrantConstraintRecurrenceDay::Tue,
-        chrono::Weekday::Wed => GrantConstraintRecurrenceDay::Wed,
-        chrono::Weekday::Thu => GrantConstraintRecurrenceDay::Thu,
-        chrono::Weekday::Fri => GrantConstraintRecurrenceDay::Fri,
-        chrono::Weekday::Sat => GrantConstraintRecurrenceDay::Sat,
-        chrono::Weekday::Sun => GrantConstraintRecurrenceDay::Sun,
+        jiff::civil::Weekday::Monday => GrantConstraintRecurrenceDay::Mon,
+        jiff::civil::Weekday::Tuesday => GrantConstraintRecurrenceDay::Tue,
+        jiff::civil::Weekday::Wednesday => GrantConstraintRecurrenceDay::Wed,
+        jiff::civil::Weekday::Thursday => GrantConstraintRecurrenceDay::Thu,
+        jiff::civil::Weekday::Friday => GrantConstraintRecurrenceDay::Fri,
+        jiff::civil::Weekday::Saturday => GrantConstraintRecurrenceDay::Sat,
+        jiff::civil::Weekday::Sunday => GrantConstraintRecurrenceDay::Sun,
     }
 }
 
@@ -1144,8 +1144,8 @@ pub(crate) fn is_daily_utc_window(recurrence: &GrantConstraintRecurrence) -> boo
 /// local day. An unregistered frequency, an unknown timezone, a lone window
 /// boundary, or a boundary that falls in a DST gap or overlap fails closed.
 fn recurrence_matches(
-    now: DateTime<Utc>,
-    skew: TimeDelta,
+    now: Timestamp,
+    skew: SignedDuration,
     recurrence: &GrantConstraintRecurrence,
 ) -> Tri {
     if !recurrence.extra.is_empty() {
@@ -1175,14 +1175,12 @@ fn recurrence_matches(
         },
         _ => return Tri::Unknown,
     };
-    let (Some(earliest), Some(latest)) =
-        (now.checked_sub_signed(skew), now.checked_add_signed(skew))
-    else {
+    let (Some(earliest), Some(latest)) = (now.checked_sub(skew), now.checked_add(skew)) else {
         return Tri::Unknown;
     };
     let Some(first_day) = timezone
         .local_datetime(earliest)
-        .and_then(|local| local.date().pred_opt())
+        .and_then(|local| local.date().yesterday().ok())
     else {
         return Tri::Unknown;
     };
@@ -1192,14 +1190,14 @@ fn recurrence_matches(
     let mut day = first_day;
     let mut result = Tri::No;
     while day <= last_day {
-        let Some(next_day) = day.succ_opt() else {
+        let Some(next_day) = day.tomorrow().ok() else {
             return result.or(Tri::Unknown);
         };
         let listed =
             recurrence.days.is_empty() || recurrence.days.contains(&weekday_token(day.weekday()));
         if listed {
             let (start, end, end_day) = match window {
-                None => (NaiveTime::MIN, NaiveTime::MIN, next_day),
+                None => (Time::MIN, Time::MIN, next_day),
                 Some((start, end)) if start <= end => (start, end, day),
                 Some((start, end)) => (start, end, next_day),
             };
@@ -1224,12 +1222,8 @@ fn recurrence_matches(
     result
 }
 
-fn local_instant(
-    timezone: &IanaTimeZone,
-    day: NaiveDate,
-    time: NaiveTime,
-) -> Option<DateTime<Utc>> {
-    timezone.resolve_unambiguous(day.and_time(time))
+fn local_instant(timezone: &IanaTimeZone, day: Date, time: Time) -> Option<Timestamp> {
+    timezone.resolve_unambiguous(day.to_datetime(time))
 }
 
 // ── field_access (§16.2) ────────────────────────────────────────────────
@@ -1743,7 +1737,7 @@ fn quota_reservation(
         GrantConstraintScope::Global => vec!["global".to_owned(), actor],
     };
     let counter_key = serde_json::to_string(&key).ok()?;
-    let verification_ms = operation.at.timestamp_millis();
+    let verification_ms = operation.at.as_millisecond();
     Some(QuotaReservation {
         grant_id: grant.id.clone(),
         constraint_key: constraint_key(constraint)?,
@@ -1911,13 +1905,13 @@ mod tests;
 #[cfg(test)]
 mod constraint_ceiling_tests;
 
-pub fn capability_grant_expires_at(grant: &CapabilityGrant) -> Option<DateTime<Utc>> {
+pub fn capability_grant_expires_at(grant: &CapabilityGrant) -> Option<Timestamp> {
     capability_constraints_expires_at(&grant.constraints)
 }
 
 /// Only an independent global allow window bounds the grant itself
 /// (capabilities.md section 6.1); per-action and recurring windows do not.
-pub fn capability_constraints_expires_at(constraints: &[GrantConstraint]) -> Option<DateTime<Utc>> {
+pub fn capability_constraints_expires_at(constraints: &[GrantConstraint]) -> Option<Timestamp> {
     constraints
         .iter()
         .filter(|constraint| {
@@ -1935,16 +1929,16 @@ pub fn capability_constraints_expires_at(constraints: &[GrantConstraint]) -> Opt
 /// a receipt must never turn a recurring permission into a longer lease.
 pub fn capability_grant_temporal_horizon(
     grant: &CapabilityGrant,
-    at: DateTime<Utc>,
-    horizon: DateTime<Utc>,
-) -> DateTime<Utc> {
+    at: Timestamp,
+    horizon: Timestamp,
+) -> Timestamp {
     let mut limit = horizon;
     let skew = temporal_skew();
-    let mut include = |boundary: DateTime<Utc>| {
+    let mut include = |boundary: Timestamp| {
         for candidate in [
             Some(boundary),
-            boundary.checked_sub_signed(skew),
-            boundary.checked_add_signed(skew),
+            boundary.checked_sub(skew),
+            boundary.checked_add(skew),
         ]
         .into_iter()
         .flatten()
@@ -1986,15 +1980,13 @@ pub fn capability_grant_temporal_horizon(
             },
             _ => return at,
         };
-        let (Some(earliest), Some(latest)) = (
-            at.checked_sub_signed(skew),
-            horizon.checked_add_signed(skew),
-        ) else {
+        let (Some(earliest), Some(latest)) = (at.checked_sub(skew), horizon.checked_add(skew))
+        else {
             return at;
         };
         let Some(mut day) = timezone
             .local_datetime(earliest)
-            .and_then(|local| local.date().pred_opt())
+            .and_then(|local| local.date().yesterday().ok())
         else {
             return at;
         };
@@ -2002,13 +1994,13 @@ pub fn capability_grant_temporal_horizon(
             return at;
         };
         while day <= last {
-            let Some(next) = day.succ_opt() else {
+            let Some(next) = day.tomorrow().ok() else {
                 return at;
             };
             if recurrence.days.is_empty() || recurrence.days.contains(&weekday_token(day.weekday()))
             {
                 let (start, end, end_day) = match window {
-                    None => (NaiveTime::MIN, NaiveTime::MIN, next),
+                    None => (Time::MIN, Time::MIN, next),
                     Some((start, end)) => (start, end, if start <= end { day } else { next }),
                 };
                 for boundary in [

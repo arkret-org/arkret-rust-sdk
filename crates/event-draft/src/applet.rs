@@ -2,12 +2,12 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::Timestamp;
 use arkret_identifiers::AppletId;
 use arkret_models_applet::{
     AppletBridgeErrorClass, AppletBridgeErrorPayload, AppletBridgeVisibilityScope,
 };
 use arkret_wire::{ActorId, NonEmptyString, RealmId, ScopeRef};
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::{EventDraftError, EventIntent, Result, TypedEventDraft};
@@ -65,7 +65,7 @@ impl AppletBridgeErrorBuilder {
         self
     }
 
-    pub fn build(self, created_at: DateTime<Utc>) -> Result<EventIntent> {
+    pub fn build(self, created_at: Timestamp) -> Result<EventIntent> {
         let external_ref = self
             .external_ref
             .map(|value| match value {

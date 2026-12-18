@@ -1,5 +1,6 @@
 //! Agent runtime pairing and requested-scope DTOs.
 
+use arkret_canonical::Timestamp;
 pub use arkret_models_identity::AgentRuntimePublicKey;
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
@@ -7,7 +8,6 @@ use arkret_wire::{
     NonEmptyString, OpaqueLocalId, RequestId, Result, SchemaId, WireError, canonical,
     project_did_to_core_id,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -213,9 +213,9 @@ pub struct AgentRuntimeKeyPossessionProof {
     pub challenge: OpaqueLocalId,
     pub audience_id: DidCoreId,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(with = "canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub runtime_key_binding_digest: Hash,
     pub transcript_digest: Hash,
     pub signature: Base64UrlString,
@@ -302,8 +302,8 @@ impl AgentRuntimeKeyPossessionProof {
         public_key: &AgentRuntimePublicKey,
         expected_binding_digest: &Hash,
         pairing_code: &str,
-        pairing_expires_at: DateTime<Utc>,
-        verifier_now: DateTime<Utc>,
+        pairing_expires_at: Timestamp,
+        verifier_now: Timestamp,
     ) -> Result<Vec<u8>> {
         if public_key.kty.as_str() != "OKP"
             || public_key.algorithm.as_str() != "Ed25519"
@@ -339,9 +339,9 @@ impl AgentRuntimeKeyPossessionProof {
                 "Agent runtime key or signature is not canonical Ed25519 material".into(),
             ));
         }
-        if self.created_at > verifier_now + chrono::Duration::seconds(60)
+        if self.created_at > verifier_now + jiff::SignedDuration::from_secs(60)
             || self.created_at >= self.expires_at
-            || self.expires_at > self.created_at + chrono::Duration::seconds(300)
+            || self.expires_at > self.created_at + jiff::SignedDuration::from_secs(300)
             || self.expires_at > pairing_expires_at
             || verifier_now >= self.expires_at
         {
@@ -365,7 +365,7 @@ impl AgentRuntimeKeyPossessionProof {
 pub struct AgentRequestedScopeDisclosureProof {
     pub verification_method: DidUrl,
     #[serde(with = "canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(deserialize_with = "deserialize_disclosure_jws")]
     pub jws: String,
 }
@@ -404,9 +404,9 @@ pub struct AgentRequestedScopeDisclosure {
     pub audience: NonEmptyString,
     pub challenge: NonEmptyString,
     #[serde(with = "canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub proofs: [AgentRequestedScopeDisclosureProof; 1],
 }
 
@@ -456,8 +456,9 @@ impl AgentRequestedScopeDisclosure {
                     .into(),
             ));
         }
-        let lifetime = self.expires_at.signed_duration_since(self.issued_at);
-        if lifetime <= chrono::Duration::zero() || lifetime > chrono::Duration::seconds(300) {
+        let lifetime = self.expires_at.duration_since(self.issued_at);
+        if lifetime <= jiff::SignedDuration::ZERO || lifetime > jiff::SignedDuration::from_secs(300)
+        {
             return Err(WireError::Protocol(
                 "agent requested-scope disclosure lifetime must be within 1..=300 seconds".into(),
             ));
@@ -477,7 +478,7 @@ impl AgentRequestedScopeDisclosure {
     }
 
     /// Check the admission cut separately from inspection of retained evidence.
-    pub fn validate_at(&self, now: DateTime<Utc>) -> Result<()> {
+    pub fn validate_at(&self, now: Timestamp) -> Result<()> {
         self.validate()?;
         if now < self.proofs[0].created_at || now >= self.expires_at {
             return Err(WireError::Protocol(

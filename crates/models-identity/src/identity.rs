@@ -160,7 +160,7 @@ pub struct IdentityDocumentView {
         skip_serializing_if = "Option::is_none",
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub cached_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub cached_at: Option<arkret_canonical::Timestamp>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -208,7 +208,7 @@ pub struct DidOperationSubmitResponseBody {
     pub status: DidOperationSubmitStatus,
     pub did: Did,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub accepted_at: chrono::DateTime<chrono::Utc>,
+    pub accepted_at: arkret_canonical::Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sequence: Option<u64>,
     pub operation_ref: String,
@@ -340,7 +340,7 @@ mod did_operation_tests {
         let mut outcome = DidOperationSubmitResponseBody {
             status: DidOperationSubmitStatus::Accepted,
             did: request.did.clone(),
-            accepted_at: chrono::Utc::now(),
+            accepted_at: arkret_canonical::Timestamp::now(),
             sequence: Some(1),
             operation_ref: format!("{}?versionId=1-zabc", request.did),
             receipts: Vec::new(),

@@ -1,8 +1,7 @@
 //! One-shot producer Event proof construction.
 
-use arkret_canonical::{base64url_encode, canonical};
+use arkret_canonical::{Timestamp, base64url_encode, canonical};
 use arkret_wire::{Audience, AuthoredEvent, ProducerEventProof};
-use chrono::{DateTime, Utc};
 
 use crate::{Error, EventSigner, Result};
 
@@ -11,7 +10,7 @@ use crate::{Error, EventSigner, Result};
 pub struct SignEventOptions {
     pub domain: Option<String>,
     pub audience: Option<Audience>,
-    pub created_at: Option<DateTime<Utc>>,
+    pub created_at: Option<Timestamp>,
 }
 
 impl SignEventOptions {
@@ -29,7 +28,7 @@ impl SignEventOptions {
         self
     }
 
-    pub fn with_created_at(mut self, created_at: DateTime<Utc>) -> Self {
+    pub fn with_created_at(mut self, created_at: Timestamp) -> Self {
         self.created_at = Some(created_at);
         self
     }
@@ -70,7 +69,7 @@ pub fn sign_event<S: EventSigner + ?Sized>(
     let mut proof = ProducerEventProof {
         verification_method,
         created_at: canonical::normalize_timestamp_canonical(
-            options.created_at.unwrap_or_else(Utc::now),
+            options.created_at.unwrap_or_else(Timestamp::now),
         ),
         domain: options.domain,
         audience: options.audience,
@@ -92,7 +91,6 @@ mod tests {
     use std::collections::BTreeMap;
 
     use arkret_wire::{ActorId, DidCoreId, Event, EventId, RealmId, ScopeRef};
-    use chrono::TimeZone;
     use ed25519_dalek::SigningKey;
     use serde_json::json;
 
@@ -112,7 +110,7 @@ mod tests {
             authorization_ref: None,
             applet_id: None,
             external_ref: None,
-            created_at: Utc.with_ymd_and_hms(2026, 9, 16, 0, 0, 0).unwrap(),
+            created_at: Timestamp::from_utc_calendar(2026, 9, 16, 0, 0, 0).unwrap(),
             semantic_refs: Vec::new(),
             payload: BTreeMap::from([("body".to_owned(), json!("hello"))]),
             producer_proof: None,

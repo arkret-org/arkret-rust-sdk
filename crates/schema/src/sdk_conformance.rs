@@ -1,9 +1,8 @@
 use std::collections::BTreeSet;
 
-use arkret_canonical::canonical;
+use arkret_canonical::{Timestamp, canonical};
 use arkret_identifiers::Did;
 use arkret_wire::{DidCoreId, DidUrl, SchemaId};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use thiserror::Error;
@@ -19,7 +18,7 @@ pub struct SdkConformanceClaim {
     pub specification_revision: String,
     pub contract_digest: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub issuer: SdkClaimIssuer,
     pub clause_claims: Vec<SdkClauseClaim>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

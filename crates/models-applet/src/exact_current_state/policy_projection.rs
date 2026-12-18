@@ -2,6 +2,7 @@
 //! has neither an independent identifier nor a caller-controlled schema tag.
 //! Reconstruct the complete domain document before evaluating authority.
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::recovery_policy::{RecoveryPolicy, RecoveryPolicySignatureProof};
 use arkret_models_kernel::governance::operation_wire::{
     ManagementReviewRequirement, Policy, PolicyRule, PolicySetValue,
@@ -10,7 +11,6 @@ use arkret_wire::{
     AccountId, ActorId, CurrentRevision, ManagementOperation, PolicyEffect, PolicyId, PolicyKind,
     RealmId, RecoveryMethod, SchemaId, TrustDomainId, XExtensionMap,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{CurrentPolicy, PolicyExactCurrentSelector};
@@ -65,17 +65,17 @@ pub struct PolicyStateValue {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub not_before: Option<DateTime<Utc>>,
+    pub not_before: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -88,7 +88,7 @@ pub struct PolicyStateValue {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     #[serde(default, flatten)]
     pub extra: XExtensionMap,
 }
@@ -107,21 +107,21 @@ pub struct RecoveryPolicyStateValue {
     )]
     pub cooldown_ms: Option<u64>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub not_before: Option<DateTime<Utc>>,
+    pub not_before: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     pub signature_proof: RecoveryPolicySignatureProof,
     pub methods: Vec<RecoveryMethod>,
     #[serde(default, flatten)]

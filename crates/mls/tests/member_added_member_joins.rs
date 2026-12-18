@@ -562,7 +562,7 @@ fn scope() -> ScopeRef {
 fn signature(_context: DetachedSignatureContext) -> DetachedObjectSignature {
     DetachedObjectSignature {
         verification_method: DidUrl::new("did:web:station.example#authority").unwrap(),
-        created_at: chrono::Utc::now(),
+        created_at: arkret_canonical::Timestamp::now(),
         signature: arkret_wire::Base64UrlString::new("c2lnbmF0dXJl".to_owned()).unwrap(),
     }
 }
@@ -596,7 +596,7 @@ fn accepted(
         authorization_ref: None,
         applet_id: None,
         external_ref: None,
-        created_at: chrono::Utc::now(),
+        created_at: arkret_canonical::Timestamp::now(),
         semantic_refs: Vec::new(),
         payload: payload.into_iter().collect(),
         producer_proof: None,
@@ -614,7 +614,7 @@ fn accepted(
             arkret_canonical::DigestSuite::Sha256,
             [0x71; 32],
         )),
-        committed_at: chrono::Utc::now(),
+        committed_at: arkret_canonical::Timestamp::now(),
         producer_signer_fact_digest: None,
         signature: signature(DetachedSignatureContext::StreamCommit),
     };
@@ -781,7 +781,7 @@ fn a_member_that_joined_from_a_welcome_adds_the_next_member() {
 fn delayed_welcome_projects_and_recovers_only_the_package_in_its_winning_add() {
     use arkret_mls::{mls_key_package_record_for_accepted_add, mls_key_package_record_from_claim};
     use arkret_models_crypto::KeyPackageClaimRecord;
-    use chrono::{Duration, Utc};
+    use jiff::SignedDuration;
 
     let alice = actor("alice");
     let bob = actor("bob");
@@ -802,7 +802,7 @@ fn delayed_welcome_projects_and_recovers_only_the_package_in_its_winning_add() {
     .unwrap();
     let mut claim: KeyPackageClaimRecord =
         serde_json::from_value(fixture["outcome"]["claim_outcome"]["claims"][0].clone()).unwrap();
-    let expiry = Utc::now() + Duration::seconds(5);
+    let expiry = arkret_canonical::Timestamp::now() + SignedDuration::from_secs(5);
     let mut package = recipient.key_package_record_expiring_at(expiry).unwrap();
     package.claim_id = Some(claim.claim_id.clone());
     package.state = MlsKeyPackageState::Claimed;
@@ -848,7 +848,7 @@ fn delayed_welcome_projects_and_recovers_only_the_package_in_its_winning_add() {
     mls_key_package_record_from_claim(&claim).unwrap();
     assert!(winning.commit.committed_at < expiry);
     // OpenMLS rejects the not-after Unix second and all later times.
-    if let Ok(wait) = (expiry - Utc::now()).to_std() {
+    if let Ok(wait) = std::time::Duration::try_from(expiry - arkret_canonical::Timestamp::now()) {
         std::thread::sleep(wait);
     }
     assert!(mls_key_package_record_from_claim(&claim).is_err());
@@ -866,7 +866,7 @@ fn delayed_welcome_projects_and_recovers_only_the_package_in_its_winning_add() {
             .is_err()
     );
     let mut later = winning.clone();
-    later.commit.committed_at = expiry + Duration::seconds(1);
+    later.commit.committed_at = expiry + SignedDuration::from_secs(1);
     assert!(mls_key_package_record_for_accepted_add(&claim, &later).is_err());
     let welcome = delivery(&winning, &bob, &device(2), &add);
     let installed =

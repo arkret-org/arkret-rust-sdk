@@ -1,9 +1,9 @@
 //! Accountability-grant Event materialization.
 
+use arkret_canonical::Timestamp;
 use arkret_models_applet::applet::AppletDelegatedEventAuthorization;
 use arkret_models_kernel::governance::accountability::AccountabilityGrantPayload;
 use arkret_wire::{ActorId, ScopeRef, event_spec};
-use chrono::{DateTime, Utc};
 
 use crate::{EventIntent, Result, TypedEventDraft};
 
@@ -12,7 +12,7 @@ pub fn accountability_grant_intent(
     payload: &AccountabilityGrantPayload,
     scope_ref: ScopeRef,
     issuer_actor_id: ActorId,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
     authorization: Option<&AppletDelegatedEventAuthorization>,
 ) -> Result<EventIntent> {
     let mut draft = TypedEventDraft::<event_spec::IdentityAccountabilityGrant>::new(

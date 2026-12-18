@@ -263,6 +263,21 @@
       "reason": "Five core repositories declare 0.4. 0.3 comes from dioxus-web 0.7.10, dioxus-sdk-time and backon.",
       "expires_when": "family dioxus-0.7.10-fullstack expires.",
       "review_after": "2026-12-01"
+    },
+    {
+      "crate": "jiff",
+      "majors": [
+        "0.2",
+        "1"
+      ],
+      "declared_majors": [
+        "0.2",
+        "1"
+      ],
+      "owner": "coauth",
+      "reason": "The SDK and service timestamps use Jiff 1.1.1. jiff-cron 0.3.0 currently accepts Jiff 0.2 Zoned values. Coauth and Savfox explicitly convert only at the cron scheduling boundary, preserving epoch nanoseconds.",
+      "expires_when": "jiff-cron publishes a Jiff 1-compatible release and the two scheduling adapters and jiff02 aliases are removed.",
+      "review_after": "2027-01-18"
     }
   ]
 }

@@ -15,7 +15,8 @@
 //!
 //! Device verification and MLS Welcome delivery do not belong here.
 
-use chrono::{DateTime, Duration, Utc};
+use arkret_canonical::Timestamp;
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -74,7 +75,7 @@ pub const MAX_SIGNAL_PLAINTEXT_BYTES: usize = 46 * 1024;
 pub const MAX_SIGNAL_CIPHERTEXT_CHARS: usize = 62_827;
 
 /// Hard TTL ceiling across every class.
-pub const MAX_SIGNAL_TTL: Duration = Duration::seconds(120);
+pub const MAX_SIGNAL_TTL: SignedDuration = SignedDuration::from_secs(120);
 
 /// Server-visible product classification of a Signal.
 ///
@@ -99,11 +100,11 @@ pub enum SignalClass {
 
 impl SignalClass {
     /// Protocol maximum `expires_at - sent_at` for this class.
-    pub fn max_ttl(self) -> Duration {
+    pub fn max_ttl(self) -> SignedDuration {
         match self {
-            Self::Setup => Duration::seconds(120),
-            Self::Moderation => Duration::seconds(60),
-            Self::Session => Duration::seconds(120),
+            Self::Setup => SignedDuration::from_secs(120),
+            Self::Moderation => SignedDuration::from_secs(60),
+            Self::Session => SignedDuration::from_secs(120),
         }
     }
 }
@@ -164,8 +165,8 @@ pub struct SignalAeadBinding<'a> {
     /// sender authorization.
     pub authority_commit_id: &'a StreamCommitId,
     pub signal_class: SignalClass,
-    pub sent_at: DateTime<Utc>,
-    pub expires_at: DateTime<Utc>,
+    pub sent_at: Timestamp,
+    pub expires_at: Timestamp,
     /// Construction id; [`Self::validate`] pins it to [`SIGNAL_AEAD_SCHEME`].
     pub scheme: &'a str,
     pub key_ref: &'a SignalKeyRef,
@@ -219,9 +220,9 @@ impl SignalAeadBinding<'_> {
                 code: ErrorCode::SignalTtlOutOfRange,
                 message: format!(
                     "signal TTL {}s exceeds the {:?} class ceiling of {}s",
-                    ttl.num_seconds(),
+                    ttl.as_secs(),
                     self.signal_class,
-                    ceiling.num_seconds()
+                    ceiling.as_secs()
                 ),
             });
         }
@@ -339,9 +340,9 @@ pub struct SignalEnvelope {
     pub authority_commit_id: StreamCommitId,
     pub signal_class: SignalClass,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub sent_at: DateTime<Utc>,
+    pub sent_at: Timestamp,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub encrypted_payload: SignalEncryptedPayload,
     pub proof: SignalProof,
 }
@@ -633,7 +634,6 @@ impl SignalRelayRequestBody {
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeZone;
 
     use super::*;
     use crate::AccountId;
@@ -642,8 +642,8 @@ mod tests {
         RealmId::new("ak:realm:AY789mrKRCQEVlbVgiTgLdjVO5oCMJiUCrF-D-JlRNxI").unwrap()
     }
 
-    fn sent_at() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 7, 28, 12, 0, 0).unwrap()
+    fn sent_at() -> Timestamp {
+        Timestamp::from_utc_calendar(2026, 7, 28, 12, 0, 0).unwrap()
     }
 
     fn actor() -> ActorId {
@@ -670,7 +670,7 @@ mod tests {
             StreamCommitId::from_digest([0xaa; 32]),
             signal_class,
             sent_at(),
-            sent_at() + Duration::seconds(ttl_seconds),
+            sent_at() + SignedDuration::from_secs(ttl_seconds),
         )
     }
 
@@ -694,7 +694,7 @@ mod tests {
         wire["proof"]["created_at"] = wire["sent_at"].clone();
         assert!(serde_json::from_value::<SignalEnvelope>(wire).is_err());
         let mut changed = original;
-        changed.sent_at += Duration::seconds(1);
+        changed.sent_at += SignedDuration::from_secs(1);
         assert_ne!(
             changed.proof_binding_bytes().unwrap(),
             canonical::canonical_json_bytes(&binding).unwrap()
@@ -886,7 +886,7 @@ mod tests {
         baseline.validate_structural().unwrap();
 
         let mut retimed = baseline.clone();
-        retimed.expires_at = sent_at() + Duration::seconds(20);
+        retimed.expires_at = sent_at() + SignedDuration::from_secs(20);
         assert_ne!(
             baseline.proof_binding_bytes().unwrap(),
             retimed.proof_binding_bytes().unwrap()
@@ -902,7 +902,7 @@ mod tests {
             .unwrap();
         let mutations: [fn(&mut SignalEnvelope); 5] = [
             |envelope: &mut SignalEnvelope| {
-                envelope.expires_at = sent_at() + Duration::seconds(20);
+                envelope.expires_at = sent_at() + SignedDuration::from_secs(20);
             },
             |envelope: &mut SignalEnvelope| envelope.signal_class = SignalClass::Setup,
             |envelope: &mut SignalEnvelope| envelope.encrypted_payload.epoch += 1,

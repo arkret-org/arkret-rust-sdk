@@ -14,10 +14,10 @@
 //! inconsistent one). `Deserialize` routes through the same validation, so a
 //! binding cannot be forged by round-tripping JSON either.
 
-use arkret_canonical::canonical;
+use arkret_canonical::{Timestamp, canonical};
 pub use arkret_wire::DidFreshnessRiskTier;
 use arkret_wire::{Did, DidFreshnessProfileId, DidUrl, Hash, TrustDomainId};
-use chrono::{DateTime, Duration, Utc};
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use crate::W3cDidDocument;
@@ -276,15 +276,15 @@ impl FreshnessProfile {
     /// strictest representable window — the fail-closed direction.
     pub fn high_tier(
         id: DidFreshnessProfileId,
-        fresh_for: Duration,
-        hard_expiry: Option<Duration>,
+        fresh_for: SignedDuration,
+        hard_expiry: Option<SignedDuration>,
     ) -> Self {
         debug_assert_eq!(
             id.risk_tier(),
             DidFreshnessRiskTier::High,
             "`high_tier` may only build a profile registered as the high tier"
         );
-        let fresh_for_ms = fresh_for.num_milliseconds().max(1) as u64;
+        let fresh_for_ms = fresh_for.as_millis().max(1) as u64;
         Self {
             freshness_profile_id: id.as_str().to_owned(),
             risk_tier: DidFreshnessRiskTier::High,
@@ -292,9 +292,7 @@ impl FreshnessProfile {
             fresh_for_ms: Some(fresh_for_ms),
             hard_expiry_ms: Some(
                 hard_expiry
-                    .map_or(fresh_for_ms, |window| {
-                        window.num_milliseconds().max(1) as u64
-                    })
+                    .map_or(fresh_for_ms, |window| window.as_millis().max(1) as u64)
                     .max(fresh_for_ms),
             ),
         }
@@ -327,25 +325,25 @@ impl FreshnessProfile {
     }
 
     /// `refresh_at` for a binding verified at `verified_at`.
-    pub fn refresh_at(&self, verified_at: DateTime<Utc>) -> Option<DateTime<Utc>> {
+    pub fn refresh_at(&self, verified_at: Timestamp) -> Option<Timestamp> {
         self.max_age().map(|window| verified_at + window)
     }
 
     /// `expires_at` for a binding verified at `verified_at`.
-    pub fn expires_at(&self, verified_at: DateTime<Utc>) -> Option<DateTime<Utc>> {
+    pub fn expires_at(&self, verified_at: Timestamp) -> Option<Timestamp> {
         self.hard_expiry_ms
-            .and_then(|ms| Duration::try_milliseconds(ms as i64))
+            .and_then(|ms| Some(SignedDuration::from_millis(ms as i64)))
             .map(|window| verified_at + window)
     }
 
-    fn max_age(&self) -> Option<Duration> {
+    fn max_age(&self) -> Option<SignedDuration> {
         self.fresh_for_ms
-            .and_then(|ms| Duration::try_milliseconds(ms as i64))
+            .and_then(|ms| Some(SignedDuration::from_millis(ms as i64)))
     }
 
-    fn stale_grace(&self) -> Option<Duration> {
+    fn stale_grace(&self) -> Option<SignedDuration> {
         self.hard_expiry_ms
-            .and_then(|ms| Duration::try_milliseconds(ms as i64))
+            .and_then(|ms| Some(SignedDuration::from_millis(ms as i64)))
     }
 }
 
@@ -362,7 +360,7 @@ pub struct FreshnessRequirement {
     /// Maximum age of the *verification* (`now - verified_at`), equal to the
     /// profile's `fresh_for_seconds`. `None` only for a profile that declares no
     /// freshness threshold at all (a `low` accepted-only row).
-    pub max_age: Option<Duration>,
+    pub max_age: Option<SignedDuration>,
     /// When `true`, a binding past its `refresh_at` point (status `Stale`)
     /// is rejected and the caller refreshes or fails closed.
     pub require_fresh: bool,
@@ -394,20 +392,20 @@ pub enum BindingError {
     /// `expires_at` is not strictly after `verified_at`.
     #[error("expires_at {expires_at} must be after verified_at {verified_at}")]
     ExpiryNotAfterVerification {
-        verified_at: DateTime<Utc>,
-        expires_at: DateTime<Utc>,
+        verified_at: Timestamp,
+        expires_at: Timestamp,
     },
     /// `refresh_at` precedes `verified_at`.
     #[error("refresh_at {refresh_at} must not precede verified_at {verified_at}")]
     RefreshBeforeVerification {
-        verified_at: DateTime<Utc>,
-        refresh_at: DateTime<Utc>,
+        verified_at: Timestamp,
+        refresh_at: Timestamp,
     },
     /// `refresh_at` is past the hard-expiry point.
     #[error("refresh_at {refresh_at} must not exceed expires_at {expires_at}")]
     RefreshAfterExpiry {
-        refresh_at: DateTime<Utc>,
-        expires_at: DateTime<Utc>,
+        refresh_at: Timestamp,
+        expires_at: Timestamp,
     },
     /// A pin is missing but no limited-trust record was carried.
     #[error("`{pin}` is not pinned but no limited-trust record was carried")]
@@ -491,19 +489,19 @@ pub struct VerifiedDidBindingInput {
     pub policy_digest: Hash,
     /// When the verification happened.
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub verified_at: DateTime<Utc>,
+    pub verified_at: Timestamp,
     /// Background-refresh point; crossing it only marks the binding `Stale`.
     #[serde(
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub refresh_at: Option<DateTime<Utc>>,
+    pub refresh_at: Option<Timestamp>,
     /// Hard-expiry point; past it the binding no longer exists for readers.
     #[serde(
         default,
         with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
     )]
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
     /// Closed acceptance status.
     pub status: DidBindingStatus,
 }
@@ -524,9 +522,9 @@ pub struct VerifiedDidBindingDocumentInput {
     pub evidence_digest: Hash,
     pub evidence_dependencies: EvidenceDependencies,
     pub policy_digest: Hash,
-    pub verified_at: DateTime<Utc>,
-    pub refresh_at: Option<DateTime<Utc>>,
-    pub expires_at: Option<DateTime<Utc>>,
+    pub verified_at: Timestamp,
+    pub refresh_at: Option<Timestamp>,
+    pub expires_at: Option<Timestamp>,
     pub status: DidBindingStatus,
 }
 
@@ -566,8 +564,8 @@ impl VerifiedDidBinding {
     /// The three freshness instants are floored to the canonical millisecond
     /// precision before anything else, so the window checks below and the
     /// serialized form agree with the value the binding keeps in memory. A
-    /// caller passing `Utc::now()` would otherwise hold sub-millisecond digits
-    /// that no round-trip through the store can preserve.
+    /// caller passing `arkret_canonical::Timestamp::now()` would otherwise hold sub-millisecond
+    /// digits that no round-trip through the store can preserve.
     pub fn new(mut input: VerifiedDidBindingInput) -> Result<Self, BindingError> {
         input.verified_at = canonical::normalize_timestamp_canonical(input.verified_at);
         input.refresh_at = input
@@ -734,7 +732,7 @@ impl VerifiedDidBinding {
     pub fn is_usable_for_authority(
         &self,
         freshness: &FreshnessRequirement,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> bool {
         if !self.is_usable_for_ordinary_verification() {
             return false;
@@ -763,7 +761,7 @@ impl VerifiedDidBinding {
     }
 
     /// Whether `now` is past the hard-expiry point.
-    pub fn is_hard_expired(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_hard_expired(&self, now: Timestamp) -> bool {
         self.inner.expires_at.is_some_and(|expires| now > expires)
     }
 
@@ -828,17 +826,17 @@ impl VerifiedDidBinding {
     }
 
     /// Verification timestamp.
-    pub fn verified_at(&self) -> DateTime<Utc> {
+    pub fn verified_at(&self) -> Timestamp {
         self.inner.verified_at
     }
 
     /// Background-refresh point.
-    pub fn refresh_at(&self) -> Option<DateTime<Utc>> {
+    pub fn refresh_at(&self) -> Option<Timestamp> {
         self.inner.refresh_at
     }
 
     /// Hard-expiry point.
-    pub fn expires_at(&self) -> Option<DateTime<Utc>> {
+    pub fn expires_at(&self) -> Option<Timestamp> {
         self.inner.expires_at
     }
 
@@ -898,7 +896,7 @@ mod tests {
     }
 
     /// A `high` profile's requirement over `window`.
-    fn fresh_within(window: Duration) -> FreshnessRequirement {
+    fn fresh_within(window: SignedDuration) -> FreshnessRequirement {
         FreshnessRequirement {
             max_age: Some(window),
             require_fresh: true,
@@ -920,7 +918,7 @@ mod tests {
             evidence_digest: hash(0x33),
             evidence_dependencies: EvidenceDependencies::default(),
             policy_digest: hash(0x44),
-            verified_at: Utc::now(),
+            verified_at: Timestamp::now(),
             refresh_at: None,
             expires_at: None,
             status: DidBindingStatus::Active,
@@ -970,15 +968,15 @@ mod tests {
     #[test]
     fn rejects_refresh_point_outside_the_window() {
         let mut before = input();
-        before.refresh_at = Some(before.verified_at - Duration::seconds(1));
+        before.refresh_at = Some(before.verified_at - SignedDuration::from_secs(1));
         assert!(matches!(
             VerifiedDidBinding::new(before),
             Err(BindingError::RefreshBeforeVerification { .. })
         ));
 
         let mut after = input();
-        after.expires_at = Some(after.verified_at + Duration::minutes(5));
-        after.refresh_at = Some(after.verified_at + Duration::minutes(6));
+        after.expires_at = Some(after.verified_at + SignedDuration::from_mins(5));
+        after.refresh_at = Some(after.verified_at + SignedDuration::from_mins(6));
         assert!(matches!(
             VerifiedDidBinding::new(after),
             Err(BindingError::RefreshAfterExpiry { .. })
@@ -1060,7 +1058,7 @@ mod tests {
         input.status = DidBindingStatus::Deactivated;
         let binding = VerifiedDidBinding::new(input).expect("valid binding");
         assert!(!binding.is_usable_for_ordinary_verification());
-        assert!(!binding.is_usable_for_authority(&accepted_only(), Utc::now()));
+        assert!(!binding.is_usable_for_authority(&accepted_only(), Timestamp::now()));
     }
 
     #[test]
@@ -1075,36 +1073,34 @@ mod tests {
     fn stale_binding_serves_ordinary_verification_but_not_a_fresh_authority_call() {
         let mut input = input();
         input.status = DidBindingStatus::Stale;
-        let now = input.verified_at + Duration::minutes(30);
+        let now = input.verified_at + SignedDuration::from_mins(30);
         let binding = VerifiedDidBinding::new(input).expect("valid binding");
         assert!(binding.is_usable_for_ordinary_verification());
         assert!(binding.is_usable_for_authority(&accepted_only(), now));
-        assert!(!binding.is_usable_for_authority(&fresh_within(Duration::hours(1)), now));
+        assert!(
+            !binding.is_usable_for_authority(&fresh_within(SignedDuration::from_hours(1)), now)
+        );
     }
 
     #[test]
     fn max_age_bounds_authority_reuse() {
         let binding = VerifiedDidBinding::new(input()).expect("valid binding");
-        let requirement = fresh_within(Duration::minutes(10));
-        assert!(
-            binding.is_usable_for_authority(
-                &requirement,
-                binding.verified_at() + Duration::minutes(5)
-            )
-        );
-        assert!(
-            !binding.is_usable_for_authority(
-                &requirement,
-                binding.verified_at() + Duration::minutes(11)
-            )
-        );
+        let requirement = fresh_within(SignedDuration::from_mins(10));
+        assert!(binding.is_usable_for_authority(
+            &requirement,
+            binding.verified_at() + SignedDuration::from_mins(5)
+        ));
+        assert!(!binding.is_usable_for_authority(
+            &requirement,
+            binding.verified_at() + SignedDuration::from_mins(11)
+        ));
     }
 
     #[test]
     fn generated_freshness_tier_preserves_profile_wire_contract() {
         let profile = FreshnessProfile::high_tier(
             DidFreshnessProfileId::RegistrationCurrentV1,
-            Duration::seconds(30),
+            SignedDuration::from_secs(30),
             None,
         );
         let mut value = serde_json::to_value(&profile).expect("profile serializes");
@@ -1170,7 +1166,7 @@ mod tests {
                 evidence_digest: hash(0x55),
                 evidence_dependencies: EvidenceDependencies::default(),
                 policy_digest: hash(0x66),
-                verified_at: Utc::now(),
+                verified_at: Timestamp::now(),
                 refresh_at: None,
                 expires_at: None,
                 status: DidBindingStatus::Active,
@@ -1198,8 +1194,8 @@ mod tests {
         );
         let cached = crate::CachedResolution::new(
             document.clone(),
-            Utc::now(),
-            Utc::now() + Duration::minutes(5),
+            Timestamp::now(),
+            Timestamp::now() + SignedDuration::from_mins(5),
         )
         .expect("cache entry");
         assert_eq!(

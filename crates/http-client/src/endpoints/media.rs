@@ -31,7 +31,11 @@ impl Client {
         let outcome: arkret_models_collaboration::call_invitation::ConsentCurrentReadResponseBody =
             self.send_operation(Operation::SelfConsentReadCurrentV1, request)
                 .await?;
-        outcome.validate_for_request(request, outcome.governance_generation, chrono::Utc::now())?;
+        outcome.validate_for_request(
+            request,
+            outcome.governance_generation,
+            arkret_canonical::Timestamp::now(),
+        )?;
         Ok(outcome)
     }
 
@@ -49,7 +53,7 @@ impl Client {
         let outcome: arkret_models_collaboration::call_invitation::HumanSelfConsentCurrentReadResponseBody =
             self.send_operation(Operation::SelfConsentReadCurrentV1, request)
                 .await?;
-        outcome.validate_for_request(request, chrono::Utc::now())?;
+        outcome.validate_for_request(request, arkret_canonical::Timestamp::now())?;
         Ok(outcome)
     }
     pub async fn media_ice_config(

@@ -1,5 +1,4 @@
 use arkret_wire::{AccountId, DidCoreId, Hash, ProducerEventProof};
-use chrono::{TimeZone, Utc};
 use serde_json::json;
 
 use super::*;
@@ -11,7 +10,7 @@ fn fixture_intent(independent: bool) -> MlsCreatorBootstrapIntent {
         DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
         DidCoreId::new("ak:did_core:web:station.example").unwrap(),
     ));
-    let timestamp = Utc.with_ymd_and_hms(2026, 10, 1, 0, 0, 0).unwrap();
+    let timestamp = arkret_canonical::Timestamp::from_utc_calendar(2026, 10, 1, 0, 0, 0).unwrap();
     let payload = {
         let genesis = arkret_models_kernel::events_payloads::realm::RealmGenesis::new(
             arkret_models_kernel::events_payloads::realm::RealmPurpose::Collaboration,
@@ -392,7 +391,7 @@ fn accepted_create(
             last_handoff_ref: None,
             realm_stream_head: head,
             nonce: Base64UrlString::new("AAAAAAAAAAAAAAAAAAAAAA").unwrap(),
-            expires_at: timestamp + chrono::TimeDelta::minutes(5),
+            expires_at: timestamp + jiff::SignedDuration::from_mins(5),
             signature: signature(DetachedSignatureContext::RealmAuthorityCurrentAssertion),
         },
     };
@@ -456,7 +455,7 @@ fn device_query_fixture(
                     "device_signing_key_did": "did:key:z6MkhHrTbtosB4xyyJM217fS4ry35F7JhZ5oA9uVHErBJDL5",
                     "hpke_key": "hpke-test", "device_authorize_event_id": intent.scope_create_event_id(),
                     "authorized_device_generation": 7, "device_status": "active",
-                    "attested_at": arkret_canonical::format_timestamp_canonical(now), "expires_at": arkret_canonical::format_timestamp_canonical(now + chrono::TimeDelta::minutes(5)),
+                    "attested_at": arkret_canonical::format_timestamp_canonical(now), "expires_at": arkret_canonical::format_timestamp_canonical(now + jiff::SignedDuration::from_mins(5)),
                     "authorization_window": {"not_before": arkret_canonical::format_timestamp_canonical(now), "expires_at": null}
                 }
             }
@@ -606,8 +605,12 @@ fn agent_creator_pin_rejects_device_historical_foreign_actor_and_method_substitu
         },
     };
     assert!(
-        MlsCreatorBootstrapAgentAuthority::from_current_signer_query(&intent, outcome, Utc::now())
-            .is_err()
+        MlsCreatorBootstrapAgentAuthority::from_current_signer_query(
+            &intent,
+            outcome,
+            arkret_canonical::Timestamp::now()
+        )
+        .is_err()
     );
     let mut changed = serde_json::to_value(authority).unwrap();
     changed["outcome"]["selector"]["verification_method"] =
@@ -865,7 +868,7 @@ fn creator_epoch_zero_and_signed_original_roundtrip_without_replacement() {
     reopened.validate().unwrap();
     let mut changed = signed;
     let mut proof = changed.producer_proof.clone().unwrap();
-    proof.created_at += chrono::TimeDelta::milliseconds(1);
+    proof.created_at += jiff::SignedDuration::from_millis(1);
     changed.attach_proof(proof);
     assert!(record.queue_genesis(changed).is_err());
     assert_eq!(record, reopened);
@@ -1127,11 +1130,12 @@ fn creator_exact_accepted_genesis_retains_bytes_commit_and_original_unit() {
     reopened.validate().unwrap();
     assert_eq!(reopened.epoch_zero(), Some(&unit));
     let mut changed = accepted.clone();
-    changed.accepted.commit.committed_at += chrono::TimeDelta::milliseconds(1);
+    changed.accepted.commit.committed_at += jiff::SignedDuration::from_millis(1);
     assert!(record.accept_genesis(changed).is_err());
     assert_eq!(record, reopened);
     let mut changed = row.clone();
-    changed.event.producer_proof.as_mut().unwrap().created_at += chrono::TimeDelta::milliseconds(1);
+    changed.event.producer_proof.as_mut().unwrap().created_at +=
+        jiff::SignedDuration::from_millis(1);
     assert!(
         MlsCreatorBootstrapAcceptedGenesis::new(
             &intent,
@@ -1396,7 +1400,7 @@ fn creator_distinct_winner_stops_the_original_attempt_without_adopting_its_priva
     // A distinct structural winner, not an authenticated Station fixture.
     let mut foreign_unit = unit.clone();
     let mut event = unit.unsigned_genesis().event().clone();
-    event.created_at += chrono::TimeDelta::milliseconds(1);
+    event.created_at += jiff::SignedDuration::from_millis(1);
     foreign_unit.unsigned_genesis =
         arkret_wire::AuthoredEvent::finalize_with_digest_suite(event, signed.digest_suite())
             .unwrap();
@@ -1491,7 +1495,7 @@ fn creator_distinct_winner_stops_the_original_attempt_without_adopting_its_priva
         .native_bundle_mut()
         .current_assertion
         .signature
-        .created_at += chrono::TimeDelta::milliseconds(1);
+        .created_at += jiff::SignedDuration::from_millis(1);
     assert!(terminal.supersede(different).is_err());
     assert_eq!(terminal, reopened);
     let mut original_row = row.clone();
@@ -1874,7 +1878,7 @@ fn creator_epoch_zero_rejects_public_refs_unsigned_core_leaf_and_private_omissio
                 event.payload.insert(
                     "created_at".into(),
                     json!(arkret_canonical::format_timestamp_canonical(
-                        event.created_at + chrono::TimeDelta::milliseconds(1)
+                        event.created_at + jiff::SignedDuration::from_millis(1)
                     )),
                 );
             }
@@ -1919,7 +1923,7 @@ fn creator_pin_requires_acceptance_and_retains_the_exact_immutable_evidence() {
     assert_eq!(reopened, record);
     record.pin_governance(evidence.clone()).unwrap();
     let mut changed = evidence;
-    changed.device_authority_mut().verified_at += chrono::TimeDelta::milliseconds(1);
+    changed.device_authority_mut().verified_at += jiff::SignedDuration::from_millis(1);
     assert!(record.pin_governance(changed).is_err());
     assert_eq!(record, reopened);
 }
@@ -2005,7 +2009,7 @@ fn creator_record_acceptance_roundtrips_without_replacing_its_cut() {
     assert_eq!(restored, record);
     restored.validate().unwrap();
     let mut changed = snapshot;
-    changed.created_at += chrono::TimeDelta::seconds(1);
+    changed.created_at += jiff::SignedDuration::from_secs(1);
     assert!(record.accept_realm(accepted, changed).is_err());
     assert_eq!(record, restored);
 }

@@ -50,13 +50,13 @@ pub fn realm_organization_statement_sign(
 
 #[cfg(test)]
 mod tests {
+    use arkret_canonical::Timestamp;
     use arkret_canonical::base64url::base64url_decode;
     use arkret_models_kernel::events_payloads::realm::{
         RealmOrganizationAuthorization, RealmOrganizationControlScope, RealmOrganizationIssuerRole,
         RealmOrganizationRelationship, RealmOrganizationStatus,
     };
     use arkret_wire::{DidCoreId, RealmId};
-    use chrono::{DateTime, TimeZone, Utc};
 
     use super::*;
 
@@ -72,8 +72,8 @@ mod tests {
         DidCoreId::new("ak:did_core:webvh:z6mkfixtureorg1").unwrap()
     }
 
-    fn now() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 6, 25, 12, 0, 0).unwrap()
+    fn now() -> Timestamp {
+        Timestamp::from_utc_calendar(2026, 6, 25, 12, 0, 0).unwrap()
     }
 
     fn payload() -> RealmOrganizationPayload {

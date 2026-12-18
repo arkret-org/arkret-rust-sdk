@@ -1,7 +1,6 @@
 //! Signed material shared by MLS claim, membership and Event submission carriers.
 use arkret_canonical::generated::binding_prefixes::DomainPrefix;
-use arkret_canonical::{DigestSuite, canonical_sha256};
-use chrono::{DateTime, Utc};
+use arkret_canonical::{DigestSuite, Timestamp, canonical_sha256};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -71,9 +70,9 @@ pub struct KeyPackageClaimAttestation {
     )]
     pub claim_authority_ref: Option<StreamCommitAuthorityRef>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub claimed_at: DateTime<Utc>,
+    pub claimed_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -142,7 +141,7 @@ pub enum KeyPackageDisposalResponseBody {
         disposable: bool,
         keypackage_ref: NonEmptyString,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        closed_at: DateTime<Utc>,
+        closed_at: Timestamp,
     },
     Pending {
         pending: ClaimFinalityPending,
@@ -164,7 +163,7 @@ pub struct MlsClaimFinalityProof {
     pub governance_generation: u64,
     pub claim_attestation: KeyPackageClaimAttestation,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub checked_at: DateTime<Utc>,
+    pub checked_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -243,9 +242,9 @@ pub struct MlsLeafAllocation {
     pub target: MlsJoinSigner,
     pub committer: MlsJoinSigner,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -321,9 +320,9 @@ pub struct MlsJoinReservation {
     pub successor: MlsJoinSigner,
     pub issuer_station_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub signature: KeyOperationSignature,
     #[serde(
         default,
@@ -383,7 +382,7 @@ pub struct MlsJoinDeviceCheck {
     pub issuer_station_id: DidCoreId,
     pub request_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub checked_at: DateTime<Utc>,
+    pub checked_at: Timestamp,
     pub public_key_base64url: Base64UrlString,
     pub signature: KeyOperationSignature,
 }
@@ -500,7 +499,7 @@ impl MlsJoinCommitment {
 pub struct MlsJoinSignedReceipt {
     pub commitment_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     pub signature: KeyOperationSignature,
 }
 
@@ -588,7 +587,7 @@ pub struct MembershipCompensationDelegationCore {
     pub verification_method: DidUrl,
     pub resource_realm_id: RealmId,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub action: MembershipCompensationAction,
 }
 

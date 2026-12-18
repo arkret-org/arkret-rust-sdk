@@ -8,6 +8,7 @@
 mod compensation;
 pub use compensation::*;
 mod organization_genesis;
+use arkret_canonical::Timestamp;
 use arkret_models_identity::{
     AgentProducerEvidence, ForwardAccountDeviceSignerEvidence, ResolvedSignerKey,
 };
@@ -21,7 +22,6 @@ use arkret_wire::{
     RealmStateSnapshot, Result, StreamCommit, StreamCommitId, StreamRef, UuidV7, WireError,
     detached_signature_service_id,
 };
-use chrono::{DateTime, Utc};
 pub use organization_genesis::*;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -181,7 +181,7 @@ pub struct ServiceHistoricalSignerFact {
     pub verification_method: DidUrl,
     pub key: arkret_models_identity::ServiceHistoricalSigningKey,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
 }
 
 impl ServiceHistoricalSignerFact {
@@ -348,7 +348,7 @@ pub struct CallServiceHistoricalSignerFact {
     pub verification_method: DidUrl,
     pub key: arkret_models_identity::CallServiceHistoricalSigningKey,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub accepted_at: DateTime<Utc>,
+    pub accepted_at: Timestamp,
 }
 
 impl CallServiceHistoricalSignerFact {
@@ -1097,7 +1097,7 @@ pub struct MembershipCompensationTerminalCertificate {
     pub delegation_id: MembershipCompensationDelegationRef,
     pub status: MembershipCompensationTerminalStatus,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub certified_at: DateTime<Utc>,
+    pub certified_at: Timestamp,
     pub issuer_id: DidCoreId,
     pub proof: ProtocolSignature,
 }
@@ -3226,9 +3226,9 @@ pub struct ProjectHeadFreshness {
     pub request_nonce: String,
     pub destination_station_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: DateTime<Utc>,
+    pub evaluated_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub heads: Vec<ProjectHead>,
     pub signature: arkret_wire::DetachedObjectSignature,
 }
@@ -3253,7 +3253,7 @@ impl ProjectHeadFreshness {
         request: &ProjectHeadQuery,
         governance: &DidCoreId,
         destination: &DidCoreId,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         request.validate()?;
         if &self.destination_station_id != destination
@@ -3261,7 +3261,7 @@ impl ProjectHeadFreshness {
             || &detached_signature_service_id(&self.signature)? != governance
             || self.evaluated_at > now
             || self.expires_at <= now
-            || self.expires_at - self.evaluated_at > chrono::Duration::seconds(60)
+            || self.expires_at - self.evaluated_at > jiff::SignedDuration::from_secs(60)
             || self.heads.len() != request.realm_ids.len()
             || self
                 .heads
@@ -3286,9 +3286,9 @@ pub struct ProjectHeadFreshnessUnsigned {
     pub request_nonce: String,
     pub destination_station_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: DateTime<Utc>,
+    pub evaluated_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub heads: Vec<ProjectHead>,
 }
 

@@ -2,6 +2,7 @@
 //! Native episode, scope, inventory and monotonic-fence admission remain with
 //! the owning Stations; successful cryptography never substitutes those facts.
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::{
     ContentRecoveryScopeCleanupResponseBody, ContentRecoveryScopeCleanupSelfResponseBody,
     ContentScopeRetirementProof, ContentScopeRetirementSigningKey, KeyOperationSignature,
@@ -9,7 +10,6 @@ use arkret_models_crypto::{
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource;
 use arkret_wire::{DidCoreId, DidUrl, Hash};
-use chrono::{DateTime, Utc};
 
 use crate::{IdentityError, Result, VerifiedRealmAuthority};
 
@@ -45,7 +45,7 @@ pub fn verify_mls_recovery_source(
 fn verify_signature(
     resolution: &AuthenticatedServiceResolution,
     owner: &DidCoreId,
-    at: DateTime<Utc>,
+    at: Timestamp,
     method: &DidUrl,
     signature: &KeyOperationSignature,
     input: &[u8],
@@ -93,7 +93,7 @@ pub fn verify_content_recovery_scope_cleanup_source(
     source: &ContentRecoveryScopeCleanupSource,
     authenticated_source: &DidCoreId,
     destination: &DidCoreId,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<()> {
     source.validate_shape().map_err(invalid)?;
     let attestation = &source.attestation;
@@ -131,7 +131,7 @@ pub fn verify_content_scope_cleanup_delivery(
     original_resolution: Option<&AuthenticatedServiceResolution>,
     delivery_resolution: Option<&AuthenticatedServiceResolution>,
     authority: &VerifiedRealmAuthority,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<ContentRecoveryScopeCleanupSelfResponseBody> {
     if source
         .attestation
@@ -168,7 +168,7 @@ pub fn verify_private_content_scope_cleanup_delivery(
     original_resolution: Option<&AuthenticatedServiceResolution>,
     delivery_resolution: Option<&AuthenticatedServiceResolution>,
     home: &DidCoreId,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<ContentRecoveryScopeCleanupSelfResponseBody> {
     if !matches!(
         source.attestation.inventory_entry.effective_scope,
@@ -204,8 +204,8 @@ fn verify_delivery(
     original_resolution: Option<&AuthenticatedServiceResolution>,
     delivery_resolution: Option<&AuthenticatedServiceResolution>,
     current: &DidCoreId,
-    now: DateTime<Utc>,
-    authorized: impl Fn(&DidCoreId, u64, DateTime<Utc>) -> bool,
+    now: Timestamp,
+    authorized: impl Fn(&DidCoreId, u64, Timestamp) -> bool,
     generation: u64,
 ) -> Result<ContentRecoveryScopeCleanupSelfResponseBody> {
     let account = source
@@ -296,7 +296,7 @@ mod source_tests;
 
 #[cfg(test)]
 pub(crate) fn original_cleanup_source_for_delivery_test(
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> ContentRecoveryScopeCleanupSource {
     source_tests::original_source_at(Some(at))
 }

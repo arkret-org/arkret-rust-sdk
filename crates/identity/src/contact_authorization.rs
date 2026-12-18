@@ -6,7 +6,7 @@
 //! retain fixed first identity and ordinary-history closures before
 //! publication; this adapter does not grant runtime or session capabilities.
 
-use arkret_canonical::DigestSuite;
+use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_models_collaboration::contact_operations::{
     ContactCurrentMaterial, ContactCurrentProof, ContactInitialIdentity, ContactOperationEvidence,
     ContactPeer, ContactProducerSigner, ContactRoundBasis, ContactRoundEvidenceBundle,
@@ -15,7 +15,6 @@ use arkret_models_collaboration::contact_operations::{
 use arkret_models_collaboration::events_payloads::contact::ContactRequestedPayload;
 use arkret_models_identity::{DidMethodUri, W3cDidDocument};
 use arkret_wire::{DetachedObjectSignature, DidCoreId, Event, EventId, EventKind, Hash};
-use chrono::{DateTime, Utc};
 
 use crate::{AuthorityDidHistoryResolver, DidVerificationRelationship};
 
@@ -68,8 +67,8 @@ pub struct VerifiedContactDirection {
     peer: ContactPeer,
     round: Hash,
     head: EventId,
-    current_from: DateTime<Utc>,
-    cache_expires_at: DateTime<Utc>,
+    current_from: Timestamp,
+    cache_expires_at: Timestamp,
     intervals: Vec<VerifiedContactScopeInterval>,
 }
 impl VerifiedContactDirection {
@@ -97,7 +96,7 @@ impl VerifiedContactDirection {
             .find(|interval| interval.scope == scope && interval.closed_by.is_none())
     }
     /// Required by current Contact mutations and Direct Conversation founding.
-    pub fn require_current_at(&self, at: DateTime<Utc>) -> Result<()> {
+    pub fn require_current_at(&self, at: Timestamp) -> Result<()> {
         if at < self.current_from || at >= self.cache_expires_at {
             return Err(ContactAuthorizationError::NotCurrent);
         }
@@ -115,7 +114,7 @@ pub struct VerifiedContactEvent {
     peer: ContactPeer,
     event_id: EventId,
     kind: EventKind,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     fence: Option<VerifiedContactTerminalFence>,
 }
 impl VerifiedContactEvent {
@@ -134,7 +133,7 @@ impl VerifiedContactEvent {
     pub fn kind(&self) -> EventKind {
         self.kind.clone()
     }
-    pub fn observed_at(&self) -> DateTime<Utc> {
+    pub fn observed_at(&self) -> Timestamp {
         self.observed_at
     }
     pub fn terminal_fence(&self) -> Option<VerifiedContactTerminalFence> {
@@ -367,7 +366,7 @@ fn verify_current_identity(
     holder: &ContactPeer,
     peer: &ContactPeer,
     round: Option<&Hash>,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<()> {
     proof.validate_shape().map_err(invalid)?;
@@ -395,7 +394,7 @@ pub fn authenticate_contact_event_carrier(
     carrier: &PeerContactSubmitRequestBody,
     expected_holder: &ContactPeer,
     suite: DigestSuite,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<VerifiedContactEvent> {
     let operation = contact_carrier_operation(carrier)?;
@@ -550,7 +549,7 @@ fn contact_carrier_operation(
 fn verify_original_operation(
     operation: &ContactOperationEvidence,
     suite: DigestSuite,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<()> {
     operation.validate_shape().map_err(invalid)?;
@@ -592,7 +591,7 @@ fn verify_basis_originals(
     basis: &ContactRoundBasis,
     events: &[Event],
     suite: DigestSuite,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<()> {
     basis.validate_shape().map_err(invalid)?;
@@ -651,7 +650,7 @@ fn verify_basis_originals(
 pub fn verify_contact_initial_identity(
     initial: &ContactInitialIdentity,
     suite: DigestSuite,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<()> {
     initial.validate_shape().map_err(invalid)?;
@@ -668,7 +667,7 @@ fn verify_round_closure(
     holder: &ContactPeer,
     peer: &ContactPeer,
     domain: &arkret_wire::TrustDomainId,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<VerifiedContactTerminalFence> {
     let op = closure.operation.operation();
@@ -726,7 +725,7 @@ fn verify_current_material_inner(
     expected_peer: &ContactPeer,
     expected_domain: &arkret_wire::TrustDomainId,
     suite: DigestSuite,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
     certified_intervals: bool,
 ) -> Result<VerifiedContactCurrentMaterial> {
@@ -843,7 +842,7 @@ fn verify_source_signature_at(
     expected_source: &DidCoreId,
     signature: &DetachedObjectSignature,
     bytes: &[u8],
-    effective_at: DateTime<Utc>,
+    effective_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<()> {
     let did =
@@ -906,7 +905,7 @@ pub fn verify_contact_founding_bundle(
     bundle: &ContactRoundEvidenceBundle,
     domain: &arkret_wire::TrustDomainId,
     suite: DigestSuite,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<[VerifiedContactDirection; 2]> {
     bundle.validate_shape().map_err(invalid)?;
@@ -966,7 +965,7 @@ pub fn verify_contact_current_material(
     peer: &ContactPeer,
     domain: &arkret_wire::TrustDomainId,
     suite: DigestSuite,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<VerifiedContactCurrentMaterial> {
     verify_current_material_inner(
@@ -985,7 +984,7 @@ pub fn verify_contact_current_refresh_response(
     request: &PeerContactSubmitRequestBody,
     outcome: &arkret_models_collaboration::contact_operations::PeerContactSubmitResponseBody,
     suite: DigestSuite,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<VerifiedContactCurrentMaterial> {
     use arkret_models_collaboration::contact_operations::{
@@ -1093,7 +1092,7 @@ pub fn verify_contact_round_closure(
     holder: &ContactPeer,
     peer: &ContactPeer,
     domain: &arkret_wire::TrustDomainId,
-    observed_at: DateTime<Utc>,
+    observed_at: Timestamp,
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<VerifiedContactTerminalFence> {
     verify_round_closure(closure, holder, peer, domain, observed_at, resolver)

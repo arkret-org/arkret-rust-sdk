@@ -390,7 +390,6 @@ mod tests {
     };
     use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
     use arkret_wire::{AuthoredEvent, DidCoreId, EventId, RealmId, ScopeRef, StrandId, event_spec};
-    use chrono::TimeZone;
     use ed25519_dalek::SigningKey;
 
     use super::*;
@@ -421,7 +420,7 @@ mod tests {
         )
         .unwrap()
         .author_with_digest_suite(
-            chrono::Utc.with_ymd_and_hms(2026, 9, 19, 0, 0, 0).unwrap(),
+            arkret_canonical::Timestamp::from_utc_calendar(2026, 9, 19, 0, 0, 0).unwrap(),
             digest_suite,
         )
         .unwrap();
@@ -434,8 +433,8 @@ mod tests {
         (authored.into_event(), context)
     }
 
-    fn authored_time() -> chrono::DateTime<chrono::Utc> {
-        chrono::Utc.with_ymd_and_hms(2026, 9, 19, 0, 0, 0).unwrap()
+    fn authored_time() -> arkret_canonical::Timestamp {
+        arkret_canonical::Timestamp::from_utc_calendar(2026, 9, 19, 0, 0, 0).unwrap()
     }
 
     #[test]
@@ -481,7 +480,7 @@ mod tests {
         wrong.actor = ActorId::service(DidCoreId::new("ak:did_core:web:other.arkret.org").unwrap());
         assert!(VerifiedProducerEvent::verify(wire.clone(), &wrong).is_err());
         let mut tampered = wire;
-        tampered.producer_proof.as_mut().unwrap().created_at += chrono::Duration::seconds(1);
+        tampered.producer_proof.as_mut().unwrap().created_at += jiff::SignedDuration::from_secs(1);
         assert!(VerifiedProducerEvent::verify(tampered, &context).is_err());
     }
 
@@ -558,7 +557,8 @@ mod tests {
             bytes
         );
         let mut changed = verified.wire().clone();
-        changed.event.producer_proof.as_mut().unwrap().created_at += chrono::Duration::seconds(1);
+        changed.event.producer_proof.as_mut().unwrap().created_at +=
+            jiff::SignedDuration::from_secs(1);
         assert!(verified.rebind(changed).is_err());
         assert_eq!(verified.event, wire);
     }

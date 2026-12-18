@@ -16,7 +16,6 @@ pub use policy::*;
 #[cfg(test)]
 mod caching_tests {
     use arkret_wire::Did;
-    use chrono::Utc;
 
     use super::*;
     use crate::DidResolver;
@@ -31,17 +30,22 @@ mod caching_tests {
     fn reusable_cache_exposes_snapshot_health_and_invalidation() {
         let cache = DidResolutionCache::new(2);
         let did = sample_did("");
-        let now = Utc::now();
+        let now = arkret_canonical::Timestamp::now();
         let document = DidKeyResolver::new()
             .resolve_did(&did)
             .expect("resolve fixture");
 
         cache
-            .insert(did.clone(), document, now, chrono::Duration::minutes(15))
+            .insert(
+                did.clone(),
+                document,
+                now,
+                jiff::SignedDuration::from_mins(15),
+            )
             .expect("cache fixture");
 
         assert_eq!(
-            cache.health(now + chrono::Duration::minutes(1)),
+            cache.health(now + jiff::SignedDuration::from_mins(1)),
             DidResolutionCacheHealth {
                 entries: 1,
                 fresh_entries: 1,
@@ -59,7 +63,7 @@ mod caching_tests {
             "snapshot retains the canonical document digest"
         );
 
-        let after_expiry = now + chrono::Duration::minutes(16);
+        let after_expiry = now + jiff::SignedDuration::from_mins(16);
         assert_eq!(
             cache.health(after_expiry),
             DidResolutionCacheHealth {
@@ -84,7 +88,7 @@ mod caching_tests {
             .resolve_did(&did)
             .expect("resolve fixture");
         cache
-            .insert(did, document, now, chrono::Duration::minutes(15))
+            .insert(did, document, now, jiff::SignedDuration::from_mins(15))
             .expect("cache fixture");
         cache.clear();
         assert!(cache.is_empty());

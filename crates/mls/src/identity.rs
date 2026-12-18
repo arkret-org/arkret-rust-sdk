@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use arkret_canonical::{base64url_decode, base64url_encode};
+use arkret_canonical::{Timestamp, base64url_decode, base64url_encode};
 use arkret_models_crypto::{
     KeyOperationSignature, KeyPackageUploadEntry, KeyPackagesUploadRequestBody,
     MLS_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE, MlsEndpointIdentity, MlsGovernanceBindingPayload,
@@ -13,7 +13,6 @@ use arkret_wire::{
     ActorId, CommittedEventFullView, DeviceId, DidCoreId, DidUrl, EventKind, Hash,
     KeypackageClaimId, ScopeRef, canonical,
 };
-use chrono::{DateTime, Duration, Utc};
 use openmls::prelude::{
     BasicCredential, Ciphersuite, CredentialWithKey, GroupId, KeyPackage, KeyPackageBundle,
     KeyPackageIn, MlsGroup, MlsGroupCreateConfig, OpenMlsProvider, ProtocolVersion,
@@ -65,7 +64,7 @@ pub fn mls_key_package_record_for_accepted_add(
     project_claim_key_package(claim, Some(at))
 }
 
-fn accepted_package_time(package: &str, winning: &CommittedEventFullView) -> Result<DateTime<Utc>> {
+fn accepted_package_time(package: &str, winning: &CommittedEventFullView) -> Result<Timestamp> {
     winning.validate_shape()?;
     if winning.event.kind != EventKind::MlsCommit {
         return Err(Error::Protocol("expected a winning MLS Commit".into()));
@@ -97,7 +96,7 @@ fn accepted_package_time(package: &str, winning: &CommittedEventFullView) -> Res
 
 fn project_claim_key_package(
     claim: &arkret_models_crypto::KeyPackageClaimRecord,
-    accepted_at: Option<DateTime<Utc>>,
+    accepted_at: Option<Timestamp>,
 ) -> Result<MlsKeyPackageRecord> {
     claim
         .validate_shape()
@@ -160,7 +159,7 @@ fn project_claim_key_package(
         capabilities: claim.capabilities.clone(),
         state: arkret_models_crypto::MlsKeyPackageState::Claimed,
         claim_id: Some(claim.claim_id.clone()),
-        created_at: arkret_canonical::normalize_timestamp_canonical(Utc::now()),
+        created_at: arkret_canonical::normalize_timestamp_canonical(Timestamp::now()),
         expires_at: Some(claim.expires_at),
         last_resort: claim.last_resort.unwrap_or(false),
     })
@@ -518,7 +517,7 @@ impl ArkretMlsIdentity {
                     .map_err(mls_error)?,
             },
             not_before: at,
-            expires_at: at + Duration::days(30),
+            expires_at: at + jiff::SignedDuration::from_hours((30) * 24),
             candidate_pop_signature: bytes(&[0; 64])?,
             issuer_signature: bytes(&[0; 64])?,
         };
@@ -613,10 +612,10 @@ impl ArkretMlsIdentity {
     #[cfg(any(test, feature = "test-utils"))]
     pub fn key_package_record_expiring_at(
         &self,
-        expires_at: DateTime<Utc>,
+        expires_at: Timestamp,
     ) -> Result<MlsKeyPackageRecord> {
-        let before = Utc::now().timestamp().try_into().map_err(mls_error)?;
-        let after = expires_at.timestamp().try_into().map_err(mls_error)?;
+        let before = Timestamp::now().as_second().try_into().map_err(mls_error)?;
+        let after = expires_at.as_second().try_into().map_err(mls_error)?;
         let mut record = self.build_key_package_record(
             KeyPackage::builder()
                 .leaf_node_capabilities(arkret_openmls_capabilities())
@@ -903,7 +902,7 @@ impl ArkretMlsIdentity {
         let key_package_bytes = keypackage.tls_serialize_detached().map_err(mls_error)?;
         let keypackage_ref = Hash::new(canonical::sha256_digest(&key_package_bytes))?;
 
-        let created_at = Utc::now();
+        let created_at = Timestamp::now();
         Ok(MlsKeyPackageRecord {
             keypackage_id: format!("ak:mls:kp:{}", uuid::Uuid::now_v7()),
             actor_id: self.actor_id.clone(),
@@ -918,7 +917,7 @@ impl ArkretMlsIdentity {
             state: arkret_models_crypto::MlsKeyPackageState::Published,
             claim_id: None,
             created_at,
-            expires_at: Some(created_at + Duration::days(7)),
+            expires_at: Some(created_at + jiff::SignedDuration::from_hours((7) * 24)),
             last_resort: keypackage.last_resort(),
         })
     }
@@ -943,7 +942,7 @@ impl ArkretMlsIdentity {
     fn holds_matching_private_bundle(
         &self,
         record: &MlsKeyPackageRecord,
-        accepted_at: Option<DateTime<Utc>>,
+        accepted_at: Option<Timestamp>,
     ) -> Result<bool> {
         if record.actor_id != self.actor_id || record.endpoint != self.endpoint {
             return Ok(false);
@@ -1139,7 +1138,7 @@ pub(super) fn decode_key_package(
 fn decode_key_package_at(
     provider: &OpenMlsRustCrypto,
     record: &MlsKeyPackageRecord,
-    accepted_at: Option<DateTime<Utc>>,
+    accepted_at: Option<Timestamp>,
 ) -> Result<KeyPackage> {
     let bytes = decode(&record.keypackage)?;
     let actual_hash = canonical::sha256_digest(&bytes);
@@ -1177,14 +1176,14 @@ fn parse_active_key_package(provider: &OpenMlsRustCrypto, bytes: &[u8]) -> Resul
 fn parse_key_package_at(
     provider: &OpenMlsRustCrypto,
     bytes: &[u8],
-    at: Option<DateTime<Utc>>,
+    at: Option<Timestamp>,
 ) -> Result<KeyPackage> {
     let key_package_in = KeyPackageIn::tls_deserialize_exact(bytes).map_err(mls_error)?;
     let keypackage = match at {
         Some(at) => key_package_in.validate_at_unix_seconds(
             provider.crypto(),
             ProtocolVersion::Mls10,
-            at.timestamp().try_into().map_err(|_| {
+            at.as_second().try_into().map_err(|_| {
                 Error::Protocol("KeyPackage verification predates Unix epoch".to_owned())
             })?,
         ),
@@ -1202,7 +1201,7 @@ fn parse_key_package_at(
 
 pub(crate) fn verified_key_package_actor_and_signature_key(
     bytes: &[u8],
-    at: Option<DateTime<Utc>>,
+    at: Option<Timestamp>,
 ) -> Result<(ActorId, Vec<u8>, Option<arkret_wire::EndpointAuthBundleId>)> {
     let provider = OpenMlsRustCrypto::default();
     let keypackage = parse_key_package_at(&provider, bytes, at)?;
@@ -1327,7 +1326,7 @@ mod write_transcript_tests {
                 .validate_at_unix_seconds(
                     OpenMlsRustCrypto::default().crypto(),
                     ProtocolVersion::Mls10,
-                    entry.created_at.timestamp().try_into().unwrap(),
+                    entry.created_at.as_second().try_into().unwrap(),
                 )
                 .map_err(|error| match error {
                     KeyPackageVerifyError::InvalidSignature

@@ -18,9 +18,9 @@ pub struct ContentRecoveryScopeCleanupAuthorizationUnsigned<'a> {
     pub delivery_challenge_base64url: &'a str,
     pub verification_method: &'a arkret_wire::DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub attested_at: chrono::DateTime<chrono::Utc>,
+    pub attested_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
 }
 
 fn validate_signature_shape(
@@ -63,7 +63,7 @@ impl ContentRecoveryScopeCleanupAuthorization {
         self.replacement.validate()?;
         if self.replacement.actor_id.as_account_id().is_none()
             || self.expires_at <= self.attested_at
-            || self.expires_at - self.attested_at > chrono::Duration::seconds(300)
+            || self.expires_at - self.attested_at > jiff::SignedDuration::from_secs(300)
         {
             return protocol("invalid cleanup source subject or source window");
         }
@@ -263,7 +263,7 @@ impl ContentScopeRetirementDeliveryAttestation {
         bytes32(&self.nonce_base64url)?;
         bytes32(&self.delivery_challenge_base64url)?;
         if self.expires_at <= self.attested_at
-            || self.expires_at - self.attested_at > chrono::Duration::seconds(300)
+            || self.expires_at - self.attested_at > jiff::SignedDuration::from_secs(300)
         {
             return protocol("invalid retirement delivery window");
         }

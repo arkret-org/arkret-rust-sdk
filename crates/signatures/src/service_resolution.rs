@@ -1,11 +1,11 @@
 //! Principal projection attestation signing and verification.
 
+use arkret_canonical::Timestamp;
 use arkret_models_identity::{
     PrincipalResolutionProjectionAttestation, PrincipalResolutionProjectionAttestationCore,
     PublicPrincipalResolution, W3cDidDocument,
 };
 use arkret_wire::{Did, DidCoreId, DidUrl, ProtocolSignature};
-use chrono::{DateTime, Utc};
 use ed25519_dalek::{SigningKey, VerifyingKey};
 
 use crate::{Ed25519DetachedJwsVerifier, PublicKeyMaterial, sign_ed25519_detached_jws};
@@ -40,7 +40,7 @@ pub fn sign_principal_resolution_projection_attestation(
 pub fn verify_public_principal_resolution(
     resolution: &PublicPrincipalResolution,
     station_document: &W3cDidDocument,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> arkret_wire::Result<VerifyingKey> {
     resolution.validate_attestation_binding()?;
     verify_full_to_core_binding(&station_document.id, &resolution.account_id.station_id)?;
@@ -120,7 +120,7 @@ pub fn verify_service_payload_proof(
 
 fn placeholder_proof(
     verification_method: DidUrl,
-    created_at: DateTime<Utc>,
+    created_at: Timestamp,
 ) -> arkret_wire::Result<ProtocolSignature> {
     Ok(ProtocolSignature {
         verification_method,

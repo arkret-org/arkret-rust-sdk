@@ -69,10 +69,10 @@ fn device_authorize_signature_value(
 
 #[cfg(all(test, feature = "signer"))]
 mod tests {
-    use arkret_canonical::{base64url_encode, encode_multibase_base58btc};
+    use arkret_canonical::{Timestamp, base64url_encode, encode_multibase_base58btc};
     use arkret_wire::{AccountId, Base64UrlString, DeviceId, DidCoreId, EndpointSubject};
-    use chrono::{DateTime, Duration, Utc};
     use ed25519_dalek::SigningKey;
+    use jiff::SignedDuration;
 
     use super::*;
     use crate::endpoint_auth::candidate::EndpointCapabilityProposal;
@@ -92,7 +92,7 @@ mod tests {
                 .to_bytes()
         };
         let key = |bytes| Base64UrlString::new(base64url_encode(bytes)).unwrap();
-        let now: DateTime<Utc> = "2026-12-16T08:00:00.000Z".parse().unwrap();
+        let now: Timestamp = "2026-12-16T08:00:00.000Z".parse().unwrap();
         let frozen = EndpointCapabilityProposal {
             account_id: account.clone(),
             device_generation: 2,
@@ -105,7 +105,7 @@ mod tests {
                 algorithms: vec!["Ed25519".to_owned()],
             },
             not_before: now,
-            expires_at: now + Duration::days(10),
+            expires_at: now + SignedDuration::from_hours((10) * 24),
         };
         let input = frozen.signing_input().unwrap();
         let pop = sign_endpoint_input(&input, &[3; 32]).unwrap();
@@ -115,7 +115,7 @@ mod tests {
         assert!(proof.issuer_signing_input(&replaced, now).is_err());
         assert!(
             proof
-                .issuer_signing_input(&frozen, now + Duration::seconds(901))
+                .issuer_signing_input(&frozen, now + SignedDuration::from_secs(901))
                 .is_err()
         );
         let signed =

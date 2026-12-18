@@ -187,7 +187,7 @@ impl DetachedSignatureContext {
 pub struct DetachedObjectSignature {
     pub verification_method: DidUrl,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub signature: Base64UrlString,
 }
 

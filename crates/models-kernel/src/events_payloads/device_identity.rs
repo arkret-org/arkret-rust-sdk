@@ -2,13 +2,13 @@
 
 use std::collections::BTreeSet;
 
+use arkret_canonical::Timestamp;
 use arkret_models_crypto::RecoveryAuthorityKind;
 use arkret_wire::{
     AccountId, AppletId, CapabilityActionId, DeviceId, DidCoreId, DomainSeparationId, Event,
     EventKind, Hash, NonEmptyString, PolicyId, RecoverySessionId, Result, ScopeRef, WireError,
     canonical,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -359,13 +359,13 @@ pub struct DeviceAuthorizePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scopes: Option<DeviceAuthorizationScopes>,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
-    pub not_before: DateTime<Utc>,
+    pub not_before: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        serialize_with = "serialize_device_authorize_expiry"
+        serialize_with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp::serialize"
     )]
-    pub expires_at: Option<Option<DateTime<Utc>>>,
+    pub expires_at: Option<Option<Timestamp>>,
     pub authorization_binding_kind: DeviceAuthorizationBindingKind,
     /// PCR-local device generation accepted by the governing Station. This is
     /// never a DID `versionId`.
@@ -411,9 +411,12 @@ struct DeviceAuthorizePayloadWire {
     )]
     scopes: Option<DeviceAuthorizationScopes>,
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_canonical_timestamp")]
-    not_before: DateTime<Utc>,
-    #[serde(default, deserialize_with = "deserialize_device_authorize_expiry")]
-    expires_at: Option<Option<DateTime<Utc>>>,
+    not_before: Timestamp,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp::deserialize"
+    )]
+    expires_at: Option<Option<Timestamp>>,
     authorization_binding_kind: DeviceAuthorizationBindingKind,
     #[serde(rename = "authorized_device_generation")]
     authorized_generation_ref: u64,
@@ -439,29 +442,6 @@ struct DeviceAuthorizePayloadWire {
         deserialize_with = "crate::serde_absence::deserialize_present_nullable"
     )]
     expected_device_commit_id: Option<Option<arkret_wire::StreamCommitId>>,
-}
-
-fn deserialize_device_authorize_expiry<'de, D>(
-    deserializer: D,
-) -> std::result::Result<Option<Option<DateTime<Utc>>>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp(deserializer)
-        .map(Some)
-}
-
-fn serialize_device_authorize_expiry<S>(
-    value: &Option<Option<DateTime<Utc>>>,
-    serializer: S,
-) -> std::result::Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp(
-        &value.flatten(),
-        serializer,
-    )
 }
 
 impl<'de> Deserialize<'de> for DeviceAuthorizePayload {
@@ -1146,7 +1126,7 @@ mod device_authorize_tests {
                     );
                 }
                 received.expires_at = Some(Some(
-                    received.expires_at.flatten().unwrap() + chrono::Duration::milliseconds(1),
+                    received.expires_at.flatten().unwrap() + jiff::SignedDuration::from_millis(1),
                 ));
                 if managed {
                     assert_ne!(

@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 const BACKUP: &str = "ak:backup:01964137-1000-7000-8000-000000000001";
 
 fn challenge(delete: bool) -> Value {
-    let now = chrono::Utc::now();
+    let now = arkret_canonical::Timestamp::now();
     let mut value = json!({
         "challenge_id":"AAAAAAAAAAAAAAAAAAAAAA", "challenge":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "operation": if delete {"ak.self.keys.backups.command.erase.v1"} else {"ak.self.keys.backups.command.unlock.v1"},
@@ -21,7 +21,7 @@ fn challenge(delete: bool) -> Value {
         "backup_id":BACKUP, "audience":null, "service_id":"ak:did_core:web:station.example",
         "request_id":"ak:request:01964137-0000-7000-8000-000000000002",
         "issued_at":arkret_canonical::canonical::format_timestamp_canonical(now),
-        "expires_at":arkret_canonical::canonical::format_timestamp_canonical(now+chrono::Duration::seconds(300)),
+        "expires_at":arkret_canonical::canonical::format_timestamp_canonical(now+jiff::SignedDuration::from_secs(300)),
     });
     if !delete {
         value["requesting_device_id"] = json!("ak:device:01964139-0000-7000-8000-000000000000");
@@ -123,22 +123,22 @@ async fn received_unlock_and_delete_challenges_are_closed_fresh_and_object_bound
                 }
                 "wrong_origin" => value["audience"] = json!("https://other.example"),
                 "wide_window" => {
-                    let issued: chrono::DateTime<chrono::Utc> =
+                    let issued: arkret_canonical::Timestamp =
                         value["issued_at"].as_str().unwrap().parse().unwrap();
                     value["expires_at"] =
                         json!(arkret_canonical::canonical::format_timestamp_canonical(
-                            issued + chrono::Duration::milliseconds(300001)
+                            issued + jiff::SignedDuration::from_millis(300001)
                         ));
                 }
                 "expired" => {
-                    let now = chrono::Utc::now();
+                    let now = arkret_canonical::Timestamp::now();
                     value["issued_at"] =
                         json!(arkret_canonical::canonical::format_timestamp_canonical(
-                            now - chrono::Duration::seconds(600)
+                            now - jiff::SignedDuration::from_secs(600)
                         ));
                     value["expires_at"] =
                         json!(arkret_canonical::canonical::format_timestamp_canonical(
-                            now - chrono::Duration::seconds(300)
+                            now - jiff::SignedDuration::from_secs(300)
                         ));
                 }
                 _ => {}

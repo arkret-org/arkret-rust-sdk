@@ -1,4 +1,5 @@
 //! Exact, Account-authorized reads of lightweight Ghost control material.
+use arkret_canonical::Timestamp;
 use arkret_models_kernel::authority_commit::HistoricalProducerSignerFact;
 use arkret_models_kernel::events_payloads::realm::{
     RealmGhostProfileUpdatePayload, RealmGhostStatusSetPayload, RealmGhostStatusValue,
@@ -8,7 +9,7 @@ use arkret_wire::{
     CurrentState, DetachedObjectSignature, Event, EventKind, Hash, RealmGhostId, RealmId, Result,
     ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamRef, WireError, WireResourceSelector,
 };
-use chrono::{DateTime, TimeDelta, Utc};
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -154,9 +155,9 @@ pub struct RealmGhostMaterialSignatureInput {
     pub authority_ref: StreamCommitAuthorityRef,
     pub control_stream_head: CommitStreamHead,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: DateTime<Utc>,
+    pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub material: RealmGhostMaterial,
 }
 
@@ -195,7 +196,7 @@ impl AccountRealmMaterialResponseBody {
         &self,
         request: &AccountRealmMaterialRequest,
         requester: &ActorId,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         match (self, request) {
             (Self::Actor(outcome), AccountRealmMaterialRequest::Actor(request)) => {
@@ -223,7 +224,7 @@ impl AccountRealmMaterialResponseBody {
         }
     }
 
-    pub fn validity_window(&self) -> (DateTime<Utc>, DateTime<Utc>) {
+    pub fn validity_window(&self) -> (Timestamp, Timestamp) {
         match self {
             Self::Actor(response) => (response.issued_at, response.expires_at),
             Self::Ghost(response) => (response.input.issued_at, response.input.expires_at),
@@ -236,7 +237,7 @@ impl RealmGhostMaterialResponseBody {
         &self,
         request: &RealmGhostMaterialRequestBody,
         requester: &ActorId,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<()> {
         request.validate()?;
         let input = &self.input;
@@ -251,7 +252,7 @@ impl RealmGhostMaterialResponseBody {
             || requester.as_account_id().is_none()
             || input.issued_at > now
             || input.expires_at <= now
-            || input.expires_at - input.issued_at > TimeDelta::seconds(60)
+            || input.expires_at - input.issued_at > SignedDuration::from_secs(60)
             || head.stream_ref != stream
         {
             return Err(invalid());

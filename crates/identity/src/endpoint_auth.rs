@@ -1,4 +1,5 @@
 //! WebVH trust roots for endpoint certificate verification.
+use arkret_canonical::Timestamp;
 use arkret_signatures::PublicKeyMaterial;
 use arkret_signatures::endpoint_auth::{AuthorityStatement, EndpointAuthorityVerifier};
 use arkret_wire::{
@@ -6,7 +7,6 @@ use arkret_wire::{
     EndpointAuthorityMethod, EndpointAuthorityProof, EndpointRecoveryPolicyCore, RecoveryMethod,
     ResolutionMethodHistoryEvidence, Result, WireError,
 };
-use chrono::{DateTime, Utc};
 
 use crate::{VerifiedDidWebvhLog, endpoint_update_key_at, verify_endpoint_control_history};
 
@@ -17,7 +17,7 @@ fn invalid(message: &str) -> WireError {
 pub struct WebvhEndpointVerifier<'a> {
     entry: &'a EndpointAuthBundleEntry,
     log: VerifiedDidWebvhLog,
-    at: DateTime<Utc>,
+    at: Timestamp,
     pins: Option<&'a EndpointAuthPins>,
 }
 
@@ -25,7 +25,7 @@ impl<'a> WebvhEndpointVerifier<'a> {
     pub fn new(
         entry: &'a EndpointAuthBundleEntry,
         account: &AccountId,
-        at: DateTime<Utc>,
+        at: Timestamp,
         pins: &'a EndpointAuthPins,
     ) -> crate::Result<Self> {
         if &entry.bundle.account_id != account {
@@ -50,7 +50,7 @@ impl<'a> WebvhEndpointVerifier<'a> {
     pub fn new_historical(
         entry: &'a EndpointAuthBundleEntry,
         account: &AccountId,
-        at: DateTime<Utc>,
+        at: Timestamp,
         pins: &EndpointAuthPins,
     ) -> crate::Result<Self> {
         if &entry.bundle.account_id != account {
@@ -111,7 +111,7 @@ impl EndpointAuthorityVerifier for WebvhEndpointVerifier<'_> {
         account: &AccountId,
         _generation: u64,
         device: &DeviceId,
-        at: DateTime<Utc>,
+        at: Timestamp,
     ) -> Result<()> {
         if account != &self.entry.bundle.account_id
             || at > self.at
@@ -141,8 +141,7 @@ impl EndpointAuthorityVerifier for WebvhEndpointVerifier<'_> {
             }
         };
         if previous.is_some_and(|p| {
-            at.signed_duration_since(p.not_before).num_milliseconds()
-                < i64::try_from(p.cooldown_ms).unwrap_or(i64::MAX)
+            at.duration_since(p.not_before).as_millis() < i128::from(p.cooldown_ms)
         }) {
             return Err(invalid("authorization inside recovery cooldown"));
         }

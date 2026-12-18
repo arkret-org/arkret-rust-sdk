@@ -42,7 +42,7 @@ fn unsigned_source_refuses_invalid_window_before_any_signature_exists() {
         let mut draft = ContentBackupSourceDraft::from(&expected);
         draft.expires_at = draft.attested_at;
         assert!(draft.signing_payload_bytes().is_err());
-        draft.expires_at = draft.attested_at + chrono::Duration::seconds(301);
+        draft.expires_at = draft.attested_at + jiff::SignedDuration::from_secs(301);
         assert!(draft.signing_payload_bytes().is_err());
     }
 }

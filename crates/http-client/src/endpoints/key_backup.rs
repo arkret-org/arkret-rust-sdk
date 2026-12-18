@@ -91,7 +91,7 @@ impl Client {
     ) -> Result<arkret_models_applet::RealmActorArchiveUnlockResponseBody> {
         self.require_backup_manager_transport()?;
         proof.validate()?;
-        let request = arkret_models_crypto::KeysBackupsUnlockRequestBody {
+        let request = KeysBackupsUnlockRequestBody {
             proof: arkret_models_crypto::KeyBackupUnlockProof::Manager(proof.clone()),
         };
         let value: arkret_models_applet::RealmActorArchiveUnlockResponseBody = self
@@ -224,7 +224,7 @@ impl Client {
             )
             .await?;
         challenge.validate_for_request(request, backup_id)?;
-        challenge.validate_at(chrono::Utc::now())?;
+        challenge.validate_at(arkret_canonical::Timestamp::now())?;
         if challenge.audience.as_str() != self.base_url.origin().ascii_serialization() {
             return Err(crate::Error::Protocol(
                 "backup unlock challenge changed its service origin".into(),
@@ -325,7 +325,7 @@ impl Client {
             )
             .await?;
         challenge.validate_for_request(request, backup_id)?;
-        challenge.validate_at(chrono::Utc::now())?;
+        challenge.validate_at(arkret_canonical::Timestamp::now())?;
         if challenge.audience.as_str() != self.base_url.origin().ascii_serialization() {
             return Err(crate::Error::Protocol(
                 "backup delete challenge changed its service origin".into(),

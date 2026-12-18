@@ -14,9 +14,8 @@
 
 use std::collections::BTreeMap;
 
-use arkret_canonical::canonical;
+use arkret_canonical::{Timestamp, canonical};
 use arkret_wire::{Did, DidCoreId, DidUrl, Hash, Result, WireError};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -209,7 +208,7 @@ pub struct ValidatedRegistrationAnchor {
     pub method_history_head: Hash,
     /// `versionTime` of the registration entry. `None` for a method with no
     /// native publication time, where no ordering claim exists to check.
-    pub did_version_time: Option<DateTime<Utc>>,
+    pub did_version_time: Option<Timestamp>,
     /// Digest of the derived root control key bytes.
     pub control_key_digest: Hash,
     /// The derived root control key.

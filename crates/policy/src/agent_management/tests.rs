@@ -15,7 +15,7 @@ struct Fixture {
     controller: AccountId,
     agent: AccountId,
     resources: Vec<PolicyResourceSelector>,
-    at: DateTime<Utc>,
+    at: Timestamp,
 }
 
 impl Fixture {
@@ -316,7 +316,7 @@ fn unmatched_rules_use_default_and_expired_policy_is_not_active() {
         evaluate_agent_management(Some(std::slice::from_ref(&policy)), &context),
         Ok(PolicyEffect::Deny)
     );
-    policy.not_before = Some(f.at + chrono::TimeDelta::seconds(1));
+    policy.not_before = Some(f.at + jiff::SignedDuration::from_secs(1));
     assert_eq!(
         evaluate_agent_management(Some(std::slice::from_ref(&policy)), &context),
         Ok(PolicyEffect::Allow)
@@ -327,7 +327,7 @@ fn unmatched_rules_use_default_and_expired_policy_is_not_active() {
         evaluate_agent_management(Some(std::slice::from_ref(&policy)), &context),
         Ok(PolicyEffect::Allow)
     );
-    policy.expires_at = Some(f.at + chrono::TimeDelta::seconds(1));
+    policy.expires_at = Some(f.at + jiff::SignedDuration::from_secs(1));
     assert_eq!(
         evaluate_agent_management(Some(&[policy]), &context),
         Ok(PolicyEffect::Deny)

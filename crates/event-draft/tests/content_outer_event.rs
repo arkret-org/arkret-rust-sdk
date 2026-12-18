@@ -7,7 +7,6 @@ use arkret_models_crypto::EventContentMaterial;
 use arkret_wire::{
     AccountId, ActorId, DidCoreId, Event, EventId, RealmId, ScopeRef, StrandId, event_spec,
 };
-use chrono::{TimeZone as _, Utc};
 use serde_json::json;
 
 #[test]
@@ -33,7 +32,7 @@ fn encryption_only_draft_rejects_identity_changes_and_installs_only_a_valid_type
                 draft()
                     .intent()
                     .clone()
-                    .with_created_at(at + chrono::Duration::seconds(1))
+                    .with_created_at(at + jiff::SignedDuration::from_secs(1))
             )
             .is_err()
     );
@@ -102,7 +101,7 @@ fn frozen_intent_preserves_optional_outer_members_and_never_derives_an_id() {
         payload,
     )
     .unwrap()
-    .into_intent(Utc.with_ymd_and_hms(2026, 11, 9, 1, 2, 3).unwrap())
+    .into_intent(arkret_canonical::Timestamp::from_utc_calendar(2026, 11, 9, 1, 2, 3).unwrap())
     .unwrap()
     .with_external_ref(std::collections::BTreeMap::from([(
         "x_nested".to_owned(),
@@ -133,7 +132,7 @@ fn frozen_intent_preserves_optional_outer_members_and_never_derives_an_id() {
         frozen,
         EventContentMaterial::outer_event_for(&changed).unwrap()
     );
-    changed.created_at += chrono::Duration::milliseconds(1);
+    changed.created_at += jiff::SignedDuration::from_millis(1);
     assert_ne!(
         frozen,
         EventContentMaterial::outer_event_for(&changed).unwrap()

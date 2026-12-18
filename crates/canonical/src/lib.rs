@@ -11,6 +11,8 @@ pub mod canonical;
 pub mod multibase;
 pub mod public_jwk;
 pub mod serde_helpers;
+pub mod timestamp;
+pub use timestamp::Timestamp;
 #[cfg(feature = "timezone")]
 pub mod timezone;
 

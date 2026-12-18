@@ -2,8 +2,8 @@ use arkret_models_collaboration::contact_operations::{ContactLineage, ContactSco
 use arkret_models_identity::IdentityLogListResponseBody;
 use arkret_signatures::webvh::{ServiceInceptionInput, prepare_service_inception};
 use arkret_wire::{AccountId, Base64UrlString, Did, DidUrl};
-use chrono::{Duration, TimeZone as _};
 use ed25519_dalek::SigningKey;
+use jiff::SignedDuration;
 use rand_chacha::ChaChaRng;
 use rand_core::SeedableRng as _;
 
@@ -28,7 +28,7 @@ impl AuthorityDidHistoryResolver for Fixture {
 }
 impl Fixture {
     fn new() -> Self {
-        let at = Utc.with_ymd_and_hms(2026, 9, 12, 0, 0, 0).unwrap();
+        let at = Timestamp::from_utc_calendar(2026, 9, 12, 0, 0, 0).unwrap();
         let endpoint = "https://contact-authority.example/".parse().unwrap();
         let mut rng = ChaChaRng::seed_from_u64(719);
         let inception = prepare_service_inception(
@@ -136,7 +136,7 @@ impl Fixture {
                 .collect(),
             closed_round: None,
             issued_at: self.signature.created_at,
-            cache_expires_at: self.signature.created_at + Duration::minutes(5),
+            cache_expires_at: self.signature.created_at + SignedDuration::from_mins(5),
             signature: self.signature.clone(),
         };
         proof.signature.signature = self.sign(&proof.canonical_signing_bytes().unwrap());
@@ -426,7 +426,7 @@ fn ordinary_contact_proof_can_be_signed_after_its_event_authoring_checkpoint() {
     )
     .unwrap();
     let proof = signed_event.producer_proof.as_mut().unwrap();
-    proof.created_at += Duration::seconds(1);
+    proof.created_at += SignedDuration::from_secs(1);
     proof.signature = None;
     proof.jws = Some(
         arkret_signatures::jws::sign_jws_ed25519(
@@ -437,7 +437,7 @@ fn ordinary_contact_proof_can_be_signed_after_its_event_authoring_checkpoint() {
         )
         .unwrap(),
     );
-    let confirmed_at = signed_event.created_at + Duration::seconds(2);
+    let confirmed_at = signed_event.created_at + SignedDuration::from_secs(2);
     request_receipt.core.accepted_at = confirmed_at;
     request_receipt.signature.created_at = confirmed_at;
     request_receipt.signature.signature = fixture
@@ -710,7 +710,7 @@ struct Ceremony {
     a: arkret_test_kit::service_identity::ServiceIdentityFixture,
     b: arkret_test_kit::service_identity::ServiceIdentityFixture,
     wire: arkret_test_kit::contact::ContactCeremonyFixture,
-    at: DateTime<Utc>,
+    at: Timestamp,
 }
 impl AuthorityDidHistoryResolver for Ceremony {
     fn resolve_complete_history(
@@ -731,13 +731,13 @@ impl Ceremony {
     fn new() -> Self {
         use arkret_test_kit::contact::{ContactCeremonyFixture, ContactParticipant};
         use arkret_test_kit::service_identity::ServiceIdentityFixture;
-        let at = Utc.with_ymd_and_hms(2026, 9, 12, 1, 0, 0).unwrap();
+        let at = Timestamp::from_utc_calendar(2026, 9, 12, 1, 0, 0).unwrap();
         let a = ServiceIdentityFixture::webvh(
             &"https://station-a.example/".parse().unwrap(),
             1201,
             [11; 32],
             "source-a",
-            at - Duration::minutes(1),
+            at - SignedDuration::from_mins(1),
             at,
         )
         .unwrap();
@@ -746,7 +746,7 @@ impl Ceremony {
             1202,
             [12; 32],
             "source-b",
-            at - Duration::minutes(1),
+            at - SignedDuration::from_mins(1),
             at,
         )
         .unwrap();
@@ -817,7 +817,7 @@ impl Ceremony {
             material.head_operation.peer(),
             &domain(),
             DigestSuite::Sha256,
-            self.at + Duration::seconds(2),
+            self.at + SignedDuration::from_secs(2),
             self,
         )
     }
@@ -828,7 +828,7 @@ impl Ceremony {
         offset: i64,
     ) -> ContactCurrentProof {
         let d = state.direction(holder).unwrap();
-        let at = self.at + Duration::seconds(offset);
+        let at = self.at + SignedDuration::from_secs(offset);
         let source = if holder.delivery_station_id() == &self.a.service_id {
             &self.a
         } else {
@@ -852,7 +852,7 @@ impl Ceremony {
             d.scope_instances.clone(),
             d.closed_round.clone().map(Box::new),
             at,
-            at + Duration::minutes(5),
+            at + SignedDuration::from_mins(5),
             |bytes| source.sign_contact(bytes, at),
         )
         .unwrap()
@@ -1229,7 +1229,7 @@ fn historical_first_close_requires_the_full_signed_control_result() {
         Some(&material),
     )
     .unwrap();
-    let at = fixture.at + Duration::seconds(1);
+    let at = fixture.at + SignedDuration::from_secs(1);
     let receipt = PeerContactControlReceipt::sign_with(
         PeerContactControlKind::CurrentRefresh,
         request_digest,
@@ -1254,7 +1254,7 @@ fn historical_first_close_requires_the_full_signed_control_result() {
         &request,
         &result,
         DigestSuite::Sha256,
-        fixture.at + Duration::seconds(2),
+        fixture.at + SignedDuration::from_secs(2),
         &fixture,
     )
     .unwrap();
@@ -1271,7 +1271,7 @@ fn historical_first_close_requires_the_full_signed_control_result() {
             &request,
             &tampered,
             DigestSuite::Sha256,
-            fixture.at + Duration::seconds(2),
+            fixture.at + SignedDuration::from_secs(2),
             &fixture
         )
         .is_err()
@@ -1325,7 +1325,7 @@ fn glare_slot_attestation_signs_protocol_timestamp_and_exact_bounded_choice() {
         .is_err()
     );
     changed = proof;
-    changed.observed_at += Duration::milliseconds(1);
+    changed.observed_at += SignedDuration::from_millis(1);
     assert!(changed.validate_slot_commitment().is_err());
 }
 
@@ -1336,7 +1336,7 @@ fn delayed_lineage_uses_issuance_key_while_receipts_retain_acceptance_key() {
         prepare_service_rotation,
     };
     let mut f = Ceremony::new();
-    let later = f.at + Duration::seconds(2);
+    let later = f.at + SignedDuration::from_secs(2);
     let mut rng = ChaChaRng::seed_from_u64(1202);
     let inception = prepare_service_inception_with_did_key_seed(
         &mut rng,
@@ -1344,7 +1344,7 @@ fn delayed_lineage_uses_issuance_key_while_receipts_retain_acceptance_key() {
             principal_endpoint: &"https://station-b.example/".parse().unwrap(),
             local_id: "service",
             also_known_as: &[],
-            version_created_at: f.at - Duration::minutes(1),
+            version_created_at: f.at - SignedDuration::from_mins(1),
             did_key_fragment: Some("source-b"),
         },
         &[12; 32],
@@ -1371,7 +1371,7 @@ fn delayed_lineage_uses_issuance_key_while_receipts_retain_acceptance_key() {
         state: &state,
         current_update_seed: &inception.next_update_key_seed,
         next_update_public_key_multibase: &next,
-        version_created_at: f.at + Duration::seconds(1),
+        version_created_at: f.at + SignedDuration::from_secs(1),
     })
     .unwrap();
     f.b.history.entries.push(rotation.log_entry);
@@ -1547,7 +1547,7 @@ fn recovered_recontact_request_clears_old_round_but_preserves_first_identity_and
         vec![],
         Some(Box::new(terminal.round_closure().unwrap())),
         f.at,
-        f.at + Duration::minutes(5),
+        f.at + SignedDuration::from_mins(5),
         |bytes| f.b.sign_contact(bytes, f.at),
     )
     .unwrap();

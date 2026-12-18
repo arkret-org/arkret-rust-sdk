@@ -110,7 +110,7 @@ pub struct CallInvitationEnvelope {
     pub media: CallInvitationMedia,
     pub envelope_digest: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -170,9 +170,9 @@ pub struct CallInvitationAdmissionDecision {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub authority_generation: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: chrono::DateTime<chrono::Utc>,
+    pub evaluated_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub proof: CallInvitationAdmissionProof,
 }
 
@@ -193,9 +193,9 @@ pub struct CallInvitationJoinContext {
 pub struct CallVoluntaryJoinContext {
     pub kind: CallVoluntaryJoinKind,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub created_at: arkret_canonical::Timestamp,
     pub nonce: String,
     #[serde(
         default,
@@ -290,9 +290,9 @@ pub struct ConsentCurrentReadResponseBody {
     pub effective_stream_head: arkret_wire::CommitStreamHead,
     pub current: crate::call_invitation::ConsentCurrentReadState,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: chrono::DateTime<chrono::Utc>,
+    pub evaluated_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
     pub proof: ConsentCurrentReadProof,
 }
 
@@ -310,7 +310,7 @@ pub struct HumanSelfConsentCurrentReadResponseBody {
     pub effective_stream_head: arkret_wire::CommitStreamHead,
     pub current: crate::call_invitation::ConsentCurrentReadState,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub evaluated_at: chrono::DateTime<chrono::Utc>,
+    pub evaluated_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub expires_at: arkret_canonical::Timestamp,
 }
