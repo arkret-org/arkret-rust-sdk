@@ -280,7 +280,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # arkret edge is to the primitives it composes, so it is cycle-free.
     "arkret-egress-reqwest": {"arkret-egress-policy"},
     "arkret-push": {"arkret-wire", "arkret-canonical", "arkret-models-identity"},
-    "arkret-rate-limit": set(),
     # arkret-retry is pure schedule arithmetic for the normative backoff curve
     # (`api-conventions.md` §556) with no reqwest, runtime, clock or getrandom
     # dependency, so the wasm consumers can share the one implementation. Leaf
@@ -318,7 +317,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         # consume them from arkret-event-draft directly (behavior depends on
         # data). event-draft has no server dep, so the edge is cycle-free.
         "arkret-event-draft",
-        "arkret-rate-limit",
         "arkret-signatures",
         "arkret-state",
     },
