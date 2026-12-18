@@ -492,7 +492,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfBlobResourceHeadV1,
             ServiceOperationId::SelfBlobResourceGetV1,
             ServiceOperationId::SelfBlobCommandPresignV1,
-            ServiceOperationId::EdgeCaptureBlobCommandUploadV1,
         ],
     },
     OperationSurfaceGroupDescriptor {

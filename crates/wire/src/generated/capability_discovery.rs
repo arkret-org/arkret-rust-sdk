@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=24 features=10
+// Entries: operation_bundles=23 features=10
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -377,14 +377,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
         ],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.capture_blob.v1",
-        service_kind: ServiceKind::Station,
-        members: &[OperationBindingPair {
-            operation_id: ServiceOperationId::EdgeCaptureBlobCommandUploadV1,
-            binding_kind: BindingKind::HttpJson,
-        }],
     },
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.device_pairing_handoff_read.v1",
@@ -1206,7 +1198,6 @@ impl OperationBundleDescriptor {
     pub const STATION_APPLET_V1: &'static str = "ak.operation_bundle.station.applet.v1";
     pub const STATION_APPLET_INSTALL_V1: &'static str =
         "ak.operation_bundle.station.applet_install.v1";
-    pub const STATION_CAPTURE_BLOB_V1: &'static str = "ak.operation_bundle.station.capture_blob.v1";
     pub const STATION_DEVICE_PAIRING_HANDOFF_READ_V1: &'static str =
         "ak.operation_bundle.station.device_pairing_handoff_read.v1";
     pub const STATION_HTTP_CORE_ACTIVE_V1: &'static str =
