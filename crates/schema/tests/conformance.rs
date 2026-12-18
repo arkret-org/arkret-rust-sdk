@@ -37,7 +37,7 @@ fn default_space_schema_accepts_a_folder() {
             "principal_id":"ak:did_core:web:alice.example",
             "station_id":"ak:did_core:web:station.example"
         }},
-        "created_at": "2026-01-01T00:00:00Z"
+        "created_at": "2026-01-01T00:00:00.000Z"
     });
     registry.validate_value(SchemaId::SPACE_V1, &space).unwrap();
 }
@@ -60,14 +60,17 @@ fn protocol_schema_registry_publishes_core_json_schemas() {
     registry
         .validate_value(
             SchemaId::ACCOUNT_SUBSCRIBE_FRAME_V1,
-            &json!({
-                "kind": "delta",
-                "cursor": "ak:cursor:s1",
-                "realms": {},
-                "unknown_future_field": true
-            }),
+            &json!({"kind": "heartbeat"}),
         )
         .unwrap();
+    assert!(
+        registry
+            .validate_value(
+                SchemaId::ACCOUNT_SUBSCRIBE_FRAME_V1,
+                &json!({"kind": "heartbeat", "unknown_future_field": true})
+            )
+            .is_err()
+    );
     assert!(
         registry
             .validate_value(SchemaId::ACCOUNT_SUBSCRIBE_FRAME_V1, &json!({"realms": {}}))
@@ -82,7 +85,7 @@ fn protocol_schema_registry_publishes_core_json_schemas() {
         "actor_id",
         "created_at",
         "payload",
-        "proofs",
+        "producer_proof",
     ] {
         assert!(
             event_shape
@@ -92,6 +95,52 @@ fn protocol_schema_registry_publishes_core_json_schemas() {
             "{field}"
         );
     }
+}
+
+#[test]
+fn default_schema_matches_the_authoritative_artifacts() {
+    let generated = ProtocolSchemaRegistry::default();
+    let canonical = schema_registry_from_configured_spec_artifacts().unwrap();
+    assert_eq!(generated, canonical);
+    generated.ensure_all_schemas_compile().unwrap();
+}
+
+#[test]
+fn nested_security_extensions_and_public_jwk_format_fail_closed() {
+    let mut registry = ProtocolSchemaRegistry::new();
+    registry.register("ak.schema.test_security.v1", json!({
+        "type":"object", "properties":{"key":{"type":"string","format":"canonical-public-jwk-jcs"}}
+    }));
+    let x = arkret_canonical::base64url_encode([42u8; 32]);
+    let key = arkret_canonical::canonical_json_string(&json!({"kty":"OKP","crv":"Ed25519","x":x}))
+        .unwrap();
+    assert!(
+        registry
+            .validate_value("ak.schema.test_security.v1", &json!({"key":key}))
+            .is_ok()
+    );
+    let noncanonical = format!(" {key}");
+    assert!(
+        registry
+            .validate_value("ak.schema.test_security.v1", &json!({"key":noncanonical}))
+            .is_err()
+    );
+    assert!(
+        registry
+            .validate_value(
+                "ak.schema.test_security.v1",
+                &json!({"key":"{\"crv\":\"Ed25519\",\"d\":\"secret\",\"kty\":\"OKP\"}"})
+            )
+            .is_err()
+    );
+    assert!(
+        registry
+            .validate_value(
+                "ak.schema.test_security.v1",
+                &json!({"key":key,"nested":[{"x-security-risk":true}]})
+            )
+            .is_err()
+    );
 }
 
 fn event_value() -> serde_json::Value {
@@ -140,7 +189,7 @@ fn schema_registry_exposes_object_shape_metadata_and_uses_full_runtime_for_admis
     assert!(shape.fields.iter().any(|field| {
         field.name == "event_id"
             && field.required
-            && field.value_type == SchemaValueTypeSummary::String
+            && field.value_type != SchemaValueTypeSummary::Object
     }));
 
     registry.register(

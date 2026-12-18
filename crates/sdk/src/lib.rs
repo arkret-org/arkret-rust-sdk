@@ -88,7 +88,7 @@ pub use arkret_event_draft::{
     ValidatedExtensionPayload, accountability_grant_intent, apply_rank_rebalance, bootstrap,
     event_draft_kind_conformance_vectors, local_operation_spec, prepare_rank_rebalance,
     rank_between, rank_exhausted, validate_cross_station_content_backup_sources,
-    validate_event_payload,
+    validate_event_for_submit, validate_event_payload,
 };
 #[cfg(feature = "client")]
 pub use arkret_http_client as http_client;
@@ -365,7 +365,6 @@ pub use arkret_retry::{
     SPEC_JITTER_RATIO, SPEC_MAX_DELAY, SPEC_MAX_RETRIES, SPEC_RETRY_WINDOW, apply_jitter,
 };
 pub use arkret_schema as schema;
-pub use arkret_schema::EventSchemaExt;
 pub use arkret_schema::protocol::*;
 #[cfg(feature = "server")]
 pub use arkret_server as server;

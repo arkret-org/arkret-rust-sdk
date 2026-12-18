@@ -4,9 +4,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 use arkret_wire::{
-    SchemaId, validate_canonical_acct_uri, validate_canonical_agent_slug,
-    validate_canonical_handle, validate_canonical_handle_localpart, validate_canonical_idna_domain,
-    validate_content_text, validate_short_text, validate_single_line_display_text,
+    validate_canonical_acct_uri, validate_canonical_agent_slug, validate_canonical_handle,
+    validate_canonical_handle_localpart, validate_canonical_idna_domain, validate_content_text,
+    validate_short_text, validate_single_line_display_text,
 };
 use jsonschema::{Draft, Retrieve, Uri, Validator};
 use serde_json::{Value, json};
@@ -443,9 +443,7 @@ impl ProtocolSchemaRegistry {
                 message: error.masked().to_string(),
             }));
         }
-        if let Some(object) = value.as_object() {
-            self.validate_security_extensions(schema_id, object)?;
-        }
+        self.validate_security_extensions(schema_id, value)?;
         Ok(Vec::new())
     }
 
@@ -559,6 +557,9 @@ impl ProtocolSchemaRegistry {
             .with_format("arkret-content-text", |value: &str| {
                 validate_content_text(value).is_ok()
             })
+            .with_format("canonical-public-jwk-jcs", |value: &str| {
+                arkret_canonical::public_jwk::validate_canonical_public_jwk(value).is_ok()
+            })
             .should_validate_formats(true)
             .with_retriever(retriever)
             .build(&schema)
@@ -658,23 +659,27 @@ impl ProtocolSchemaRegistry {
         Ok(retriever_schemas)
     }
 
-    fn validate_security_extensions(
-        &self,
-        schema_id: &str,
-        object: &serde_json::Map<String, Value>,
-    ) -> Result<()> {
-        for field in object.keys() {
-            if !is_security_sensitive_extension(field) {
-                continue;
-            }
-            let trusted = self
-                .trusted_extension_prefixes
-                .iter()
-                .any(|prefix| field.starts_with(prefix));
-            if !trusted {
-                return Err(SchemaError::Protocol(format!(
-                    "schema '{schema_id}' rejects unknown security-sensitive extension '{field}'"
-                )));
+    fn validate_security_extensions(&self, schema_id: &str, value: &Value) -> Result<()> {
+        let mut pending = vec![value];
+        while let Some(value) = pending.pop() {
+            match value {
+                Value::Object(object) => {
+                    for (field, child) in object {
+                        if is_security_sensitive_extension(field)
+                            && !self
+                                .trusted_extension_prefixes
+                                .iter()
+                                .any(|prefix| field.starts_with(prefix))
+                        {
+                            return Err(SchemaError::Protocol(format!(
+                                "schema '{schema_id}' rejects unknown security-sensitive extension '{field}'"
+                            )));
+                        }
+                        pending.push(child);
+                    }
+                }
+                Value::Array(items) => pending.extend(items),
+                _ => {}
             }
         }
         Ok(())
@@ -741,259 +746,43 @@ fn json_pointer_last_segment(pointer: &str) -> String {
 
 impl Default for ProtocolSchemaRegistry {
     fn default() -> Self {
-        let mut registry = Self::new();
-        registry.register(
-            SchemaId::CURSOR_V1,
-            object_schema(
-                SchemaId::CURSOR_V1,
-                &["v", "iat", "pos"],
-                &[("v", "string"), ("iat", "string"), ("pos", "object")],
-            ),
-        );
-        registry.register(
-            SchemaId::EVENT_V1,
-            object_schema(
-                SchemaId::EVENT_V1,
-                &[
-                    "event_id",
-                    "kind",
-                    "scope_ref",
-                    "actor_id",
-                    "created_at",
-                    "payload",
-                    "proofs",
-                ],
-                &[
-                    ("event_id", "string"),
-                    ("kind", "string"),
-                    ("realm_id", "string"),
-                    ("scope_ref", "object"),
-                    ("actor_id", "object"),
-                    ("created_at", "string"),
-                    ("semantic_refs", "array"),
-                    ("payload", "object"),
-                    ("proofs", "array"),
-                ],
-            ),
-        );
-        registry.register(SchemaId::STRAND_V1, strand_schema_document());
-        registry.register(SchemaId::SPACE_V1, space_schema_document());
-        registry.register(
-            SchemaId::EVENT_PAYLOAD_V1,
-            object_schema(SchemaId::EVENT_PAYLOAD_V1, &[], &[("type", "string")]),
-        );
-        registry.register(
-            SchemaId::REALM_STATE_SNAPSHOT_V1,
-            object_schema(
-                SchemaId::REALM_STATE_SNAPSHOT_V1,
-                &[
-                    "snapshot_id",
-                    "realm_id",
-                    "governance_generation",
-                    "visible_stream_heads",
-                    "current_state_entries",
-                    "retention_and_history_floor",
-                    "created_at",
-                    "signature",
-                ],
-                &[
-                    ("snapshot_id", "string"),
-                    ("realm_id", "string"),
-                    ("governance_generation", "integer"),
-                    ("visible_stream_heads", "array"),
-                    ("current_state_entries", "array"),
-                    ("retention_and_history_floor", "object"),
-                    ("created_at", "string"),
-                    ("signature", "object"),
-                ],
-            ),
-        );
-        registry.register(
-            SchemaId::CAPABILITY_V1,
-            object_schema(
-                SchemaId::CAPABILITY_V1,
-                &["schema", "id", "issuer", "subject", "actions", "resources"],
-                &[
-                    ("schema", "string"),
-                    ("id", "string"),
-                    ("issuer", "string"),
-                    ("subject", "object"),
-                    ("actions", "array"),
-                    ("resources", "array"),
-                ],
-            ),
-        );
-        registry.register(
-            SchemaId::PERSONAL_PRODUCTIVITY_V1,
-            object_schema(
-                SchemaId::PERSONAL_PRODUCTIVITY_V1,
-                &["kind"],
-                &[("kind", "string")],
-            ),
-        );
-        registry.register(
-            SchemaId::DRAFT_SYNC_V1,
-            object_schema(
-                SchemaId::DRAFT_SYNC_V1,
-                &[
-                    "target_ref",
-                    "kind",
-                    "draft_slot",
-                    "content",
-                    "updated_hlc",
-                    "origin_device_id",
-                    "retention_expires_at",
-                ],
-                &[
-                    ("target_ref", "string"),
-                    ("kind", "string"),
-                    ("draft_slot", "string"),
-                    ("content", "object"),
-                    ("updated_hlc", "string"),
-                    ("origin_device_id", "string"),
-                    ("retention_expires_at", "string"),
-                ],
-            ),
-        );
-        registry.register(
-            SchemaId::CALENDAR_EVENT_V1,
-            object_schema(
-                SchemaId::CALENDAR_EVENT_V1,
-                &["start", "end", "timezone", "all_day"],
-                &[
-                    ("start", "string"),
-                    ("end", "string"),
-                    ("timezone", "string"),
-                    ("all_day", "boolean"),
-                    ("recurrence", "object"),
-                    ("location", "object"),
-                    ("call_id", "string"),
-                    ("attendees", "array"),
-                ],
-            ),
-        );
-        registry.register(
-            SchemaId::SEARCH_SERVICE_V1,
-            object_schema(SchemaId::SEARCH_SERVICE_V1, &[], &[("realm_id", "string")]),
-        );
-        registry.register(
-            SchemaId::ENCRYPTED_ENVELOPE_V1,
-            json!({
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "$id": SchemaId::ENCRYPTED_ENVELOPE_V1,
-                "type": "object",
-                "required": ["version","content_type","encryption_profile","encryption_context","ciphertext"],
-                "properties": {
-                    "version": {"const": "1.0"},
-                    "content_type": {"type":"string","pattern":"^[a-z0-9.+-]+/[a-z0-9.+-]+$"},
-                    "encryption_profile": {"const": "ak.encryption.epoch_content_aead.v1"},
-                    "encryption_context": {"type": "object"},
-                    "ciphertext": {"type":"string","pattern":"^[A-Za-z0-9_-]+$"}
-                },
-                "additionalProperties": false
-            }),
-        );
-        registry.register(
-            SchemaId::ACCOUNT_SUBSCRIBE_FRAME_V1,
-            object_schema(
-                SchemaId::ACCOUNT_SUBSCRIBE_FRAME_V1,
-                &["kind"],
-                &[
-                    ("kind", "string"),
-                    ("cursor", "string"),
-                    ("realms", "object"),
-                ],
-            ),
-        );
-        registry
+        use crate::generated::schema_bundle::{SCHEMA_BINDINGS, SCHEMA_DOCUMENTS};
+        static BUILTIN: std::sync::OnceLock<ProtocolSchemaRegistry> = std::sync::OnceLock::new();
+        BUILTIN
+            .get_or_init(|| {
+                let mut registry = Self::new();
+                let documents: BTreeMap<&str, Value> = SCHEMA_DOCUMENTS
+                    .iter()
+                    .map(|(file, json)| {
+                        (
+                            *file,
+                            serde_json::from_str(json)
+                                .expect("generated schema document is valid JSON"),
+                        )
+                    })
+                    .collect();
+                for (file, document) in &documents {
+                    registry
+                        .register_reference_document_from(document.clone(), *file)
+                        .expect("generated schema document has a unique absolute ID");
+                }
+                for (id, file, fragment) in SCHEMA_BINDINGS {
+                    let document = documents
+                        .get(file)
+                        .expect("generated schema binding has a document")
+                        .clone();
+                    if let Some(fragment) = fragment {
+                        registry
+                            .register_fragment(*id, document, *fragment)
+                            .expect("generated schema fragment resolves");
+                    } else {
+                        registry.register(*id, document);
+                    }
+                }
+                registry
+            })
+            .clone()
     }
-}
-
-fn object_schema(schema_id: &str, required: &[&str], properties: &[(&str, &str)]) -> Value {
-    let properties: serde_json::Map<String, Value> = properties
-        .iter()
-        .map(|(name, kind)| ((*name).to_owned(), json!({ "type": kind })))
-        .collect();
-    json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": schema_id,
-        "type": "object",
-        "required": required,
-        "properties": properties,
-        "additionalProperties": true,
-    })
-}
-
-fn strand_schema_document() -> Value {
-    json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": SchemaId::STRAND_V1,
-        "type": "object",
-        "required": ["id", "schema", "realm_id", "stage", "tracks", "created_by", "created_at"],
-        "not": {
-            "anyOf": [
-                { "required": ["title"] },
-                { "required": ["summary"] },
-                { "required": ["fields"] },
-                { "required": ["encrypted_payload"] },
-                { "required": ["content", "encrypted_content"] },
-                { "required": ["metadata", "encrypted_metadata"] }
-            ]
-        },
-        "properties": {
-            "schema": { "type": "string" },
-            "id": { "type": "string" },
-            "realm_id": { "type": "string" },
-            "metadata": { "type": "object" },
-            "encrypted_metadata": { "type": "object" },
-            "content": { "type": "object" },
-            "encrypted_content": { "type": "object" },
-            "tracks": { "type": "object", "minProperties": 1 },
-            "state": { "type": "string" },
-            "state_changed_at": { "type": "string" },
-            "stage": {
-                "type": "string",
-                "enum": ["draft", "proposed", "planned", "in_progress", "blocked", "done", "cancelled", "superseded"]
-            },
-            "stage_changed_at": { "type": "string" },
-            "created_by": { "type": "string" },
-            "created_at": { "type": "string" },
-            "updated_by": { "type": "string" },
-            "updated_at": { "type": "string" },
-        },
-        "additionalProperties": false
-    })
-}
-
-fn space_schema_document() -> Value {
-    json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": SchemaId::SPACE_V1,
-        "type": "object",
-        "required": ["schema", "realm_id", "kind", "created_by", "created_at"],
-        "properties": {
-            "schema": { "type": "string" },
-            "id": { "type": "string" },
-            "realm_id": { "type": "string" },
-            "schema_refs": { "type": "array" },
-            "summary": { "type": "string" },
-            "labels": { "type": "array" },
-            "avatar_blob_ref": { "type": "string" },
-            "encrypted_metadata": { "type": "object" },
-            "fields": { "type": "object" },
-            "kind": { "type": "string" },
-            "title": { "type": "string" },
-            "parent_space_id": { "type": "string" },
-            "rank": { "type": "string" },
-            "state": { "type": "string" },
-            "state_changed_at": { "type": "string" },
-            "created_by": { "type": "object" },
-            "created_at": { "type": "string" },
-            "updated_by": { "type": "object" },
-            "updated_at": { "type": "string" }
-        },
-        "additionalProperties": false
-    })
 }
 
 #[cfg(test)]

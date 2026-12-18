@@ -9,6 +9,7 @@ pub mod base64url;
 pub mod binding_contexts;
 pub mod canonical;
 pub mod multibase;
+pub mod public_jwk;
 pub mod serde_helpers;
 #[cfg(feature = "timezone")]
 pub mod timezone;
