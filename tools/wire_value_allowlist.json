@@ -2145,7 +2145,7 @@
       "spec_pointer": "event-payload.schema.json#/$defs/applet_bridge_error_payload/properties/external_ref"
     },
     {
-      "finding": "crates/models-integration/src/integration.rs::IntegrationManifest.examples",
+      "finding": "crates/models-discovery/src/integration.rs::IntegrationManifest.examples",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3897,7 +3897,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:crates/models-integration/src/models_push.rs::proof_binding_bytes:0e780c7933c65535",
+      "finding": "json_authoring:crates/push/src/models_push.rs::proof_binding_bytes:0e780c7933c65535",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",

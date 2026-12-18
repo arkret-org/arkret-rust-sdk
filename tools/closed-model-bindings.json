@@ -13574,7 +13574,7 @@
       ]
     },
     {
-      "output": "crates/models-integration/src/generated/models_push_contracts.rs",
+      "output": "crates/push/src/generated/models_push_contracts.rs",
       "inline": true,
       "types": [
         {
@@ -23884,49 +23884,49 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushRegisterDeviceRequestBody",
+      "rust_type": "crates/push/src/models_push.rs::PushRegisterDeviceRequestBody",
       "schema": "push-operations.schema.json#/$defs/push_register_device_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushRegisterDeviceResponseBody",
+      "rust_type": "crates/push/src/models_push.rs::PushRegisterDeviceResponseBody",
       "schema": "push-operations.schema.json#/$defs/push_register_device_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushUnregisterDeviceRequestBody",
+      "rust_type": "crates/push/src/models_push.rs::PushUnregisterDeviceRequestBody",
       "schema": "push-operations.schema.json#/$defs/push_unregister_device_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushRegistrationInstallationReceipt",
+      "rust_type": "crates/push/src/models_push.rs::PushRegistrationInstallationReceipt",
       "schema": "push-operations.schema.json#/$defs/push_registration_installation_receipt",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushRegistrationHandoffResponseBody",
+      "rust_type": "crates/push/src/models_push.rs::PushRegistrationHandoffResponseBody",
       "schema": "push-operations.schema.json#/$defs/push_registration_handoff_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushNotifyRequestBody",
+      "rust_type": "crates/push/src/models_push.rs::PushNotifyRequestBody",
       "schema": "push-operations.schema.json#/$defs/push_notify_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushNotifyResponseBody",
+      "rust_type": "crates/push/src/models_push.rs::PushNotifyResponseBody",
       "schema": "push-operations.schema.json#/$defs/push_notify_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-integration/src/push.rs::DndSettings",
+      "rust_type": "crates/push/src/push.rs::DndSettings",
       "schema": "dnd-schedule.schema.json#/$defs/dnd_settings",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -24352,7 +24352,7 @@
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
     },
     {
-      "rust_type": "crates/models-integration/src/push.rs::DndSchedule",
+      "rust_type": "crates/push/src/push.rs::DndSchedule",
       "schema": "dnd-schedule.schema.json#/$defs/schedule",
       "category": "domain_semantics",
       "reason": "Retain the canonical validating model and its domain methods; the schema struct gate checks the actual serialized member representation."
@@ -24818,7 +24818,7 @@
       "reason": "Window progression and removals are validated against the selected private stream."
     },
     {
-      "rust_type": "crates/models-integration/src/push.rs::PushRule",
+      "rust_type": "crates/push/src/push.rs::PushRule",
       "schema": "push-rules.schema.json#/$defs/push_rule",
       "category": "domain_semantics",
       "reason": "Rule kind selects the permitted condition and pattern fields."

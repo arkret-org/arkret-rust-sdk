@@ -279,7 +279,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # left seven repositories each re-assembling that sequence by hand. Its one
     # arkret edge is to the primitives it composes, so it is cycle-free.
     "arkret-egress-reqwest": {"arkret-egress-policy"},
-    "arkret-push-policy": {"arkret-models-integration"},
+    "arkret-push": {"arkret-wire", "arkret-canonical", "arkret-models-identity"},
     "arkret-rate-limit": set(),
     # arkret-retry is pure schedule arithmetic for the normative backoff curve
     # (`api-conventions.md` §556) with no reqwest, runtime, clock or getrandom
@@ -297,6 +297,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-collaboration",
         "arkret-models-discovery",
         "arkret-models-integration",
+        "arkret-push",
         "arkret-egress-policy",
         "arkret-egress-reqwest",
         "arkret-identity",

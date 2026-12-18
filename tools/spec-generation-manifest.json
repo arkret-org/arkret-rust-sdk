@@ -1922,9 +1922,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-integration/src/generated/models_push_contracts.rs"
+        "crates/push/src/generated/models_push_contracts.rs"
       ],
-      "owner": "arkret-models-integration",
+      "owner": "arkret-push",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/push-operations.schema.json"

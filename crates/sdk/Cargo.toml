@@ -73,7 +73,7 @@ arkret-models-discovery = { workspace = true }
 arkret-models-identity = { workspace = true }
 arkret-models-integration = { workspace = true }
 arkret-policy = { workspace = true }
-arkret-push-policy.workspace = true
+arkret-push.workspace = true
 arkret-retry = { workspace = true }
 arkret-schema = { workspace = true }
 arkret-server = { workspace = true, optional = true }

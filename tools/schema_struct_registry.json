@@ -605,7 +605,7 @@
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-integration/src/generated/models_push_contracts.rs::PushGatewaySubmissionOutcome",
+      "rust_type": "crates/push/src/generated/models_push_contracts.rs::PushGatewaySubmissionOutcome",
       "schema": "push-operations.schema.json#/$defs/push_gateway_submission_outcome"
     },
     {
@@ -3067,36 +3067,36 @@
       "schema": "applet-install-operations.schema.json#/$defs/applet_install_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushRegisterDeviceRequestBody",
+      "rust_type": "crates/push/src/models_push.rs::PushRegisterDeviceRequestBody",
       "schema": "push-operations.schema.json#/$defs/push_register_device_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushRegisterDeviceResponseBody",
+      "rust_type": "crates/push/src/models_push.rs::PushRegisterDeviceResponseBody",
       "schema": "push-operations.schema.json#/$defs/push_register_device_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushUnregisterDeviceRequestBody",
+      "rust_type": "crates/push/src/models_push.rs::PushUnregisterDeviceRequestBody",
       "schema": "push-operations.schema.json#/$defs/push_unregister_device_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushRegistrationInstallationReceipt",
+      "rust_type": "crates/push/src/models_push.rs::PushRegistrationInstallationReceipt",
       "schema": "push-operations.schema.json#/$defs/push_registration_installation_receipt"
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushRegistrationHandoffResponseBody",
+      "rust_type": "crates/push/src/models_push.rs::PushRegistrationHandoffResponseBody",
       "schema": "push-operations.schema.json#/$defs/push_registration_handoff_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushNotifyRequestBody",
+      "rust_type": "crates/push/src/models_push.rs::PushNotifyRequestBody",
       "schema": "push-operations.schema.json#/$defs/push_notify_request_body",
-      "transparent_carrier": "crates/models-integration/src/models_push.rs::PushNotificationEnvelope"
+      "transparent_carrier": "crates/push/src/models_push.rs::PushNotificationEnvelope"
     },
     {
-      "rust_type": "crates/models-integration/src/models_push.rs::PushNotifyResponseBody",
+      "rust_type": "crates/push/src/models_push.rs::PushNotifyResponseBody",
       "schema": "push-operations.schema.json#/$defs/push_notify_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/push.rs::DndSettings",
+      "rust_type": "crates/push/src/push.rs::DndSettings",
       "schema": "dnd-schedule.schema.json#/$defs/dnd_settings"
     },
     {
@@ -3387,7 +3387,7 @@
       "schema": "identity-resolution.schema.json#/$defs/principal_resolution_audit_evidence"
     },
     {
-      "rust_type": "crates/models-integration/src/push.rs::DndSchedule",
+      "rust_type": "crates/push/src/push.rs::DndSchedule",
       "schema": "dnd-schedule.schema.json#/$defs/schedule"
     },
     {
@@ -4138,7 +4138,7 @@
       "schema": "account-subscribe-frame.schema.json#/$defs/sidecar_sync_entry"
     },
     {
-      "rust_type": "crates/models-integration/src/push.rs::PushRule",
+      "rust_type": "crates/push/src/push.rs::PushRule",
       "schema": "push-rules.schema.json#/$defs/push_rule"
     },
     {
