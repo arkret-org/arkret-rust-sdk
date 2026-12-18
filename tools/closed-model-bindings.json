@@ -11314,7 +11314,7 @@
                 "visibility": "pub",
                 "type": "DateTime<Utc>",
                 "attributes": [
-                  "#[serde(serialize_with = \"crate::serde_helpers::serialize_canonical_timestamp\")]"
+                  "#[serde(with = \"crate::serde_helpers::canonical_timestamp\")]"
                 ]
               },
               "producer_signer_fact_digest": {

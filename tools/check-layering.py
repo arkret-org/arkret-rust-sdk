@@ -116,7 +116,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     | {"arkret-models-identity", "arkret-models-collaboration", "arkret-models-crypto"},
     "arkret-models-discovery": _WIRE | {"arkret-models-identity"},
     "arkret-schema": _WIRE,
-    "arkret-deployment-contracts": _WIRE | {"arkret-models-collaboration"},
+    "arkret-deployment-contracts": _WIRE | {"arkret-models-kernel"},
     # R2 (frozen): no policy -> state edge.
     # Amendment 2026-07-19 (phase 1A): policy -> models-integration allowed —
     # the blind-payload sanitizer consumes the push wire vocabulary owned by

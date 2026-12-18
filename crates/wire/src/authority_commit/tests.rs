@@ -1157,6 +1157,27 @@ fn signature(_context: DetachedSignatureContext) -> DetachedObjectSignature {
     }
 }
 
+#[test]
+fn original_commit_and_signature_require_canonical_timestamp_spelling() {
+    let original = signature(DetachedSignatureContext::StreamCommit);
+    let mut wire = serde_json::to_value(&original).unwrap();
+    assert_eq!(
+        serde_json::from_value::<DetachedObjectSignature>(wire.clone()).unwrap(),
+        original
+    );
+    wire["created_at"] = json!("2027-01-15T08:00:00Z");
+    assert!(serde_json::from_value::<DetachedObjectSignature>(wire).is_err());
+
+    let original = sidecar_item(0).commit;
+    let mut wire = serde_json::to_value(&original).unwrap();
+    assert_eq!(
+        serde_json::from_value::<StreamCommit>(wire.clone()).unwrap(),
+        original
+    );
+    wire["committed_at"] = json!("2027-01-15T08:00:00+00:00");
+    assert!(serde_json::from_value::<StreamCommit>(wire).is_err());
+}
+
 fn sidecar_item(stream_position: u64) -> CommittedEventFullView {
     let realm_id = RealmId::from_event_id(&EventId::from_digest(
         arkret_canonical::DigestSuite::Sha256,

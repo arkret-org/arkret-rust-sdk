@@ -1,5 +1,6 @@
 //! Credential-free Station bootstrap from an explicitly selected origin.
 
+use arkret_egress_policy::OutboundPolicy;
 use arkret_models_discovery::{ServiceDescribe, StationConnectionBinding, validate_connection_url};
 use url::Url;
 
@@ -10,12 +11,12 @@ pub async fn fetch_station_description(
     base: &Url,
     allow_insecure_loopback: bool,
 ) -> Result<ServiceDescribe> {
-    validate_connection_url(base, allow_insecure_loopback)?;
+    let policy = checked_egress_policy(base, allow_insecure_loopback)?;
     let mut endpoint = base.join("_arkret/describe")?;
     endpoint
         .query_pairs_mut()
         .append_pair("service_kind", "station");
-    let bytes = fetch(&endpoint).await?;
+    let bytes = fetch(&endpoint, policy).await?;
     let description: ServiceDescribe = serde_json::from_slice(&bytes)?;
     StationConnectionBinding::from_description(base, &description, allow_insecure_loopback)?;
     Ok(description)
@@ -29,37 +30,53 @@ pub async fn fetch_station_description_with_roots(
     allow_insecure_loopback: bool,
     roots: &[reqwest::Certificate],
 ) -> Result<ServiceDescribe> {
-    validate_connection_url(base, allow_insecure_loopback)?;
+    let policy = checked_egress_policy(base, allow_insecure_loopback)?;
     let mut endpoint = base.join("_arkret/describe")?;
     endpoint
         .query_pairs_mut()
         .append_pair("service_kind", "station");
-    let client = native_client(roots)?;
+    let client = native_client(roots, policy)?;
     let bytes = fetch_with_client(&client, &endpoint).await?;
     let description: ServiceDescribe = serde_json::from_slice(&bytes)?;
     StationConnectionBinding::from_description(base, &description, allow_insecure_loopback)?;
     Ok(description)
 }
 
+fn checked_egress_policy(base: &Url, allow_insecure_loopback: bool) -> Result<OutboundPolicy> {
+    validate_connection_url(base, allow_insecure_loopback)?;
+    let policy = if allow_insecure_loopback {
+        OutboundPolicy::local_development()
+    } else {
+        OutboundPolicy::public_https()
+    };
+    policy
+        .validate_url(base)
+        .map_err(|error| Error::Protocol(format!("Station describe egress: {error}")))?;
+    Ok(policy)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
-async fn fetch(endpoint: &Url) -> Result<Vec<u8>> {
-    let client = crate::tls_roots::apply_explicit_tls_roots(native_builder())?
+async fn fetch(endpoint: &Url, policy: OutboundPolicy) -> Result<Vec<u8>> {
+    let client = crate::tls_roots::apply_explicit_tls_roots(native_builder(policy))?
         .build()
         .map_err(crate::client_internals::transport_error)?;
     fetch_with_client(&client, endpoint).await
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn native_builder() -> reqwest::ClientBuilder {
-    reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
+fn native_builder(policy: OutboundPolicy) -> reqwest::ClientBuilder {
+    arkret_egress_reqwest::EgressGuard::new(policy)
+        .apply_to_client_builder(reqwest::Client::builder())
         .timeout(crate::SERVICE_RESOLUTION_FETCH_TIMEOUT)
         .gzip(false)
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
-fn native_client(roots: &[reqwest::Certificate]) -> Result<reqwest::Client> {
-    let builder = native_builder();
+fn native_client(
+    roots: &[reqwest::Certificate],
+    policy: OutboundPolicy,
+) -> Result<reqwest::Client> {
+    let builder = native_builder(policy);
     let builder = if roots.is_empty() {
         crate::tls_roots::apply_explicit_tls_roots(builder)?
     } else {
@@ -99,7 +116,7 @@ async fn fetch_with_client(client: &reqwest::Client, endpoint: &Url) -> Result<V
 }
 
 #[cfg(target_arch = "wasm32")]
-async fn fetch(endpoint: &Url) -> Result<Vec<u8>> {
+async fn fetch(endpoint: &Url, _policy: OutboundPolicy) -> Result<Vec<u8>> {
     station_description_bytes(endpoint.as_str())
         .await
         .map_err(|error| Error::Protocol(format!("Station describe: {error:?}")))
@@ -169,6 +186,23 @@ mod tests {
             String::from_utf8_lossy(&request[..length]).into_owned()
         });
         (base, task)
+    }
+
+    #[test]
+    fn station_bootstrap_denies_private_and_metadata_ip_literals_before_connect() {
+        for raw in [
+            "https://127.0.0.1/",
+            "https://[::1]/",
+            "https://169.254.169.254/",
+            "https://10.0.0.1/",
+        ] {
+            let url = Url::parse(raw).unwrap();
+            assert!(checked_egress_policy(&url, false).is_err(), "{raw}");
+        }
+        assert!(
+            checked_egress_policy(&Url::parse("https://169.254.169.254/").unwrap(), true).is_err()
+        );
+        assert!(checked_egress_policy(&Url::parse("https://[::1]/").unwrap(), true).is_ok());
     }
 
     #[tokio::test]

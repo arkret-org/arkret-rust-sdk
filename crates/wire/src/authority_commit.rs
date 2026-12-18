@@ -203,7 +203,7 @@ impl DetachedSignatureContext {
 #[serde(deny_unknown_fields)]
 pub struct DetachedObjectSignature {
     pub verification_method: DidUrl,
-    #[serde(serialize_with = "crate::serde_helpers::serialize_canonical_timestamp")]
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
     pub signature: Base64UrlString,
 }
@@ -521,7 +521,7 @@ pub struct RealmAuthorityCurrentAssertion {
     pub last_handoff_ref: Option<RealmAuthorityHandoffId>,
     pub realm_stream_head: CommitStreamHead,
     pub nonce: Base64UrlString,
-    #[serde(serialize_with = "crate::serde_helpers::serialize_canonical_timestamp")]
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub expires_at: DateTime<Utc>,
     pub signature: DetachedObjectSignature,
 }
@@ -918,7 +918,7 @@ pub struct RealmStateSnapshot {
     pub visible_stream_heads: Vec<CommitStreamHead>,
     pub current_state_entries: Vec<CurrentState>,
     pub retention_and_history_floor: RetentionAndHistoryFloor,
-    #[serde(serialize_with = "crate::serde_helpers::serialize_canonical_timestamp")]
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub created_at: DateTime<Utc>,
     pub signature: DetachedObjectSignature,
 }

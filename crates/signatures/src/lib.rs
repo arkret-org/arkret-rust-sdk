@@ -14,11 +14,6 @@ pub mod media;
 #[cfg(feature = "service-identity")]
 pub mod service_resolution;
 
-// RFC 9421 federation trust-domain transcript fragment. Pure wire-string
-// formatting (no crypto/model deps), so it is available without the
-// model features alongside the other HTTP message-signature helpers.
-pub mod federation;
-
 // Detached approval signatures use the same unconditional wire/verifier base.
 pub mod approval_signature;
 // Detached authority/delivery object signatures. Unconditional: the model is

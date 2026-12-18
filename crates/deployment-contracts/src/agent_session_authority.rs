@@ -1,7 +1,7 @@
 //! Deployment-local source supply; never an Arkret operation or evidence carrier.
 
 use arkret_identifiers::{EventId, Hash, RealmId, StrandId};
-use arkret_models_collaboration::session_grants::RequestedAgentSessionGrantScope;
+use arkret_models_kernel::session_grants::RequestedAgentSessionGrantScope;
 use arkret_wire::{AccountId, DidUrl};
 use serde::{Deserialize, Serialize};
 

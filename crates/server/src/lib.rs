@@ -11,10 +11,7 @@ pub use arkret_signatures as signatures;
 pub mod applet;
 pub mod cursor_authority;
 pub mod idempotency;
-mod registry;
 pub mod rejection;
-#[cfg(test)]
-mod tests;
 
 pub use applet::AppletHandler;
 pub use arkret_rate_limit::{FixedWindowConfig, MemoryFixedWindowRateLimiter, RateLimitRejection};
@@ -30,5 +27,4 @@ pub use idempotency::{
     IdempotencyClaim, IdempotencyDirection, IdempotencyIdentity, IdempotencyWindow,
     TransactionClaim, TransactionIdempotencyStore,
 };
-pub use registry::reject_query_auth;
 pub use rejection::ProtocolRejection;
