@@ -71,11 +71,14 @@ impl<'de> Deserialize<'de> for AgentKeyId {
 pub fn validate_agent_key_identifier(value: &str) -> Result<()> {
     crate::validate_bounded_non_typed_identifier(value, 256)
         .map_err(|reason| WireError::Protocol(reason.to_owned()))?;
-    static VOCABULARY: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"\A(?:did:[a-z0-9]+:[^\s#]+#[^\s#]+|[a-zA-Z0-9._:-]{1,256})\z")
-            .expect("the canonical Agent-key vocabulary is a valid regular expression")
-    });
-    if !VOCABULARY.is_match(value) {
+    let valid = if value.contains('#') {
+        crate::DidUrl::new(value).is_ok()
+    } else {
+        value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-'))
+    };
+    if !valid {
         return Err(WireError::Protocol(
             "Agent key selector violates its DID-URL/local-token vocabulary".into(),
         ));
@@ -246,6 +249,8 @@ mod tests {
             " ".to_owned(),
             "runtime\n".to_owned(),
             "did:web:example#key\n".to_owned(),
+            "did:web:example?query#key".to_owned(),
+            "did:web:example#\u{1f980}".to_owned(),
             format!("did:web:{}#k", "é".repeat(247)),
         ] {
             assert!(AgentKeyId::new(value.clone()).is_err(), "{value:?}");
