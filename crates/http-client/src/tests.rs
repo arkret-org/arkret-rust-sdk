@@ -478,6 +478,9 @@ fn sdk_base_and_rebase_fail_closed_on_untrusted_private_targets() {
         "https://127.0.0.1/",
         "https://169.254.169.254/",
         "https://10.1.2.3/",
+        "https://[::1]/",
+        "https://metadata.google.internal/",
+        "https://station.example/#fragment",
         "https://user:secret@station.example/",
     ] {
         let target = Url::parse(target).unwrap();
@@ -584,4 +587,13 @@ fn custom_retry_caps_and_zero_delay_keep_their_existing_meaning() {
         disabled.retry_delay_with_seed(1, Some(Duration::from_secs(3)), None),
         Duration::from_secs(3)
     );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn guarded_transport_refuses_redirect_opt_in() {
+    let result = Client::builder("https://alice.example/".parse().unwrap())
+        .redirect(RedirectPolicy::Limited(2))
+        .build();
+    assert!(matches!(result, Err(Error::Protocol(reason)) if reason.contains("redirect")));
 }

@@ -33,7 +33,7 @@ class GenerationInputTests(unittest.TestCase):
                 ],
             },
         )
-        self.write_json(self.manifest, {"entries": [{"outputs": ["out.rs"], "artifacts": ["registry/canonical.json"]}]})
+        self.write_json(self.manifest, {"entries": [{"outputs": ["crates/example/src/out.rs"], "artifacts": ["registry/canonical.json"]}]})
 
     @staticmethod
     def write_json(path, value):
@@ -76,7 +76,7 @@ class GenerationInputTests(unittest.TestCase):
         source = b'{\r\n  "payload": true\r\n}\r\n'
         artifact = self.root / "schema.json"
         artifact.write_bytes(source)
-        self.write_json(self.manifest, {"entries": [{"outputs": ["out.rs"], "artifacts": ["schema.json"]}]})
+        self.write_json(self.manifest, {"entries": [{"outputs": ["crates/example/src/out.rs"], "artifacts": ["schema.json"]}]})
         with self.assertRaisesRegex(ValueError, r"schema\.json.*Git eol=lf"):
             self.check()
         self.assertEqual(artifact.read_bytes(), source)
@@ -98,9 +98,23 @@ class GenerationInputTests(unittest.TestCase):
     def test_unmatched_or_escaping_input_is_rejected(self):
         for path, reason in (("registry/missing.json", "matches no file"), ("../outside.json", "escapes artifacts root")):
             with self.subTest(path=path):
-                self.write_json(self.manifest, {"entries": [{"outputs": ["out.rs"], "artifacts": [path]}]})
+                self.write_json(self.manifest, {"entries": [{"outputs": ["crates/example/src/out.rs"], "artifacts": [path]}]})
                 with self.assertRaisesRegex(ValueError, reason):
                     self.check()
+
+    def test_output_paths_are_portable_and_confined(self):
+        for path in ("../out.rs", "crates/../out.rs", "/crates/a/out.rs", "crates/a/log.txt",
+                     "crates/a//out.rs", r"crates\a\out.rs", "crates/a/out.rs:stream"):
+            with self.subTest(path=path):
+                self.write_json(self.manifest, {"entries": [{"outputs": [path]}]})
+                with self.assertRaisesRegex(ValueError, "invalid generation output"):
+                    self.check()
+
+    def test_outputs_cannot_alias_across_entries_on_windows(self):
+        self.write_json(self.manifest, {"entries": [{"outputs": ["crates/a/src/out.rs"]},
+                                                    {"outputs": ["crates/A/src/out.rs"]}]})
+        with self.assertRaisesRegex(ValueError, "duplicate generation output"):
+            self.check()
 
     def test_empty_outputs_entry_is_rejected(self):
         self.write_json(
@@ -113,7 +127,7 @@ class GenerationInputTests(unittest.TestCase):
     def test_transitive_artifacts_are_validated(self):
         self.write_json(
             self.manifest,
-            {"entries": [{"outputs": ["out.rs"], "artifacts": ["registry/canonical.json"], "transitive_artifacts": ["registry/missing.json"]}]},
+            {"entries": [{"outputs": ["crates/example/src/out.rs"], "artifacts": ["registry/canonical.json"], "transitive_artifacts": ["registry/missing.json"]}]},
         )
         with self.assertRaisesRegex(ValueError, "matches no file"):
             self.check()

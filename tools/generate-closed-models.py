@@ -677,9 +677,7 @@ def validate_manifest_dependencies(manifest, output_inputs):
         entry_outputs = entry['outputs']
         if not any(out in output_inputs for out in entry_outputs):
             continue
-        if not all(out in output_inputs for out in entry_outputs):
-            continue
-        actual = set().union(*(output_inputs[out] for out in entry_outputs))
+        actual = set().union(*(output_inputs[out] for out in entry_outputs if out in output_inputs))
         root_artifacts = set(entry.get('artifacts', []))
         transitive_artifacts = set(entry.get('transitive_artifacts', []))
         overlap = root_artifacts & transitive_artifacts
@@ -693,6 +691,9 @@ def validate_manifest_dependencies(manifest, output_inputs):
             raise ValueError(
                 f"closed-model entry {entry_outputs} read undeclared artifact inputs: {missing}"
             )
+        # A sibling omitted by --output may be the sole reader of a declared input.
+        if not all(out in output_inputs for out in entry_outputs):
+            continue
         stale_transitive = sorted(transitive_artifacts - actual)
         if stale_transitive:
             raise ValueError(

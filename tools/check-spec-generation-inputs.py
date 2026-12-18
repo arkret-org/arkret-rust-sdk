@@ -4,6 +4,7 @@
 import argparse
 import glob
 import json
+import re
 from pathlib import Path
 
 
@@ -30,9 +31,17 @@ def check_inputs(artifacts_dir: Path, generation_manifest: Path) -> None:
             raise ValueError(f"duplicate registry manifest path: {path}")
         registry_roles[path] = row
 
+    seen_outputs = set()
     for entry in manifest["entries"]:
         if not entry.get("outputs"):
             raise ValueError(f"generation manifest entry has empty outputs: {entry.get('owner')}/{entry.get('generator')}")
+        # Output names are joined to both the scratch and tracked roots.
+        for output in entry["outputs"]:
+            if not isinstance(output, str) or not re.fullmatch(r"crates/(?:[a-zA-Z0-9_-]+/)+[a-zA-Z0-9_-]+\.rs", output):
+                raise ValueError(f"invalid generation output path: {output}")
+            if output.casefold() in seen_outputs:
+                raise ValueError(f"duplicate generation output path: {output}")
+            seen_outputs.add(output.casefold())
         for field in ("artifacts", "transitive_artifacts"):
             for pattern in entry.get(field, []):
                 if Path(pattern).is_absolute() or ".." in Path(pattern).parts:

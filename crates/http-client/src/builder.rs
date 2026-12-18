@@ -201,6 +201,8 @@ impl ClientBuilder {
         }
     }
 
+    /// Injection bypasses the native DNS guard. Configure equivalent
+    /// connect-time address checks, disable redirects and untrusted proxies.
     /// Disable any independent retry layer on injected transports, which
     /// otherwise can resend without consulting the SDK's shared window.
     ///
@@ -357,10 +359,8 @@ impl ClientBuilder {
         self
     }
 
-    /// Route requests through an HTTP / HTTPS proxy. Multiple calls compose:
-    /// `reqwest` evaluates proxies in order and falls through to no-proxy if
-    /// none match. Pair with [`Self::no_proxy`] to disable system proxy
-    /// detection from environment variables.
+    /// SDK-managed transports reject proxies at build time because proxy-side resolution bypasses
+    /// the connection guard.
     ///
     /// Native-only: the browser owns proxy selection on wasm32.
     #[cfg(not(target_arch = "wasm32"))]
@@ -369,9 +369,7 @@ impl ClientBuilder {
         self
     }
 
-    /// Disable proxy auto-detection from environment variables
-    /// (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`). Combine with
-    /// [`Self::proxy`] for fully explicit routing in production.
+    /// Explicitly disable system proxies. This is already the native default.
     ///
     /// Native-only: see [`Self::proxy`].
     #[cfg(not(target_arch = "wasm32"))]
@@ -380,9 +378,7 @@ impl ClientBuilder {
         self
     }
 
-    /// Override the default redirect policy. The default is to follow up
-    /// to 10 redirects; pass [`RedirectPolicy::None`] for service-to-service
-    /// paths where redirect-following is a bug.
+    /// Native SDK transports reject automatic redirects at build time.
     ///
     /// Native-only: the browser handles redirects transparently on wasm32.
     #[cfg(not(target_arch = "wasm32"))]

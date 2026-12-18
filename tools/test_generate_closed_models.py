@@ -495,6 +495,19 @@ class ClosedModelsTests(unittest.TestCase):
         self.assertEqual(gen_forward.output_inputs["second.rs"], {"schemas/second.schema.json", "schemas/shared.schema.json"})
         self.assertEqual(gen_forward.output_inputs, gen_reverse.output_inputs)
 
+    def test_selected_sibling_still_checks_reads_but_allows_other_dependencies(self):
+        entry = {"generator": "closed-models", "outputs": ["a.rs", "b.rs"],
+                 "artifacts": ["a.json"], "transitive_artifacts": ["b.json"]}
+        manifest = {"entries": [entry]}
+        reads = {"a.rs": {"a.json"}}
+        module.validate_manifest_dependencies(manifest, reads)
+        reads["a.rs"].add("undeclared.json")
+        with self.assertRaisesRegex(ValueError, "undeclared.json"):
+            module.validate_manifest_dependencies(manifest, reads)
+        entry["transitive_artifacts"].append("a.json")
+        with self.assertRaisesRegex(ValueError, "repeats root"):
+            module.validate_manifest_dependencies(manifest, reads)
+
     def test_validate_manifest_dependencies_detects_missing_overlap_and_stale(self):
         output_inputs = {"out.rs": {"schemas/root.schema.json", "schemas/common.schema.json"}}
         valid_manifest = {

@@ -141,7 +141,7 @@ try {
     }
 
     $undeclaredGenerated = [System.Collections.Generic.List[string]]::new()
-    Get-ChildItem -LiteralPath $targetRoot -Recurse -File -Filter '*.rs' | ForEach-Object {
+    Get-ChildItem -LiteralPath $targetRoot -Recurse -File -Force | ForEach-Object {
         $relative = $_.FullName.Substring($targetRoot.Length + 1).Replace('\', '/')
         if (!$declaredOutputSet.Contains($relative)) {
             $undeclaredGenerated.Add($relative)
@@ -179,25 +179,6 @@ try {
                 $driftedTracked.Add($relative)
             }
         }
-    } else {
-        # Every declared output exists and is formatted. Copy is byte-for-byte
-        # so the LF endings the generators pin survive the move, and it happens
-        # only after the last thing that can fail has already succeeded.
-        foreach ($relative in $declaredOutputs) {
-            $generated = Join-Path $targetRoot $relative
-            $tracked = Join-Path $repoRoot $relative
-            $generatedBytes = [System.IO.File]::ReadAllBytes($generated)
-            if ((Test-Path -LiteralPath $tracked) -and
-                [System.Linq.Enumerable]::SequenceEqual(
-                    $generatedBytes,
-                    [System.IO.File]::ReadAllBytes($tracked)
-                )) {
-                # Keep unchanged output timestamps stable for downstream build gates.
-                continue
-            }
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $tracked) | Out-Null
-            [System.IO.File]::WriteAllBytes($tracked, $generatedBytes)
-        }
     }
 
     $generatedRoots = @(
@@ -221,14 +202,14 @@ try {
         [void]$generatedRootSet.Add($relativeRoot)
     }
 
-    $knownSdkGeneratorHeaderPattern = '^// @generated(; do not edit by hand\.| by tools/generate-(closed-models\.py|http-operation-metadata\.py|sdk-event-kinds\.ps1|sdk-profile-requirements\.py)\b)'
+    $knownSdkGeneratorHeaderPattern = '^// @generated(; do not edit by hand\.| by tools/generate-(closed-models\.py|http-operation-metadata\.py|sdk-event-kinds\.ps1|sdk-profile-requirements\.py); do not edit\.)$'
     $unknownGeneratedFiles = [System.Collections.Generic.List[string]]::new()
     $cratesRoot = Join-Path $repoRoot 'crates'
 
     if (Test-Path -LiteralPath $cratesRoot) {
         Get-ChildItem -LiteralPath $cratesRoot -Recurse -File -Filter '*.rs' | ForEach-Object {
-            $text = Get-Content -LiteralPath $_.FullName -Raw
-            if ($null -eq $text -or $text -notmatch '@generated') {
+            $text = Get-Content -LiteralPath $_.FullName -TotalCount 1
+            if ($null -eq $text -or $text -cnotmatch '^// @generated\b') {
                 return
             }
             $relative = $_.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
@@ -239,16 +220,15 @@ try {
             # of a removed generator entry or an unknown generated artifact.
             # `-Check` collects all stale/undeclared files without mutating the
             # tracked tree. Sync mode only auto-deletes files inside known
-            # generated roots or carrying a known SDK generator header so
+            # generated roots and carrying a known SDK generator header so
             # hand-written or third-party files are never accidentally removed.
             if ($Check) {
                 $staleTracked.Add($relative)
                 return
             }
             $relativeDir = $relative -replace '/[^/]+$', ''
-            if ($generatedRootSet.Contains($relativeDir) -or $text -match $knownSdkGeneratorHeaderPattern) {
-                Remove-Item -LiteralPath $_.FullName -Force
-                Write-Host "Removed stale generated output: $relative"
+            if ($generatedRootSet.Contains($relativeDir) -and $text -cmatch $knownSdkGeneratorHeaderPattern) {
+                $staleTracked.Add($relative)
             } else {
                 $unknownGeneratedFiles.Add($relative)
             }
@@ -274,6 +254,28 @@ try {
         if ($unknownGeneratedFiles.Count -ne 0) {
             $sortedUnknown = @($unknownGeneratedFiles | Sort-Object -Unique)
             throw ("found unknown @generated file(s) outside allowed roots:`n  - " + ($sortedUnknown -join "`n  - "))
+        }
+        # Every declared output exists and is formatted. Copy is byte-for-byte
+        # so the LF endings the generators pin survive the move, and it happens
+        # only after the last thing that can fail has already succeeded.
+        foreach ($relative in $declaredOutputs) {
+            $generated = Join-Path $targetRoot $relative
+            $tracked = Join-Path $repoRoot $relative
+            $generatedBytes = [System.IO.File]::ReadAllBytes($generated)
+            if ((Test-Path -LiteralPath $tracked) -and
+                [System.Linq.Enumerable]::SequenceEqual(
+                    $generatedBytes,
+                    [System.IO.File]::ReadAllBytes($tracked)
+                )) {
+                # Keep unchanged output timestamps stable for downstream build gates.
+                continue
+            }
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $tracked) | Out-Null
+            [System.IO.File]::WriteAllBytes($tracked, $generatedBytes)
+        }
+        foreach ($relative in $staleTracked) {
+            Remove-Item -LiteralPath (Join-Path $repoRoot $relative) -Force
+            Write-Host "Removed stale generated output: $relative"
         }
         Write-Host "Synchronized generated registry surfaces from $artifacts"
     }

@@ -212,6 +212,9 @@ impl Client {
         }
         let method = crate::request::http_method(operation);
         let url = self.base_url.join(path.trim_start_matches('/'))?;
+        if url.origin() != self.base_url.origin() {
+            return Err(Error::Protocol("request changed service origin".into()));
+        }
         reject_query_auth_in_url(&url)?;
         // These commands prove possession inside their canonical bodies. Their
         // gate/self namespace must not leak the caller's current session or

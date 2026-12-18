@@ -76,7 +76,6 @@ aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "al
 argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "password-hash"] }
 arkret-canonical = { version = "0.3.0", path = "crates/canonical", default-features = false }
 arkret-crypto = { version = "0.3.0", path = "crates/crypto", default-features = false }
-arkret-deployment-contracts = { version = "0.3.0", path = "crates/deployment-contracts", default-features = false }
 arkret-egress-policy = { version = "0.3.0", path = "crates/egress-policy", default-features = false }
 arkret-egress-reqwest = { version = "0.3.0", path = "crates/egress-reqwest", default-features = false }
 arkret-event-draft = { version = "0.3.0", path = "crates/event-draft", default-features = false }
