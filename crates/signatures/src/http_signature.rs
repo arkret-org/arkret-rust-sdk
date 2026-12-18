@@ -26,8 +26,7 @@
 //! The signing string emitted by [`canonical_message`] follows RFC
 //! 9421 §2.5 verbatim (one `"name": value` line per covered component,
 //! then a trailing `"@signature-params": (...)` line whose value is
-//! the original `Signature-Input` after the `label=` prefix is
-//! stripped).
+//! the canonically serialized structured-field inner list and parameters).
 //!
 //! All signature / public-key fields are base64. The `Signature`
 //! header value is base64 *standard* (per RFC 9421 §3.1 Inner List
@@ -263,9 +262,7 @@ impl Component {
 /// parameter list (created, expires, keyid, alg, nonce, …).
 ///
 /// Only the parameters listed below are surfaced; unknown parameters
-/// are preserved in [`Self::params_value`] so the original
-/// `@signature-params` line can be reconstructed byte-for-byte when
-/// building the signing string.
+/// are preserved in [`Self::params_value`] in canonical structured-field form.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SignatureInput {
     /// The signature label (e.g. `sig1`).
@@ -286,10 +283,8 @@ pub struct SignatureInput {
     pub nonce: String,
     /// `alg` parameter — must be `ed25519` for this v1 profile.
     pub algorithm: String,
-    /// The literal string from the `=` after the label through the
-    /// end of the header value, used to reconstruct the
-    /// `@signature-params` line byte-for-byte when building the
-    /// signing string. (RFC 9421 §2.5 requires bit-exact reuse.)
+    /// Canonically serialized structured-field inner list and parameters
+    /// used for the `@signature-params` signature base line.
     pub params_value: String,
 }
 
@@ -585,86 +580,129 @@ pub fn sign_http_message_for_scenario_with_nonce(
 /// label=("@method" "@target-uri" ...);created=...;expires=...;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid="...";alg="ed25519"
 /// ```
 pub fn parse_signature_input(header: &str) -> Result<SignatureInput, SignatureError> {
-    let trimmed = header.trim();
-    let (label, remainder) = trimmed
-        .split_once('=')
-        .ok_or(SignatureError::MalformedSignatureInput)?;
-    let label = label.trim().to_owned();
-    let remainder = remainder.trim();
-
-    // The signing string re-emits exactly this suffix in the
-    // @signature-params line.
-    let params_value = remainder.to_owned();
-
-    if !remainder.starts_with('(') {
-        return Err(SignatureError::MalformedSignatureInput);
+    let malformed = || SignatureError::MalformedSignatureInput;
+    if !header.is_ascii()
+        || header
+            .bytes()
+            .any(|byte| byte < b' ' && byte != b'\t' || byte == 127)
+    {
+        return Err(malformed());
     }
-    let end_components = remainder
-        .find(')')
-        .ok_or(SignatureError::MalformedSignatureInput)?;
-    let components_str = &remainder[1..end_components];
-    let covered_components: Vec<Component> = components_str
-        .split_ascii_whitespace()
-        .map(|c| c.trim_matches('"'))
-        .filter(|c| !c.is_empty())
-        .map(Component::parse)
-        .collect();
+    let (label, remainder) = header
+        .trim_matches([' ', '\t'])
+        .split_once('=')
+        .ok_or_else(malformed)?;
+    if !is_valid_signature_label(label) {
+        return Err(malformed());
+    }
+    let mut input = remainder
+        .strip_prefix('(')
+        .ok_or_else(malformed)?
+        .trim_start_matches(' ');
+    let mut covered_components = Vec::new();
+    let mut component_names = BTreeSet::new();
+    loop {
+        if let Some(rest) = input.strip_prefix(')') {
+            input = rest;
+            break;
+        }
+        let name = take_sfv_string(&mut input)?;
+        let component = checked_component(&name)?;
+        if !component_names.insert(name) {
+            return Err(malformed());
+        }
+        covered_components.push(component);
+        if !input.starts_with(')') && !input.starts_with(' ') {
+            return Err(malformed());
+        }
+        input = input.trim_start_matches(' ');
+    }
     if covered_components.is_empty() {
         return Err(SignatureError::EmptyCoveredComponents);
     }
-
-    let mut nonce = None;
-    let mut created: Option<i64> = None;
-    let mut expires: Option<i64> = None;
-    let mut key_id: Option<String> = None;
-    let mut algorithm: Option<String> = None;
-
-    for param in remainder[end_components + 1..]
-        .split(';')
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-    {
-        let (name, raw_value) = param
-            .split_once('=')
-            .ok_or(SignatureError::MalformedSignatureInput)?;
-        match name.trim() {
+    let mut params_value = format!(
+        "({})",
+        covered_components
+            .iter()
+            .map(|component| sfv_quote(&component.canonical_name()))
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
+    let mut names = BTreeSet::new();
+    let (mut created, mut expires, mut nonce, mut key_id, mut algorithm) =
+        (None, None, None, None, None);
+    while !input.is_empty() {
+        input = input
+            .strip_prefix(';')
+            .ok_or_else(malformed)?
+            .trim_start_matches(' ');
+        let name_end = input
+            .find(|ch: char| !matches!(ch, 'a'..='z' | '0'..='9' | '_' | '-' | '.' | '*'))
+            .unwrap_or(input.len());
+        let (name, rest) = input.split_at(name_end);
+        if !is_valid_signature_label(name) || !names.insert(name) {
+            return Err(malformed());
+        }
+        input = rest;
+        let (value, canonical) = if let Some(rest) = input.strip_prefix('=') {
+            input = rest;
+            if input.starts_with('"') {
+                let value = take_sfv_string(&mut input)?;
+                let canonical = sfv_quote(&value);
+                (Some(value), canonical)
+            } else {
+                let end = input.find(';').unwrap_or(input.len());
+                let (raw, rest) = input.split_at(end);
+                input = rest;
+                (None, canonical_bare_item(raw).ok_or_else(malformed)?)
+            }
+        } else {
+            (None, "?1".to_owned())
+        };
+        let integer = |parameter| {
+            canonical
+                .parse::<i64>()
+                .map_err(|_| SignatureError::InvalidSignatureInputParameter(parameter))
+        };
+        match name {
+            "created" => created = Some(integer("created")?),
+            "expires" => expires = Some(integer("expires")?),
             "nonce" => {
-                let value = raw_value
-                    .strip_prefix('"')
-                    .and_then(|s| s.strip_suffix('"'))
-                    .filter(|_| nonce.is_none())
-                    .ok_or(SignatureError::InvalidSignatureInputParameter("nonce"))?;
-                nonce = Some(validate_transport_nonce(value)?.to_owned());
-            }
-            "created" => {
-                created = Some(
-                    raw_value
-                        .parse::<i64>()
-                        .map_err(|_| SignatureError::InvalidSignatureInputParameter("created"))?,
-                );
-            }
-            "expires" => {
-                expires = Some(
-                    raw_value
-                        .parse::<i64>()
-                        .map_err(|_| SignatureError::InvalidSignatureInputParameter("expires"))?,
-                );
+                nonce = Some(
+                    validate_transport_nonce(
+                        value
+                            .as_deref()
+                            .ok_or(SignatureError::InvalidSignatureInputParameter("nonce"))?,
+                    )?
+                    .to_owned(),
+                )
             }
             "keyid" => {
-                key_id = Some(raw_value.trim_matches('"').to_owned());
+                key_id = Some(
+                    value
+                        .filter(|value| !value.is_empty())
+                        .ok_or(SignatureError::InvalidSignatureInputParameter("keyid"))?,
+                )
             }
             "alg" => {
-                algorithm = Some(raw_value.trim_matches('"').to_ascii_lowercase());
+                algorithm = Some(
+                    value
+                        .filter(|value| !value.is_empty())
+                        .ok_or(SignatureError::InvalidSignatureInputParameter("alg"))?,
+                )
             }
-            _ => {
-                // ignore unknown parameters; preserved in params_value
-            }
+            _ => {}
+        }
+        params_value.push(';');
+        params_value.push_str(name);
+        if canonical != "?1" {
+            params_value.push('=');
+            params_value.push_str(&canonical);
         }
     }
-
     Ok(SignatureInput {
         nonce: nonce.ok_or(SignatureError::MissingSignatureInputParameter("nonce"))?,
-        label,
+        label: label.to_owned(),
         covered_components,
         created: created.ok_or(SignatureError::MissingSignatureInputParameter("created"))?,
         expires: expires.ok_or(SignatureError::MissingSignatureInputParameter("expires"))?,
@@ -674,24 +712,130 @@ pub fn parse_signature_input(header: &str) -> Result<SignatureInput, SignatureEr
     })
 }
 
+fn take_sfv_string(input: &mut &str) -> Result<String, SignatureError> {
+    let malformed = || SignatureError::MalformedSignatureInput;
+    let raw = input.strip_prefix('"').ok_or_else(malformed)?;
+    let mut decoded = String::new();
+    let mut chars = raw.char_indices();
+    while let Some((index, ch)) = chars.next() {
+        match ch {
+            '"' => {
+                *input = &raw[index + 1..];
+                return Ok(decoded);
+            }
+            '\\' => match chars.next() {
+                Some((_, ch @ ('\\' | '"'))) => decoded.push(ch),
+                _ => return Err(malformed()),
+            },
+            ' '..='~' => decoded.push(ch),
+            _ => return Err(malformed()),
+        }
+    }
+    Err(malformed())
+}
+
+fn sfv_quote(value: &str) -> String {
+    format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+fn canonical_bare_item(value: &str) -> Option<String> {
+    if matches!(value, "?0" | "?1") {
+        return Some(value.to_owned());
+    }
+    if let Some(encoded) = value
+        .strip_prefix(':')
+        .and_then(|rest| rest.strip_suffix(':'))
+    {
+        let bytes = base64_standard_decode(encoded).ok()?;
+        return Some(format!(":{}:", base64_standard_encode(bytes)));
+    }
+    if value.starts_with(|ch: char| ch == '-' || ch.is_ascii_digit()) {
+        let digits = value.strip_prefix('-').unwrap_or(value);
+        let (whole, fraction) = digits
+            .split_once('.')
+            .map_or((digits, None), |(whole, fraction)| (whole, Some(fraction)));
+        let max = if fraction.is_some() { 12 } else { 15 };
+        if whole.is_empty() || whole.len() > max || !whole.bytes().all(|byte| byte.is_ascii_digit())
+        {
+            return None;
+        }
+        let whole: i64 = whole.parse().ok()?;
+        if let Some(fraction) = fraction {
+            if fraction.is_empty()
+                || fraction.len() > 3
+                || !fraction.bytes().all(|byte| byte.is_ascii_digit())
+            {
+                return None;
+            }
+            let fraction = fraction.trim_end_matches('0');
+            let sign = if value.starts_with('-') && (whole != 0 || !fraction.is_empty()) {
+                "-"
+            } else {
+                ""
+            };
+            return Some(format!(
+                "{sign}{whole}.{}",
+                if fraction.is_empty() { "0" } else { fraction }
+            ));
+        }
+        return value.parse::<i64>().ok().map(|number| number.to_string());
+    }
+    if value.starts_with(|ch: char| ch == '*' || ch.is_ascii_alphabetic())
+        && value
+            .bytes()
+            .all(|byte| is_http_token_byte(byte) || matches!(byte, b':' | b'/'))
+    {
+        return Some(value.to_owned());
+    }
+    None
+}
+
+fn is_http_token_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&byte)
+}
+
+fn checked_component(name: &str) -> Result<Component, SignatureError> {
+    if matches!(name, "@method" | "@target-uri" | "@authority" | "@path") {
+        return Ok(Component::parse(name));
+    }
+    if name.is_empty()
+        || matches!(name, "created" | "expires" | "nonce")
+        || !name
+            .bytes()
+            .all(|byte| is_http_token_byte(byte) && !byte.is_ascii_uppercase())
+    {
+        return Err(SignatureError::UnknownCoveredComponent(name.to_owned()));
+    }
+    Ok(Component::parse(name))
+}
+
 /// Parse the `Signature` header value and return the raw signature
 /// bytes for the requested label. The header may contain multiple
 /// signatures (RFC 9421 §4.2) separated by `,` — this helper returns
 /// the bytes for `label` only.
 pub fn parse_signature_header(header: &str, label: &str) -> Result<Vec<u8>, SignatureError> {
-    for part in header.split(',').map(str::trim).filter(|p| !p.is_empty()) {
-        let Some((candidate, encoded)) = part.split_once("=:") else {
-            continue;
-        };
-        if candidate.trim() != label {
-            continue;
+    let malformed = || SignatureError::MalformedSignatureHeader(label.to_owned());
+    let mut names = BTreeSet::new();
+    let mut signature = None;
+    for part in header.split(',') {
+        let (candidate, value) = part
+            .trim_matches([' ', '\t'])
+            .split_once("=:")
+            .ok_or_else(malformed)?;
+        if !is_valid_signature_label(candidate) || !names.insert(candidate) {
+            return Err(malformed());
         }
-        let encoded = encoded
-            .strip_suffix(':')
-            .ok_or_else(|| SignatureError::MalformedSignatureHeader(label.to_owned()))?;
-        return decode_signature_b64(encoded);
+        let encoded = value.strip_suffix(':').ok_or_else(malformed)?;
+        let bytes =
+            base64_standard_decode(encoded).map_err(|_| SignatureError::InvalidSignatureBase64)?;
+        if base64_standard_encode(&bytes) != encoded {
+            return Err(malformed());
+        }
+        if candidate == label {
+            signature = Some(bytes);
+        }
     }
-    Err(SignatureError::MalformedSignatureHeader(label.to_owned()))
+    signature.ok_or_else(malformed)
 }
 
 /// Format a minimal `Signature-Input` header value from a typed component list.
@@ -711,11 +855,20 @@ pub fn format_signature_input_component_list(
         return Err(SignatureError::EmptyCoveredComponents);
     }
 
-    let covered = covered_components
-        .iter()
-        .map(|component| format!("\"{}\"", component.canonical_name()))
-        .collect::<Vec<_>>()
-        .join(" ");
+    let mut names = BTreeSet::new();
+    let mut covered = Vec::new();
+    for component in covered_components {
+        let name = component.canonical_name();
+        checked_component(&name)?;
+        if matches!(component, Component::Header(_)) && name.starts_with('@') {
+            return Err(SignatureError::UnknownCoveredComponent(name));
+        }
+        if !names.insert(name.clone()) {
+            return Err(SignatureError::MalformedSignatureInput);
+        }
+        covered.push(sfv_quote(&name));
+    }
+    let covered = covered.join(" ");
     Ok(format!("{label}=({covered})"))
 }
 
@@ -738,10 +891,12 @@ pub fn format_signature_header(label: &str, signature: &str) -> Result<String, S
 }
 
 fn is_valid_signature_label(label: &str) -> bool {
-    !label.is_empty()
-        && label
-            .chars()
-            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.'))
+    label.starts_with(|ch: char| ch == '*' || ch.is_ascii_lowercase())
+        && label.bytes().all(|byte| {
+            byte.is_ascii_lowercase()
+                || byte.is_ascii_digit()
+                || matches!(byte, b'_' | b'-' | b'.' | b'*')
+        })
 }
 
 // =====================================================================
@@ -790,7 +945,7 @@ impl SignedRequestParts {
             .headers
             .iter()
             .filter(|(n, _)| n.eq_ignore_ascii_case(&lower))
-            .map(|(_, v)| v.trim())
+            .map(|(_, v)| v.trim_matches([' ', '\t']))
             .filter(|v| !v.is_empty())
             .collect();
         if values.is_empty() {
@@ -1022,10 +1177,15 @@ where
         request.header("content-digest").as_deref(),
         now_unix_seconds,
     )?;
+    if !body.is_empty()
+        && !signature_input.covers_all(&[Component::Header("content-digest".to_owned())])
+    {
+        return Err(SignaturePolicyError::MissingRequiredCoveredComponent.into());
+    }
     let content_digest = verified_content_digest(
         &request.headers,
         body,
-        policy.require_content_digest || (canonical_json && !body.is_empty()),
+        policy.require_content_digest || !body.is_empty(),
     )?;
     request.body_digest = content_digest
         .as_ref()
@@ -1106,7 +1266,7 @@ where
         .map(|(name, value)| {
             (
                 name.as_ref().to_ascii_lowercase(),
-                value.as_ref().trim().to_owned(),
+                value.as_ref().trim_matches([' ', '\t']).to_owned(),
             )
         })
         .collect()
@@ -1180,8 +1340,7 @@ pub fn validate_signed_canonical_json_body(
 /// Emits one `"name": value` line per covered component in the order
 /// given by `signature_input.covered_components`, then a trailing
 /// `"@signature-params": <params_value>` line whose value is taken
-/// verbatim from `signature_input.params_value` (so signer / verifier
-/// reuse the exact same bytes — RFC 9421 requires this).
+/// from the canonical structured-field serialization in `signature_input.params_value`.
 ///
 /// The output is `Vec<u8>` rather than `String` because the resulting
 /// bytes are the input to Ed25519 — never displayed as text.
@@ -1190,8 +1349,23 @@ pub fn canonical_message(
     signature_input: &SignatureInput,
 ) -> Result<Vec<u8>, SignatureError> {
     let mut components = Vec::with_capacity(signature_input.covered_components.len());
+    let mut names = BTreeSet::new();
+    if signature_input.params_value.contains(['\r', '\n', '\0']) {
+        return Err(SignatureError::MalformedSignatureInput);
+    }
     for component in &signature_input.covered_components {
+        let name = component.canonical_name();
+        checked_component(&name)?;
+        if matches!(component, Component::Header(_)) && name.starts_with('@') {
+            return Err(SignatureError::UnknownCoveredComponent(name));
+        }
+        if !names.insert(name.clone()) {
+            return Err(SignatureError::MalformedSignatureInput);
+        }
         let value = component_value(req, component)?;
+        if value.contains(['\r', '\n', '\0']) {
+            return Err(SignatureError::UnknownCoveredComponent(name));
+        }
         components.push((component.clone(), value));
     }
     Ok(canonical_message_from_component_values(
@@ -1882,24 +2056,54 @@ mod tests {
 
     #[test]
     fn unknown_covered_component_returns_error_not_panic() {
-        // `@bogus-derived` parses as a Header("@bogus-derived") (since
-        // it doesn't match any of the known `@*` derived names). When
-        // the request has no such header, canonical_message returns
-        // MissingCoveredComponent — not a panic.
         let header = "sig1=(\"@bogus-derived\");created=1;expires=2;nonce=\"AAECAwQFBgcICQoLDA0ODw\";keyid=\"k\";alg=\"ed25519\"";
-        let parsed = parse_signature_input(header).unwrap();
-        let req = SignedRequestParts {
-            method: "GET".to_owned(),
-            target_uri: "https://x/".to_owned(),
-            authority: "x".to_owned(),
-            path: "/".to_owned(),
-            headers: vec![],
-            body_digest: None,
-        };
-        let err = canonical_message(&req, &parsed).unwrap_err();
         assert!(
-            matches!(err, SignatureError::MissingCoveredComponent(ref c) if c == "@bogus-derived")
+            matches!(parse_signature_input(header), Err(SignatureError::UnknownCoveredComponent(name)) if name == "@bogus-derived")
         );
+    }
+
+    #[test]
+    fn structured_field_duplicates_invalid_components_and_injection_fail_closed() {
+        let canonical = r#"sig1=("@method" "content-digest");created=1;expires=2;nonce="AAECAwQFBgcICQoLDA0ODw";keyid="k";alg="ed25519""#;
+        for invalid in [
+            canonical.replace("\"@method\"", "\"@method\" \"@method\""),
+            canonical.replace("\"@method\"", "@method"),
+            canonical.replace("\"@method\"", "\"@query\""),
+            canonical.replace("keyid=\"k\"", "keyid=k"),
+            format!("{canonical};created=3"),
+            format!("{canonical};alg=\"ed25519\""),
+            format!("{canonical};extension=?0;extension=?1"),
+            format!("{canonical}\r\n"),
+        ] {
+            assert!(
+                parse_signature_input(&invalid).is_err(),
+                "accepted {invalid}"
+            );
+        }
+        let whitespace = canonical
+            .replace(
+                "\"@method\" \"content-digest\"",
+                " \"@method\"  \"content-digest\" ",
+            )
+            .replace(";expires=2", "; expires=002");
+        assert_eq!(
+            parse_signature_input(&whitespace).unwrap(),
+            parse_signature_input(canonical).unwrap()
+        );
+        let with_extension = format!("{canonical};tag=\"a;b\"");
+        assert!(parse_signature_input(&with_extension).is_ok());
+        let parsed = parse_signature_input(canonical).unwrap();
+        let req = SignedRequestParts {
+            method: "GET\r\nfoo: bar".into(),
+            target_uri: "https://example.com".into(),
+            authority: "example.com".into(),
+            path: "/".into(),
+            headers: vec![],
+            body_digest: Some("sha-256=:YWJjZA==:".into()),
+        };
+        assert!(canonical_message(&req, &parsed).is_err());
+        let raw = base64_standard_encode([0xABu8; 64]);
+        assert!(parse_signature_header(&format!("sig1=:{raw}:, sig1=:{raw}:"), "sig1").is_err());
     }
 
     #[test]
@@ -1931,14 +2135,14 @@ mod tests {
     #[test]
     fn parse_signature_header_finds_label_among_multiple() {
         let raw = base64_standard_encode([0xABu8; 64]);
-        let header = format!("sigA=:{raw}:, sigB=:{raw}:");
-        let bytes = parse_signature_header(&header, "sigB").unwrap();
+        let header = format!("siga=:{raw}:, sigb=:{raw}:");
+        let bytes = parse_signature_header(&header, "sigb").unwrap();
         assert_eq!(bytes.len(), 64);
 
-        let missing = parse_signature_header(&header, "sigC").unwrap_err();
+        let missing = parse_signature_header(&header, "sigc").unwrap_err();
         assert!(matches!(
             missing,
-            SignatureError::MalformedSignatureHeader(ref l) if l == "sigC"
+            SignatureError::MalformedSignatureHeader(ref l) if l == "sigc"
         ));
     }
 
