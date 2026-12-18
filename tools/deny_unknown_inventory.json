@@ -6,9 +6,9 @@
       "B": 1366,
       "deployment_private_contract": 17,
       "internal_test_fixture": 20,
-      "needs_review": 177,
+      "needs_review": 170,
       "normative_preimage": 2,
-      "sdk_local_contract": 55
+      "sdk_local_contract": 62
     },
     "by_openness": {
       "closed": 1381,
@@ -409,7 +409,7 @@
       "value_kind": "MlsVerifiedLeafBinding",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -461,7 +461,7 @@
       "value_kind": "MlsPublicEndpointLeaf",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -9041,7 +9041,7 @@
       "value_kind": "SidecarEnsureJournalEntry",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -9262,7 +9262,7 @@
       "value_kind": "SignalSequenceEndpoint",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -9275,7 +9275,7 @@
       "value_kind": "SignalSequenceDomain",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -19155,7 +19155,7 @@
       "value_kind": "PreparedPrincipalInception",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     },
@@ -21508,7 +21508,7 @@
       "value_kind": "WebSocketChallengeRecord",
       "spec_pointer": null,
       "schema_openness": "unresolved",
-      "classification": "needs_review",
+      "classification": "sdk_local_contract",
       "cfg_gated": false,
       "flatten_extra": false
     }

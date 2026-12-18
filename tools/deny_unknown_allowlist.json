@@ -1194,6 +1194,41 @@
       "rust_type": "crates/identity/src/service_identity.rs::ResolvedService",
       "classification": "sdk_local_contract",
       "rationale": "Local endpoint resolution result carries service kind, endpoint, resolution and expiry timestamps; explicitly excludes capability advertisement obtained separately via ServiceDescribe."
+    },
+    {
+      "rust_type": "crates/mls/src/group.rs::MlsVerifiedLeafBinding",
+      "classification": "sdk_local_contract",
+      "rationale": "Validated local leaf binding in MlsGroup retained state; install_verified_leaf_bindings checks accepted actor, endpoint and signature key before storing. This is an SDK persistence and verification fact, not a roster wire carrier."
+    },
+    {
+      "rust_type": "crates/mls/src/public_group_state.rs::MlsPublicEndpointLeaf",
+      "classification": "sdk_local_contract",
+      "rationale": "Derived output of public_leaves over a verified OpenMLS public tree. Carries tree leaf index, authenticated actor, bundle ID and signature key, for local transition checks."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/sidecar_operations.rs::SidecarEnsureJournalEntry",
+      "classification": "sdk_local_contract",
+      "rationale": "Local durable request journal adds idempotency_key to the canonical two-event SidecarEnsureHttpBody; the explicit conversion strips request header identity from the HTTP entity."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/signal_plaintext.rs::SignalSequenceEndpoint",
+      "classification": "sdk_local_contract",
+      "rationale": "Two branches of local durable sequence namespace; from_verified_envelope requires an account device or Agent key digest, used by SignalSequenceDomain::canonical_key."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/signal_plaintext.rs::SignalSequenceDomain",
+      "classification": "sdk_local_contract",
+      "rationale": "Documented typed durable store key for sender and receiver sequence namespace, reconstructed from a verified Signal envelope, not a transmitted profile."
+    },
+    {
+      "rust_type": "crates/signatures/src/protocol_api/webvh/inception.rs::PreparedPrincipalInception",
+      "classification": "sdk_local_contract",
+      "rationale": "Locally prepared inception output containing independent raw log entry, registered operation submit body, root keys, and derived document and log URLs. The registered operation is submit_body, not this SDK return container."
+    },
+    {
+      "rust_type": "crates/wire/src/websocket_binding.rs::WebSocketChallengeRecord",
+      "classification": "sdk_local_contract",
+      "rationale": "Server-side single-use challenge persistence record; connection identity and origin explicitly stored outside the transmitted JWT proof, consumed bit is local state."
     }
   ]
 }
