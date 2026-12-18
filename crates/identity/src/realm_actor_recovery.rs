@@ -1,9 +1,9 @@
 //! Method-native recovery verification for an accepted Realm-owned identity.
-use arkret_models_identity::{PrincipalResolutionProjection, ResolutionCommitment};
-use arkret_models_integration::{
+use arkret_models_applet::{
     AppletManagedActorMethodHistoryEvidence, RealmActorRecoveryAcceptanceTranscript,
     RealmActorRecoveryBeginPayload,
 };
+use arkret_models_identity::{PrincipalResolutionProjection, ResolutionCommitment};
 use arkret_wire::{ActorId, AppletId, DetachedSignatureContext, DidCoreId, DidUrl};
 use chrono::{DateTime, Utc};
 use serde_json::Value;

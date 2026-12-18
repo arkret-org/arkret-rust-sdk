@@ -1,4 +1,4 @@
-use arkret_models_integration::{AppletEventTransactionRequestBody, AppletTransactionRequestBody};
+use arkret_models_applet::{AppletEventTransactionRequestBody, AppletTransactionRequestBody};
 use serde_json::{Value, json};
 
 fn signal_example() -> Value {
@@ -101,7 +101,7 @@ fn mixed_producer_event_and_signal_share_the_explicit_authentication_realm() {
 
 #[test]
 fn revoke_receipt_cannot_hide_pending_effects_or_borrow_another_applet_fence() {
-    use arkret_models_integration::{AppletRevokeRequestBody, AppletRevokeResponseBody};
+    use arkret_models_applet::{AppletRevokeRequestBody, AppletRevokeResponseBody};
     let applet = "ak:applet:01904100-0000-7000-8000-aaaaaaaaaaaa";
     let request: AppletRevokeRequestBody = serde_json::from_value(json!({
         "revoke_plan_digest": format!("sha256:{}", "1".repeat(64)),

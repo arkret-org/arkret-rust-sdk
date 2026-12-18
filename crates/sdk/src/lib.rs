@@ -122,6 +122,13 @@ pub use arkret_keystore::{
     KeyBytes, KeyStore, KeyStoreError, LinuxSecretServiceKeyStore, MacOsKeychainKeyStore,
     WindowsProtectedKeyStore, durable_platform_keystore,
 };
+pub use arkret_models_applet::applet::*;
+pub use arkret_models_applet::applet_audit_payload::*;
+pub use arkret_models_applet::applet_install_plan::*;
+pub use arkret_models_applet::applet_installation_authority::*;
+pub use arkret_models_applet::applet_models::*;
+pub use arkret_models_applet::artifacts_applet::*;
+pub use arkret_models_applet::exact_current_state;
 pub use arkret_models_collaboration::actor_profile_resolution::*;
 pub use arkret_models_collaboration::agent_interaction::*;
 pub use arkret_models_collaboration::agent_operations::*;
@@ -132,7 +139,6 @@ pub use arkret_models_collaboration::agent_scope::{
     AgentRuntimeKeyPossessionProofKind, agent_requested_scope_digest,
     agent_runtime_key_binding_digest,
 };
-pub use arkret_models_collaboration::applet_installation_authority::*;
 pub use arkret_models_collaboration::authority_commit::{
     AccountDeviceHistoricalSignerFact, AgentRuntimeHistoricalSignerFact,
     AgentRuntimeHistoricalSignerFactKind, CallServiceHistoricalSignerFact,
@@ -201,9 +207,7 @@ pub use arkret_models_collaboration::signal_plaintext::*;
 pub use arkret_models_collaboration::strand_watch_operations::*;
 pub use arkret_models_collaboration::sync_frames::current_states::*;
 pub use arkret_models_collaboration::sync_frames::websocket::*;
-pub use arkret_models_collaboration::{
-    contact_operations, direct_conversation, exact_current_state,
-};
+pub use arkret_models_collaboration::{contact_operations, direct_conversation};
 pub use arkret_models_crypto::artifacts_keys::*;
 pub use arkret_models_crypto::authority_set_policy::*;
 pub use arkret_models_crypto::encrypted_attachment::*;
@@ -294,11 +298,6 @@ pub use arkret_models_identity::service_identity::*;
 pub use arkret_models_identity::session_credential::*;
 pub use arkret_models_identity::signer_key_operations::*;
 pub use arkret_models_identity::{DID_WEBVH_V1_METHOD, validate_did_webvh_v1_method};
-pub use arkret_models_integration::applet::*;
-pub use arkret_models_integration::applet_audit_payload::*;
-pub use arkret_models_integration::applet_install_plan::*;
-pub use arkret_models_integration::applet_models::*;
-pub use arkret_models_integration::artifacts_applet::*;
 pub use arkret_models_kernel::account_lifecycle::*;
 pub use arkret_models_kernel::account_operations::*;
 pub use arkret_models_kernel::account_status::*;

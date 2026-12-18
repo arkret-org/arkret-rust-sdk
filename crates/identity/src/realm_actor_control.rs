@@ -1,5 +1,5 @@
 //! Verify independent Realm actor native identity and control possession.
-use arkret_models_integration::RealmActorCreatePayload;
+use arkret_models_applet::RealmActorCreatePayload;
 use arkret_wire::{DetachedSignatureContext, ErrorCode};
 use chrono::{DateTime, Utc};
 
@@ -219,7 +219,7 @@ pub fn verify_realm_actor_control_successor(
     actor: &arkret_wire::ActorId,
     current: &arkret_models_identity::PrincipalResolutionProjection,
     current_method: &arkret_wire::DidUrl,
-    payload: &arkret_models_integration::RealmActorControlUpdatePayload,
+    payload: &arkret_models_applet::RealmActorControlUpdatePayload,
     accepted_at: DateTime<Utc>,
 ) -> Result<crate::DidDocument> {
     let invalid = |message: &str| rejected(ErrorCode::SignatureInvalid, message);
@@ -286,7 +286,7 @@ pub fn verify_realm_actor_control_successor(
             &payload.next_resolution.version_id,
         ),
     )?;
-    let transcript = arkret_models_integration::RealmActorControlAcceptanceTranscript {
+    let transcript = arkret_models_applet::RealmActorControlAcceptanceTranscript {
         actor_id: actor.clone(),
         expected_commit_id: payload.expected_commit_id.clone(),
         next_resolution: payload.next_resolution.clone(),
@@ -313,10 +313,10 @@ pub fn verify_realm_actor_control_successor(
 pub fn verify_realm_actor_manager_successor(
     actor: &arkret_wire::ActorId,
     applet: &arkret_wire::AppletId,
-    binding_control: &arkret_models_integration::RealmActorControlValue,
-    current_control: &arkret_models_integration::RealmActorControlValue,
+    binding_control: &arkret_models_applet::RealmActorControlValue,
+    current_control: &arkret_models_applet::RealmActorControlValue,
     previous_control_method: &arkret_wire::DidUrl,
-    payload: &arkret_models_integration::RealmActorManagerChangePayload,
+    payload: &arkret_models_applet::RealmActorManagerChangePayload,
     service_document: &crate::DidDocument,
     accepted_at: DateTime<Utc>,
 ) -> Result<crate::DidDocument> {

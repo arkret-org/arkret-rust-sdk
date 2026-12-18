@@ -1,10 +1,10 @@
 //! Request/cut consistency only; these fixtures do not claim live installation admission.
 
-use arkret_models_collaboration::applet_installation_authority::{
+use arkret_models_applet::applet_installation_authority::{
     AppletAuthorityMaterialRequestBody, AppletAuthorityMaterialResponseBody, AppletCommittedEvent,
     AppletInstallationCurrentBinding,
 };
-use arkret_models_collaboration::exact_current_state::{
+use arkret_models_applet::exact_current_state::{
     CapabilityGrantExactCurrentSelector, CapabilityGrantExactCurrentSelectorKind,
     CurrentCapabilityGrant, ExactCurrentState, ExactCurrentStateReadResponseBody,
 };

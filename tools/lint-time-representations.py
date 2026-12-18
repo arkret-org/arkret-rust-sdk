@@ -14,9 +14,9 @@ EXTERNAL_FORMATTER_FILES = {Path("crates/signatures/src/protocol_api/webvh/incep
 EXTERNAL_DATETIME_FIELDS = {
     (Path("crates/identity/src/resolvers/did_webvh.rs"), "version_created_at"),
     (Path("crates/models-identity/src/service_identity.rs"), "version_created_at"),
-    (Path("crates/models-integration/src/applet/registration.rs"), "version_created_at"),
+    (Path("crates/models-applet/src/applet/registration.rs"), "version_created_at"),
     (
-        Path("crates/models-integration/src/applet/generated/registration_contracts.rs"),
+        Path("crates/models-applet/src/applet/generated/registration_contracts.rs"),
         "version_created_at",
     ),
     (Path("crates/signatures/src/protocol_api/webvh/inception.rs"), "version_created_at"),

@@ -10,10 +10,9 @@ impl Client {
     pub async fn peer_exact_current_state(
         &self,
         destination: &arkret_wire::DidCoreId,
-        request: &arkret_models_collaboration::exact_current_state::PeerExactCurrentStateReadRequestBody,
+        request: &arkret_models_applet::exact_current_state::PeerExactCurrentStateReadRequestBody,
         expected_governance_generation: u64,
-    ) -> Result<arkret_models_collaboration::exact_current_state::ExactCurrentStateReadResponseBody>
-    {
+    ) -> Result<arkret_models_applet::exact_current_state::ExactCurrentStateReadResponseBody> {
         request.validate()?;
         let builder = self
             .service_request(Operation::PeerCurrentStateReadExactV1)?
@@ -24,8 +23,12 @@ impl Client {
             .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str())
             .header(reqwest::header::CONTENT_TYPE, "application/json")
             .body(arkret_canonical::canonical_json_bytes(request)?);
-        let response: arkret_models_collaboration::exact_current_state::ExactCurrentStateReadResponseBody =
-            self.send_json_protocol_replay_safe_for_scenario(builder, arkret_signatures::http_signature::HttpSignatureScenario::ServiceToServiceV1).await?;
+        let response: arkret_models_applet::exact_current_state::ExactCurrentStateReadResponseBody =
+            self.send_json_protocol_replay_safe_for_scenario(
+                builder,
+                arkret_signatures::http_signature::HttpSignatureScenario::ServiceToServiceV1,
+            )
+            .await?;
         response.validate_for_request(&request.self_request(), expected_governance_generation)?;
         Ok(response)
     }

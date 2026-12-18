@@ -30,6 +30,6 @@ Common opt-ins:
 - `client`: reqwest/tokio HTTP client bindings.
 - `mls`: OpenMLS-backed MLS helpers.
 - `server`: framework-independent server contracts.
-- Applet wire contracts are always available from `arkret-models-integration`;
+- Applet wire contracts are always available from `arkret-models-applet`;
   use `arkret-event-draft` for bridge-error Event construction and enable
   `client` and/or `server` when those runtime layers are needed.

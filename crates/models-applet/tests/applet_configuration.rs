@@ -1,12 +1,12 @@
 //! Registered configuration transcripts and closed correlation boundaries.
-use arkret_models_integration::{
+use arkret_models_applet::{
     AppletConfigurationExecutionRequestBody, AppletConfigurationExecutionResponseBody,
 };
 use serde_json::{Value, json};
 
 #[test]
 fn peer_configuration_carries_full_account_and_preserves_the_original_request() {
-    use arkret_models_integration::AppletConfigurationPeerRequestBody;
+    use arkret_models_applet::AppletConfigurationPeerRequestBody;
     let corpus = fixtures();
     let execution = &corpus["command"]["intent"];
     let body = json!({
@@ -84,7 +84,7 @@ fn handoff_refresh_preserves_intent_and_changes_the_signed_command() {
     missing.authoring_request = None;
     let at = "2026-10-19T08:02:00.000Z".parse().unwrap();
     assert!(missing.validate_at(at).is_err());
-    missing.command = arkret_models_integration::AppletConfigurationCommand::Recover;
+    missing.command = arkret_models_applet::AppletConfigurationCommand::Recover;
     missing.validate_at(at).unwrap();
     let mut refreshed = request.clone();
     refreshed.governance_generation += 1;

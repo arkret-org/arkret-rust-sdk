@@ -170,11 +170,11 @@ dependencies = [
  "arkret-identity",
  "arkret-keystore",
  "arkret-mls",
+ "arkret-models-applet",
  "arkret-models-collaboration",
  "arkret-models-crypto",
  "arkret-models-discovery",
  "arkret-models-identity",
- "arkret-models-integration",
  "arkret-models-kernel",
  "arkret-policy",
  "arkret-push",
@@ -285,10 +285,10 @@ version = "0.3.0"
 dependencies = [
  "arkret-canonical",
  "arkret-identifiers",
+ "arkret-models-applet",
  "arkret-models-collaboration",
  "arkret-models-crypto",
  "arkret-models-identity",
- "arkret-models-integration",
  "arkret-models-kernel",
  "arkret-schema",
  "arkret-schema-conformance",
@@ -307,11 +307,11 @@ dependencies = [
  "arkret-egress-policy",
  "arkret-egress-reqwest",
  "arkret-identity",
+ "arkret-models-applet",
  "arkret-models-collaboration",
  "arkret-models-crypto",
  "arkret-models-discovery",
  "arkret-models-identity",
- "arkret-models-integration",
  "arkret-models-kernel",
  "arkret-push",
  "arkret-retry",
@@ -368,10 +368,10 @@ dependencies = [
  "arkret-egress-policy",
  "arkret-event-draft",
  "arkret-keystore",
+ "arkret-models-applet",
  "arkret-models-collaboration",
  "arkret-models-crypto",
  "arkret-models-identity",
- "arkret-models-integration",
  "arkret-models-kernel",
  "arkret-schema",
  "arkret-schema-conformance",
@@ -456,6 +456,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "arkret-models-applet"
+version = "0.3.0"
+dependencies = [
+ "arkret-canonical",
+ "arkret-models-collaboration",
+ "arkret-models-crypto",
+ "arkret-models-identity",
+ "arkret-models-kernel",
+ "arkret-schema",
+ "arkret-schema-conformance",
+ "arkret-signatures",
+ "arkret-wire",
+ "chrono",
+ "ed25519-dalek",
+ "jsonschema",
+ "regex",
+ "salvo-oapi",
+ "salvo_core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "arkret-models-collaboration"
 version = "0.3.0"
 dependencies = [
@@ -509,8 +532,8 @@ name = "arkret-models-discovery"
 version = "0.3.0"
 dependencies = [
  "arkret-canonical",
+ "arkret-models-applet",
  "arkret-models-identity",
- "arkret-models-integration",
  "arkret-schema",
  "arkret-schema-conformance",
  "arkret-wire",
@@ -543,26 +566,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "arkret-models-integration"
-version = "0.3.0"
-dependencies = [
- "arkret-canonical",
- "arkret-models-collaboration",
- "arkret-models-crypto",
- "arkret-models-identity",
- "arkret-models-kernel",
- "arkret-schema",
- "arkret-schema-conformance",
- "arkret-wire",
- "chrono",
- "jsonschema",
- "salvo-oapi",
- "salvo_core",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "arkret-models-kernel"
 version = "0.3.0"
 dependencies = [
@@ -592,8 +595,8 @@ dependencies = [
  "arkret-canonical",
  "arkret-event-draft",
  "arkret-identifiers",
+ "arkret-models-applet",
  "arkret-models-collaboration",
- "arkret-models-integration",
  "arkret-models-kernel",
  "arkret-schema",
  "arkret-schema-conformance",
@@ -660,8 +663,8 @@ name = "arkret-server"
 version = "0.3.0"
 dependencies = [
  "arkret-canonical",
+ "arkret-models-applet",
  "arkret-models-discovery",
- "arkret-models-integration",
  "arkret-signatures",
  "arkret-wire",
  "chrono",

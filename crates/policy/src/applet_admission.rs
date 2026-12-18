@@ -1,8 +1,8 @@
 //! Installation-bound origin validation, independent of current liveness.
 
-use arkret_models_collaboration::applet_installation_authority::AppletInstallationAuthority;
+use arkret_models_applet::AppletRegistrationPayload;
+use arkret_models_applet::applet_installation_authority::AppletInstallationAuthority;
 use arkret_models_collaboration::events_payloads::CapabilityGrantPayload;
-use arkret_models_integration::AppletRegistrationPayload;
 use arkret_models_kernel::governance::grant_constraint::{
     CapabilitySubject, GrantConstraintEffect, GrantConstraintKind, GrantConstraintSubkind,
 };

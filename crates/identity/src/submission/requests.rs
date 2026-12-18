@@ -1,5 +1,9 @@
 //! Typed traversal of SDK-owned publication requests, never a JSON classifier.
 
+#[cfg(any(feature = "extension-applet", feature = "extension-submission"))]
+use arkret_models_applet::{
+    AppletInstallRequestBody, AppletRevokeRequestBody, AppletTransactionRequestBody,
+};
 #[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 use arkret_models_collaboration::agent_operations::AgentProvisionRequestBody;
 #[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
@@ -17,10 +21,6 @@ use arkret_models_collaboration::contact_operations::{
 use arkret_models_collaboration::message_authoring::MessageSubmitRequestBody;
 #[cfg(any(feature = "extension-agent", feature = "extension-submission"))]
 use arkret_models_collaboration::sidecar_operations::SidecarEnsureJournalEntry;
-#[cfg(any(feature = "extension-applet", feature = "extension-submission"))]
-use arkret_models_integration::{
-    AppletInstallRequestBody, AppletRevokeRequestBody, AppletTransactionRequestBody,
-};
 use arkret_models_kernel::account_operations::AccountRegisterRequestBody;
 use arkret_models_kernel::authority_commit::SelfAuthoritySubmitRequestBody;
 use arkret_models_kernel::device_pairing::AccountDevicePairRequestBody;
@@ -217,7 +217,7 @@ request!(
 
 #[cfg(any(feature = "extension-applet", feature = "extension-submission"))]
 request!(
-    arkret_models_integration::AppletManagedActorAuthorResponseBody,
+    arkret_models_applet::AppletManagedActorAuthorResponseBody,
     self,
     vec![&self.create_event],
     canonical_shape(self)

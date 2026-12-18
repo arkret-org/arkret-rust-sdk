@@ -1,6 +1,6 @@
 use arkret_canonical::{DigestSuite, canonical_sha256, format_timestamp_canonical};
+use arkret_models_applet::*;
 use arkret_models_identity::*;
-use arkret_models_integration::*;
 use arkret_signatures::Ed25519PayloadSigner;
 use arkret_signatures::detached_object::sign_detached_object;
 use arkret_signatures::webvh::{RealmActorInceptionInput, prepare_realm_actor_inception};

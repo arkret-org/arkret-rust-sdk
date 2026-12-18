@@ -1,8 +1,8 @@
 //! Applet revoke-mode closed vocabulary.
 //!
-//! Relocated from `arkret-models-integration` so the collaboration-owned
+//! Relocated from `arkret-models-applet` so the collaboration-owned
 //! `AppletRevokeRequestBody` can
-//! name it within the frozen layering. `arkret-models-integration`
+//! name it within the frozen layering. `arkret-models-applet`
 //! re-exports it for path stability.
 
 use serde::{Deserialize, Serialize};

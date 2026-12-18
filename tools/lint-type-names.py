@@ -11,7 +11,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 OWNERS = ("wire", "models-identity", "models-crypto", "models-kernel",
-          "models-collaboration", "models-discovery", "models-integration")
+          "models-collaboration", "models-discovery", "models-applet")
 DECLARATION = re.compile(r"\bpub\s+(?:struct|enum)\s+(\w+)")
 REJECTED = ("Result", "Candidate", "Item", "Response",
             "Row", "Rows", "Results", "Wrapper", "Info", "Details", "ResBody", "ReqBody")

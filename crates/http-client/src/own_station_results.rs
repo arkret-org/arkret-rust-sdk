@@ -6,11 +6,11 @@
 use std::sync::Arc;
 
 use arkret_identity::VerifiedSubmission;
+use arkret_models_applet::exact_current_state::{
+    ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
+};
 use arkret_models_collaboration::authority_commit::{
     SelfAuthoritySubmitRequestBody, SelfAuthoritySubmitResponseBody,
-};
-use arkret_models_collaboration::exact_current_state::{
-    ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
 };
 use arkret_models_crypto::{KeyPackagesClaimQueryRequestBody, KeyPackagesClaimResponseBody};
 use arkret_models_discovery::StationConnectionBinding;

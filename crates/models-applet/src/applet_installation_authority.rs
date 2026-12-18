@@ -16,7 +16,8 @@ pub struct AppletCommittedEvent {
     pub event: Event,
     pub producer_device_evidence: Option<arkret_models_identity::AccountDeviceSignerEvidence>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub producer_signer_fact: Option<crate::authority_commit::RealmDeviceHistoricalSignerFact>,
+    pub producer_signer_fact:
+        Option<arkret_models_collaboration::authority_commit::RealmDeviceHistoricalSignerFact>,
 }
 
 /// Exact decoder for `applet-edge-operations.schema.json#/$defs/applet_committed_event`.
@@ -31,7 +32,8 @@ struct AppletCommittedEventCarrier {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    producer_signer_fact: Option<crate::authority_commit::RealmDeviceHistoricalSignerFact>,
+    producer_signer_fact:
+        Option<arkret_models_collaboration::authority_commit::RealmDeviceHistoricalSignerFact>,
 }
 
 fn deserialize_device_evidence<'de, D>(
@@ -209,17 +211,17 @@ impl<'de> Deserialize<'de> for AppletInstallationCurrentBinding {
             status: String,
             #[serde(
                 default,
-                deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+                deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
             )]
             registration_ref: Option<arkret_wire::CommittedEventRef>,
             #[serde(
                 default,
-                deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+                deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
             )]
             registration_epoch: Option<Hash>,
             #[serde(
                 default,
-                deserialize_with = "crate::serde_absence::deserialize_non_null_optional"
+                deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
             )]
             service_id: Option<arkret_wire::DidCoreId>,
         }

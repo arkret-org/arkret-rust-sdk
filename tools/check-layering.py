@@ -33,7 +33,7 @@ DATA_CRATES = (
     "arkret-models-crypto",
     "arkret-models-kernel",
     "arkret-models-collaboration",
-    "arkret-models-integration",
+    "arkret-models-applet",
     "arkret-models-discovery",
     "arkret-schema",
     "arkret-deployment-contracts",
@@ -58,7 +58,7 @@ KERNEL_CRATES = (
 
 FORBIDDEN_KERNEL_EXTENSION_CRATES = {
     "arkret-models-collaboration",
-    "arkret-models-integration",
+    "arkret-models-applet",
     "arkret-models-discovery",
 }
 
@@ -110,15 +110,15 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # Native archive inventory owns full Event/fact material here and embeds
     # the sole low-level crypto-model packet/receipt/secret carriers. This is a
     # data-to-data edge; the reverse edge and crypto behavior remain forbidden.
-    "arkret-models-integration": _WIRE
+    "arkret-models-applet": _WIRE
     | {"arkret-models-identity", "arkret-models-collaboration", "arkret-models-crypto", "arkret-models-kernel"},
     "arkret-models-discovery": _WIRE | {"arkret-models-identity"},
     "arkret-schema": _WIRE,
     "arkret-deployment-contracts": _WIRE | {"arkret-models-kernel"},
     # R2 (frozen): no policy -> state edge.
-    # Amendment 2026-07-19 (phase 1A): policy -> models-integration allowed —
+    # Amendment 2026-07-19 (phase 1A): policy -> models-applet allowed —
     # the blind-payload sanitizer consumes the push wire vocabulary owned by
-    # models-integration; behavior depending on data is the correct direction.
+    # models-applet; behavior depending on data is the correct direction.
     "arkret-policy": _WIRE
     | {
         "arkret-event-draft",
@@ -127,7 +127,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-crypto",
         "arkret-models-kernel",
         "arkret-models-collaboration",
-        "arkret-models-integration",
+        "arkret-models-applet",
     },
     # Signatures behavior signs over data owned by four model
     # crates ("behavior depends on data"): models-identity (service-identity /
@@ -175,7 +175,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-crypto",
         "arkret-models-kernel",
         "arkret-models-collaboration",
-        "arkret-models-integration",
+        "arkret-models-applet",
     },
     # arkret-egress-policy carries the outbound SSRF host/IP deny-list
     # classifier (STA-05-001) the did:web / did:webvh resolvers guard fetches
@@ -195,7 +195,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         # Immutable publication values reuse the complete typed payload gate.
         "arkret-models-crypto",
         "arkret-event-draft",
-        "arkret-models-integration",
+        "arkret-models-applet",
         "arkret-models-identity",
         "arkret-models-kernel",
         # a9bb7df46fefb7f0103faca311ca23e8b17c24b7 introduced portable
@@ -258,7 +258,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-collaboration",
         "arkret-models-kernel",
         "arkret-models-discovery",
-        "arkret-models-integration",
+        "arkret-models-applet",
         "arkret-push",
         "arkret-egress-policy",
         "arkret-egress-reqwest",
@@ -272,7 +272,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-identity",
         "arkret-models-crypto",
         "arkret-models-collaboration",
-        "arkret-models-integration",
+        "arkret-models-applet",
         "arkret-models-discovery",
         # Phase 5-f: the federation transaction bodies bind
         # `arkret_event_draft::Operation`, so the server endpoint contracts

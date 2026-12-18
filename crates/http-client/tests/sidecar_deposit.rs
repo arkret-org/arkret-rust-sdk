@@ -1,5 +1,5 @@
 //! The original packet and its frozen signer record travel together.
-use arkret_models_integration::KeysBackupsUnlockResponseBody;
+use arkret_models_applet::KeysBackupsUnlockResponseBody;
 
 #[test]
 fn signed_chat_and_capture_deposits_preserve_the_exact_owner_and_original_signer() {

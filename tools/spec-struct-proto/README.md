@@ -77,7 +77,7 @@ Indicative re-runs on the other models crates (mappings not hand-verified):
 | crate | lines | declaration lines | types | mapped | reproduced | drift findings |
 | --- | --- | --- | --- | --- | --- | --- |
 | models-discovery | 6268 | 30% | 129 | 88 | 37/84 | 60 |
-| models-integration | 4605 | 33% | 130 | 99 | 42/93 | 40 |
+| models-applet | 4605 | 33% | 130 | 99 | 42/93 | 40 |
 | models-identity | 12861 | 24% | 246 | 193 | 84/183 | 95 |
 | models-crypto | 12603 | 25% | 242 | 188 | 61/173 | 124 |
 

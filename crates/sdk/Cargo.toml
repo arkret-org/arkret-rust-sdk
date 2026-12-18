@@ -69,7 +69,7 @@ arkret-models-collaboration = { workspace = true }
 arkret-models-crypto = { workspace = true }
 arkret-models-discovery = { workspace = true }
 arkret-models-identity = { workspace = true }
-arkret-models-integration = { workspace = true }
+arkret-models-applet = { workspace = true }
 arkret-policy = { workspace = true }
 arkret-push.workspace = true
 arkret-retry = { workspace = true }

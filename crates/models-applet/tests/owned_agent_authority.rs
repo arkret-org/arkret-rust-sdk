@@ -1,6 +1,6 @@
 //! Owned Agent carriers are checked against the normative canonical cases.
+use arkret_models_applet::exact_current_state::ExactCurrentStateReadRequestBody;
 use arkret_models_collaboration::events_payloads::CapabilityGrantPayload;
-use arkret_models_collaboration::exact_current_state::ExactCurrentStateReadRequestBody;
 use arkret_models_kernel::governance::operation_wire::{PolicyRule, PolicySetStatePayload};
 use serde_json::Value;
 
@@ -54,7 +54,7 @@ fn original_issuer_identity_survives_terminal_status_but_not_station_or_ref_chan
 
 #[test]
 fn exact_owned_grant_outcome_binds_value_and_disallows_never_written() {
-    use arkret_models_collaboration::exact_current_state::ExactCurrentStateReadResponseBody;
+    use arkret_models_applet::exact_current_state::ExactCurrentStateReadResponseBody;
     let grant = owned_grant_value();
     let commit = arkret_wire::StreamCommitId::from_digest([32; 32]);
     let request: ExactCurrentStateReadRequestBody = serde_json::from_value(serde_json::json!({

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use arkret_identifiers::AppletId;
-use arkret_models_integration::{
+use arkret_models_applet::{
     AppletBridgeErrorClass, AppletBridgeErrorPayload, AppletBridgeVisibilityScope,
 };
 use arkret_wire::{ActorId, NonEmptyString, RealmId, ScopeRef};

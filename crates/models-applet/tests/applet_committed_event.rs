@@ -2,7 +2,7 @@
 //! cryptographic transcript explicitly excludes actual admission and native
 //! Service/DID-chain verification; this test does not establish either.
 
-use arkret_models_collaboration::applet_installation_authority::AppletCommittedEvent;
+use arkret_models_applet::applet_installation_authority::AppletCommittedEvent;
 use arkret_models_identity::{
     AccountDeviceSignerEvidence, AuthenticatedServiceResolution, DidBindingEvidenceKind,
     DidBindingEvidenceReceipt, DidDocument, ResolutionMethodEvidenceBoundary,

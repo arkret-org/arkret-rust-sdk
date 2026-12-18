@@ -31,7 +31,7 @@ const HLC: &str = "0198ff000000-0001-0a0b0c0d";
 
 #[test]
 fn encrypted_control_current_is_closed_sorted_and_context_bound() {
-    use crate::exact_current_state::CanonicalEventDot;
+    use arkret_models_kernel::exact_current_state::CanonicalEventDot;
     let entry = |byte| {
         SidecarExchangeControlAssertion {
         tag_id: CanonicalEventDot::new(event_id(byte), 0).unwrap(),

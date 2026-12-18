@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use arkret_models_integration::{AppletRevokePlan, AppletRevokeStep};
+use arkret_models_applet::{AppletRevokePlan, AppletRevokeStep};
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use serde_json::{Value, json};
 

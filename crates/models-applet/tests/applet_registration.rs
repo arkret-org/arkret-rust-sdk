@@ -2,8 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use arkret_canonical as canonical;
-use arkret_models_identity::DidDocument;
-use arkret_models_integration::{
+use arkret_models_applet::{
     AppletBotAuthoringRequestBasis, AppletDidMethodVersionEvidence, AppletEndpointAuth,
     AppletEndpointEntry, AppletEndpointMethod, AppletInstallIntent, AppletInstallPlan,
     AppletInstallPrepareRequestBody, AppletManagedActorAuthoringRequest, AppletManagedActorPurpose,
@@ -12,6 +11,7 @@ use arkret_models_integration::{
     AppletTransactionResponseBody, AppletWireNamespaces, DetachedProof, E2eeEffect,
     HttpMessageSignatureAlgorithm, WebhookSignaturePolicy, WidgetEffect,
 };
+use arkret_models_identity::DidDocument;
 use arkret_schema::ProtocolSchemaRegistry;
 use arkret_wire::{
     ActorId, AppletId, CommittedEventRef, Did, DidCoreId, DidUrl, Event, EventId, Hash,
@@ -880,7 +880,7 @@ fn signed_bot_basis_binds_the_digest_and_rejects_retired_proof_members() {
 
 #[test]
 fn signed_bot_basis_checks_display_names() {
-    use arkret_models_integration::AppletBotAuthoringRequestBasis;
+    use arkret_models_applet::AppletBotAuthoringRequestBasis;
     let sample = sample_authoring_request();
     let mut basis = sample.basis.bot().unwrap().clone();
     for (name, valid) in [
@@ -918,9 +918,9 @@ fn preview_request(package: AppletPackage) -> AppletInstallPrepareRequestBody {
             service_id: package.service_id.clone(),
             package_digest: package.package_digest.clone().unwrap(),
             effective_scope: scope,
-            approval_request: arkret_models_integration::AppletApprovalRequest {
+            approval_request: arkret_models_applet::AppletApprovalRequest {
                 approve_actions: vec!["ak.message.create".to_owned()],
-                ghost_actor_mode: arkret_models_integration::AppletGhostActorMode::Disallowed,
+                ghost_actor_mode: arkret_models_applet::AppletGhostActorMode::Disallowed,
                 delegated_native_actors_allowed: false,
                 e2ee_join_allowed: false,
                 widget_allowed: false,
@@ -932,7 +932,7 @@ fn preview_request(package: AppletPackage) -> AppletInstallPrepareRequestBody {
             expected_commit_id: None,
             issued_at: package.created_at,
             authority_ref,
-            capability_grants: vec![arkret_models_integration::InstallCapabilityGrantIntent {
+            capability_grants: vec![arkret_models_applet::InstallCapabilityGrantIntent {
                 actions: vec!["ak.message.create".to_owned()],
                 constraints: vec![],
             }],
@@ -1286,7 +1286,7 @@ fn package_identity_is_checked_before_digest_or_signature_without_requiring_exis
 
 #[test]
 fn advertised_applet_limits_keep_zero_counts_nonzero_bytes_and_non_null_omission() {
-    use arkret_models_integration::AppletLimits;
+    use arkret_models_applet::AppletLimits;
     assert_eq!(
         serde_json::to_value(AppletLimits::default()).unwrap(),
         json!({})

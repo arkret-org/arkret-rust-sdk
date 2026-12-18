@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use arkret_models_collaboration::exact_current_state::{
+use arkret_models_applet::exact_current_state::{
     CurrentPolicy, ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
 };
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;

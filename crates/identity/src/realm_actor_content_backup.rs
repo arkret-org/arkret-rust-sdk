@@ -97,7 +97,7 @@ pub(crate) fn validate_recipient_document(
 /// or present-day Device directory participates.
 pub fn verify_realm_actor_content_backup_source(
     packet: &arkret_models_crypto::KeyBackup,
-    source: &arkret_models_integration::RealmActorContentBackupSource,
+    source: &arkret_models_applet::RealmActorContentBackupSource,
     authority: &crate::VerifiedRealmAuthority,
 ) -> Result<()> {
     use arkret_wire::{CommittedEventFullView, DetachedSignatureContext, RealmAuthorityTransition};
@@ -355,11 +355,11 @@ pub fn verify_realm_actor_content_backup_source(
 /// deployment's independently pinned historical authority/Service directory;
 /// it must not resolve a receipt's arbitrary hint to a present-day key.
 pub fn verify_realm_actor_archive_inventory(
-    manifest: &arkret_models_integration::RealmActorArchiveInventoryManifest,
+    manifest: &arkret_models_applet::RealmActorArchiveInventoryManifest,
     authority: &crate::VerifiedRealmAuthority,
     keys: &dyn crate::RealmAuthorityKeyDirectory,
 ) -> Result<()> {
-    use arkret_models_integration::*;
+    use arkret_models_applet::*;
     let invalid = |message: &str| IdentityError::Protocol(message.into());
     manifest.validate_order()?;
     if &manifest.realm_actor_id.realm_id != authority.realm_id() {

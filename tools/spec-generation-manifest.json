@@ -1197,9 +1197,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-integration/src/generated/applet_audit_payload_contracts.rs"
+        "crates/models-applet/src/generated/applet_audit_payload_contracts.rs"
       ],
-      "owner": "arkret-models-integration",
+      "owner": "arkret-models-applet",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/event-payload.schema.json"
@@ -1215,9 +1215,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs"
+        "crates/models-applet/src/generated/artifacts_applet_contracts.rs"
       ],
-      "owner": "arkret-models-integration",
+      "owner": "arkret-models-applet",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
@@ -1987,9 +1987,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/applet/generated/registration_contracts.rs"
+        "crates/models-applet/src/applet/generated/registration_contracts.rs"
       ],
-      "owner": "arkret-models-integration",
+      "owner": "arkret-models-applet",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
@@ -2146,9 +2146,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-integration/src/applet/generated/realm_actor_contracts.rs"
+        "crates/models-applet/src/applet/generated/realm_actor_contracts.rs"
       ],
-      "owner": "arkret-models-integration",
+      "owner": "arkret-models-applet",
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/realm-actor.schema.json",
@@ -2197,7 +2197,7 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-collaboration/src/generated/applet_installation_authority_contracts.rs"
+        "crates/models-applet/src/generated/applet_installation_authority_contracts.rs"
       ],
       "owner": "arkret-models-collaboration",
       "mode": "closed-schema-model",
@@ -2414,9 +2414,9 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs"
+        "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs"
       ],
-      "owner": "arkret-models-integration",
+      "owner": "arkret-models-applet",
       "mode": "schema-closed-models",
       "artifacts": [
         "schemas/keys-operations.schema.json"

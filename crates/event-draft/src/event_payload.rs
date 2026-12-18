@@ -1,6 +1,14 @@
 //! Typed read-only projections over the payload-agnostic wire [`Event`].
 
 #[cfg(feature = "extension")]
+use arkret_models_applet::applet::{
+    AppletRegistrationPayload, RealmActorControlResetPayload, RealmActorControlUpdatePayload,
+    RealmActorCreatePayload, RealmActorDevicesResetPayload, RealmActorManagerChangePayload,
+    RealmActorRecoveryBeginPayload, RealmActorRecoverySetPayload, RealmActorStatusSetPayload,
+};
+#[cfg(feature = "extension")]
+use arkret_models_applet::applet_audit_payload::AppletBridgeErrorPayload;
+#[cfg(feature = "extension")]
 use arkret_models_collaboration::agent_interaction::AgentInteractionSetPayload;
 #[cfg(feature = "extension")]
 use arkret_models_collaboration::contact_operations::ContactScopeUpdatePayload;
@@ -33,14 +41,6 @@ use arkret_models_crypto::{
 use arkret_models_identity::device_push_route::DevicePushRoutePayload;
 use arkret_models_identity::identity_resolution::PrincipalResolutionUpdatePayload;
 use arkret_models_identity::member_identity::MemberIdentityUpdatePayload;
-#[cfg(feature = "extension")]
-use arkret_models_integration::applet::{
-    AppletRegistrationPayload, RealmActorControlResetPayload, RealmActorControlUpdatePayload,
-    RealmActorCreatePayload, RealmActorDevicesResetPayload, RealmActorManagerChangePayload,
-    RealmActorRecoveryBeginPayload, RealmActorRecoverySetPayload, RealmActorStatusSetPayload,
-};
-#[cfg(feature = "extension")]
-use arkret_models_integration::applet_audit_payload::AppletBridgeErrorPayload;
 use arkret_models_kernel::events_payloads::audit::AuditAccessedPayload;
 #[cfg(not(feature = "extension"))]
 use arkret_models_kernel::events_payloads::*;

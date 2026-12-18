@@ -411,11 +411,11 @@ pub struct Client {
     pub(crate) mimi_provider_identity:
         Option<(arkret_wire::MimiUri, Option<arkret_wire::MimiRoomUri>)>,
     pub(crate) managed_device_signature_identity: Option<(
-        arkret_models_integration::AppletManagedDeviceMetadata,
+        arkret_models_applet::AppletManagedDeviceMetadata,
         arkret_wire::DidCoreId,
     )>,
     pub(crate) realm_actor_control_signature_identity: Option<(
-        arkret_models_integration::RealmActorControlHttpMetadata,
+        arkret_models_applet::RealmActorControlHttpMetadata,
         arkret_wire::DidCoreId,
     )>,
     pub(crate) allow_insecure_localhost: bool,

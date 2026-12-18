@@ -509,97 +509,97 @@
       "schema": "identity-resolution.schema.json#/$defs/service_route_projection"
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet/registration.rs::WebhookSignaturePolicy",
+      "rust_type": "crates/models-applet/src/applet/registration.rs::WebhookSignaturePolicy",
       "schema": "applet-package.schema.json#/$defs/webhook_signature_policy",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletEndpointEntry",
+      "rust_type": "crates/models-applet/src/applet/registration.rs::AppletEndpointEntry",
       "schema": "applet-package.schema.json#/$defs/endpoint_entry",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletEndpointPolicy",
+      "rust_type": "crates/models-applet/src/applet/registration.rs::AppletEndpointPolicy",
       "schema": "applet-package.schema.json#/$defs/endpoint_policy",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletLimits",
+      "rust_type": "crates/models-applet/src/applet/registration.rs::AppletLimits",
       "schema": "applet-package.schema.json#/$defs/limits",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletGhostPolicy",
+      "rust_type": "crates/models-applet/src/applet/registration.rs::AppletGhostPolicy",
       "schema": "applet-package.schema.json#/$defs/ghost_policy",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-integration/src/generated/applet_audit_payload_contracts.rs::AppletBridgeErrorPayload",
+      "rust_type": "crates/models-applet/src/generated/applet_audit_payload_contracts.rs::AppletBridgeErrorPayload",
       "schema": "event-payload.schema.json#/$defs/applet_bridge_error_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::FieldDefinition",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::FieldDefinition",
       "schema": "applet-edge-operations.schema.json#/$defs/field_definition"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::ProtocolInstance",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::ProtocolInstance",
       "schema": "applet-edge-operations.schema.json#/$defs/protocol_instance"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::AppletEventRejection",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::AppletEventRejection",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_event_rejection"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::E2eePolicy",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::E2eePolicy",
       "schema": "applet-install-authoring.schema.json#/$defs/e2ee_policy"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::ScopeGrant",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::ScopeGrant",
       "schema": "applet-install-plan.schema.json#/$defs/scope_grant"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::DeniedScope",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::DeniedScope",
       "schema": "applet-install-plan.schema.json#/$defs/denied_scope"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::E2eeEffect",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::E2eeEffect",
       "schema": "applet-install-plan.schema.json#/$defs/e2ee_effect"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::PlannedEvent",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::PlannedEvent",
       "schema": "applet-install-plan.schema.json#/$defs/planned_event"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::NamespaceConflict",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::NamespaceConflict",
       "schema": "applet-install-plan.schema.json#/$defs/namespace_conflict"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::WidgetEffect",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::WidgetEffect",
       "schema": "applet-install-plan.schema.json#/$defs/widget_effect"
     },
     {
-      "rust_type": "crates/models-collaboration/src/artifacts_applet.rs::DelegationPolicy",
+      "rust_type": "crates/models-applet/src/artifacts_applet.rs::DelegationPolicy",
       "schema": "applet-package.schema.json#/$defs/delegation_policy",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-collaboration/src/artifacts_applet.rs::DetachedProof",
+      "rust_type": "crates/models-applet/src/artifacts_applet.rs::DetachedProof",
       "schema": "applet-package.schema.json#/$defs/detached_proof"
     },
     {
-      "rust_type": "crates/models-collaboration/src/artifacts_applet.rs::WidgetTokenScope",
+      "rust_type": "crates/models-applet/src/artifacts_applet.rs::WidgetTokenScope",
       "schema": "applet-widget-declaration.schema.json#/properties/token_scope",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-collaboration/src/artifacts_applet.rs::Widget",
+      "rust_type": "crates/models-applet/src/artifacts_applet.rs::Widget",
       "schema": "applet-widget-declaration.schema.json",
       "comparison": "rust_fields_subset",
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
@@ -1086,11 +1086,11 @@
       "schema": "current-state.schema.json#/$defs/message_reactions_value"
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet/generated/registration_contracts.rs::AppletDidMethodVersionEvidence",
+      "rust_type": "crates/models-applet/src/applet/generated/registration_contracts.rs::AppletDidMethodVersionEvidence",
       "schema": "applet-registration-epoch-transcript.schema.json#/$defs/did_method_version"
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet/generated/registration_contracts.rs::AppletRegistrationEpochEvidence",
+      "rust_type": "crates/models-applet/src/applet/generated/registration_contracts.rs::AppletRegistrationEpochEvidence",
       "schema": "applet-registration-epoch-evidence.schema.json"
     },
     {
@@ -1203,7 +1203,7 @@
       "schema": "event-payload.schema.json#/$defs/membership_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/artifacts_applet_contracts.rs::ExternalRef",
+      "rust_type": "crates/models-applet/src/generated/artifacts_applet_contracts.rs::ExternalRef",
       "schema": "applet-edge-operations.schema.json#/$defs/external_ref"
     },
     {
@@ -1431,19 +1431,19 @@
       "schema": "authority-commit-operations.schema.json#/$defs/realm_recovery_service_historical_signer_fact"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorControlValue",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorControlValue",
       "schema": "current-state.schema.json#/$defs/realm_actor_control_value"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorManagerValue",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorManagerValue",
       "schema": "current-state.schema.json#/$defs/realm_actor_manager_value"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoveryValue",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoveryValue",
       "schema": "current-state.schema.json#/$defs/realm_actor_recovery_value"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorDeviceAuthorizationValue",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorDeviceAuthorizationValue",
       "schema": "current-state.schema.json#/$defs/realm_actor_device_authorization_value"
     },
     {
@@ -1455,79 +1455,79 @@
       "schema": "event-payload.schema.json#/$defs/consent_permission"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorControlScope",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorControlScope",
       "schema": "realm-actor.schema.json#/$defs/control_scope"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorCreatePayloadRecovery",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorCreatePayloadRecovery",
       "schema": "realm-actor.schema.json#/$defs/create_payload/properties/recovery"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorCreatePayload",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorCreatePayload",
       "schema": "realm-actor.schema.json#/$defs/create_payload"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorCreationTranscriptRecovery",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorCreationTranscriptRecovery",
       "schema": "realm-actor.schema.json#/$defs/creation_transcript/properties/recovery"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorCreationTranscript",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorCreationTranscript",
       "schema": "realm-actor.schema.json#/$defs/creation_transcript"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorControlUpdatePayload",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorControlUpdatePayload",
       "schema": "realm-actor.schema.json#/$defs/control_update_payload"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorControlAcceptanceTranscript",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorControlAcceptanceTranscript",
       "schema": "realm-actor.schema.json#/$defs/control_acceptance_transcript"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorStatusSetPayload",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorStatusSetPayload",
       "schema": "realm-actor.schema.json#/$defs/status_set_payload"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorDevicesResetPayload",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorDevicesResetPayload",
       "schema": "realm-actor.schema.json#/$defs/devices_reset_payload"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorManagerChangePayload",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorManagerChangePayload",
       "schema": "realm-actor.schema.json#/$defs/manager_change_payload"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorManagerAcceptanceTranscript",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorManagerAcceptanceTranscript",
       "schema": "realm-actor.schema.json#/$defs/manager_acceptance_transcript"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorControlHttpMetadata",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorControlHttpMetadata",
       "schema": "realm-actor.schema.json#/$defs/control_http_metadata"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorResource",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorResource",
       "schema": "realm-actor.schema.json#/$defs/resource"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoveryBeginPayload",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoveryBeginPayload",
       "schema": "realm-actor.schema.json#/$defs/recovery_begin_payload"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoveryAcceptanceTranscript",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoveryAcceptanceTranscript",
       "schema": "realm-actor.schema.json#/$defs/recovery_acceptance_transcript"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorControlResetPayload",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorControlResetPayload",
       "schema": "realm-actor.schema.json#/$defs/control_reset_payload"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoverySetPayload",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoverySetPayload",
       "schema": "realm-actor.schema.json#/$defs/recovery_set_payload"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoveryIntent",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoveryIntent",
       "schema": "realm-actor.schema.json#/$defs/recovery_intent"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorWebvhRecoveryPlan",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorWebvhRecoveryPlan",
       "schema": "realm-actor.schema.json#/$defs/webvh_recovery_plan"
     },
     {
@@ -1535,15 +1535,15 @@
       "schema": "authority-commit-operations.schema.json#/$defs/management_private_handoff_manifest"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoveryAcceptanceTranscriptPayloadWithoutControlSignature",
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorRecoveryAcceptanceTranscriptPayloadWithoutControlSignature",
       "schema": "realm-actor.schema.json#/$defs/recovery_acceptance_transcript/properties/payload_without_control_signature"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/applet_installation_authority_contracts.rs::AppletAuthorityMaterialRequestBody",
+      "rust_type": "crates/models-applet/src/generated/applet_installation_authority_contracts.rs::AppletAuthorityMaterialRequestBody",
       "schema": "applet-authority-material.schema.json#/$defs/applet_authority_material_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/applet_installation_authority_contracts.rs::AppletAuthorityMaterialResponseBody",
+      "rust_type": "crates/models-applet/src/generated/applet_installation_authority_contracts.rs::AppletAuthorityMaterialResponseBody",
       "schema": "applet-authority-material.schema.json#/$defs/response_body"
     },
     {
@@ -1587,7 +1587,7 @@
       "schema": "current-state.schema.json#/$defs/current_mimi_room_binding/properties/selector"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::CurrentCalendarScheduleSource",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentCalendarScheduleSource",
       "schema": "current-state.schema.json#/$defs/current_calendar_schedule_source"
     },
     {
@@ -1595,7 +1595,7 @@
       "schema": "service-operation-dtos.schema.json#/$defs/IdentityDocumentView"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/ghost.rs::GhostExternalTuple",
+      "rust_type": "crates/models-applet/src/applet/ghost.rs::GhostExternalTuple",
       "schema": "realm-ghost.schema.json#/$defs/ghost_external_tuple"
     },
     {
@@ -2057,55 +2057,55 @@
       "schema": "event-payload.schema.json#/$defs/strand_patch_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::RelationExactCurrentSelector",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::RelationExactCurrentSelector",
       "schema": "exact-current-state-read.schema.json#/$defs/relation_exact_current_selector"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::ModerationStateExactCurrentSelector",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::ModerationStateExactCurrentSelector",
       "schema": "exact-current-state-read.schema.json#/$defs/moderation_state_exact_current_selector"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::CurrentCapabilityGrant",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentCapabilityGrant",
       "schema": "current-state.schema.json#/$defs/current_capability_grant"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::CurrentAppletRegistration",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentAppletRegistration",
       "schema": "current-state.schema.json#/$defs/current_applet_registration"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state/policy_projection.rs::CurrentPolicyWire",
+      "rust_type": "crates/models-applet/src/exact_current_state/policy_projection.rs::CurrentPolicyWire",
       "schema": "current-state.schema.json#/$defs/current_policy"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state/policy_projection.rs::PolicyStateValue",
+      "rust_type": "crates/models-applet/src/exact_current_state/policy_projection.rs::PolicyStateValue",
       "schema": "current-state.schema.json#/$defs/policy_state_value",
       "comparison": "rust_fields_subset",
       "reason": "The typed x_* extension map is flattened. All named properties are carried explicitly and the selector supplies the document identity."
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state/policy_projection.rs::RecoveryPolicyStateValue",
+      "rust_type": "crates/models-applet/src/exact_current_state/policy_projection.rs::RecoveryPolicyStateValue",
       "schema": "current-state.schema.json#/$defs/recovery_policy_state_value",
       "comparison": "rust_fields_subset",
       "reason": "The typed x_* extension map is flattened. All named properties are carried explicitly and the selector supplies the document identity."
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::ExactCurrentStateReadRequestBody",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::ExactCurrentStateReadRequestBody",
       "schema": "exact-current-state-read.schema.json#/$defs/exact_current_state_read_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::CurrentRelation",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentRelation",
       "schema": "current-state.schema.json#/$defs/current_relation"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::ModerationDecisionEntry",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::ModerationDecisionEntry",
       "schema": "current-state.schema.json#/$defs/moderation_decision_entry"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::ModerationStateValue",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::ModerationStateValue",
       "schema": "current-state.schema.json#/$defs/moderation_state_value"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::CurrentModerationState",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentModerationState",
       "schema": "current-state.schema.json#/$defs/current_moderation_state"
     },
     {
@@ -2927,143 +2927,143 @@
       "schema": "signer-key-operations.schema.json#/$defs/service_historical_signing_key"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/configuration.rs::AppletConfigurationRequestBody",
+      "rust_type": "crates/models-applet/src/applet/configuration.rs::AppletConfigurationRequestBody",
       "schema": "applet-configuration-operations.schema.json#/$defs/applet_configuration_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/configuration.rs::AppletConfigurationExecutionRequestBody",
+      "rust_type": "crates/models-applet/src/applet/configuration.rs::AppletConfigurationExecutionRequestBody",
       "schema": "applet-configuration-operations.schema.json#/$defs/applet_configuration_execution_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/realm_actor_material.rs::PeerRealmActorMaterialRequestBody",
+      "rust_type": "crates/models-applet/src/applet/realm_actor_material.rs::PeerRealmActorMaterialRequestBody",
       "schema": "realm-actor-material.schema.json#/$defs/peer_realm_actor_material_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/realm_actor_material.rs::RealmActorMaterialResponseBody",
+      "rust_type": "crates/models-applet/src/applet/realm_actor_material.rs::RealmActorMaterialResponseBody",
       "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_response_body",
       "schema_field_set": "accepted",
       "schema_branch": 0
     },
     {
-      "rust_type": "crates/models-integration/src/applet/realm_actor_material.rs::RealmActorMaterialSignatureInput",
+      "rust_type": "crates/models-applet/src/applet/realm_actor_material.rs::RealmActorMaterialSignatureInput",
       "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_signature_input",
       "schema_field_set": "accepted",
       "schema_branch": 0
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletRegistrationPayload",
+      "rust_type": "crates/models-applet/src/applet/registration.rs::AppletRegistrationPayload",
       "schema": "event-payload.schema.json#/$defs/applet_registration_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletRegistrationEpochTranscript",
+      "rust_type": "crates/models-applet/src/applet/registration.rs::AppletRegistrationEpochTranscript",
       "schema": "applet-registration-epoch-transcript.schema.json"
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet/registration.rs::AppletPackage",
+      "rust_type": "crates/models-applet/src/applet/registration.rs::AppletPackage",
       "schema": "applet-install-operations.schema.json#/$defs/applet_package"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_install_plan.rs::AppletInstallPlan",
+      "rust_type": "crates/models-applet/src/applet_install_plan.rs::AppletInstallPlan",
       "schema": "applet-install-plan.schema.json"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletPingResponseBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletPingResponseBody",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_ping_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletEventTransactionRequestBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletEventTransactionRequestBody",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_event_transaction_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletAuthoringTransactionRequestBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletAuthoringTransactionRequestBody",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_authoring_transaction_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletManagedActorAuthoringContext",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletManagedActorAuthoringContext",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_managed_actor_authoring_context"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletRevokeRequestBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletRevokeRequestBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletScopeRejection",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletScopeRejection",
       "schema": "applet-install-operations.schema.json#/$defs/applet_scope_rejection"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletManagedDeviceMetadata",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletManagedDeviceMetadata",
       "schema": "applet-device-authentication.schema.json"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallResponseBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletInstallResponseBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_install_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletRevokePreviewRequestBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletRevokePreviewRequestBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_preview_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletCapabilityRevokeIntent",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletCapabilityRevokeIntent",
       "schema": "applet-install-operations.schema.json#/$defs/applet_capability_revoke_intent"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletMembershipRemoveIntent",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletMembershipRemoveIntent",
       "schema": "applet-install-operations.schema.json#/$defs/applet_membership_remove_intent"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletRevokePlan",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletRevokePlan",
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_plan"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletRevokePreviewResponseBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletRevokePreviewResponseBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_preview_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletRevokeSubmittedEventStep",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletRevokeSubmittedEventStep",
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_submitted_event_step"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletRevokeCommittedEventStep",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletRevokeCommittedEventStep",
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_committed_event_step"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletRevokeLocalEffectStep",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletRevokeLocalEffectStep",
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_local_effect_step"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletRevokeResponseBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletRevokeResponseBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletActorView",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletActorView",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_actor_view"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletRealmView",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletRealmView",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_realm_view"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletProtocolMetadata",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletProtocolMetadata",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_protocol_metadata"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallIntent",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletInstallIntent",
       "schema": "applet-install-authoring.schema.json#/$defs/install_intent"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::InstallCapabilityGrantIntent",
+      "rust_type": "crates/models-applet/src/applet_models.rs::InstallCapabilityGrantIntent",
       "schema": "applet-install-authoring.schema.json#/$defs/install_capability_grant_intent"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallPrepareRequestBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletInstallPrepareRequestBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_install_prepare_request_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallPrepareResponseBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletInstallPrepareResponseBody",
       "schema": "applet-install-authoring.schema.json#/$defs/install_prepare_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletInstallRequestBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletInstallRequestBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_install_request_body"
     },
     {
@@ -3334,7 +3334,7 @@
       "schema": "account-operations.schema.json#/$defs/account_register_request_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/applet_installation_authority.rs::AppletCommittedEvent",
+      "rust_type": "crates/models-applet/src/applet_installation_authority.rs::AppletCommittedEvent",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_committed_event"
     },
     {
@@ -3508,11 +3508,11 @@
       "schema": "invite.schema.json#/$defs/invite_live_target_occupied_problem_extensions"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletGhostLookupQuery",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletGhostLookupQuery",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_ghost_lookup_query"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletGhostLookupResponseBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletGhostLookupResponseBody",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_ghost_lookup_response_body"
     },
     {
@@ -3760,75 +3760,75 @@
       "schema": "current-state.schema.json#/$defs/realm_actor_key_backup_active_series_value"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveBackupEntry",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveBackupEntry",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_archive_backup_entry"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveInventoryManifest",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveInventoryManifest",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_archive_inventory_manifest"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveInventoryPage",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveInventoryPage",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_archive_inventory_page"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveRecipientEntry",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveRecipientEntry",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_archive_recipient_entry"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveSeriesEntry",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveSeriesEntry",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_archive_series_entry"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveUnlockResponseBody",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorArchiveUnlockResponseBody",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_archive_unlock_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorBackupGovernanceHistory",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorBackupGovernanceHistory",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_backup_governance_history"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorBackupGovernanceOriginal",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorBackupGovernanceOriginal",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_backup_governance_original"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorBackupGovernanceTransition",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorBackupGovernanceTransition",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_backup_governance_transition"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupHandoverConfirmation",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupHandoverConfirmation",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_content_backup_handover_confirmation"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupHandoverConfirmationSignatureInput",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupHandoverConfirmationSignatureInput",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_content_backup_handover_confirmation_signature_input"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupHandoverOffer",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupHandoverOffer",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_content_backup_handover_offer"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupHandoverOfferSignatureInput",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupHandoverOfferSignatureInput",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_content_backup_handover_offer_signature_input"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupHandoverPlaintext",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupHandoverPlaintext",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_content_backup_handover_plaintext"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupPrivateRecipientKey",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupPrivateRecipientKey",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_content_backup_private_recipient_key"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupSealedHandover",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupSealedHandover",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_content_backup_sealed_handover"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupSource",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorContentBackupSource",
       "schema": "keys-operations.schema.json#/$defs/realm_actor_content_backup_source"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::RealmActorBackupEventMaterial",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::RealmActorBackupEventMaterial",
       "schema": "realm-actor-material.schema.json#/$defs/event_material"
     },
     {
@@ -3964,7 +3964,7 @@
       "schema": "agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage/properties/desired_agents/items"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::PeerExactCurrentStateReadRequestBody",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::PeerExactCurrentStateReadRequestBody",
       "schema": "exact-current-state-read.schema.json#/$defs/peer_exact_current_state_read_request_body"
     },
     {
@@ -4082,11 +4082,11 @@
       "schema": "keys-operations.schema.json#/$defs/sidecar_capture_series_context_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::SidecarDepositBackupUnlockResponseBody",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::SidecarDepositBackupUnlockResponseBody",
       "schema": "keys-operations.schema.json#/$defs/sidecar_deposit_backup_unlock_response_body"
     },
     {
-      "rust_type": "crates/models-integration/src/generated/realm_actor_content_backup_contracts.rs::DepositSignerKey",
+      "rust_type": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs::DepositSignerKey",
       "schema": "keys-operations.schema.json#/$defs/deposit_signer_key"
     },
     {
@@ -4158,19 +4158,19 @@
       "schema": "event-payload.schema.json#/$defs/moderation_review_resolve_payload"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::MemberJoinOriginSelector",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::MemberJoinOriginSelector",
       "schema": "exact-current-state-read.schema.json#/$defs/member_join_origin_selector"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::MemberCleanupBasisSelector",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::MemberCleanupBasisSelector",
       "schema": "exact-current-state-read.schema.json#/$defs/member_cleanup_basis_selector"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::MemberJoinOriginValue",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::MemberJoinOriginValue",
       "schema": "exact-current-state-read.schema.json#/$defs/member_join_origin_value"
     },
     {
-      "rust_type": "crates/models-collaboration/src/exact_current_state.rs::CurrentMemberJoinOrigin",
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentMemberJoinOrigin",
       "schema": "exact-current-state-read.schema.json#/$defs/current_member_join_origin"
     },
     {
@@ -4192,7 +4192,7 @@
       "schema": "authority-commit-operations.schema.json#/$defs/project_head_freshness"
     },
     {
-      "rust_type": "crates/models-integration/src/applet/realm_ghost_material.rs::RealmGhostMaterialResponseBody",
+      "rust_type": "crates/models-applet/src/applet/realm_ghost_material.rs::RealmGhostMaterialResponseBody",
       "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_response_body",
       "schema_field_set": "accepted",
       "schema_branch": 1,
@@ -4200,7 +4200,7 @@
       "reason": "The flattened input is checked separately as RealmGhostMaterialSignatureInput against the same Ghost subject branch. Only signature is owned by this wrapper."
     },
     {
-      "rust_type": "crates/models-integration/src/applet/realm_ghost_material.rs::RealmGhostMaterialSignatureInput",
+      "rust_type": "crates/models-applet/src/applet/realm_ghost_material.rs::RealmGhostMaterialSignatureInput",
       "schema": "realm-actor-material.schema.json#/$defs/realm_actor_material_signature_input",
       "schema_field_set": "accepted",
       "schema_branch": 1
@@ -4366,7 +4366,7 @@
       "schema": "security-transaction.schema.json#/$defs/security_rotation_aa_approval"
     },
     {
-      "rust_type": "crates/models-integration/src/applet_models.rs::AppletActorResolveRequestBody",
+      "rust_type": "crates/models-applet/src/applet_models.rs::AppletActorResolveRequestBody",
       "schema": "applet-edge-operations.schema.json#/$defs/applet_actor_resolve_request_body"
     },
     {

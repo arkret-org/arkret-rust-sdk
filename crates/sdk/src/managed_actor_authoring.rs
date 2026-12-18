@@ -1,7 +1,7 @@
 //! Applet Service authoring for one Realm-owned Bot/Ghost creation Event.
 use arkret_canonical::DigestSuite;
 use arkret_event_draft::TypedEventDraft;
-use arkret_models_integration::RealmActorCreatePayload;
+use arkret_models_applet::RealmActorCreatePayload;
 use arkret_signatures::{EventSigner, SignEventOptions, sign_event};
 use arkret_wire::{ActorId, AuthorizationRef, Event, ScopeRef, event_spec};
 use chrono::{DateTime, Utc};

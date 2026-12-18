@@ -1,13 +1,11 @@
 //! Convenience wrapper for encrypted key-backup operations.
 
+use arkret_models_applet::{KeysBackupsUnlockResponseBody, SidecarDepositBackupUnlockResponseBody};
 use arkret_models_crypto::{
     KeyBackup, KeyBackupsListQuery, KeysBackupsDeleteChallenge, KeysBackupsDeleteRequestBody,
     KeysBackupsIssueDeleteChallengeRequestBody, KeysBackupsIssueUnlockChallengeRequestBody,
     KeysBackupsPage, KeysBackupsReplaceResponseBody, KeysBackupsUnlockChallenge,
     KeysBackupsUnlockRequestBody,
-};
-use arkret_models_integration::{
-    KeysBackupsUnlockResponseBody, SidecarDepositBackupUnlockResponseBody,
 };
 use arkret_wire::BackupId;
 

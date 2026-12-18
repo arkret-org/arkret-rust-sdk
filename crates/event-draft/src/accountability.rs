@@ -1,7 +1,7 @@
 //! Accountability-grant Event materialization.
 
+use arkret_models_applet::applet::AppletDelegatedEventAuthorization;
 use arkret_models_collaboration::governance::accountability::AccountabilityGrantPayload;
-use arkret_models_integration::applet::AppletDelegatedEventAuthorization;
 use arkret_wire::{ActorId, ScopeRef, event_spec};
 use chrono::{DateTime, Utc};
 

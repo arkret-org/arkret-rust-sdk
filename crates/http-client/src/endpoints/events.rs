@@ -11,14 +11,14 @@
 //! and a single number could not name a point in all of them.
 
 use arkret_identity::VerifiedSubmission;
+use arkret_models_applet::exact_current_state::{
+    ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
+};
 use arkret_models_collaboration::authority_commit::{
     SelfAuthoritySubmitRequestBody, SelfAuthoritySubmitResponseBody,
 };
 use arkret_models_collaboration::event_query::{
     CommittedEventView, EventDeliveryStatusResponseBody,
-};
-use arkret_models_collaboration::exact_current_state::{
-    ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
 };
 use arkret_models_collaboration::sync_frames::committed_event_subscribe::{
     CommittedEventStreamTrace, CommittedEventSubscribeFrame,

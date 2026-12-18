@@ -56,7 +56,7 @@
       "classification": "internal"
     },
     {
-      "file": "crates/models-collaboration/src/applet/generated/registration_contracts.rs",
+      "file": "crates/models-applet/src/applet/generated/registration_contracts.rs",
       "line": 35,
       "struct_name": "AppletDidMethodVersionEvidence",
       "field_name": "version_created_at",
@@ -68,8 +68,20 @@
       "classification": "optional_missing_default"
     },
     {
-      "file": "crates/models-collaboration/src/applet/registration.rs",
-      "line": 1317,
+      "file": "crates/models-applet/src/applet/realm_actor_material.rs",
+      "line": 126,
+      "struct_name": "RealmActorRequestStatus",
+      "field_name": "decided_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": false,
+      "has_skip": false,
+      "schema_pointer": null,
+      "schema_source": "none",
+      "classification": "internal"
+    },
+    {
+      "file": "crates/models-applet/src/applet/registration.rs",
+      "line": 1316,
       "struct_name": "AppletPackage",
       "field_name": "expires_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -78,6 +90,66 @@
       "schema_pointer": null,
       "schema_source": "none",
       "classification": "internal"
+    },
+    {
+      "file": "crates/models-applet/src/exact_current_state/policy_projection.rs",
+      "line": 68,
+      "struct_name": "PolicyStateValue",
+      "field_name": "not_before",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "current-state.schema.json#/$defs/policy_state_value",
+      "schema_source": "def-index",
+      "classification": "optional_has_default"
+    },
+    {
+      "file": "crates/models-applet/src/exact_current_state/policy_projection.rs",
+      "line": 75,
+      "struct_name": "PolicyStateValue",
+      "field_name": "expires_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "current-state.schema.json#/$defs/policy_state_value",
+      "schema_source": "def-index",
+      "classification": "optional_has_default"
+    },
+    {
+      "file": "crates/models-applet/src/exact_current_state/policy_projection.rs",
+      "line": 91,
+      "struct_name": "PolicyStateValue",
+      "field_name": "updated_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "current-state.schema.json#/$defs/policy_state_value",
+      "schema_source": "def-index",
+      "classification": "optional_has_default"
+    },
+    {
+      "file": "crates/models-applet/src/exact_current_state/policy_projection.rs",
+      "line": 117,
+      "struct_name": "RecoveryPolicyStateValue",
+      "field_name": "not_before",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "current-state.schema.json#/$defs/recovery_policy_state_value",
+      "schema_source": "def-index",
+      "classification": "optional_has_default"
+    },
+    {
+      "file": "crates/models-applet/src/exact_current_state/policy_projection.rs",
+      "line": 124,
+      "struct_name": "RecoveryPolicyStateValue",
+      "field_name": "expires_at",
+      "field_type": "Option<DateTime<Utc>>",
+      "has_default": true,
+      "has_skip": true,
+      "schema_pointer": "current-state.schema.json#/$defs/recovery_policy_state_value",
+      "schema_source": "def-index",
+      "classification": "optional_has_default"
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/call.rs",
@@ -232,66 +304,6 @@
       "has_default": true,
       "has_skip": true,
       "schema_pointer": "event-payload.schema.json#/$defs/mimi_room_binding_payload",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/exact_current_state/policy_projection.rs",
-      "line": 68,
-      "struct_name": "PolicyStateValue",
-      "field_name": "not_before",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "current-state.schema.json#/$defs/policy_state_value",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/exact_current_state/policy_projection.rs",
-      "line": 75,
-      "struct_name": "PolicyStateValue",
-      "field_name": "expires_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "current-state.schema.json#/$defs/policy_state_value",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/exact_current_state/policy_projection.rs",
-      "line": 91,
-      "struct_name": "PolicyStateValue",
-      "field_name": "updated_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "current-state.schema.json#/$defs/policy_state_value",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/exact_current_state/policy_projection.rs",
-      "line": 117,
-      "struct_name": "RecoveryPolicyStateValue",
-      "field_name": "not_before",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "current-state.schema.json#/$defs/recovery_policy_state_value",
-      "schema_source": "def-index",
-      "classification": "optional_has_default"
-    },
-    {
-      "file": "crates/models-collaboration/src/exact_current_state/policy_projection.rs",
-      "line": 124,
-      "struct_name": "RecoveryPolicyStateValue",
-      "field_name": "expires_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": true,
-      "has_skip": true,
-      "schema_pointer": "current-state.schema.json#/$defs/recovery_policy_state_value",
       "schema_source": "def-index",
       "classification": "optional_has_default"
     },
@@ -1257,7 +1269,7 @@
     },
     {
       "file": "crates/models-identity/src/session_credential.rs",
-      "line": 411,
+      "line": 294,
       "struct_name": "SessionGrantValidationMetadata",
       "field_name": "revoked_at",
       "field_type": "Option<DateTime<Utc>>",
@@ -1275,18 +1287,6 @@
       "field_type": "Option<DateTime<Utc>>",
       "has_default": false,
       "has_skip": true,
-      "schema_pointer": null,
-      "schema_source": "none",
-      "classification": "internal"
-    },
-    {
-      "file": "crates/models-integration/src/applet/realm_actor_material.rs",
-      "line": 126,
-      "struct_name": "RealmActorRequestStatus",
-      "field_name": "decided_at",
-      "field_type": "Option<DateTime<Utc>>",
-      "has_default": false,
-      "has_skip": false,
       "schema_pointer": null,
       "schema_source": "none",
       "classification": "internal"
@@ -1749,7 +1749,7 @@
     },
     {
       "file": "crates/wire/src/authority_commit.rs",
-      "line": 3939,
+      "line": 3980,
       "struct_name": "EffectiveGrantsRequestBody",
       "field_name": "evaluation_at",
       "field_type": "Option<DateTime<Utc>>",

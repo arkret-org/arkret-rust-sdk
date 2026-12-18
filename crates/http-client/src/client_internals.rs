@@ -271,7 +271,7 @@ impl Client {
                 }
                 return Ok(builder
                     .header(
-                        arkret_models_integration::AppletManagedDeviceMetadata::HEADER,
+                        arkret_models_applet::AppletManagedDeviceMetadata::HEADER,
                         metadata.to_header_value()?,
                     )
                     .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str()));
@@ -288,7 +288,7 @@ impl Client {
                 }
                 return Ok(builder
                     .header(
-                        arkret_models_integration::RealmActorControlHttpMetadata::HEADER,
+                        arkret_models_applet::RealmActorControlHttpMetadata::HEADER,
                         metadata.to_header_value()?,
                     )
                     .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str()));
@@ -741,21 +741,20 @@ impl Client {
         }
         // The managed identity is fixed across retries. Each attempt gets its
         // own RFC 9421 nonce when the registered scenario is signed below.
-        let metadata_header = arkret_models_integration::AppletManagedDeviceMetadata::HEADER;
+        let metadata_header = arkret_models_applet::AppletManagedDeviceMetadata::HEADER;
         if let Some((expected, _)) = &self.managed_device_signature_identity
             && let Some(value) = request.headers().get(metadata_header)
             && value.as_bytes() != expected.to_header_value()?.as_bytes()
         {
             return Err(Error::Protocol("managed Device metadata changed".into()));
         }
-        let control_header = arkret_models_integration::RealmActorControlHttpMetadata::HEADER;
+        let control_header = arkret_models_applet::RealmActorControlHttpMetadata::HEADER;
         if self.realm_actor_control_signature_identity.is_some()
             && let Some(value) = request.headers().get(control_header)
         {
-            let metadata =
-                arkret_models_integration::RealmActorControlHttpMetadata::from_header_value(
-                    value.to_str().map_err(|e| Error::Protocol(e.to_string()))?,
-                )?;
+            let metadata = arkret_models_applet::RealmActorControlHttpMetadata::from_header_value(
+                value.to_str().map_err(|e| Error::Protocol(e.to_string()))?,
+            )?;
             request.headers_mut().insert(
                 control_header,
                 HeaderValue::from_str(&metadata.to_header_value()?)
@@ -769,7 +768,7 @@ impl Client {
                 Some(HttpSignatureScenario::RealmActorDirectV1)
             } else if request
                 .headers()
-                .contains_key(arkret_models_integration::AppletManagedDeviceMetadata::HEADER)
+                .contains_key(arkret_models_applet::AppletManagedDeviceMetadata::HEADER)
                 && self.managed_device_signature_identity.is_some()
             {
                 Some(HttpSignatureScenario::AppletManagedDeviceV1)

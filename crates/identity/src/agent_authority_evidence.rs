@@ -740,7 +740,7 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
             .get("tag_id")
             .and_then(serde_json::Value::as_str)
             .ok_or_else(|| rejected(ErrorCode::SchemaViolation, "authorization dot has no tag"))?;
-        let dot: arkret_models_collaboration::exact_current_state::CanonicalEventDot =
+        let dot: arkret_models_kernel::exact_current_state::CanonicalEventDot =
             serde_json::from_value(serde_json::Value::String(tag.to_owned()))?;
         if entry.as_object().is_none_or(|o| o.len() != 2)
             || previous.as_ref().is_some_and(|prior| prior >= &dot)

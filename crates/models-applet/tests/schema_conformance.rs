@@ -1,5 +1,5 @@
-use arkret_models_integration::Widget;
-use arkret_models_integration::applet::AppletRegistrationEpochTranscript;
+use arkret_models_applet::Widget;
+use arkret_models_applet::applet::AppletRegistrationEpochTranscript;
 use arkret_schema_conformance::spec_json_artifact;
 use serde_json::json;
 
@@ -80,8 +80,8 @@ fn widget_origin_is_a_canonical_https_web_origin() {
 
 #[test]
 fn realm_device_original_expiry_round_trips_through_generated_current() {
+    use arkret_models_applet::RealmActorDeviceAuthorizationValue;
     use arkret_models_collaboration::events_payloads::DeviceAuthorizePayload;
-    use arkret_models_integration::RealmActorDeviceAuthorizationValue;
     use arkret_wire::{ActorId, EventKind, RealmActorId, ScopeRef};
     let fixture = spec_json_artifact("fixtures/applet-device-scope-fixture.json").unwrap();
     let realm = serde_json::from_value(fixture["cases"][0]["scope"]["realm_id"].clone()).unwrap();

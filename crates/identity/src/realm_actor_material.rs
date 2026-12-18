@@ -1,9 +1,9 @@
 //! Cryptographic verification of exact, private Realm actor material.
-use arkret_models_identity::AuthenticatedServiceResolution;
-use arkret_models_integration::{
+use arkret_models_applet::{
     AccountRealmMaterialRequest, AccountRealmMaterialResponseBody, RealmActorMaterial,
     RealmActorMaterialRequestBody, RealmActorMaterialResponseBody, RealmGhostMaterial,
 };
+use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_wire::{ActorId, DetachedSignatureContext};
 use chrono::{DateTime, Utc};
 

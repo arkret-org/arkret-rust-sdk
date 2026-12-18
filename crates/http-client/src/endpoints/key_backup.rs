@@ -1,12 +1,12 @@
 //! Encrypted key-backup endpoint methods.
 
+use arkret_models_applet::KeysBackupsUnlockResponseBody;
 use arkret_models_crypto::{
     KeyBackup, KeyBackupsListQuery, KeysBackupsDeleteChallenge, KeysBackupsDeleteRequestBody,
     KeysBackupsIssueDeleteChallengeRequestBody, KeysBackupsIssueUnlockChallengeRequestBody,
     KeysBackupsPage, KeysBackupsReplaceResponseBody, KeysBackupsUnlockChallenge,
     KeysBackupsUnlockRequestBody,
 };
-use arkret_models_integration::KeysBackupsUnlockResponseBody;
 use arkret_wire::{BackupId, ServiceOperationId as Operation};
 
 use crate::request::bind;
@@ -31,11 +31,11 @@ impl Client {
     pub async fn realm_actor_backup_archive_inventory(
         &self,
         query: &arkret_models_crypto::RealmActorArchiveInventoryQuery,
-    ) -> Result<arkret_models_integration::RealmActorArchiveInventoryPage> {
+    ) -> Result<arkret_models_applet::RealmActorArchiveInventoryPage> {
         self.require_backup_manager_transport()?;
         let pairs = arkret_models_crypto::KeysBackupsListParameters::Manager(query.clone())
             .to_query_pairs()?;
-        let value: arkret_models_integration::RealmActorArchiveInventoryPage = self
+        let value: arkret_models_applet::RealmActorArchiveInventoryPage = self
             .send_json(
                 self.operation_request(Operation::SelfKeysBackupsReadListV1)?
                     .query(&pairs),
@@ -88,13 +88,13 @@ impl Client {
     pub async fn unlock_realm_actor_archive_backup(
         &self,
         proof: &arkret_models_crypto::RealmActorManagerKeyBackupUnlockProof,
-    ) -> Result<arkret_models_integration::RealmActorArchiveUnlockResponseBody> {
+    ) -> Result<arkret_models_applet::RealmActorArchiveUnlockResponseBody> {
         self.require_backup_manager_transport()?;
         proof.validate()?;
         let request = arkret_models_crypto::KeysBackupsUnlockOperationRequestBody {
             proof: arkret_models_crypto::KeyBackupUnlockProofBody::Manager(proof.clone()),
         };
-        let value: arkret_models_integration::RealmActorArchiveUnlockResponseBody = self
+        let value: arkret_models_applet::RealmActorArchiveUnlockResponseBody = self
             .send_operation(
                 bind(Operation::SelfKeysBackupsCommandUnlockV1, &proof.backup_id)?,
                 &request,

@@ -6,19 +6,21 @@
 
 use std::sync::OnceLock;
 
+use arkret_models_collaboration::agent_interaction::{
+    AgentInteractionExactCurrentSelector, CurrentAgentInteraction,
+};
+use arkret_models_collaboration::objects::relation::{Relation, RelationPrimaryConflictDomain};
 use arkret_models_kernel::events_payloads::moderation::{
     ModerationDecisionLiftPayload, ModerationDecisionPayload, ModerationReviewResolution,
     ModerationReviewResolvePayload,
 };
 pub use arkret_models_kernel::exact_current_state::CanonicalEventDot;
 use arkret_wire::{
-    CommitStreamHead, CurrentRevision, EventId, GrantId, RealmId, Result, StreamRef, WireError,
+    AccountId, CommitStreamHead, CurrentRevision, EventId, GrantId, RealmId, Result, StreamRef,
+    WireError,
 };
 use regex::Regex;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-use crate::agent_interaction::{AgentInteractionExactCurrentSelector, CurrentAgentInteraction};
-use crate::objects::relation::{Relation, RelationPrimaryConflictDomain};
 
 /// A formal `object_ref` restricted by the exact schema pattern at decode time.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -150,10 +152,10 @@ pub struct MemberJoinOriginValue {
 #[serde(untagged, deny_unknown_fields)]
 pub enum MemberJoinAttribution {
     Inviter {
-        inviter_account_id: arkret_wire::AccountId,
+        inviter_account_id: AccountId,
     },
     LinkCreator {
-        link_creator_account_id: arkret_wire::AccountId,
+        link_creator_account_id: AccountId,
     },
     AdmittedBy {
         admitted_by_actor_id: arkret_wire::ActorId,
@@ -213,7 +215,7 @@ pub enum ExactCurrentStateSelector {
     MemberCleanupBasis(MemberCleanupBasisSelector),
     Sidecar(SidecarExactSelector),
     Relation(RelationExactCurrentSelector),
-    StrandWatch(crate::strand_watch_operations::StrandWatchCurrentSelector),
+    StrandWatch(arkret_models_collaboration::strand_watch_operations::StrandWatchCurrentSelector),
     ModerationState(ModerationStateExactCurrentSelector),
     AgentInteraction(AgentInteractionExactCurrentSelector),
     CapabilityGrant(CapabilityGrantExactCurrentSelector),
@@ -266,9 +268,9 @@ pub enum SidecarRowSelector {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum SidecarExactValue {
-    Sidecar(crate::sidecar::Sidecar),
-    Context(crate::events_payloads::SidecarContextAttachPayload),
-    ExchangeControls(crate::sidecar::SidecarExchangeControlsValue),
+    Sidecar(arkret_models_collaboration::sidecar::Sidecar),
+    Context(arkret_models_collaboration::events_payloads::SidecarContextAttachPayload),
+    ExchangeControls(arkret_models_collaboration::sidecar::SidecarExchangeControlsValue),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -432,7 +434,7 @@ impl ExactCurrentStateReadRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct PeerExactCurrentStateReadRequestBody {
     pub realm_id: RealmId,
-    pub requester_account_id: arkret_wire::AccountId,
+    pub requester_account_id: AccountId,
     pub selector: ExactCurrentStateSelector,
 }
 
@@ -565,7 +567,7 @@ pub enum ExactCurrentState {
     MemberJoinOrigin(CurrentMemberJoinOrigin),
     Sidecar(SidecarExactCurrentState),
     Relation(CurrentRelation),
-    StrandWatch(crate::strand_watch_operations::CurrentStrandWatch),
+    StrandWatch(arkret_models_collaboration::strand_watch_operations::CurrentStrandWatch),
     ModerationState(CurrentModerationState),
     AgentInteraction(CurrentAgentInteraction),
     CapabilityGrant(CurrentCapabilityGrant),
@@ -771,7 +773,7 @@ pub enum NeverWrittenExactCurrentSelector {
     AppletRegistration(AppletRegistrationExactCurrentSelector),
     Policy(PolicyExactCurrentSelector),
     Relation(RelationExactCurrentSelector),
-    StrandWatch(crate::strand_watch_operations::StrandWatchCurrentSelector),
+    StrandWatch(arkret_models_collaboration::strand_watch_operations::StrandWatchCurrentSelector),
     AgentInteraction(AgentInteractionExactCurrentSelector),
 }
 
@@ -954,7 +956,7 @@ pub fn validate_calendar_current_pairs(
                 let source: arkret_wire::CalendarScheduleSourceValue = serde_json::from_value(value.clone())?;
                 let stream = StreamRef::Realm { realm_id: realm.clone() };
                 source.validate_for_current(realm, &stream, basis)?;
-                let strand: crate::objects::strand::Strand = serde_json::from_value(strand_value.clone())?;
+                let strand: arkret_models_collaboration::objects::strand::Strand = serde_json::from_value(strand_value.clone())?;
                 let scope = arkret_wire::ScopeRef::realm(strand.realm_id.clone());
                 if source.effective_scope != scope { return Err(reject("Calendar source scope differs from its Strand")); }
                 match (&strand.encrypted_metadata, &source.metadata_context) {
@@ -995,7 +997,7 @@ mod calendar_current_pair_tests {
             commit_id: arkret_wire::StreamCommitId::from_digest([5; 32]),
             stream_position: 5,
         };
-        let mut strand = crate::objects::strand::Strand::discussion(
+        let mut strand = arkret_models_collaboration::objects::strand::Strand::discussion(
             id.clone(),
             realm.clone(),
             "calendar",
@@ -1102,5 +1104,41 @@ mod calendar_current_pair_tests {
         let mut empty = value.clone();
         empty["source"] = json!(null);
         serde_json::from_value::<CalendarScheduleSourceValue>(empty).unwrap();
+    }
+}
+
+/// Only a verified same-cut read can yield a mode; a missing snapshot is unknown.
+pub fn agent_interaction_from_verified_exact_read(
+    outcome: &ExactCurrentStateReadResponseBody,
+    realm_id: &RealmId,
+    agent: &AccountId,
+    controller: &AccountId,
+    governance_generation: u64,
+) -> Result<(
+    arkret_models_collaboration::agent_interaction::AgentInteractionMode,
+    Option<CurrentRevision>,
+)> {
+    let selector = AgentInteractionExactCurrentSelector::new(agent.clone());
+    let request = ExactCurrentStateReadRequestBody {
+        stream_ref: StreamRef::Realm {
+            realm_id: realm_id.clone(),
+        },
+        selector: ExactCurrentStateSelector::AgentInteraction(selector),
+    };
+    outcome.validate_for_request(&request, governance_generation)?;
+    match outcome {
+        ExactCurrentStateReadResponseBody::NeverWritten { .. } => Ok((
+            arkret_models_collaboration::agent_interaction::AgentInteractionMode::Private,
+            None,
+        )),
+        ExactCurrentStateReadResponseBody::Present {
+            current_state: ExactCurrentState::AgentInteraction(entry),
+            ..
+        } if &entry.value.controller_account_id == controller => {
+            Ok((entry.value.interaction_mode, Some(entry.revision.clone())))
+        }
+        _ => Err(WireError::Protocol(
+            "Agent interaction controller binding differs from current ownership".into(),
+        )),
     }
 }

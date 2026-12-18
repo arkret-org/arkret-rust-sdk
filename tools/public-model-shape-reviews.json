@@ -53,7 +53,7 @@
     },
     {
       "owners": [
-        "crates/models-integration/src/applet/configuration.rs::AppletConfigurationSignature",
+        "crates/models-applet/src/applet/configuration.rs::AppletConfigurationSignature",
         "crates/models-kernel/src/governance/erasure.rs::ErasureReceiptProof",
         "crates/wire/src/authority_commit.rs::ApprovalSignatureProof"
       ],

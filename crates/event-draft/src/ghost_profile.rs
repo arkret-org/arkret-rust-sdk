@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use arkret_models_applet::{GhostActorProfileFields, GhostExternalTuple};
 use arkret_models_identity::ActorProfileDefinition;
-use arkret_models_integration::{GhostActorProfileFields, GhostExternalTuple};
 use arkret_wire::{ActorKind, AppletId, BlobRef, RealmActorId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

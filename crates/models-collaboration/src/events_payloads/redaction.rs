@@ -13,13 +13,13 @@
 //! a reader that reloads after a redaction renders a tombstone marker rather
 //! than the plaintext.
 
+use arkret_models_kernel::exact_current_state::CanonicalEventDot;
 use arkret_wire::{MessageId, ObjectRef, Result, WireError};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use super::message::{ContentBlock, MessageRedactPayload};
-use crate::exact_current_state::CanonicalEventDot;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

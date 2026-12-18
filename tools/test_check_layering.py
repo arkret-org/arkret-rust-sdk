@@ -35,7 +35,7 @@ class LayeringTests(unittest.TestCase):
     def test_formal_carrier_reuse_edges_are_accepted(self) -> None:
         result, output = self.run_gate({
             "arkret-identity": ["arkret-models-collaboration"],
-            "arkret-models-integration": ["arkret-models-collaboration"],
+            "arkret-models-applet": ["arkret-models-collaboration"],
             "arkret-models-collaboration": [],
         })
         self.assertEqual(result, 0, output)
@@ -44,13 +44,13 @@ class LayeringTests(unittest.TestCase):
     def test_native_archive_behavior_and_leaf_carrier_edges_are_precise(self) -> None:
         result, output = self.run_gate({
             "arkret-identity": ["arkret-crypto"],
-            "arkret-models-integration": ["arkret-models-crypto"],
+            "arkret-models-applet": ["arkret-models-crypto"],
         })
         self.assertEqual(result, 0, output)
         for owner, target in [
             ("arkret-crypto", "arkret-identity"),
-            ("arkret-models-crypto", "arkret-models-integration"),
-            ("arkret-models-integration", "arkret-crypto"),
+            ("arkret-models-crypto", "arkret-models-applet"),
+            ("arkret-models-applet", "arkret-crypto"),
         ]:
             with self.subTest(owner=owner, target=target):
                 result, output = self.run_gate({owner: [target]})
@@ -80,7 +80,7 @@ class LayeringTests(unittest.TestCase):
     def test_carrier_reuse_does_not_allow_runtime_in_data_graph(self) -> None:
         for runtime in ["tokio", "reqwest", "openmls"]:
             with self.subTest(runtime=runtime):
-                result, output = self.run_gate({"arkret-models-integration": ["arkret-models-collaboration"]}, runtime)
+                result, output = self.run_gate({"arkret-models-applet": ["arkret-models-collaboration"]}, runtime)
                 self.assertEqual(result, 1)
                 self.assertIn(f"forbidden third-party {runtime}", output)
 
@@ -96,7 +96,7 @@ class LayeringTests(unittest.TestCase):
 
     def test_kernel_crates_reject_extension_models_under_no_default_features(self) -> None:
         for kernel in ["arkret-crypto", "arkret-mls", "arkret-identity", "arkret-policy"]:
-            for ext in ["arkret-models-collaboration", "arkret-models-integration", "arkret-models-discovery"]:
+            for ext in ["arkret-models-collaboration", "arkret-models-applet", "arkret-models-discovery"]:
                 with self.subTest(kernel=kernel, ext=ext):
                     result, output = self.run_gate({kernel: []}, ext)
                     self.assertEqual(result, 1, output)

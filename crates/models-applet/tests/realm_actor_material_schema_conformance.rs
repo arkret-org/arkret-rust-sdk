@@ -1,6 +1,6 @@
 //! Exact material discriminators and canonical request digests follow the formal artifacts.
 
-use arkret_models_integration::applet::{
+use arkret_models_applet::applet::{
     AccountRealmMaterialRequest, PeerAccountRealmMaterialRequest,
     PeerRealmActorMaterialRequestBody, RealmActorMaterialRequestBody,
     RealmActorMaterialResponseBody, RealmGhostMaterialRequestBody,

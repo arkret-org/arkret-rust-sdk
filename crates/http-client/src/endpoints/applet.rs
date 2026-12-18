@@ -1,14 +1,14 @@
 //! Applet endpoint methods on [`Client`].
 
 use arkret_identity::VerifiedSubmission;
-use arkret_models_discovery::ServiceDescribe;
-use arkret_models_integration::{
+use arkret_models_applet::{
     AppletActorView, AppletGhostLookupQuery, AppletGhostLookupResponseBody,
     AppletInstallPrepareRequestBody, AppletInstallPrepareResponseBody, AppletInstallRequestBody,
     AppletInstallResponseBody, AppletPingResponseBody, AppletProtocolMetadata, AppletRealmView,
     AppletRevokePreviewRequestBody, AppletRevokePreviewResponseBody, AppletRevokeRequestBody,
     AppletRevokeResponseBody, AppletTransactionRequestBody, AppletTransactionResponseBody,
 };
+use arkret_models_discovery::ServiceDescribe;
 use arkret_signatures::http_signature::HttpSignatureScenario;
 use arkret_wire::{DidCoreId, ServiceOperationId as Operation};
 use reqwest::header::CONTENT_TYPE;
@@ -51,8 +51,8 @@ impl Client {
         &self,
         destination: &DidCoreId,
         applet_id: &arkret_wire::AppletId,
-        request: &arkret_models_integration::AppletConfigurationPeerRequestBody,
-    ) -> Result<arkret_models_integration::AppletConfigurationResponseBody> {
+        request: &arkret_models_applet::AppletConfigurationPeerRequestBody,
+    ) -> Result<arkret_models_applet::AppletConfigurationResponseBody> {
         request.validate()?;
         reject_path_segment(applet_id.as_str())?;
         let path = bind(Operation::PeerAppletConfigurationCommandSubmitV1, applet_id)?;
@@ -65,7 +65,7 @@ impl Client {
             .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str())
             .header(CONTENT_TYPE, "application/json")
             .body(arkret_canonical::canonical_json_bytes(request)?);
-        let outcome: arkret_models_integration::AppletConfigurationResponseBody = self
+        let outcome: arkret_models_applet::AppletConfigurationResponseBody = self
             .send_json_protocol_replay_safe_for_scenario(
                 builder,
                 HttpSignatureScenario::ServiceToServiceV1,
@@ -86,12 +86,12 @@ impl Client {
     pub async fn applet_configuration_submit(
         &self,
         applet_id: &arkret_wire::AppletId,
-        request: &arkret_models_integration::AppletConfigurationRequestBody,
-    ) -> Result<arkret_models_integration::AppletConfigurationResponseBody> {
+        request: &arkret_models_applet::AppletConfigurationRequestBody,
+    ) -> Result<arkret_models_applet::AppletConfigurationResponseBody> {
         request.validate()?;
         reject_path_segment(applet_id.as_str())?;
         let path = bind(Operation::SelfAppletConfigurationCommandSubmitV1, applet_id)?;
-        let outcome: arkret_models_integration::AppletConfigurationResponseBody =
+        let outcome: arkret_models_applet::AppletConfigurationResponseBody =
             self.send_operation(path, request).await?;
         if outcome.request_id != request.intent.request_id
             || outcome.source_response_body.as_ref().is_some_and(|source| {
@@ -112,8 +112,8 @@ impl Client {
     pub async fn applet_configuration_execute(
         &self,
         idempotency_key: &str,
-        request: &arkret_models_integration::AppletConfigurationExecutionRequestBody,
-    ) -> Result<arkret_models_integration::AppletConfigurationExecutionResponseBody> {
+        request: &arkret_models_applet::AppletConfigurationExecutionRequestBody,
+    ) -> Result<arkret_models_applet::AppletConfigurationExecutionResponseBody> {
         request.validate_at(chrono::Utc::now())?;
         let body = arkret_canonical::canonical_json_bytes(request)?;
         let builder = self
@@ -129,7 +129,7 @@ impl Client {
             .header(crate::HEADER_IDEMPOTENCY_KEY, idempotency_key)
             .header(CONTENT_TYPE, "application/json")
             .body(body);
-        let outcome: arkret_models_integration::AppletConfigurationExecutionResponseBody = self
+        let outcome: arkret_models_applet::AppletConfigurationExecutionResponseBody = self
             .send_json_protocol_replay_safe_for_scenario(
                 builder,
                 HttpSignatureScenario::ServiceToServiceV1,
@@ -160,14 +160,14 @@ impl Client {
 
     pub async fn realm_actor_material(
         &self,
-        request: &arkret_models_integration::RealmActorMaterialRequestBody,
+        request: &arkret_models_applet::RealmActorMaterialRequestBody,
         requester: &arkret_wire::ActorId,
         authority: &arkret_identity::VerifiedRealmAuthority,
         resolution: &arkret_models_identity::AuthenticatedServiceResolution,
         keys: &(dyn arkret_identity::RealmAuthorityKeyDirectory + Sync),
     ) -> Result<arkret_identity::VerifiedRealmActorMaterial> {
         request.validate()?;
-        let outcome: arkret_models_integration::RealmActorMaterialResponseBody = self
+        let outcome: arkret_models_applet::RealmActorMaterialResponseBody = self
             .send_operation(Operation::SelfRealmActorMaterialReadResolveV1, request)
             .await?;
         outcome.validate_for_request(request, requester, chrono::Utc::now())?;
@@ -175,9 +175,7 @@ impl Client {
             base: keys,
             commit_key: None,
         };
-        if let arkret_models_integration::RealmActorMaterial::Event { commit, .. } =
-            &outcome.material
-        {
+        if let arkret_models_applet::RealmActorMaterial::Event { commit, .. } = &outcome.material {
             let method = &commit.signature.verification_method;
             let did = arkret_identity::verification_method_did(method.as_str())
                 .map_err(|e| crate::Error::Protocol(e.to_string()))?;
@@ -229,15 +227,15 @@ impl Client {
     pub async fn applet_authority_material(
         &self,
         applet_id: &arkret_wire::AppletId,
-        request: &arkret_models_collaboration::applet_installation_authority::AppletAuthorityMaterialRequestBody,
+        request: &arkret_models_applet::applet_installation_authority::AppletAuthorityMaterialRequestBody,
     ) -> Result<
-        arkret_models_collaboration::applet_installation_authority::AppletAuthorityMaterialResponseBody,
-    >{
+        arkret_models_applet::applet_installation_authority::AppletAuthorityMaterialResponseBody,
+    > {
         request.validate()?;
         let (source, _) = self.service_signature_identity.as_ref().ok_or_else(|| {
             crate::Error::Protocol("Applet authority material requires a Service signer".into())
         })?;
-        let material: arkret_models_collaboration::applet_installation_authority::AppletAuthorityMaterialResponseBody = self.send_operation(bind(Operation::EdgeAppletAuthorityMaterialReadResolveV1, applet_id)?,
+        let material: arkret_models_applet::applet_installation_authority::AppletAuthorityMaterialResponseBody = self.send_operation(bind(Operation::EdgeAppletAuthorityMaterialReadResolveV1, applet_id)?,
             request,
         ).await?;
         material.validate_for_request(applet_id, request)?;
@@ -246,7 +244,7 @@ impl Client {
                 "Applet material belongs to another authenticated Service".into(),
             ));
         }
-        let registration: arkret_models_integration::AppletRegistrationPayload =
+        let registration: arkret_models_applet::AppletRegistrationPayload =
             serde_json::from_value(serde_json::to_value(&material.registration.event.payload)?)?;
         if &registration.applet_id != applet_id || registration.service_id != material.service_id {
             return Err(crate::Error::Protocol(
@@ -288,7 +286,7 @@ impl Client {
     /// automatic retry, uses a fresh Signature-Input nonce over the same metadata.
     pub fn with_managed_device_http_signer(
         mut self,
-        metadata: arkret_models_integration::AppletManagedDeviceMetadata,
+        metadata: arkret_models_applet::AppletManagedDeviceMetadata,
         destination: DidCoreId,
         signer: crate::HttpMessageSigner,
     ) -> Result<Self> {
@@ -306,7 +304,7 @@ impl Client {
     /// cannot authenticate business content, Device inventory or login.
     pub fn with_realm_actor_control_http_signer(
         mut self,
-        metadata: arkret_models_integration::RealmActorControlHttpMetadata,
+        metadata: arkret_models_applet::RealmActorControlHttpMetadata,
         destination: DidCoreId,
         signer: crate::HttpMessageSigner,
     ) -> Result<Self> {
@@ -443,7 +441,7 @@ impl Client {
                 "Applet lookup requires a Realm ActorId".into(),
             ));
         }
-        let body = arkret_models_integration::AppletActorResolveRequestBody {
+        let body = arkret_models_applet::AppletActorResolveRequestBody {
             actor_id: actor_id.clone(),
         };
         let request = self
@@ -543,7 +541,7 @@ mod native_retry_tests {
     use std::collections::{BTreeMap, BTreeSet};
     use std::time::Duration;
 
-    use arkret_models_integration::AppletManagedDeviceMetadata;
+    use arkret_models_applet::AppletManagedDeviceMetadata;
     use arkret_signatures::http_signature::{
         HttpSignatureScenario, SignatureVerificationPolicy, verify_signed_canonical_json_message,
     };
@@ -607,9 +605,7 @@ mod native_retry_tests {
 
     #[tokio::test]
     async fn realm_control_retry_refreshes_only_transport_nonce_and_rejects_business_operations() {
-        use arkret_models_integration::{
-            RealmActorControlHttpMetadata, RealmActorMaterialRequestBody,
-        };
+        use arkret_models_applet::{RealmActorControlHttpMetadata, RealmActorMaterialRequestBody};
         use arkret_wire::{
             CommittedEventRef, CurrentSelector, RealmActorId, RealmId, StreamCommitId, StreamRef,
         };

@@ -40,7 +40,7 @@ edge.
 
 The `crates/models-identity`, `crates/models-crypto`,
 `crates/models-collaboration`, `crates/models-discovery`, and
-`crates/models-integration` leaves own protocol data shapes. There is no
+`crates/models-applet` leaves own protocol data shapes. There is no
 aggregate `crates/models` package; SDK-internal and server consumers depend
 on the semantic leaves directly.
 

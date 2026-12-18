@@ -1,4 +1,4 @@
-# arkret-models-integration
+# arkret-models-applet
 
 Arkret v1 push gateway, webhook, applet, and external integration exchange
 models.

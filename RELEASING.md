@@ -46,7 +46,7 @@ arkret-schema
 arkret-models-collaboration
 arkret-models-discovery
 arkret-deployment-contracts
-arkret-models-integration
+arkret-models-applet
 arkret-push
 arkret-event-draft
 arkret-policy

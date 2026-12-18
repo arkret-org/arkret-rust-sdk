@@ -7,7 +7,6 @@
 
 use std::collections::BTreeMap;
 
-pub use arkret_models_collaboration::applet_installation_authority::AppletCommittedEvent;
 use arkret_models_identity::authenticated_signer_resolution_evidence::{
     AuthenticatedSignerKind, AuthenticatedSignerResolutionEvidence,
 };
@@ -21,6 +20,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::applet::{AppletPackage, AppletRegistrationEpochEvidence, GhostExternalTuple};
+pub use crate::applet_installation_authority::AppletCommittedEvent;
 use crate::artifacts_applet::{
     AppletEventRejection, E2eePolicy, ExternalRef, FieldDefinition, ProtocolInstance,
 };

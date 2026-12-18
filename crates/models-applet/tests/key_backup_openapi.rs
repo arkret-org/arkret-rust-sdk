@@ -1,6 +1,6 @@
 #![cfg(feature = "openapi")]
 
-use arkret_models_integration::{KeysBackupsListResponseBody, KeysBackupsUnlockResponseBody};
+use arkret_models_applet::{KeysBackupsListResponseBody, KeysBackupsUnlockResponseBody};
 use salvo_core::writing::Json;
 use salvo_oapi::{Components, EndpointOutRegister, Operation};
 use serde_json::{Value, json};

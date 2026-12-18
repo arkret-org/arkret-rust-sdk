@@ -2,8 +2,8 @@
 //! custody theorem: the importer must durably store the entire verified cut
 //! before the SDK makes the challenge-bound confirmation available.
 
+use arkret_models_applet::*;
 use arkret_models_crypto::SecretBytes;
-use arkret_models_integration::*;
 use arkret_wire::{DetachedSignatureContext, DidUrl, Hash};
 use ed25519_dalek::SigningKey;
 use hmac::{Hmac, KeyInit, Mac};

@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use arkret_models_applet::AppletPingResponseBody;
 use arkret_models_discovery::ServiceDescribe;
-use arkret_models_integration::AppletPingResponseBody;
 use arkret_schema_conformance::spec_json_artifact;
 use arkret_wire::{Did, ServiceKind, TrustDomainId};
 use serde_json::{Value, json};

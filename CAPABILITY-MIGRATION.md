@@ -78,7 +78,7 @@ stopped surfacing: `arkret_models_collaboration` (`account_lifecycle`,
 `keypackage_capabilities`, `secret_share`, `security_transaction`),
 `arkret_models_identity` (`did_webvh`, `organization_registration`,
 `primary_handle`), `arkret_models_discovery` (`verified_profiles`,
-`websocket_binding`), `arkret_models_integration` (`push`, `push_vocab`),
+`websocket_binding`), `arkret_models_applet` (`push`, `push_vocab`),
 `arkret_wire` (accepted-device possession, applet revoke mode, consent scope,
 directory source-ref access, event receipt, extension manifest, ingress budget,
 invite token, MLS transition digest, notary canonical value, object ref,
@@ -137,7 +137,7 @@ Each entry is the whole unit, with no product type left inside it.
   `models-collaboration::agent_scope`), `models-crypto/src/serde_absence.rs`
   (folded into `arkret-canonical::serde_helpers`),
   `models-collaboration/src/applet_authoring.rs` (now
-  `models-integration::applet_models`), `crypto/src/secret_share.rs` and
+  `models-applet::applet_models`), `crypto/src/secret_share.rs` and
   `models-crypto/src/secret_share.rs` (already restored by `0ddafe1f`).
 
 ## Migrated mixed areas, with the evidence
@@ -355,6 +355,6 @@ introduce exactly the kind of local divergence this migration is removing:
 (`crates/models-collaboration/src/device_messages.rs`, both spec `$defs` names),
 `RealmJoinCandidate` (`crates/models-collaboration/src/governance/realm_join_intake.rs`)
 and `AppletManagedActorAuthoringResult`
-(`crates/models-integration/src/applet_models.rs`). Either the lint's R4 rule
+(`crates/models-applet/src/applet_models.rs`). Either the lint's R4 rule
 needs a spec-named exemption list or the spec needs to rename these; the SDK is
 not the right place to resolve it unilaterally.

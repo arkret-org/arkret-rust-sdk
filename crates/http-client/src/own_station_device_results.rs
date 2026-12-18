@@ -5,7 +5,8 @@
 
 use std::sync::Arc;
 
-use arkret_models_collaboration::exact_current_state::{
+use arkret_models_applet::AppletManagedDeviceMetadata;
+use arkret_models_applet::exact_current_state::{
     ExactCurrentStateReadRequestBody, ExactCurrentStateReadResponseBody,
 };
 use arkret_models_crypto::{KeyPackagesClaimQueryRequestBody, KeyPackagesClaimResponseBody};
@@ -13,7 +14,6 @@ use arkret_models_discovery::{ServiceDescribe, TransportBinding};
 use arkret_models_identity::signer_key_operations::{
     SignerKeyQueryResponseBody, SignerKeysQueryRequestBody,
 };
-use arkret_models_integration::AppletManagedDeviceMetadata;
 use arkret_models_kernel::device_messages::DeviceMessagesGetResponseBody;
 use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
@@ -638,7 +638,7 @@ impl OwnStationDeviceClient {
         keys: &(dyn arkret_identity::RealmAuthorityKeyDirectory + Sync),
     ) -> Result<
         BoundOwnStationDeviceResponse<
-            arkret_models_integration::RealmActorMaterialRequestBody,
+            arkret_models_applet::RealmActorMaterialRequestBody,
             arkret_models_crypto::ContentBackupNextPrepareInput,
         >,
     > {
@@ -651,7 +651,7 @@ impl OwnStationDeviceClient {
                 "native prepare input authority differs from captured Device context",
             ));
         }
-        let request = arkret_models_integration::RealmActorMaterialRequestBody::Current {
+        let request = arkret_models_applet::RealmActorMaterialRequestBody::Current {
             actor_id: self.context.actor_id.clone(),
             request_nonce,
             selectors: vec![

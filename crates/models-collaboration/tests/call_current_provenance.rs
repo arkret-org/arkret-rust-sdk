@@ -1,6 +1,6 @@
 use arkret_canonical::{DigestSuite, canonical_json_bytes, sha256_bytes};
 use arkret_models_collaboration::events_payloads::call::*;
-use arkret_models_collaboration::exact_current_state::CanonicalEventDot;
+use arkret_models_kernel::exact_current_state::CanonicalEventDot;
 use arkret_wire::{CurrentRevision, EventId, StreamCommit, StreamCommitId};
 use serde_json::json;
 
