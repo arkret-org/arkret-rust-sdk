@@ -26,6 +26,7 @@
 //! Strand scope shorthand whose narrowing the covering resource selector
 //! already expresses (`authz/resource-selector-grammar.md` §2.2).
 
+use arkret_canonical::timezone::IanaTimeZone;
 use arkret_models_kernel::governance::grant_constraint::{
     CapabilityGrant, GrantConstraint, GrantConstraintConditionKind, GrantConstraintEffect,
     GrantConstraintKind, GrantConstraintRecurrence, GrantConstraintRecurrenceDay,
@@ -35,7 +36,7 @@ use arkret_wire::{
     ActorId, CapabilityActionId, EvaluationClass, Facet, GrantId, ResourceSelectorKind,
     WireResourceSelector,
 };
-use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, TimeDelta, Utc};
 
 /// The output field set of a known read. A signed envelope can contain fields
 /// whose object-relative paths cannot be reconstructed from the envelope alone.
@@ -1158,12 +1159,9 @@ fn recurrence_matches(
         GrantConstraintRecurrenceFrequency::Weekly if !recurrence.days.is_empty() => {}
         _ => return Tri::Unknown,
     }
-    let timezone: chrono_tz::Tz = match recurrence.timezone.as_deref() {
-        None => chrono_tz::Tz::UTC,
-        Some(name) => match name.parse() {
-            Ok(timezone) => timezone,
-            Err(_) => return Tri::Unknown,
-        },
+    let Some(timezone) = IanaTimeZone::parse(recurrence.timezone.as_deref().unwrap_or("UTC"))
+    else {
+        return Tri::Unknown;
     };
     // `None` is the whole local day.
     let window = match (
@@ -1182,10 +1180,15 @@ fn recurrence_matches(
     else {
         return Tri::Unknown;
     };
-    let Some(first_day) = earliest.with_timezone(&timezone).date_naive().pred_opt() else {
+    let Some(first_day) = timezone
+        .local_datetime(earliest)
+        .and_then(|local| local.date().pred_opt())
+    else {
         return Tri::Unknown;
     };
-    let last_day = latest.with_timezone(&timezone).date_naive();
+    let Some(last_day) = timezone.local_datetime(latest).map(|local| local.date()) else {
+        return Tri::Unknown;
+    };
     let mut day = first_day;
     let mut result = Tri::No;
     while day <= last_day {
@@ -1222,14 +1225,11 @@ fn recurrence_matches(
 }
 
 fn local_instant(
-    timezone: &chrono_tz::Tz,
+    timezone: &IanaTimeZone,
     day: NaiveDate,
     time: NaiveTime,
 ) -> Option<DateTime<Utc>> {
-    match timezone.from_local_datetime(&day.and_time(time)) {
-        chrono::LocalResult::Single(instant) => Some(instant.with_timezone(&Utc)),
-        _ => None,
-    }
+    timezone.resolve_unambiguous(day.and_time(time))
 }
 
 // ── field_access (§16.2) ────────────────────────────────────────────────
@@ -1971,10 +1971,9 @@ pub fn capability_grant_temporal_horizon(
         let Some(recurrence) = &constraint.recurrence else {
             continue;
         };
-        let timezone: chrono_tz::Tz = match recurrence.timezone.as_deref().unwrap_or("UTC").parse()
-        {
-            Ok(value) => value,
-            Err(_) => return at,
+        let Some(timezone) = IanaTimeZone::parse(recurrence.timezone.as_deref().unwrap_or("UTC"))
+        else {
+            return at;
         };
         let window = match (
             recurrence.window_start.as_deref(),
@@ -1993,10 +1992,15 @@ pub fn capability_grant_temporal_horizon(
         ) else {
             return at;
         };
-        let Some(mut day) = earliest.with_timezone(&timezone).date_naive().pred_opt() else {
+        let Some(mut day) = timezone
+            .local_datetime(earliest)
+            .and_then(|local| local.date().pred_opt())
+        else {
             return at;
         };
-        let last = latest.with_timezone(&timezone).date_naive();
+        let Some(last) = timezone.local_datetime(latest).map(|local| local.date()) else {
+            return at;
+        };
         while day <= last {
             let Some(next) = day.succ_opt() else {
                 return at;

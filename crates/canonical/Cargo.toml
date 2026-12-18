@@ -11,12 +11,17 @@ repository.workspace = true
 rust-version.workspace = true
 version.workspace = true
 
+[features]
+timezone = ["dep:jiff", "dep:jiff-tzdb"]
+
 [dependencies]
 base64 = { workspace = true }
 blake3 = { workspace = true }
 bs58 = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
 hex = { workspace = true }
+jiff = { workspace = true, optional = true }
+jiff-tzdb = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }

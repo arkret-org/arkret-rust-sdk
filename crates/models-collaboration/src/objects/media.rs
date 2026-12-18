@@ -469,6 +469,36 @@ impl CallMediaTokenExchangeRequestBody {
 }
 
 impl CallMediaTokenExchangeRequestBody {
+    /// Independent intent proofs are omitted on the authenticated home issuer
+    /// or on a current, unexpired exact leg that retains its original media scope.
+    pub fn requires_voluntary_proof<'a>(
+        &self,
+        issuer: &arkret_wire::DidCoreId,
+        participants: impl IntoIterator<Item = &'a crate::events_payloads::call::CallParticipant>,
+        now: DateTime<Utc>,
+    ) -> bool {
+        if self
+            .actor_id
+            .as_account_id()
+            .is_some_and(|account| &account.station_id == issuer)
+        {
+            return false;
+        }
+        !participants.into_iter().any(|participant| {
+            participant.actor_id == self.actor_id
+                && participant.endpoint == self.endpoint
+                && participant.focus_id.as_deref() == Some(self.focus_id.as_str())
+                && participant.participant_id.is_some()
+                && participant
+                    .participant_binding
+                    .as_ref()
+                    .is_some_and(|binding| binding.expires_at > now)
+                && participant
+                    .signed_media()
+                    .is_ok_and(|media| self.invitation_media().is_subset_of(&media))
+        })
+    }
+
     pub fn validate(&self) -> arkret_wire::Result<()> {
         self.scope_ref.validate_chat()?;
         arkret_wire::validate_bounded_non_typed_identifier(&self.focus_id, 64)

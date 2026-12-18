@@ -31,10 +31,7 @@ arkret-canonical = { workspace = true }
 base64 = { workspace = true }
 diesel = { workspace = true, features = ["postgres"], optional = true }
 
-# wasm32 randomness for this crate: the workspace getrandom 0.4 line needs
-# `wasm_js`, the legacy getrandom 0.2 line needs `js`, and uuid needs its own
-# `js` feature. The OpenMLS-owned getrandom 0.3 line is configured separately
-# by arkret-mls through openmls/js and is covered by the wasm CI job.
+# wasm32 randomness uses getrandom/wasm_js and uuid/js.
 salvo-oapi = { workspace = true, optional = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
@@ -44,7 +41,6 @@ web-time = { workspace = true }
 zeroize = { workspace = true, features = ["alloc"] }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { workspace = true, default-features = true, features = ["wasm_js"] }
-getrandom_02 = { workspace = true, features = ["js"] }
 uuid = { workspace = true, default-features = false, features = [
     "std",
     "v7",

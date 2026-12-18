@@ -262,6 +262,20 @@ fn projection_value() -> serde_json::Value {
 }
 
 #[test]
+fn native_exchange_omits_project_source_and_anchor() {
+    let mut value = projection_value();
+    value.as_object_mut().unwrap().remove("source_track_ref");
+    let native: SidecarExchangeProjection = serde_json::from_value(value.clone()).unwrap();
+    native.validate_shape().unwrap();
+    assert_eq!(serde_json::to_value(native).unwrap(), value);
+    value["source_event_id"] = json!(event_id(9));
+    let invalid: SidecarExchangeProjection = serde_json::from_value(value.clone()).unwrap();
+    assert!(invalid.validate_shape().is_err());
+    value["source_track_ref"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<SidecarExchangeProjection>(value).is_err());
+}
+
+#[test]
 fn exchange_projection_round_trips_and_is_closed() {
     let value = projection_value();
     let parsed: SidecarExchangeProjection =
@@ -318,6 +332,20 @@ fn request_binding_carries_only_its_request_context() {
         serde_json::from_value(value.clone()).expect("closed binding");
     parsed.validate_shape().expect("valid request binding");
     assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
+
+    let mut native = value.clone();
+    native["request_context"]
+        .as_object_mut()
+        .unwrap()
+        .remove("source_track_ref");
+    let decoded: SidecarEventExchangeBinding = serde_json::from_value(native.clone()).unwrap();
+    decoded.validate_shape().unwrap();
+    assert_eq!(serde_json::to_value(decoded).unwrap(), native);
+    native["request_context"]["source_event_id"] = json!(event_id(9));
+    let invalid: SidecarEventExchangeBinding = serde_json::from_value(native.clone()).unwrap();
+    assert!(invalid.validate_shape().is_err());
+    native["request_context"]["source_track_ref"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<SidecarEventExchangeBinding>(native).is_err());
 
     let mut with_event = value.clone();
     with_event["request_event_id"] = json!(event_id(4));

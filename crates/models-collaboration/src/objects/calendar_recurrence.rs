@@ -8,9 +8,9 @@
 use std::collections::BTreeSet;
 
 use arkret_canonical::base64url::{base64url_decode, base64url_encode};
+use arkret_canonical::timezone::TZDB_VERSION;
 use arkret_wire::Hash;
 use chrono::{DateTime, Datelike, Days, Months, NaiveDate, NaiveDateTime, NaiveTime, Utc, Weekday};
-use chrono_tz::IANA_TZDB_VERSION;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -26,7 +26,7 @@ pub const MAX_CALENDAR_EXPANSION_CANDIDATE_PERIODS: usize = 100_000;
 /// Exact IANA release compiled into this build. Services and clients may
 /// advertise this value as executable; other signed releases remain valid
 /// wire data but cannot be expanded by this build.
-pub const EXECUTABLE_CALENDAR_TZDB_VERSION: &str = IANA_TZDB_VERSION;
+pub const EXECUTABLE_CALENDAR_TZDB_VERSION: &str = TZDB_VERSION;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -148,16 +148,20 @@ impl CalendarEventFields {
                 "range_end must be later than range_start".to_owned(),
             ));
         }
-        if self.tzdb_version != IANA_TZDB_VERSION {
+        if self.tzdb_version != TZDB_VERSION {
             return Err(CalendarExpansionError::TzdbMismatch {
                 requested: self.tzdb_version.clone(),
-                executable: IANA_TZDB_VERSION.to_owned(),
+                executable: TZDB_VERSION.to_owned(),
             });
         }
         let timezone = parse_calendar_timezone(&self.timezone)
             .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?;
-        let local_start = range_start.with_timezone(&timezone).naive_local();
-        let local_end = range_end.with_timezone(&timezone).naive_local();
+        let local_start = timezone.local_datetime(range_start).ok_or_else(|| {
+            CalendarExpansionError::InvalidRequest("range start outside timezone limits".into())
+        })?;
+        let local_end = timezone.local_datetime(range_end).ok_or_else(|| {
+            CalendarExpansionError::InvalidRequest("range end outside timezone limits".into())
+        })?;
         let (range_start, range_end) = if self.all_day {
             // This helper selects all-day occurrences whose local calendar
             // interval overlaps the instant range. A non-midnight upper bound
@@ -196,10 +200,10 @@ impl CalendarEventFields {
         &self,
         request: &CalendarExpansionInput,
     ) -> Result<CalendarOccurrencePage, CalendarExpansionError> {
-        if self.tzdb_version != IANA_TZDB_VERSION {
+        if self.tzdb_version != TZDB_VERSION {
             return Err(CalendarExpansionError::TzdbMismatch {
                 requested: self.tzdb_version.clone(),
-                executable: IANA_TZDB_VERSION.to_owned(),
+                executable: TZDB_VERSION.to_owned(),
             });
         }
         self.validate()
@@ -425,11 +429,11 @@ fn effective_occurrence(
             let zone = parse_calendar_timezone(&fields.timezone)
                 .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?;
             value.start_instant = Some(
-                resolve_local_to_instant(local_start.0, zone)
+                resolve_local_to_instant(local_start.0, &zone)
                     .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?,
             );
             value.end_instant = Some(
-                resolve_local_to_instant(LocalValue::parse(false, end, "override end")?.0, zone)
+                resolve_local_to_instant(LocalValue::parse(false, end, "override end")?.0, &zone)
                     .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?,
             );
         }
@@ -836,7 +840,7 @@ fn build_occurrence(
     }
     let timezone = parse_calendar_timezone(&fields.timezone)
         .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?;
-    let start_instant = resolve_local_to_instant(start.0, timezone)
+    let start_instant = resolve_local_to_instant(start.0, &timezone)
         .map_err(|error| CalendarExpansionError::InvalidRequest(error.to_string()))?;
     let duration = fields
         .base_duration()
@@ -846,9 +850,13 @@ fn build_occurrence(
     Ok(CalendarOccurrence {
         occurrence: format!("{local_start}[{}]", fields.timezone),
         local_start,
-        local_end: end_instant
-            .with_timezone(&timezone)
-            .naive_local()
+        local_end: timezone
+            .local_datetime(end_instant)
+            .ok_or_else(|| {
+                CalendarExpansionError::InvalidRequest(
+                    "occurrence end outside timezone limits".into(),
+                )
+            })?
             .format("%Y-%m-%dT%H:%M:%S")
             .to_string(),
         location: fields.location.clone(),

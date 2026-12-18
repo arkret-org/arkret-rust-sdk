@@ -197,7 +197,12 @@ pub struct CallVoluntaryJoinContext {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub nonce: String,
-    pub proof: CallVoluntaryJoinProof,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub proof: Option<CallVoluntaryJoinProof>,
 }
 
 /// Counterpart: `call-invitation-operations.schema.json#/$defs/refresh_join_context`.

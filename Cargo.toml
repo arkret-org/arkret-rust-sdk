@@ -108,7 +108,6 @@ blake3 = { version = "1.8.7", default-features = false }
 bs58 = { version = "0.5.1", default-features = false, features = ["std"] }
 chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc", "zeroize"] }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std", "serde"] }
-chrono-tz = { version = "0.10.4", default-features = false }
 # Dev-only microbenchmark harness (SDK-SOTA-03). Excluded from cargo-deny via
 # `.deny.toml`; benches compile under `--all-targets` but are never run in CI.
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
@@ -116,11 +115,7 @@ curve25519-dalek = { version = "5.1.0", default-features = false, features = ["a
 diesel = { version = "2.3.14", default-features = false }
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
 futures-util = { version = "0.3.34", default-features = false }
-# `getrandom` 0.2 remains as a wasm feature-unification alias for legacy
-# transitive consumers; current direct cryptography dependencies use the 0.4
-# RNG stack.
 getrandom = { version = "0.4.3", default-features = false, features = ["std"] }
-getrandom_02 = { package = "getrandom", version = "0.2.17" }
 hex = "0.4.3"
 hkdf = { version = "0.13.0", default-features = false }
 hmac = { version = "0.13.0", default-features = false }
@@ -128,11 +123,14 @@ hmac = { version = "0.13.0", default-features = false }
 hpke = { version = "0.15.1", default-features = false, features = ["alloc", "chacha", "getrandom", "x25519"] }
 idna = { version = "1.1.0", default-features = true }
 jsonschema = { version = "0.60.1", default-features = false }
-# Use the latest stable, mutually compatible OpenMLS releases from crates.io.
-openmls = { version = "0.9.1", git = "https://github.com/arkret-org/openmls", rev = "abd9a2f4bc371d76a0656b00fb253d66b6097350", default-features = false }
-openmls_basic_credential = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "abd9a2f4bc371d76a0656b00fb253d66b6097350", default-features = false }
-openmls_rust_crypto = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "abd9a2f4bc371d76a0656b00fb253d66b6097350", default-features = false }
-openmls_traits = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "abd9a2f4bc371d76a0656b00fb253d66b6097350", default-features = false }
+jiff = { version = "0.2.32", default-features = false, features = ["std"] }
+# Calendar and DND signed schedules require the exact bundled 2025b IANA release.
+jiff-tzdb = "=0.1.4"
+# Use the mutually compatible OpenMLS fork with historical validation and current RustCrypto.
+openmls = { version = "0.9.1", git = "https://github.com/arkret-org/openmls", rev = "a5640e0239fc8d8ee2f6856f7d2590c77d176e72", default-features = false }
+openmls_basic_credential = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "a5640e0239fc8d8ee2f6856f7d2590c77d176e72", default-features = false }
+openmls_rust_crypto = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "a5640e0239fc8d8ee2f6856f7d2590c77d176e72", default-features = false }
+openmls_traits = { version = "0.6.0", git = "https://github.com/arkret-org/openmls", rev = "a5640e0239fc8d8ee2f6856f7d2590c77d176e72", default-features = false }
 precis-profiles = { version = "0.2.0", default-features = false }
 proptest = { version = "1.12.0", default-features = false }
 rand_chacha = { version = "0.10.0", default-features = false }

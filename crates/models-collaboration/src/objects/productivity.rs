@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use arkret_canonical::timezone::IanaTimeZone;
 use arkret_models_crypto::encrypted_envelope::EncryptedEnvelope;
 use arkret_wire::base64url::base64url_encode;
 use arkret_wire::{
@@ -7,8 +8,7 @@ use arkret_wire::{
     HPKE_SUITE_X25519_CHACHA20POLY1305_V1, Hlc, RealmId, Result, ScheduledSendId, SchemaId,
     ScopeRef, StrandId, WireError, canonical,
 };
-use chrono::{DateTime, NaiveDate, NaiveDateTime, TimeZone, Utc};
-use chrono_tz::Tz;
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::Sha256;
@@ -624,11 +624,11 @@ impl CalendarOccurrenceOverride {
                     let zone = parse_calendar_timezone(&zone)?;
                     let start = resolve_local_to_instant(
                         parse_calendar_local_date_time(start, "override start")?,
-                        zone,
+                        &zone,
                     )?;
                     let end = resolve_local_to_instant(
                         parse_calendar_local_date_time(end, "override end")?,
-                        zone,
+                        &zone,
                     )?;
                     if end <= start {
                         return Err(WireError::Protocol("override end must follow start".into()));
@@ -674,11 +674,11 @@ impl CalendarEventFields {
             let timezone = parse_calendar_timezone(&self.timezone)?;
             let start = resolve_local_to_instant(
                 parse_calendar_local_date_time(&self.start, "calendar start")?,
-                timezone,
+                &timezone,
             )?;
             let end = resolve_local_to_instant(
                 parse_calendar_local_date_time(&self.end, "calendar end")?,
-                timezone,
+                &timezone,
             )?;
             if end <= start {
                 return Err(WireError::Protocol(
@@ -781,11 +781,11 @@ impl CalendarEventFields {
         }
         let start = resolve_local_to_instant(
             parse_calendar_local_date_time(&self.start, "calendar start")?,
-            timezone,
+            &timezone,
         )?;
         let end = resolve_local_to_instant(
             parse_calendar_local_date_time(&self.end, "calendar end")?,
-            timezone,
+            &timezone,
         )?;
         Ok(end - start)
     }
@@ -2614,8 +2614,8 @@ fn looks_derived_key(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }
 
-pub(crate) fn parse_calendar_timezone(value: &str) -> Result<Tz> {
-    value.parse::<Tz>().map_err(|_| {
+pub(crate) fn parse_calendar_timezone(value: &str) -> Result<IanaTimeZone> {
+    IanaTimeZone::parse(value).ok_or_else(|| {
         WireError::Protocol("calendar timezone must be an IANA timezone name".to_owned())
     })
 }
@@ -2685,37 +2685,13 @@ fn split_bracketed_occurrence(value: &str) -> Result<(NaiveDateTime, String)> {
 /// ambiguous time yields exactly one occurrence.
 pub(crate) fn resolve_local_to_instant(
     local: NaiveDateTime,
-    timezone: Tz,
+    timezone: &IanaTimeZone,
 ) -> Result<DateTime<Utc>> {
-    use chrono::LocalResult;
-
-    match timezone.from_local_datetime(&local) {
-        LocalResult::Single(instant) => Ok(instant.with_timezone(&Utc)),
-        // Fold: two valid instants. RFC 8984 selects the earlier one, which is
-        // the offset in effect before the transition.
-        LocalResult::Ambiguous(earlier, _later) => Ok(earlier.with_timezone(&Utc)),
-        // Gap: the local time does not exist. Interpreting it with the
-        // pre-transition offset maps it to a real instant just after the
-        // transition, which is what RFC 8984 requires instead of rejecting.
-        LocalResult::None => {
-            let probe = local - chrono::Duration::days(1);
-            let before = timezone
-                .from_local_datetime(&probe)
-                .earliest()
-                .ok_or_else(|| {
-                    WireError::Protocol(
-                        "calendar local time could not be resolved in the event timezone"
-                            .to_owned(),
-                    )
-                })?;
-            let offset = *before.offset();
-            let utc = local
-                - chrono::TimeDelta::seconds(i64::from(
-                    chrono::Offset::fix(&offset).local_minus_utc(),
-                ));
-            Ok(DateTime::<Utc>::from_naive_utc_and_offset(utc, Utc))
-        }
-    }
+    timezone.resolve_compatible(local).ok_or_else(|| {
+        WireError::Protocol(
+            "calendar local time could not be resolved in the event timezone".to_owned(),
+        )
+    })
 }
 
 fn require_unique<T: Ord>(field: &str, values: &[T]) -> Result<()> {

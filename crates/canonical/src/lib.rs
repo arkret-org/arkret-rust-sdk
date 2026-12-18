@@ -10,6 +10,8 @@ pub mod binding_contexts;
 pub mod canonical;
 pub mod multibase;
 pub mod serde_helpers;
+#[cfg(feature = "timezone")]
+pub mod timezone;
 
 pub use base64url::{
     base64_standard_decode, base64_standard_encode, base64url_decode, base64url_encode,

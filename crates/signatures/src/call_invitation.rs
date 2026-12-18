@@ -91,7 +91,11 @@ pub fn sign_call_voluntary_join(
             "token request has no voluntary intent".into(),
         ));
     };
-    context.proof.signature = sign_raw(key, &bytes);
+    let proof = context
+        .proof
+        .as_mut()
+        .ok_or_else(|| Error::Protocol("voluntary join has no independent proof".into()))?;
+    proof.signature = sign_raw(key, &bytes);
     Ok(())
 }
 
@@ -109,14 +113,18 @@ pub fn verify_call_voluntary_join(
             "token request has no voluntary intent".into(),
         ));
     };
-    if context.proof.verification_method.as_str() != method.as_str() {
+    let proof = context
+        .proof
+        .as_ref()
+        .ok_or_else(|| Error::Protocol("voluntary join has no independent proof".into()))?;
+    if proof.verification_method.as_str() != method.as_str() {
         return Err(Error::Protocol(
             "voluntary join names another authenticated device signer".into(),
         ));
     }
     crate::proof::verify_ed25519_raw_transcript_signature(
         &request.voluntary_join_signing_bytes()?,
-        &context.proof.signature,
+        &proof.signature,
         key,
     )
     .map_err(|error| Error::Protocol(error.to_string()))?;

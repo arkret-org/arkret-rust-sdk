@@ -47,14 +47,37 @@ fn token_request() -> CallMediaTokenExchangeRequestBody {
                     Utc::now() + chrono::Duration::seconds(30),
                 ),
                 nonce: arkret_canonical::base64url_encode([18u8; 32]),
-                proof: arkret_models_collaboration::call_invitation::CallVoluntaryJoinProof {
-                    verification_method: "did:webvh:z6mkfixturealice:alice.example#device"
-                        .to_owned(),
-                    signature: "test-unused-intent-proof".to_owned(),
-                },
+                proof: Some(
+                    arkret_models_collaboration::call_invitation::CallVoluntaryJoinProof {
+                        verification_method: "did:webvh:z6mkfixturealice:alice.example#device"
+                            .to_owned(),
+                        signature: "test-unused-intent-proof".to_owned(),
+                    },
+                ),
             },
         ),
     )
+}
+
+#[test]
+fn voluntary_proof_is_optional_only_at_authenticated_admission_boundary() {
+    use arkret_models_collaboration::call_invitation::CallMediaJoinContext;
+    let mut request = token_request();
+    let CallMediaJoinContext::Voluntary(intent) = &mut request.join_context else {
+        panic!("voluntary fixture")
+    };
+    intent.proof = None;
+    let value = serde_json::to_value(&request).unwrap();
+    assert!(value["join_context"].get("proof").is_none());
+    assert!(serde_json::from_value::<CallMediaTokenExchangeRequestBody>(value.clone()).is_ok());
+    let mut null = value;
+    null["join_context"]["proof"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<CallMediaTokenExchangeRequestBody>(null).is_err());
+    assert!(request.requires_voluntary_proof(&actor("other"), [], Utc::now()));
+    request.actor_id = ActorId::account(arkret_wire::AccountId::new(actor("alice"), actor("home")));
+    assert!(!request.requires_voluntary_proof(&actor("home"), [], Utc::now()));
+    assert!(request.requires_voluntary_proof(&actor("other"), [], Utc::now()));
+    assert!(crate::call_invitation::sign_call_voluntary_join(&mut request, &issuer_key()).is_err());
 }
 
 #[test]

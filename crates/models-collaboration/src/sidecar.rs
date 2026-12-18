@@ -398,6 +398,16 @@ impl SidecarExchangeProjection {
                 "agent sidecar exchange projection schema is invalid".to_owned(),
             ));
         }
+        if self.source_event_id.is_some() && self.source_track_ref.is_none()
+            || self
+                .source_track_ref
+                .as_ref()
+                .is_some_and(|track| !sidecar_code(&track.track_name))
+        {
+            return Err(WireError::Protocol(
+                "exchange source reference is invalid".to_owned(),
+            ));
+        }
         if self.folded_checkpoint.event_ids.is_empty() {
             return Err(WireError::Protocol(
                 "a folded checkpoint carries at least one Event id".to_owned(),
@@ -483,7 +493,11 @@ impl SidecarEventExchangeBinding {
         validate_exchange_token(&self.exchange_id, 22)?;
         if let Some(context) = &self.request_context {
             validate_exchange_token(&context.client_order_key, 1)?;
-            if !sidecar_code(&context.source_track_ref.track_name)
+            if (context.source_event_id.is_some() && context.source_track_ref.is_none())
+                || context
+                    .source_track_ref
+                    .as_ref()
+                    .is_some_and(|track| !sidecar_code(&track.track_name))
                 || context.addressed_agent_ids.is_empty()
                 || context
                     .addressed_agent_ids

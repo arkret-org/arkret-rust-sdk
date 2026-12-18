@@ -8508,8 +8508,10 @@
               "source_track_ref": {
                 "name": "source_track_ref",
                 "visibility": "pub",
-                "type": "SidecarSourceTrackRef",
-                "attributes": []
+                "type": "Option<SidecarSourceTrackRef>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
               },
               "source_event_id": {
                 "name": "source_event_id",
@@ -8698,8 +8700,10 @@
               "source_track_ref": {
                 "name": "source_track_ref",
                 "visibility": "pub",
-                "type": "SidecarSourceTrackRef",
-                "attributes": []
+                "type": "Option<SidecarSourceTrackRef>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
               },
               "source_hlc": {
                 "name": "source_hlc",
@@ -14461,8 +14465,10 @@
               "proof": {
                 "name": "proof",
                 "visibility": "pub",
-                "type": "CallVoluntaryJoinProof",
-                "attributes": []
+                "type": "Option<CallVoluntaryJoinProof>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
               }
             }
           }

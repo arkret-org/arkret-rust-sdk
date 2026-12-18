@@ -13,9 +13,14 @@ outputs. Pre-release versions are not introduced to replace stable dependencies.
 
 ## Intentional constraints
 
-- `getrandom_02` remains on the latest 0.2 release. It unifies the WASM `js`
-  feature for legacy transitive cryptography dependencies; replacing this alias
-  with getrandom 0.4 would leave those actual 0.2 consumers unconfigured.
+- The historical-KeyPackage OpenMLS fork is pinned to `a5640e0239fc8d8ee2f6856f7d2590c77d176e72`.
+  Its credential and provider use getrandom 0.4, rand_core 0.10 and Ed25519 3.
+  The SDK's wasm32 crypto stack no longer resolves getrandom 0.2 and the direct
+  feature-unification alias has been removed. The native TLS graph can still
+  resolve old getrandom through ring.
+- Calendar and authorization use Jiff with the exact embedded IANA 2025b data;
+  the signed TZDB release remains executable and the runtime no longer depends
+  on chrono-tz.
 - `voprf` stays at 0.6.0-pre.1, the newest published pre-release already in use.
   The latest stable 0.5.0 would be a downgrade and uses an older crypto stack.
 - `zbus` and `secret-service` migrate together to zbus 6. The Secret Service
