@@ -20,24 +20,28 @@ fn protocol(error: impl std::fmt::Display) -> Error {
 #[derive(Clone, Debug)]
 pub(crate) struct LoopbackMethodScope {
     namespace: String,
-    port: u16,
+    ports: std::collections::BTreeSet<u16>,
 }
 
 impl LoopbackMethodScope {
     pub(crate) fn new(namespace: &str, port: u16) -> Result<Self> {
-        if !matches!(
-            namespace,
-            "localhost" | "local.host" | "127.0.0.1"
-        ) || port == 0
-        {
+        if !matches!(namespace, "localhost" | "local.host" | "127.0.0.1") || port == 0 {
             return Err(protocol(
                 "invalid loopback service discovery namespace or port",
             ));
         }
         Ok(Self {
             namespace: namespace.to_owned(),
-            port,
+            ports: [port].into_iter().collect(),
         })
+    }
+
+    fn add_port(&mut self, port: u16) -> Result<()> {
+        if port == 0 {
+            return Err(protocol("invalid loopback service discovery port"));
+        }
+        self.ports.insert(port);
+        Ok(())
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -52,7 +56,11 @@ impl LoopbackMethodScope {
                 && host
                     .strip_suffix(&self.namespace)
                     .is_some_and(|prefix| prefix.ends_with('.'));
-        if matches_namespace && url.port_or_known_default() != Some(self.port) {
+        if matches_namespace
+            && !url
+                .port_or_known_default()
+                .is_some_and(|port| self.ports.contains(&port))
+        {
             return Err(protocol(
                 "service DID fetch is outside the configured loopback port",
             ));
@@ -91,6 +99,19 @@ fn method_egress_guard(
 }
 
 impl Client {
+    /// Extend an explicitly configured development namespace with one exact
+    /// additional port. This supports owned multi-Station fixtures without
+    /// enabling discovery on any unlisted port or changing the namespace.
+    pub fn with_additional_loopback_discovery_port(mut self, port: u16) -> Result<Self> {
+        self.loopback_method_scope
+            .as_mut()
+            .ok_or_else(|| {
+                protocol("loopback service discovery must be explicitly configured first")
+            })?
+            .add_port(port)?;
+        Ok(self)
+    }
+
     /// Whether an explicitly configured discovery scope covers this HTTPS URL.
     pub fn permits_loopback_discovery(&self, url: &Url) -> bool {
         url.scheme() == "https"
@@ -511,6 +532,44 @@ mod tests {
         );
         assert!(LoopbackMethodScope::new("127.0.0.2", 24630).is_err());
         assert!(LoopbackMethodScope::new("127.0.0.1", 0).is_err());
+    }
+
+    #[test]
+    fn explicitly_additional_loopback_port_remains_scoped_to_exact_owned_endpoints() {
+        let base = Url::parse("https://127.0.0.1:24630/").unwrap();
+        let default = crate::ClientBuilder::new(Url::parse("https://public.example/").unwrap())
+            .build()
+            .unwrap();
+        assert!(
+            default
+                .with_additional_loopback_discovery_port(24631)
+                .is_err()
+        );
+        let configured = crate::ClientBuilder::new(base)
+            .loopback_service_discovery("127.0.0.1", 24630)
+            .unwrap()
+            .build()
+            .unwrap();
+        let extended = configured
+            .clone()
+            .with_additional_loopback_discovery_port(24631)
+            .unwrap();
+        assert!(
+            extended.permits_loopback_discovery(
+                &Url::parse("https://127.0.0.1:24630/did.json").unwrap()
+            )
+        );
+        let alternate = Url::parse("https://127.0.0.1:24631/did.json").unwrap();
+        assert!(extended.permits_loopback_discovery(&alternate));
+        assert!(!configured.permits_loopback_discovery(&alternate));
+        for url in [
+            "https://127.0.0.1:24632/did.json",
+            "https://127.0.0.2:24631/did.json",
+            "http://127.0.0.1:24631/did.json",
+        ] {
+            assert!(!extended.permits_loopback_discovery(&Url::parse(url).unwrap()));
+        }
+        assert!(extended.with_additional_loopback_discovery_port(0).is_err());
     }
 
     #[test]
