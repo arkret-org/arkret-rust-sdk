@@ -220,7 +220,7 @@ fn verify_delivery(
         .map_err(invalid)?;
     let ContentRecoveryScopeCleanupResponseBody::Retired(result) = response else {
         return Ok(ContentRecoveryScopeCleanupSelfResponseBody {
-            delivery: response.clone(),
+            delivery: response.into(),
             attestor_signing_key: None,
         });
     };
@@ -278,7 +278,7 @@ fn verify_delivery(
         &delivery.signing_bytes().map_err(invalid)?,
     )?;
     Ok(ContentRecoveryScopeCleanupSelfResponseBody {
-        delivery: response.clone(),
+        delivery: response.into(),
         attestor_signing_key: Some(ContentScopeRetirementSigningKey {
             proof_digest: Hash::new(arkret_canonical::canonical_sha256(proof)?)?,
             verification_method: verification_method.clone(),

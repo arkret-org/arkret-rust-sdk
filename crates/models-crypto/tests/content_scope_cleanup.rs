@@ -167,11 +167,22 @@ fn formal_cleanup_signing_domains_and_two_projection_roles_remain_separate() {
             let mut value = group["self_deliveries"][state].clone();
             if let Some(obj) = value.as_object_mut() {
                 obj.remove("delivery_signing_key");
+                obj.get_mut("delivery")
+                    .unwrap()
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("delivery_attestation");
             }
             let response: ContentRecoveryScopeCleanupSelfResponseBody =
                 serde_json::from_value(value.clone()).unwrap();
             response.validate_for_request(&request).unwrap();
-            response.delivery.validate_for_source(&source).unwrap();
+            let mut leaked = value.clone();
+            leaked["delivery"]["delivery_attestation"] =
+                group["self_deliveries"][state]["delivery"]["delivery_attestation"].clone();
+            assert!(
+                serde_json::from_value::<ContentRecoveryScopeCleanupSelfResponseBody>(leaked)
+                    .is_err()
+            );
             assert_eq!(
                 canonical_json_bytes(&response).unwrap(),
                 canonical_json_bytes(&value).unwrap()

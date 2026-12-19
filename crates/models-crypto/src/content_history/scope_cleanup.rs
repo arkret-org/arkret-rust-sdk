@@ -328,6 +328,21 @@ impl ContentRecoveryScopeCleanupResponseBody {
     }
 }
 
+impl From<&ContentRecoveryScopeCleanupResponseBody> for ContentRecoveryScopeCleanupSelfDelivery {
+    fn from(peer: &ContentRecoveryScopeCleanupResponseBody) -> Self {
+        match peer {
+            ContentRecoveryScopeCleanupResponseBody::Pending(pending) => {
+                Self::Pending(pending.clone())
+            }
+            ContentRecoveryScopeCleanupResponseBody::Retired(retired) => {
+                Self::Retired(ContentRecoveryScopeCleanupSelfRetired {
+                    cleanup: retired.cleanup.clone(),
+                })
+            }
+        }
+    }
+}
+
 impl ContentRecoveryScopeCleanupSelfResponseBody {
     /// Exact-key projection shape only. The host qualifies the own Station,
     /// original signatures, current reader and first acceptance time separately.
@@ -336,14 +351,14 @@ impl ContentRecoveryScopeCleanupSelfResponseBody {
         request: &ContentRecoveryScopeCleanupRequestBody,
     ) -> Result<()> {
         request.validate()?;
-        self.delivery.validate_shape()?;
         match &self.delivery {
-            ContentRecoveryScopeCleanupResponseBody::Pending(_)
+            ContentRecoveryScopeCleanupSelfDelivery::Pending(_)
                 if self.attestor_signing_key.is_none() =>
             {
                 Ok(())
             }
-            ContentRecoveryScopeCleanupResponseBody::Retired(result) => {
+            ContentRecoveryScopeCleanupSelfDelivery::Retired(result) => {
+                result.cleanup.validate_shape()?;
                 let old = self
                     .attestor_signing_key
                     .as_ref()
@@ -356,7 +371,8 @@ impl ContentRecoveryScopeCleanupSelfResponseBody {
                     || *proof.genesis_event_ref != request.genesis_event_ref
                     || proof.nonce != request.nonce_base64url
                     || old.verification_method != *proof.method
-                    || old.proof_digest != result.delivery_attestation.proof_digest
+                    || old.proof_digest.as_str()
+                        != arkret_canonical::canonical_sha256(&result.cleanup.retirement_proof)?
                 {
                     return protocol(
                         "self retirement response differs from the exact request or projected keys",

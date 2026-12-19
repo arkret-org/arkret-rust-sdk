@@ -195,12 +195,13 @@
     "content-encryption.schema.json#/$defs/scope_retirement_delivery_attestation/properties/proof_digest": "arkret_wire::Hash",
     "content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/1": "crate::content_history::ContentRecoveryScopeCleanupRetired",
     "content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body": "crate::content_history::ContentRecoveryScopeCleanupResponseBody",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery/oneOf/0/properties/state": "crate::content_history::ContentScopeCleanupPendingState",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery/oneOf/0": "crate::content_history::ContentRecoveryScopeCleanupPending",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery/oneOf/1": "crate::content_history::ContentRecoveryScopeCleanupSelfRetired",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery": "crate::content_history::ContentRecoveryScopeCleanupSelfDelivery",
     "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/attestor_signing_key": "crate::content_history::ContentScopeRetirementSigningKey",
     "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/attestor_signing_key/properties/proof_digest": "arkret_wire::Hash",
     "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/attestor_signing_key/properties/public_key_base64url": "arkret_wire::Base64UrlString",
-    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/delivery_signing_key": "crate::content_history::ContentScopeRetirementDeliverySigningKey",
-    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/delivery_signing_key/properties/delivery_digest": "arkret_wire::Hash",
-    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/delivery_signing_key/properties/public_key_base64url": "arkret_wire::Base64UrlString",
     "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body": "crate::content_history::ContentRecoveryScopeCleanupSelfResponseBody",
     "string-profiles.schema.json#/$defs/bounded_non_typed_identifier": "String",
     "string-profiles.schema.json#/$defs/realm_action_name": "String",
@@ -17363,6 +17364,19 @@
           ]
         },
         {
+          "name": "ContentRecoveryScopeCleanupSelfRetired",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery/oneOf/1"
+        },
+        {
+          "name": "ContentRecoveryScopeCleanupSelfDelivery",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery",
+          "expect_large_enum_variant": true,
+          "branch_variants": [
+            "Pending",
+            "Retired"
+          ]
+        },
+        {
           "name": "ContentScopeRetirementSigningKey",
           "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/attestor_signing_key"
         },
@@ -17380,7 +17394,7 @@
               "delivery": {
                 "name": "delivery",
                 "visibility": "pub",
-                "type": "ContentRecoveryScopeCleanupResponseBody",
+                "type": "ContentRecoveryScopeCleanupSelfDelivery",
                 "attributes": []
               },
               "attestor_signing_key": {

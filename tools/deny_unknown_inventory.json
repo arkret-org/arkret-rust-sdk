@@ -1,9 +1,9 @@
 {
   "summary": {
-    "total": 1636,
+    "total": 1635,
     "by_classification": {
       "A": 15,
-      "B": 1441,
+      "B": 1440,
       "composed_wire_contract": 17,
       "deployment_private_contract": 22,
       "internal_test_fixture": 20,
@@ -11,7 +11,7 @@
       "sdk_local_contract": 114
     },
     "by_openness": {
-      "closed": 1456,
+      "closed": 1455,
       "unresolved": 180
     },
     "by_crate": {
@@ -21,9 +21,9 @@
       "identifiers": 1,
       "identity": 14,
       "mls": 29,
-      "models-applet": 166,
-      "models-collaboration": 531,
-      "models-crypto": 205,
+      "models-applet": 163,
+      "models-collaboration": 532,
+      "models-crypto": 206,
       "models-discovery": 15,
       "models-identity": 151,
       "models-kernel": 288,
@@ -2273,19 +2273,6 @@
       "flatten_extra": false
     },
     {
-      "rust_type": "crates/models-applet/src/exact_current_state.rs::SidecarExactCurrentState",
-      "crate": "models-applet",
-      "file": "crates/models-applet/src/exact_current_state.rs",
-      "line": 261,
-      "kind": "struct",
-      "value_kind": "SidecarExactCurrentState",
-      "spec_pointer": "exact-current-state-read.schema.json#/$defs/exact_current_state",
-      "schema_openness": "closed",
-      "classification": "B",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
       "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentCalendarScheduleSource",
       "crate": "models-applet",
       "file": "crates/models-applet/src/exact_current_state.rs",
@@ -2312,19 +2299,6 @@
       "flatten_extra": false
     },
     {
-      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentCapabilityGrant",
-      "crate": "models-applet",
-      "file": "crates/models-applet/src/exact_current_state.rs",
-      "line": 318,
-      "kind": "struct",
-      "value_kind": "CurrentCapabilityGrant",
-      "spec_pointer": "current-state.schema.json#/$defs/current_capability_grant",
-      "schema_openness": "closed",
-      "classification": "B",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
       "rust_type": "crates/models-applet/src/exact_current_state.rs::AppletRegistrationExactCurrentSelector",
       "crate": "models-applet",
       "file": "crates/models-applet/src/exact_current_state.rs",
@@ -2332,19 +2306,6 @@
       "kind": "struct",
       "value_kind": "AppletRegistrationExactCurrentSelector",
       "spec_pointer": "current-state.schema.json#/$defs/current_applet_registration/properties/selector",
-      "schema_openness": "closed",
-      "classification": "B",
-      "cfg_gated": false,
-      "flatten_extra": false
-    },
-    {
-      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentAppletRegistration",
-      "crate": "models-applet",
-      "file": "crates/models-applet/src/exact_current_state.rs",
-      "line": 341,
-      "kind": "struct",
-      "value_kind": "CurrentAppletRegistration",
-      "spec_pointer": "current-state.schema.json#/$defs/current_applet_registration",
       "schema_openness": "closed",
       "classification": "B",
       "cfg_gated": false,
@@ -9527,6 +9488,19 @@
       "flatten_extra": false
     },
     {
+      "rust_type": "crates/models-collaboration/src/sync_frames/current_states.rs::AccountStateViewWire",
+      "crate": "models-collaboration",
+      "file": "crates/models-collaboration/src/sync_frames/current_states.rs",
+      "line": 22,
+      "kind": "struct",
+      "value_kind": "AccountStateViewWire",
+      "spec_pointer": "account-state-view.schema.json#/$defs/current",
+      "schema_openness": "closed",
+      "classification": "B",
+      "cfg_gated": false,
+      "flatten_extra": false
+    },
+    {
       "rust_type": "crates/models-collaboration/src/sync_frames/demand_sync.rs::AccountRealmView",
       "crate": "models-collaboration",
       "file": "crates/models-collaboration/src/sync_frames/demand_sync.rs",
@@ -10457,6 +10431,19 @@
       "kind": "struct",
       "value_kind": "ContentRecoveryScopeCleanupRetired",
       "spec_pointer": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/1",
+      "schema_openness": "closed",
+      "classification": "B",
+      "cfg_gated": false,
+      "flatten_extra": false
+    },
+    {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentRecoveryScopeCleanupSelfRetired",
+      "crate": "models-crypto",
+      "file": "crates/models-crypto/src/generated/content_history_contracts.rs",
+      "line": 525,
+      "kind": "struct",
+      "value_kind": "ContentRecoveryScopeCleanupSelfRetired",
+      "spec_pointer": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery/oneOf/1",
       "schema_openness": "closed",
       "classification": "B",
       "cfg_gated": false,

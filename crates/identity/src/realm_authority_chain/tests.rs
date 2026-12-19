@@ -2467,7 +2467,10 @@ mod cleanup_delivery {
     fn historical_proof_and_current_delivery_use_distinct_genuine_station_histories() {
         let f = Fixture::new();
         let verified = f.verify(now()).unwrap();
-        assert_eq!(verified.delivery, f.response);
+        assert_eq!(
+            verified.delivery,
+            arkret_models_crypto::ContentRecoveryScopeCleanupSelfDelivery::from(&f.response)
+        );
         assert_eq!(
             verified
                 .attestor_signing_key
@@ -2488,7 +2491,10 @@ mod cleanup_delivery {
             now(),
         )
         .unwrap();
-        assert_eq!(result.delivery, f.response);
+        assert_eq!(
+            result.delivery,
+            arkret_models_crypto::ContentRecoveryScopeCleanupSelfDelivery::from(&f.response)
+        );
     }
 
     #[test]

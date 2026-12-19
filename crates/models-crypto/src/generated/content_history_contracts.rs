@@ -519,6 +519,28 @@ pub enum ContentRecoveryScopeCleanupResponseBody {
 }
 
 /// Counterpart:
+/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery/oneOf/1`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContentRecoveryScopeCleanupSelfRetired {
+    pub cleanup: ContentRetiredScopeCleanup,
+}
+
+/// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
+)]
+#[serde(untagged)]
+pub enum ContentRecoveryScopeCleanupSelfDelivery {
+    Pending(crate::content_history::ContentRecoveryScopeCleanupPending),
+    Retired(ContentRecoveryScopeCleanupSelfRetired),
+}
+
+/// Counterpart:
 /// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/
 /// attestor_signing_key`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -535,7 +557,7 @@ pub struct ContentScopeRetirementSigningKey {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoveryScopeCleanupSelfResponseBody {
-    pub delivery: ContentRecoveryScopeCleanupResponseBody,
+    pub delivery: ContentRecoveryScopeCleanupSelfDelivery,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"

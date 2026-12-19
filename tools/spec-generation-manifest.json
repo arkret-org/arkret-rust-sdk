@@ -2288,6 +2288,8 @@
         "ContentRecoveryScopeCleanupRetired",
         "ContentRecoveryScopeCleanupResponseBody",
         "ContentScopeRetirementSigningKey",
+        "ContentRecoveryScopeCleanupSelfRetired",
+        "ContentRecoveryScopeCleanupSelfDelivery",
         "ContentRecoveryScopeCleanupSelfResponseBody"
       ],
       "transitive_artifacts": [

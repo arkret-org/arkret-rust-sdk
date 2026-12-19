@@ -867,7 +867,7 @@ impl ContentCleanupInventory {
 impl ContentScopeRetirementProof {
     /// Local shape and byte binding only; this does not qualify a governor,
     /// grant migration rights or verify a native terminal/fence transaction.
-    fn validate_binding(
+    pub fn validate_binding(
         &self,
         replacement_endpoint: &ContentEndpoint,
         entry: &ContentRecoveryInventoryEntry,
