@@ -201,7 +201,6 @@ def classify(field: Field, nullable: bool | None, required: bool) -> tuple[str, 
     types = {
         "Timestamp": {"canonical_timestamp"},
         "Option<Timestamp>": {"optional_canonical_timestamp", "non_null_optional_canonical_timestamp"},
-        "Option<Option<Timestamp>>": {"present_nullable_canonical_timestamp"},
     }
     canonical = types.get(rust_type, set())
     if field.serialize and enc not in canonical:
@@ -215,8 +214,9 @@ def classify(field: Field, nullable: bool | None, required: bool) -> tuple[str, 
         "required_non_null": ("Timestamp", "canonical_timestamp"),
         "required_nullable": ("Option<Timestamp>", "optional_canonical_timestamp"),
         "optional_non_null": ("Option<Timestamp>", "non_null_optional_canonical_timestamp"),
-        "optional_nullable": ("Option<Option<Timestamp>>", "present_nullable_canonical_timestamp"),
     }
+    if classification == "optional_nullable":
+        return classification, errors + ["optional timestamps must omit missing values and reject null"]
     expected_type, expected_decoder = expected[classification]
     if rust_type != expected_type:
         errors.append(f"expected {expected_type}")

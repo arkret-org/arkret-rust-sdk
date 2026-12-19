@@ -994,7 +994,8 @@ impl Event {
         let gateway = self.executed_by.as_ref()?;
         let source = self.external_ref.as_ref()?;
         let field = |name: &str| source.get(name).and_then(Value::as_str);
-        let identifier = |value: &str| crate::validate_bounded_non_typed_identifier(value, 256).is_ok();
+        let identifier =
+            |value: &str| crate::validate_bounded_non_typed_identifier(value, 256).is_ok();
         (gateway.as_realm_actor_id()?.realm_id == ghost.realm_id
             && matches!(&self.scope_ref, ScopeRef::Realm { realm_id } if realm_id == &ghost.realm_id)
             && self.applet_id.is_some()
@@ -1442,7 +1443,11 @@ impl Event {
     /// `event-envelope.schema.json`: Applet business writes cite their grant;
     /// the closed Realm control and recovery branches use independent authority.
     fn validate_applet_provenance_invariants(&self) -> std::result::Result<(), String> {
-        if self.executed_by.as_ref().is_some_and(|actor| actor.as_realm_ghost_id().is_some()) {
+        if self
+            .executed_by
+            .as_ref()
+            .is_some_and(|actor| actor.as_realm_ghost_id().is_some())
+        {
             return Err("keyless Ghost cannot execute an Event".to_owned());
         }
         if self.actor_id.as_realm_ghost_id().is_some() && self.ghost_gateway().is_none() {
@@ -1452,6 +1457,23 @@ impl Event {
             return Err(
                 "event external_ref requires a signed applet_id (event-envelope allOf)".to_owned(),
             );
+        }
+        if self.kind == EventKind::StrandCreate
+            && let Some(source) = &self.external_ref
+        {
+            let field = |name: &str| source.get(name).and_then(Value::as_str);
+            if source.len() != 3
+                || !field("protocol").is_some_and(valid_ghost_protocol)
+                || !["instance_id", "location_id"].iter().all(|name| {
+                    field(name).is_some_and(|value| {
+                        crate::validate_bounded_non_typed_identifier(value, 256).is_ok()
+                    })
+                })
+            {
+                return Err(
+                    "Portal Strand requires exactly protocol, instance_id and location_id".into(),
+                );
+            }
         }
         let native_backup_series = self.kind == EventKind::KeyBackupActiveSeries
             && self
@@ -1686,27 +1708,45 @@ mod event_wire_surface_tests {
     fn ghost_event_requires_a_same_realm_gateway_and_binds_its_key() {
         let mut event = base_event();
         event.actor_id = ActorId::ghost(crate::RealmGhostId::from_creation(
-            realm(), &EventId::from_digest(SHA256, [18; 32]),
+            realm(),
+            &EventId::from_digest(SHA256, [18; 32]),
         ));
         assert!(serde_json::from_value::<Event>(serde_json::to_value(&event).unwrap()).is_err());
-        event.executed_by = Some(ActorId::realm(crate::RealmActorId::new(
-            realm(),
-            DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
-        ).unwrap()));
-        event.applet_id = Some(AppletId::new("ak:applet:01904100-0000-7000-8000-cccccccccccc").unwrap());
-        event.authorization_ref = Some(AuthorizationRef::new("ak:grant:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM").unwrap());
-        event.external_ref = Some([
-            ("protocol".into(), json!("slack")),
-            ("instance_id".into(), json!("T123")),
-            ("location_id".into(), json!("C123")),
-        ].into_iter().collect());
+        event.executed_by = Some(ActorId::realm(
+            crate::RealmActorId::new(
+                realm(),
+                DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
+            )
+            .unwrap(),
+        ));
+        event.applet_id =
+            Some(AppletId::new("ak:applet:01904100-0000-7000-8000-cccccccccccc").unwrap());
+        event.authorization_ref = Some(
+            AuthorizationRef::new("ak:grant:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM").unwrap(),
+        );
+        event.external_ref = Some(
+            [
+                ("protocol".into(), json!("slack")),
+                ("instance_id".into(), json!("T123")),
+                ("location_id".into(), json!("C123")),
+            ]
+            .into_iter()
+            .collect(),
+        );
         let signed = with_consistent_proof(event, "did:webvh:z6mkfixture:gateway.example#key-1");
-        let decoded: Event = serde_json::from_value(serde_json::to_value(&signed).unwrap()).unwrap();
+        let decoded: Event =
+            serde_json::from_value(serde_json::to_value(&signed).unwrap()).unwrap();
         assert!(decoded.actor_id.signing_principal_id().is_none());
         assert_eq!(decoded.ghost_gateway(), Some(decoded.actual_signer()));
-        assert!(decoded.verify_producer_proof_self_consistency(SHA256).is_ok());
+        assert!(
+            decoded
+                .verify_producer_proof_self_consistency(SHA256)
+                .is_ok()
+        );
         let mut wrong = decoded.clone();
-        wrong.executed_by = Some(ActorId::service(DidCoreId::new("ak:did_core:web:gateway.example").unwrap()));
+        wrong.executed_by = Some(ActorId::service(
+            DidCoreId::new("ak:did_core:web:gateway.example").unwrap(),
+        ));
         assert!(serde_json::from_value::<Event>(serde_json::to_value(&wrong).unwrap()).is_err());
     }
 
@@ -2057,10 +2097,13 @@ mod event_wire_surface_tests {
         let mut event = base_event();
         event.applet_id =
             Some(AppletId::new("ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb").unwrap());
-        event.actor_id = ActorId::realm(crate::RealmActorId::new(
-            event.require_realm_id().unwrap(),
-            event.actor_id.signing_principal_id().unwrap().clone(),
-        ).unwrap());
+        event.actor_id = ActorId::realm(
+            crate::RealmActorId::new(
+                event.require_realm_id().unwrap(),
+                event.actor_id.signing_principal_id().unwrap().clone(),
+            )
+            .unwrap(),
+        );
         event.scope_ref = ScopeRef::RealmControl {
             realm_id: event.require_realm_id().unwrap(),
         };
@@ -2111,10 +2154,13 @@ mod event_wire_surface_tests {
     #[test]
     fn native_backup_series_service_exception_has_exact_envelope_and_subject_bounds() {
         let mut event = base_event();
-        let subject = ActorId::realm(crate::RealmActorId::new(
-            event.require_realm_id().unwrap(),
-            event.actor_id.signing_principal_id().unwrap().clone(),
-        ).unwrap());
+        let subject = ActorId::realm(
+            crate::RealmActorId::new(
+                event.require_realm_id().unwrap(),
+                event.actor_id.signing_principal_id().unwrap().clone(),
+            )
+            .unwrap(),
+        );
         event.kind = EventKind::KeyBackupActiveSeries;
         event.actor_id = ActorId::service(subject.signing_principal_id().unwrap().clone());
         event.scope_ref = ScopeRef::RealmControl {
@@ -2170,6 +2216,15 @@ mod event_wire_surface_tests {
                 .get("external_ref")
                 .is_some()
         );
+
+        event.kind = EventKind::StrandCreate;
+        let mut portal = serde_json::to_value(&event).unwrap();
+        assert!(serde_json::from_value::<Event>(portal.clone()).is_err());
+        portal["external_ref"] = json!({"protocol":"slack","instance_id":"T1","location_id":"C1"});
+        let parsed: Event = serde_json::from_value(portal.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), portal);
+        portal["external_ref"]["external_id"] = json!("C1");
+        assert!(serde_json::from_value::<Event>(portal).is_err());
 
         let mut invalid = serde_json::to_value(base_event()).unwrap();
         invalid["external_ref"] = json!({"protocol": "slack"});

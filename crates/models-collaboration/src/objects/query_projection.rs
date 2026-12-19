@@ -59,24 +59,24 @@ pub struct SpaceView {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub state_changed_at: Option<Option<Timestamp>>,
+    pub state_changed_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub created_by: Option<ActorId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub created_at: Option<Option<Timestamp>>,
+    pub created_at: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub updated_at: Option<Option<Timestamp>>,
+    pub updated_at: Option<Timestamp>,
 }
 
 /// Projected Strand read-model row.
@@ -84,7 +84,7 @@ pub struct SpaceView {
 // service-operation-dtos.schema.json#/$defs/StrandView.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self", deny_unknown_fields)]
 pub struct StrandView {
     pub strand_id: StrandId,
     pub realm_id: RealmId,
@@ -92,9 +92,9 @@ pub struct StrandView {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub state_changed_at: Option<Option<Timestamp>>,
+    pub state_changed_at: Option<Timestamp>,
     /// Business-progression stage from the domain current result; `None` when
     /// the object has never been written by `ak.strand.stage.set`. Orthogonal
     /// to the physical lifecycle in `state`.
@@ -106,9 +106,9 @@ pub struct StrandView {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub stage_changed_at: Option<Option<Timestamp>>,
+    pub stage_changed_at: Option<Timestamp>,
     /// Derived display title from plaintext-visible Strand `metadata.title`;
     /// `None` when metadata is encrypted or hidden from the service profile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -157,18 +157,18 @@ pub struct StrandView {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub created_at: Option<Option<Timestamp>>,
+    pub created_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub updated_by: Option<ActorId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub updated_at: Option<Option<Timestamp>>,
+    pub updated_at: Option<Timestamp>,
     /// Derived, never independent storage: `true` exactly when `strand_id`
     /// equals the parent Realm projection default_strand_id pointer written by
     /// `ak.realm.set_default_strand`. A stale pointer never resolves to `true`
@@ -178,13 +178,42 @@ pub struct StrandView {
     pub is_default: bool,
 }
 
+impl serde::Serialize for StrandView {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        let value = self;
+        if value.stage.is_some() != value.stage_changed_at.is_some() {
+            return Err(serde::ser::Error::custom(
+                "invalid StrandView field combination",
+            ));
+        }
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for StrandView {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        if value.stage.is_some() != value.stage_changed_at.is_some() {
+            return Err(serde::de::Error::custom(
+                "invalid StrandView field combination",
+            ));
+        }
+        Ok(value)
+    }
+}
+
 impl StrandView {
     /// `common-fields.md` 5.3.1: `stage_changed_at` must not appear without
     /// `stage`.
     pub fn validate(&self) -> Result<()> {
-        if self.stage.is_none() && self.stage_changed_at.is_some() {
+        if self.stage.is_some() != self.stage_changed_at.is_some() {
             return Err(WireError::Protocol(
-                "stage_changed_at must not be present without stage".to_owned(),
+                "stage and stage_changed_at must occur together".to_owned(),
             ));
         }
         Ok(())
@@ -305,7 +334,7 @@ mod projection_row_tests {
         for member in ["state_changed_at", "created_at", "updated_at"] {
             let mut row = space_row_value();
             row[member] = Value::Null;
-            assert_round_trips::<SpaceView>(row.clone());
+            assert!(serde_json::from_value::<SpaceView>(row.clone()).is_err());
             row.as_object_mut().unwrap().remove(member);
             assert_round_trips::<SpaceView>(row);
         }
@@ -327,8 +356,12 @@ mod projection_row_tests {
         ] {
             let mut row = strand_row_value();
             row[member] = Value::Null;
-            assert_round_trips::<StrandView>(row.clone());
+            assert!(serde_json::from_value::<StrandView>(row.clone()).is_err());
             row.as_object_mut().unwrap().remove(member);
+            if member == "stage_changed_at" {
+                assert!(serde_json::from_value::<StrandView>(row.clone()).is_err());
+                row.as_object_mut().unwrap().remove("stage");
+            }
             assert_round_trips::<StrandView>(row);
         }
         assert_rejects_unknown_member::<StrandView>(strand_row_value());
@@ -342,8 +375,7 @@ mod projection_row_tests {
     fn stage_changed_at_never_stands_without_stage() {
         let mut value = strand_row_value();
         value.as_object_mut().unwrap().remove("stage");
-        let row: StrandView = serde_json::from_value(value).unwrap();
-        assert!(row.validate().is_err());
+        assert!(serde_json::from_value::<StrandView>(value).is_err());
 
         let paired: StrandView = serde_json::from_value(strand_row_value()).unwrap();
         paired.validate().unwrap();

@@ -392,6 +392,75 @@ fn problem_title(code: &str) -> String {
     title
 }
 
+/// Transport-level retry advice. An invalid explicit hint is terminal at every layer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RetryHint {
+    Absent,
+    FloorMs(u64),
+    MalformedOrOverflow,
+}
+
+impl RetryHint {
+    pub fn from_http<'a>(
+        status: u16,
+        lines: impl IntoIterator<Item = &'a [u8]>,
+        problem: Option<&Problem>,
+        now: arkret_canonical::Timestamp,
+    ) -> Self {
+        let mut lines = lines.into_iter();
+        if let Some(line) = lines.next() {
+            if lines.next().is_some() {
+                return Self::MalformedOrOverflow;
+            }
+            return Self::parse_delay(line, now).map_or(Self::MalformedOrOverflow, Self::FloorMs);
+        }
+        Self::from_problem(status, problem)
+    }
+
+    pub fn from_problem(status: u16, problem: Option<&Problem>) -> Self {
+        if let Some(problem) = problem.filter(|p| {
+            p.status == status
+                && p.error_code()
+                    .is_some_and(|code| code.http_status() == status)
+                && p.validate().is_ok()
+        }) {
+            problem.retry_after_ms().map_or(Self::Absent, Self::FloorMs)
+        } else if status == 429 {
+            Self::MalformedOrOverflow
+        } else {
+            Self::Absent
+        }
+    }
+
+    pub fn parse_delay(line: &[u8], now: arkret_canonical::Timestamp) -> Option<u64> {
+        let text = std::str::from_utf8(line).ok()?.trim_matches([' ', '\t']);
+        let ms = if !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()) {
+            text.parse::<u64>().ok()?.checked_mul(1000)?
+        } else {
+            let target = jiff::fmt::rfc2822::DateTimeParser::new()
+                .parse_timestamp(text)
+                .ok()?;
+            if jiff::fmt::rfc2822::DateTimePrinter::new()
+                .timestamp_to_rfc9110_string(&target)
+                .ok()?
+                != text
+            {
+                return None;
+            }
+            let delta = target.as_nanosecond() - now.as_nanosecond();
+            u64::try_from((delta.max(0) as u128).div_ceil(1_000_000)).ok()?
+        };
+        (ms <= 9_007_199_254_740_991).then_some(ms)
+    }
+
+    pub fn delay_ms(self) -> Option<u64> {
+        match self {
+            Self::FloorMs(ms) => Some(ms),
+            _ => None,
+        }
+    }
+}
+
 impl Problem {
     /// Validate the core RFC 9457 fields against the Arkret Problem schema.
     pub fn validate(&self) -> crate::Result<()> {
@@ -984,4 +1053,32 @@ mod tests {
             None
         );
     }
+}
+
+#[test]
+fn http_retry_sources_are_disjoint() {
+    use RetryHint::*;
+    let now = "2026-09-19T08:00:00.000Z".parse().unwrap();
+    let body =
+        Problem::new("temporarily_unavailable", 503, "later").with_retry_after_ms(Some(1200));
+    let hint = |lines: &[&[u8]]| RetryHint::from_http(503, lines.iter().copied(), Some(&body), now);
+    assert_eq!(hint(&[]), FloorMs(1200));
+    assert_eq!(hint(&[b"4"]), FloorMs(4000));
+    assert_eq!(hint(&[b"\t0 "]), FloorMs(0));
+    assert_eq!(hint(&[b"Sat, 19 Sep 2026 07:59:00 GMT"]), FloorMs(0));
+    assert_eq!(hint(&[b"1", b"2"]), MalformedOrOverflow);
+    for invalid in [
+        "+1",
+        "9007199254741",
+        "1.0",
+        "Sat, 19 Sep 2026 09:00:00 +0000",
+        "",
+    ] {
+        assert_eq!(hint(&[invalid.as_bytes()]), MalformedOrOverflow);
+    }
+    assert_eq!(
+        RetryHint::from_problem(429, Some(&body)),
+        MalformedOrOverflow
+    );
+    assert_eq!(RetryHint::from_problem(503, None), Absent);
 }

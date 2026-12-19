@@ -506,11 +506,70 @@ impl Client {
             .service_request(path)?
             .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
             .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str());
-        self.send_json_protocol_replay_safe_for_scenario(
-            request,
-            HttpSignatureScenario::ServiceToServiceV1,
-        )
-        .await
+        let view: AppletRealmView = self
+            .send_json_protocol_replay_safe_for_scenario(
+                request,
+                HttpSignatureScenario::ServiceToServiceV1,
+            )
+            .await?;
+        if view.exists
+            && realm_id_or_alias.starts_with("ak:realm:")
+            && view
+                .realm_id
+                .as_ref()
+                .is_none_or(|id| id.as_str() != realm_id_or_alias)
+        {
+            return Err(crate::Error::Protocol(
+                "Applet lookup returned another Realm".into(),
+            ));
+        }
+        Ok(view)
+    }
+
+    pub async fn applet_third_party_location(
+        &self,
+        source: &DidCoreId,
+        destination: &DidCoreId,
+        protocol: &str,
+        instance_id: Option<&str>,
+        external_id: &str,
+    ) -> Result<AppletRealmView> {
+        let invalid = |value: &str| {
+            value.is_empty() || value.starts_with("ak:") || value.chars().count() > 256
+        };
+        if !arkret_wire::valid_ghost_protocol(protocol)
+            || invalid(external_id)
+            || instance_id.is_some_and(invalid)
+        {
+            return Err(crate::Error::Protocol("invalid Applet location".into()));
+        }
+        let mut query = vec![("protocol", protocol), ("external_id", external_id)];
+        if let Some(instance) = instance_id {
+            query.push(("instance_id", instance));
+        }
+        let request = self
+            .service_request(Operation::EdgeAppletThirdPartyLocationReadResolveV1)?
+            .query(&query)
+            .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
+            .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str());
+        let view: AppletRealmView = self
+            .send_json_protocol_replay_safe_for_scenario(
+                request,
+                HttpSignatureScenario::ServiceToServiceV1,
+            )
+            .await?;
+        if view.exists
+            && view.external_ref.as_ref().is_none_or(|value| {
+                value.protocol != protocol
+                    || value.external_id != external_id
+                    || instance_id.is_some_and(|id| Some(id) != value.instance_id.as_deref())
+            })
+        {
+            return Err(crate::Error::Protocol(
+                "Applet lookup returned another location".into(),
+            ));
+        }
+        Ok(view)
     }
 
     pub async fn applet_protocol(

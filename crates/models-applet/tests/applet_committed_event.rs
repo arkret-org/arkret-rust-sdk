@@ -149,8 +149,14 @@ fn missing_surplus_null_and_forward_sibling_evidence_fail_closed() {
     extra["producer_device_evidence"]["pcr_log"] = json!([]);
     assert!(serde_json::from_value::<AppletCommittedEvent>(extra).is_err());
     let mut surplus = pair.clone();
-    surplus.event.actor_id =
-        ActorId::service(surplus.event.actual_signer().signing_principal_id().unwrap().clone());
+    surplus.event.actor_id = ActorId::service(
+        surplus
+            .event
+            .actual_signer()
+            .signing_principal_id()
+            .unwrap()
+            .clone(),
+    );
     assert!(surplus.validate_shape().is_err());
     assert!(serde_json::to_value(surplus).is_err());
     let mut absent = pair;
@@ -212,10 +218,9 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
     let device = DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000007").unwrap();
     let method = DidUrl::new(format!("{did}#{device}")).unwrap();
     let key = ed25519_dalek::SigningKey::from_bytes(&[0x72; 32]);
-    pair.event.actor_id = ActorId::realm(RealmActorId::new(
-        pair.event.require_realm_id().unwrap(),
-        principal,
-    ).unwrap());
+    pair.event.actor_id = ActorId::realm(
+        RealmActorId::new(pair.event.require_realm_id().unwrap(), principal).unwrap(),
+    );
     pair.event.producer_proof = None;
     let mut authored = AuthoredEvent::finalize_with_digest_suite(
         pair.event,
@@ -231,6 +236,8 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
     pair.event = authored.into_event();
     pair.producer_device_evidence = None;
     let fact = RealmDeviceHistoricalSignerFact {
+        applet_admission: None,
+        ghost_binding: None,
         kind: RealmDeviceHistoricalSignerFactKind::RealmDevice,
         event_id: pair.event.event_id.clone(),
         actor_id: pair.event.actor_id.clone(),

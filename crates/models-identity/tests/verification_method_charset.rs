@@ -22,10 +22,6 @@ const INVALID_DID_URLS: &[&str] = &[
 
 const CANONICAL: &str = "did:web:alice.example#key-1";
 
-fn hash() -> String {
-    format!("sha256:{}", "0".repeat(64))
-}
-
 /// Swap `verification_method` (or its camelCase spelling) in a JSON object.
 fn with_verification_method(mut value: Value, key: &str, replacement: &str) -> Value {
     value[key] = Value::String(replacement.to_owned());
@@ -35,9 +31,7 @@ fn with_verification_method(mut value: Value, key: &str, replacement: &str) -> V
 fn member_identity_proof(verification_method: &str) -> Value {
     json!({
         "verification_method": verification_method,
-        "signature_algorithm": "Ed25519",
-        "payload_digest": hash(),
-        "signature": "c2ln",
+        "signature": "A".repeat(86),
     })
 }
 
@@ -57,6 +51,12 @@ fn member_identity_proof_rejects_invalid_did_url_fragments() {
     let parsed: MemberIdentityProof = serde_json::from_value(accepted.clone()).unwrap();
     assert_eq!(parsed.verification_method, CANONICAL);
     assert_eq!(serde_json::to_value(&parsed).unwrap(), accepted);
+
+    for retired in ["signature_algorithm", "payload_digest"] {
+        let mut extra = accepted.clone();
+        extra[retired] = json!("unexpected");
+        assert!(serde_json::from_value::<MemberIdentityProof>(extra).is_err());
+    }
 
     for invalid in INVALID_DID_URLS {
         let value = with_verification_method(

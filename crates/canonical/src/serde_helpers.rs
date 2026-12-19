@@ -314,29 +314,6 @@ pub mod non_null_optional_canonical_timestamp {
     }
 }
 
-/// Preserve absent, explicit null and canonical timestamp as distinct signed
-/// members. Use `default` and skip only the outer `Option::None` on the field.
-pub mod present_nullable_canonical_timestamp {
-    pub fn deserialize<'de, D>(
-        deserializer: D,
-    ) -> Result<Option<Option<crate::Timestamp>>, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        super::deserialize_optional_canonical_timestamp(deserializer).map(Some)
-    }
-
-    pub fn serialize<S>(
-        value: &Option<Option<crate::Timestamp>>,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        super::serialize_optional_canonical_timestamp(&value.flatten(), serializer)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

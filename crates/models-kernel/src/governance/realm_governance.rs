@@ -411,8 +411,8 @@ pub struct RealmOrganizationRelationshipView {
     #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub not_before: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp")]
-    pub expires_at: Option<Option<Timestamp>>,
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
+    pub expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
     pub supersedes_statement_id: Option<String>,

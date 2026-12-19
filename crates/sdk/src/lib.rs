@@ -18,7 +18,7 @@
 //! # fn main() -> arkret::Result<()> {
 //! let payload = MessageCreatePayload::with_content(
 //!     StrandId::new("ak:strand:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9")?,
-//!     "main",
+//!     "discussion",
 //!     ContentBlock::text("hello"),
 //! );
 //! let event = TypedEventDraft::<event_spec::MessageCreate>::new(

@@ -688,6 +688,10 @@ pub enum SignerKeyResolution {
         compensation_basis_digest: arkret_wire::Hash,
     },
     HistoricalRealmDeviceResolved {
+        authorization_event_id: arkret_wire::EventId,
+        authorized_device_generation: u64,
+        applet_admission: Option<Box<arkret_wire::AppletAdmission>>,
+        ghost_binding: Option<Box<arkret_wire::GhostBinding>>,
         selector: SignerKeyQuerySelector,
         key: CurrentDeviceSigningKey,
         accepted_at: Timestamp,
@@ -885,7 +889,29 @@ impl SignerKeyResolution {
         )?;
         self.selector().validate_for_stream(stream)?;
         match self {
-            Self::HistoricalRealmDeviceResolved { selector, key, .. } => {
+            Self::HistoricalRealmDeviceResolved {
+                selector,
+                key,
+                authorized_device_generation,
+                authorization_event_id,
+                applet_admission,
+                ghost_binding,
+                ..
+            } => {
+                if !(1..=9_007_199_254_740_991).contains(authorized_device_generation)
+                    || applet_admission.as_ref().is_some_and(|a| {
+                        a.device_authorize_commit_ref.event_id != *authorization_event_id
+                    })
+                    || (ghost_binding.is_some()
+                        && !applet_admission.as_ref().is_some_and(|a| {
+                            a.unique_scope_gateway && a.child_grant_commit_ref.is_some()
+                        }))
+                {
+                    return Err(self_signer_error(
+                        ErrorCode::SchemaViolation,
+                        "invalid historical Realm Device coordinates",
+                    ));
+                }
                 if !matches!(
                     selector,
                     SignerKeyQuerySelector::HistoricalRealmDevice { .. }
@@ -998,6 +1024,26 @@ struct SignerKeyQueryResultWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    authorization_event_id: Option<arkret_wire::EventId>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    authorized_device_generation: Option<u64>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    applet_admission: Option<Box<arkret_wire::AppletAdmission>>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    ghost_binding: Option<Box<arkret_wire::GhostBinding>>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     endpoint_auth_bundle_id: Option<arkret_wire::EndpointAuthBundleId>,
     selector: SignerKeyQuerySelector,
     status: SignerKeyQueryStatus,
@@ -1039,6 +1085,14 @@ struct CanonicalAcceptedAt(
 #[derive(Serialize)]
 struct SignerKeyQueryResultWireRef<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
+    authorization_event_id: Option<&'a arkret_wire::EventId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    authorized_device_generation: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    applet_admission: Option<&'a arkret_wire::AppletAdmission>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ghost_binding: Option<&'a arkret_wire::GhostBinding>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     endpoint_auth_bundle_id: Option<&'a arkret_wire::EndpointAuthBundleId>,
     selector: &'a SignerKeyQuerySelector,
     status: SignerKeyQueryStatus,
@@ -1060,6 +1114,10 @@ impl Serialize for SignerKeyResolution {
     {
         let wire = match self {
             Self::HistoricalRealmDeviceResolved {
+                authorization_event_id,
+                authorized_device_generation,
+                applet_admission,
+                ghost_binding,
                 selector,
                 key,
                 accepted_at,
@@ -1073,6 +1131,10 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    authorization_event_id: Some(authorization_event_id),
+                    authorized_device_generation: Some(*authorized_device_generation),
+                    applet_admission: applet_admission.as_deref(),
+                    ghost_binding: ghost_binding.as_deref(),
                     endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
@@ -1089,6 +1151,10 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    authorization_event_id: None,
+                    authorized_device_generation: None,
+                    applet_admission: None,
+                    ghost_binding: None,
                     endpoint_auth_bundle_id: None,
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
@@ -1109,6 +1175,10 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    authorization_event_id: None,
+                    authorized_device_generation: None,
+                    applet_admission: None,
+                    ghost_binding: None,
                     endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
@@ -1129,6 +1199,10 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    authorization_event_id: None,
+                    authorized_device_generation: None,
+                    applet_admission: None,
+                    ghost_binding: None,
                     endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
@@ -1160,6 +1234,10 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    authorization_event_id: None,
+                    authorized_device_generation: None,
+                    applet_admission: None,
+                    ghost_binding: None,
                     endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
@@ -1184,6 +1262,10 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    authorization_event_id: None,
+                    authorized_device_generation: None,
+                    applet_admission: None,
+                    ghost_binding: None,
                     endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
@@ -1208,6 +1290,10 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    authorization_event_id: None,
+                    authorized_device_generation: None,
+                    applet_admission: None,
+                    ghost_binding: None,
                     endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
@@ -1233,6 +1319,10 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    authorization_event_id: None,
+                    authorized_device_generation: None,
+                    applet_admission: None,
+                    ghost_binding: None,
                     endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
@@ -1259,6 +1349,10 @@ impl Serialize for SignerKeyResolution {
                     ));
                 }
                 SignerKeyQueryResultWireRef {
+                    authorization_event_id: None,
+                    authorized_device_generation: None,
+                    applet_admission: None,
+                    ghost_binding: None,
                     endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
@@ -1268,6 +1362,10 @@ impl Serialize for SignerKeyResolution {
                 }
             }
             Self::Unavailable { selector } => SignerKeyQueryResultWireRef {
+                authorization_event_id: None,
+                authorized_device_generation: None,
+                applet_admission: None,
+                ghost_binding: None,
                 endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
                 selector,
                 status: SignerKeyQueryStatus::Unavailable,
@@ -1286,6 +1384,20 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
         D: serde::Deserializer<'de>,
     {
         let wire = SignerKeyQueryResultWire::deserialize(deserializer)?;
+        if (wire.authorization_event_id.is_some()
+            || wire.authorized_device_generation.is_some()
+            || wire.applet_admission.is_some()
+            || wire.ghost_binding.is_some())
+            && (!matches!(wire.status, SignerKeyQueryStatus::Resolved)
+                || !matches!(
+                    wire.selector,
+                    SignerKeyQuerySelector::HistoricalRealmDevice { .. }
+                ))
+        {
+            return Err(serde::de::Error::custom(
+                "unexpected historical Applet evidence",
+            ));
+        }
         if wire.endpoint_auth_bundle_id.is_some()
             && (matches!(wire.status, SignerKeyQueryStatus::Unavailable)
                 || !matches!(
@@ -1367,6 +1479,14 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
             ) =>
             {
                 Ok(Self::HistoricalRealmDeviceResolved {
+                    authorization_event_id: wire
+                        .authorization_event_id
+                        .ok_or_else(|| serde::de::Error::missing_field("authorization_event_id"))?,
+                    authorized_device_generation: wire.authorized_device_generation.ok_or_else(
+                        || serde::de::Error::missing_field("authorized_device_generation"),
+                    )?,
+                    applet_admission: wire.applet_admission,
+                    ghost_binding: wire.ghost_binding,
                     selector: wire.selector,
                     key,
                     accepted_at,
@@ -1536,6 +1656,20 @@ pub enum ResolvedKeyWire {
         accepted_at: Timestamp,
     },
     HistoricalRealmDevice {
+        authorization_event_id: arkret_wire::EventId,
+        authorized_device_generation: u64,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
+        applet_admission: Option<Box<arkret_wire::AppletAdmission>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
+        ghost_binding: Option<Box<arkret_wire::GhostBinding>>,
         key: CurrentDeviceSigningKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         accepted_at: Timestamp,
@@ -1629,13 +1763,22 @@ impl SignerKeyResolutionWire {
                         accepted_at,
                     }
                 }
-                ResolvedKeyWire::HistoricalRealmDevice { key, accepted_at } => {
-                    SignerKeyResolution::HistoricalRealmDeviceResolved {
-                        selector,
-                        key,
-                        accepted_at,
-                    }
-                }
+                ResolvedKeyWire::HistoricalRealmDevice {
+                    authorization_event_id,
+                    authorized_device_generation,
+                    applet_admission,
+                    ghost_binding,
+                    key,
+                    accepted_at,
+                } => SignerKeyResolution::HistoricalRealmDeviceResolved {
+                    authorization_event_id,
+                    authorized_device_generation,
+                    applet_admission,
+                    ghost_binding,
+                    selector,
+                    key,
+                    accepted_at,
+                },
                 ResolvedKeyWire::CompensationAccountDevice {
                     endpoint_auth_bundle_id,
                     key,
@@ -1745,8 +1888,18 @@ impl TryFrom<&SignerKeyResolution> for SignerKeyResolutionWire {
                 accepted_at: *accepted_at,
             },
             SignerKeyResolution::HistoricalRealmDeviceResolved {
-                key, accepted_at, ..
+                key,
+                accepted_at,
+                authorization_event_id,
+                authorized_device_generation,
+                applet_admission,
+                ghost_binding,
+                ..
             } => ResolvedKeyWire::HistoricalRealmDevice {
+                authorization_event_id: authorization_event_id.clone(),
+                authorized_device_generation: *authorized_device_generation,
+                applet_admission: applet_admission.clone(),
+                ghost_binding: ghost_binding.clone(),
                 key: key.clone(),
                 accepted_at: *accepted_at,
             },

@@ -12353,6 +12353,22 @@
                 "attributes": [
                   "#[serde(rename = \"authorized_device_generation\")]"
                 ]
+              },
+              "applet_admission": {
+                "name": "applet_admission",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::AppletAdmission>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "ghost_binding": {
+                "name": "ghost_binding",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::GhostBinding>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }

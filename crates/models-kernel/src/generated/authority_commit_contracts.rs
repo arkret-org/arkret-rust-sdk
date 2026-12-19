@@ -118,6 +118,12 @@ pub struct RealmDeviceHistoricalSignerFact {
     pub authorization_event_id: EventId,
     #[serde(rename = "authorized_device_generation")]
     pub authorized_generation_ref: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub applet_admission: Option<arkret_wire::AppletAdmission>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub ghost_binding: Option<arkret_wire::GhostBinding>,
 }
 
 /// Counterpart:

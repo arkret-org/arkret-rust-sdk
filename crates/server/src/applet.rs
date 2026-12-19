@@ -27,7 +27,7 @@ use arkret_wire::{DidUrl, Result};
 /// router uses.
 pub trait AppletHandler: Send + Sync + 'static {
     /// Resolve one DID verification method used by the `router` factory to authenticate inbound
-    /// `POST /_arkret/edge/applet/transactions` pushes.
+    /// `POST /_arkret/edge/applets/transactions` pushes.
     ///
     /// The router resolves both the source service DID's HTTP message
     /// signature key and every pushed Event's `proof.verification_method`
@@ -41,11 +41,11 @@ pub trait AppletHandler: Send + Sync + 'static {
         verification_method: &DidUrl,
     ) -> Result<VerificationMethodDocument>;
 
-    /// `ak.edge.applet.read.ping.v1` — `GET /_arkret/edge/applet/ping`
+    /// `ak.edge.applet.read.ping.v1` — `GET /_arkret/edge/applets/ping`
     fn ping(&self) -> Result<AppletPingResponseBody>;
-    /// `ak.edge.applet.read.describe.v1` — `GET /_arkret/edge/applet/describe`
+    /// `ak.edge.applet.read.describe.v1` — `GET /_arkret/edge/applets/describe`
     fn describe(&self) -> Result<ServiceDescribe>;
-    /// `ak.edge.applet.transaction.command.submit.v1` — `POST /_arkret/edge/applet/transactions`
+    /// `ak.edge.applet.transaction.command.submit.v1` — `POST /_arkret/edge/applets/transactions`
     ///
     /// The `router` factory only dispatches here **after** it has
     /// verified the inbound HTTP message signature against the source
@@ -61,11 +61,11 @@ pub trait AppletHandler: Send + Sync + 'static {
         idempotency_key: &str,
         req: AppletTransactionRequestBody,
     ) -> Result<AppletTransactionResponseBody>;
-    /// `ak.edge.applet.actor.read.resolve.v1` — `GET /_arkret/edge/applet/actors/{actor_id}`
+    /// `ak.edge.applet.actor.read.resolve.v1` — `POST /_arkret/edge/applets/actors/resolve`
     fn resolve_actor(&self, actor_id: &str) -> Result<AppletActorView>;
     /// `ak.edge.applet.realm.read.resolve.v1` — `GET
-    /// /_arkret/edge/applet/realms/{realm_id_or_alias}`
+    /// /_arkret/edge/applets/realms/{realm_id_or_alias}`
     fn resolve_realm(&self, realm_id_or_alias: &str) -> Result<AppletRealmView>;
-    /// `ak.edge.applet.protocol.resource.get.v1` — `GET /_arkret/edge/applet/protocols/{protocol}`
+    /// `ak.edge.applet.protocol.resource.get.v1` — `GET /_arkret/edge/applets/protocols/{protocol}`
     fn resolve_protocol(&self, protocol: &str) -> Result<AppletProtocolMetadata>;
 }

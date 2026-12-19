@@ -1670,6 +1670,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "mls-roster-client-roles-fixture.json",
                     "notification-inbox-account-data-fixture.json",
                     "privacy-security-fixture.json",
+                    "push-rules-evaluation-fixture.json",
                     "realm-invite-link-proof-kat-fixture.json",
                     "realm-join-candidate-locator-fixture.json",
                     "recovery-transcript-fixture.json",

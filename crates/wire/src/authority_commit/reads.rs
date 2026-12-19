@@ -312,6 +312,48 @@ impl CommittedEventView {
     }
 }
 
+/// Public and private coordinates frozen at the original managed admission cut.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppletAdmission {
+    pub applet_id: crate::AppletId,
+    pub service_id: crate::DidCoreId,
+    pub registration_instance_event_ref: EventId,
+    pub registration_commit_ref: CommittedEventRef,
+    pub parent_grant_commit_ref: CommittedEventRef,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub child_grant_commit_ref: Option<CommittedEventRef>,
+    pub actor_role: AppletAdmissionRole,
+    pub actor_create_commit_ref: CommittedEventRef,
+    pub manager_commit_ref: CommittedEventRef,
+    pub actor_status_commit_ref: CommittedEventRef,
+    pub device_authorize_commit_ref: CommittedEventRef,
+    pub unique_scope_gateway: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AppletAdmissionRole {
+    Bot,
+}
+
+/// No external user mapping or mapping digest is disclosed to replicas.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GhostBinding {
+    pub realm_ghost_id: crate::RealmGhostId,
+    pub ghost_create_commit_ref: CommittedEventRef,
+    pub ghost_status_commit_ref: CommittedEventRef,
+    #[serde(with = "crate::applet_protocol")]
+    pub protocol: String,
+    #[serde(deserialize_with = "crate::deserialize_bounded_non_typed_identifier")]
+    pub instance_id: String,
+}
+
 /// Closed reference used when another service must verify an exact committed
 /// Event without scanning or trusting a caller-supplied Event alone.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

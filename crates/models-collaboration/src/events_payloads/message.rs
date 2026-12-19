@@ -943,6 +943,10 @@ pub struct MessageCreatePayload {
     )]
     pub audience_revision: Option<u64>,
     pub strand_id: StrandId,
+    #[serde(
+        deserialize_with = "deserialize_discussion_track",
+        serialize_with = "serialize_discussion_track"
+    )]
     pub track_name: String,
     #[serde(
         default,
@@ -983,6 +987,25 @@ pub struct MessageCreatePayload {
         deserialize_with = "deserialize_poll_response_heads"
     )]
     pub poll_response_heads: Vec<PollResponseHead>,
+}
+
+fn deserialize_discussion_track<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<String, D::Error> {
+    MessageTrackName::deserialize(d)?;
+    Ok("discussion".to_owned())
+}
+
+fn serialize_discussion_track<S: serde::Serializer>(
+    track: &str,
+    s: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    if track != "discussion" {
+        return Err(serde::ser::Error::custom(
+            "v1 messages require the discussion track",
+        ));
+    }
+    s.serialize_str(track)
 }
 
 fn serialize_plain_content<S: serde::Serializer>(
@@ -1473,6 +1496,14 @@ mod attribution_tests {
             "track_name": "discussion",
             "content": {"kind": "ak.content.text", "body": "Message"},
         });
+        let mut payload: MessageCreatePayload = serde_json::from_value(original.clone()).unwrap();
+        for name in ["synthesis", "primary", "external-topic"] {
+            let mut invalid = original.clone();
+            invalid["track_name"] = json!(name);
+            assert!(serde_json::from_value::<MessageCreatePayload>(invalid).is_err());
+            payload.track_name = name.into();
+            assert!(serde_json::to_value(&payload).is_err());
+        }
         for field in ["strand_id", "track_name"] {
             let mut missing = original.clone();
             missing.as_object_mut().unwrap().remove(field);

@@ -9,16 +9,36 @@ use thiserror::Error;
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// Original single Retry-After value, never printed by Debug or Display.
+#[derive(Clone, PartialEq)]
 pub struct RetryAfterHint {
     raw: reqwest::header::HeaderValue,
     delay_ms: Option<u64>,
 }
 impl RetryAfterHint {
+    pub fn resolve(
+        status: u16,
+        header: Option<&Self>,
+        problem: Option<&arkret_wire::problem_details::Problem>,
+    ) -> crate::RetryHint {
+        match header {
+            Some(value) => value.delay_ms().map_or(
+                crate::RetryHint::MalformedOrOverflow,
+                crate::RetryHint::FloorMs,
+            ),
+            None => crate::RetryHint::from_problem(status, problem),
+        }
+    }
+
     pub(crate) fn from_headers(headers: &reqwest::header::HeaderMap) -> Option<Self> {
         let mut values = headers.get_all(reqwest::header::RETRY_AFTER).iter();
         let mut raw = values.next()?.clone();
+        // Retain the terminal state for repeated header lines as well.
         if values.next().is_some() {
-            return None;
+            raw.set_sensitive(true);
+            return Some(Self {
+                raw,
+                delay_ms: None,
+            });
         }
         let delay_ms = crate::retry_after_ms(headers);
         raw.set_sensitive(true);
@@ -134,6 +154,22 @@ pub enum Error {
 }
 
 impl Error {
+    pub fn retry_hint(&self) -> crate::RetryHint {
+        match self {
+            Self::Api {
+                status,
+                retry_after,
+                error,
+            } => RetryAfterHint::resolve(*status, retry_after.as_ref(), Some(error)),
+            Self::HeadStatus {
+                status,
+                retry_after,
+                ..
+            } => RetryAfterHint::resolve(*status, retry_after.as_ref(), None),
+            _ => crate::RetryHint::Absent,
+        }
+    }
+
     pub fn retry_after_hint(&self) -> Option<&RetryAfterHint> {
         match self {
             Self::Api { retry_after, .. } | Self::HeadStatus { retry_after, .. } => {

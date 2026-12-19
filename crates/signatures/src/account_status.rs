@@ -135,6 +135,56 @@ mod tests {
     }
 
     #[test]
+    fn receipt_and_gap_wire_branches_match_the_issuer_ledger() {
+        use arkret_models_kernel::account_lifecycle::{
+            AccountStatusPublicationRequestBody, AccountStatusPublicationResponseBody,
+        };
+        let fixture = arkret_schema_conformance::spec_json_artifact(
+            "fixtures/account-status-issuer-ledger-fixture.json",
+        )
+        .unwrap();
+        let request = AccountStatusPublicationRequestBody {
+            record: serde_json::from_value(fixture["ledger"]["records"][2]["record"].clone())
+                .unwrap(),
+        };
+        let kat = &fixture["receipt_kat"];
+        for name in ["accepted", "duplicate", "genesis_gap", "intermediate_gap"] {
+            let body: AccountStatusPublicationResponseBody =
+                serde_json::from_value(kat[name].clone()).unwrap();
+            body.validate_for_request(&request).unwrap();
+            assert_eq!(serde_json::to_value(&body).unwrap(), kat[name]);
+            if let Some(receipt) = body.receipt {
+                let key = |field: &str| PublicKeyMaterial::Ed25519Raw {
+                    bytes: arkret_canonical::base64url_decode(kat[field].as_str().unwrap())
+                        .unwrap(),
+                };
+                verify_account_status_receipt(&receipt, &key("after_public_key")).unwrap();
+                assert!(
+                    verify_account_status_receipt(&receipt, &key("before_public_key")).is_err()
+                );
+            }
+        }
+        for case in kat["invalid_cases"].as_array().unwrap() {
+            assert!(
+                serde_json::from_value::<AccountStatusPublicationResponseBody>(case.clone())
+                    .is_err()
+            );
+        }
+        for (case, field, bad) in [
+            ("intermediate_gap", "current_status_sequence", 2),
+            ("intermediate_gap", "required_status_sequence", 3),
+            ("accepted", "current_status_sequence", 1),
+            ("duplicate", "pending_destination_count", 1),
+        ] {
+            let mut invalid = kat[case].clone();
+            invalid[field] = bad.into();
+            assert!(
+                serde_json::from_value::<AccountStatusPublicationResponseBody>(invalid).is_err()
+            );
+        }
+    }
+
+    #[test]
     fn receipt_signature_and_record_binding_are_both_required() {
         let authority_key = SigningKey::from_bytes(&[33; 32]);
         let receiver_key = SigningKey::from_bytes(&[35; 32]);
@@ -145,7 +195,7 @@ mod tests {
                 receipt_id: ReceiptId::new("ak:receipt:01904100-0000-7000-8000-000000000035")
                     .unwrap(),
                 account_status_record_id: record.account_status_record_id.clone(),
-                record_digest: record.payload_digest().unwrap(),
+                record_digest: record.signed_record_digest().unwrap(),
                 account_authority_id: record.account_authority_id.clone(),
                 account_id: record.account_id.clone(),
                 status_sequence: record.status_sequence,

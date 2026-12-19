@@ -2826,7 +2826,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::STRAND_NOT_ACTIVE,
         applies_to: &["event_envelope", "auth_decision"],
-        description: "`ak.strand.archive` / `ak.strand.update` rejected because the target Strand is not in `active` state (per zh/models/common-fields.md §5.1).",
+        description: "The target Strand is not active. Reject archive or update, message writes and attached reaction changes. For visible authorized message and reaction writes this precondition precedes the discussion-track gate.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::STRAND_NOT_ARCHIVED,

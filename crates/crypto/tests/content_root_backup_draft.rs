@@ -61,7 +61,7 @@ fn fixture() -> Fixture {
         backup_id: envelope.backup_id,
         actor_id: envelope.actor_id,
         created_at: envelope.created_at,
-        expires_at: envelope.expires_at.flatten(),
+        expires_at: envelope.expires_at,
         author: ContentRootBackupAuthor::Device {
             binding: KeyBackupAuthorizationBinding {
                 device_id: envelope.signature_proof.device_id.unwrap(),

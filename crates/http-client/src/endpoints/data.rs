@@ -688,7 +688,10 @@ impl Client {
                 Err(error @ Error::Http(_)) => error,
                 Err(error) => return Err(error),
             };
-            if attempts >= retry.max_retries || key.is_none() {
+            if attempts >= retry.max_retries
+                || key.is_none()
+                || failure.retry_hint() == crate::RetryHint::MalformedOrOverflow
+            {
                 return Err(failure);
             }
             attempts += 1;

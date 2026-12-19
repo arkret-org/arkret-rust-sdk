@@ -14,7 +14,7 @@ fn typed_authoring_matches_the_minimal_event_envelope() {
     let actor = DidCoreId::new("ak:did_core:webvh:z6mkfixture:alice.example").unwrap();
     let payload = MessageCreatePayload::with_content(
         StrandId::new("ak:strand:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9").unwrap(),
-        "main",
+        "discussion",
         ContentBlock::text("typed authoring KAT"),
     );
     let created_at = arkret_canonical::Timestamp::from_utc_calendar(2026, 8, 9, 1, 2, 3).unwrap();

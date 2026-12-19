@@ -366,9 +366,9 @@ pub struct DeviceAuthorizePayload {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        serialize_with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp::serialize"
+        serialize_with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp::serialize"
     )]
-    pub expires_at: Option<Option<Timestamp>>,
+    pub expires_at: Option<Timestamp>,
     pub authorization_binding_kind: DeviceAuthorizationBindingKind,
     /// PCR-local device generation accepted by the governing Station. This is
     /// never a DID `versionId`.
@@ -417,9 +417,9 @@ struct DeviceAuthorizePayloadWire {
     not_before: Timestamp,
     #[serde(
         default,
-        deserialize_with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp::deserialize"
+        deserialize_with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp::deserialize"
     )]
-    expires_at: Option<Option<Timestamp>>,
+    expires_at: Option<Timestamp>,
     authorization_binding_kind: DeviceAuthorizationBindingKind,
     #[serde(rename = "authorized_device_generation")]
     authorized_generation_ref: u64,
@@ -547,7 +547,7 @@ impl DeviceAuthorizePayload {
             if self.authorization_binding_kind == DeviceAuthorizationBindingKind::Reconfirmation
                 && (cert.device_generation < 2
                     || cert.not_before != self.not_before
-                    || self.expires_at != Some(Some(cert.expires_at))
+                    || self.expires_at != Some(cert.expires_at)
                     || !matches!(&self.device_signature,SignatureMaterial::NonEmptyString(sig) if sig.as_str()==cert.candidate_pop_signature.as_str()))
             {
                 return Err("device_reconfirmation_authority_mismatch");
@@ -623,7 +623,7 @@ impl DeviceAuthorizePayload {
         {
             return Err("device_authorize_applet_binding_mismatch");
         }
-        if applet_branch && (!matches!(self.expires_at, Some(Some(_))) || self.scopes.is_none()) {
+        if applet_branch && (self.expires_at.is_none() || self.scopes.is_none()) {
             return Err("device_authorize_applet_managed_delegation_requires_bounds");
         }
         match &self.scopes {
@@ -667,7 +667,6 @@ impl DeviceAuthorizePayload {
                 .any(|entry| entry.effective_scope.realm_id() != Some(&actor.realm_id))
             || self
                 .expires_at
-                .flatten()
                 .is_none_or(|expires| expires <= self.not_before)
         {
             return Err(WireError::Protocol(
@@ -681,7 +680,7 @@ impl DeviceAuthorizePayload {
             "authorized_by": self.authorized_by, "authorization_binding_kind": self.authorization_binding_kind,
             "authorized_device_generation": self.authorized_generation_ref,
             "not_before": canonical::format_timestamp_canonical(self.not_before),
-            "expires_at": self.expires_at.flatten().map(canonical::format_timestamp_canonical),
+            "expires_at": self.expires_at.map(canonical::format_timestamp_canonical),
             "scopes": self.scopes, "applet_id": self.applet_id,
             "expected_control_commit_id": self.expected_control_commit_id,
             "expected_device_commit_id": self.expected_device_commit_id,
@@ -746,7 +745,7 @@ impl DeviceAuthorizePayload {
                 self.pairing_proof_context.as_ref().expect("validated"),
             );
         }
-        let expires_at = self.expires_at.as_ref().and_then(|value| value.as_ref());
+        let expires_at = self.expires_at.as_ref();
         let mut body = serde_json::json!({
             "account_id": subject_account_id,
             "device_id": self.device_id.as_str(),
@@ -1011,13 +1010,11 @@ mod device_authorize_tests {
         );
         let mut value = registration_payload_value();
         value["expires_at"] = Value::Null;
-        let nullable: DeviceAuthorizePayload = serde_json::from_value(value.clone()).unwrap();
-        assert_eq!(nullable.expires_at, Some(None));
-        assert_eq!(serde_json::to_value(nullable).unwrap(), value);
+        assert!(serde_json::from_value::<DeviceAuthorizePayload>(value.clone()).is_err());
         for expiry in ["2026-12-17T00:00:00.000Z", "2026-12-17T00:00:00.123Z"] {
             value["expires_at"] = json!(expiry);
             let finite: DeviceAuthorizePayload = serde_json::from_value(value.clone()).unwrap();
-            assert_eq!(finite.expires_at, Some(Some(expiry.parse().unwrap())));
+            assert_eq!(finite.expires_at, Some(expiry.parse().unwrap()));
             assert_eq!(serde_json::to_value(finite).unwrap(), value);
         }
     }
@@ -1080,8 +1077,7 @@ mod device_authorize_tests {
                 // Typed producers may start with a finer instant. Both the
                 // payload and its proof must freeze the same millisecond.
                 if expiry.ends_with(".123Z") {
-                    payload.expires_at =
-                        Some(Some("2026-12-17T00:00:00.123456789Z".parse().unwrap()));
+                    payload.expires_at = Some("2026-12-17T00:00:00.123456789Z".parse().unwrap());
                 }
                 let input = if managed {
                     payload
@@ -1136,9 +1132,8 @@ mod device_authorize_tests {
                         input
                     );
                 }
-                received.expires_at = Some(Some(
-                    received.expires_at.flatten().unwrap() + jiff::SignedDuration::from_millis(1),
-                ));
+                received.expires_at =
+                    Some(received.expires_at.unwrap() + jiff::SignedDuration::from_millis(1));
                 if managed {
                     assert_ne!(
                         received

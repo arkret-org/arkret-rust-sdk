@@ -410,7 +410,7 @@ mod tests {
         };
         let payload = MessageCreatePayload::with_content(
             StrandId::from_event_id(&EventId::from_digest(digest_suite, [138; 32])),
-            "main",
+            "discussion",
             ContentBlock::text("producer verification"),
         );
         let mut authored = TypedEventDraft::<event_spec::MessageCreate>::new(

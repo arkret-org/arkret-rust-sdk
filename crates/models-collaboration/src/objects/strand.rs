@@ -240,7 +240,7 @@ pub struct MessageMetadata {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self", deny_unknown_fields)]
 pub struct Strand {
     /// The object id.
     ///
@@ -371,6 +371,33 @@ pub struct Strand {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub synthesis_revision: Option<arkret_wire::CurrentRevision>,
+}
+
+impl serde::Serialize for Strand {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        let value = self;
+        if value.stage.is_some() != value.stage_changed_at.is_some() {
+            return Err(serde::ser::Error::custom(
+                "invalid Strand field combination",
+            ));
+        }
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Strand {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        if value.stage.is_some() != value.stage_changed_at.is_some() {
+            return Err(serde::de::Error::custom("invalid Strand field combination"));
+        }
+        Ok(value)
+    }
 }
 
 impl Strand {

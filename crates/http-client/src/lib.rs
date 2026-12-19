@@ -56,6 +56,7 @@ pub mod service_resolution_fetcher;
 mod tls_roots;
 
 pub use account_subscribe::AccountSubscribeFolder;
+pub use arkret_wire::problem_details::RetryHint;
 pub use builder::ClientBuilder;
 #[cfg(not(target_arch = "wasm32"))]
 pub use builder::RedirectPolicy;
@@ -367,11 +368,7 @@ impl RetryConfig {
     }
 
     fn delay_for_failure(&self, attempt: usize, failure: &Error) -> Duration {
-        let hint = match failure {
-            Error::Api { error, .. } => error.retry_after_ms(),
-            Error::HeadStatus { retry_after_ms, .. } => *retry_after_ms,
-            _ => None,
-        };
+        let hint = failure.retry_hint().delay_ms();
         self.retry_delay_with_seed(attempt, hint.map(Duration::from_millis), self.jitter_seed())
     }
 
@@ -452,34 +449,13 @@ pub struct Client {
 /// [`RetryConfig::retry_delay_from_headers`] and the error-envelope
 /// hydration in `client_internals`.
 pub(crate) fn retry_after_ms(headers: &HeaderMap) -> Option<u64> {
-    let mut values = headers.get_all(RETRY_AFTER).iter();
-    let value = values.next()?.to_str().ok()?.trim_matches([' ', '\t']);
-    if values.next().is_some() || value.is_empty() {
-        return None;
-    }
-    if value.bytes().all(|byte| byte.is_ascii_digit()) {
-        return value.parse::<u64>().ok()?.checked_mul(1000);
-    }
-    let target = jiff::fmt::rfc2822::DateTimeParser::new()
-        .parse_timestamp(value)
-        .ok()?;
-    // The mail parser also accepts numeric offsets and comments. Only the
-    // canonical HTTP form is an unambiguous server floor here.
-    if jiff::fmt::rfc2822::DateTimePrinter::new()
-        .timestamp_to_rfc9110_string(&target)
-        .ok()?
-        != value
-    {
-        return None;
-    }
-    let delta = arkret_canonical::Timestamp::from_jiff(target)
-        .duration_since(arkret_canonical::Timestamp::now());
-    u64::try_from(
-        u128::try_from(delta.as_nanos().max(0))
-            .ok()?
-            .div_ceil(1_000_000),
+    RetryHint::from_http(
+        503,
+        headers.get_all(RETRY_AFTER).iter().map(|v| v.as_bytes()),
+        None,
+        arkret_canonical::Timestamp::now(),
     )
-    .ok()
+    .delay_ms()
 }
 
 fn standard_retry_statuses() -> Vec<u16> {

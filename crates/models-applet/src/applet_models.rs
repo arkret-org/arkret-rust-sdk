@@ -909,9 +909,17 @@ pub struct AppletActorResolveRequestBody {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AppletActorView {
+    pub exists: bool,
+    pub actor_id: Option<ActorId>,
+    pub display_name: Option<String>,
+    pub external_ref: Option<ExternalRef>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "AppletActorView", deny_unknown_fields)]
+struct AppletActorViewWire {
     pub exists: bool,
     #[serde(
         default,
@@ -928,6 +936,54 @@ pub struct AppletActorView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub external_ref: Option<ExternalRef>,
+}
+
+fn valid_view_origin(origin: &ExternalRef) -> bool {
+    let valid = |id: &str| arkret_wire::validate_bounded_non_typed_identifier(id, 256).is_ok();
+    arkret_wire::valid_ghost_protocol(&origin.protocol)
+        && valid(&origin.external_id)
+        && origin.instance_id.as_deref().is_none_or(valid)
+}
+
+impl AppletActorView {
+    pub fn validate(&self) -> Result<()> {
+        if self.exists != self.actor_id.is_some()
+            || (!self.exists && (self.display_name.is_some() || self.external_ref.is_some()))
+            || self
+                .actor_id
+                .as_ref()
+                .is_some_and(|actor| actor.as_realm_actor_id().is_none())
+            || self
+                .external_ref
+                .as_ref()
+                .is_some_and(|origin| !valid_view_origin(origin))
+        {
+            return Err(WireError::Protocol(
+                "invalid AppletActorView existence branch".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl Serialize for AppletActorView {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate().map_err(serde::ser::Error::custom)?;
+        AppletActorViewWire::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for AppletActorView {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = AppletActorViewWire::deserialize(deserializer)?;
+        value.validate().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
 }
 
 /// Exact lookup selector; all coordinates are required and no enumeration exists.
@@ -1147,6 +1203,35 @@ mod actor_view_tests {
     }
 
     #[test]
+    fn applet_view_existence_branches_are_closed() {
+        for raw in [
+            json!({"exists":true}),
+            json!({"exists":false,"display_name":"hidden"}),
+            json!({"exists":false,"external_ref":{"protocol":"slack","external_id":"x"}}),
+        ] {
+            assert!(serde_json::from_value::<AppletActorView>(raw).is_err());
+        }
+        let realm = "ak:realm:Adoyg50aOV537gzxNy87EOdUlHiIujznqwZcMLSGFmzg";
+        for raw in [
+            json!({"exists":true}),
+            json!({"exists":false,"realm_id":realm}),
+            json!({"exists":false,"title":"hidden"}),
+            json!({"exists":true,"realm_id":realm,"external_ref":{"protocol":"slack","external_id":"C456"}}),
+            json!({"exists":true,"realm_id":realm,"external_ref":{"protocol":"slack","instance_id":"","external_id":"C456"}}),
+        ] {
+            assert!(serde_json::from_value::<AppletRealmView>(raw).is_err());
+        }
+        for raw in [
+            json!({"exists":false}),
+            json!({"exists":true,"realm_id":realm}),
+            json!({"exists":true,"realm_id":realm,"external_ref":{"protocol":"slack","instance_id":"T123","external_id":"C456"}}),
+        ] {
+            let view = serde_json::from_value::<AppletRealmView>(raw.clone()).unwrap();
+            assert_eq!(serde_json::to_value(view).unwrap(), raw);
+        }
+    }
+
+    #[test]
     fn applet_actor_view_preserves_exact_realm_identity() {
         let registry = arkret_schema_conformance::schema_registry_from_default_spec_artifacts()
             .unwrap()
@@ -1190,10 +1275,18 @@ mod actor_view_tests {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-/// Wire boundary: `applet-edge-operations.schema.json#/$defs/applet_realm_view`.
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AppletRealmView {
+    pub exists: bool,
+    pub realm_id: Option<RealmId>,
+    pub title: Option<String>,
+    pub external_ref: Option<ExternalRef>,
+}
+
+#[derive(Serialize, Deserialize)]
+/// Wire boundary: `applet-edge-operations.schema.json#/$defs/applet_realm_view`.
+#[serde(remote = "AppletRealmView", deny_unknown_fields)]
+struct AppletRealmViewWire {
     pub exists: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
@@ -1210,6 +1303,43 @@ pub struct AppletRealmView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub external_ref: Option<ExternalRef>,
+}
+
+impl AppletRealmView {
+    pub fn validate(&self) -> Result<()> {
+        if self.exists != self.realm_id.is_some()
+            || (!self.exists && (self.title.is_some() || self.external_ref.is_some()))
+            || self
+                .external_ref
+                .as_ref()
+                .is_some_and(|origin| origin.instance_id.is_none() || !valid_view_origin(origin))
+        {
+            return Err(WireError::Protocol(
+                "invalid AppletRealmView existence branch".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl Serialize for AppletRealmView {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate().map_err(serde::ser::Error::custom)?;
+        AppletRealmViewWire::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for AppletRealmView {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = AppletRealmViewWire::deserialize(deserializer)?;
+        value.validate().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

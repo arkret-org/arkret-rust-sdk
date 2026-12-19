@@ -1,8 +1,7 @@
 {
   "total": 628,
   "counts": {
-    "optional_non_null": 107,
-    "optional_nullable": 12,
+    "optional_non_null": 119,
     "required_non_null": 312,
     "required_nullable": 4,
     "unmapped": 193
@@ -440,7 +439,7 @@
     },
     {
       "file": "crates/models-applet/src/applet_models.rs",
-      "line": 1391,
+      "line": 1524,
       "struct_name": "AppletManagedActorProof",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -450,7 +449,7 @@
     },
     {
       "file": "crates/models-applet/src/applet_models.rs",
-      "line": 1430,
+      "line": 1563,
       "struct_name": "AppletManagedActorAuthoringRequest",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -460,7 +459,7 @@
     },
     {
       "file": "crates/models-applet/src/applet_models.rs",
-      "line": 1432,
+      "line": 1565,
       "struct_name": "AppletManagedActorAuthoringRequest",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -470,7 +469,7 @@
     },
     {
       "file": "crates/models-applet/src/applet_models.rs",
-      "line": 1750,
+      "line": 1883,
       "struct_name": "AppletInstallIntent",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -1590,7 +1589,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1958,
+      "line": 2017,
       "struct_name": "RealmRemark",
       "field_name": "saved_at",
       "field_type": "Timestamp",
@@ -1600,7 +1599,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1961,
+      "line": 2020,
       "struct_name": "RealmRemark",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1610,7 +1609,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1991,
+      "line": 2050,
       "struct_name": "ContactRemark",
       "field_name": "saved_at",
       "field_type": "Timestamp",
@@ -1620,7 +1619,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 1994,
+      "line": 2053,
       "struct_name": "ContactRemark",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1630,7 +1629,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 2190,
+      "line": 2249,
       "struct_name": "AccountBlocklistEntry",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -1640,7 +1639,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 2192,
+      "line": 2251,
       "struct_name": "AccountBlocklistEntry",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1693,9 +1692,9 @@
       "line": 64,
       "struct_name": "SpaceView",
       "field_name": "state_changed_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "service-operation-dtos.schema.json#/$defs/SpaceView",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
@@ -1703,9 +1702,9 @@
       "line": 73,
       "struct_name": "SpaceView",
       "field_name": "created_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "service-operation-dtos.schema.json#/$defs/SpaceView",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
@@ -1713,9 +1712,9 @@
       "line": 79,
       "struct_name": "SpaceView",
       "field_name": "updated_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "service-operation-dtos.schema.json#/$defs/SpaceView",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
@@ -1723,9 +1722,9 @@
       "line": 97,
       "struct_name": "StrandView",
       "field_name": "state_changed_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "service-operation-dtos.schema.json#/$defs/StrandView",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
@@ -1733,9 +1732,9 @@
       "line": 111,
       "struct_name": "StrandView",
       "field_name": "stage_changed_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "service-operation-dtos.schema.json#/$defs/StrandView",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
@@ -1743,9 +1742,9 @@
       "line": 162,
       "struct_name": "StrandView",
       "field_name": "created_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "service-operation-dtos.schema.json#/$defs/StrandView",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
@@ -1753,14 +1752,14 @@
       "line": 171,
       "struct_name": "StrandView",
       "field_name": "updated_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "service-operation-dtos.schema.json#/$defs/StrandView",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 590,
+      "line": 619,
       "struct_name": "Notification",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1770,7 +1769,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 596,
+      "line": 625,
       "struct_name": "Notification",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1780,7 +1779,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 631,
+      "line": 660,
       "struct_name": "NotificationWire",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1790,7 +1789,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 636,
+      "line": 665,
       "struct_name": "NotificationWire",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -2750,7 +2749,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 219,
+      "line": 218,
       "struct_name": "KeyBackupEnvelopeWire",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2760,7 +2759,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 225,
+      "line": 224,
       "struct_name": "KeyBackupEnvelopeWire",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -2770,17 +2769,17 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 232,
+      "line": 230,
       "struct_name": "KeyBackupEnvelopeWire",
       "field_name": "expires_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "key-backup.schema.json",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 310,
+      "line": 308,
       "struct_name": "KeyBackupUpload",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2790,7 +2789,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 316,
+      "line": 314,
       "struct_name": "KeyBackupUpload",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -2800,20 +2799,20 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 323,
+      "line": 320,
       "struct_name": "KeyBackupUpload",
       "field_name": "expires_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "key-backup.schema.json#/$defs/upload",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 1546,
+      "line": 1542,
       "struct_name": "KeyBackupRetention",
       "field_name": "deletion_eligible_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": null,
       "classification": "unmapped",
       "errors": []
@@ -4010,7 +4009,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 1036,
+      "line": 1082,
       "struct_name": "CanonicalAcceptedAt",
       "field_name": "0",
       "field_type": "Timestamp",
@@ -4020,7 +4019,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 1051,
+      "line": 1105,
       "struct_name": "SignerKeyQueryResultWireRef",
       "field_name": "accepted_at",
       "field_type": "Option<Timestamp>",
@@ -4030,7 +4029,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 1520,
+      "line": 1640,
       "struct_name": "ResolvedKeyWire::Account",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4040,7 +4039,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 1526,
+      "line": 1646,
       "struct_name": "ResolvedKeyWire::Agent",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4050,7 +4049,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 1531,
+      "line": 1651,
       "struct_name": "ResolvedKeyWire::HistoricalService",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4060,7 +4059,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 1536,
+      "line": 1656,
       "struct_name": "ResolvedKeyWire::HistoricalCallService",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4070,7 +4069,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 1541,
+      "line": 1675,
       "struct_name": "ResolvedKeyWire::HistoricalRealmDevice",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4080,7 +4079,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 1547,
+      "line": 1681,
       "struct_name": "ResolvedKeyWire::CompensationAccountDevice",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4090,7 +4089,7 @@
     },
     {
       "file": "crates/models-identity/src/signer_key_operations.rs",
-      "line": 1553,
+      "line": 1687,
       "struct_name": "ResolvedKeyWire::CompensationService",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4140,7 +4139,7 @@
     },
     {
       "file": "crates/models-kernel/src/account_status.rs",
-      "line": 274,
+      "line": 279,
       "struct_name": "AccountStatusReceipt",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4190,7 +4189,7 @@
     },
     {
       "file": "crates/models-kernel/src/authority_commit.rs",
-      "line": 3257,
+      "line": 3331,
       "struct_name": "ProjectHeadFreshness",
       "field_name": "evaluated_at",
       "field_type": "Timestamp",
@@ -4200,7 +4199,7 @@
     },
     {
       "file": "crates/models-kernel/src/authority_commit.rs",
-      "line": 3259,
+      "line": 3333,
       "struct_name": "ProjectHeadFreshness",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -4210,7 +4209,7 @@
     },
     {
       "file": "crates/models-kernel/src/authority_commit.rs",
-      "line": 3317,
+      "line": 3391,
       "struct_name": "ProjectHeadFreshnessUnsigned",
       "field_name": "evaluated_at",
       "field_type": "Timestamp",
@@ -4220,7 +4219,7 @@
     },
     {
       "file": "crates/models-kernel/src/authority_commit.rs",
-      "line": 3319,
+      "line": 3393,
       "struct_name": "ProjectHeadFreshnessUnsigned",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -4353,9 +4352,9 @@
       "line": 371,
       "struct_name": "DeviceAuthorizePayload",
       "field_name": "expires_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "event-payload.schema.json#/$defs/device_authorize_payload",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
@@ -4373,9 +4372,9 @@
       "line": 422,
       "struct_name": "DeviceAuthorizePayloadWire",
       "field_name": "expires_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "event-payload.schema.json#/$defs/device_authorize_payload",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
@@ -4560,7 +4559,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/realm.rs",
-      "line": 1274,
+      "line": 1276,
       "struct_name": "RealmGhostStatusValue",
       "field_name": "updated_at",
       "field_type": "Timestamp",
@@ -4590,7 +4589,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/authority_commit_contracts.rs",
-      "line": 143,
+      "line": 149,
       "struct_name": "RealmControlHistoricalSignerFact",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4600,7 +4599,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/authority_commit_contracts.rs",
-      "line": 168,
+      "line": 174,
       "struct_name": "RealmRecoveryServiceHistoricalSignerFact",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4610,7 +4609,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/authority_commit_contracts.rs",
-      "line": 201,
+      "line": 207,
       "struct_name": "AgentRuntimeHistoricalSignerFact",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4870,7 +4869,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "line": 468,
+      "line": 469,
       "struct_name": "GrantConstraint",
       "field_name": "not_before",
       "field_type": "Option<Timestamp>",
@@ -4880,7 +4879,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "line": 471,
+      "line": 472,
       "struct_name": "GrantConstraint",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -4890,7 +4889,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "line": 1061,
+      "line": 1062,
       "struct_name": "CapabilityGrant",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -4900,7 +4899,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "line": 1076,
+      "line": 1077,
       "struct_name": "CapabilityGrant",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -4910,7 +4909,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "line": 1088,
+      "line": 1089,
       "struct_name": "CapabilityGrant",
       "field_name": "revoked_at",
       "field_type": "Option<Timestamp>",
@@ -5183,9 +5182,9 @@
       "line": 415,
       "struct_name": "RealmOrganizationRelationshipView",
       "field_name": "expires_at",
-      "field_type": "Option<Option<Timestamp>>",
+      "field_type": "Option<Timestamp>",
       "schema_pointer": "realm-organization-operations.schema.json#/$defs/realm_organization_relationship_view",
-      "classification": "optional_nullable",
+      "classification": "optional_non_null",
       "errors": []
     },
     {
@@ -5620,7 +5619,7 @@
     },
     {
       "file": "crates/wire/src/authority_commit/reads.rs",
-      "line": 562,
+      "line": 604,
       "struct_name": "EffectiveGrantsRequestBody",
       "field_name": "evaluation_at",
       "field_type": "Option<Timestamp>",
@@ -6130,7 +6129,7 @@
     },
     {
       "file": "crates/wire/src/primitives.rs",
-      "line": 1362,
+      "line": 1395,
       "struct_name": "ProducerEventProof",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -6140,7 +6139,7 @@
     },
     {
       "file": "crates/wire/src/primitives.rs",
-      "line": 1582,
+      "line": 1615,
       "struct_name": "PayloadProof",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -6150,7 +6149,7 @@
     },
     {
       "file": "crates/wire/src/primitives.rs",
-      "line": 1888,
+      "line": 1921,
       "struct_name": "SignatureBindingPayload",
       "field_name": "created_at",
       "field_type": "Timestamp",

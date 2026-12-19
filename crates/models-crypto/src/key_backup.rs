@@ -129,13 +129,12 @@ pub struct KeyBackup {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub updated_at: Option<Timestamp>,
-    /// Outer None is absent; Some(None) preserves an explicit signed null.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub expires_at: Option<Option<Timestamp>>,
+    pub expires_at: Option<Timestamp>,
     pub encryption: KeyBackupEncryption,
     pub domain_separation: KeyBackupDomainSeparation,
     #[serde(
@@ -223,13 +222,12 @@ struct KeyBackupEnvelopeWire {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     updated_at: Option<Timestamp>,
-    /// Outer None is absent; Some(None) preserves an explicit signed null.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    expires_at: Option<Option<Timestamp>>,
+    expires_at: Option<Timestamp>,
     encryption: KeyBackupEncryption,
     #[serde(
         serialize_with = "serialize_nonempty_contents",
@@ -314,13 +312,12 @@ pub struct KeyBackupUpload {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     updated_at: Option<Timestamp>,
-    /// Outer None is absent; Some(None) preserves an explicit signed null.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    expires_at: Option<Option<Timestamp>>,
+    expires_at: Option<Timestamp>,
     encryption: KeyBackupEncryption,
     #[serde(
         serialize_with = "serialize_nonempty_contents",
@@ -704,7 +701,6 @@ impl KeyBackup {
         }
         if self
             .expires_at
-            .flatten()
             .is_some_and(|expires| expires <= self.created_at)
             || self
                 .updated_at
@@ -1541,9 +1537,9 @@ pub struct KeyBackupRetention {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
-    pub deletion_eligible_at: Option<Option<Timestamp>>,
+    pub deletion_eligible_at: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

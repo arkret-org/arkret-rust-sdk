@@ -252,7 +252,9 @@ impl RetrySchedule {
     /// The `api-conventions.md` §9 ladder.
     #[must_use]
     pub fn arkret_default() -> Self {
-        Self::from_policy(RetryPolicy::arkret_default())
+        use std::hash::BuildHasher;
+        let seed = std::collections::hash_map::RandomState::new().hash_one(0u8);
+        Self::from_policy(RetryPolicy::arkret_default()).with_jitter(SPEC_JITTER_RATIO, seed)
     }
 
     #[must_use]
@@ -387,10 +389,12 @@ pub fn apply_jitter(base: Duration, ratio: f64, jitter: &mut Jitter) -> Duration
     if !ratio.is_finite() || ratio <= 0.0 || base.is_zero() {
         return base;
     }
-    Duration::try_from_secs_f64(
-        base.as_secs_f64() * (1.0 + ratio.clamp(0.0, 1.0) * jitter.next_unit()),
-    )
-    .unwrap_or(Duration::MAX)
+    let seconds = base.as_secs_f64() * (1.0 + ratio.clamp(0.0, 1.0) * jitter.next_unit());
+    // Arkret schedules use integral millisecond delays. Preserve finer custom floors.
+    let rounded = (seconds * 1_000.0).round() / 1_000.0;
+    Duration::try_from_secs_f64(rounded)
+        .unwrap_or(Duration::MAX)
+        .max(base)
 }
 
 #[cfg(test)]
@@ -506,8 +510,11 @@ mod tests {
         let mut schedule = RetrySchedule::arkret_default();
         assert_eq!(schedule.next_delay_with_hint(Some(S(3_600))), S(3_600));
         // The ladder advanced from its own base, not from the hint.
-        assert_eq!(schedule.next_delay(), S(2));
-        assert_eq!(schedule.next_delay(), S(4));
+        for base_ms in [2_000, 4_000] {
+            let delay = schedule.next_delay();
+            assert_eq!(delay.subsec_nanos() % 1_000_000, 0);
+            assert!((base_ms..=base_ms * 12 / 10).contains(&delay.as_millis()));
+        }
     }
 
     #[test]

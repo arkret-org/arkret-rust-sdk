@@ -3090,12 +3090,86 @@ macro_rules! realm_fact_binding {
 realm_fact_binding!(RealmDeviceHistoricalSignerFact);
 realm_fact_binding!(RealmControlHistoricalSignerFact);
 impl RealmDeviceHistoricalSignerFact {
+    pub fn validate_managed_binding(&self, event: &Event) -> Result<()> {
+        let invalid =
+            || WireError::Protocol("managed historical evidence differs from Event".into());
+        if self.applet_admission.as_ref().map(|a| &a.applet_id) != event.applet_id.as_ref()
+            || self.ghost_binding.as_ref().map(|g| &g.realm_ghost_id)
+                != event.actor_id.as_realm_ghost_id()
+        {
+            return Err(invalid());
+        }
+        let Some(a) = &self.applet_admission else {
+            return if self.ghost_binding.is_none() {
+                Ok(())
+            } else {
+                Err(invalid())
+            };
+        };
+        let realm_id = event.require_realm_id()?;
+        let public = arkret_wire::StreamRef::Realm {
+            realm_id: realm_id.clone(),
+        };
+        let control = arkret_wire::StreamRef::RealmControl {
+            realm_id: realm_id.clone(),
+        };
+        let terminal = a
+            .child_grant_commit_ref
+            .as_ref()
+            .unwrap_or(&a.parent_grant_commit_ref);
+        if a.registration_commit_ref.stream_ref != public
+            || a.parent_grant_commit_ref.stream_ref != public
+            || terminal.stream_ref != public
+            || a.child_grant_commit_ref.as_ref().is_some_and(|child| {
+                child.stream_position <= a.parent_grant_commit_ref.stream_position
+            })
+            || event.authorization_ref.as_ref().map(|r| r.as_str())
+                != Some(arkret_wire::GrantId::from_event_id(&terminal.event_id).as_str())
+            || a.device_authorize_commit_ref.event_id != self.authorization_event_id
+            || [
+                &a.actor_create_commit_ref,
+                &a.manager_commit_ref,
+                &a.actor_status_commit_ref,
+                &a.device_authorize_commit_ref,
+            ]
+            .iter()
+            .any(|r| {
+                r.stream_ref != control
+                    || r.stream_position < a.actor_create_commit_ref.stream_position
+            })
+        {
+            return Err(invalid());
+        }
+        if let Some(g) = &self.ghost_binding {
+            let origin = event.external_ref.as_ref().ok_or_else(invalid)?;
+            if !a.unique_scope_gateway
+                || a.child_grant_commit_ref.is_none()
+                || g.ghost_create_commit_ref.stream_ref != control
+                || g.ghost_status_commit_ref.stream_ref != control
+                || g.ghost_status_commit_ref.stream_position
+                    < g.ghost_create_commit_ref.stream_position
+                || g.realm_ghost_id
+                    != arkret_wire::RealmGhostId::from_creation(
+                        realm_id,
+                        &g.ghost_create_commit_ref.event_id,
+                    )
+                || origin.get("protocol").and_then(|v| v.as_str()) != Some(g.protocol.as_str())
+                || origin.get("instance_id").and_then(|v| v.as_str())
+                    != Some(g.instance_id.as_str())
+            {
+                return Err(invalid());
+            }
+        }
+        Ok(())
+    }
+
     pub fn validate_event_binding(
         &self,
         event: &Event,
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
         self.digest()?;
+        self.validate_managed_binding(event)?;
         event.verify_producer_proof_self_consistency(suite)?;
         if self.event_id != event.event_id
             || &self.actor_id != event.actual_signer()

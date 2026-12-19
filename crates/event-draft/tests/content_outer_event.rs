@@ -92,7 +92,7 @@ fn frozen_intent_preserves_optional_outer_members_and_never_derives_an_id() {
     let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
     let payload = MessageCreatePayload::with_content(
         StrandId::new("ak:strand:AT3ARBdH1FM6GjXK9ulTx-YMvQOXys39dlUzZV6KyID9").unwrap(),
-        "main",
+        "discussion",
         ContentBlock::text("frozen outer header"),
     );
     let intent = TypedEventDraft::<event_spec::MessageCreate>::new(

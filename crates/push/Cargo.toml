@@ -17,6 +17,8 @@ default = []
 openapi = ["dep:salvo-oapi", "arkret-wire/openapi"]
 
 [dependencies]
+icu_casemap = "2.3.0"
+unicode-normalization.workspace = true
 arkret-canonical.workspace = true
 arkret-models-identity.workspace = true
 arkret-wire.workspace = true

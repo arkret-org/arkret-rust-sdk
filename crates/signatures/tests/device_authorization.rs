@@ -62,7 +62,7 @@ fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
             value["expires_at"] = json!(expiry);
             let mut payload: DeviceAuthorizePayload = serde_json::from_value(value).unwrap();
             if expiry.ends_with(".123Z") {
-                payload.expires_at = Some(Some("2026-12-17T00:00:00.123456789Z".parse().unwrap()));
+                payload.expires_at = Some("2026-12-17T00:00:00.123456789Z".parse().unwrap());
             }
             let input = if managed {
                 payload
@@ -89,9 +89,8 @@ fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
             } else {
                 verify_device_authorize_possession(&received, &account).unwrap();
             }
-            received.expires_at = Some(Some(
-                received.expires_at.flatten().unwrap() + jiff::SignedDuration::from_millis(1),
-            ));
+            received.expires_at =
+                Some(received.expires_at.unwrap() + jiff::SignedDuration::from_millis(1));
             if managed {
                 assert!(verify_realm_device_authorize_possession(&received, &actor).is_err());
             } else {

@@ -1372,7 +1372,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &["service_call", "delivery"],
-        description: "The target Strand discussion track is disabled.",
+        description: "The active Strand discussion track is absent or disabled. Reject message creation, revision, redaction and attached reaction addition or removal after visibility and authorization checks.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DuplicateConflict,

@@ -2245,7 +2245,7 @@ pub struct AccountBlocklistEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason_code: Option<arkret_wire::NonEmptyString>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub expires_at: Option<Timestamp>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,

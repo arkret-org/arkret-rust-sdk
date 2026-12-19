@@ -23,12 +23,13 @@ fn schema_accepts(value: &Value) -> bool {
 }
 
 #[test]
-fn every_present_false_or_null_member_remains_in_the_exact_signed_envelope() {
+fn every_present_false_or_timestamp_member_remains_in_the_exact_signed_envelope() {
     let mut wire = envelope();
     wire["secret_storage_mixed"] = json!(false);
-    wire["expires_at"] = Value::Null;
+    wire["expires_at"] = json!("2027-11-08T00:00:00.000Z");
     wire["updated_at"] = wire["created_at"].clone();
-    wire["retention"] = json!({"deletion_eligible_at":null,"legal_hold_active":false});
+    wire["retention"] =
+        json!({"deletion_eligible_at":"2027-11-08T00:00:00.000Z","legal_hold_active":false});
     assert!(schema_accepts(&wire));
     let decoded: KeyBackup = serde_json::from_value(wire.clone()).unwrap();
     decoded.validate().unwrap();
@@ -48,15 +49,13 @@ fn every_present_false_or_null_member_remains_in_the_exact_signed_envelope() {
 }
 
 #[test]
-fn absence_and_present_false_or_null_have_different_signature_transcripts() {
+fn absence_and_present_false_or_timestamp_have_different_signature_transcripts() {
     let original = envelope();
     let base: KeyBackup = serde_json::from_value(original.clone()).unwrap();
     let base = base.signing_payload_bytes().unwrap();
     for (member, value) in [
         ("secret_storage_mixed", json!(false)),
-        ("expires_at", Value::Null),
         ("expires_at", json!("2027-11-08T00:00:00.000Z")),
-        ("retention", json!({"deletion_eligible_at":null})),
         (
             "retention",
             json!({"deletion_eligible_at":"2027-11-08T00:00:00.000Z"}),
@@ -74,6 +73,8 @@ fn absence_and_present_false_or_null_have_different_signature_transcripts() {
 fn nonnullable_optional_members_reject_explicit_null_before_signature_verification() {
     for pointer in [
         "/device_id",
+        "/expires_at",
+        "/retention/deletion_eligible_at",
         "/secret_storage_mixed",
         "/updated_at",
         "/plaintext_commitment",

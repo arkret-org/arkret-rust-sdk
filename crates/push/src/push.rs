@@ -54,7 +54,7 @@ impl PushRuleAction {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum PushCondition {
     FieldMatch { field: String, pattern: String },
-    ContainsKeyword { pattern: String },
+    ContainsKeyword { keywords: Vec<String> },
     MentionsActor {},
     IsDirectMessage {},
     MemberCount { pattern: PushMemberCount },
@@ -183,6 +183,39 @@ fn valid_set<T: Eq>(items: &[T], maximum: usize) -> bool {
             .all(|(index, item)| !items[..index].contains(item))
 }
 
+/// Locale-independent canonical caseless matching without rewriting the message.
+pub fn fold_keyword(text: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    let nfc: String = text.nfc().collect();
+    icu_casemap::CaseMapper::new()
+        .fold_string(&nfc)
+        .nfc()
+        .collect()
+}
+
+pub fn contains_keyword(body: &str, keywords: &[String]) -> bool {
+    let text = fold_keyword(body);
+    keywords.iter().any(|word| {
+        let needle = fold_keyword(word);
+        !needle.is_empty() && text.contains(&needle)
+    })
+}
+
+fn valid_keywords(words: &[String]) -> bool {
+    if !(1..=64).contains(&words.len()) {
+        return false;
+    }
+    let mut seen = HashSet::new();
+    words.iter().all(|word| {
+        if word.chars().count() > 128 || word.chars().all(char::is_whitespace)
+            || word.chars().any(|c| matches!(c, '\u{0}'..='\u{1f}' | '\u{7f}' | '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')) {
+            return false;
+        }
+        let folded = fold_keyword(word);
+        !folded.is_empty() && seen.insert(folded)
+    })
+}
+
 fn validate_rules(rules: &[PushRule]) -> Result<(), &'static str> {
     // Priority is part of the document. Preserve order within each kind.
     let priority = |kind| match kind {
@@ -190,18 +223,17 @@ fn validate_rules(rules: &[PushRule]) -> Result<(), &'static str> {
         PushRuleKind::Content => 1,
         PushRuleKind::Underride => 2,
     };
-    if rules
-        .windows(2)
-        .any(|pair| priority(pair[0].kind) > priority(pair[1].kind))
+    if rules.len() > 256
+        || rules
+            .windows(2)
+            .any(|pair| priority(pair[0].kind) > priority(pair[1].kind))
     {
         return Err("schema_violation");
     }
     let mut ids = HashSet::with_capacity(rules.len());
     for rule in rules {
-        if rule.evaluation_locus == "server" {
-            return Err("unsupported_feature");
-        }
-        if rule.evaluation_locus != "client"
+        if rule.conditions.len() > 16
+            || rule.evaluation_locus != "client"
             || rule.rule_id.is_empty()
             || rule.rule_id.starts_with("ak:")
             || !ids.insert(rule.rule_id.as_str())
@@ -215,7 +247,13 @@ fn validate_rules(rules: &[PushRule]) -> Result<(), &'static str> {
                 PushCondition::FieldMatch { field, .. } if field.is_empty() => {
                     return Err("schema_violation");
                 }
-                PushCondition::ContainsKeyword { pattern } if pattern.is_empty() => {
+                PushCondition::FieldMatch { pattern, .. }
+                | PushCondition::StrandTrack { pattern }
+                    if pattern.chars().count() > 256 =>
+                {
+                    return Err("schema_violation");
+                }
+                PushCondition::ContainsKeyword { keywords } if !valid_keywords(keywords) => {
                     return Err("schema_violation");
                 }
                 PushCondition::WatchState {
@@ -353,5 +391,29 @@ mod tests {
             "actions": ["notify"]
         });
         assert!(serde_json::from_value::<PushRule>(missing_locus).is_err());
+    }
+}
+
+#[test]
+fn keyword_literals_are_canonically_caseless_and_bounded() {
+    for (word, text) in [
+        ("É", "e\u{301}"),
+        ("ß", "SS"),
+        ("ΣΣ", "ςσ"),
+        ("a|b", "xA|B"),
+        (r"a\b", r"A\B"),
+    ] {
+        assert!(contains_keyword(text, &[word.to_owned()]));
+    }
+    assert!(!contains_keyword("a", &["a|b".into()]));
+    assert!(!contains_keyword("i", &["İ".into()]));
+    for invalid in [
+        vec!["ß".into(), "SS".into()],
+        vec!["　".into()],
+        vec!["a\tb".into()],
+        vec!["x".repeat(129)],
+        vec!["\u{202e}".into()],
+    ] {
+        assert!(!valid_keywords(&invalid));
     }
 }

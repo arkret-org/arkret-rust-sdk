@@ -287,7 +287,6 @@ impl RealmActorDeviceAuthorizationValue {
             not_before: payload.not_before,
             expires_at: payload
                 .expires_at
-                .flatten()
                 .ok_or_else(|| WireError::Protocol("Realm Device finite expiry absent".into()))?,
             scopes,
             applet_id: payload

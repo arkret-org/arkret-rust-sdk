@@ -49,7 +49,7 @@ pub enum AccountStatusPropagationState {
 // account-operations.schema.json#/$defs/account_status_publication_response_body.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
+#[serde(remote = "Self", deny_unknown_fields)]
 pub struct AccountStatusPublicationResponseBody {
     pub status: AccountStatusPublicationStatus,
     pub account_status_record_id: arkret_wire::AccountStatusRecordId,
@@ -76,11 +76,91 @@ pub struct AccountStatusPublicationResponseBody {
     pub receipt: Option<AccountStatusReceipt>,
 }
 
+impl serde::Serialize for AccountStatusPublicationResponseBody {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        let value = self;
+        if value.validate_shape().is_err() {
+            return Err(serde::ser::Error::custom(
+                "invalid AccountStatusPublicationResponseBody field combination",
+            ));
+        }
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for AccountStatusPublicationResponseBody {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        if value.validate_shape().is_err() {
+            return Err(serde::de::Error::custom(
+                "invalid AccountStatusPublicationResponseBody field combination",
+            ));
+        }
+        Ok(value)
+    }
+}
+
 impl AccountStatusPublicationResponseBody {
+    pub fn validate_shape(&self) -> Result<()> {
+        use AccountStatusPropagationState::{Complete, NotRequired};
+        const MAX: u64 = 9_007_199_254_740_991;
+        self.account_id.validate()?;
+        let valid = match self.status {
+            AccountStatusPublicationStatus::DependencyMissing => {
+                self.receipt.is_none()
+                    && self.barrier_cursor.is_none()
+                    && self.pending_destination_count.is_none()
+                    && self.propagation_state == NotRequired
+                    && self.required_status_sequence.is_some_and(|next| {
+                        next > 0
+                            && next < self.status_sequence
+                            && self.current_account_status_record_id.is_some() == (next > 1)
+                            && self.current_status_sequence == (next > 1).then_some(next - 1)
+                    })
+            }
+            AccountStatusPublicationStatus::Accepted
+            | AccountStatusPublicationStatus::Duplicate => {
+                self.required_status_sequence.is_none()
+                    && self.current_status_sequence == Some(self.status_sequence)
+                    && self.current_account_status_record_id.as_ref()
+                        == Some(&self.account_status_record_id)
+                    && self.barrier_cursor.as_ref().is_none_or(|c| {
+                        c.as_str().strip_prefix("ak:cursor:").is_some_and(|v| {
+                            (1..=5462).contains(&v.len())
+                                && v.bytes()
+                                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+                        })
+                    })
+                    && self.pending_destination_count.is_none_or(|n| {
+                        n <= MAX
+                            && (n == 0 || !matches!(self.propagation_state, NotRequired | Complete))
+                    })
+                    && self.receipt.as_ref().is_some_and(|r| {
+                        r.validate_shape().is_ok()
+                            && r.account_status_record_id == self.account_status_record_id
+                            && r.status_sequence == self.status_sequence
+                            && r.account_id == self.account_id
+                    })
+            }
+        };
+        if !valid || !(1..=MAX).contains(&self.status_sequence) {
+            return Err(WireError::Protocol(
+                "invalid account status replica outcome".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate_for_request(
         &self,
         request: &AccountStatusPublicationRequestBody,
     ) -> Result<()> {
+        self.validate_shape()?;
         request.validate_shape()?;
         let record = request.record();
         if self.account_status_record_id != record.account_status_record_id

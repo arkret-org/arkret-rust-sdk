@@ -199,6 +199,11 @@ pub struct AccountStatusRecord {
 }
 
 impl AccountStatusRecord {
+    /// Digest the complete signed record, not its unsigned proof payload.
+    pub fn signed_record_digest(&self) -> Result<Hash> {
+        Hash::new(canonical::canonical_sha256(self)?).map_err(Into::into)
+    }
+
     pub fn unsigned(&self) -> UnsignedAccountStatusRecord {
         UnsignedAccountStatusRecord {
             schema: self.schema.clone(),
@@ -370,11 +375,13 @@ impl AccountStatusReceipt {
         }
         self.proof.validate_production()?;
         let expected_digest = self.payload_digest()?;
-        if self
-            .proof
-            .payload_digest
-            .as_ref()
-            .is_some_and(|digest| digest != &expected_digest)
+        if self.proof.payload_digest.as_ref() != Some(&expected_digest)
+            || self.proof.jws.is_none()
+            || self.proof.signature.is_some()
+            || self.proof.created_at != self.accepted_at
+            || self.proof.domain.is_some()
+            || self.proof.audience.is_some()
+            || self.proof.proof_purpose.is_some()
         {
             return Err(WireError::Protocol(
                 "account status receipt proof digest mismatch".into(),
@@ -407,7 +414,7 @@ impl AccountStatusReceipt {
         self.validate_shape()?;
         record.validate_shape()?;
         if self.account_status_record_id != record.account_status_record_id
-            || self.record_digest != record.payload_digest()?
+            || self.record_digest != record.signed_record_digest()?
             || self.account_authority_id != record.account_authority_id
             || self.account_id != record.account_id
             || self.status_sequence != record.status_sequence

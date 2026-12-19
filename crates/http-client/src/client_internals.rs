@@ -861,7 +861,7 @@ impl Client {
             if attempts > 0 {
                 key.reserve()?;
             }
-            let is_head = request.method() == reqwest::Method::HEAD;
+            let is_head = request.method() == Method::HEAD;
             let result = self.http.execute(request).await;
             if attempts >= self.retry.max_retries {
                 return result.map_err(transport_error);
@@ -881,6 +881,9 @@ impl Client {
                         let headers = headers.clone();
                         let body = read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await?;
                         let failure = api_error(status, &headers, &body);
+                        if failure.retry_hint() == crate::RetryHint::MalformedOrOverflow {
+                            return Err(failure);
+                        }
                         let delay = self.retry.delay_for_failure(attempts, &failure);
                         if delay > arkret_retry::SPEC_RETRY_WINDOW.saturating_sub(started.elapsed())
                         {
@@ -888,6 +891,12 @@ impl Client {
                         }
                         delay
                     } else {
+                        if is_head
+                            && response.status().as_u16() == 429
+                            && !headers.contains_key(RETRY_AFTER)
+                        {
+                            return Ok(response);
+                        }
                         let Some(delay) = self.retry.retry_delay_from_headers(headers, attempts)
                         else {
                             return Ok(response);
@@ -1078,7 +1087,7 @@ pub(crate) fn api_error(status: u16, headers: &HeaderMap, body: &[u8]) -> Error 
     let retry_after = crate::RetryAfterHint::from_headers(headers);
     let mut error = serde_json::from_slice::<Problem>(body)
         .ok()
-        .filter(|problem| problem.status == status)
+        .filter(|problem| problem.status == status && problem.error_code().is_some())
         .unwrap_or_else(|| {
             Problem::new(
                 "internal_error",
