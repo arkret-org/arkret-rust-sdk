@@ -407,7 +407,14 @@ impl PeerAuthoritySubmitHttpBody {
             }
             _ => return Err(WireError::Protocol("unexpected Idempotency-Key".into())),
         };
-        request.validate()?;
+        match &request {
+            PeerAuthoritySubmitRequestBody::AuthorityForwardMls(value)
+                if value.is_original_result_probe() =>
+            {
+                value.validate_replay_shape()?
+            }
+            _ => request.validate()?,
+        }
         Ok(request)
     }
 }
