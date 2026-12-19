@@ -283,6 +283,13 @@ pub fn verify_forwarded_account_device_producer(
         attestation.proof.verification_method.as_str(),
     )
     .map_err(|error| signature_invalid(error.to_string()))?;
+    // The signed wire payload accepts only active devices. Reject invalid in-memory inputs before serialization.
+    if !core.device_status.is_active() {
+        return Err(rejected(
+            ErrorCode::DeviceRevoked,
+            "producer device evidence does not attest an active device",
+        ));
+    }
     Ed25519DetachedJwsVerifier::new()
         .verify_detached_jws(
             &attestation.proof.jws,
@@ -305,12 +312,6 @@ pub fn verify_forwarded_account_device_producer(
     if !covers(event.created_at) || !covers(method.created_at) || !covers(now) {
         return Err(device_unauthorized(
             "device authorization window does not cover the Event created_at and the current time",
-        ));
-    }
-    if !core.device_status.is_active() {
-        return Err(rejected(
-            ErrorCode::DeviceRevoked,
-            "producer device evidence does not attest an active device",
         ));
     }
 

@@ -646,8 +646,18 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
         Some(ErrorCode::DeviceUnauthorized)
     );
 
-    // Step 4: a revoked device, even when signed by the origin.
-    let revoked = evidence_with(&station, |core| core.device_status = DeviceStatus::Revoked);
+    // Revoked devices cannot be signed on the active-device wire surface.
+    let mut revoked = evidence.clone();
+    revoked
+        .device_projection_attestation
+        .attestation
+        .device_status = DeviceStatus::Revoked;
+    assert!(
+        revoked
+            .device_projection_attestation
+            .proof_signing_bytes()
+            .is_err()
+    );
     assert_eq!(
         rejection(
             &station.service_resolution,

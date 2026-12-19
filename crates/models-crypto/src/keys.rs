@@ -118,7 +118,7 @@ impl DeviceProjectionAttestation {
     pub fn proof_signing_bytes(&self) -> arkret_wire::Result<Vec<u8>> {
         let core = &self.attestation;
         let payload_digest = Hash::new(arkret_canonical::canonical_sha256(
-            &serde_json::json!({"attestation": core}),
+            &serde_json::json!({"attestation": serde_json::to_value(core)?}),
         )?)?;
         let mut binding = serde_json::json!({
             "context": DEVICE_PROJECTION_ATTESTATION_CONTEXT,
@@ -147,7 +147,7 @@ impl ForwardDeviceProjectionAttestation {
     pub fn proof_signing_bytes(&self) -> arkret_wire::Result<Vec<u8>> {
         let core = &self.attestation;
         let payload_digest = Hash::new(arkret_canonical::canonical_sha256(
-            &serde_json::json!({"attestation": core}),
+            &serde_json::json!({"attestation": serde_json::to_value(core)?}),
         )?)?;
         arkret_canonical::canonical_json_bytes(&serde_json::json!({
             "context": DEVICE_PROJECTION_ATTESTATION_CONTEXT,

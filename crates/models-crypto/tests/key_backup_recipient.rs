@@ -27,12 +27,12 @@ fn fixture() -> (KeyBackup, RecoveryPolicy, Timestamp) {
         },
         "methods":[{"kind":"recovery_unlock","keys":[{
             "verification_method":"did:web:controller.example#recovery-proof",
-            "public_key_multibase":"z6MkRecoverySigningKey",
+            "public_key_multibase":"z6MkvRXNYcE7MMduynWTgeKbDaT1iijDSC8pZqXZc8rHPrf2",
             "signature_algorithm":"Ed25519",
             "not_before":timestamp(now-SignedDuration::from_mins(1)),"expires_at":timestamp(now+SignedDuration::from_hours((1) * 24)),
             "backup_hpke":{
                 "key_agreement_ref":backup.encryption.recipient_key_ref,
-                "key_agreement_algorithm":"X25519","public_key_multibase":"z6LSBackupAgreement",
+                "key_agreement_algorithm":"X25519","public_key_multibase":"z6LSqJx82hap7xzqc4dRzHR7HFy2WCH8Nh7MtyLHwxcxwcTm",
                 "hpke_suites":["ak.hpke_x25519_aead_chacha20poly1305.v1"],
                 "use":"backup_hpke","not_before":timestamp(now-SignedDuration::from_mins(1)),
                 "expires_at":timestamp(now+SignedDuration::from_hours((1) * 24))
@@ -156,6 +156,20 @@ fn signing_keys_expired_revoked_and_ambiguous_agreements_cannot_receive_new_root
             _ => wrong["methods"] = json!([]),
         }
         let wrong: RecoveryPolicy = serde_json::from_value(wrong).unwrap();
+        if matches!(case, "signing_key" | "duplicate") {
+            // Binding aliases and duplicate keys invalidate the policy before
+            // recipient selection. Preserve the policy validator's rejection.
+            let shape = wrong.validate_shape().unwrap_err();
+            assert_eq!(
+                backup
+                    .validate_recovery_recipient(&wrong, now)
+                    .unwrap_err()
+                    .to_string(),
+                shape.to_string(),
+                "{case}"
+            );
+            continue;
+        }
         let expected = if case == "suite" {
             ErrorCode::UnsupportedHpkeSuite
         } else {
