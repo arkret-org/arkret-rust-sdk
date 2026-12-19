@@ -115,7 +115,7 @@ fn birth_did_key_authenticates_runtime_and_exact_controller_projection() {
 }
 
 #[test]
-fn birth_pubkey_substitution_and_retired_webvh_agent_are_rejected() {
+fn birth_pubkey_substitution_and_birth_fragment_are_rejected() {
     let (event, holder, _, did) = fixture();
     let birth_pub = Base64UrlString::new(arkret_canonical::base64url_encode(
         SigningKey::from_bytes(&[11; 32]).verifying_key().to_bytes(),
@@ -157,4 +157,133 @@ fn birth_identity_rejects_another_controller_station_or_non_realm_scope() {
     let (mut event, holder, signer, _) = fixture();
     event.scope_ref = ScopeRef::RealmGenesis;
     assert!(validate_agent_contact_birth_identity(&event, &holder, &signer).is_err());
+}
+
+struct NoPublicHistory;
+
+impl arkret_identity::AuthorityDidHistoryResolver for NoPublicHistory {
+    fn resolve_complete_history(
+        &self,
+        did: &Did,
+    ) -> Result<
+        arkret_models_identity::IdentityLogListResponseBody,
+        arkret_identity::AuthorityHistoryUnavailable,
+    > {
+        panic!("Contact Agent must never resolve public history for {did}")
+    }
+}
+
+#[test]
+fn agent_identity_never_resolves_public_history_and_rejects_even_matching_webvh_accounts() {
+    use arkret_identity::contact_authorization::verify_contact_agent_identity;
+
+    let (mut event, mut holder, signer, did) = fixture();
+    let accepted = verify_contact_agent_identity(&event, &holder, &did, &NoPublicHistory).unwrap();
+    assert_eq!(accepted.did(), &did);
+    assert_eq!(accepted.event_id(), &event.event_id);
+
+    let retired =
+        Did::new("did:webvh:QmNeYrZsfRc7rMmasMWDoLP2hSbzSK2pf867qHFc8mmcNC:alice.example").unwrap();
+    let ContactPeer::Agent {
+        actor_id,
+        controller_account_id,
+    } = &mut holder
+    else {
+        unreachable!()
+    };
+    *actor_id = ActorId::account(AccountId::new(
+        arkret_wire::project_did_to_core_id(&retired).unwrap(),
+        controller_account_id.station_id.clone(),
+    ));
+    event.actor_id = actor_id.clone();
+    let issuer = controller_account_id.clone();
+    let direct = ContactProducerSigner::direct(
+        DidUrl::new(format!("{retired}#runtime-1")).unwrap(),
+        signer.public_key_base64url().clone(),
+    )
+    .unwrap();
+    assert!(verify_contact_agent_identity(&event, &holder, &retired, &NoPublicHistory).is_err());
+    assert!(validate_agent_contact_birth_identity(&event, &holder, &direct).is_err());
+    event.executed_by = Some(ActorId::account(issuer));
+    event.authorization_ref = Some(
+        AuthorizationRef::new(
+            EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [91; 32]).to_string(),
+        )
+        .unwrap(),
+    );
+    let delegated = ContactProducerSigner::delegated(
+        DidUrl::new("did:web:controller.example#device-1").unwrap(),
+        signer.public_key_base64url().clone(),
+        retired.clone(),
+    )
+    .unwrap();
+    assert!(verify_contact_agent_identity(&event, &holder, &retired, &NoPublicHistory).is_err());
+    assert!(validate_agent_contact_birth_identity(&event, &holder, &delegated).is_err());
+}
+
+#[test]
+fn original_signatures_require_the_frozen_runtime_or_controller_device_key() {
+    use arkret_canonical::DigestSuite;
+    use arkret_identity::contact_authorization::verify_contact_event_producer;
+    use arkret_test_kit::keys::seeded_signer_for_seed;
+    use arkret_test_kit::sign_verifiable_event;
+    let suite = DigestSuite::Sha256;
+    for delegated in [false, true] {
+        let (mut event, holder, runtime, did) = fixture();
+        let ContactPeer::Agent {
+            controller_account_id,
+            ..
+        } = &holder
+        else {
+            unreachable!()
+        };
+        let (principal, method, seed) = if delegated {
+            event.executed_by = Some(ActorId::account(controller_account_id.clone()));
+            event.authorization_ref = Some(
+                AuthorizationRef::new(EventId::from_digest(suite, [91; 32]).to_string()).unwrap(),
+            );
+            (
+                Did::new("did:web:controller.example").unwrap(),
+                DidUrl::new("did:web:controller.example#device-1").unwrap(),
+                71,
+            )
+        } else {
+            (did.clone(), runtime.verification_method().clone(), 70)
+        };
+        let descriptor = |seed| {
+            let public = Base64UrlString::new(arkret_canonical::base64url_encode(
+                SigningKey::from_bytes(&[seed; 32])
+                    .verifying_key()
+                    .to_bytes(),
+            ))
+            .unwrap();
+            if delegated {
+                ContactProducerSigner::delegated(method.clone(), public, did.clone()).unwrap()
+            } else {
+                ContactProducerSigner::direct(method.clone(), public).unwrap()
+            }
+        };
+        if !delegated {
+            // Even a valid signature made by the birth key cannot stand in for
+            // the runtime key at a runtime-looking verification method.
+            let birth = seeded_signer_for_seed([11; 32], did.clone(), method.clone());
+            let signed = sign_verifiable_event(event.clone(), &birth, suite)
+                .unwrap()
+                .expect_verifiable();
+            let error = verify_contact_event_producer(&signed, &holder, &descriptor(11), suite)
+                .unwrap_err();
+            assert!(error.to_string().contains("birth public key"), "{error}");
+        }
+        let key = seeded_signer_for_seed([seed; 32], principal, method.clone());
+        let original = sign_verifiable_event(event, &key, suite)
+            .unwrap()
+            .expect_verifiable();
+        verify_contact_event_producer(&original, &holder, &descriptor(seed), suite).unwrap();
+        assert!(verify_contact_event_producer(&original, &holder, &descriptor(72), suite).is_err());
+        let mut changed = original.clone();
+        changed.created_at = at("2026-10-16T00:00:03Z");
+        assert!(
+            verify_contact_event_producer(&changed, &holder, &descriptor(seed), suite).is_err()
+        );
+    }
 }

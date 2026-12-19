@@ -1,6 +1,7 @@
 use arkret_canonical::DigestSuite;
 use arkret_models_collaboration::events_payloads::agent::AgentParticipationSetPayload;
 use arkret_models_collaboration::objects::productivity::BlindIndexQuery;
+use arkret_models_identity::AgentParticipationView;
 use arkret_wire::{
     ActorPrivateEventSubmitResponseBody, CommitStreamHead, EventId, RealmId, StreamCommitId,
     StreamRef,
@@ -52,13 +53,55 @@ fn agent_participation_cas_revision_roundtrips_as_decimal_strings() {
     assert_eq!(parsed.expected_server_revision, 9_223_372_036_854_775_806);
     assert_eq!(serde_json::to_value(&parsed).unwrap(), valid_payload);
 
-    let mut exhausted = valid_payload.clone();
-    exhausted["expected_server_revision"] = json!("9223372036854775807");
-    assert!(serde_json::from_value::<AgentParticipationSetPayload>(exhausted).is_err());
+    for revision in [0_u64, 7, 1 << 53, (1 << 53) + 1, i64::MAX as u64 - 1] {
+        let mut payload = valid_payload.clone();
+        payload["expected_server_revision"] = json!(revision.to_string());
+        if revision > 0 {
+            let view: AgentParticipationView = serde_json::from_value(json!({
+                "target_scope": payload["target_scope"],
+                "selection": payload["selection"],
+                "revision": revision.to_string(),
+                "next_replace_input": {"expected_server_revision": revision.to_string()}
+            }))
+            .unwrap();
+            payload["expected_server_revision"] =
+                json!(view)["next_replace_input"]["expected_server_revision"].clone();
+        }
+        let parsed: AgentParticipationSetPayload = serde_json::from_value(payload.clone()).unwrap();
+        parsed.validate().unwrap();
+        assert_eq!(parsed.expected_server_revision, revision);
+        assert_eq!(json!(parsed), payload);
+        let receipt = json!({
+            "event_kind": "ak.agent.participation.set",
+            "accepted_event_id": event_id,
+            "revision": (revision + 1).to_string()
+        });
+        let outcome: ActorPrivateEventSubmitResponseBody =
+            serde_json::from_value(receipt.clone()).unwrap();
+        assert_eq!(json!(outcome), receipt);
+    }
+    for invalid in [
+        json!("9223372036854775807"),
+        json!(0),
+        json!("07"),
+        json!("+7"),
+    ] {
+        let mut malformed = valid_payload.clone();
+        malformed["expected_server_revision"] = invalid;
+        assert!(serde_json::from_value::<AgentParticipationSetPayload>(malformed).is_err());
+    }
 
-    let mut numeric = valid_payload;
-    numeric["expected_server_revision"] = json!(0);
-    assert!(serde_json::from_value::<AgentParticipationSetPayload>(numeric).is_err());
+    let mut exhausted = json!({
+        "target_scope": valid_payload["target_scope"],
+        "selection": valid_payload["selection"],
+        "revision": i64::MAX.to_string()
+    });
+    let final_view: AgentParticipationView = serde_json::from_value(exhausted.clone()).unwrap();
+    assert_eq!(json!(final_view), exhausted);
+    for invalid in [json!(null), json!({"expected_server_revision": "0"})] {
+        exhausted["next_replace_input"] = invalid;
+        assert!(serde_json::from_value::<AgentParticipationView>(exhausted.clone()).is_err());
+    }
 
     let valid_outcome = json!({
         "event_kind": "ak.agent.participation.set",

@@ -252,30 +252,27 @@ fn verify_agent_holder_did_only(
     Ok(())
 }
 
-fn verify_agent_holder_binding(
-    event: &Event,
-    holder: &ContactPeer,
-    signer: &ContactProducerSigner,
-) -> Result<()> {
-    if !matches!(holder, ContactPeer::Agent { .. }) {
-        return Ok(());
-    }
-    crate::contact_producer_identity::validate_agent_contact_birth_identity(event, holder, signer)
-        .map(|_| ())
-        .map_err(invalid)
-}
-
-fn verify_holder(
+/// Check an exact historical Contact Event against its source-frozen producer.
+///
+/// Call only after authenticating the source Station signature over this Event
+/// and descriptor. This does not authorize new operations or resolve live keys.
+pub fn verify_contact_event_producer(
     event: &Event,
     holder: &ContactPeer,
     signer: &ContactProducerSigner,
     suite: DigestSuite,
 ) -> Result<()> {
     signer.validate_for_event(event, holder).map_err(invalid)?;
-    if event.actor_id != holder.contact_actor_id() || event.actor_id.as_account_id().is_none() {
+    if event.actor_id.fixed_route_service_id() != Some(holder.delivery_station_id()) {
         return Err(invalid(
             "Event actor differs from the expected complete Contact holder account",
         ));
+    }
+    if matches!(holder, ContactPeer::Agent { .. }) {
+        crate::contact_producer_identity::validate_agent_contact_birth_identity(
+            event, holder, signer,
+        )
+        .map_err(invalid)?;
     }
     event
         .validate_for_contact_history_structural()
@@ -565,16 +562,11 @@ fn verify_original_operation(
         operation.source_authority_at(),
         resolver,
     )?;
-    verify_holder(
+    verify_contact_event_producer(
         operation.event(),
         operation.holder(),
         operation.producer_signer(),
         suite,
-    )?;
-    verify_agent_holder_binding(
-        operation.event(),
-        operation.holder(),
-        operation.producer_signer(),
     )?;
     match operation {
         ContactOperationEvidence::Response {
