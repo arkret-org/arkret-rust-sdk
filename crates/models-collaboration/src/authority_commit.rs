@@ -463,7 +463,9 @@ impl PeerAuthoritySubmitRequestBody {
                     PeerRegisteredAtomicUnit::DirectConversationFounding(unit) => {
                         &unit.committed_events
                     }
-                    PeerRegisteredAtomicUnit::MembershipCompensation(_) => &[],
+                    PeerRegisteredAtomicUnit::MembershipCompensation(unit) => {
+                        std::slice::from_ref(&unit.committed_event)
+                    }
                 };
                 arkret_wire::validate_endpoint_auth_dictionary(
                     &value.endpoint_auth_bundles,

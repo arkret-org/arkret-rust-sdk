@@ -1249,6 +1249,16 @@ impl PeerAuthorityForwardCompensationRequestBody {
             event,
             self.producer_device_evidence.as_ref(),
         )?;
+        arkret_wire::validate_endpoint_auth_dictionary(
+            &self.endpoint_auth_bundles,
+            self.producer_device_evidence.iter().filter_map(|source| {
+                source
+                    .device_projection_attestation
+                    .attestation
+                    .endpoint_auth_bundle_id
+                    .as_ref()
+            }),
+        )?;
         match &core.executor_id {
             ActorId::Account { account_id }
                 if actual_device.is_some() && account_id.station_id == core.executor_service_id => {
@@ -2768,7 +2778,8 @@ pub fn validate_new_producer_admission_fact(
     fact: Option<&HistoricalProducerSignerFact>,
     suite: arkret_canonical::DigestSuite,
 ) -> Result<()> {
-    if event.actor_id.as_realm_actor_id().is_some() || event.actor_id.as_realm_ghost_id().is_some() {
+    if event.actor_id.as_realm_actor_id().is_some() || event.actor_id.as_realm_ghost_id().is_some()
+    {
         return match fact {
             Some(
                 fact @ (HistoricalProducerSignerFact::RealmDevice(_)
@@ -3087,7 +3098,9 @@ impl RealmDeviceHistoricalSignerFact {
         if self.event_id != event.event_id
             || &self.actor_id != event.actual_signer()
             || (event.executed_by.is_some() && event.ghost_gateway().is_none())
-            || self.actor_id.as_realm_actor_id()
+            || self
+                .actor_id
+                .as_realm_actor_id()
                 .is_none_or(|actor| Some(&actor.realm_id) != event.scope_ref.realm_id())
             || self.authorized_generation_ref == 0
             || self
@@ -3327,6 +3340,12 @@ impl HistoricalProducerSignerFact {
         match self {
             Self::AccountDevice(f) => Some(&f.endpoint_auth_bundle_id),
             Self::AgentRuntime(f) => Some(&f.endpoint_auth_bundle_id),
+            Self::MembershipCompensation(f) => match &f.executor_signer_fact {
+                CompensationExecutorSignerFact::AccountDevice(device) => {
+                    Some(&device.endpoint_auth_bundle_id)
+                }
+                CompensationExecutorSignerFact::Station(_) => None,
+            },
             _ => None,
         }
     }
