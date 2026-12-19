@@ -519,17 +519,24 @@ impl Client {
         destination: &DidCoreId,
         protocol: &str,
     ) -> Result<AppletProtocolMetadata> {
-        reject_path_segment(protocol)?;
+        if !arkret_wire::valid_ghost_protocol(protocol) {
+            return Err(crate::Error::Protocol("invalid Applet protocol".into()));
+        }
         let path = bind(Operation::EdgeAppletProtocolResourceGetV1, protocol)?;
         let request = self
             .service_request(path)?
             .header(crate::HEADER_SOURCE_SERVICE_ID, source.as_str())
             .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str());
-        self.send_json_protocol_replay_safe_for_scenario(
-            request,
-            HttpSignatureScenario::ServiceToServiceV1,
-        )
-        .await
+        let metadata: AppletProtocolMetadata = self
+            .send_json_protocol_replay_safe_for_scenario(
+                request,
+                HttpSignatureScenario::ServiceToServiceV1,
+            )
+            .await?;
+        if metadata.protocol != protocol {
+            return Err(crate::Error::Protocol("Applet protocol mismatch".into()));
+        }
+        Ok(metadata)
     }
 }
 
@@ -614,10 +621,13 @@ mod native_retry_tests {
         let public = key.verifying_key();
         let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [92; 32]);
         let realm = RealmId::from_event_id(&event);
-        let actor = ActorId::realm(RealmActorId::new(
-            realm.clone(),
-            DidCoreId::new("ak:did_core:webvh:zcontrol").unwrap(),
-        ).unwrap());
+        let actor = ActorId::realm(
+            RealmActorId::new(
+                realm.clone(),
+                DidCoreId::new("ak:did_core:webvh:zcontrol").unwrap(),
+            )
+            .unwrap(),
+        );
         let station = DidCoreId::new("ak:did_core:webvh:zgovernor").unwrap();
         let metadata = RealmActorControlHttpMetadata {
             actor_id: actor.clone(),
@@ -780,10 +790,13 @@ mod native_retry_tests {
             let applet_id =
                 AppletId::new("ak:applet:01964137-0000-7000-8000-000000000081").unwrap();
             let metadata = AppletManagedDeviceMetadata {
-                actor_id: ActorId::realm(arkret_wire::RealmActorId::new(
-                    scope.require_realm_id().unwrap().clone(),
-                    account.principal_id.clone(),
-                ).unwrap()),
+                actor_id: ActorId::realm(
+                    arkret_wire::RealmActorId::new(
+                        scope.require_realm_id().unwrap().clone(),
+                        account.principal_id.clone(),
+                    )
+                    .unwrap(),
+                ),
                 device_id: DeviceId::new("ak:device:01964137-0000-7000-8000-000000000081").unwrap(),
                 authorization_event_id: EventId::from_digest(
                     arkret_canonical::DigestSuite::Sha256,
@@ -1017,10 +1030,13 @@ mod native_retry_tests {
             )),
         };
         let metadata = AppletManagedDeviceMetadata {
-            actor_id: ActorId::realm(arkret_wire::RealmActorId::new(
-                scope.require_realm_id().unwrap().clone(),
-                account.principal_id.clone(),
-            ).unwrap()),
+            actor_id: ActorId::realm(
+                arkret_wire::RealmActorId::new(
+                    scope.require_realm_id().unwrap().clone(),
+                    account.principal_id.clone(),
+                )
+                .unwrap(),
+            ),
             device_id: device.clone(),
             authorization_event_id: authorization.clone(),
             applet_id: AppletId::new("ak:applet:01964137-0000-7000-8000-000000000092").unwrap(),

@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct GhostExternalTuple {
+    #[serde(deserialize_with = "crate::applet_models::deserialize_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub instance_id: String,

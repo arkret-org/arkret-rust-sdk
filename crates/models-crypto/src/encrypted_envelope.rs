@@ -313,6 +313,18 @@ impl EncryptedEnvelopeEncryptionContext {
 
 impl EncryptedEnvelope {
     pub const SCHEMA: &'static str = SchemaId::ENCRYPTED_ENVELOPE_V1;
+
+    pub fn validate_pin_note(&self) -> Result<()> {
+        self.validate()?;
+        if self.content_type != "text/plain" || self.encryption_context.routing_context().is_some()
+        {
+            return Err(WireError::Protocol(
+                "pin note requires text/plain without routing context".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<()> {
         let EncryptedEnvelopeEncryptionContext::EpochContent {
             content_key_salt,

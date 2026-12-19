@@ -4,6 +4,7 @@
 // Input: schemas/applet-edge-operations.schema.json
 // Input: schemas/applet-install-authoring.schema.json
 // Input: schemas/applet-install-plan.schema.json
+// Input: schemas/applet-package.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json

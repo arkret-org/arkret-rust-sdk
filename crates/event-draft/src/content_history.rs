@@ -7,20 +7,45 @@ use arkret_wire::{Event, Result, WireError};
 use crate::{EventContentEnvelope, EventContentEnvelopesExt, content_block_plaintext};
 
 fn attachment_suffix(remaining: &[String]) -> Result<()> {
-    match remaining {
-        [field, position, rest @ ..] if field == "parts" => {
-            index(position)?;
-            attachment_suffix(rest)
+    fn descend(tokens: &[String], allow_forward: bool, root: bool) -> Result<()> {
+        match tokens {
+            [field, position, rest @ ..] if field == "parts" => {
+                index(position)?;
+                descend(rest, allow_forward, false)
+            }
+            [field, entries, position, snapshot, rest @ ..]
+                if allow_forward
+                    && field == "forwarded"
+                    && entries == "forwarded_messages"
+                    && snapshot == "snapshot_content" =>
+            {
+                if index(position)? >= 100 {
+                    return Err(invalid("invalid forwarded entry index"));
+                }
+                descend(rest, false, false)
+            }
+            [poll, question, rest @ ..] if root && poll == "poll" && question == "question" => {
+                descend(rest, false, false)
+            }
+            [poll, answers, position, text, rest @ ..]
+                if root && poll == "poll" && answers == "answers" && text == "text" =>
+            {
+                index(position)?;
+                descend(rest, false, false)
+            }
+            [field] if field == "attachment" => Ok(()),
+            [field, position, attachment]
+                if field == "thumbnails" && attachment == "attachment" =>
+            {
+                index(position)?;
+                Ok(())
+            }
+            _ => Err(invalid(
+                "history pointer does not select a registered complete attachment",
+            )),
         }
-        [field] if field == "attachment" => Ok(()),
-        [field, position] if field == "attachments" => {
-            index(position)?;
-            Ok(())
-        }
-        _ => Err(invalid(
-            "history pointer does not select a registered complete attachment",
-        )),
     }
+    descend(remaining, true, true)
 }
 
 /// Public structural admission only. Descendants of ciphertext still require
@@ -106,38 +131,14 @@ fn index(value: &str) -> Result<usize> {
 }
 
 fn attachment_in_block(block: &ContentBlock, remaining: &[String]) -> Result<EncryptedAttachment> {
-    // Validate the registered descriptor collection and conflicting resources
-    // before selecting one exact original array position.
-    block.encrypted_attachments()?;
-    match remaining {
-        [field, position, rest @ ..] if field == "parts" => {
-            let part = block
-                .parts
-                .get(index(position)?)
-                .ok_or_else(|| invalid("history ContentBlock part is absent"))?;
-            attachment_in_block(part, rest)
-        }
-        [field] if field == "attachment" => block
-            .extra
-            .get("attachment")
-            .cloned()
-            .ok_or_else(|| invalid("history attachment is absent"))
-            .and_then(|value| serde_json::from_value(value).map_err(Into::into)),
-        [field, position] if field == "attachments" => {
-            let values = block
-                .extra
-                .get("attachments")
-                .and_then(serde_json::Value::as_array)
-                .ok_or_else(|| invalid("history attachment array is absent"))?;
-            let value = values
-                .get(index(position)?)
-                .ok_or_else(|| invalid("history attachment position is absent"))?;
-            Ok(serde_json::from_value(value.clone())?)
-        }
-        _ => Err(invalid(
-            "history pointer does not select a registered complete key slot",
-        )),
-    }
+    attachment_suffix(remaining)?;
+    let expected = format!("/{}", remaining.join("/"));
+    block
+        .attachment_slots()?
+        .into_iter()
+        .find(|(path, _)| *path == expected)
+        .map(|(_, descriptor)| descriptor)
+        .ok_or_else(|| invalid("history attachment slot is absent"))
 }
 
 fn original_plain_block(
@@ -234,37 +235,11 @@ pub fn history_attachment_slots(
     block: &ContentBlock,
     content_path: &str,
 ) -> Result<Vec<(String, EncryptedAttachment)>> {
-    fn collect(
-        block: &ContentBlock,
-        path: &str,
-        output: &mut Vec<(String, EncryptedAttachment)>,
-    ) -> Result<()> {
-        if let Some(value) = block.extra.get("attachment") {
-            output.push((
-                format!("{path}/attachment"),
-                serde_json::from_value(value.clone())?,
-            ));
-        }
-        if let Some(values) = block.extra.get("attachments") {
-            let values = values
-                .as_array()
-                .ok_or_else(|| invalid("history attachments are not an array"))?;
-            for (index, value) in values.iter().enumerate() {
-                output.push((
-                    format!("{path}/attachments/{index}"),
-                    serde_json::from_value(value.clone())?,
-                ));
-            }
-        }
-        for (index, part) in block.parts.iter().enumerate() {
-            collect(part, &format!("{path}/parts/{index}"), output)?;
-        }
-        Ok(())
-    }
-    block.encrypted_attachments()?;
-    let mut output = Vec::new();
-    collect(block, content_path, &mut output)?;
-    Ok(output)
+    Ok(block
+        .attachment_slots()?
+        .into_iter()
+        .map(|(path, descriptor)| (format!("{content_path}{path}"), descriptor))
+        .collect())
 }
 
 /// Original plaintext ContentBlocks at registered Event carrier paths only.

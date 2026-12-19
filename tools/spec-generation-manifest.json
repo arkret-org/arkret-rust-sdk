@@ -1253,6 +1253,7 @@
         "ExternalRef"
       ],
       "transitive_artifacts": [
+        "schemas/applet-package.schema.json",
         "schemas/common-ids.schema.json"
       ]
     },

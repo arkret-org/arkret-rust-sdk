@@ -66,8 +66,11 @@ fn committed_add_replaces_the_entry_and_reorder_preserves_its_note() {
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/content-history-fixture.json")
             .unwrap();
-    let note: EncryptedEnvelope =
+    let mut note: EncryptedEnvelope =
         serde_json::from_value(fixture["kat"]["envelope"].clone()).unwrap();
+    assert!(note.validate_pin_note().is_err());
+    note.content_type = "text/plain".into();
+    note.validate_pin_note().unwrap();
     let mut current = PinCurrentValue::default();
     current
         .apply(&add(B, "z", Some(note.clone())), &source(1))
@@ -216,4 +219,16 @@ fn add_and_reorder_with_identical_payloads_use_the_signed_event_kind() {
         PinOperation::from_event(&event).unwrap(),
         PinOperation::Reorder(_)
     ));
+}
+
+#[test]
+fn pin_note_plaintext_is_utf8_and_bounded_by_code_points() {
+    assert_eq!(PinAddPayload::decode_note_text(b"").unwrap(), "");
+    let text = "\u{1f4cc}".repeat(2048);
+    assert_eq!(
+        PinAddPayload::decode_note_text(text.as_bytes()).unwrap(),
+        text
+    );
+    assert!(PinAddPayload::decode_note_text(format!("{text}x").as_bytes()).is_err());
+    assert!(PinAddPayload::decode_note_text(&[0xff]).is_err());
 }

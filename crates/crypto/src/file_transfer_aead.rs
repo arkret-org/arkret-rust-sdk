@@ -316,6 +316,80 @@ mod tests {
     }
 
     #[test]
+    fn deletion_drops_all_live_fields_and_wins_over_late_delivery() {
+        use arkret_models_collaboration::objects::productivity::{
+            FILE_TRANSFER_KEY_MESSAGE_KIND, FileTransferAccessVisibility, FileTransferKeyDelivery,
+            FileTransferValue, file_transfer_account_data_key,
+        };
+        use arkret_wire::Hlc;
+
+        let before = "2026-08-31T23:59:59.999Z";
+        let expiry = "2026-09-01T00:00:00.000Z";
+        let earlier = Hlc::new("01970e589d21-0001-a13f9c2e").unwrap();
+        let later = Hlc::new("01970e589d21-0002-a13f9c2e").unwrap();
+        for bound in [false, true] {
+            let mut record = transfer_record(descriptor(), 0, &[0; 16]);
+            let device = record.origin_device_id.clone();
+            if bound {
+                record.access.visibility = FileTransferAccessVisibility::DeviceBound;
+                record.access.recipient_device_ids = vec![device.clone()];
+                record.encryption.key_delivery = FileTransferKeyDelivery::ToDeviceWrappedKey {
+                    key_message_kind: FILE_TRANSFER_KEY_MESSAGE_KIND.into(),
+                };
+            }
+            let id = record.transfer_id.clone();
+            let namespace = &[7; 32];
+            let key = file_transfer_account_data_key(namespace, &id).unwrap();
+            let live = FileTransferValue::Live(Box::new(record));
+            live.validate_for_account_data_key(namespace, &key).unwrap();
+            assert_eq!(
+                live.check_key_recipient(&id, &device, before).is_ok(),
+                bound
+            );
+            assert!(live.live_at(expiry).is_err());
+            let deleted = live.clone().delete(earlier.clone());
+            let expired = live.clone().expire(expiry, later.clone()).unwrap();
+            assert!(deleted.check_key_recipient(&id, &device, before).is_err());
+            assert!(expired.live_at(before).is_err());
+            assert!(
+                deleted
+                    .validate_for_account_data_key(&[8; 32], &key)
+                    .is_err()
+            );
+            for (local, current, expected) in [
+                (&live, &deleted, &deleted),
+                (&deleted, &live, &deleted),
+                (&expired, &deleted, &expired),
+                (&deleted, &expired, &expired),
+                (&expired, &expired, &expired),
+            ] {
+                let merged = local
+                    .clone()
+                    .merge_current(current.clone(), namespace, &key)
+                    .unwrap();
+                assert_eq!(&merged, expected);
+            }
+            let mut raw = serde_json::to_value(&deleted).unwrap();
+            assert_eq!(
+                raw,
+                json!({
+                    "kind": "file_transfer", "transfer_id": id,
+                    "updated_hlc": earlier, "status": "deleted"
+                })
+            );
+            assert_eq!(
+                serde_json::from_value::<FileTransferValue>(raw.clone()).unwrap(),
+                deleted
+            );
+            raw["encryption"] = Value::Null;
+            assert!(serde_json::from_value::<FileTransferValue>(raw).is_err());
+            let mut full = serde_json::to_value(live).unwrap();
+            full["status"] = json!("deleted");
+            assert!(serde_json::from_value::<FileTransferValue>(full).is_err());
+        }
+    }
+
+    #[test]
     fn empty_stream_transcript_is_exact_and_has_one_authenticated_segment() {
         let encryption = descriptor();
         let (nonce, aad, length) =

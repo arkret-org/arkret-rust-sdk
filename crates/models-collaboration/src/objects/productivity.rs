@@ -982,6 +982,18 @@ impl<'de> Deserialize<'de> for PinAddPayload {
 }
 
 impl PinAddPayload {
+    /// Decode a note only after authenticating its original encrypted slot.
+    pub fn decode_note_text(bytes: &[u8]) -> Result<&str> {
+        let text = std::str::from_utf8(bytes)
+            .map_err(|_| WireError::Protocol("invalid UTF-8 pin note".into()))?;
+        if text.chars().count() > 2048 {
+            return Err(WireError::Protocol(
+                "pin note exceeds 2048 code points".into(),
+            ));
+        }
+        Ok(text)
+    }
+
     pub fn validate(&self) -> Result<()> {
         validate_pin_target_and_ranks(&self.target_ref, [self.rank.as_str()])?;
         if self.note.is_some() && self.encrypted_note.is_some()
@@ -995,7 +1007,7 @@ impl PinAddPayload {
             ));
         }
         if let Some(note) = &self.encrypted_note {
-            note.validate()?;
+            note.validate_pin_note()?;
         }
         Ok(())
     }
@@ -1700,7 +1712,131 @@ pub enum FileTransferStatus {
     Available,
     Downloaded,
     Dismissed,
+}
+
+/// Only live records can reach attachment operations. Deletion consumes the record.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum FileTransferValue {
+    Live(Box<FileTransferRecord>),
+    Deleted(FileTransferTombstone),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FileTransferTombstone {
+    kind: FileTransferKind,
+    transfer_id: String,
+    updated_hlc: Hlc,
+    status: DeletedStatus,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum FileTransferKind {
+    FileTransfer,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum DeletedStatus {
     Deleted,
+}
+
+impl FileTransferValue {
+    pub fn transfer_id(&self) -> &str {
+        match self {
+            Self::Live(record) => &record.transfer_id,
+            Self::Deleted(marker) => &marker.transfer_id,
+        }
+    }
+
+    pub fn validate_for_account_data_key(&self, namespace_key: &[u8], key: &str) -> Result<()> {
+        if file_transfer_account_data_key(namespace_key, self.transfer_id())? != key {
+            return Err(WireError::Protocol("file-transfer key mismatch".into()));
+        }
+        if let Self::Live(record) = self {
+            record.validate()?;
+        }
+        Ok(())
+    }
+
+    pub fn delete(self, updated_hlc: Hlc) -> Self {
+        match self {
+            Self::Deleted(mut marker) => {
+                if updated_hlc.as_str() > marker.updated_hlc.as_str() {
+                    marker.updated_hlc = updated_hlc;
+                }
+                Self::Deleted(marker)
+            }
+            Self::Live(record) => Self::Deleted(FileTransferTombstone {
+                kind: FileTransferKind::FileTransfer,
+                transfer_id: record.transfer_id,
+                updated_hlc,
+                status: DeletedStatus::Deleted,
+            }),
+        }
+    }
+
+    /// Reconcile the decrypted holder value before issuing a fresh revision CAS.
+    pub fn merge_current(self, current: Self, namespace_key: &[u8], key: &str) -> Result<Self> {
+        self.validate_for_account_data_key(namespace_key, key)?;
+        current.validate_for_account_data_key(namespace_key, key)?;
+        if self.transfer_id() != current.transfer_id() {
+            return Err(WireError::Protocol(
+                "file-transfer identity mismatch".into(),
+            ));
+        }
+        let keep_local = match (&self, &current) {
+            (Self::Deleted(a), Self::Deleted(b)) => a.updated_hlc.as_str() > b.updated_hlc.as_str(),
+            (Self::Deleted(_), _) => true,
+            (_, Self::Deleted(_)) => false,
+            (Self::Live(a), Self::Live(b)) => a.updated_hlc > b.updated_hlc,
+        };
+        Ok(if keep_local { self } else { current })
+    }
+
+    /// Evaluate after authenticating and decrypting the current account-data value.
+    pub fn expire(self, now: &str, updated_hlc: Hlc) -> Result<Self> {
+        canonical::validate_timestamp_canonical(now)?;
+        if let Self::Live(record) = &self {
+            record.validate()?;
+            if now >= record.retention_expires_at.as_str() {
+                return Ok(self.delete(updated_hlc));
+            }
+        }
+        Ok(self)
+    }
+
+    pub fn live_at(&self, now: &str) -> Result<&FileTransferRecord> {
+        canonical::validate_timestamp_canonical(now)?;
+        if let Self::Live(record) = self {
+            record.validate()?;
+            if now < record.retention_expires_at.as_str() {
+                return Ok(record);
+            }
+        }
+        Err(WireError::Protocol(
+            "deleted or expired file transfer".into(),
+        ))
+    }
+
+    pub fn check_key_recipient(&self, transfer_id: &str, device_id: &str, now: &str) -> Result<()> {
+        let record = self.live_at(now)?;
+        if record.transfer_id != transfer_id
+            || record.access.visibility != FileTransferAccessVisibility::DeviceBound
+            || !record
+                .access
+                .recipient_device_ids
+                .iter()
+                .any(|id| id == device_id)
+        {
+            return Err(WireError::Protocol(
+                "file-transfer key recipient mismatch".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

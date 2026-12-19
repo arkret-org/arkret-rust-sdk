@@ -1,5 +1,7 @@
 //! Message and content-block event payloads.
 
+mod media;
+
 use std::collections::BTreeMap;
 
 use arkret_models_crypto::{
@@ -70,6 +72,11 @@ impl<'de> Deserialize<'de> for MessageRevisePayload {
                 "Direct controls cannot be revised",
             ));
         }
+        if let Some(block) = &wire.content {
+            block
+                .validate_media_carrier(false)
+                .map_err(serde::de::Error::custom)?;
+        }
         if wire.content.is_some() == wire.encrypted_content.is_some() {
             return Err(serde::de::Error::custom(
                 "message_revise_payload requires exactly one content carrier",
@@ -114,7 +121,7 @@ pub const CONTENT_KIND_POLL: &str = "ak.content.poll";
 pub const CONTENT_KIND_POLL_RESPONSE: &str = "ak.content.poll.response";
 
 /// Extensible ContentBlock used by message, and Strand content fields.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ContentBlock {
     pub kind: ContentBlockKind,
     pub body: String,
@@ -122,6 +129,46 @@ pub struct ContentBlock {
     pub parts: Vec<ContentBlock>,
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
+}
+
+impl<'de> Deserialize<'de> for ContentBlock {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct WireBlock {
+            kind: ContentBlockKind,
+            body: String,
+            #[serde(
+                default,
+                deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+            )]
+            parts: Option<Vec<ContentBlock>>,
+            #[serde(flatten)]
+            extra: BTreeMap<String, Value>,
+        }
+        let wire = WireBlock::deserialize(deserializer)?;
+        if wire.parts.is_some() != (wire.kind == ContentBlockKind::Composite) {
+            return Err(serde::de::Error::custom(
+                "only composite content requires parts",
+            ));
+        }
+        let block = Self {
+            kind: wire.kind,
+            body: wire.body,
+            parts: wire.parts.unwrap_or_default(),
+            extra: wire.extra,
+        };
+        if block.is_media()
+            || matches!(
+                block.kind,
+                ContentBlockKind::Composite | ContentBlockKind::Forwarded | ContentBlockKind::Poll
+            )
+        {
+            block.resources(None).map_err(serde::de::Error::custom)?;
+        }
+        Ok(block)
+    }
 }
 
 impl MlsPayloadType for ContentBlock {
@@ -138,120 +185,41 @@ impl ContentBlock {
             || self.parts.iter().any(Self::contains_verification)
     }
 
-    /// Resolve the private descriptor for this content's actual media resource.
-    /// Attachment list order is not a resource selector.
+    /// Resolve the descriptor bound to the main resource, never a hint or preview.
     pub fn rendered_encrypted_attachment(&self) -> Result<Option<EncryptedAttachment>> {
-        if self.kind == ContentBlockKind::LongText {
-            self.validate_long_text()?;
-            return self
-                .extra
-                .get("attachment")
-                .map(|value| {
-                    serde_json::from_value(value.clone())
-                        .map_err(|error| WireError::Protocol(format!("attachment: {error}")))
-                })
-                .transpose();
-        }
-        let Some(value) = self.extra.get("attachments") else {
-            return Ok(None);
-        };
-        let descriptors: Vec<EncryptedAttachment> = serde_json::from_value(value.clone())
-            .map_err(|error| WireError::Protocol(format!("attachments: {error}")))?;
-        if descriptors.is_empty() {
+        if !self.is_media() && self.kind != ContentBlockKind::LongText {
             return Ok(None);
         }
-        let reference = self.blob_ref().ok_or_else(|| {
-            WireError::Protocol("encrypted media requires its content blob_ref".into())
-        })?;
-        let mut matching = descriptors
+        Ok(self
+            .resources(None)?
+            .slots
             .into_iter()
-            .filter(|descriptor| descriptor.blob_ref().as_str() == reference);
-        let descriptor = matching.next().ok_or_else(|| {
-            WireError::Protocol("encrypted descriptor does not bind the content resource".into())
-        })?;
-        if matching.any(|other| other != descriptor) {
-            return Err(WireError::Protocol(
-                "encrypted resource has ambiguous descriptors".into(),
-            ));
-        }
-        if self.extra.contains_key("mime_type") && self.mime_type() != Some(descriptor.media_type())
-        {
-            return Err(WireError::Protocol(
-                "content MIME differs from encrypted descriptor".into(),
-            ));
-        }
-        if self.extra.contains_key("size_bytes")
-            && self.size_bytes() != Some(descriptor.size_bytes())
-        {
-            return Err(WireError::Protocol(
-                "content size differs from encrypted descriptor".into(),
-            ));
-        }
-        Ok(Some(descriptor))
-    }
-    /// Canonical references from structured media and the sole long-text carrier.
-    pub fn referenced_blobs(&self) -> Result<Vec<String>> {
-        let mut refs = std::collections::BTreeSet::new();
-        if let Some(reference) = self.blob_ref() {
-            BlobRef::new(reference.to_owned())?;
-            refs.insert(reference.to_owned());
-        }
-        if let Some(value) = self.extra.get("attachment") {
-            let descriptor: EncryptedAttachment = serde_json::from_value(value.clone())
-                .map_err(|e| WireError::Protocol(format!("attachment: {e}")))?;
-            refs.insert(descriptor.blob_ref().as_str().to_owned());
-        }
-        if let Some(value) = self.extra.get("attachments") {
-            let descriptors: Vec<EncryptedAttachment> = serde_json::from_value(value.clone())
-                .map_err(|e| WireError::Protocol(format!("attachments: {e}")))?;
-            for descriptor in descriptors {
-                refs.insert(descriptor.blob_ref().as_str().to_owned());
-            }
-        }
-        for part in &self.parts {
-            refs.extend(part.referenced_blobs()?);
-        }
-        Ok(refs.into_iter().collect())
+            .find(|(path, _)| path == "/attachment")
+            .map(|(_, item)| item))
     }
 
-    /// The registered descriptor slots only. Arbitrary extension JSON is not
-    /// a cryptographic dependency source. Identical references may repeat;
-    /// conflicting immutable descriptors for one resource are rejected.
-    pub fn encrypted_attachments(&self) -> Result<Vec<EncryptedAttachment>> {
-        fn collect(
-            block: &ContentBlock,
-            output: &mut BTreeMap<BlobRef, EncryptedAttachment>,
-        ) -> Result<()> {
-            let mut descriptors = Vec::new();
-            if let Some(value) = block.extra.get("attachment") {
-                descriptors.push(serde_json::from_value::<EncryptedAttachment>(
-                    value.clone(),
-                )?);
-            }
-            if let Some(value) = block.extra.get("attachments") {
-                descriptors.extend(serde_json::from_value::<Vec<EncryptedAttachment>>(
-                    value.clone(),
-                )?);
-            }
-            for descriptor in descriptors {
-                let reference = descriptor.blob_ref().clone();
-                if let Some(previous) = output.insert(reference, descriptor.clone())
-                    && previous != descriptor
-                {
-                    return Err(WireError::Protocol(
-                        "content has conflicting attachment descriptors".into(),
-                    ));
-                }
-            }
-            for part in &block.parts {
-                collect(part, output)?;
-            }
-            Ok(())
-        }
-        let mut descriptors = BTreeMap::new();
-        collect(self, &mut descriptors)?;
-        Ok(descriptors.into_values().collect())
+    pub fn referenced_blobs(&self) -> Result<Vec<String>> {
+        Ok(self.resources(None)?.references.into_iter().collect())
     }
+
+    pub fn encrypted_attachments(&self) -> Result<Vec<EncryptedAttachment>> {
+        Ok(self.resources(None)?.unique.into_values().collect())
+    }
+
+    /// Ordered paths relative to this block. Do not collapse repeated slots.
+    pub fn attachment_slots(&self) -> Result<Vec<(String, EncryptedAttachment)>> {
+        Ok(self.resources(None)?.slots)
+    }
+
+    /// Validate the authenticated carrier and every registered nested media role.
+    pub fn validate_media_carrier(&self, encrypted: bool) -> Result<()> {
+        self.resources(Some(encrypted)).map(|_| ())
+    }
+
+    fn resources(&self, encrypted: Option<bool>) -> Result<media::Resources> {
+        media::resources(&self.to_value()?, encrypted)
+    }
+
     /// Build the sole E2EE long-text carrier with an existing typed descriptor.
     pub fn encrypted_long_text(full_body: &str, attachment: EncryptedAttachment) -> Result<Self> {
         let EncryptedAttachment::Stream(ref stream) = attachment else {
@@ -389,7 +357,7 @@ impl ContentBlock {
     }
 
     pub fn parsed_kind(&self) -> ContentBlockKind {
-        self.kind
+        self.kind.clone()
     }
 
     pub fn is_media(&self) -> bool {
@@ -403,7 +371,7 @@ impl ContentBlock {
         if self.kind != ContentBlockKind::Composite {
             return None;
         }
-        self.parts.iter().find(|part| part.is_media())
+        self.parts.iter().find_map(Self::first_media_block)
     }
 
     pub fn extra_str(&self, key: &str) -> Option<&str> {
@@ -415,11 +383,16 @@ impl ContentBlock {
     }
 
     pub fn blob_ref(&self) -> Option<&str> {
+        if !self.is_media() && self.kind != ContentBlockKind::LongText {
+            return None;
+        }
         self.extra_str("blob_ref")
+            .or_else(|| self.extra.get("attachment")?.get("blob_ref")?.as_str())
     }
 
-    pub fn mime_type(&self) -> Option<&str> {
-        self.extra_str("mime_type")
+    pub fn media_type(&self) -> Option<&str> {
+        self.extra_str("media_type")
+            .or_else(|| self.extra.get("attachment")?.get("media_type")?.as_str())
     }
 
     pub fn filename(&self) -> Option<&str> {
@@ -428,11 +401,14 @@ impl ContentBlock {
 
     pub fn size_bytes(&self) -> Option<u64> {
         self.extra_u64("size_bytes")
+            .or_else(|| self.extra.get("attachment")?.get("size_bytes")?.as_u64())
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ContentBlockKind {
+    Forwarded,
+    Extension(String),
     Composite,
     Text,
     LongText,
@@ -456,6 +432,7 @@ impl std::fmt::Display for ContentBlockKind {
 impl ContentBlockKind {
     pub fn parse(value: &str) -> Option<Self> {
         match value {
+            "ak.content.forwarded" => Some(Self::Forwarded),
             CONTENT_KIND_COMPOSITE => Some(Self::Composite),
             CONTENT_KIND_TEXT => Some(Self::Text),
             CONTENT_KIND_LONG_TEXT => Some(Self::LongText),
@@ -468,12 +445,27 @@ impl ContentBlockKind {
             CONTENT_KIND_POLL => Some(Self::Poll),
             CONTENT_KIND_POLL_RESPONSE => Some(Self::PollResponse),
             "ak.content.contact_verification" => Some(Self::ContactVerification),
+            _ if !value.starts_with("ak.")
+                && value.contains('.')
+                && value.split('.').all(|part| {
+                    part.as_bytes()
+                        .first()
+                        .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+                        && part.bytes().all(|c| {
+                            c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'-' | b'_')
+                        })
+                }) =>
+            {
+                Some(Self::Extension(value.to_owned()))
+            }
             _ => None,
         }
     }
 
-    pub fn as_str(&self) -> &'static str {
+    pub fn as_str(&self) -> &str {
         match self {
+            Self::Forwarded => "ak.content.forwarded",
+            Self::Extension(kind) => kind,
             Self::Composite => CONTENT_KIND_COMPOSITE,
             Self::Text => CONTENT_KIND_TEXT,
             Self::LongText => CONTENT_KIND_LONG_TEXT,
@@ -915,7 +907,7 @@ impl ContentBlock {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ContentBlockMediaAttachment {
     pub blob_ref: String,
-    pub mime_type: Option<String>,
+    pub media_type: Option<String>,
     pub filename: Option<String>,
     pub size_bytes: Option<u64>,
     pub caption: String,
@@ -1195,20 +1187,16 @@ impl MessageCreatePayload {
         let Some(block) = content.first_media_block() else {
             return Ok(None);
         };
-        let Some(blob_ref) = block
-            .blob_ref()
-            .map(str::to_owned)
-            .or_else(|| self.blob_refs.first().cloned())
-        else {
+        let Some(blob_ref) = block.blob_ref().map(str::to_owned) else {
             return Ok(None);
         };
-        let mime_type = block.mime_type().map(str::to_owned);
+        let media_type = block.media_type().map(str::to_owned);
         let filename = block.filename().map(str::to_owned);
         let size_bytes = block.size_bytes();
         let caption = content.body;
         Ok(Some(ContentBlockMediaAttachment {
             blob_ref,
-            mime_type,
+            media_type,
             filename,
             size_bytes,
             caption,
@@ -1216,6 +1204,9 @@ impl MessageCreatePayload {
     }
 
     pub fn to_value(&self) -> Result<Value> {
+        if let Some(content) = &self.content {
+            content.validate_media_carrier(false)?;
+        }
         if self.audience_revision.is_some() != self.participant_authority_digest.is_some()
             || (self.encrypted_content.is_some() && self.audience_revision.is_some())
         {
@@ -1297,7 +1288,10 @@ pub fn validate_content_block(block: &Value) -> ContentBlockValidationResult<()>
     let parsed = ContentBlock::from_value(block.clone())
         .map_err(|_| ContentBlockValidationError::new("content block is invalid"))?;
     crate::events_payloads::mention::validate_mention_carriers(object)?;
+    media::resources(block, None)
+        .map_err(|_| ContentBlockValidationError::new("invalid content tree or attachment"))?;
     match parsed.kind {
+        ContentBlockKind::Forwarded | ContentBlockKind::Extension(_) => Ok(()),
         ContentBlockKind::Composite => validate_composite_content_block(block),
         ContentBlockKind::Text => validate_text_content_block(block),
         ContentBlockKind::LongText => ContentBlock::from_value(block.clone())
@@ -1307,7 +1301,7 @@ pub fn validate_content_block(block: &Value) -> ContentBlockValidationResult<()>
         ContentBlockKind::Image
         | ContentBlockKind::Video
         | ContentBlockKind::Audio
-        | ContentBlockKind::File => validate_media_content_block(block),
+        | ContentBlockKind::File => Ok(()),
         ContentBlockKind::Location => validate_location_content_block(block),
         ContentBlockKind::Poll => validate_poll_content_block(block),
         ContentBlockKind::PollResponse => validate_poll_response_content_block(block),
@@ -1373,23 +1367,6 @@ fn validate_composite_content_block(block: &Value) -> ContentBlockValidationResu
     Ok(())
 }
 
-fn validate_media_content_block(block: &Value) -> ContentBlockValidationResult<()> {
-    let has_blob_ref = block
-        .get("blob_ref")
-        .and_then(Value::as_str)
-        .is_some_and(|value| BlobRef::new(value.to_owned()).is_ok());
-    let has_url = block
-        .get("url")
-        .and_then(Value::as_str)
-        .is_some_and(|value| !value.trim().is_empty());
-    if !has_blob_ref && !has_url {
-        return Err(ContentBlockValidationError::new(
-            "media content block requires blob_ref or url",
-        ));
-    }
-    Ok(())
-}
-
 fn validate_location_content_block(block: &Value) -> ContentBlockValidationResult<()> {
     if !block.get("latitude").is_some_and(json_integer)
         || !block.get("longitude").is_some_and(json_integer)
@@ -1447,27 +1424,27 @@ mod attribution_tests {
             .clone();
         let block: super::ContentBlock = serde_json::from_value(json!({
             "kind":"ak.content.composite", "body":"", "parts":[
-                {"kind":"ak.content.file", "body":"source", "blob_ref":descriptor["blob_ref"],
-                 "attachments":[descriptor,descriptor]},
+                {"kind":"ak.content.file", "body":"source", "filename":"source", "attachment":descriptor},
+                {"kind":"ak.content.file", "body":"source", "filename":"source", "attachment":descriptor},
                 {"kind":"ak.content.text", "body":"extension is not a source",
                  "x_extension":{"attachments":[descriptor]}}
             ]
         }))
         .unwrap();
         assert_eq!(block.encrypted_attachments().unwrap().len(), 1);
-        assert_eq!(block.parts[1].encrypted_attachments().unwrap().len(), 0);
+        assert_eq!(block.parts[2].encrypted_attachments().unwrap().len(), 0);
         let mut conflicting = block;
         let mut changed = descriptor.clone();
-        changed["media_type"] = json!("text/plain");
+        changed["media_type"] = json!("application/x-other");
         conflicting.parts[0]
             .extra
-            .insert("attachments".into(), json!([descriptor, changed]));
+            .insert("attachment".into(), changed);
         assert!(conflicting.encrypted_attachments().is_err());
         let singular: super::ContentBlock = serde_json::from_value(json!({
             "kind":"ak.content.text","body":"typed singular slot","attachment":descriptor,
         }))
         .unwrap();
-        assert_eq!(singular.encrypted_attachments().unwrap().len(), 1);
+        assert!(singular.encrypted_attachments().unwrap().is_empty());
     }
 
     #[test]

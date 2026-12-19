@@ -479,3 +479,25 @@ mod tests {
         assert_eq!(encoded, r#"{"at":"1969-12-31T23:59:59.999Z"}"#);
     }
 }
+
+/// Strict positive subset of the shared unsigned 64-bit decimal representation.
+pub mod positive_uint64_decimal {
+    use serde::{Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(value: &u64, serializer: S) -> Result<S::Ok, S::Error> {
+        if *value == 0 {
+            return Err(serde::ser::Error::custom(
+                "expected positive uint64 decimal",
+            ));
+        }
+        super::uint64_decimal::serialize(value, serializer)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u64, D::Error> {
+        let value = super::uint64_decimal::deserialize(deserializer)?;
+        if value == 0 {
+            return Err(serde::de::Error::custom("expected positive uint64 decimal"));
+        }
+        Ok(value)
+    }
+}

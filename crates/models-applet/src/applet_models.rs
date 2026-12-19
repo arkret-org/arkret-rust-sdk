@@ -897,6 +897,7 @@ impl AppletRevokeResponseBody {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppletActorResolveRequestBody {
+    #[serde(deserialize_with = "deserialize_realm_actor")]
     pub actor_id: ActorId,
 }
 
@@ -924,6 +925,7 @@ pub struct AppletActorView {
 pub struct AppletGhostLookupQuery {
     pub applet_id: AppletId,
     pub realm_id: RealmId,
+    #[serde(deserialize_with = "deserialize_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub instance_id: String,
@@ -1005,13 +1007,29 @@ impl AppletGhostLookupResponseBody {
 fn deserialize_optional_realm_actor<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> std::result::Result<Option<ActorId>, D::Error> {
+    deserialize_realm_actor(deserializer).map(Some)
+}
+
+fn deserialize_realm_actor<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<ActorId, D::Error> {
     let actor = ActorId::deserialize(deserializer)?;
     if actor.as_realm_actor_id().is_none() {
         return Err(serde::de::Error::custom(
             "Applet actor lookup requires a Realm ActorId",
         ));
     }
-    Ok(Some(actor))
+    Ok(actor)
+}
+
+pub(crate) fn deserialize_protocol<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<String, D::Error> {
+    let protocol = String::deserialize(deserializer)?;
+    if !arkret_wire::valid_ghost_protocol(&protocol) {
+        return Err(serde::de::Error::custom("invalid Applet protocol"));
+    }
+    Ok(protocol)
 }
 
 #[cfg(test)]
@@ -1129,12 +1147,15 @@ mod actor_view_tests {
                 arkret_canonical::DigestSuite::Sha256,
                 [seed; 32],
             ));
-            let actor = ActorId::realm(arkret_wire::RealmActorId::new(realm, principal.clone()).unwrap());
+            let actor =
+                ActorId::realm(arkret_wire::RealmActorId::new(realm, principal.clone()).unwrap());
             let value = json!({"exists":true,"actor_id":actor});
             registry.validate_value(&schema, &value).unwrap();
             let decoded: AppletActorView = serde_json::from_value(value.clone()).unwrap();
             assert_eq!(decoded.actor_id.as_ref(), Some(&actor));
             assert_eq!(serde_json::to_value(decoded).unwrap(), value);
+            let request = json!({"actor_id":actor});
+            serde_json::from_value::<AppletActorResolveRequestBody>(request).unwrap();
             assert!(identities.insert(actor));
         }
         for actor in [
@@ -1147,6 +1168,8 @@ mod actor_view_tests {
             let value = json!({"exists":true,"actor_id":actor});
             assert!(registry.validate_value(&schema, &value).is_err());
             assert!(serde_json::from_value::<AppletActorView>(value).is_err());
+            let request = json!({"actor_id":actor});
+            assert!(serde_json::from_value::<AppletActorResolveRequestBody>(request).is_err());
         }
     }
 }
@@ -1170,6 +1193,7 @@ pub struct AppletRealmView {
 /// Wire boundary: `applet-edge-operations.schema.json#/$defs/applet_protocol_metadata`.
 #[serde(deny_unknown_fields)]
 pub struct AppletProtocolMetadata {
+    #[serde(deserialize_with = "deserialize_protocol")]
     pub protocol: String,
     pub display_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]

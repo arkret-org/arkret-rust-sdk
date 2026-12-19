@@ -31,6 +31,31 @@ pub enum DeviceMessageSender {
     },
 }
 
+/// Decode the complete Station projection after the caller authenticates delivery.
+pub fn decode_read_cursor_update(
+    content: &BTreeMap<String, Value>,
+    recipient: &AccountId,
+) -> Result<arkret_wire::ReadCursorMarker, String> {
+    let mut projection = content.clone();
+    if projection.remove("schema").as_ref().and_then(Value::as_str)
+        != Some(arkret_wire::SchemaId::READ_CURSOR_UPDATE_V1)
+        || projection.remove("actor_id")
+            != Some(serde_json::json!(arkret_wire::ActorId::account(
+                recipient.clone()
+            )))
+    {
+        return Err("read cursor update schema or recipient mismatch".into());
+    }
+    let marker: arkret_wire::ReadCursorMarker =
+        serde_json::from_value(Value::Object(projection.into_iter().collect()))
+            .map_err(|error| error.to_string())?;
+    marker
+        .read_scope
+        .validate()
+        .map_err(|error| error.to_string())?;
+    Ok(marker)
+}
+
 /// To-device queue envelope, `device-message.schema.json`.
 ///
 /// `kind` is an open `ak.*` transport discriminator, so `content` stays the
@@ -131,6 +156,15 @@ impl<'de> Deserialize<'de> for DeviceMessageEnvelope {
         }
         let fields: DeviceMessageEnvelopeFields =
             serde_json::from_value(value).map_err(D::Error::custom)?;
+        if fields.kind.as_str() == ActorPrivateUpdateKind::READ_CURSOR_UPDATE {
+            if !station {
+                return Err(D::Error::custom(
+                    "read cursor updates require a Station sender",
+                ));
+            }
+            decode_read_cursor_update(&fields.content, &fields.recipient_account_id)
+                .map_err(D::Error::custom)?;
+        }
         let sender = if account {
             DeviceMessageSender::Account {
                 sender_account_id: fields
@@ -331,10 +365,13 @@ mod tests {
     fn realm_device_queue_rejects_device_messages_and_account_substitution() {
         let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [31; 32]);
         let realm = arkret_wire::RealmId::from_event_id(&event);
-        let actor = arkret_wire::ActorId::realm(arkret_wire::RealmActorId::new(
-            realm.clone(),
-            "ak:did_core:webvh:zBot".parse().unwrap(),
-        ).unwrap());
+        let actor = arkret_wire::ActorId::realm(
+            arkret_wire::RealmActorId::new(
+                realm.clone(),
+                "ak:did_core:webvh:zBot".parse().unwrap(),
+            )
+            .unwrap(),
+        );
         let device = "ak:device:01964137-0000-7000-8000-000000000003"
             .parse()
             .unwrap();

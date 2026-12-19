@@ -170,6 +170,7 @@ impl From<(ActorId, DeviceId, RealmId, ReadCursor)> for BoundReadCursor {
 impl BoundReadCursor {
     pub fn from_event(event: &arkret_wire::Event, device_id: DeviceId) -> Result<Self> {
         if event.kind != arkret_wire::EventKind::ReadCursorAdvance
+            || !matches!(&event.scope_ref, arkret_wire::ScopeRef::Realm { .. })
             || event.actor_id.as_account_id().is_none()
         {
             return Err(WireError::Protocol(
@@ -189,77 +190,34 @@ impl BoundReadCursor {
     }
 }
 
-/// Causal relationship between an incoming cursor position and the currently
-/// stored position.
-///
-/// The caller decides this from the Event closure it has actually acquired;
-/// HLC MUST NOT be used to guess an unknown relationship
-/// (`zh/discovery/read-receipts.md` §6.5).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ReadCursorCausalRelation {
-    CandidateDominatesCurrent,
-    CurrentDominatesCandidate,
-    Concurrent,
-    Undecidable,
-}
-
-/// Result of the normative causal-first read cursor merge.
-#[derive(Clone, Copy, Debug)]
-pub struct ReadCursorMerge<'a> {
-    pub winner: &'a BoundReadCursor,
-    /// `true` means the acquired causal closure was not enough to decide.
-    /// The winner is the preserved current position and MUST NOT be persisted
-    /// or reported as final (`zh/conformance/encoding.md` §7.3).
-    pub provisional: bool,
-}
-
-/// Merge two cursors for the same `(actor_id, realm_id, read_scope)`.
-///
-/// `zh/discovery/read-receipts.md` §6.5 fixes the three stages: causal
-/// dominance wins regardless of HLC; only causally concurrent positions
-/// compare HLC; only equal HLCs compare `device_id`. An undecidable closure
-/// preserves the current cursor provisionally rather than letting HLC decide.
-pub fn merge_read_cursors<'a>(
-    current: &'a BoundReadCursor,
-    candidate: &'a BoundReadCursor,
-    relation: ReadCursorCausalRelation,
-) -> Result<ReadCursorMerge<'a>> {
-    if current.actor_id != candidate.actor_id
-        || current.realm_id != candidate.realm_id
-        || current.read_scope != candidate.read_scope
+/// Both stream positions must be proven on the same Realm business stream.
+/// Returns true only when the candidate is the new winning advance.
+pub fn merge_read_cursors(
+    current: (&BoundReadCursor, u64, &EventId),
+    candidate: (&BoundReadCursor, u64, &EventId),
+) -> Result<bool> {
+    let (old, old_position, old_id) = current;
+    let (new, new_position, new_id) = candidate;
+    if old.actor_id != new.actor_id
+        || old.realm_id != new.realm_id
+        || old.read_scope != new.read_scope
     {
+        return Err(WireError::Protocol("read cursor identity mismatch".into()));
+    }
+    if (old_position == new_position) != (old.position.event_id == new.position.event_id) {
         return Err(WireError::Protocol(
-            "read cursor merge requires identical actor_id, realm_id, and read_scope".to_owned(),
+            "conflicting read cursor coordinates".into(),
         ));
     }
-
-    let (winner, provisional) = match relation {
-        ReadCursorCausalRelation::CandidateDominatesCurrent => (candidate, false),
-        ReadCursorCausalRelation::CurrentDominatesCandidate => (current, false),
-        ReadCursorCausalRelation::Concurrent => {
-            let order = arkret_wire::hlc::compare_hlc(
-                candidate.position.hlc.as_str(),
-                current.position.hlc.as_str(),
-            )?;
-            let winner = match order {
-                std::cmp::Ordering::Greater => candidate,
-                std::cmp::Ordering::Less => current,
-                std::cmp::Ordering::Equal => {
-                    if candidate.device_id.as_str() > current.device_id.as_str() {
-                        candidate
-                    } else {
-                        current
-                    }
-                }
-            };
-            (winner, false)
-        }
-        ReadCursorCausalRelation::Undecidable => (current, true),
-    };
-    Ok(ReadCursorMerge {
-        winner,
-        provisional,
-    })
+    if new_position != old_position {
+        return Ok(new_position > old_position);
+    }
+    Ok(
+        arkret_wire::hlc::compare_hlc(new.position.hlc.as_str(), old.position.hlc.as_str())?
+            .then_with(|| new.device_id.as_str().cmp(old.device_id.as_str()))
+            .then_with(|| new_id.as_str().cmp(old_id.as_str()))
+            .is_gt(),
+    )
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -284,13 +242,9 @@ impl ReadCursorPage {
             self.has_more,
             self.next_cursor.as_deref(),
         )?;
-        let mut previous: Option<Vec<u8>> = None;
+        let mut previous = None;
         for marker in &self.markers {
-            marker.read_scope.validate()?;
-            let key = arkret_canonical::canonical_json_bytes(&(
-                marker.realm_id.as_str(),
-                &marker.read_scope,
-            ))?;
+            let key = marker.sort_key()?;
             if previous.as_ref().is_some_and(|value| value >= &key) {
                 return Err(WireError::Protocol(
                     "read-cursor page scopes are not in unique canonical UTF-8 order".into(),
@@ -375,74 +329,69 @@ mod read_cursor_tests {
     }
 
     #[test]
-    fn causal_dominance_wins_regardless_of_hlc() {
-        let current = cursor(1, EVENT_A, "01970e589d21-0002-a13f9c2e");
-        let candidate = cursor(2, EVENT_B, "01970e589d21-0001-a13f9c2e");
-        let merged = merge_read_cursors(
-            &current,
-            &candidate,
-            ReadCursorCausalRelation::CandidateDominatesCurrent,
-        )
-        .unwrap();
-        assert_eq!(merged.winner.position.event_id, candidate.position.event_id);
-        assert!(!merged.provisional);
-
-        let merged = merge_read_cursors(
-            &current,
-            &candidate,
-            ReadCursorCausalRelation::CurrentDominatesCandidate,
-        )
-        .unwrap();
-        assert_eq!(merged.winner.position.event_id, current.position.event_id);
-        assert!(!merged.provisional);
-    }
-
-    #[test]
-    fn concurrent_positions_compare_hlc_then_device_id() {
-        let current = cursor(1, EVENT_A, "01970e589d21-0001-a13f9c2e");
-        let higher_hlc = cursor(2, EVENT_B, "01970e589d21-0002-a13f9c2e");
-        assert_eq!(
-            merge_read_cursors(&current, &higher_hlc, ReadCursorCausalRelation::Concurrent)
-                .unwrap()
-                .winner
-                .device_id,
-            higher_hlc.device_id
-        );
-
-        let equal_hlc_higher_device = cursor(2, EVENT_B, "01970e589d21-0001-a13f9c2e");
-        assert_eq!(
-            merge_read_cursors(
-                &current,
-                &equal_hlc_higher_device,
-                ReadCursorCausalRelation::Concurrent
-            )
-            .unwrap()
-            .winner
-            .device_id,
-            equal_hlc_higher_device.device_id
-        );
-    }
-
-    #[test]
-    fn undecidable_closure_preserves_the_current_position_provisionally() {
-        let current = cursor(1, EVENT_A, "01970e589d21-0001-a13f9c2e");
-        let candidate = cursor(2, EVENT_B, "01970e589d21-0002-a13f9c2e");
-        let merged =
-            merge_read_cursors(&current, &candidate, ReadCursorCausalRelation::Undecidable)
-                .unwrap();
-        assert_eq!(merged.winner.position.event_id, current.position.event_id);
-        assert!(merged.provisional);
-    }
-
-    #[test]
-    fn merge_rejects_two_cursors_from_different_scopes() {
-        let current = cursor(1, EVENT_A, "01970e589d21-0001-a13f9c2e");
-        let mut other = cursor(2, EVENT_B, "01970e589d21-0002-a13f9c2e");
+    fn proven_positions_precede_clock_device_and_advance_id() {
+        let a = EventId::new(EVENT_A).unwrap();
+        let b = EventId::new(EVENT_B).unwrap();
+        let early = cursor(1, EVENT_A, "01970e589d21-0002-a13f9c2e");
+        let later = cursor(2, EVENT_B, "01970e589d21-0001-a13f9c2e");
+        let clock = cursor(1, EVENT_B, "01970e589d21-0002-a13f9c2e");
+        let device = cursor(2, EVENT_B, "01970e589d21-0002-a13f9c2e");
+        assert!(merge_read_cursors((&early, 1, &a), (&later, 2, &b)).unwrap());
+        assert!(merge_read_cursors((&later, 2, &b), (&clock, 2, &a)).unwrap());
+        assert!(merge_read_cursors((&clock, 2, &b), (&device, 2, &a)).unwrap());
+        assert!(merge_read_cursors((&device, 2, &a), (&device, 2, &b)).unwrap());
+        assert!(!merge_read_cursors((&device, 2, &b), (&device, 2, &a)).unwrap());
+        assert!(merge_read_cursors((&early, 2, &a), (&later, 2, &b)).is_err());
+        let mut other = later.clone();
         other.realm_id =
             RealmId::new("ak:realm:AS8XThowW7JnZc80U10gJh-_lqkA-iSQ-LAvBXj6_9O5").unwrap();
-        assert!(
-            merge_read_cursors(&current, &other, ReadCursorCausalRelation::Concurrent).is_err()
-        );
+        assert!(merge_read_cursors((&early, 1, &a), (&other, 2, &b)).is_err());
+    }
+
+    #[test]
+    fn pages_order_complete_scope_within_each_realm_and_forbid_equal_keys() {
+        let bound = cursor(1, EVENT_A, "01970e589d21-0001-a13f9c2e");
+        let first = ReadCursorMarker {
+            realm_id: RealmId::new("ak:realm:AS8XThowW7JnZc80U10gJh-_lqkA-iSQ-LAvBXj6_9O5")
+                .unwrap(),
+            device_id: bound.device_id.clone(),
+            read_scope: ReadCursorScope::realm(),
+            position: bound.position.clone(),
+            updated_at: "2026-08-15T00:00:00.000Z".parse().unwrap(),
+            winner_sequence: 5,
+        };
+        let second = ReadCursorMarker {
+            realm_id: bound.realm_id.clone(),
+            winner_sequence: 1,
+            ..first.clone()
+        };
+        let mut page = ReadCursorPage {
+            markers: vec![first.clone(), second.clone()],
+            next_cursor: None,
+            has_more: false,
+        };
+        page.validate().unwrap();
+        page.markers.reverse();
+        assert!(page.validate().is_err());
+        page.markers = vec![
+            first.clone(),
+            ReadCursorMarker {
+                winner_sequence: 6,
+                ..first
+            },
+        ];
+        assert!(page.validate().is_err());
+        let strand = "ak:strand:AaalePlTK6W4ZKrbKyKzlmmcdhXVx-InxeWY4ul69tiN";
+        let track = ReadCursorMarker {
+            read_scope: ReadCursorScope::strand(strand, Some("discussion")),
+            ..second.clone()
+        };
+        let full = ReadCursorMarker {
+            read_scope: ReadCursorScope::strand(strand, None::<String>),
+            ..second
+        };
+        page.markers = vec![track, full];
+        page.validate().unwrap();
     }
 
     #[test]
@@ -452,8 +401,20 @@ mod read_cursor_tests {
             "device_id": "ak:device:01964137-0000-7000-8000-000000000001",
             "read_scope": {"kind": "realm"},
             "position": position_value(EVENT_A, "01970e589d21-0001-a13f9c2e"),
-            "updated_at": "2026-08-15T00:00:00.000Z"
+            "updated_at": "2026-08-15T00:00:00.000Z",
+            "winner_sequence": "18446744073709551615"
         });
+        for invalid in [
+            json!("0"),
+            json!("01"),
+            json!("18446744073709551616"),
+            json!(1),
+            Value::Null,
+        ] {
+            let mut bad = value.clone();
+            bad["winner_sequence"] = invalid;
+            assert!(serde_json::from_value::<ReadCursorMarker>(bad).is_err());
+        }
         let decoded: ReadCursorMarker = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(decoded.position.event_id.as_str(), EVENT_A);
         assert_eq!(serde_json::to_value(&decoded).unwrap(), value);

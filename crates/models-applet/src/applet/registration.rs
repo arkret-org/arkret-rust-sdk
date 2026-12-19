@@ -501,6 +501,8 @@ pub struct AppletRegistrationEpochDerivedRegistration {
     pub service_id: DidCoreId,
     pub controller_principal_id: DidCoreId,
     pub base_url: String,
+    #[serde(serialize_with = "serialize_protocols")]
+    #[serde(deserialize_with = "deserialize_protocols")]
     pub protocols: Vec<String>,
     pub namespaces: AppletWireNamespaces,
     #[serde(rename = "events_subscribed")]
@@ -537,6 +539,7 @@ pub struct AppletRegistrationPayload {
     pub controller_principal_id: DidCoreId,
     pub base_url: String,
     pub claimed_profiles: Vec<String>,
+    #[serde(serialize_with = "serialize_protocols")]
     pub protocols: Vec<String>,
     pub namespaces: AppletWireNamespaces,
     #[serde(rename = "events_subscribed")]
@@ -588,6 +591,7 @@ struct AppletRegistrationPayloadWire {
     controller_principal_id: DidCoreId,
     base_url: String,
     claimed_profiles: Vec<String>,
+    #[serde(deserialize_with = "deserialize_protocols")]
     protocols: Vec<String>,
     namespaces: AppletWireNamespaces,
     #[serde(rename = "events_subscribed")]
@@ -986,7 +990,7 @@ impl AppletRegistrationEpochTranscript {
     }
 
     pub fn normalize(&mut self) -> Result<()> {
-        sort_unique_strings("protocols", &mut self.derived_registration.protocols)?;
+        validate_protocols(&self.derived_registration.protocols)?;
         sort_namespace_entries(
             "namespaces.realms",
             &mut self.derived_registration.namespaces.realms,
@@ -1087,7 +1091,7 @@ impl AppletRegistrationEpochTranscript {
                 "applet registration epoch webhook key is not accepted".to_owned(),
             ));
         }
-        validate_strictly_sorted_strings("protocols", &self.derived_registration.protocols)?;
+        validate_protocols(&self.derived_registration.protocols)?;
         validate_namespace_entries(
             "namespaces.realms",
             &self.derived_registration.namespaces.realms,
@@ -1180,6 +1184,40 @@ fn validate_namespace_entries(context: &str, values: &[AppletNamespaceEntry]) ->
     })
 }
 
+pub(crate) fn validate_protocols(values: &[String]) -> Result<()> {
+    if values.is_empty() || values.iter().any(|p| !arkret_wire::valid_ghost_protocol(p)) {
+        return Err(WireError::Protocol("invalid Applet protocols".into()));
+    }
+    validate_strictly_sorted_strings("protocols", values)
+}
+
+fn deserialize_protocols<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<String>, D::Error> {
+    let values = Vec::<String>::deserialize(deserializer)?;
+    validate_protocols(&values).map_err(serde::de::Error::custom)?;
+    Ok(values)
+}
+
+fn serialize_protocols<S: serde::Serializer>(
+    values: &[String],
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    validate_protocols(values).map_err(serde::ser::Error::custom)?;
+    values.serialize(serializer)
+}
+
+#[test]
+fn external_protocols_are_exact_ordered_identifiers() {
+    validate_protocols(&["a.0_-".into(), "z".repeat(64)]).unwrap();
+    for invalid in ["", "Slack", "a/b", "slack\n", " slack", &"a".repeat(65)] {
+        assert!(validate_protocols(&[invalid.to_owned()]).is_err());
+    }
+    assert!(validate_protocols(&[]).is_err());
+    assert!(validate_protocols(&["a".into(), "a".into()]).is_err());
+    assert!(validate_protocols(&["b".into(), "a".into()]).is_err());
+}
+
 fn validate_strictly_sorted_strings(context: &str, values: &[String]) -> Result<()> {
     validate_strictly_sorted_by(context, values, |left, right| {
         left.as_bytes().cmp(right.as_bytes())
@@ -1270,6 +1308,8 @@ pub struct AppletPackage {
     pub base_url: String,
     /// MUST contain at least `ak.profile.applet_service.v1`.
     pub claimed_profiles: Vec<String>,
+    #[serde(serialize_with = "serialize_protocols")]
+    #[serde(deserialize_with = "deserialize_protocols")]
     pub protocols: Vec<String>,
     pub namespaces: AppletWireNamespaces,
     /// Capability action request list for approval UI only, never a grant.
@@ -1338,9 +1378,10 @@ impl AppletPackage {
         service_did: Did,
         controller_principal_id: DidCoreId,
         base_url: impl Into<String>,
-        protocols: Vec<String>,
+        mut protocols: Vec<String>,
         namespaces: AppletWireNamespaces,
     ) -> Self {
+        protocols.sort_unstable();
         let webhook_key_ref = DidUrl::new(format!("{service_did}#applet-webhook"))
             .expect("full service DID yields a valid key ref");
         Self {
@@ -1511,11 +1552,7 @@ impl AppletPackage {
                 "applet package MUST claim ak.profile.applet_service.v1".to_owned(),
             ));
         }
-        if self.protocols.is_empty() {
-            return Err(WireError::Protocol(
-                "applet package protocols are empty".to_owned(),
-            ));
-        }
+        validate_protocols(&self.protocols)?;
         if self.requested_scopes.is_empty() {
             return Err(WireError::Protocol(
                 "applet package requested_scopes are empty".to_owned(),

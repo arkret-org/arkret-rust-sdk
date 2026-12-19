@@ -93,6 +93,20 @@ pub struct StrandPatchPayload {
     pub expected_synthesis_commit_id: Option<Option<StreamCommitId>>,
 }
 
+impl StrandCreatePayload {
+    pub fn validate_media(&self) -> Result<()> {
+        for block in self.object.content.iter().chain(
+            self.object
+                .tracks
+                .values()
+                .filter_map(|track| track.content.as_ref()),
+        ) {
+            block.validate_media_carrier(false)?;
+        }
+        Ok(())
+    }
+}
+
 impl StrandPatchPayload {
     /// Set or clear only the flat Chat default rank using a complete current CAS.
     pub fn for_chat_rank(
@@ -205,6 +219,14 @@ impl StrandPatchPayload {
             ));
         }
         self.patch.validate()?;
+        for (path, op) in self.patch.iter() {
+            if matches!(path.as_str(), "content" | "tracks.synthesis.content")
+                && let Some(value) = op.value()
+            {
+                crate::events_payloads::ContentBlock::from_value(value.clone())?
+                    .validate_media_carrier(false)?;
+            }
+        }
         if self.writes_synthesis() != self.expected_synthesis_commit_id.is_some() {
             return Err(WireError::Protocol(
                 "Synthesis body writes require exactly one explicit nullable Commit comparison"

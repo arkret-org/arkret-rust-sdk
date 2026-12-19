@@ -177,7 +177,13 @@ impl TryFrom<&Event> for RegisteredContent {
             | EventKind::SidecarExchangeControl => {
                 Self::Payload(read_slot(body.get("encrypted_payload"))?)
             }
-            EventKind::PinAdd => Self::Pin(read_slot(body.get("encrypted_note"))?),
+            EventKind::PinAdd => {
+                let note = read_slot(body.get("encrypted_note"))?;
+                if let Some(value) = &note {
+                    value.validate_pin_note()?;
+                }
+                Self::Pin(note)
+            }
             EventKind::RsvpSet => Self::Rsvp(read_slot(
                 body.get("entry").and_then(|v| v.get("encrypted_response")),
             )?),

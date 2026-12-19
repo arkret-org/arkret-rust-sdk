@@ -385,6 +385,18 @@ pub struct ReadCursorMarker {
     pub position: ReadCursorPosition,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub updated_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
+    pub winner_sequence: u64,
+}
+
+impl ReadCursorMarker {
+    pub fn sort_key(&self) -> Result<(String, Vec<u8>)> {
+        self.read_scope.validate()?;
+        Ok((
+            self.realm_id.as_str().to_owned(),
+            arkret_canonical::canonical_json_bytes(&self.read_scope)?,
+        ))
+    }
 }
 
 /// Outcome of `ak.self.actor_private_events.command.submit.v1`, discriminated

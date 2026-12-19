@@ -137,7 +137,11 @@ pub fn content_block_plaintext(
         false
     };
     if whole || track || patch {
-        Ok(Some(serde_json::from_slice(plaintext)?))
+        let block: arkret_models_collaboration::events_payloads::ContentBlock =
+            serde_json::from_slice(plaintext)?;
+        let field = content_path.strip_suffix("/value").unwrap_or(content_path);
+        block.validate_media_carrier(field.ends_with("encrypted_content"))?;
+        Ok(Some(block))
     } else {
         Ok(None)
     }
@@ -256,10 +260,13 @@ mod tests {
 
     #[test]
     fn registered_slots_include_non_message_carriers_and_original_paths() {
+        let mut note = encrypted();
+        assert!(project_fixture(&EventKind::PinAdd, &json!({"encrypted_note": note})).is_err());
+        note["content_type"] = json!("text/plain");
         for (kind, payload, path) in [
             (
                 EventKind::PinAdd,
-                json!({"encrypted_note": encrypted()}),
+                json!({"encrypted_note": note}),
                 "/payload/encrypted_note",
             ),
             (

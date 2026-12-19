@@ -628,6 +628,7 @@ pub fn validate_realm_actor_current_writer(
     use arkret_wire::{EventKind as K, RealmActorStatusGate, ScopeRef};
     let actor = realm_actor_selector_subject(selector).ok_or_else(invalid)?;
     let subject = actor.as_realm_actor_id().ok_or_else(invalid)?;
+    let expected_actor = serde_json::to_value(actor).map_err(|_| invalid())?;
     let target = if matches!(event.kind, K::RealmActorCreate | K::KeyBackupActiveSeries) {
         event.payload.get("actor_id")
     } else {
@@ -638,9 +639,7 @@ pub fn validate_realm_actor_current_writer(
             != (ScopeRef::RealmControl {
                 realm_id: subject.realm_id.clone(),
             })
-        || target.map_or(event.actor_id != *actor, |value| {
-            value != &serde_json::json!(actor)
-        })
+        || target.map_or(event.actor_id != *actor, |value| value != &expected_actor)
     {
         return Err(invalid());
     }

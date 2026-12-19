@@ -25,7 +25,7 @@ fn independent_slot_baselines_survive_card_edits_and_reject_competing_publicatio
     patch
         .insert(
             "tracks.synthesis.content",
-            json!({"kind":"text","body":"draft"}),
+            json!({"kind":"ak.content.text","body":"draft"}),
         )
         .unwrap();
     let draft = StrandPatchPayload::for_synthesis(

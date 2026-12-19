@@ -83,10 +83,14 @@ async fn cleanup_post_uses_full_request_and_refuses_wrong_proof_or_pending_discl
         genesis_event_ref: source.inventory_entry.genesis_event_ref,
         nonce_base64url: source.nonce_base64url,
     };
-    let mut valid = f["self_deliveries"]["removed"].clone();
-    if let Some(obj) = valid.as_object_mut() {
-        obj.remove("delivery_signing_key");
-    }
+    let evidence = &f["self_deliveries"]["removed"];
+    let valid = json!({
+        "delivery": {"cleanup": evidence["delivery"]["cleanup"]},
+        "attestor_signing_key": evidence["attestor_signing_key"],
+    });
+    let mut leaked = valid.clone();
+    leaked["delivery"]["delivery_attestation"] =
+        evidence["delivery"]["delivery_attestation"].clone();
     let mut wrong_digest = valid.clone();
     wrong_digest["attestor_signing_key"]["proof_digest"] =
         json!(format!("sha256:{}", "00".repeat(32)));
@@ -96,6 +100,7 @@ async fn cleanup_post_uses_full_request_and_refuses_wrong_proof_or_pending_discl
         (valid, true),
         (json!({"delivery":{"state":"pending"}}), true),
         (wrong_digest, false),
+        (leaked, false),
         (disclosed, false),
     ] {
         let (base, server) = server(body, serde_json::to_value(&request).unwrap());
