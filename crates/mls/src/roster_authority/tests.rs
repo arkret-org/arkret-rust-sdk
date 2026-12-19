@@ -729,6 +729,20 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
         verify_mls_member_roster_authority_pages(&projected, &member).unwrap(),
         request
     );
+    // A durable history prefix binds the frozen full manifest, but the
+    // ordinary complete-roster verifier must never install that prefix.
+    let mut frozen = member.clone();
+    frozen.full_manifest_digest = Some(
+        Hash::new(arkret_canonical::canonical_sha256(&projected[0].roster.manifest).unwrap())
+            .unwrap(),
+    );
+    verify_frozen_member_roster_prefix(&projected[..1], &frozen).unwrap();
+    assert!(verify_mls_member_roster_authority_pages(&projected[..1], &frozen).is_err());
+    verify_frozen_member_roster_prefix(&projected, &frozen).unwrap();
+    assert!(verify_frozen_member_roster_prefix(&projected[1..], &frozen).is_err());
+    frozen.full_manifest_digest = Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap());
+    assert!(verify_frozen_member_roster_prefix(&projected[..1], &frozen).is_err());
+
     let mut unexpected_genesis = serde_json::to_value(&member).unwrap();
     unexpected_genesis["genesis_event_id"] =
         serde_json::to_value(&request.genesis_event_ref).unwrap();

@@ -305,7 +305,7 @@ pub fn verify_mls_roster_authority_pages_with_recovery(
             governance_resolution,
         )?;
     }
-    verify_roster_page_set(pages, |record| {
+    verify_roster_page_set(pages, true, |record| {
         if matches!(record, MlsRosterRecord::Recovery { .. }) {
             checked_recovery_key(
                 record,
@@ -336,6 +336,7 @@ pub fn verify_mls_roster_authority_pages_with_recovery(
 
 fn verify_roster_page_set(
     pages: &[MlsRosterAuthorityReadResponseBody],
+    complete: bool,
     mut verify_add: impl FnMut(&MlsRosterRecord) -> Result<(), WireError>,
 ) -> Result<(), WireError> {
     let first = pages
@@ -349,7 +350,8 @@ fn verify_roster_page_set(
         ),
         |selection| (selection.total_record_count, &selection.records_digest),
     );
-    if pages.len() as u64 != first.selected_page_count() {
+    let page_count = first.selected_page_count();
+    if pages.len() as u64 > page_count || (complete && pages.len() as u64 != page_count) {
         return Err(WireError::Protocol(
             "MLS roster page count mismatch".to_owned(),
         ));
@@ -371,7 +373,7 @@ fn verify_roster_page_set(
             || page.records.is_empty()
             || page.records.len() > 256
             || response_bytes.len() > 2_097_152
-            || (index + 1 < pages.len()) != page.has_more
+            || (((index + 1) as u64) < page_count) != page.has_more
         {
             return Err(WireError::Protocol(
                 "MLS roster page is missing, reordered or from another cut".to_owned(),
@@ -395,21 +397,23 @@ fn verify_roster_page_set(
         }
         records.extend(page.records.iter());
     }
-    if records.len() as u64 != expected_records {
-        return Err(WireError::Protocol(
-            "MLS roster record count mismatch".to_owned(),
-        ));
+    let record_count = records.len() as u64;
+    let is_complete = pages.len() as u64 == page_count;
+    if (is_complete && record_count != expected_records)
+        || (!is_complete && record_count >= expected_records)
+    {
+        return Err(roster_error("MLS roster record count mismatch"));
     }
-    let digest = if view.is_some() {
-        arkret_canonical::canonical_sha256(&projected)
-    } else {
-        arkret_canonical::canonical_sha256(&records)
-    }
-    .map_err(|error| WireError::Protocol(error.to_string()))?;
-    if digest != expected_digest.as_str() {
-        return Err(WireError::Protocol(
-            "MLS roster record digest mismatch".to_owned(),
-        ));
+    if is_complete {
+        let digest = if view.is_some() {
+            arkret_canonical::canonical_sha256(&projected)
+        } else {
+            arkret_canonical::canonical_sha256(&records)
+        }
+        .map_err(roster_error)?;
+        if digest != expected_digest.as_str() {
+            return Err(roster_error("MLS roster record digest mismatch"));
+        }
     }
     let mut seen_claims = std::collections::BTreeSet::new();
     let mut previous_add: Option<(u64, u64, EventId, u64, ActorId)> = None;
@@ -932,6 +936,43 @@ pub fn verify_mls_self_roster_authority_pages(
     governance: &DidCoreId,
     expected_head: &EventId,
 ) -> Result<(), WireError> {
+    verify_mls_self_roster_authority_prefix(pages, request, governance, expected_head, true)
+}
+
+/// Verify an ordered prefix of frozen full history before durably storing the
+/// next page. A prefix carries no roster-installation authority. A final page
+/// must also prove the whole signed manifest's count and ordered digest.
+pub fn verify_frozen_member_roster_prefix(
+    pages: &[MlsSelfRosterAuthorityReadResponseBody],
+    request: &arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+) -> Result<(), WireError> {
+    if request.installation_nonce.is_some() || request.full_manifest_digest.is_none() {
+        return Err(roster_error(
+            "a durable history prefix requires an exact frozen full manifest",
+        ));
+    }
+    let first = pages
+        .first()
+        .ok_or_else(|| roster_error("self MLS history prefix has no pages"))?;
+    let manifest = &first.roster.manifest;
+    manifest.validate_for_member_request(request)?;
+    let peer = request.with_accepted_genesis(manifest.genesis_event_ref.clone());
+    verify_mls_self_roster_authority_prefix(
+        pages,
+        &peer,
+        &manifest.governance_station_id,
+        &manifest.authority_head_commit_event_ref,
+        false,
+    )
+}
+
+fn verify_mls_self_roster_authority_prefix(
+    pages: &[MlsSelfRosterAuthorityReadResponseBody],
+    request: &MlsRosterAuthorityReadRequestBody,
+    governance: &DidCoreId,
+    expected_head: &EventId,
+    complete: bool,
+) -> Result<(), WireError> {
     let first = pages
         .first()
         .ok_or_else(|| roster_error("self MLS roster has no pages"))?;
@@ -1044,7 +1085,7 @@ pub fn verify_mls_self_roster_authority_pages(
         .iter()
         .map(|page| page.roster.clone())
         .collect::<Vec<_>>();
-    verify_roster_page_set(&roster, |_| Ok(()))
+    verify_roster_page_set(&roster, complete, |_| Ok(()))
 }
 
 /// Exact self-wrapper budget for deterministic governance page partitioning.
@@ -1112,6 +1153,8 @@ pub fn mls_self_roster_authority_page_encoded_size(
 #[cfg(test)]
 mod tests;
 
+mod installation;
+pub use installation::{MlsRosterInstallationProjection, replay_mls_roster_installation};
 mod historical;
 pub use historical::{
     MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,
