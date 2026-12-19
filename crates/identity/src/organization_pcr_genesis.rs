@@ -154,16 +154,10 @@ pub fn verify_organization_pcr_genesis_authority(
     {
         return Err(signature("organization native identity differs"));
     }
-    let mut bytes = Vec::new();
-    for entry in log_entries {
-        bytes.extend(arkret_canonical::canonical_json_bytes(entry)?);
-        bytes.push(b'\n');
-    }
-    let witnesses = arkret_canonical::canonical_json_bytes(witness_records)?;
-    let verified = crate::verify_did_webvh_v1_chain_and_witness_bytes(
+    let verified = crate::verify_did_webvh_v1_chain_and_witness_records(
         &resolution.did,
-        &bytes,
-        Some(&witnesses),
+        log_entries,
+        witness_records,
     )
     .map_err(signature)?;
     if verified
@@ -669,15 +663,8 @@ pub fn verify_organization_pcr_governance_change_authority(
             "current control history belongs to another Org principal",
         ));
     }
-    let mut bytes = Vec::new();
-    for entry in entries {
-        bytes.extend(arkret_canonical::canonical_json_bytes(entry)?);
-        bytes.push(b'\n');
-    }
-    let witness_bytes = arkret_canonical::canonical_json_bytes(witnesses)?;
-    let verified =
-        crate::verify_did_webvh_v1_chain_and_witness_bytes(&did, &bytes, Some(&witness_bytes))
-            .map_err(signature)?;
+    let verified = crate::verify_did_webvh_v1_chain_and_witness_records(&did, entries, witnesses)
+        .map_err(signature)?;
     if verified
         .log
         .entries

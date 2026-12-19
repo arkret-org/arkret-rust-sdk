@@ -126,45 +126,10 @@ fn verify_witnesses(
     required_through: usize,
 ) -> Result<()> {
     let log = crate::verify_did_webvh_v1_chain(did, entries)?;
-    let mut by_version = std::collections::BTreeMap::new();
     if arkret_canonical::canonical_json_bytes(&(entries, records))?.len() > 1024 * 1024 {
         return Err(invalid("native method evidence exceeds its byte budget"));
     }
-    for record in records {
-        let version = record
-            .get("versionId")
-            .and_then(Value::as_str)
-            .ok_or_else(|| invalid("witness lacks versionId"))?;
-        if by_version.insert(version, record).is_some() {
-            return Err(invalid("duplicate witness version"));
-        }
-    }
-    let mut policy = None;
-    for (index, entry) in log.entries.iter().enumerate() {
-        if let Some(next) =
-            crate::parse_did_webvh_witness_policy(&entry.parameters).map_err(invalid)?
-        {
-            policy = Some(next);
-        }
-        match (
-            policy.as_ref(),
-            by_version.remove(entry.version_id.as_str()),
-        ) {
-            (Some(policy), Some(record)) => {
-                crate::verify_did_webvh_witness_record(&entry.version_id, policy, record)
-                    .map_err(invalid)?;
-            }
-            (Some(policy), None) if index <= required_through && policy.threshold > 0 => {
-                return Err(invalid("accepted prefix witness is unavailable"));
-            }
-            (None, Some(_)) => return Err(invalid("witness has no native policy")),
-            _ => {}
-        }
-    }
-    if !by_version.is_empty() {
-        return Err(invalid("witness names a version outside the exact chain"));
-    }
-    Ok(())
+    crate::resolvers::verify_recovery_witnesses(log, records, required_through + 1).map_err(invalid)
 }
 
 /// Begin accepts a proposed, controller-signed native successor. Witnesses for

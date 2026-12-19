@@ -177,8 +177,8 @@ where
             "webvh" => {
                 let log_url = DidWebvhResolver::log_url(&current_did).map_err(protocol)?;
                 let (log_type, log_body) = required_method_bytes(fetch(log_url.clone()).await?)?;
-                let discovered =
-                    arkret_identity::discover_webvh_current_did(&service_id, &log_body)
+                let (discovered, log) =
+                    arkret_identity::discover_webvh_current_log(&service_id, &log_body)
                         .map_err(protocol)?;
                 if discovered != current_did {
                     current_did = discovered;
@@ -187,8 +187,15 @@ where
                 let doc_url = DidWebvhResolver::document_url(&current_did).map_err(protocol)?;
                 let (doc_type, doc_body) = required_method_bytes(fetch(doc_url.clone()).await?)?;
                 let mut resolver = DidWebvhResolver::new();
-                let witness_url = DidWebvhResolver::witness_url(&current_did).map_err(protocol)?;
-                let witness = fetch(witness_url).await?.map(|(_, body)| body);
+                let witness = if log.requires_witnesses().map_err(protocol)? {
+                    let url = DidWebvhResolver::witness_url(&current_did).map_err(protocol)?;
+                    fetch(url)
+                        .await
+                        .map_err(|_| protocol("webvh_witness_proofs_unavailable"))?
+                        .map(|(_, body)| body)
+                } else {
+                    None
+                };
                 let (entries, witnesses) = resolver
                     .insert_verified(
                         &current_did,
@@ -421,14 +428,13 @@ mod tests {
             "https://station.example/"
         );
         let seen = seen.lock().unwrap();
-        assert_eq!(seen.len(), 3);
+        assert_eq!(seen.len(), 2);
         assert!(
             seen.iter()
                 .all(|url| Url::parse(url).unwrap().host_str() == Some("identity.example"))
         );
         assert_eq!(seen[0], DidWebvhResolver::log_url(&did).unwrap());
         assert_eq!(seen[1], DidWebvhResolver::document_url(&did).unwrap());
-        assert_eq!(seen[2], DidWebvhResolver::witness_url(&did).unwrap());
     }
 
     #[tokio::test]

@@ -669,6 +669,14 @@ pub fn sign_registration_did_evidence_draft(
 ) -> Result<RegistrationDidEvidenceDraft, WebvhInceptionError> {
     let validated = validate_principal_inception_operation(request)?;
     let entry = Value::Object(request.operation.clone().into_iter().collect());
+    if entry
+        .pointer("/parameters/witness")
+        .is_some_and(|value| !value.as_object().is_some_and(serde_json::Map::is_empty))
+    {
+        return Err(WebvhInceptionError::InvalidProof(
+            "witnessed inception requires a verified registration anchor".into(),
+        ));
+    }
     let document = entry.get("state").ok_or_else(|| {
         WebvhInceptionError::InvalidProof(
             "registration evidence operation has no DID document state".to_owned(),
@@ -3314,6 +3322,14 @@ mod historical_verification_tests {
         );
         assert_eq!(prepared.log_entry["parameters"]["witness"]["threshold"], 1);
 
+        assert!(
+            sign_registration_did_evidence_draft(
+                &prepared.submit_body,
+                Timestamp::now(),
+                &[93u8; 32]
+            )
+            .is_err()
+        );
         let proof = sign_did_webvh_witness_proof(&prepared.version_id, &witness_seed);
         assert_eq!(proof["type"], "DataIntegrityProof");
         assert_eq!(proof["cryptosuite"], "eddsa-jcs-2022");

@@ -20,9 +20,30 @@ use crate::*;
 ///   the whole log is rejected (fail-closed).
 #[derive(Clone, Debug, Default)]
 pub struct DidWebvhResolver {
-    accepted: BTreeMap<Did, (ResolvedDid, Vec<Value>)>,
+    accepted: BTreeMap<Did, WebvhObservation>,
     conflicted: std::collections::BTreeSet<Did>,
     terminal: std::collections::BTreeSet<Did>,
+}
+
+/// Immutable cache unit for an online observation. The timestamp belongs to
+/// the pair, never to a later delivery of the cached result.
+#[derive(Clone, Debug)]
+pub struct WebvhObservation {
+    pub resolved: ResolvedDid,
+    pub history: VerifiedDidWebvhWitnessLog,
+    pub observed_at: Timestamp,
+}
+
+impl WebvhObservation {
+    /// Use only for current authority, never for immutable offline replay.
+    pub fn require_fresh(&self, now: Timestamp, max_age: jiff::SignedDuration) -> Result<()> {
+        if now < self.observed_at || now - self.observed_at > max_age {
+            return Err(IdentityError::Protocol(
+                "webvh_witness_evidence_stale".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// A native WebVH entry with v1 parameter names.
@@ -94,12 +115,52 @@ pub struct VerifiedDidWebvhWitnessSet {
     pub verified_witnesses: Vec<String>,
 }
 
+impl VerifiedDidWebvhWitnessSet {
+    /// Apply local trust only after cumulative method verification. The caller
+    /// supplies independently verified organization bindings, never self-claims.
+    pub fn require_overlay(
+        &self,
+        minimum: usize,
+        min_organizations: usize,
+        trusted: impl Fn(&str) -> bool,
+        verified_organization: impl Fn(&str) -> Option<String>,
+    ) -> Result<()> {
+        let approved = self
+            .verified_witnesses
+            .iter()
+            .map(String::as_str)
+            .filter(|id| trusted(id))
+            .collect::<std::collections::BTreeSet<_>>();
+        if approved.len() < minimum.max(self.threshold) {
+            return Err(IdentityError::Protocol(
+                "webvh_witness_threshold_not_met".into(),
+            ));
+        }
+        if min_organizations > 0
+            && approved
+                .into_iter()
+                .filter_map(verified_organization)
+                .filter(|org| !org.trim().is_empty())
+                .collect::<std::collections::BTreeSet<_>>()
+                .len()
+                < min_organizations
+        {
+            return Err(IdentityError::Protocol(
+                "webvh_witness_controlling_organization_unverified".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Result of verifying a complete did:webvh history together with the
 /// separately published `did-witness.json`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerifiedDidWebvhWitnessLog {
     pub log: VerifiedDidWebvhLog,
     pub witness_sets: Vec<VerifiedDidWebvhWitnessSet>,
+    /// Original proof records in verified publication order, never relabelled.
+    pub matched_witness_records: Vec<Value>,
 }
 
 /// Fail-closed errors specific to the method-native witness rail.
@@ -192,10 +253,10 @@ impl DidWebvhResolver {
         }
         let raw = parse_did_webvh_json_lines(&log.body)?;
         let log = verify_did_webvh_v1_internal(did, &raw, false, None, true)?;
-        let records = witness_bytes.map(parse_witness_records).transpose()?;
-        let verified = verify_witness_sets_for_log(log, || Ok(records.clone()))
+        let verified = online_witness_bytes(log, witness_bytes)
             .map_err(|e| IdentityError::Protocol(e.to_string()))?;
-        if let Some((_, existing)) = self.accepted.get(did) {
+        if let Some(cached) = self.accepted.get(did) {
+            let existing = &cached.history.log.raw_entries;
             let shared = existing.len().min(raw.len());
             if existing[..shared] != raw[..shared] {
                 self.mark_conflicted(did);
@@ -222,16 +283,22 @@ impl DidWebvhResolver {
             ));
         }
         let document = verified_document(did, &document.body, &verified.log.head_state)?;
-        let records = records.unwrap_or_default();
-        let evidence = Self::method_evidence(&verified, &records)?;
+        let evidence = Self::method_evidence(&verified, &verified.matched_witness_records)?;
+        let records = verified.matched_witness_records.clone();
         self.accepted.insert(
             did.clone(),
-            (
-                ResolvedDid::new(document, evidence),
-                verified.log.raw_entries,
-            ),
+            WebvhObservation {
+                resolved: ResolvedDid::new(document, evidence),
+                history: verified,
+                observed_at: Timestamp::now(),
+            },
         );
         Ok((raw, records))
+    }
+
+    /// Return the complete cached pair, including its original observation time.
+    pub fn observation(&self, did: &Did) -> Option<&WebvhObservation> {
+        self.accepted.get(did)
     }
 
     /// The §5.2 method evidence this resolver can surface for `did`.
@@ -320,7 +387,7 @@ impl DidResolver for DidWebvhResolver {
         self.check_current_terminal(did)?;
         self.accepted
             .get(did)
-            .map(|(resolved, _)| resolved.clone())
+            .map(|cached| cached.resolved.clone())
             .ok_or_else(|| IdentityError::Protocol("did:webvh document not cached".to_owned()))
     }
 }
@@ -353,7 +420,21 @@ pub fn parse_did_webvh_witness_policy(
         "structuredWitnesses",
         "watcherEvidence",
         "maxAgeSeconds",
+        "trustedWitnesses",
+        "require_witness",
+        "requireWitness",
+        "max_age_seconds",
+        "distinct_controlling_organization",
+        "distinctControllingOrganization",
+        "profile_min_threshold",
+        "structured_witnesses",
+        "watcher_evidence",
     ];
+    if !parameters.is_object() {
+        return Err(DidWebvhWitnessValidationError::ParameterMalformed(
+            "parameters must be an object".into(),
+        ));
+    }
     for alias in FORBIDDEN_ALIASES {
         if parameters.get(*alias).is_some() {
             return Err(DidWebvhWitnessValidationError::ParameterMalformed(format!(
@@ -370,6 +451,9 @@ pub fn parse_did_webvh_witness_policy(
             "parameters.witness must be an object".to_owned(),
         )
     })?;
+    if witness.is_empty() {
+        return Ok(None);
+    }
     if witness.len() != 2
         || !witness.contains_key("threshold")
         || !witness.contains_key("witnesses")
@@ -430,11 +514,16 @@ pub fn parse_did_webvh_witness_policy(
                 "witness id must be a canonical did:key without a fragment".to_owned(),
             ));
         }
-        arkret_canonical::decode_ed25519_multibase(key).map_err(|error| {
+        let bytes = arkret_canonical::decode_ed25519_multibase(key).map_err(|error| {
             DidWebvhWitnessValidationError::ParameterMalformed(format!(
                 "witness did:key is not a decodable Ed25519 key: {error}"
             ))
         })?;
+        if ed25519_dalek::VerifyingKey::from_bytes(&bytes).is_err() {
+            return Err(DidWebvhWitnessValidationError::ParameterMalformed(
+                "witness is not a valid Ed25519 public key".into(),
+            ));
+        }
         if !unique.insert(id) {
             return Err(DidWebvhWitnessValidationError::ParameterMalformed(
                 "witness ids must be unique".to_owned(),
@@ -449,16 +538,17 @@ pub fn parse_did_webvh_witness_policy(
     }))
 }
 
-/// Verify one `did-witness.json` record against an already parsed policy.
+/// Verify signers of one original record. The threshold is checked only
+/// against the cumulative approval set of the verified published log.
 pub fn verify_did_webvh_witness_record(
     version_id: &str,
     policy: &DidWebvhWitnessPolicy,
     record: &Value,
 ) -> std::result::Result<VerifiedDidWebvhWitnessSet, DidWebvhWitnessValidationError> {
     if record.get("versionId").and_then(Value::as_str) != Some(version_id) {
-        return Err(DidWebvhWitnessValidationError::ProofsUnavailable {
-            version_id: version_id.to_owned(),
-        });
+        return Err(DidWebvhWitnessValidationError::ProofInvalid(
+            "record version mismatch".into(),
+        ));
     }
     let record_object = record.as_object().ok_or_else(|| {
         DidWebvhWitnessValidationError::ProofInvalid(
@@ -476,8 +566,9 @@ pub fn verify_did_webvh_witness_record(
     let proofs = record
         .get("proof")
         .and_then(Value::as_array)
-        .ok_or_else(|| DidWebvhWitnessValidationError::ProofsUnavailable {
-            version_id: version_id.to_owned(),
+        .filter(|proofs| !proofs.is_empty())
+        .ok_or_else(|| {
+            DidWebvhWitnessValidationError::ProofInvalid("missing or empty proof".into())
         })?;
     if proofs.len() > policy.witnesses.len() {
         return Err(DidWebvhWitnessValidationError::ProofInvalid(
@@ -523,13 +614,6 @@ pub fn verify_did_webvh_witness_record(
             .map_err(|error| DidWebvhWitnessValidationError::ProofInvalid(error.to_string()))?;
         verified.insert(method.to_owned());
     }
-    if verified.len() < policy.threshold {
-        return Err(DidWebvhWitnessValidationError::ThresholdNotMet {
-            version_id: version_id.to_owned(),
-            required: policy.threshold,
-            verified: verified.len(),
-        });
-    }
     Ok(VerifiedDidWebvhWitnessSet {
         version_id: version_id.to_owned(),
         threshold: policy.threshold,
@@ -546,28 +630,68 @@ pub fn verify_did_webvh_v1_chain_and_witness_bytes(
     log_bytes: &[u8],
     witness_bytes: Option<&[u8]>,
 ) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
-    let verified = verify_native_witness_bytes(did, log_bytes, witness_bytes)?;
+    let verified = verify_did_webvh_v1_online_history_bytes(did, log_bytes, witness_bytes)?;
     if verified.log.entries.last().is_some_and(webvh_is_terminal) {
         return Err(webvh_revoked().into());
     }
     Ok(verified)
 }
 
-fn verify_native_witness_bytes(
+/// Verify the entire online publication including a terminal entry. The
+/// caller must still project the requested time and reject a revoked cut.
+pub fn verify_did_webvh_v1_online_history_bytes(
     did: &Did,
     log_bytes: &[u8],
     witness_bytes: Option<&[u8]>,
 ) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
     let raw = parse_did_webvh_json_lines(log_bytes)?;
-    let log = verify_did_webvh_v1_internal(did, &raw, false, None, true)?;
-    verify_witness_sets_for_log(log, || match witness_bytes {
-        None => Ok(None),
-        Some(bytes) => parse_witness_records(bytes).map(Some).map_err(|error| {
-            DidWebvhWitnessValidationError::ProofInvalid(format!(
-                "did-witness.json is not a JSON array: {error}"
-            ))
-        }),
-    })
+    let log = verified_native_log(did, &raw, false, true)?;
+    online_witness_bytes(log, witness_bytes)
+}
+
+fn online_witness_bytes(
+    log: VerifiedDidWebvhLog,
+    bytes: Option<&[u8]>,
+) -> WitnessResult<VerifiedDidWebvhWitnessLog> {
+    let records = match bytes {
+        None => Vec::new(),
+        Some(bytes) => {
+            let parsed = arkret_canonical::parse_json_rejecting_duplicate_keys_within(
+                bytes,
+                DID_WEB_MAX_DOCUMENT_BYTES * 32,
+            )
+            .map_err(|_| DidWebvhWitnessValidationError::ProofsUnavailable {
+                version_id: log.head_version_id.clone(),
+            })?;
+            let Value::Array(records) = parsed else {
+                return Err(DidWebvhWitnessValidationError::ProofInvalid(
+                    "expected witness array".into(),
+                ));
+            };
+            records
+        }
+    };
+    verify_witness_sets_for_log(log, &records, WitnessSource::Online)
+}
+
+/// Validate online observations, discarding unpublished candidate records only.
+pub fn verify_did_webvh_v1_online_witness_records(
+    did: &Did,
+    raw_entries: &[Value],
+    witness_records: &[Value],
+) -> WitnessResult<VerifiedDidWebvhWitnessLog> {
+    let log = verified_native_log(did, raw_entries, false, false)?;
+    verify_witness_sets_for_log(log, witness_records, WitnessSource::Online)
+}
+
+/// Frozen service evidence cannot rely on records outside its own prefix.
+pub fn verify_did_webvh_v1_chain_and_witness_records(
+    did: &Did,
+    raw_entries: &[Value],
+    witness_records: &[Value],
+) -> WitnessResult<VerifiedDidWebvhWitnessLog> {
+    let log = verified_native_log(did, raw_entries, false, false)?;
+    verify_witness_sets_for_log(log, witness_records, WitnessSource::Frozen)
 }
 
 /// Verify a complete principal-profile WebVH history together with the exact
@@ -583,8 +707,8 @@ pub fn verify_did_webvh_v1_log_and_witness_records(
     raw_entries: &[Value],
     witness_records: &[Value],
 ) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
-    let log = verify_did_webvh_v1_internal(did, raw_entries, true, None, true)?;
-    let verified = verify_witness_sets_for_log(log, || Ok(Some(witness_records.to_vec())))?;
+    let log = verified_native_log(did, raw_entries, true, true)?;
+    let verified = verify_witness_sets_for_log(log, witness_records, WitnessSource::Frozen)?;
     if verified.log.entries.last().is_some_and(webvh_is_terminal) {
         return Err(webvh_revoked().into());
     }
@@ -600,8 +724,8 @@ pub fn verify_did_webvh_v1_history_and_witness_records_at(
     at: Timestamp,
     principal_profile: bool,
 ) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
-    let native = verify_did_webvh_v1_internal(did, raw_entries, principal_profile, None, true)?;
-    let mut verified = verify_witness_sets_for_log(native, || Ok(Some(witness_records.to_vec())))?;
+    let native = verified_native_log(did, raw_entries, principal_profile, true)?;
+    let mut verified = verify_witness_sets_for_log(native, witness_records, WitnessSource::Frozen)?;
     verified.log = project_webvh_history(verified.log, at)?;
     verified.witness_sets.retain(|proof| {
         verified
@@ -613,81 +737,157 @@ pub fn verify_did_webvh_v1_history_and_witness_records_at(
     Ok(verified)
 }
 
-/// Apply the method-native witness rail to an already verified log. A witness
-/// policy is inherited: once an entry declares one it stays active for every
-/// later entry until a successor replaces it.
-///
-/// `records` stays lazy so a log that activates no witness policy never looks
-/// at the record source at all, exactly as before this was extracted.
-fn verify_witness_sets_for_log(
-    log: VerifiedDidWebvhLog,
-    records: impl FnOnce() -> std::result::Result<Option<Vec<Value>>, DidWebvhWitnessValidationError>,
-) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
-    let mut active_policy: Option<DidWebvhWitnessPolicy> = None;
-    let mut required_versions = Vec::new();
-    for (index, (raw, entry)) in log.raw_entries.iter().zip(&log.entries).enumerate() {
-        if raw.get("parameters").and_then(Value::as_object).is_none() {
-            return Err(DidWebvhWitnessValidationError::ParameterMalformed(
-                "log entry parameters must be an object".to_owned(),
-            ));
+type WitnessResult<T> = std::result::Result<T, DidWebvhWitnessValidationError>;
+
+#[derive(Clone, Copy)]
+enum WitnessSource {
+    Online,
+    Frozen,
+    #[cfg(any(feature = "extension-realm-actor", test))]
+    Plan(usize),
+}
+
+impl VerifiedDidWebvhLog {
+    fn witness_policies(
+        &self,
+    ) -> WitnessResult<Vec<Option<std::sync::Arc<DidWebvhWitnessPolicy>>>> {
+        let mut policies = Vec::with_capacity(self.entries.len());
+        let mut active = None;
+        for (index, entry) in self.entries.iter().enumerate() {
+            let declared =
+                parse_did_webvh_witness_policy(&entry.parameters)?.map(std::sync::Arc::new);
+            policies.push(if index == 0 {
+                declared.clone()
+            } else {
+                active.clone()
+            });
+            if entry.parameters.get("witness").is_some() {
+                // An explicit empty object disables witnesses only for the next entry.
+                active = declared;
+            }
         }
-        let declared = parse_did_webvh_witness_policy(&entry.parameters)?;
-        // Inception takes effect immediately. A later change is authorized
-        // by the preceding list and becomes active only after publication.
-        if let Some(policy) = if index == 0 {
-            declared.as_ref()
-        } else {
-            active_policy.as_ref()
-        } {
-            required_versions.push((entry.version_id.clone(), policy.clone()));
-        }
-        if declared.is_some() {
-            active_policy = declared;
-        }
+        Ok(policies)
     }
 
-    if required_versions.is_empty() {
-        return Ok(VerifiedDidWebvhWitnessLog {
-            log,
-            witness_sets: Vec::new(),
-        });
+    /// True if any entry in this published chain requires witness evidence.
+    pub fn requires_witnesses(&self) -> WitnessResult<bool> {
+        Ok(self.witness_policies()?.iter().any(Option::is_some))
     }
-    let records = records()?.ok_or_else(|| DidWebvhWitnessValidationError::ProofsUnavailable {
-        version_id: required_versions[0].0.clone(),
-    })?;
+}
+
+#[cfg(any(feature = "extension-realm-actor", test))]
+pub(crate) fn verify_recovery_witnesses(
+    log: VerifiedDidWebvhLog,
+    records: &[Value],
+    accepted_len: usize,
+) -> WitnessResult<()> {
+    verify_witness_sets_for_log(log, records, WitnessSource::Plan(accepted_len)).map(|_| ())
+}
+
+fn verify_witness_sets_for_log(
+    log: VerifiedDidWebvhLog,
+    records: &[Value],
+    source: WitnessSource,
+) -> WitnessResult<VerifiedDidWebvhWitnessLog> {
+    use DidWebvhWitnessValidationError::{ProofInvalid, ProofsUnavailable, ThresholdNotMet};
+    let policies = log.witness_policies()?;
+    let cutoff = match source {
+        #[cfg(any(feature = "extension-realm-actor", test))]
+        WitnessSource::Plan(n) if n == 0 || n > policies.len() => {
+            return Err(ProofInvalid("invalid recovery cutoff".into()));
+        }
+        #[cfg(any(feature = "extension-realm-actor", test))]
+        WitnessSource::Plan(n) => n,
+        _ => policies.len(),
+    };
     let mut by_version = BTreeMap::new();
-    for record in &records {
-        let version_id = record
+    for (position, record) in records.iter().enumerate() {
+        let id = record
             .get("versionId")
             .and_then(Value::as_str)
-            .ok_or_else(|| {
-                DidWebvhWitnessValidationError::ProofInvalid(
-                    "witness proof record is missing versionId".to_owned(),
-                )
-            })?
-            .to_owned();
-        if by_version.insert(version_id.clone(), record).is_some() {
-            return Err(DidWebvhWitnessValidationError::ProofInvalid(format!(
-                "duplicate witness proof record for {version_id}"
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| ProofInvalid("missing witness versionId".into()))?;
+        if record.as_object().is_none_or(|o| o.len() != 2)
+            || record
+                .get("proof")
+                .and_then(Value::as_array)
+                .is_none_or(Vec::is_empty)
+            || by_version.insert(id, (position, record)).is_some()
+        {
+            return Err(ProofInvalid(format!(
+                "malformed or repeated witness record for {id}"
             )));
         }
     }
 
-    let mut witness_sets = Vec::with_capacity(required_versions.len());
-    for (version_id, policy) in required_versions {
-        let record = by_version.get(&version_id).ok_or_else(|| {
-            DidWebvhWitnessValidationError::ProofsUnavailable {
-                version_id: version_id.clone(),
-            }
-        })?;
-        witness_sets.push(verify_did_webvh_witness_record(
-            &version_id,
-            &policy,
-            record,
-        )?);
+    // Authenticate each original at its own version before considering any votes.
+    let mut matched_witness_records = Vec::new();
+    let mut direct = BTreeMap::new();
+    let mut expected_index = 0;
+    for (i, entry) in log.entries.iter().enumerate() {
+        let Some((position, record)) = by_version.remove(entry.version_id.as_str()) else {
+            continue;
+        };
+        if !matches!(source, WitnessSource::Online) && expected_index != position {
+            return Err(ProofInvalid(
+                "frozen witness records must follow publication order".into(),
+            ));
+        }
+        expected_index += 1;
+        let Some(policy) = &policies[i] else {
+            return Err(ProofInvalid(
+                "record for a version with no effective witnesses".into(),
+            ));
+        };
+        let signed = verify_did_webvh_witness_record(&entry.version_id, policy, record)?;
+        if i < cutoff {
+            direct.insert(i, signed.verified_witnesses);
+            matched_witness_records.push(record.clone());
+        }
+    }
+    if !matches!(source, WitnessSource::Online) && !by_version.is_empty() {
+        return Err(ProofInvalid("witness record outside frozen log".into()));
     }
 
-    Ok(VerifiedDidWebvhWitnessLog { log, witness_sets })
+    // A reverse suffix union deduplicates signers across versions. Never add
+    // votes from a planned successor, or count keys outside this entry's list.
+    let mut suffix = std::collections::BTreeSet::new();
+    let mut witness_sets = Vec::new();
+    for i in (0..cutoff).rev() {
+        let Some(policy) = &policies[i] else { continue };
+        if let Some(signers) = direct.remove(&i) {
+            suffix.extend(signers);
+        }
+        let version_id = log.entries[i].version_id.clone();
+        if suffix.is_empty() {
+            return Err(ProofsUnavailable { version_id });
+        }
+        let mut verified_witnesses: Vec<_> = policy
+            .witnesses
+            .iter()
+            .filter(|id| suffix.contains(*id))
+            .cloned()
+            .collect();
+        verified_witnesses.sort();
+        if verified_witnesses.len() < policy.threshold {
+            return Err(ThresholdNotMet {
+                version_id,
+                required: policy.threshold,
+                verified: verified_witnesses.len(),
+            });
+        }
+        witness_sets.push(VerifiedDidWebvhWitnessSet {
+            version_id,
+            threshold: policy.threshold,
+            verified_witnesses,
+        });
+    }
+    witness_sets.reverse();
+    Ok(VerifiedDidWebvhWitnessLog {
+        log,
+        witness_sets,
+        matched_witness_records,
+    })
 }
 
 /// Verify a fetched current DID document against a complete WebVH log without
@@ -721,15 +921,6 @@ fn verified_document(did: &Did, document_bytes: &[u8], head: &Value) -> Result<W
     document.validate()?;
     verify_document_matches_webvh_head(&document, head)?;
     Ok(document)
-}
-
-fn parse_witness_records(bytes: &[u8]) -> Result<Vec<Value>> {
-    Ok(serde_json::from_value(
-        arkret_canonical::parse_json_rejecting_duplicate_keys_within(
-            bytes,
-            DID_WEB_MAX_DOCUMENT_BYTES * 32,
-        )?,
-    )?)
 }
 
 fn parse_did_webvh_json_lines(bytes: &[u8]) -> Result<Vec<Value>> {
@@ -795,6 +986,48 @@ fn verify_did_webvh_v1_internal(
     historical_at: Option<Timestamp>,
     allow_terminal_result: bool,
 ) -> Result<VerifiedDidWebvhLog> {
+    verify_witness_parameters(raw_entries).map_err(|e| IdentityError::Protocol(e.to_string()))?;
+    verify_controller_history(
+        did,
+        raw_entries,
+        principal_profile,
+        historical_at,
+        allow_terminal_result,
+    )
+}
+
+fn verify_witness_parameters(raw_entries: &[Value]) -> WitnessResult<()> {
+    for entry in raw_entries {
+        if let Some(params) = entry.get("parameters") {
+            parse_did_webvh_witness_policy(params)?;
+        }
+    }
+    Ok(())
+}
+
+fn verified_native_log(
+    did: &Did,
+    entries: &[Value],
+    principal: bool,
+    allow_terminal: bool,
+) -> WitnessResult<VerifiedDidWebvhLog> {
+    verify_witness_parameters(entries)?;
+    Ok(verify_controller_history(
+        did,
+        entries,
+        principal,
+        None,
+        allow_terminal,
+    )?)
+}
+
+fn verify_controller_history(
+    did: &Did,
+    raw_entries: &[Value],
+    principal_profile: bool,
+    historical_at: Option<Timestamp>,
+    allow_terminal_result: bool,
+) -> Result<VerifiedDidWebvhLog> {
     if did.method() != "webvh" {
         return Err(IdentityError::Protocol("DID is not did:webvh".to_owned()));
     }
@@ -803,6 +1036,7 @@ fn verify_did_webvh_v1_internal(
     if raw_entries.is_empty() {
         return Err(IdentityError::Protocol("did:webvh log is empty".to_owned()));
     }
+
     let entries = raw_entries
         .iter()
         .cloned()

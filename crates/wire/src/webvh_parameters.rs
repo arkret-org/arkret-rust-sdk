@@ -62,6 +62,20 @@ mod tests {
     }
 
     #[test]
+    fn frozen_witnesses_follow_sparse_numeric_log_order() {
+        let record = |id| serde_json::json!({"versionId":id,"proof":[{}]});
+        check_witnesses(&[record("2-a"), record("10-b")]).unwrap();
+        for pair in [
+            ["10-a", "2-b"],
+            ["1-a", "1-b"],
+            ["0-a", "1-b"],
+            ["01-a", "2-b"],
+        ] {
+            assert!(check_witnesses(&pair.map(record)).is_err());
+        }
+    }
+
+    #[test]
     fn portable_is_an_effective_transition_value() {
         let absent = Map::new();
         assert!(!did_webvh_v1_effective_portable(false, &absent).unwrap());
@@ -133,15 +147,20 @@ fn check_witnesses<T: serde::Serialize>(records: &[T]) -> Result<()> {
     if records.len() > 4096 {
         return Err(WireError::Protocol("too many WebVH witness records".into()));
     }
-    let mut versions = std::collections::BTreeSet::new();
+    // Frozen records are a sparse subsequence of the log, ordered numerically.
+    let mut previous = 0usize;
     for raw in records {
         let record: NativeWitnessRecord = serde_json::from_value(serde_json::to_value(raw)?)?;
-        if record.version_id.is_empty()
-            || !versions.insert(record.version_id)
-            || record.proof.is_empty()
-        {
-            return Err(WireError::Protocol("invalid WebVH witness record".into()));
-        }
+        let version = record.version_id.split_once('-').and_then(|(n, hash)| {
+            n.parse::<usize>().ok().filter(|index| {
+                !hash.is_empty() && *index > previous && *index <= 4096 && index.to_string() == n
+            })
+        });
+        previous = version
+            .filter(|_| !record.proof.is_empty())
+            .ok_or_else(|| {
+                WireError::Protocol("invalid or unordered frozen WebVH witness record".into())
+            })?;
     }
     Ok(())
 }

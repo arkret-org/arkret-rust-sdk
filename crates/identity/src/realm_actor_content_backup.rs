@@ -481,15 +481,10 @@ pub fn verify_realm_actor_archive_inventory(
                         }
                         let (receipt, entries, witnesses) =
                             payload.method_history_evidence.webvh_material();
-                        let mut log = Vec::new();
-                        for entry in entries {
-                            log.extend(arkret_canonical::canonical_json_bytes(entry)?);
-                            log.push(b'\n');
-                        }
-                        let verified = crate::verify_did_webvh_v1_chain_and_witness_bytes(
+                        let verified = crate::verify_did_webvh_v1_chain_and_witness_records(
                             &payload.next_resolution.did,
-                            &log,
-                            Some(&arkret_canonical::canonical_json_bytes(witnesses)?),
+                            entries,
+                            witnesses,
                         )
                         .map_err(|error| invalid(&error.to_string()))?;
                         if verified.log.head_version_id != payload.next_resolution.version_id

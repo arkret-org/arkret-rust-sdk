@@ -36,15 +36,8 @@ pub fn verify_realm_actor_creation_identity(
         &payload.control_method_kid,
         accepted_at,
     )?;
-    let mut log_bytes = Vec::new();
-    for entry in entries {
-        log_bytes.extend(arkret_canonical::canonical_json_bytes(entry)?);
-        log_bytes.push(b'\n');
-    }
-    let witness_bytes = arkret_canonical::canonical_json_bytes(witnesses)?;
-    let verified =
-        crate::verify_did_webvh_v1_chain_and_witness_bytes(did, &log_bytes, Some(&witness_bytes))
-            .map_err(|error| {
+    let verified = crate::verify_did_webvh_v1_chain_and_witness_records(did, entries, witnesses)
+        .map_err(|error| {
             rejected(
                 ErrorCode::SignatureInvalid,
                 &format!("managed Principal native history does not verify: {error}",),

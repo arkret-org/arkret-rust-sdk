@@ -59,6 +59,8 @@ pub mod submission;
 pub mod test_material;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod webvh_coverage;
 pub mod verifier;
 
 // Data types the identity behavior operates on, re-exported so the umbrella

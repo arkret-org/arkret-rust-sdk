@@ -121,9 +121,7 @@ pub fn validate_principal_registration_anchor(
                 method_proofs: vec![arkret_wire::DidBindingMethodProof {
                     kind: arkret_wire::DidBindingMethodProofKind::WebvhLog,
                     history_head: method_history_head.to_string(),
-                    witnesses: crate::service_resolution_evidence::terminal_witnesses(
-                        &raw_entries,
-                    )?,
+                    witnesses: crate::service_resolution_evidence::terminal_witnesses(&verified)?,
                     witness_proofs_digest: Hash::new(canonical::canonical_sha256(&raw_records)?)?,
                 }],
             };

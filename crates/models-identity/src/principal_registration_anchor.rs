@@ -149,34 +149,27 @@ impl PrincipalRegistrationAnchor {
                         "accepted registration operation is not the terminal log entry".to_owned(),
                     ));
                 }
-                let versions = log_entries
+                // A frozen anchor can omit superseded records, but each retained
+                // original must match the next available version in log order.
+                let mut versions = log_entries
                     .iter()
-                    .filter_map(|entry| entry.get("versionId").and_then(Value::as_str))
-                    .collect::<std::collections::BTreeSet<_>>();
-                let mut seen = std::collections::BTreeSet::new();
+                    .filter_map(|entry| entry.get("versionId").and_then(Value::as_str));
                 for record in witness_records {
-                    // A fetched did-witness.json may legitimately carry records
-                    // for versions past the head. This anchor's log ends at the
-                    // registration entry, so anything else is surplus.
-                    let version = record
+                    let matched = record
                         .get("versionId")
                         .and_then(Value::as_str)
-                        .filter(|version| versions.contains(version))
-                        .ok_or_else(|| {
-                            WireError::Protocol(
-                                "witness record names a version outside the anchored log"
-                                    .to_owned(),
-                            )
-                        })?;
-                    if record.len() != 2 || !record.contains_key("proof") {
+                        .is_some_and(|id| versions.any(|version| version == id));
+                    if !matched
+                        || record.len() != 2
+                        || !record
+                            .get("proof")
+                            .and_then(Value::as_array)
+                            .is_some_and(|proofs| {
+                                !proofs.is_empty() && proofs.iter().all(Value::is_object)
+                            })
+                    {
                         return Err(WireError::Protocol(
-                            "witness record is closed and requires only versionId and proof"
-                                .to_owned(),
-                        ));
-                    }
-                    if !seen.insert(version) {
-                        return Err(WireError::Protocol(
-                            "witness records repeat one versionId".to_owned(),
+                            "invalid or unordered witness record in registration anchor".to_owned(),
                         ));
                     }
                 }

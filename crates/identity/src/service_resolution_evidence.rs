@@ -11,8 +11,8 @@ use arkret_wire::{Did, DidCoreId, Hash, WireError, project_did_to_core_id};
 use serde_json::Value;
 
 use crate::{
-    DidKeyResolver, DidResolver as _, IdentityError, Result, parse_did_webvh_witness_policy,
-    verify_did_webvh_v1_chain_and_witness_bytes,
+    DidKeyResolver, DidResolver as _, IdentityError, Result,
+    verify_did_webvh_v1_chain_and_witness_records,
 };
 
 /// Verify the recipient Station's acceptance against authenticated method
@@ -145,7 +145,13 @@ pub fn build_webvh_method_history_evidence(
             .last()
             .expect("non-empty WebVH log checked above"),
     )?;
-    let witnesses = terminal_witnesses(&log_entries)?;
+    let verified = verify_did_webvh_v1_chain_and_witness_records(
+        &normalized_did_document.id,
+        &log_entries,
+        &witness_records,
+    )
+    .map_err(|e| IdentityError::Protocol(e.to_string()))?;
+    let witnesses = terminal_witnesses(&verified)?;
     let witness_proofs_digest = Hash::new(arkret_canonical::canonical_sha256(&witness_records)?)
         .map_err(|error| IdentityError::Protocol(error.to_string()))?;
     let document_digest = crate::document_canonical_digest(normalized_did_document)
@@ -469,13 +475,10 @@ pub fn verify_embedded_public_principal_resolution_history(
             witness_records,
             ..
         } => {
-            let log_bytes = json_lines(log_entries)?;
-            let witness_bytes = arkret_canonical::canonical_json_bytes(witness_records)
-                .map_err(|error| WireError::Protocol(error.to_string()))?;
-            let verified = verify_did_webvh_v1_chain_and_witness_bytes(
+            let verified = verify_did_webvh_v1_chain_and_witness_records(
                 &projection.did,
-                &log_bytes,
-                (!witness_records.is_empty()).then_some(witness_bytes.as_slice()),
+                log_entries,
+                witness_records,
             )
             .map_err(|error| WireError::Protocol(error.to_string()))?;
             serde_json::from_value(verified.log.head_state).map_err(|error| {
@@ -679,39 +682,8 @@ fn verify_account_webvh_log(
             "WebVH signer evidence omits a complete history".to_owned(),
         ));
     }
-    let log_bytes = json_lines(log_entries)?;
-    let witness_bytes = arkret_canonical::canonical_json_bytes(&witness_records)
+    let verified = verify_did_webvh_v1_chain_and_witness_records(did, log_entries, witness_records)
         .map_err(|error| IdentityError::Protocol(error.to_string()))?;
-    let verified = verify_did_webvh_v1_chain_and_witness_bytes(
-        did,
-        &log_bytes,
-        (!witness_records.is_empty()).then_some(witness_bytes.as_slice()),
-    )
-    .map_err(|error| IdentityError::Protocol(error.to_string()))?;
-    let mut supplied_witness_versions = witness_records
-        .iter()
-        .map(version_id)
-        .collect::<Result<Vec<_>>>()?;
-    supplied_witness_versions.sort();
-    if supplied_witness_versions
-        .windows(2)
-        .any(|pair| pair[0] == pair[1])
-    {
-        return Err(IdentityError::Protocol(
-            "WebVH signer evidence repeats a witness record version".to_owned(),
-        ));
-    }
-    let mut required_witness_versions = verified
-        .witness_sets
-        .iter()
-        .map(|set| set.version_id.clone())
-        .collect::<Vec<_>>();
-    required_witness_versions.sort();
-    if supplied_witness_versions != required_witness_versions {
-        return Err(IdentityError::Protocol(
-            "WebVH signer evidence has missing or surplus witness records".to_owned(),
-        ));
-    }
     let first_version = version_id(&log_entries[0])?;
     let first_history_head = history_head(&log_entries[0])?;
     let last_version = verified.log.head_version_id.as_str();
@@ -723,7 +695,7 @@ fn verify_account_webvh_log(
     let method_proof = evidence.method_proofs.first().ok_or_else(|| {
         IdentityError::Protocol("WebVH signer evidence omits its method proof".to_owned())
     })?;
-    let expected_witnesses = terminal_witnesses(log_entries)?;
+    let expected_witnesses = terminal_witnesses(&verified)?;
     let witness_digest = Hash::new(arkret_canonical::canonical_sha256(&witness_records)?)
         .map_err(|error| IdentityError::Protocol(error.to_string()))?;
     if boundary.from_method_history_head != first_history_head
@@ -750,22 +722,14 @@ fn verify_account_webvh_log(
     Ok(verified.log)
 }
 
-pub(crate) fn terminal_witnesses(log_entries: &[Value]) -> Result<Vec<DidBindingWitness>> {
-    let mut policy = None;
-    for entry in log_entries {
-        let parameters = entry.get("parameters").ok_or_else(|| {
-            IdentityError::Protocol("WebVH log entry omits parameters".to_owned())
-        })?;
-        if let Some(next) = parse_did_webvh_witness_policy(parameters)
-            .map_err(|error| IdentityError::Protocol(error.to_string()))?
-        {
-            policy = Some(next);
-        }
-    }
-    let mut witnesses = policy
-        .map(|policy| policy.witnesses)
-        .unwrap_or_default()
-        .into_iter()
+pub(crate) fn terminal_witnesses(
+    verified: &crate::VerifiedDidWebvhWitnessLog,
+) -> Result<Vec<DidBindingWitness>> {
+    let mut witnesses = verified
+        .witness_sets
+        .iter()
+        .filter(|set| set.version_id == verified.log.head_version_id)
+        .flat_map(|set| set.verified_witnesses.iter().cloned())
         .map(|id| {
             let witness_did =
                 Did::new(id).map_err(|error| IdentityError::Protocol(error.to_string()))?;
@@ -777,18 +741,6 @@ pub(crate) fn terminal_witnesses(log_entries: &[Value]) -> Result<Vec<DidBinding
         .collect::<Result<Vec<_>>>()?;
     witnesses.sort_by(|left, right| left.witness_did.as_str().cmp(right.witness_did.as_str()));
     Ok(witnesses)
-}
-
-fn json_lines(entries: &[Value]) -> Result<Vec<u8>> {
-    let mut bytes = Vec::new();
-    for entry in entries {
-        bytes.extend(
-            arkret_canonical::canonical_json_bytes(entry)
-                .map_err(|error| IdentityError::Protocol(error.to_string()))?,
-        );
-        bytes.push(b'\n');
-    }
-    Ok(bytes)
 }
 
 fn version_id(entry: &Value) -> Result<String> {
@@ -923,6 +875,15 @@ pub fn verify_service_resolution_floor(
 /// This is only a discovery hint: the destination must be independently queried
 /// and its current document, complete method evidence and witnesses verified.
 pub fn discover_webvh_current_did(expected_core: &DidCoreId, raw_log_bytes: &[u8]) -> Result<Did> {
+    discover_webvh_current_log(expected_core, raw_log_bytes).map(|(did, _)| did)
+}
+
+/// Return the checked controller chain for witness discovery. This does not
+/// authenticate witness coverage or authorize use of the current document.
+pub fn discover_webvh_current_log(
+    expected_core: &DidCoreId,
+    raw_log_bytes: &[u8],
+) -> Result<(Did, crate::VerifiedDidWebvhLog)> {
     if raw_log_bytes.len() > crate::DID_WEB_MAX_DOCUMENT_BYTES.saturating_mul(32) {
         return Err(IdentityError::Protocol(
             "DID history exceeds the native log size limit".to_owned(),
@@ -952,8 +913,8 @@ pub fn discover_webvh_current_did(expected_core: &DidCoreId, raw_log_bytes: &[u8
             "service DID history changed its stable identity".to_owned(),
         ));
     }
-    crate::verify_did_webvh_v1_chain_bytes(&did, raw_log_bytes)?;
-    Ok(did)
+    let log = crate::verify_did_webvh_v1_chain_bytes(&did, raw_log_bytes)?;
+    Ok((did, log))
 }
 
 #[cfg(test)]

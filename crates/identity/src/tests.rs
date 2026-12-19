@@ -206,6 +206,82 @@ fn official_did_webvh_witness_vector_verifies_end_to_end() {
 }
 
 #[test]
+fn webvh_overlay_deduplicates_organizations_after_trust_filtering() {
+    let approvals = VerifiedDidWebvhWitnessSet {
+        version_id: "2-test".into(),
+        threshold: 1,
+        verified_witnesses: vec!["a".into(), "b".into(), "c".into()],
+    };
+    let error = approvals
+        .require_overlay(2, 2, |id| id != "c", |_| Some("org".into()))
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("webvh_witness_controlling_organization_unverified")
+    );
+    let error = approvals
+        .require_overlay(3, 0, |id| id != "c", |_| None)
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("webvh_witness_threshold_not_met")
+    );
+    approvals
+        .require_overlay(2, 2, |id| id != "c", |id| Some(id.to_owned()))
+        .unwrap();
+}
+
+#[test]
+fn webvh_witness_rejects_malformed_structures_before_counting() {
+    let sample: Value = serde_json::from_str(include_str!(
+        "../tests/fixtures/did-webvh-witness-official.json"
+    ))
+    .unwrap();
+    let did = Did::new(sample["did"].as_str().unwrap()).unwrap();
+    let entries = sample["did_log_entries"].as_array().unwrap();
+    let log = entries
+        .iter()
+        .map(Value::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+    for (body, code) in [
+        ("not json", "webvh_witness_proofs_unavailable"),
+        ("[]", "webvh_witness_proofs_unavailable"),
+        ("null", "webvh_witness_proof_invalid"),
+        ("[{}]", "webvh_witness_proof_invalid"),
+    ] {
+        assert_eq!(
+            verify_did_webvh_v1_chain_and_witness_bytes(
+                &did,
+                log.as_bytes(),
+                Some(body.as_bytes())
+            )
+            .unwrap_err()
+            .reason_code(),
+            code
+        );
+    }
+    let mut bad = entries.clone();
+    bad[0]["parameters"]["witnessThreshold"] = json!(1);
+    assert_eq!(
+        verify_did_webvh_v1_online_witness_records(&did, &bad, &[])
+            .unwrap_err()
+            .reason_code(),
+        "webvh_witness_parameter_malformed"
+    );
+    let mut records = sample["did_witness_json"].as_array().unwrap().clone();
+    records[0]["proof"] = json!([]);
+    assert_eq!(
+        verify_did_webvh_v1_chain_and_witness_records(&did, entries, &records)
+            .unwrap_err()
+            .reason_code(),
+        "webvh_witness_proof_invalid"
+    );
+}
+
+#[test]
 fn malformed_did_webvh_witness_policy_never_rounds_down() {
     let malformed = serde_json::json!({
         "method": "did:webvh:1.0",
@@ -344,6 +420,52 @@ fn webvh_service_closure_round_trip_preserves_historical_assertion_method() {
         log_entries[0]["state"]["assertionMethod"] = json!([]);
     }
     assert!(authenticated_service_document_at(&altered, &station, at).is_err());
+}
+
+#[test]
+fn webvh_cache_retains_observation_time_and_pair_after_bad_replacement() {
+    let (did, body) = vector_valid_log(
+        &SigningKey::from_bytes(&[7; 32]),
+        &SigningKey::from_bytes(&[9; 32]),
+    );
+    let verified = verify_did_webvh_v1_chain_bytes(&did, &body).unwrap();
+    let mut resolver = DidWebvhResolver::new();
+    let log = DidWebvhLogHttpResponse {
+        url: DidWebvhResolver::log_url(&did).unwrap(),
+        content_type: "application/jsonl".into(),
+        body,
+    };
+    let document = DidWebvhDocumentHttpResponse {
+        url: DidWebvhResolver::document_url(&did).unwrap(),
+        content_type: "application/did+json".into(),
+        body: serde_json::to_vec(&verified.head_state).unwrap(),
+    };
+    resolver
+        .insert_verified(&did, document.clone(), log.clone(), None)
+        .unwrap();
+    let first = resolver.observation(&did).unwrap();
+    let observed = first.observed_at;
+    let bound = jiff::SignedDuration::from_secs(60);
+    first.require_fresh(observed + bound, bound).unwrap();
+    assert!(
+        first
+            .require_fresh(
+                observed + bound + jiff::SignedDuration::from_millis(1),
+                bound
+            )
+            .is_err()
+    );
+    let extra =
+        serde_json::to_vec(&json!([{"versionId":verified.head_version_id,"proof":[{}]}])).unwrap();
+    assert!(
+        resolver
+            .insert_verified(&did, document, log, Some(&extra))
+            .is_err()
+    );
+    let cached = resolver.observation(&did).unwrap();
+    assert_eq!(cached.observed_at, observed);
+    assert_eq!(cached.history.log, verified);
+    assert!(cached.history.matched_witness_records.is_empty());
 }
 
 #[test]

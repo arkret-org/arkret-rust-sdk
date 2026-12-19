@@ -591,7 +591,10 @@ pub fn verify_registration_receipt_provider_proof(
     provider_did: &Did,
     provider_log_bytes: &[u8],
 ) -> Result<crate::VerifiedDidWebvhLog> {
-    let verified = crate::verify_did_webvh_v1_chain_bytes(provider_did, provider_log_bytes)?;
+    let verified =
+        crate::verify_did_webvh_v1_chain_and_witness_bytes(provider_did, provider_log_bytes, None)
+            .map_err(|e| IdentityError::Protocol(e.to_string()))?
+            .log;
     receipt.validate_provider_did(provider_did)?;
     let mut previous_version_time: Option<Timestamp> = None;
     for entry in &verified.entries {

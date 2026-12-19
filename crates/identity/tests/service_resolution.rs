@@ -318,8 +318,12 @@ fn normalized_wire_roundtrip_retains_native_authority_and_rejects_raw_documents(
         parsed.projection().unwrap(),
         resolution.projection().unwrap()
     );
-    wire["normalized_did_document"] =
-        serde_json::to_value(&resolution.normalized_did_document).unwrap();
+    let ResolutionMethodHistoryEvidence::WebvhLog { log_entries, .. } =
+        &resolution.method_history_evidence
+    else {
+        unreachable!()
+    };
+    wire["normalized_did_document"] = log_entries.last().unwrap()["state"].clone();
     assert!(serde_json::from_value::<AuthenticatedServiceResolution>(wire).is_err());
     let mut stale_current = current(&resolution);
     stale_current.method_evidence.version_id = Some("99-different-native-entry".into());
