@@ -12,6 +12,14 @@ spec.loader.exec_module(module)
 
 
 class ClosedModelsTests(unittest.TestCase):
+    def test_full_generation_rejects_unused_retired_reference(self):
+        ref = "example.schema.json#/$defs/retired"
+        self.bindings["references"][ref] = "crate::Retired"
+        with self.assertRaisesRegex(ValueError, "unresolved closed-model reference: .*retired"):
+            self.generate()
+        generator = module.Generator(self.root, self.bindings)
+        self.assertIn("out.rs", generator.generate({"out.rs"}))
+
     def test_dotted_suite_constant_preserves_exact_wire_value(self):
         self.schema = {"type": "string", "const": "ak.hpke_x25519_aead_chacha20poly1305.v1"}
         output = self.generate()
@@ -253,12 +261,18 @@ class ClosedModelsTests(unittest.TestCase):
     def test_nullable_custom_timestamp_and_tristate_codecs_remain_owned(self):
         rust = self.representation()
         self.schema["properties"]["first"] = {"type": ["string", "null"]}
-        for typ, attr in (
-            ("Option<arkret_canonical::Timestamp>", '#[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]'),
-            ("Option<Option<String>>", '#[serde(default, deserialize_with = "deserialize_present_nullable")]'),
+        for required, typ, attr in (
+            (True, "Option<arkret_canonical::Timestamp>", '#[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]'),
+            (False, "Option<Option<String>>", '#[serde(default, deserialize_with = "deserialize_present_nullable")]'),
         ):
             rust["members"]["first"]["type"] = typ
             rust["members"]["first"]["attributes"] = [attr]
+            self.schema["required"] = ["second"]
+            if required:
+                # A single Option cannot preserve absent, null and a timestamp.
+                with self.assertRaisesRegex(ValueError, "invalid presence binding"):
+                    self.generate()
+                self.schema["required"].append("first")
             output = self.generate()
             self.assertIn(attr, output)
             self.assertNotIn("deserialize_optional_value_preserving_null", output)

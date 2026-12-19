@@ -640,6 +640,14 @@ class Generator:
         return "\n".join(lines + ["}", ""])
 
     def generate(self, selected_outputs: set[str] | None = None) -> dict[str, str]:
+        # Full generation must also catch retired bindings that no model traverses.
+        # Partial generation may have only the selected family's inputs available.
+        if selected_outputs is None:
+            for pointer in self.bindings["references"]:
+                try:
+                    self.node(pointer)
+                except (FileNotFoundError, KeyError, IndexError, TypeError, ValueError) as exc:
+                    raise ValueError(f"unresolved closed-model reference: {pointer}") from exc
         outputs = {}
         qualified_names = self.names.copy()
         for family in self.bindings["families"]:
