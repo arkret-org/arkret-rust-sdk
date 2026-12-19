@@ -53,6 +53,7 @@ pub struct IdentityReceipt {
     pub registry_id: DidCoreId,
     pub witness_role: IdentityReceiptWitnessRole,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub audience: Option<String>,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,

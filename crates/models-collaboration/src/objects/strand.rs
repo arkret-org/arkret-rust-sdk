@@ -249,7 +249,11 @@ pub struct Strand {
     /// payload copy would be a second, forgeable truth (spec
     /// `zh/models/common-fields.md` section 6.0). Present on every projected
     /// snapshot, where the receiver has already derived it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub id: Option<StrandId>,
     pub schema: String,
     pub realm_id: RealmId,
@@ -266,14 +270,30 @@ pub struct Strand {
     /// validates against the write-time schema.
     ///
     /// Declaration order mirrors `strand.schema.json`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub schema_refs: Option<Vec<String>>,
     /// Optional Agent participation ceiling, wrapped by agent class.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub agent_participation: Option<AgentParticipationPolicy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub metadata: Option<StrandMetadata>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub encrypted_metadata: Option<EncryptedEnvelope>,
     /// Optional flat Topic classification; whole set/unset requires a digest CAS.
     #[serde(
@@ -291,37 +311,57 @@ pub struct Strand {
     pub chat_rank: Option<String>,
     /// Strand base body, rendered as Description. This field is independent
     /// of every track and uses the canonical wire name `content` directly.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub content: Option<ContentBlock>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub encrypted_content: Option<EncryptedEnvelope>,
     /// Strand collaboration surfaces keyed by canonical track name.
     pub tracks: BTreeMap<String, StrandTrack>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub state: Option<ObjectState>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub state_changed_at: Option<Timestamp>,
     /// Optional business-progression stage. Orthogonal to lifecycle `state`.
     /// Mutated only via `ak.strand.stage.set`; create payloads omit this field.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub stage: Option<ObjectStage>,
     /// Reducer-derived timestamp of the most recent `stage` transition;
     /// preserved on deserialize, omitted by producers (servers populate it).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub stage_changed_at: Option<Timestamp>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub updated_by: Option<ActorId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub updated_at: Option<Timestamp>,
     /// Last explicit write to either Synthesis body representation.

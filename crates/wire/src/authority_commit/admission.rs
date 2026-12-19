@@ -794,33 +794,42 @@ pub type MlsCommitSubmission<Source = NoRecoverySource> = MlsCommitJournalEntry<
 // The journal retains request identity independently of the canonical HTTP
 // entity. Never serialize a journal entry as the entity or accept its header
 // inside the entity.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(
-    remote = "Self",
-    deny_unknown_fields,
-    bound(deserialize = "Source: Deserialize<'de>")
-)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct MlsCommitHttpBody<Source = NoRecoverySource> {
     pub commit_event: Event,
     pub welcomes: Vec<MlsWelcomeDelivery>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
-    )]
     pub recovery_source: Option<Source>,
+    pub mls_group_state_material: Option<MlsGroupStateMaterial>,
+    pub approval_signatures: Option<Vec<ApprovalSignature>>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(
+    remote = "MlsCommitHttpBody",
+    deny_unknown_fields,
+    bound(deserialize = "Source: Deserialize<'de>")
+)]
+struct MlsCommitHttpBodyWire<Source = NoRecoverySource> {
+    commit_event: Event,
+    welcomes: Vec<MlsWelcomeDelivery>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
     )]
-    pub mls_group_state_material: Option<MlsGroupStateMaterial>,
+    recovery_source: Option<Source>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    mls_group_state_material: Option<MlsGroupStateMaterial>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_present_approval_signatures"
     )]
-    pub approval_signatures: Option<Vec<ApprovalSignature>>,
+    approval_signatures: Option<Vec<ApprovalSignature>>,
 }
 /// Distinguish the two registered HTTP submission carriers. The self
 /// operation requires inline material; a forwarded peer unit carries it only
@@ -848,7 +857,7 @@ impl<Source: Serialize + MlsCommitHttpSource> Serialize for MlsCommitHttpBody<So
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
         self.validate_material_position()
             .map_err(serde::ser::Error::custom)?;
-        Self::serialize(self, serializer)
+        MlsCommitHttpBodyWire::<Source>::serialize(self, serializer)
     }
 }
 
@@ -856,7 +865,7 @@ impl<'de, Source: Deserialize<'de> + MlsCommitHttpSource> Deserialize<'de>
     for MlsCommitHttpBody<Source>
 {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
-        let value = Self::deserialize(deserializer)?;
+        let value = MlsCommitHttpBodyWire::<Source>::deserialize(deserializer)?;
         value
             .validate_material_position()
             .map_err(serde::de::Error::custom)?;

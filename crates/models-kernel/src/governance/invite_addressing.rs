@@ -691,14 +691,19 @@ pub enum InviteDeliveryOutcomeStatus {
 pub struct InviteDeliveryResponseBody {
     pub status: InviteDeliveryOutcomeStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub disclosed_outcome: Option<DisclosedInviteDeliveryOutcome>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub received_at: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub retry_after_ms: Option<u64>,
 }
 
@@ -767,6 +772,7 @@ pub struct InviteReceivePolicy {
     pub holder_allowed_introduction_kinds: Vec<String>,
     pub explicit_address_behavior: InviteReceiveAction,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub handle_claim_behavior: Option<InviteReceiveAction>,
     pub unknown_invites: UnknownInviteAction,
     /// Holder-selected consent gate profile (`consent-model.md` §6.1). Omitted
@@ -778,6 +784,7 @@ pub struct InviteReceivePolicy {
     )]
     pub consent_profile: arkret_wire::ConsentProfile,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub new_source_quota: Option<arkret_wire::NewSourceQuotaOverride>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_handle_domains: Vec<arkret_wire::CanonicalDomain>,
@@ -796,6 +803,7 @@ pub struct InviteReceivePolicy {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub denied_actor_ids: Vec<ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub disclosure: Option<DisclosurePolicy>,
 }
 
@@ -850,10 +858,13 @@ pub enum DisclosureLevel {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct DisclosurePolicy {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub high_trust: Option<DisclosureLevel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub discovery_trust: Option<DisclosureLevel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub low_trust: Option<DisclosureLevel>,
 }
 

@@ -61,19 +61,24 @@ impl CallAnswerInvitation {
 #[serde(try_from = "CallParticipantWire")]
 pub struct CallParticipant {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub answer_invitation: Option<CallAnswerInvitation>,
     pub actor_id: ActorId,
     pub endpoint: EndpointId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub joined_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub foci_preferred: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub participant_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub participant_binding: Option<ParticipantBinding>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub media: Option<CallParticipantMedia>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_focus_identifier")]
@@ -91,7 +96,7 @@ struct CallParticipantWire {
     actor_id: ActorId,
     endpoint: EndpointId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     joined_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     foci_preferred: Option<Vec<String>>,
@@ -703,14 +708,17 @@ impl CallTranscriptEncryption {
 #[serde(deny_unknown_fields)]
 pub struct CallRecordingRetention {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub retention_expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub deletion_trigger: Option<CallRecordingDeletionTrigger>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "audit_locked")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub audit_lock: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub consent_confirmed: Option<bool>,
 }
 
@@ -720,19 +728,24 @@ pub struct CallRecordingDeletionAudit {
     pub trigger: CallRecordingDeletionTrigger,
     pub status: CallRecordingDeletionStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub requested_by: Option<DidCoreId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub trigger_event_id: Option<EventId>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub requested_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub completed_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub erasure_receipt_ref: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub legal_hold_ref: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub failure_reason_code: Option<CallCaptureFailureReasonCode>,
 }
 

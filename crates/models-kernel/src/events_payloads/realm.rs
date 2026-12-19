@@ -118,25 +118,34 @@ pub struct RealmPreauthPolicy {
 pub struct RealmPolicyBundlePayload {
     pub policy_revision: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub max_authority_lifetime_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub federation_policy: Option<FederationPolicy>,
     /// Whether a media service listed in `plaintext_visible_services` may
     /// decrypt call media. Absent means `false`. One of three conditions that
     /// MUST all hold (`crypto-media/media-service-binding.md` §8.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub media_service_decryption_allowed: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub join_policy: Option<JoinPolicyPayload>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub handle_issuer_policies: Option<Vec<HandleIssuerPolicyEntry>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub agent_participation: Option<AgentParticipationPolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub account_deactivation: Option<RealmAccountDeactivationPolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub preauth: Option<RealmPreauthPolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub invite_link_limits: Option<crate::governance::realm_invite_link::RealmInviteLinkLimits>,
 }
 
@@ -429,8 +438,10 @@ pub struct RealmGenesis {
     pub purpose: RealmPurpose,
     pub genesis_salt: GenesisSalt,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub founding_device_descriptor: Option<FoundingDeviceDescriptor>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub initial_resolution: Option<arkret_models_identity::ResolutionCommitment>,
     pub trust_domain: TrustDomainId,
     pub security_class: SecurityClass,
@@ -566,8 +577,10 @@ pub struct RealmProfile {
     pub schema: String,
     pub title: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub summary: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub avatar_blob_ref: Option<BlobRef>,
 }
 
@@ -1220,6 +1233,7 @@ pub struct RealmGhostCreatePayload {
     #[serde(deserialize_with = "deserialize_ghost_display_name")]
     pub display_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub avatar_blob_ref: Option<BlobRef>,
 }
 
@@ -1254,6 +1268,7 @@ pub struct RealmGhostStatusValue {
     #[serde(deserialize_with = "deserialize_ghost_display_name")]
     pub display_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub avatar_blob_ref: Option<BlobRef>,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub updated_at: Timestamp,
@@ -1277,5 +1292,6 @@ pub struct RealmGhostStatusSetPayload {
     pub realm_ghost_id: RealmGhostId,
     pub status: RealmGhostStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,
 }

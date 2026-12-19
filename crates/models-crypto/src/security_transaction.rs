@@ -330,10 +330,13 @@ pub struct SecurityRotationTransaction {
     )]
     pub continuation_basis: Option<SecurityRotationContinuationBasis>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub revoke_proposal: Option<SecurityRotationRevokeProposal>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub revoke_command_outcome: Option<SecurityRotationRevokeCommandOutcome>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub terminal_outcome: Option<SecurityTransactionTerminalOutcome>,
 }
 
@@ -634,7 +637,7 @@ pub struct SecurityRotationAaApproval {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp",
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
     pub execution_window_expires_at: Option<Timestamp>,
@@ -1210,9 +1213,11 @@ pub struct RecoveryReceipt {
     pub unlocked_backups: Vec<RecoveryBackupUnlocked>,
     pub welcome_count: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub welcome_realm_summaries: Option<Vec<RecoveryWelcomeRealmSummary>>,
     pub outcome: RecoveryReceiptOutcome,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub outcome_reason_code: Option<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub started_at: Timestamp,

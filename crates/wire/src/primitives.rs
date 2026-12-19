@@ -132,7 +132,10 @@ fn validate_realm_actor_principal(principal: &DidCoreId) -> Result<()> {
 impl RealmActorId {
     pub fn new(realm_id: RealmId, principal_id: DidCoreId) -> Result<Self> {
         validate_realm_actor_principal(&principal_id)?;
-        Ok(Self { realm_id, principal_id })
+        Ok(Self {
+            realm_id,
+            principal_id,
+        })
     }
 
     pub fn validate(&self) -> Result<()> {
@@ -253,9 +256,8 @@ impl ActorId {
     }
 
     pub fn require_signing_principal_id(&self) -> Result<&DidCoreId> {
-        self.signing_principal_id().ok_or_else(|| {
-            WireError::Protocol("keyless Ghost has no signing principal".to_owned())
-        })
+        self.signing_principal_id()
+            .ok_or_else(|| WireError::Protocol("keyless Ghost has no signing principal".to_owned()))
     }
 
     /// A fixed identity route, if the identity carries one. Realm actors must
@@ -1359,14 +1361,28 @@ pub struct ProducerEventProof {
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub domain: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub audience: Option<Audience>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub proof_purpose: Option<PayloadProofPurpose>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub signature: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub jws: Option<String>,
 }
 
@@ -1889,13 +1905,20 @@ mod tests {
         let ghost_id = RealmGhostId::from_creation(realm_id, &event_id);
         let actor = ActorId::ghost(ghost_id.clone());
         let wire = serde_json::to_value(&actor).unwrap();
-        assert_eq!(wire, serde_json::to_value(GhostActorId::new(ghost_id)).unwrap());
-        assert_eq!(serde_json::from_value::<ActorId>(wire.clone()).unwrap(), actor);
+        assert_eq!(
+            wire,
+            serde_json::to_value(GhostActorId::new(ghost_id)).unwrap()
+        );
+        assert_eq!(
+            serde_json::from_value::<ActorId>(wire.clone()).unwrap(),
+            actor
+        );
         assert!(actor.signing_principal_id().is_none());
         assert!(actor.require_signing_principal_id().is_err());
         assert!(actor.fixed_route_service_id().is_none());
         let mut forged = wire;
-        forged["realm_ghost_id"]["principal_id"] = serde_json::json!("ak:did_core:web:forged.example");
+        forged["realm_ghost_id"]["principal_id"] =
+            serde_json::json!("ak:did_core:web:forged.example");
         assert!(serde_json::from_value::<ActorId>(forged).is_err());
     }
 

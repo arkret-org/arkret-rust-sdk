@@ -1417,7 +1417,7 @@
                 "visibility": "pub",
                 "type": "Option<Timestamp>",
                 "attributes": [
-                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"optional_canonical_timestamp\"\n    )]"
+                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp\"\n    )]"
                 ]
               },
               "supersedes": {

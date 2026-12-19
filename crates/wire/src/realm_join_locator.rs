@@ -71,6 +71,7 @@ pub struct RealmJoinCandidate {
     pub service_kind: RealmJoinCandidateServiceKind,
     pub service_id: DidCoreId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub endpoint_url: Option<String>,
     pub source: AuthorityLocatorSource,
 }

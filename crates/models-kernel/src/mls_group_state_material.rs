@@ -19,9 +19,11 @@ pub struct MlsGroupStateMaterialRequestBody {
     pub epoch: u64,
     pub group_state_event_id: EventId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub caller_actor_id: Option<ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "target_commit_event_id")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub target_commit_event_ref: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<String>)))]
@@ -30,6 +32,7 @@ pub struct MlsGroupStateMaterialRequestBody {
     pub group_info_ref: BlobRef,
     pub ratchet_tree_ref: BlobRef,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub max_response_bytes: Option<u32>,
 }
 
@@ -98,6 +101,7 @@ pub struct MlsMemberGroupStateMaterialReadRequestBody {
     pub group_info_ref: BlobRef,
     pub ratchet_tree_ref: BlobRef,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub max_response_bytes: Option<u32>,
 }
 

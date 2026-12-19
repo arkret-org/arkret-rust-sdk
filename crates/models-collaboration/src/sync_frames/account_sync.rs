@@ -222,8 +222,10 @@ pub struct RealmStreamWindow {
     pub max_window_event_count: u32,
     pub complete: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub preview_only: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub window_start_basis: Option<StreamWindowStartBasis>,
     #[serde(
         default,

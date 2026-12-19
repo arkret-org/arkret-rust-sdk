@@ -351,6 +351,7 @@ pub struct StreamScanResponseBody {
     pub endpoint_auth_bundles: Vec<crate::EndpointAuthBundleEntry>,
     pub committed_events: Vec<CommittedEventView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub readable_floor: Option<ReadableFloor>,
     pub truncated: bool,
 }
@@ -556,7 +557,7 @@ pub struct EffectiveGrantsRequestBody {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "crate::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub evaluation_at: Option<Timestamp>,
 }

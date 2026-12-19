@@ -53,7 +53,7 @@ pub struct Sidecar {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub state_changed_at: Option<Timestamp>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -61,7 +61,7 @@ pub struct Sidecar {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub updated_at: Option<Timestamp>,
     pub encryption_mode: SidecarEncryptionMode,

@@ -71,10 +71,22 @@ pub enum IdentityMethodEvidence {
 pub struct IdentityResolveResponseBody {
     pub did_document: BTreeMap<String, Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub key_log_head: Option<Hash>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub sequence: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub method_evidence: Option<IdentityMethodEvidence>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(
@@ -158,7 +170,7 @@ pub struct IdentityDocumentView {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub cached_at: Option<arkret_canonical::Timestamp>,
 }
@@ -170,8 +182,16 @@ pub struct DidOperationSubmitRequestBody {
     pub did: Did,
     pub did_method: DidMethodName,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub sequence: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub previous_event_digest: Option<Hash>,
     pub operation: BTreeMap<String, Value>,
 }
@@ -210,6 +230,10 @@ pub struct DidOperationSubmitResponseBody {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: arkret_canonical::Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub sequence: Option<u64>,
     pub operation_ref: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -276,8 +300,16 @@ pub struct IdentityReceiptListResponseBody {
     )]
     pub receipts: Vec<IdentityReceipt>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub threshold_met: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub next_cursor: Option<String>,
     pub has_more: bool,
 }
@@ -291,6 +323,10 @@ pub struct IdentityLogListResponseBody {
     pub method: DidMethodUri,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(rename = "native_history_supported")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub native_history: Option<bool>,
     #[cfg_attr(
         feature = "openapi",
@@ -298,6 +334,10 @@ pub struct IdentityLogListResponseBody {
     )]
     pub entries: Vec<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub next_cursor: Option<String>,
     pub has_more: bool,
 }

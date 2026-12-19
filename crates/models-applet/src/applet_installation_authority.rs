@@ -26,7 +26,10 @@ pub struct AppletCommittedEvent {
 struct AppletCommittedEventCarrier {
     commit: arkret_wire::StreamCommit,
     event: Event,
-    #[serde(default, deserialize_with = "deserialize_device_evidence")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     producer_device_evidence: Option<arkret_models_identity::AccountDeviceSignerEvidence>,
     #[serde(
         default,
@@ -34,15 +37,6 @@ struct AppletCommittedEventCarrier {
     )]
     producer_signer_fact:
         Option<arkret_models_kernel::authority_commit::RealmDeviceHistoricalSignerFact>,
-}
-
-fn deserialize_device_evidence<'de, D>(
-    deserializer: D,
-) -> std::result::Result<Option<arkret_models_identity::AccountDeviceSignerEvidence>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    arkret_models_identity::AccountDeviceSignerEvidence::deserialize(deserializer).map(Some)
 }
 
 impl AppletCommittedEvent {

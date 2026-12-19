@@ -44,34 +44,39 @@ pub struct SpaceView {
     /// kind.
     pub kind: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub encrypted_metadata: Option<arkret_models_crypto::EncryptedEnvelope>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub parent_space_id: Option<SpaceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub rank: Option<String>,
     pub state: SpaceState,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    pub state_changed_at: Option<Timestamp>,
+    pub state_changed_at: Option<Option<Timestamp>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub created_by: Option<ActorId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    pub created_at: Option<Timestamp>,
+    pub created_at: Option<Option<Timestamp>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    pub updated_at: Option<Timestamp>,
+    pub updated_at: Option<Option<Timestamp>>,
 }
 
 /// Projected Strand read-model row.
@@ -87,47 +92,55 @@ pub struct StrandView {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    pub state_changed_at: Option<Timestamp>,
+    pub state_changed_at: Option<Option<Timestamp>>,
     /// Business-progression stage from the domain current result; `None` when
     /// the object has never been written by `ak.strand.stage.set`. Orthogonal
     /// to the physical lifecycle in `state`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub stage: Option<ObjectStage>,
     /// Reducer-derived timestamp of the most recent `stage` transition; never
     /// present without `stage` (`common-fields.md` 5.3.1).
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    pub stage_changed_at: Option<Timestamp>,
+    pub stage_changed_at: Option<Option<Timestamp>>,
     /// Derived display title from plaintext-visible Strand `metadata.title`;
     /// `None` when metadata is encrypted or hidden from the service profile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub title: Option<String>,
     /// Derived display summary from plaintext-visible Strand
     /// `metadata.summary`; `None` when metadata is encrypted or hidden from
     /// the service profile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub summary: Option<String>,
     /// Canonical flat Direct Conversation classification, independent of Board placement.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub topic: Option<crate::objects::strand::StrandTopic>,
     /// Shared flat Chat default order; never the derived Board position rank.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub chat_rank: Option<String>,
     /// Derived board Space id from `strand_position`; not canonical Strand
     /// object state.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub board_space_id: Option<SpaceId>,
     /// Derived list Space id from `strand_position`; not canonical Strand
     /// object state.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub list_space_id: Option<SpaceId>,
     /// Derived rank within `list_space_id` from `strand_position`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub rank: Option<String>,
     /// Derived current full ActorIds, Station identity preserved, from visible
     /// active `Relation(relation_kind=assigned_to, from_ref=strand_id)`. Empty
@@ -139,21 +152,23 @@ pub struct StrandView {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub assigned_to_relations: Vec<ProjectionAssignedToRelation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub created_by: Option<ActorId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    pub created_at: Option<Timestamp>,
+    pub created_at: Option<Option<Timestamp>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub updated_by: Option<ActorId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::present_nullable_canonical_timestamp"
     )]
-    pub updated_at: Option<Timestamp>,
+    pub updated_at: Option<Option<Timestamp>>,
     /// Derived, never independent storage: `true` exactly when `strand_id`
     /// equals the parent Realm projection default_strand_id pointer written by
     /// `ak.realm.set_default_strand`. A stale pointer never resolves to `true`
@@ -167,20 +182,13 @@ impl StrandView {
     /// `common-fields.md` 5.3.1: `stage_changed_at` must not appear without
     /// `stage`.
     pub fn validate(&self) -> Result<()> {
-        validate_stage_pairing(self.stage.as_ref(), self.stage_changed_at.as_ref())
+        if self.stage.is_none() && self.stage_changed_at.is_some() {
+            return Err(WireError::Protocol(
+                "stage_changed_at must not be present without stage".to_owned(),
+            ));
+        }
+        Ok(())
     }
-}
-
-fn validate_stage_pairing(
-    stage: Option<&ObjectStage>,
-    stage_changed_at: Option<&Timestamp>,
-) -> Result<()> {
-    if stage.is_none() && stage_changed_at.is_some() {
-        return Err(WireError::Protocol(
-            "stage_changed_at must not be present without stage".to_owned(),
-        ));
-    }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -294,6 +302,13 @@ mod projection_row_tests {
     #[test]
     fn space_row_round_trips_and_is_closed() {
         assert_round_trips::<SpaceView>(space_row_value());
+        for member in ["state_changed_at", "created_at", "updated_at"] {
+            let mut row = space_row_value();
+            row[member] = Value::Null;
+            assert_round_trips::<SpaceView>(row.clone());
+            row.as_object_mut().unwrap().remove(member);
+            assert_round_trips::<SpaceView>(row);
+        }
         assert_rejects_unknown_member::<SpaceView>(space_row_value());
         assert_rejects_each_omitted_required_member::<SpaceView>(
             space_row_value(),
@@ -304,6 +319,18 @@ mod projection_row_tests {
     #[test]
     fn strand_row_round_trips_and_is_closed() {
         assert_round_trips::<StrandView>(strand_row_value());
+        for member in [
+            "state_changed_at",
+            "stage_changed_at",
+            "created_at",
+            "updated_at",
+        ] {
+            let mut row = strand_row_value();
+            row[member] = Value::Null;
+            assert_round_trips::<StrandView>(row.clone());
+            row.as_object_mut().unwrap().remove(member);
+            assert_round_trips::<StrandView>(row);
+        }
         assert_rejects_unknown_member::<StrandView>(strand_row_value());
         assert_rejects_each_omitted_required_member::<StrandView>(
             strand_row_value(),
@@ -345,6 +372,7 @@ pub struct SpacePage {
     pub spaces: Vec<SpaceView>,
     pub total_count: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub next_cursor: Option<Cursor>,
     pub has_more: bool,
 }
@@ -378,6 +406,7 @@ pub struct StrandPage {
     pub strands: Vec<StrandView>,
     pub total_count: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub next_cursor: Option<Cursor>,
     pub has_more: bool,
 }

@@ -151,7 +151,7 @@ pub struct AgentKeyAuthorizePayload {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

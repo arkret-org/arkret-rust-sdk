@@ -28,6 +28,7 @@ pub struct RealmSetDefaultStrandPayload {
     )]
     pub expected_default_strand_id: Option<Option<StrandId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,
 }
 
@@ -84,6 +85,10 @@ pub struct StrandPatchPayload {
     pub strand_id: StrandId,
     pub patch: Patch,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub expected_state_digest: Option<Hash>,
     #[serde(
         default,

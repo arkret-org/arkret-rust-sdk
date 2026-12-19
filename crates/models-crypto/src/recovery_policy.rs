@@ -35,19 +35,20 @@ pub struct RecoveryPolicy {
     pub supersedes_id: Option<PolicyId>,
     pub trust_domain: TrustDomainId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub cooldown_ms: Option<u64>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub not_before: Option<Timestamp>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub expires_at: Option<Timestamp>,
     pub signature_proof: RecoveryPolicySignatureProof,

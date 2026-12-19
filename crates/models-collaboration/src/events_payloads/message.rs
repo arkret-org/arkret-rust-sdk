@@ -952,14 +952,30 @@ pub struct MessageCreatePayload {
     )]
     pub content: Option<ContentBlock>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub encrypted_content: Option<EncryptedEnvelope>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub metadata: Option<MessageMetadata>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub encrypted_metadata: Option<EncryptedEnvelope>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blob_refs: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub reply_to_id: Option<String>,
     #[serde(
         default,

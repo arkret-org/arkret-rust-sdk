@@ -49,7 +49,7 @@ pub struct MemberIdentity {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub expires_at: Option<Timestamp>,
     pub proof: MemberIdentityProof,
@@ -186,6 +186,10 @@ pub struct MemberIdentityUpdatePayload {
     /// [`member_identity_effective_set_digest`]. This is not the locally
     /// derived carrier digest or the roster `member_display_state_digest`.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub expected_state_digest: Option<Hash>,
 }
 

@@ -1,67 +1,40 @@
 #!/usr/bin/env python3
-"""Reconcile optional canonical timestamp fields with their normative schemas.
-
-For every field carrying
-``#[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]``
-this audit locates the owning spec schema (doc-comment pointer, then the
-``$defs`` index), decides whether the field is schema-``required``, and writes
-the three-way classification to ``tools/optional_timestamp_inventory.json``:
-
-- ``optional_missing_default``: schema-optional, no ``#[serde(default)]`` ->
-  defect; omission fails deserialization while producers skip ``None``.
-- ``optional_has_default``: schema-optional with ``#[serde(default)]`` -> ok.
-- ``required``: schema-required -> absence must stay an error; do not touch.
-- ``internal``: no owning schema located -> judge by producer/consumer.
-- ``schema_field_unknown``: an owner was located but does not declare the
-  field -> needs manual review (possible stale doc pointer).
-
-The reconciliation result feeds ``tools/lint-optional-timestamp-defaults.py``
-(the standing gate) and its allowlist.
-"""
-
+"""Check canonical serde adapters and timestamp presence/nullability against live schemas."""
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import re
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from wire_value_audit import (  # noqa: E402
-    SchemaResolver,
-    normalize_pointer,
-    preceding_docs,
-    prepared_source,
+from schema_struct_gate import (
+    DEFAULT_REGISTRY, DEFAULT_SPEC_ROOT, ROOT, RENAME_RE, RENAME_ALL_RE,
+    attached_prefix, rename_field,
+)
+from wire_value_audit import (
+    SchemaResolver, matching_delimiter, normalize_pointer, prepared_source,
+    split_top_level_fields,
 )
 
-_LINT_PATH = Path(__file__).resolve().with_name("lint-optional-timestamp-defaults.py")
-_LINT_SPEC = importlib.util.spec_from_file_location(
-    "lint_optional_timestamp_defaults", _LINT_PATH
-)
-assert _LINT_SPEC is not None and _LINT_SPEC.loader is not None
-LINT = importlib.util.module_from_spec(_LINT_SPEC)
-# dataclasses resolve __module__ through sys.modules on Python 3.14+.
-sys.modules[_LINT_SPEC.name] = LINT
-_LINT_SPEC.loader.exec_module(LINT)
-
-ROOT = Path(__file__).resolve().parents[1]
 CRATES = ROOT / "crates"
-DEFAULT_SPEC_ROOT = (
-    ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
-)
 DEFAULT_INVENTORY = ROOT / "tools" / "optional_timestamp_inventory.json"
-
-POINTER_RE = re.compile(
-    r"`([^`]*(?:spec/v1/artifacts/schemas/)?[A-Za-z0-9_.-]+\.schema\.json(?:#[^`]*)?)`"
+POINTER_RE = re.compile(r"\x60([^\x60]*\.schema\.json(?:#[^\x60]*)?)\x60")
+DECL = re.compile(
+    r"\b(?:pub(?:\s*\([^)]*\))?\s+)?(struct|enum)\s+(\w+)"
+    r"(?:\s*<[^;{]*?>)?\s*(?:where\b[^;{]*)?([({])"
 )
-DEFAULT_RE = re.compile(r"\bdefault\b")
-SKIP_RE = re.compile(r"\bskip_serializing_if\b")
+# Native did:webvh log timestamps have a method-specific RFC3339 contract.
+# Arkret epoch evidence named version_created_at still uses canonical milliseconds.
+EXTERNAL_DATETIME_FIELDS = {
+    ("crates/identity/src/resolvers/did_webvh.rs", "DidWebvhLogEntry", "versionTime"),
+    ("crates/models-identity/src/service_identity.rs", "ServiceWebvhInceptionOperation", "versionTime"),
+}
 
 
 @dataclass(frozen=True)
@@ -71,144 +44,249 @@ class TimestampSite:
     struct_name: str
     field_name: str
     field_type: str
-    has_default: bool
-    has_skip: bool
     schema_pointer: str | None
-    schema_source: str
     classification: str
+    errors: tuple[str, ...]
 
 
-def iter_sites(path: Path) -> Iterable[tuple[str, str, str, int, str, bool, bool]]:
-    """Yield (type, field, field_type, line, docs, has_default, has_skip) per
-    adapter field.
+@dataclass(frozen=True)
+class Field:
+    name: str
+    line: int
+    rust_type: str
+    serde: str
+    serialize: bool
+    deserialize: bool
+    default: bool
 
-    Field sites are located through the standing gate's attribute-group scan,
-    which covers struct fields, enum-variant fields, the unqualified
-    ``with = "optional_canonical_timestamp"`` import form, and the split
-    ``serialize_with``/``deserialize_with`` pair form alike.
-    """
+
+ATTRIBUTE = re.compile(r"\s*#\s*\[")
+
+
+def members(source: str, masked: str, opening: int):
+    """Yield top-level members without treating commas inside generic arguments as separators."""
+    start = opening + 1
+    end = matching_delimiter(masked, opening)
+    for index, (offset, raw) in enumerate(split_top_level_fields(source[start:end], masked[start:end])):
+        pos = start + offset
+        stop = pos + len(raw)
+        attrs = []
+        while (attr := ATTRIBUTE.match(masked, pos, stop)):
+            close = matching_delimiter(masked, attr.end() - 1)
+            if re.match(r"\s*serde\b", masked[attr.end():close]):
+                attrs.append(source[attr.end():close])
+            pos = close + 1
+        pos += len(masked[pos:stop]) - len(masked[pos:stop].lstrip())
+        if pos < stop:
+            yield index, pos, masked[pos:stop], " ".join(attrs)
+
+
+def iter_fields(path: Path) -> Iterable[tuple[str, str, Field]]:
     source, masked = prepared_source(path)
-    seen_lines: set[int] = set()
-    for block_start, block_end in LINT.serde_adapter_blocks(masked, source):
-        group_start, group_end = LINT.attribute_group(masked, block_start, block_end)
-        field = LINT.field_after(masked, source, group_end)
-        if field is None:
-            continue
-        field_name, field_type, field_line = field
-        if field_line in seen_lines:
-            continue
-        seen_lines.add(field_line)
-        owner = LINT.enclosing_type(masked, group_start)
-        type_name, type_offset = owner if owner else ("<unknown>", 0)
-        decl_line_start = masked.rfind("\n", 0, type_offset) + 1 if owner else 0
-        docs = preceding_docs(source, decl_line_start) if owner else ""
-        group_masked = masked[group_start:group_end]
-        has_default = bool(DEFAULT_RE.search(group_masked)) or bool(
-            owner and LINT.container_has_default(masked, source, type_offset)
+    if "Timestamp" not in masked:
+        return
+    for match in DECL.finditer(masked):
+        kind, name, _ = match.groups()
+        prefix = attached_prefix(source, match.start(), masked)
+        derive = " ".join(re.findall(r"\bderive\s*\(([^)]*)\)", prefix))
+        serialize = bool(re.search(r"\bSerialize\b", derive))
+        deserialize = bool(re.search(r"\bDeserialize\b", derive)) and not re.search(
+            r"\b(?:try_from|from)\s*=", prefix
         )
-        has_skip = bool(SKIP_RE.search(group_masked))
-        yield type_name, field_name, field_type, field_line, docs, has_default, has_skip
+        if not serialize and not deserialize:
+            continue
+        default = bool(re.search(r"#\s*\[\s*serde\s*\([^)]*\bdefault\b", prefix))
+        style = RENAME_ALL_RE.search(prefix) if kind == "struct" else None
+        opening = match.end() - 1
+        remote = re.search(r'\bremote\s*=\s*"(\w+)"', prefix)
+        if remote and remote[1] != "Self":
+            name = remote[1]
+        groups = [(name, opening)]
+        if kind == "enum":
+            groups = []
+            for _, pos, variant, attrs in members(source, masked, opening):
+                arm = re.match(r"(\w+)\s*([({])", variant)
+                if arm and not re.search(r"\bskip\b", attrs):
+                    groups.append((f"{name}::{arm[1]}", pos + arm.end() - 1))
+        for owner, start in groups:
+            for index, pos, item, attrs in members(source, masked, start):
+                if not re.search(r"\bTimestamp\b", item) or re.search(r"\bskip\b", attrs):
+                    continue
+                item = re.sub(r"^pub(?:\s*\([^)]*\))?\s+", "", item)
+                key = str(index)
+                if masked[start] == "{":
+                    named = re.match(r"(?:r#)?(\w+)\s*:\s*", item)
+                    if not named:
+                        raise ValueError(f"cannot parse timestamp member in {path}::{owner}")
+                    rename = RENAME_RE.search(attrs)
+                    key = rename[1] if rename else rename_field(named[1], style[1] if style else None)
+                    item = item[named.end():]
+                item = re.sub(r"^&\s*(?:'\w+\s+)?(?:mut\s+)?", "", item)
+                yield owner, prefix, Field(
+                    key, source.count("\n", 0, pos) + 1, re.sub(r"\s+", "", item), attrs,
+                    serialize and not re.search(r"\bskip_serializing\b", attrs),
+                    bool(deserialize and not re.search(r"\bskip_deserializing\b", attrs)),
+                    default or bool(re.search(r"\bdefault\b", attrs)),
+                )
 
 
-def merge_object_shape(
-    resolver: SchemaResolver, path: Path, node: Any, seen: set[int] | None = None
-) -> tuple[set[str], set[str]]:
-    """Return (properties, required) merged across allOf/$ref composition."""
-    seen = seen or set()
-    if id(node) in seen or not isinstance(node, dict):
-        return set(), set()
-    seen.add(id(node))
-    path, node = resolver.resolve_ref(path, node)
-    properties = set()
-    required = set()
-    if isinstance(node, dict):
-        props = node.get("properties")
-        if isinstance(props, dict):
-            properties.update(props)
-        req = node.get("required")
-        if isinstance(req, list):
-            required.update(str(item) for item in req)
-        for keyword in ("allOf",):
-            members = node.get(keyword)
-            if isinstance(members, list):
-                for member in members:
-                    sub_props, sub_req = merge_object_shape(
-                        resolver, path, member, seen
-                    )
-                    properties.update(sub_props)
-                    required.update(sub_req)
-    return properties, required
+def permits_null(resolver: SchemaResolver, path: Path, node: Any) -> bool:
+    """Evaluate JSON null against the property, including referenced and intersecting constraints."""
+    if not isinstance(node, dict):
+        return bool(node)
+    if "$ref" in node:
+        target, obj = resolver.resolve_ref(path, {"$ref": node["$ref"]})
+        if not permits_null(resolver, target, obj):
+            return False
+    types = node.get("type")
+    if types is not None and "null" not in (types if isinstance(types, list) else [types]):
+        return False
+    if node.get("const") is not None or ("enum" in node and None not in node["enum"]):
+        return False
+    if "not" in node and permits_null(resolver, path, node["not"]):
+        return False
+    for key in ("allOf", "anyOf", "oneOf"):
+        if key in node:
+            values = [permits_null(resolver, path, child) for child in node[key]]
+            if not {"allOf": all(values), "anyOf": any(values), "oneOf": sum(values) == 1}[key]:
+                return False
+    return True
 
 
-def locate_owner(
-    resolver: SchemaResolver, struct_name: str, field_name: str, docs: str
-) -> tuple[str | None, str, Any, Path | None]:
-    pointer_match = POINTER_RE.search(docs)
-    if pointer_match:
-        pointer = normalize_pointer(pointer_match.group(1))
+def shape(resolver, path, node, field):
+    if not isinstance(node, dict):
+        return None, False
+    props = node.get("properties", {})
+    nullable = permits_null(resolver, path, props[field]) if field in props else None
+    required = field in node.get("required", [])
+    children = [(path, member) for member in node.get("allOf", [])]
+    if "$ref" in node:
+        children.append(resolver.resolve_ref(path, {"$ref": node["$ref"]}))
+    for child_path, child in children:
+        sub_null, sub_required = shape(resolver, child_path, child, field)
+        required |= sub_required
+        if sub_null is not None:
+            nullable = sub_null if nullable is None else nullable and sub_null
+    return nullable, required
+
+
+def owners(resolver, registry, key, owner, prefix, field):
+    if key in registry:
+        yield from registry[key]
+        return
+    for raw in POINTER_RE.findall(prefix):
+        pointer = normalize_pointer(raw)
         try:
-            path, node = resolver.pointer_node(pointer)
-            path, node = resolver.resolve_ref(path, node)
-            if isinstance(node, dict):
-                return pointer, "doc-pointer", node, path
-        except (KeyError, FileNotFoundError, ValueError, IndexError):
-            pass
-    inferred = resolver.inferred_owner(struct_name, field_name)
-    if inferred is not None:
-        path, fragment, node = inferred
-        pointer = f"{path.name}{fragment}"
-        return pointer, "def-index", node, path
-    return None, "none", None, None
+            path, obj = resolver.pointer_node(pointer)
+        except (KeyError, OSError, ValueError, IndexError):
+            continue
+        if shape(resolver, path, obj, field)[0] is not None:
+            yield pointer
+            return
+    inferred = resolver.inferred_owner(owner, field)
+    yield f"{inferred[0].name}{inferred[1]}" if inferred else None
 
 
-def classify_site(
-    resolver: SchemaResolver,
-    struct_name: str,
-    field_name: str,
-    has_default: bool,
-    docs: str,
-) -> tuple[str, str | None, str]:
-    pointer, source_kind, node, path = locate_owner(
-        resolver, struct_name, field_name, docs
-    )
-    if node is None or path is None:
-        return "internal", None, source_kind
-    properties, required = merge_object_shape(resolver, path, node)
-    if field_name not in properties:
-        return "schema_field_unknown", pointer, source_kind
-    if field_name in required:
-        return "required", pointer, source_kind
-    if has_default:
-        return "optional_has_default", pointer, source_kind
-    return "optional_missing_default", pointer, source_kind
+def classify(field: Field, nullable: bool | None, required: bool) -> tuple[str, list[str]]:
+    """A wire proxy can deserialize a model whose public fields only serialize."""
+    adapters = dict(re.findall(r'\b(with|serialize_with|deserialize_with)\s*=\s*"([^"]+)"', field.serde))
+    def adapter(direction):
+        value = adapters.get("with") or adapters.get(direction + "_with", "")
+        value = value.removesuffix("::" + direction).split("::")[-1].removeprefix(direction + "_")
+        return "non_null_optional_canonical_timestamp" if value == "non_null_optional_timestamp" else value
+
+    errors = []
+    enc, dec = adapter("serialize"), adapter("deserialize")
+    rust_type = re.sub(r"(?:\w+::)+", "", field.rust_type)
+    types = {
+        "Timestamp": {"canonical_timestamp"},
+        "Option<Timestamp>": {"optional_canonical_timestamp", "non_null_optional_canonical_timestamp"},
+        "Option<Option<Timestamp>>": {"present_nullable_canonical_timestamp"},
+    }
+    canonical = types.get(rust_type, set())
+    if field.serialize and enc not in canonical:
+        errors.append("missing canonical timestamp serializer")
+    if field.deserialize and dec not in canonical:
+        errors.append("missing canonical timestamp deserializer")
+    if nullable is None:
+        return "unmapped", errors
+    classification = ("required" if required else "optional") + ("_nullable" if nullable else "_non_null")
+    expected = {
+        "required_non_null": ("Timestamp", "canonical_timestamp"),
+        "required_nullable": ("Option<Timestamp>", "optional_canonical_timestamp"),
+        "optional_non_null": ("Option<Timestamp>", "non_null_optional_canonical_timestamp"),
+        "optional_nullable": ("Option<Option<Timestamp>>", "present_nullable_canonical_timestamp"),
+    }
+    expected_type, expected_decoder = expected[classification]
+    if rust_type != expected_type:
+        errors.append(f"expected {expected_type}")
+    if field.deserialize:
+        if field.default == required:
+            errors.append("unexpected default" if required else "missing default")
+        if dec != expected_decoder:
+            errors.append(f"expected decoder {expected_decoder}")
+    if field.serialize:
+        skip = re.search(r'\bskip_serializing_if\s*=\s*"([^"]+)"', field.serde)
+        if required and skip:
+            errors.append("required member may be omitted")
+        if not required and (not skip or not skip[1].endswith("Option::is_none")):
+            errors.append("optional member must omit None")
+    return classification, errors
 
 
 def run(spec_root: Path) -> list[TimestampSite]:
     resolver = SchemaResolver(spec_root)
-    sites: list[TimestampSite] = []
+    registry = defaultdict(list)
+    for mapping in json.loads(DEFAULT_REGISTRY.read_text(encoding="utf-8"))["mappings"]:
+        for key in ("rust_type", "wire_adapter"):
+            if key in mapping:
+                registry[mapping[key]].append(mapping["schema"])
+    # Nested object under entries.items has neither a named $def nor a dedicated registry entry.
+    registry.setdefault(
+        "crates/models-discovery/src/service_description.rs::RateLimitEntry",
+        ["service-describe.schema.json#/properties/rate_limit_policy/properties/entries/items"],
+    )
+    sites = []
     for path in sorted(CRATES.rglob("*.rs")):
         relative = path.relative_to(ROOT).as_posix()
-        for struct_name, field_name, field_type, line, docs, has_default, has_skip in iter_sites(
-            path
-        ):
-            classification, pointer, source_kind = classify_site(
-                resolver, struct_name, field_name, has_default, docs
-            )
-            sites.append(
-                TimestampSite(
-                    file=relative,
-                    line=line,
-                    struct_name=struct_name,
-                    field_name=field_name,
-                    field_type=field_type,
-                    has_default=has_default,
-                    has_skip=has_skip,
-                    schema_pointer=pointer,
-                    schema_source=source_kind,
-                    classification=classification,
-                )
-            )
+        source, masked = prepared_source(path)
+        if "Timestamp" not in masked:
+            continue
+        # Serde's from/try_from proxy owns decoding, even when the registry
+        # only needs the public model to describe serialized members.
+        for declaration in DECL.finditer(masked):
+            key = f"{relative}::{declaration[2]}"
+            if key not in registry:
+                continue
+            prefix = attached_prefix(source, declaration.start(), masked)
+            proxy = re.search(r'\b(?:try_from|from)\s*=\s*"(\w+)"', prefix)
+            if proxy:
+                registry.setdefault(f"{relative}::{proxy[1]}", registry[key])
+            wire = declaration[2] + "Wire"
+            if re.search(rf"\b{wire}::deserialize\s*\(", masked):
+                registry.setdefault(f"{relative}::{wire}", registry[key])
+        for owner, prefix, field in iter_fields(path):
+            if (relative, owner, field.name) in EXTERNAL_DATETIME_FIELDS:
+                continue
+            key = f"{relative}::{owner}"
+            for pointer in owners(resolver, registry, key, owner, prefix, field.name):
+                nullable, required = None, False
+                if pointer:
+                    nullable, required = shape(resolver, *resolver.pointer_node(pointer), field.name)
+                category, errors = classify(field, nullable, required)
+                if pointer and nullable is None:
+                    errors.append(f"cannot establish timestamp shape in {pointer}")
+                sites.append(TimestampSite(relative, field.line, owner, field.name, field.rust_type,
+                                           pointer, category, tuple(errors)))
     return sites
+
+
+def report_errors(sites: list[TimestampSite]) -> bool:
+    for site in sites:
+        if site.errors:
+            print(f"{site.file}:{site.line}: {site.struct_name}.{site.field_name} "
+                  f"({site.classification}): {', '.join(site.errors)}", file=sys.stderr)
+    return any(site.errors for site in sites)
 
 
 def main() -> int:
@@ -223,9 +301,11 @@ def main() -> int:
     inventory = {
         "total": len(sites),
         "counts": dict(sorted(counts.items())),
-        "sites": [asdict(site) for site in sites],
+        "sites": [{**asdict(site), "errors": list(site.errors)} for site in sites],
     }
     if args.check:
+        if report_errors(sites):
+            return 1
         try:
             expected = json.loads(args.output.read_text(encoding="utf-8"))
         except (OSError, ValueError) as error:

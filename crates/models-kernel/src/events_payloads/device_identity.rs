@@ -53,7 +53,10 @@ struct DeviceReanchorPayloadWire {
     recovery_session_id: RecoverySessionId,
     previous_device_generation: u64,
     new_device_generation: u64,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     did_root_evidence_digest: Option<Hash>,
     replacement_authorize_payload_digest: Hash,
 }
@@ -421,16 +424,25 @@ struct DeviceAuthorizePayloadWire {
     #[serde(rename = "authorized_device_generation")]
     authorized_generation_ref: u64,
     device_signature: SignatureMaterial,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     recovery_session_id: Option<RecoverySessionId>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pairing_challenge_transcript_digest: Option<Hash>,
     #[serde(
         default,
         deserialize_with = "arkret_wire::serde_helpers::deserialize_non_null_optional"
     )]
     pairing_proof_context: Option<crate::device_pairing::PairingProofContext>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     applet_id: Option<AppletId>,
     #[serde(
         default,
@@ -1049,10 +1061,9 @@ mod device_authorize_tests {
                 let realm: arkret_wire::RealmId =
                     serde_json::from_value(scopes["cases"][0]["scope"]["realm_id"].clone())
                         .unwrap();
-                let actor = arkret_wire::ActorId::realm(arkret_wire::RealmActorId::new(
-                    realm,
-                    account.principal_id.clone(),
-                ).unwrap());
+                let actor = arkret_wire::ActorId::realm(
+                    arkret_wire::RealmActorId::new(realm, account.principal_id.clone()).unwrap(),
+                );
                 if managed {
                     value
                         .as_object_mut()
@@ -1502,10 +1513,13 @@ mod managed_scope_tests {
             alias[old] = Value::Null;
             assert!(serde_json::from_value::<DeviceAuthorizePayload>(alias).is_err());
         }
-        let actor = arkret_wire::ActorId::realm(arkret_wire::RealmActorId::new(
-            arkret_wire::RealmId::new(scope["realm_id"].as_str().unwrap()).unwrap(),
-            DidCoreId::new("ak:did_core:webvh:z6mkcontroller").unwrap(),
-        ).unwrap());
+        let actor = arkret_wire::ActorId::realm(
+            arkret_wire::RealmActorId::new(
+                arkret_wire::RealmId::new(scope["realm_id"].as_str().unwrap()).unwrap(),
+                DidCoreId::new("ak:did_core:webvh:z6mkcontroller").unwrap(),
+            )
+            .unwrap(),
+        );
         let input = payload
             .realm_device_possession_signature_input(&actor)
             .unwrap();

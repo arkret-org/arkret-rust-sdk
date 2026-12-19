@@ -48,6 +48,7 @@ pub struct AgentControllerMembershipBinding {
     /// Present only on an explicit controller-membership-ended cleanup Event.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "controller_terminal_event_id")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub controller_terminal_event_ref: Option<EventId>,
 }
 
@@ -104,10 +105,11 @@ pub struct AgentCleanupRecord {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_wire::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub completed_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub agent_transition_event_ids: Option<Vec<EventId>>,
 }
 

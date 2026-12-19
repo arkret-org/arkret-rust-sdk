@@ -2232,6 +2232,7 @@ pub struct RegisteredAtomicUnitRejection {
     pub status: RegisteredAtomicUnitRejectionStatus,
     pub reason_code: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub details: Option<DirectConversationFoundingMissingDependencyList>,
 }
 
@@ -2291,6 +2292,7 @@ pub struct DirectConversationFoundingDependencyMissingProblem {
     pub status: u16,
     pub detail: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub instance: Option<String>,
     pub details: DirectConversationFoundingMissingDependencyList,
 }

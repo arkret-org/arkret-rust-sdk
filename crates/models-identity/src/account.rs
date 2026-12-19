@@ -24,10 +24,13 @@ fn is_false(value: &bool) -> bool {
 #[serde(deny_unknown_fields)]
 pub struct AccountRegistrationPolicyEvidence {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub verification_code: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub organization_label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub invitation_token: Option<String>,
 }
 
@@ -71,6 +74,7 @@ pub struct AccountRegistrationEvidenceSummary {
     #[serde(default, skip_serializing_if = "is_false")]
     pub invitation_token_present: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub organization: Option<String>,
 }
 
@@ -82,6 +86,7 @@ pub struct AccountRegistrationAudit {
     pub policy_digest: Hash,
     pub evidence: AccountRegistrationEvidenceSummary,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub retry_after_ms: Option<u64>,
 }
 
@@ -611,6 +616,7 @@ pub struct IdentityCreationLease {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reserved_identity: Option<ReservedIdentityCreation>,
 }
 
@@ -713,6 +719,7 @@ pub struct AccountHandoffResponseBody {
     /// continue the just-completed sign-in in the language the user selected,
     /// but other Realm members must never observe it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub preferred_locale: Option<arkret_locale::UiLocale>,
     pub account_handoff_grant: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -872,7 +879,7 @@ pub struct AccountRequestErasureResponseBody {
     /// possible.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub withdrawal_window_ends_at: Option<Timestamp>,
 }
 

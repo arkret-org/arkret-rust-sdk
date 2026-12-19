@@ -80,6 +80,7 @@ pub struct ResolvedActorProfile {
     /// Present only when the Station holds a verified AccountStatusRecord for
     /// this exact account; absence means unknown, never `active`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub account_status: Option<AccountStatusProjection>,
 }
 

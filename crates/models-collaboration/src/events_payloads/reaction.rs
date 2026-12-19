@@ -383,7 +383,7 @@ impl ReactionEncryptedPayloadPlaintext {
         }
         if let Some(hints) = &self.remove_add_event_ids
             && (hints.is_empty()
-                || hints.len() > 256
+                || hints.len() > 128
                 || hints
                     .iter()
                     .collect::<std::collections::BTreeSet<_>>()
@@ -391,7 +391,7 @@ impl ReactionEncryptedPayloadPlaintext {
                     != hints.len())
         {
             return Err(WireError::Protocol(
-                "encrypted reaction remove_add_event_ids must contain 1..=256 unique EventIds"
+                "encrypted reaction remove_add_event_ids must contain 1..=128 unique EventIds"
                     .to_owned(),
             ));
         }

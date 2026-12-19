@@ -79,14 +79,39 @@ pub struct DeviceMessageEnvelope {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct DeviceMessageEnvelopeFields {
     device_message_id: DeviceMessageId,
     kind: ProtocolKind,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     sender_account_id: Option<AccountId>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     sender_device_id: Option<DeviceId>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     sender_agent_id: Option<DidCoreId>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     sender_agent_verification_method: Option<DidUrl>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     sender_agent_key_authorize_event_id: Option<EventId>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     sender_station_id: Option<DidCoreId>,
     recipient_account_id: AccountId,
     recipient_device_id: DeviceId,
@@ -95,6 +120,10 @@ struct DeviceMessageEnvelopeFields {
     #[serde(with = "canonical_timestamp")]
     expires_at: Timestamp,
     content: BTreeMap<String, Value>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     unsigned: Option<BTreeMap<String, Value>>,
 }
 
@@ -102,62 +131,58 @@ impl<'de> Deserialize<'de> for DeviceMessageEnvelope {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         use serde::de::Error;
 
-        let value = Value::deserialize(deserializer)?;
-        let object = value
-            .as_object()
-            .ok_or_else(|| D::Error::custom("device message must be an object"))?;
-        const FIELDS: &[&str] = &[
-            "device_message_id",
-            "kind",
-            "sender_account_id",
-            "sender_device_id",
-            "sender_agent_id",
-            "sender_agent_verification_method",
-            "sender_agent_key_authorize_event_id",
-            "sender_station_id",
-            "recipient_account_id",
-            "recipient_device_id",
-            "sent_at",
-            "expires_at",
-            "content",
-            "unsigned",
-        ];
-        if let Some(key) = object.keys().find(|key| !FIELDS.contains(&key.as_str())) {
-            return Err(D::Error::custom(format!(
-                "unknown device message field {key}"
-            )));
-        }
-        if object.get("unsigned") == Some(&Value::Null) {
-            return Err(D::Error::custom("unsigned must be an object when present"));
-        }
-        let has = |key: &str| object.contains_key(key);
-        let account = has("sender_account_id")
-            && has("sender_device_id")
-            && !has("sender_agent_id")
-            && !has("sender_agent_verification_method")
-            && !has("sender_agent_key_authorize_event_id")
-            && !has("sender_station_id");
-        let agent = has("sender_agent_id")
-            && has("sender_agent_verification_method")
-            && has("sender_agent_key_authorize_event_id")
-            && !has("sender_account_id")
-            && !has("sender_device_id")
-            && !has("sender_station_id");
-        let station = has("sender_station_id")
-            && !has("sender_account_id")
-            && !has("sender_device_id")
-            && !has("sender_agent_id")
-            && !has("sender_agent_verification_method")
-            && !has("sender_agent_key_authorize_event_id");
-        if !(account || agent || station) {
-            return Err(D::Error::custom(
-                "device message sender branch is incomplete or mixed",
-            ));
-        }
-        let fields: DeviceMessageEnvelopeFields =
-            serde_json::from_value(value).map_err(D::Error::custom)?;
+        let fields = DeviceMessageEnvelopeFields::deserialize(deserializer)?;
+        let sender = match (
+            fields.sender_account_id,
+            fields.sender_device_id,
+            fields.sender_agent_id,
+            fields.sender_agent_verification_method,
+            fields.sender_agent_key_authorize_event_id,
+            fields.sender_station_id,
+        ) {
+            (Some(sender_account_id), Some(sender_device_id), None, None, None, None) => {
+                DeviceMessageSender::Account {
+                    sender_account_id,
+                    sender_device_id,
+                }
+            }
+            (
+                None,
+                None,
+                Some(sender_agent_id),
+                Some(sender_agent_verification_method),
+                Some(sender_agent_key_authorize_event_id),
+                None,
+            ) => DeviceMessageSender::Agent {
+                sender_agent_id,
+                sender_agent_verification_method,
+                sender_agent_key_authorize_event_id,
+            },
+            (None, None, None, None, None, Some(sender_station_id)) => {
+                if !matches!(
+                    fields.kind.as_str(),
+                    ActorPrivateUpdateKind::ACCOUNT_DATA_UPDATE
+                        | ActorPrivateUpdateKind::READ_CURSOR_UPDATE
+                ) {
+                    return Err(D::Error::custom(
+                        "Station sender requires an actor-private update kind",
+                    ));
+                }
+                if sender_station_id != fields.recipient_account_id.station_id {
+                    return Err(D::Error::custom(
+                        "Station sender must equal the recipient Account station_id",
+                    ));
+                }
+                DeviceMessageSender::Station { sender_station_id }
+            }
+            _ => {
+                return Err(D::Error::custom(
+                    "device message sender branch is incomplete or mixed",
+                ));
+            }
+        };
         if fields.kind.as_str() == ActorPrivateUpdateKind::READ_CURSOR_UPDATE {
-            if !station {
+            if !matches!(sender, DeviceMessageSender::Station { .. }) {
                 return Err(D::Error::custom(
                     "read cursor updates require a Station sender",
                 ));
@@ -165,52 +190,6 @@ impl<'de> Deserialize<'de> for DeviceMessageEnvelope {
             decode_read_cursor_update(&fields.content, &fields.recipient_account_id)
                 .map_err(D::Error::custom)?;
         }
-        let sender = if account {
-            DeviceMessageSender::Account {
-                sender_account_id: fields
-                    .sender_account_id
-                    .ok_or_else(|| D::Error::custom("sender_account_id must be an AccountId"))?,
-                sender_device_id: fields
-                    .sender_device_id
-                    .ok_or_else(|| D::Error::custom("sender_device_id must be a DeviceId"))?,
-            }
-        } else if agent {
-            DeviceMessageSender::Agent {
-                sender_agent_id: fields
-                    .sender_agent_id
-                    .ok_or_else(|| D::Error::custom("sender_agent_id must be a DidCoreId"))?,
-                sender_agent_verification_method: fields
-                    .sender_agent_verification_method
-                    .ok_or_else(|| {
-                        D::Error::custom("sender_agent_verification_method must be a DidUrl")
-                    })?,
-                sender_agent_key_authorize_event_id: fields
-                    .sender_agent_key_authorize_event_id
-                    .ok_or_else(|| {
-                        D::Error::custom("sender_agent_key_authorize_event_id must be an EventId")
-                    })?,
-            }
-        } else {
-            if !matches!(
-                fields.kind.as_str(),
-                ActorPrivateUpdateKind::ACCOUNT_DATA_UPDATE
-                    | ActorPrivateUpdateKind::READ_CURSOR_UPDATE
-            ) {
-                return Err(D::Error::custom(
-                    "Station sender requires an actor-private update kind",
-                ));
-            }
-            if fields.sender_station_id.as_ref() != Some(&fields.recipient_account_id.station_id) {
-                return Err(D::Error::custom(
-                    "Station sender must equal the recipient Account station_id",
-                ));
-            }
-            DeviceMessageSender::Station {
-                sender_station_id: fields
-                    .sender_station_id
-                    .ok_or_else(|| D::Error::custom("sender_station_id must be a DidCoreId"))?,
-            }
-        };
         Ok(Self {
             device_message_id: fields.device_message_id,
             kind: fields.kind,
@@ -282,12 +261,15 @@ pub struct DeviceMessagesSendResponseBody {
 pub struct DeviceMessagesGetResponseBody {
     pub deliveries: Vec<RecipientDelivery>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub acknowledgement_token: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub next_cursor: Option<String>,
     pub has_more: bool,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub lost: Option<bool>,
 }
 

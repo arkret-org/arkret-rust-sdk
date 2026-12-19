@@ -37,6 +37,7 @@ pub struct AgentSessionAuthorityRequest {
     pub resource_scope: RequestedAgentSessionGrantScope,
     pub approval_evidence_refs: Vec<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub issuance_budget: Option<AgentIssuanceBudget>,
 }
 

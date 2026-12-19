@@ -2,7 +2,7 @@
 
 use arkret_canonical::Timestamp;
 use arkret_models_identity::handle::HandleVisibility;
-use arkret_wire::serde_helpers::{canonical_timestamp, optional_canonical_timestamp};
+use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{AccountId, AuditReasonText, DidCoreId};
 use serde::{Deserialize, Serialize};
 

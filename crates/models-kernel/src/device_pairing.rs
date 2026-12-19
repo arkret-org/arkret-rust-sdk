@@ -287,8 +287,10 @@ pub struct DevicePairingCreateRequestBody {
     pub new_device_public_key: PublicKey,
     pub client_nonce: DevicePairingNonce,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub display_name: Option<NonEmptyString>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_metadata: Option<DeviceMetadata>,
 }
 
@@ -317,8 +319,10 @@ pub struct DevicePairingBootstrap {
     pub gate_audience_uri: String,
     pub server_nonce: DevicePairingNonce,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub display_name: Option<NonEmptyString>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_metadata: Option<DeviceMetadata>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
@@ -385,9 +389,11 @@ pub struct DevicePairingStatusResponseBody {
     pub candidate_pop_signature: Option<Base64UrlString>,
     pub state: DevicePairingState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_id: Option<DeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "authorized_event_id")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub authorized_event_ref: Option<EventId>,
 }
 
@@ -451,8 +457,10 @@ pub struct AccountDevicePairRequestBody {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub authorize_event: EventAdmissionSubmission,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub display_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_metadata: Option<DeviceMetadata>,
     pub device_pairing_request_id: DevicePairingRequestId,
 }
@@ -465,7 +473,9 @@ pub struct AccountDevicePairResponseBody {
     #[serde(rename = "authorized_event_id")]
     pub authorized_event_ref: EventId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_grant: Option<AgentGrantView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub key_backup_hint: Option<serde_json::Map<String, serde_json::Value>>,
 }

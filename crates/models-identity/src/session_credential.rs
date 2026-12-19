@@ -195,6 +195,7 @@ pub struct SessionGrantMetadata {
     pub issuer_id: DidCoreId,
     pub account_id: AccountId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_id: Option<DeviceId>,
     pub audience_id: DidCoreId,
     pub scopes: Vec<String>,
@@ -208,10 +209,13 @@ pub struct SessionGrantMetadata {
     pub credential_class: SessionGrantCredentialClass,
     pub holder_binding: SessionGrantHolderBinding,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_binding: Option<SessionGrantDeviceBinding>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub proof_kind: Option<SessionGrantProofKind>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub scope_details: Option<SessionGrantScope>,
 }
 

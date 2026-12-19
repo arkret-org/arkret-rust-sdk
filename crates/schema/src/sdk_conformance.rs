@@ -22,6 +22,7 @@ pub struct SdkConformanceClaim {
     pub issuer: SdkClaimIssuer,
     pub clause_claims: Vec<SdkClauseClaim>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub build_variants: Option<Vec<SdkBuildVariant>>,
     pub proof: SdkConformanceProof,
 }

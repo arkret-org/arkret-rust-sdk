@@ -540,6 +540,10 @@ pub struct ServiceRegistrationEnsureRequestBody {
     )]
     pub client_audit_correlation: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub previous_receipt: Option<ServiceRegistrationReceipt>,
 }
 

@@ -339,6 +339,7 @@ pub struct DirectConversationCoordinates {
     pub main_strand_id: StrandId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "binding_event_id")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub binding_event_ref: Option<EventId>,
 }
 

@@ -73,8 +73,10 @@ pub struct AccountRealmView {
     pub activity_position: u64,
     pub membership: RealmListMembership,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub default_strand_id: Option<StrandId>,
 }
 
@@ -108,6 +110,7 @@ pub struct RealmListPage {
     #[serde(rename = "realms")]
     pub items: Vec<AccountRealmView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub next_cursor: Option<String>,
     pub has_more: bool,
 }

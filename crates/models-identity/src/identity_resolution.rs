@@ -297,8 +297,10 @@ pub struct PrincipalResolutionAuditEvidence {
     pub accepted_commit: StreamCommit,
     pub has_more: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub next_audit_cursor: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub method_history_evidence: Option<ResolutionMethodHistoryEvidence>,
 }
 

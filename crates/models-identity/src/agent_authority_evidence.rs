@@ -44,7 +44,7 @@ pub struct AgentKeyAuthorization {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_canonical_timestamp"
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub expires_at: Option<Timestamp>,
 }
@@ -202,6 +202,7 @@ impl AgentAuthorityStateAttestation {
 pub struct AgentAuthorityStateEvidence {
     pub schema: NonEmptyString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub state: Option<AgentAuthorityState>,
     pub state_digest: Hash,
     pub attestation: AgentAuthorityStateAttestation,

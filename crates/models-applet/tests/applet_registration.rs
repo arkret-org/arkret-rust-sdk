@@ -339,7 +339,7 @@ fn applet_package_rejects_invalid_extensions_and_missing_base_profile() {
 
 #[test]
 fn applet_package_rejects_install_evidence_as_an_unknown_member() {
-    let package = package_with_required_fields();
+    let package = finalized_package_with_required_fields();
     let evidence = sample_epoch_evidence(&package.service_id);
     let mut value = serde_json::to_value(&package).unwrap();
     value["registration_epoch_evidence"] = serde_json::to_value(evidence).unwrap();

@@ -54,6 +54,10 @@ pub struct KeysQueryRequestBody {
     pub device_keys: Vec<QueryAccountDeviceSelector>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<u64>)))]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub timeout_ms: Option<NonZeroU64>,
 }
 
@@ -319,12 +323,15 @@ pub enum QueryFailureReason {
 #[serde(deny_unknown_fields)]
 pub struct QueryFailure {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub account_id: Option<AccountId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_id: Option<DeviceId>,
     pub reason_code: QueryFailureReason,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<u64>)))]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub retry_after_ms: Option<NonZeroU64>,
 }
 
@@ -1136,10 +1143,13 @@ mod peer_keys_query_tests {
     fn realm_peer_request_is_closed_and_only_for_same_realm_mls() {
         let mut request = request();
         let realm = RealmId::new("ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5").unwrap();
-        request.requester_actor_id = Some(arkret_wire::ActorId::realm(arkret_wire::RealmActorId::new(
-            realm.clone(),
-            DidCoreId::new("ak:did_core:webvh:zRealmRequesterFixture").unwrap(),
-        ).unwrap()));
+        request.requester_actor_id = Some(arkret_wire::ActorId::realm(
+            arkret_wire::RealmActorId::new(
+                realm.clone(),
+                DidCoreId::new("ak:did_core:webvh:zRealmRequesterFixture").unwrap(),
+            )
+            .unwrap(),
+        ));
         request.requester_account_id = None;
         request.purpose = PeerKeysQueryPurpose::MlsGroupAdmission;
         request.relationship_basis = PeerKeysRelationshipBasis::RealmMembership { realm_id: realm };

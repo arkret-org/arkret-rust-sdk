@@ -108,6 +108,7 @@ pub struct EventDeliveryTargetStatus {
     pub target_id: EventDeliveryTargetId,
     pub status: EventDeliveryTargetState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub service_id: Option<DidCoreId>,
 }
 

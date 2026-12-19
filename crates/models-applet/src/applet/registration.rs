@@ -231,6 +231,7 @@ pub struct WebhookSignaturePolicy {
     pub key_ref: DidUrl,
     pub accepted_signature_algorithms: Vec<HttpMessageSignatureAlgorithm>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub signature_header: Option<String>,
     pub kind: WebhookAuthKind,
     #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
@@ -289,8 +290,10 @@ pub struct AppletEndpointEntry {
     pub method: AppletEndpointMethod,
     pub path: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub authentication_kind: Option<AppletEndpointAuth>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub description: Option<String>,
     /// `x_`-prefixed protocol extension members
     /// (`patternProperties ^x_[a-z][a-z0-9_]{0,63}$`).
@@ -379,6 +382,7 @@ impl<'de> Deserialize<'de> for AppletLimits {
 pub struct AppletGhostPolicy {
     pub enabled: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub accountability_template: Option<String>,
     #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
     pub extra: XExtensionMap,
@@ -1293,13 +1297,11 @@ pub fn applet_document_digest(document: &W3cDidDocument) -> Result<Hash> {
 /// signer. [`to_registration`](Self::to_registration) performs the
 /// spec §1a Package→registration derivation.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AppletPackage {
     /// Always `ak.schema.applet_package.v1`.
     pub schema: String,
     /// Distribution identifier only — never a grant subject.
-    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub package_id: String,
     /// Canonical `ak:applet:<uuidv7>` identifier.
     pub applet_id: AppletId,
@@ -1308,8 +1310,6 @@ pub struct AppletPackage {
     pub base_url: String,
     /// MUST contain at least `ak.profile.applet_service.v1`.
     pub claimed_profiles: Vec<String>,
-    #[serde(serialize_with = "serialize_protocols")]
-    #[serde(deserialize_with = "deserialize_protocols")]
     pub protocols: Vec<String>,
     pub namespaces: AppletWireNamespaces,
     /// Capability action request list for approval UI only, never a grant.
@@ -1321,9 +1321,7 @@ pub struct AppletPackage {
     pub endpoint_policy: AppletEndpointPolicy,
     /// HTTP message signature key ref / accepted algorithms.
     pub webhook_signature_policy: WebhookSignaturePolicy,
-    #[serde(rename = "events_subscribed")]
     pub receive_events: bool,
-    #[serde(rename = "signals_subscribed")]
     pub receive_signals: bool,
     pub rate_limited: bool,
     /// Max transaction events / payload bytes / rate-limit hint
@@ -1337,34 +1335,97 @@ pub struct AppletPackage {
     /// MLS join request; defaults to disabled.
     pub e2ee_policy: AppletPackageE2eePolicy,
     /// Widget origin / CSP / token scope / consent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widget: Option<Widget>,
     /// Canonical package hash (excludes `package_digest` + `proof`).
     /// `None` until [`stamp_package_digest`](Self::stamp_package_digest).
-    #[serde(
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     pub package_digest: Option<Hash>,
     /// Canonical security epoch hash. New packages start with the all-zero
     /// sentinel and MUST call
     /// [`stamp_registration_epoch`](Self::stamp_registration_epoch)
     /// after all security-relevant fields and evidence are finalized.
     pub registration_epoch: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     pub expires_at: Option<Timestamp>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
     /// Controller DID detached proof. `None` until [`sign`](Self::sign).
+    pub proof: Option<DetachedProof>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "AppletPackage", deny_unknown_fields)]
+struct PackageProjection {
+    schema: String,
+    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
+    package_id: String,
+    applet_id: AppletId,
+    service_id: DidCoreId,
+    controller_principal_id: DidCoreId,
+    base_url: String,
+    claimed_profiles: Vec<String>,
+    #[serde(serialize_with = "serialize_protocols")]
+    #[serde(deserialize_with = "deserialize_protocols")]
+    protocols: Vec<String>,
+    namespaces: AppletWireNamespaces,
+    requested_scopes: Vec<String>,
+    endpoint_policy: AppletEndpointPolicy,
+    webhook_signature_policy: WebhookSignaturePolicy,
+    #[serde(rename = "events_subscribed")]
+    receive_events: bool,
+    #[serde(rename = "signals_subscribed")]
+    receive_signals: bool,
+    rate_limited: bool,
+    limits: AppletLimits,
+    ghost_policy: AppletGhostPolicy,
+    delegation_policy: DelegationPolicy,
+    e2ee_policy: AppletPackageE2eePolicy,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    widget: Option<Widget>,
     #[serde(
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub proof: Option<DetachedProof>,
+    package_digest: Option<Hash>,
+    registration_epoch: Hash,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
+    expires_at: Option<Timestamp>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    created_at: Timestamp,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    proof: Option<DetachedProof>,
+}
+
+impl Serialize for AppletPackage {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        if self.package_digest.is_none() || self.proof.is_none() {
+            return Err(serde::ser::Error::custom(
+                "package digest and proof are required",
+            ));
+        }
+        PackageProjection::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for AppletPackage {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        PackageProjection::deserialize(deserializer)
+    }
 }
 
 impl AppletPackage {
+    fn projection(&self) -> Result<Value> {
+        Ok(PackageProjection::serialize(
+            self,
+            serde_json::value::Serializer,
+        )?)
+    }
+
     pub const SCHEMA: &'static str = SchemaId::APPLET_PACKAGE_V1;
 
     /// Build an unsigned package without a stamped digest. Caller MUST
@@ -1456,7 +1517,7 @@ impl AppletPackage {
     /// Package identity is independent of both the derived epoch and the outer proof.
     pub fn compute_package_digest(&self) -> Result<Hash> {
         self.validate_package_id()?;
-        let mut bare = serde_json::to_value(self)?;
+        let mut bare = self.projection()?;
         let fields = bare.as_object_mut().expect("package object");
         for name in ["proof", "package_digest", "registration_epoch"] {
             fields.remove(name);
@@ -1467,6 +1528,7 @@ impl AppletPackage {
     /// Compute and stamp `package_digest`.
     pub fn stamp_package_digest(&mut self) -> Result<()> {
         self.package_digest = Some(self.compute_package_digest()?);
+        self.proof = None;
         Ok(())
     }
 
@@ -1501,8 +1563,16 @@ impl AppletPackage {
 
     /// Recompute the complete publisher binding from the original package.
     pub fn package_proof_transcript(&self, proof: &DetachedProof) -> Result<Vec<u8>> {
-        let mut unsigned = self.clone();
-        unsigned.proof = None;
+        if self.package_digest.as_ref() != Some(&self.compute_package_digest()?) {
+            return Err(WireError::Protocol(
+                "missing or stale package digest".into(),
+            ));
+        }
+        let mut unsigned = self.projection()?;
+        unsigned
+            .as_object_mut()
+            .expect("package object")
+            .remove("proof");
         let context = arkret_wire::ProofContextId::APPLET_PACKAGE_PROOF_V1;
         let mut binding = serde_json::to_value(proof)?;
         binding

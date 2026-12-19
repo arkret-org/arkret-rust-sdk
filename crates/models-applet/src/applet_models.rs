@@ -385,6 +385,10 @@ pub struct AppletWidgetPolicy {
 #[serde(deny_unknown_fields)]
 pub struct AppletScopeRejection {
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub requested_scope: Option<String>,
     pub reason_code: ReasonCode,
 }
@@ -697,6 +701,7 @@ pub struct AppletRevokeSubmittedEventStep {
     pub submitted_event_id: EventId,
     pub status: AppletRevokeSubmittedEventStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason_code: Option<ReasonCode>,
 }
 
@@ -708,6 +713,7 @@ pub struct AppletRevokeCommittedEventStep {
     pub committed_event_ref: CommittedEventRef,
     pub status: AppletRevokeCommittedEventStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason_code: Option<ReasonCode>,
 }
 
@@ -719,6 +725,7 @@ pub struct AppletRevokeLocalEffectStep {
     pub effect_ref: AppletRevokeLocalEffectRef,
     pub status: AppletRevokeLocalEffectStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason_code: Option<ReasonCode>,
 }
 
@@ -913,8 +920,13 @@ pub struct AppletActorView {
     )]
     pub actor_id: Option<ActorId>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub display_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub external_ref: Option<ExternalRef>,
 }
 
@@ -1181,10 +1193,19 @@ mod actor_view_tests {
 pub struct AppletRealmView {
     pub exists: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub realm_id: Option<RealmId>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub external_ref: Option<ExternalRef>,
 }
 
@@ -1197,6 +1218,10 @@ pub struct AppletProtocolMetadata {
     pub protocol: String,
     pub display_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub icon_blob_ref: Option<BlobRef>,
     pub field_definitions: BTreeMap<String, FieldDefinition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

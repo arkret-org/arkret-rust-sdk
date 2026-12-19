@@ -263,6 +263,7 @@ pub struct ServiceDescribe {
         feature = "openapi",
         salvo(schema(value_type = Option<serde_json::Value>))
     )]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub receive_policy_constraints: Option<ReceivePolicyConstraints>,
     /// Profiles a third party has verified the service
     /// against. MUST be empty when `development_mode == true`. Wire
@@ -277,6 +278,7 @@ pub struct ServiceDescribe {
     /// Registered invite-addressing negotiation. Required exactly when the
     /// corresponding feature is advertised.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub invite_addressing: Option<InviteAddressing>,
     /// When `true` the service is in development
     /// mode; receivers MUST refuse to advertise `verified_profiles`
@@ -290,6 +292,7 @@ pub struct ServiceDescribe {
     /// calls such as DID resolution, federation, media fetch, snapshots,
     /// webhooks, applets, agents, directory and push.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub egress_network_policy: Option<EgressNetworkPolicy>,
     /// Directory-service overlay: resource classes indexed by
     /// `ak.find.directory.read.describe.v1`. Required when
@@ -1059,6 +1062,7 @@ where
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AuthenticationMetadata {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub account_authority: Option<AccountAuthority>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub methods: Vec<AuthenticationMethod>,
@@ -1109,12 +1113,16 @@ pub struct AccountAuthority {
 pub struct AuthenticationMethod {
     pub method: AuthMethodKind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub issuer_uri: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub provider_uri: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub openid_configuration_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub client_id: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scopes: Vec<String>,
@@ -1283,7 +1291,7 @@ pub struct VerifiedProfileEntry {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub verified_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub expires_at: Option<Timestamp>,
     #[serde(default, flatten)]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
@@ -1351,6 +1359,7 @@ pub struct PlaintextVisibility {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<String>)))]
     pub data_classes: Vec<PlaintextDataClassKind>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub max_visibility: Option<PlaintextMaxVisibility>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub event_kinds: Vec<String>,
@@ -1361,6 +1370,7 @@ pub struct PlaintextVisibility {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub projection_outputs: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub notes: Option<String>,
     /// `x_*` extension keys (`additionalProperties: false` otherwise).
     #[serde(default, flatten)]
@@ -1396,12 +1406,13 @@ pub struct RateLimitPolicy {
     pub policy_tag: String,
     pub entries: Vec<RateLimitEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub effective_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub cache_ttl_ms: Option<u64>,
 }
 
@@ -1463,7 +1474,7 @@ pub struct RateLimitEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backoff_hint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
+    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub next_retry_at: Option<Timestamp>,
 }
 

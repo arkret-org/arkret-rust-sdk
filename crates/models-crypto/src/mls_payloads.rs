@@ -530,7 +530,10 @@ struct MlsCommitPayloadWire {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     covers_key_access_revision: u64,
     commit_base64url: String,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     commit_message_ref: Option<BlobRef>,
     governance_binding: MlsGovernanceBindingPayload,
     group_info_ref: BlobRef,

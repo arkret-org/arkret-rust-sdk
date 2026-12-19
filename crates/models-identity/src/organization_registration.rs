@@ -327,6 +327,10 @@ pub struct OrganizationRegistrationEnsureRequestBody {
     pub local_admin_subject_id: DidCoreId,
     pub requested_scopes: Vec<OrganizationRegistrationScope>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub handle_attestation: Option<OrganizationHandleAttestation>,
 }
 
@@ -435,6 +439,10 @@ pub enum OrganizationRegistrationRevokeReason {
 pub struct OrganizationRegistrationRevokeRequestBody {
     pub organization_id: DidCoreId,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub reason_code: Option<OrganizationRegistrationRevokeReason>,
 }
 

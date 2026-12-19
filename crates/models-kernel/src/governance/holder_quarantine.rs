@@ -181,11 +181,35 @@ struct HolderQuarantineEntryWire {
     source_id: DidCoreId,
     surface_kind: HolderQuarantineSurfaceKind,
     consent_scope: ConsentScope,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     introduction_kind: Option<HolderQuarantineIntroductionKind>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     effective_kind: Option<HolderQuarantineIntroductionKind>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     trust_tier: Option<InviteTrustTier>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     invite_event_id: Option<EventId>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     request_digest: Option<Hash>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     idempotency_key_digest: Option<Hash>,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     received_at: Timestamp,
@@ -254,7 +278,8 @@ impl<'de> Deserialize<'de> for HolderQuarantineEntry {
         wire.source_peer_actor_id
             .validate()
             .map_err(serde::de::Error::custom)?;
-        if wire.source_peer_actor_id.signing_principal_id() != Some(&wire.source_peer_principal_id) {
+        if wire.source_peer_actor_id.signing_principal_id() != Some(&wire.source_peer_principal_id)
+        {
             return Err(serde::de::Error::custom(
                 "quarantine source Actor and quota principal differ",
             ));
@@ -295,7 +320,11 @@ pub struct HolderQuarantine {
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub updated_at: Timestamp,
     pub quarantine_entries: Vec<HolderQuarantineEntry>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub last_invalidation: Option<HolderQuarantineInvalidation>,
 }
 

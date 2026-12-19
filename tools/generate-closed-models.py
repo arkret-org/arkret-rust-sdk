@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 TIMESTAMP = "time.schema.json#/$defs/timestamp"
 HELPERS = "arkret_canonical::serde_helpers"
+OPTIONAL_TIMESTAMP_ADAPTER = re.compile(r'\bwith\s*=\s*"(?:[^"]*::)?optional_canonical_timestamp"')
 
 
 def normalize(pointer: str, owner: str = "") -> str:
@@ -291,10 +292,9 @@ class Generator:
                         attributes.append('#[serde(skip_serializing_if = "Option::is_none")]')
             if typ.startswith("Option<") and wire not in required and not self.nullable(shape, pointer):
                 for index, attr in enumerate(attributes):
-                    if re.search(r'\bwith\s*=\s*"[^"]*::optional_canonical_timestamp"', attr):
+                    if OPTIONAL_TIMESTAMP_ADAPTER.search(attr):
                         default = "" if any(re.search(r"\bdefault\b", item) for item in attributes) else "default, "
-                        attributes[index] = re.sub(
-                            r'\bwith\s*=\s*"[^"]*::optional_canonical_timestamp"',
+                        attributes[index] = OPTIONAL_TIMESTAMP_ADAPTER.sub(
                             f'{default}serialize_with = "{HELPERS}::serialize_optional_canonical_timestamp", deserialize_with = "{HELPERS}::deserialize_non_null_optional_timestamp"', attr)
             if (typ.startswith("Option<") and wire not in required and not self.nullable(shape, pointer)
                 and not any("deserialize_with" in attr or re.search(r"\bwith\s*=", attr) for attr in attributes)):

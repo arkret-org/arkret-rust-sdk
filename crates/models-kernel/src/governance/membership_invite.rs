@@ -423,8 +423,10 @@ pub struct InviteCancelPayload {
     pub invitee_account_id: AccountId,
     pub target_state: InviteCancelTargetState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason_code: Option<ReasonCode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,
     /// `x_*` extension properties.
     #[serde(flatten, default)]
@@ -485,8 +487,10 @@ pub struct InviteRevokePayload {
     pub invitee_account_id: AccountId,
     pub target_state: InviteRevokeTargetState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason_code: Option<ReasonCode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,
     /// `x_*` extension properties.
     #[serde(flatten, default)]
@@ -616,10 +620,13 @@ mod invite_accept_payload_tests {
             RealmId::new("ak:realm:AU9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P").unwrap();
         let realm_b =
             RealmId::new("ak:realm:AVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFR").unwrap();
-        let realm_actor_a = ActorId::realm(arkret_wire::RealmActorId::new(
-            realm_a.clone(),
-            DidCoreId::new("ak:did_core:webvh:z6mkfixturegateway").unwrap(),
-        ).unwrap());
+        let realm_actor_a = ActorId::realm(
+            arkret_wire::RealmActorId::new(
+                realm_a.clone(),
+                DidCoreId::new("ak:did_core:webvh:z6mkfixturegateway").unwrap(),
+            )
+            .unwrap(),
+        );
         let valid = MembershipPayload::join_realm(realm_a.clone(), realm_actor_a.clone());
         valid
             .validate_for_scope(&arkret_wire::ScopeRef::realm(realm_a.clone()))
