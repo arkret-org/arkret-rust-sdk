@@ -447,11 +447,15 @@ impl MlsJoinReservation {
                     && event.payload.get("invitee_account_id").is_none()
             }
             "ak.realm_invite_link.accept" => {
+                // The link proof binds the signed envelope's complete account.
+                // Only the accepted use record carries a separate subject.
                 &event.actor_id == target
-                    && target.as_account_id().is_some_and(|account| {
-                        serde_json::to_value(account).is_ok_and(|expected| {
-                            event.payload.get("subject_account_id") == Some(&expected)
-                        })
+                    && target.as_account_id().is_some()
+                    && !event.payload.contains_key("subject_account_id")
+                    && event.payload.contains_key("realm_invite_link_id")
+                    && event.payload.contains_key("request_id")
+                    && event.payload.get("link_proof").is_some_and(|proof| {
+                        proof.is_object() && proof.get("transcript_digest").is_none()
                     })
             }
             _ => false,
