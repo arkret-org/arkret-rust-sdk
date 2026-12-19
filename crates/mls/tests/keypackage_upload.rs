@@ -36,7 +36,7 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
     let actor = ActorId::realm(arkret_wire::RealmActorId::new(
         receipt.effective_scope.require_realm_id().unwrap().clone(),
         principal.clone(),
-    ));
+    ).unwrap());
     let device = DeviceId::new("ak:device:01964137-0000-7000-8000-00000000000d").unwrap();
     let key = ed25519_dalek::SigningKey::from_bytes(&[101; 32]);
     let identity = ArkretMlsIdentity::new_realm_device(
@@ -114,7 +114,7 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
             [102; 32],
         )),
         actor.signing_principal_id().unwrap().clone(),
-    ));
+    ).unwrap());
     assert!(
         ArkretMlsIdentity::restore_from_private_state(foreign.clone(), endpoint, &saved).is_err()
     );

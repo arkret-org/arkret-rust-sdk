@@ -88,7 +88,7 @@ fn realm_device_original_expiry_round_trips_through_generated_current() {
     let actor = ActorId::realm(RealmActorId::new(
         realm,
         "ak:did_core:webvh:z6mkcontroller".parse().unwrap(),
-    ));
+    ).unwrap());
     let applet = "ak:applet:01964137-0000-7000-8000-000000000002";
     for expiry in ["2026-10-17T00:00:00.000Z", "2026-10-17T00:00:00.123Z"] {
         let wire = json!({

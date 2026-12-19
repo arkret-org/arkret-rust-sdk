@@ -215,7 +215,7 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
     pair.event.actor_id = ActorId::realm(RealmActorId::new(
         pair.event.require_realm_id().unwrap(),
         principal,
-    ));
+    ).unwrap());
     pair.event.producer_proof = None;
     let mut authored = AuthoredEvent::finalize_with_digest_suite(
         pair.event,

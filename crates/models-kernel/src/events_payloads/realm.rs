@@ -1175,15 +1175,7 @@ pub struct GhostExternalNamespace {
 
 impl GhostExternalNamespace {
     pub fn validate(&self) -> Result<()> {
-        let mut protocol = self.protocol.bytes();
-        if self.protocol.len() > 64
-            || !protocol
-                .next()
-                .is_some_and(|byte| byte.is_ascii_lowercase())
-            || !protocol.all(|byte| {
-                byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"_.-".contains(&byte)
-            })
-        {
+        if !valid_ghost_protocol(&self.protocol) {
             return Err(WireError::Protocol(
                 "invalid Ghost external protocol".into(),
             ));

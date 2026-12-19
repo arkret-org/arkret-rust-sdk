@@ -332,10 +332,10 @@ mod tests {
             crate::canonical::DigestSuite::Sha256,
             [201; 32],
         ));
-        let actor = ActorId::realm(crate::RealmActorId {
-            realm_id: realm.clone(),
-            principal_id: "ak:did_core:webvh:z6mkghost:ghost.example".parse().unwrap(),
-        });
+        let actor = ActorId::realm(crate::RealmActorId::new(
+            realm.clone(),
+            "ak:did_core:webvh:z6mkghost:ghost.example".parse().unwrap(),
+        ).unwrap());
         let selector = WireResourceSelector::realm_actor(actor.clone()).unwrap();
         let value = serde_json::json!({"kind":"realm_actor","actor_id":actor});
         assert_eq!(serde_json::to_value(&selector).unwrap(), value);

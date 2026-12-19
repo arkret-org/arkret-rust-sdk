@@ -619,7 +619,7 @@ mod invite_accept_payload_tests {
         let realm_actor_a = ActorId::realm(arkret_wire::RealmActorId::new(
             realm_a.clone(),
             DidCoreId::new("ak:did_core:webvh:z6mkfixturegateway").unwrap(),
-        ));
+        ).unwrap());
         let valid = MembershipPayload::join_realm(realm_a.clone(), realm_actor_a.clone());
         valid
             .validate_for_scope(&arkret_wire::ScopeRef::realm(realm_a.clone()))

@@ -400,8 +400,7 @@ impl KeysBackupsListParameters {
                     .ok_or_else(|| {
                         WireError::Protocol("backup query requires complete RealmActorId".into())
                     })?;
-                let actor = RealmActorId::new(RealmId::new(realm)?, DidCoreId::new(principal)?);
-                actor.validate()?;
+                let actor = RealmActorId::new(RealmId::new(realm)?, DidCoreId::new(principal)?)?;
                 if purpose.as_deref() == Some("series_predecessor") {
                     Self::Device(RealmActorBackupHeadQuery::new(actor))
                 } else {

@@ -384,10 +384,10 @@ fn exact_actor_resource_ceiling_narrows_grants_keys_and_content() {
 fn realm_actor_resource_does_not_widen_to_shared_principal_or_realm() {
     let realm: arkret_wire::RealmId = REALM.parse().unwrap();
     let actor = |r| {
-        ActorId::realm(arkret_wire::RealmActorId {
-            realm_id: r,
-            principal_id: "ak:did_core:webvh:z6mkghost:ghost.example".parse().unwrap(),
-        })
+        ActorId::realm(arkret_wire::RealmActorId::new(
+            r,
+            "ak:did_core:webvh:z6mkghost:ghost.example".parse().unwrap(),
+        ).unwrap())
     };
     let identity = actor(realm.clone());
     let ordinary: WireResourceSelector =

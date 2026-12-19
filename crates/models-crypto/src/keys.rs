@@ -1136,10 +1136,10 @@ mod peer_keys_query_tests {
     fn realm_peer_request_is_closed_and_only_for_same_realm_mls() {
         let mut request = request();
         let realm = RealmId::new("ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5").unwrap();
-        request.requester_actor_id = Some(arkret_wire::ActorId::realm(arkret_wire::RealmActorId {
-            realm_id: realm.clone(),
-            principal_id: DidCoreId::new("ak:did_core:webvh:zRealmRequesterFixture").unwrap(),
-        }));
+        request.requester_actor_id = Some(arkret_wire::ActorId::realm(arkret_wire::RealmActorId::new(
+            realm.clone(),
+            DidCoreId::new("ak:did_core:webvh:zRealmRequesterFixture").unwrap(),
+        ).unwrap()));
         request.requester_account_id = None;
         request.purpose = PeerKeysQueryPurpose::MlsGroupAdmission;
         request.relationship_basis = PeerKeysRelationshipBasis::RealmMembership { realm_id: realm };

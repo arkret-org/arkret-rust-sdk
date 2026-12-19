@@ -18,7 +18,7 @@ fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
         arkret_schema_conformance::spec_json_artifact("fixtures/applet-device-scope-fixture.json")
             .unwrap();
     let realm = serde_json::from_value(scopes["cases"][0]["scope"]["realm_id"].clone()).unwrap();
-    let actor = ActorId::realm(RealmActorId::new(realm, account.principal_id.clone()));
+    let actor = ActorId::realm(RealmActorId::new(realm, account.principal_id.clone()).unwrap());
     for branch in [
         "registration_anchor",
         "pcr_recovery",

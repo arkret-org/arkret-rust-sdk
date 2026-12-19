@@ -91,9 +91,13 @@ impl GhostActorId {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[non_exhaustive]
 pub struct RealmActorId {
     pub realm_id: RealmId,
-    #[serde(deserialize_with = "deserialize_realm_actor_principal")]
+    #[serde(
+        deserialize_with = "deserialize_realm_actor_principal",
+        serialize_with = "serialize_realm_actor_principal"
+    )]
     pub principal_id: DidCoreId,
 }
 
@@ -104,29 +108,35 @@ where
     D: serde::Deserializer<'de>,
 {
     let principal = DidCoreId::deserialize(deserializer)?;
-    if !principal.as_str().starts_with("ak:did_core:webvh:") {
-        return Err(serde::de::Error::custom(
-            "Realm actors require a did:webvh core identity",
-        ));
-    }
+    validate_realm_actor_principal(&principal).map_err(serde::de::Error::custom)?;
     Ok(principal)
 }
 
+fn serialize_realm_actor_principal<S: serde::Serializer>(
+    principal: &DidCoreId,
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    validate_realm_actor_principal(principal).map_err(serde::ser::Error::custom)?;
+    principal.serialize(serializer)
+}
+
+fn validate_realm_actor_principal(principal: &DidCoreId) -> Result<()> {
+    if !principal.as_str().starts_with("ak:did_core:webvh:") {
+        return Err(WireError::Protocol(
+            "Realm actors require an independent did:webvh identity".into(),
+        ));
+    }
+    Ok(())
+}
+
 impl RealmActorId {
-    pub fn new(realm_id: RealmId, principal_id: DidCoreId) -> Self {
-        Self {
-            realm_id,
-            principal_id,
-        }
+    pub fn new(realm_id: RealmId, principal_id: DidCoreId) -> Result<Self> {
+        validate_realm_actor_principal(&principal_id)?;
+        Ok(Self { realm_id, principal_id })
     }
 
     pub fn validate(&self) -> Result<()> {
-        if !self.principal_id.as_str().starts_with("ak:did_core:webvh:") {
-            return Err(WireError::Protocol(
-                "Realm actors require an independent did:webvh identity".into(),
-            ));
-        }
-        Ok(())
+        validate_realm_actor_principal(&self.principal_id)
     }
 
     pub fn canonical_bytes(&self) -> Result<Vec<u8>> {

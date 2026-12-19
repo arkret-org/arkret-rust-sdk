@@ -1794,10 +1794,10 @@ mod roster_bindings {
                     .parse()
                     .unwrap();
             let principal: DidCoreId = "ak:did_core:webvh:zRealmBotFixture".parse().unwrap();
-            let actor = ActorId::realm(arkret_wire::RealmActorId {
-                realm_id: realm.clone(),
-                principal_id: principal.clone(),
-            });
+            let actor = ActorId::realm(arkret_wire::RealmActorId::new(
+                realm.clone(),
+                principal.clone(),
+            ).unwrap());
             let device = EndpointId::Device {
                 device_id: "ak:device:0196419b-0000-7000-8000-000000000001"
                     .parse()

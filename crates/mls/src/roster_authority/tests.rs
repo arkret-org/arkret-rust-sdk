@@ -108,14 +108,14 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
     );
     let device_did = Did::new(format!("did:key:{multibase}")).unwrap();
     let method = DidUrl::new(format!("{device_did}#{multibase}")).unwrap();
-    let actor = ActorId::realm(RealmActorId {
-        realm_id: attestation
+    let actor = ActorId::realm(RealmActorId::new(
+        attestation
             .intended_scope
             .require_realm_id()
             .unwrap()
             .clone(),
-        principal_id: DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap(),
-    });
+        DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap(),
+    ).unwrap());
     let signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
         &[43; 32],
         method.as_str(),

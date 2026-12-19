@@ -614,10 +614,10 @@ mod native_retry_tests {
         let public = key.verifying_key();
         let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [92; 32]);
         let realm = RealmId::from_event_id(&event);
-        let actor = ActorId::realm(RealmActorId {
-            realm_id: realm.clone(),
-            principal_id: DidCoreId::new("ak:did_core:webvh:zcontrol").unwrap(),
-        });
+        let actor = ActorId::realm(RealmActorId::new(
+            realm.clone(),
+            DidCoreId::new("ak:did_core:webvh:zcontrol").unwrap(),
+        ).unwrap());
         let station = DidCoreId::new("ak:did_core:webvh:zgovernor").unwrap();
         let metadata = RealmActorControlHttpMetadata {
             actor_id: actor.clone(),
@@ -780,10 +780,10 @@ mod native_retry_tests {
             let applet_id =
                 AppletId::new("ak:applet:01964137-0000-7000-8000-000000000081").unwrap();
             let metadata = AppletManagedDeviceMetadata {
-                actor_id: ActorId::realm(arkret_wire::RealmActorId {
-                    realm_id: scope.require_realm_id().unwrap().clone(),
-                    principal_id: account.principal_id.clone(),
-                }),
+                actor_id: ActorId::realm(arkret_wire::RealmActorId::new(
+                    scope.require_realm_id().unwrap().clone(),
+                    account.principal_id.clone(),
+                ).unwrap()),
                 device_id: DeviceId::new("ak:device:01964137-0000-7000-8000-000000000081").unwrap(),
                 authorization_event_id: EventId::from_digest(
                     arkret_canonical::DigestSuite::Sha256,
@@ -1017,10 +1017,10 @@ mod native_retry_tests {
             )),
         };
         let metadata = AppletManagedDeviceMetadata {
-            actor_id: ActorId::realm(arkret_wire::RealmActorId {
-                realm_id: scope.require_realm_id().unwrap().clone(),
-                principal_id: account.principal_id.clone(),
-            }),
+            actor_id: ActorId::realm(arkret_wire::RealmActorId::new(
+                scope.require_realm_id().unwrap().clone(),
+                account.principal_id.clone(),
+            ).unwrap()),
             device_id: device.clone(),
             authorization_event_id: authorization.clone(),
             applet_id: AppletId::new("ak:applet:01964137-0000-7000-8000-000000000092").unwrap(),

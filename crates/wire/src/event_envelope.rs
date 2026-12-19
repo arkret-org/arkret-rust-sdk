@@ -937,6 +937,17 @@ pub struct AccountDeviceProducer {
     pub device_id: arkret_identifiers::DeviceId,
 }
 
+/// External protocol token shared by Ghost registration and signed business Events.
+#[must_use]
+pub fn valid_ghost_protocol(value: &str) -> bool {
+    let mut bytes = value.bytes();
+    value.len() <= 64
+        && bytes.next().is_some_and(|byte| byte.is_ascii_lowercase())
+        && bytes.all(|byte| {
+            byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"_.-".contains(&byte)
+        })
+}
+
 impl Event {
     /// Private Realm genesis is excluded from ordinary replication.
     pub fn is_sidecar_genesis(&self) -> bool {
@@ -961,11 +972,19 @@ impl Event {
     pub fn ghost_gateway(&self) -> Option<&ActorId> {
         let ghost = self.actor_id.as_realm_ghost_id()?;
         let gateway = self.executed_by.as_ref()?;
+        let source = self.external_ref.as_ref()?;
+        let field = |name: &str| source.get(name).and_then(Value::as_str);
+        let identifier = |value: &str| crate::validate_bounded_non_typed_identifier(value, 256).is_ok();
         (gateway.as_realm_actor_id()?.realm_id == ghost.realm_id
-            && matches!(&self.scope_ref, crate::ScopeRef::Realm { realm_id } if realm_id == &ghost.realm_id)
+            && matches!(&self.scope_ref, ScopeRef::Realm { realm_id } if realm_id == &ghost.realm_id)
             && self.applet_id.is_some()
             && self.authorization_ref.is_some()
-            && self.external_ref.is_some()
+            && field("protocol").is_some_and(valid_ghost_protocol)
+            && field("instance_id").is_some_and(identifier)
+            && field("location_id").is_some_and(identifier)
+            && source.keys().all(|k| matches!(k.as_str(),
+                "protocol" | "instance_id" | "location_id" | "event_id"))
+            && source.get("event_id").is_none_or(|id| id.as_str().is_some_and(|s| !s.is_empty() && !s.starts_with("ak:")))
             && matches!(self.kind, EventKind::MessageCreate | EventKind::MessageRedact
                 | EventKind::MessageRevise | EventKind::ReactionAdd | EventKind::ReactionRemove))
             .then_some(gateway)
@@ -1406,15 +1425,8 @@ impl Event {
         if self.executed_by.as_ref().is_some_and(|actor| actor.as_realm_ghost_id().is_some()) {
             return Err("keyless Ghost cannot execute an Event".to_owned());
         }
-        if let Some(ghost) = self.actor_id.as_realm_ghost_id() {
-            let gateway = self.executed_by.as_ref().and_then(ActorId::as_realm_actor_id);
-            if gateway.is_none_or(|actor| actor.realm_id != ghost.realm_id)
-                || self.scope_ref.realm_id() != Some(&ghost.realm_id)
-                || self.applet_id.is_none()
-                || self.authorization_ref.is_none()
-            {
-                return Err("Ghost Event requires a same-Realm gateway, Applet and authorization".to_owned());
-            }
+        if self.actor_id.as_realm_ghost_id().is_some() && self.ghost_gateway().is_none() {
+            return Err("Ghost business requires a same-Realm gateway, Applet, authorization and signed channel".to_owned());
         }
         if self.external_ref.is_some() && self.applet_id.is_none() {
             return Err(
@@ -1657,10 +1669,10 @@ mod event_wire_surface_tests {
             realm(), &EventId::from_digest(SHA256, [18; 32]),
         ));
         assert!(serde_json::from_value::<Event>(serde_json::to_value(&event).unwrap()).is_err());
-        event.executed_by = Some(ActorId::realm(crate::RealmActorId {
-            realm_id: realm(),
-            principal_id: DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
-        }));
+        event.executed_by = Some(ActorId::realm(crate::RealmActorId::new(
+            realm(),
+            DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
+        ).unwrap()));
         event.applet_id = Some(AppletId::new("ak:applet:01904100-0000-7000-8000-cccccccccccc").unwrap());
         event.authorization_ref = Some(AuthorizationRef::new("ak:grant:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM").unwrap());
         event.external_ref = Some([
@@ -2025,10 +2037,10 @@ mod event_wire_surface_tests {
         let mut event = base_event();
         event.applet_id =
             Some(AppletId::new("ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb").unwrap());
-        event.actor_id = ActorId::realm(crate::RealmActorId {
-            realm_id: event.require_realm_id().unwrap(),
-            principal_id: event.actor_id.signing_principal_id().unwrap().clone(),
-        });
+        event.actor_id = ActorId::realm(crate::RealmActorId::new(
+            event.require_realm_id().unwrap(),
+            event.actor_id.signing_principal_id().unwrap().clone(),
+        ).unwrap());
         event.scope_ref = ScopeRef::RealmControl {
             realm_id: event.require_realm_id().unwrap(),
         };
@@ -2079,10 +2091,10 @@ mod event_wire_surface_tests {
     #[test]
     fn native_backup_series_service_exception_has_exact_envelope_and_subject_bounds() {
         let mut event = base_event();
-        let subject = ActorId::realm(crate::RealmActorId {
-            realm_id: event.require_realm_id().unwrap(),
-            principal_id: event.actor_id.signing_principal_id().unwrap().clone(),
-        });
+        let subject = ActorId::realm(crate::RealmActorId::new(
+            event.require_realm_id().unwrap(),
+            event.actor_id.signing_principal_id().unwrap().clone(),
+        ).unwrap());
         event.kind = EventKind::KeyBackupActiveSeries;
         event.actor_id = ActorId::service(subject.signing_principal_id().unwrap().clone());
         event.scope_ref = ScopeRef::RealmControl {

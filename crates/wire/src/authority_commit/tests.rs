@@ -845,10 +845,10 @@ fn remaining_registered_current_selectors_round_trip_and_enforce_constraints() {
         },
     };
     let realm_actor = ActorId::Realm {
-        realm_actor_id: crate::RealmActorId {
-            realm_id: realm.clone(),
-            principal_id: controller_id.clone(),
-        },
+        realm_actor_id: crate::RealmActorId::new(
+            realm.clone(),
+            controller_id.clone(),
+        ).unwrap(),
     };
 
     for (selector, wire) in [

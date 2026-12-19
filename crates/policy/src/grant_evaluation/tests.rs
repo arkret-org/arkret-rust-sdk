@@ -1639,10 +1639,10 @@ fn typed_managed_child(
     let CapabilitySubject::Actor(service) = &parents[0].subject else {
         panic!("Service source")
     };
-    let subject = ActorId::realm(arkret_wire::RealmActorId {
-        realm_id: parents[0].realm_id.clone().unwrap(),
-        principal_id: "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
-    });
+    let subject = ActorId::realm(arkret_wire::RealmActorId::new(
+        parents[0].realm_id.clone().unwrap(),
+        "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
+    ).unwrap());
     let mut constraints = parents[0].constraints.clone();
     for c in &mut constraints {
         if c.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority) {
@@ -1703,12 +1703,12 @@ fn managed_source_contributions_cover_actions_resources_and_full_identity() {
         validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Coverage)
     );
-    c.subject = CapabilitySubject::Actor(ActorId::realm(arkret_wire::RealmActorId {
-        realm_id: "ak:realm:AT2LoQ65P6bU2ZDxq9XbubTSMDrqzlK8EFJNmM_pxt62"
+    c.subject = CapabilitySubject::Actor(ActorId::realm(arkret_wire::RealmActorId::new(
+        "ak:realm:AT2LoQ65P6bU2ZDxq9XbubTSMDrqzlK8EFJNmM_pxt62"
             .parse()
             .unwrap(),
-        principal_id: "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
-    }));
+        "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
+    ).unwrap()));
     assert_eq!(
         validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Coverage)

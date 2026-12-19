@@ -92,8 +92,21 @@ impl AccountStatusPublicationResponseBody {
                 "required_status_sequence is present exactly for dependency_missing".to_owned(),
             ));
         }
-        if let Some(receipt) = self.receipt.as_ref() {
-            receipt.validate_for_record(record)?;
+        match (self.status, self.receipt.as_ref()) {
+            (AccountStatusPublicationStatus::DependencyMissing, None) => {}
+            (
+                AccountStatusPublicationStatus::Accepted
+                | AccountStatusPublicationStatus::Duplicate,
+                Some(receipt),
+            ) => {
+                receipt.validate_for_record(record)?;
+            }
+            _ => {
+                return Err(WireError::Protocol(
+                    "only accepted and duplicate outcomes must carry an account status receipt"
+                        .to_owned(),
+                ));
+            }
         }
         Ok(())
     }

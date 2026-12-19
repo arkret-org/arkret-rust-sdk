@@ -1129,7 +1129,7 @@ mod actor_view_tests {
                 arkret_canonical::DigestSuite::Sha256,
                 [seed; 32],
             ));
-            let actor = ActorId::realm(arkret_wire::RealmActorId::new(realm, principal.clone()));
+            let actor = ActorId::realm(arkret_wire::RealmActorId::new(realm, principal.clone()).unwrap());
             let value = json!({"exists":true,"actor_id":actor});
             registry.validate_value(&schema, &value).unwrap();
             let decoded: AppletActorView = serde_json::from_value(value.clone()).unwrap();

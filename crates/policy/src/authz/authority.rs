@@ -1087,10 +1087,10 @@ mod managed_service_child_tests {
         };
         let mut child = parent.clone();
         child.grant_id = test_grant_id("child");
-        child.subject_id = ActorId::realm(arkret_wire::RealmActorId {
-            realm_id: parent.realm_id.clone(),
-            principal_id: DidCoreId::new("ak:did_core:webvh:zRealmBotFixture").unwrap(),
-        });
+        child.subject_id = ActorId::realm(arkret_wire::RealmActorId::new(
+            parent.realm_id.clone(),
+            DidCoreId::new("ak:did_core:webvh:zRealmBotFixture").unwrap(),
+        ).unwrap());
         child.resource = "space".into();
         child.issuer_authority_refs = vec![IssuerAuthorityRef::Grant {
             grant_id: test_grant_id("parent"),
@@ -1255,12 +1255,12 @@ mod managed_service_child_tests {
                 DidCoreId::new("ak:did_core:webvh:zRealmBotFixture").unwrap(),
                 DidCoreId::new("ak:did_core:web:station.example").unwrap(),
             )),
-            ActorId::realm(arkret_wire::RealmActorId {
-                realm_id: "ak:realm:AT2LoQ65P6bU2ZDxq9XbubTSMDrqzlK8EFJNmM_pxt62"
+            ActorId::realm(arkret_wire::RealmActorId::new(
+                "ak:realm:AT2LoQ65P6bU2ZDxq9XbubTSMDrqzlK8EFJNmM_pxt62"
                     .parse()
                     .unwrap(),
-                principal_id: DidCoreId::new("ak:did_core:webvh:zRealmBotFixture").unwrap(),
-            }),
+                DidCoreId::new("ak:did_core:webvh:zRealmBotFixture").unwrap(),
+            ).unwrap()),
         ] {
             let mut changed = child.clone();
             changed.subject_id = subject;

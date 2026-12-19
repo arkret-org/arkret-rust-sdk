@@ -630,13 +630,13 @@ mod realm_claim_record_tests {
     use super::*;
     #[test]
     fn realm_claim_records_round_trip_and_reject_other_identity_or_endpoint_kinds() {
-        let actor = ActorId::realm(arkret_wire::RealmActorId {
-            realm_id: arkret_wire::RealmId::from_event_id(&EventId::from_digest(
+        let actor = ActorId::realm(arkret_wire::RealmActorId::new(
+            arkret_wire::RealmId::from_event_id(&EventId::from_digest(
                 arkret_canonical::DigestSuite::Sha256,
                 [81; 32],
             )),
-            principal_id: DidCoreId::new("ak:did_core:webvh:zRealmClaimRecipient").unwrap(),
-        });
+            DidCoreId::new("ak:did_core:webvh:zRealmClaimRecipient").unwrap(),
+        ).unwrap());
         let realm = actor.as_realm_actor_id().unwrap().realm_id.clone();
         let scope = arkret_wire::ScopeRef::Realm { realm_id: realm };
         let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [82; 32]);

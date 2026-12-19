@@ -1052,7 +1052,7 @@ mod device_authorize_tests {
                 let actor = arkret_wire::ActorId::realm(arkret_wire::RealmActorId::new(
                     realm,
                     account.principal_id.clone(),
-                ));
+                ).unwrap());
                 if managed {
                     value
                         .as_object_mut()
@@ -1505,7 +1505,7 @@ mod managed_scope_tests {
         let actor = arkret_wire::ActorId::realm(arkret_wire::RealmActorId::new(
             arkret_wire::RealmId::new(scope["realm_id"].as_str().unwrap()).unwrap(),
             DidCoreId::new("ak:did_core:webvh:z6mkcontroller").unwrap(),
-        ));
+        ).unwrap());
         let input = payload
             .realm_device_possession_signature_input(&actor)
             .unwrap();
