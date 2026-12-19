@@ -1423,6 +1423,10 @@
         ],
         "allow_types": [
           {
+            "rust_type": "arkret-rust-sdk/crates/models-collaboration/src/events_payloads/message.rs::WireBlock",
+            "reason": "Private deserialization mirror of ContentBlock. message.schema.json#/$defs/content_block permits additional members. ContentBlock checks parts and validates the discriminated resource shapes after decoding."
+          },
+          {
             "rust_type": "arkret-rust-sdk/crates/models-collaboration/src/events_payloads/message.rs::ContentBlock",
             "reason": "message.schema.json#/$defs/content_block is open and retains registered richer block content."
           },

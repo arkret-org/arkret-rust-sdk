@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.deny_unknown_audit import contextual_owners, reviewed_schema_owner, scan_file
+from tools.deny_unknown_audit import contextual_owners, reviewed_schema_owner, scan_file, validate
 from tools.wire_value_audit import SchemaResolver
 
 
@@ -65,6 +65,42 @@ pub struct Child { pub payload: String }
             self.assertEqual(contextual_owners(SchemaResolver(root), root, {
                 "crates/fixture/src/lib.rs::Container": "example.schema.json"
             }), {})
+
+    def test_regenerating_inventory_cannot_approve_a_new_site(self) -> None:
+        site = {"rust_type": "fixture::Marker", "classification": "needs_review",
+                "cfg_gated": False, "flatten_extra": False}
+        errors = validate({"entries": [site]}, {})
+        self.assertEqual(errors, ["unreviewed deny_unknown_fields contract: fixture::Marker"])
+
+    def test_minimal_branch_requires_the_exact_condition_and_property_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "crates" / "fixture" / "src" / "lib.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                '#[serde(deny_unknown_fields)]\nstruct Marker { status: String, id: String }\n',
+                encoding="utf-8",
+            )
+            site = scan_file(source, root)[0]
+            schema = root / "record.schema.json"
+
+            def review(status, maximum):
+                schema.write_text(json.dumps({
+                    "type": "object", "additionalProperties": False,
+                    "properties": {"status": {}, "id": {}, "live": {}},
+                    "required": ["id", "status"],
+                    "allOf": [{
+                        "if": {"properties": {"status": {"const": status}}, "required": ["status"]},
+                        "then": {"maxProperties": maximum},
+                    }],
+                }), encoding="utf-8")
+                reviewed_schema_owner(SchemaResolver(root), site, root, [schema.name],
+                                      minimal_when={"status": "deleted"})
+
+            review("deleted", 2)
+            for status, maximum in [("live", 2), ("deleted", 3), ("deleted", 1)]:
+                with self.assertRaisesRegex(ValueError, "minimal branch drift"):
+                    review(status, maximum)
 
     def test_reviewed_schema_owner_cannot_hide_a_field_drift(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

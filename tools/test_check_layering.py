@@ -20,10 +20,18 @@ SPEC.loader.exec_module(gate)
 
 
 class LayeringTests(unittest.TestCase):
-    def run_gate(self, edges: dict[str, list[str]], forbidden: str | None = None) -> tuple[int, str]:
+    def run_gate(self, edges: dict[str, list[str]], forbidden: str | None = None,
+                 *, removed: tuple[str, str] | None = None) -> tuple[int, str]:
+        # The gate checks missing registered dependencies as well as additions.
+        # Start from a complete graph and apply just the changes under test.
+        graph = {owner: set(targets) for owner, targets in gate.ALLOWED_EDGES.items()}
+        for owner, targets in edges.items():
+            graph.setdefault(owner, set()).update(targets)
+        if removed:
+            graph[removed[0]].remove(removed[1])
         packages = [
             {"name": name, "dependencies": [{"name": target, "kind": None} for target in targets]}
-            for name, targets in edges.items()
+            for name, targets in graph.items()
         ]
         output = io.StringIO()
         with patch.object(gate, "cargo_metadata", return_value={"packages": packages}), \
@@ -31,6 +39,11 @@ class LayeringTests(unittest.TestCase):
                 contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             result = gate.main()
         return result, output.getvalue()
+
+    def test_missing_dependency_leaves_an_obsolete_permission(self) -> None:
+        result, output = self.run_gate({}, removed=("arkret-http-client", "arkret-retry"))
+        self.assertEqual(result, 1, output)
+        self.assertIn("arkret-http-client: obsolete allowed edge -> arkret-retry", output)
 
     def test_formal_carrier_reuse_edges_are_accepted(self) -> None:
         result, output = self.run_gate({

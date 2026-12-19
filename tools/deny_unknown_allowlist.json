@@ -2100,6 +2100,23 @@
       "rust_type": "crates/models-collaboration/src/objects/queries.rs::SearchTimeRangeWire",
       "classification": "composed_wire_contract",
       "rationale": "Private closed deserialization carrier for query.schema.json#/$defs/search_request_body/properties/time_range; the public SearchTimeRange TryFrom rejects missing or non-increasing bounds."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/message/media.rs::SourceHint",
+      "schema_owners": [
+        "content-block-forwarded.schema.json#/$defs/forwarded_source_hint"
+      ],
+      "rationale": "Forwarded source coordinates are parsed as this private closed object. All four typed identifiers must match the forwarded_source_hint schema."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::FileTransferTombstone",
+      "schema_owners": [
+        "file-transfer.schema.json"
+      ],
+      "minimal_when": {
+        "status": "deleted"
+      },
+      "rationale": "The deleted branch caps maxProperties at the four required carrier fields. DeletedStatus fixes the discriminator and the live record validates separately."
     }
   ]
 }

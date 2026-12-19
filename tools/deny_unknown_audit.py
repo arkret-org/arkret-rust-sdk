@@ -11,6 +11,7 @@ Enforces the unknown-field strictness policy (see cowork
      that permits extras) MUST NOT carry `deny_unknown_fields` (C class).
   3. A type carrying `deny_unknown_fields` MUST NOT also flatten an extra map
      (the closed object would silently re-open).
+  4. A regenerated inventory cannot approve an unreviewed site.
 
 The forward half of gate 2 ("every `additionalProperties: false` object has a
 Rust owner that denies") is enforced for the mapped `models-discovery` surface
@@ -393,7 +394,8 @@ def forbidden_conjunct_members(resolver: SchemaResolver, path: Path, node: Any,
 
 
 def reviewed_schema_owner(resolver: SchemaResolver, site: DenySite,
-                          source_root: Path, pointers: list[str], inherited_tag: str | None = None, exclusive_branch: int | None = None, branch_path: str | None = None) -> tuple[str, Any, Path]:
+                          source_root: Path, pointers: list[str], inherited_tag: str | None = None, exclusive_branch: int | None = None, branch_path: str | None = None,
+                          minimal_when: dict[str, str] | None = None) -> tuple[str, Any, Path]:
     """Recheck every explicitly reviewed branch against the current Rust declaration."""
     key = f"{site.file}::{site.value_kind}"
     file = source_root / site.file
@@ -411,6 +413,18 @@ def reviewed_schema_owner(resolver: SchemaResolver, site: DenySite,
         path, node = resolver.pointer_node(pointer)
         path, node = resolver.resolve_ref(path, node)
         admissible = schema_property_names(resolver, path, node) - forbidden_conjunct_members(resolver, path, node)
+        if minimal_when is not None:
+            # A conditional maxProperties equal to the number of mandatory
+            # fields leaves no room for optional members of the live carrier.
+            required = set(node.get("required", []))
+            if len(minimal_when) != 1 or not minimal_when.keys() <= required <= admissible:
+                raise ValueError(f"invalid minimal branch discriminator: {key} -> {pointer}")
+            tag, value = next(iter(minimal_when.items()))
+            condition = {"properties": {tag: {"const": value}}, "required": [tag]}
+            matches = [clause for clause in node.get("allOf", []) if clause.get("if") == condition]
+            if len(matches) != 1 or matches[0].get("then") != {"maxProperties": len(required)}:
+                raise ValueError(f"reviewed minimal branch drift: {key} -> {pointer}")
+            admissible = required
         if exclusive_branch is not None:
             branches = node.get("oneOf")
             if not isinstance(branches, list) or not 0 <= exclusive_branch < len(branches):
@@ -872,7 +886,8 @@ def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str,
                     raise ValueError(f"reviewed tagged parent does not carry this variant: {key}")
                 inherited_tag = tag.group(1)
             pointer, node, owner_path = reviewed_schema_owner(
-                resolver, site, source_root, override["schema_owners"], inherited_tag, override.get("exclusive_branch"), override.get("branch_path")
+                resolver, site, source_root, override["schema_owners"], inherited_tag, override.get("exclusive_branch"),
+                override.get("branch_path"), override.get("minimal_when")
             )
             openness = object_openness(resolver, node, owner_path)
         if openness == "closed":
@@ -919,6 +934,8 @@ def validate(payload: dict[str, Any], allowlist: dict[str, dict[str, Any]]) -> l
             errors.append(f"cfg-gated deny_unknown_fields (runtime behavior must not fork per build): {key}")
         if entry["flatten_extra"]:
             errors.append(f"deny_unknown_fields type also flattens an extra map (closed object re-opened): {key}")
+        if entry["classification"] == "needs_review":
+            errors.append(f"unreviewed deny_unknown_fields contract: {key}")
         if entry["classification"] == "C_violation":
             errors.append(
                 "deny_unknown_fields on an open (additionalProperties permits extras) object; "
