@@ -83,15 +83,25 @@ fn current_device_challenge_binds_history_selection_and_freshness_exactly() {
             .validate_for_request(&request, &challenge.backup_id)
             .is_err()
     );
-    let mut retired_custody = json!({
-        "request_id": request.request_id,
-        "subject_actor_id": actor,
-        "custody_authorization_ref": fixture["hpke_grant"]["grant"]["grant_event_id"],
-    });
-    assert!(
-        serde_json::from_value::<KeysBackupsIssueUnlockChallengeRequestBody>(
-            retired_custody.take()
-        )
-        .is_err()
+    let valid = serde_json::to_value(&request).unwrap();
+    assert_eq!(
+        serde_json::from_value::<KeysBackupsIssueUnlockChallengeRequestBody>(valid.clone())
+            .unwrap(),
+        request
     );
+    for (field, value) in [
+        ("subject_actor_id", json!(actor)),
+        (
+            "custody_authorization_ref",
+            fixture["hpke_grant"]["grant"]["recipient_key_event_id"].clone(),
+        ),
+    ] {
+        assert!(!value.is_null());
+        let mut retired = valid.clone();
+        retired[field] = value;
+        assert!(
+            serde_json::from_value::<KeysBackupsIssueUnlockChallengeRequestBody>(retired).is_err(),
+            "{field}"
+        );
+    }
 }
