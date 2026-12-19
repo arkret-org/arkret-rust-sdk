@@ -510,6 +510,40 @@ fn sdk_base_and_rebase_fail_closed_on_untrusted_private_targets() {
 }
 
 #[test]
+fn explicit_local_account_gate_rebases_only_to_its_trusted_loopback_origin() {
+    let station = Url::parse("https://127.0.0.1:8443/").unwrap();
+    let authority = "http://127.0.0.1:9001/_arkret/gate/account";
+    let local = Client::builder(station.clone())
+        .allow_insecure_localhost()
+        .loopback_service_discovery("127.0.0.1", 8443)
+        .unwrap()
+        .build()
+        .unwrap();
+    assert!(
+        local
+            .with_base_url(Url::parse("http://127.0.0.1:9001/").unwrap())
+            .is_err()
+    );
+    let authority_client = local.with_account_gate(authority).unwrap();
+    assert_eq!(
+        authority_client.base_url().as_str(),
+        "http://127.0.0.1:9001/"
+    );
+    assert_eq!(local.base_url(), &station);
+    assert!(
+        authority_client
+            .with_base_url(Url::parse("http://127.0.0.1:9002/").unwrap())
+            .is_err()
+    );
+    let strict = Client::builder(station)
+        .loopback_service_discovery("127.0.0.1", 8443)
+        .unwrap()
+        .build()
+        .unwrap();
+    assert!(strict.with_account_gate(authority).is_err());
+}
+
+#[test]
 fn pre_built_http_client_alone_is_accepted() {
     let http = reqwest::Client::new();
     let client = Client::builder(Url::parse("https://alice.example/arkret/").unwrap())
