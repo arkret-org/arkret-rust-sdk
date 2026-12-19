@@ -39,7 +39,6 @@ impl Client {
         let wire_outcome: SecurityTransactionCreateResponseBody = self
             .send_operation(Operation::SelfSecurityTransactionCommandCreateV1, request)
             .await?;
-        let request_bytes = arkret_canonical::canonical::canonical_json_bytes(request)?;
         let outcome = match (&**request, wire_outcome) {
             (
                 SecurityTransactionCreateRequestBody::Recovery(sent),
@@ -59,13 +58,7 @@ impl Client {
             (
                 SecurityTransactionCreateRequestBody::SecurityRotation(_),
                 SecurityTransactionCreateResponseBody::SecurityRotation(accepted),
-            ) => {
-                arkret_canonical::canonical::verify_digest(
-                    &request_bytes,
-                    accepted.request_digest.as_str(),
-                )?;
-                SecurityTransaction::SecurityRotation(*accepted)
-            }
+            ) => SecurityTransaction::SecurityRotation(accepted.into_transaction_for(request)?),
             _ => {
                 return Err(Error::Protocol(
                     "security transaction create response changed kind".into(),

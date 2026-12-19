@@ -64,7 +64,7 @@ impl RecoveryCreateResponseBody {
 #[serde(untagged)]
 pub enum SecurityTransactionCreateResponseBody {
     Recovery(Box<RecoveryCreateResponseBody>),
-    SecurityRotation(Box<SecurityRotationTransaction>),
+    SecurityRotation(Box<SecurityRotationCreateResponseBody>),
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -340,6 +340,107 @@ pub struct SecurityRotationTransaction {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub continuation_basis: Option<SecurityRotationContinuationBasis>,
+}
+
+/// Counterpart: security-transaction.schema.json#/$defs/security_rotation_create_response_body.
+/// The submitted plan stays in the durable resource and is never echoed on create.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SecurityRotationCreateResponseBody {
+    pub transaction_id: TransactionId,
+    #[serde(with = "rotation_kind")]
+    pub kind: SecurityTransactionKind,
+    pub account_id: AccountId,
+    pub authorizing_device_id: DeviceId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: Timestamp,
+    pub request_digest: Hash,
+    pub prepared_plan_digest: Hash,
+    pub accepted_steps: Vec<AcceptedSecurityTransactionStep>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub revoke_proposal: Option<SecurityRotationRevokeProposal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub revoke_command_outcome: Option<SecurityRotationRevokeCommandOutcome>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub terminal_outcome: Option<SecurityTransactionTerminalOutcome>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub continuation_basis: Option<SecurityRotationContinuationBasis>,
+}
+
+impl From<SecurityRotationTransaction> for SecurityRotationCreateResponseBody {
+    fn from(resource: SecurityRotationTransaction) -> Self {
+        Self {
+            transaction_id: resource.transaction_id,
+            kind: resource.kind,
+            account_id: resource.account_id,
+            authorizing_device_id: resource.authorizing_device_id,
+            expires_at: resource.expires_at,
+            created_at: resource.created_at,
+            request_digest: resource.request_digest,
+            prepared_plan_digest: resource.prepared_plan_digest,
+            accepted_steps: resource.accepted_steps,
+            revoke_proposal: resource.revoke_proposal,
+            revoke_command_outcome: resource.revoke_command_outcome,
+            terminal_outcome: resource.terminal_outcome,
+            continuation_basis: resource.continuation_basis,
+        }
+    }
+}
+
+impl SecurityRotationCreateResponseBody {
+    /// Reconstruct only from the exact submitted request, including on terminal replay.
+    pub fn into_transaction_for(
+        self,
+        request: &SecurityTransactionCreateRequestBody,
+    ) -> Result<SecurityRotationTransaction> {
+        let SecurityTransactionCreateRequestBody::SecurityRotation(sent) = request else {
+            return protocol("rotation response requires a rotation request");
+        };
+        if self.transaction_id != sent.transaction_id
+            || self.account_id != sent.account_id
+            || self.authorizing_device_id != sent.authorizing_device_id
+            || self.kind != sent.kind
+            || self.expires_at != sent.expires_at
+        {
+            return protocol("rotation response changed frozen request fields");
+        }
+        require_sha256("request_digest", &self.request_digest)?;
+        validate_digest_of("request_digest", request, &self.request_digest)?;
+        require_sha256("prepared_plan_digest", &self.prepared_plan_digest)?;
+        validate_digest_of(
+            "prepared_plan_digest",
+            &sent.prepared_plan,
+            &self.prepared_plan_digest,
+        )?;
+        let resource = SecurityRotationTransaction {
+            prepared_plan: sent.prepared_plan.clone(),
+            transaction_id: self.transaction_id,
+            kind: self.kind,
+            account_id: self.account_id,
+            authorizing_device_id: self.authorizing_device_id,
+            expires_at: self.expires_at,
+            created_at: self.created_at,
+            request_digest: self.request_digest,
+            prepared_plan_digest: self.prepared_plan_digest,
+            accepted_steps: self.accepted_steps,
+            revoke_proposal: self.revoke_proposal,
+            revoke_command_outcome: self.revoke_command_outcome,
+            terminal_outcome: self.terminal_outcome,
+            continuation_basis: self.continuation_basis,
+        };
+        resource.validate_structural()?;
+        Ok(resource)
+    }
 }
 
 impl SecurityRotationTransaction {

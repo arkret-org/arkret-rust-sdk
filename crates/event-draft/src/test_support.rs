@@ -22,7 +22,11 @@ pub fn raw_projected_operation(
     });
     let event = arkret_wire::test_support::raw_event(
         kind.as_str(),
-        ScopeRef::Realm { realm_id },
+        if kind == EventKind::RealmCreate {
+            ScopeRef::RealmGenesis
+        } else {
+            ScopeRef::Realm { realm_id }
+        },
         actor.clone(),
         actor,
         fixture.payload,
