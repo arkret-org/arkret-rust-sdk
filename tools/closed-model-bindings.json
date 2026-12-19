@@ -4538,6 +4538,14 @@
                 "visibility": "pub",
                 "type": "PolicySetValue",
                 "attributes": []
+              },
+              "recovery_policy_cert": {
+                "name": "recovery_policy_cert",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::RecoveryPolicyCert>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
               }
             }
           }
@@ -8783,43 +8791,6 @@
                 "type": "EventId",
                 "attributes": [
                   "#[serde(rename = \"authorization_event_id\")]"
-                ]
-              }
-            }
-          }
-        }
-      ]
-    },
-    {
-      "output": "crates/models-collaboration/src/generated/sidecar_operations_contracts.rs",
-      "inline": true,
-      "types": [
-        {
-          "name": "SidecarStreamHead",
-          "schema": "principal-operations.schema.json#/$defs/sidecar_stream_head",
-          "rust": {
-            "signature": "pub struct SidecarStreamHead",
-            "attributes": [
-              "/// Accepted refs of one Sidecar's control stream. Only committed refs from that stream are accepted.",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]",
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
-            ],
-            "members": {
-              "create_event_id": {
-                "name": "create_event_ref",
-                "visibility": "pub",
-                "type": "EventId",
-                "attributes": [
-                  "#[serde(rename = \"create_event_id\")]"
-                ]
-              },
-              "authority_event_ids": {
-                "name": "authority_refs",
-                "visibility": "pub",
-                "type": "Vec<EventId>",
-                "attributes": [
-                  "#[serde(rename = \"authority_event_ids\")]"
                 ]
               }
             }
@@ -25344,6 +25315,60 @@
       "schema": "signal-stream-frame.schema.json#/$defs/delivery_authority",
       "category": "domain_semantics",
       "reason": "Retain the handwritten recipient and envelope binding methods over the complete closed Signal delivery authority schema."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/queries.rs::SearchTimeRange",
+      "schema": "query.schema.json#/$defs/search_request_body/properties/time_range",
+      "category": "domain_semantics",
+      "reason": "Validates the closed half-open search time interval and rejects empty or reversed bounds before use."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/queries.rs::SearchRequestBody",
+      "schema": "query.schema.json#/$defs/search_request_body",
+      "category": "domain_semantics",
+      "reason": "Retains typed search interval, cursor validation and declared request bounds in the query domain."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintRecurrence",
+      "schema": "grant-constraint.schema.json#/properties/recurrence",
+      "category": "domain_semantics",
+      "reason": "Part of the authorization domain with closed recurrence fields and evaluated timezone semantics."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintCondition",
+      "schema": "grant-constraint.schema.json#/properties/condition",
+      "category": "domain_semantics",
+      "reason": "Uses the registered condition enum and a closed predicate carrier with no extension fields."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintClaimRequirement",
+      "schema": "grant-constraint.schema.json#/properties/required_claims/items",
+      "category": "domain_semantics",
+      "reason": "Closed claim predicate with a semantically open map only for declared claim value constraints."
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::DidCoreIdentityBundle",
+      "schema": "service-identity-bundle.schema.json",
+      "category": "domain_semantics",
+      "reason": "Verifies native WebVH log history, complete registration receipts and the selected runtime service identity."
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::StoredDidCoreIdentity",
+      "schema": "service-identity-bundle.schema.json#/properties/identity",
+      "category": "domain_semantics",
+      "reason": "Binds the stored native DID document and accepted registration receipt to the validated runtime service identity."
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::LocalDidCoreIdentity",
+      "schema": "service-identity-bundle.schema.json#/properties/identity/properties/identity",
+      "category": "domain_semantics",
+      "reason": "Checks the principal projection and exact nonempty unique service signing and control key references."
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::DidCoreIdentityProviderRef",
+      "schema": "service-identity-bundle.schema.json#/properties/identity/properties/identity/properties/provider",
+      "category": "domain_semantics",
+      "reason": "Uses the registered public base URL type and provider name while keeping storage migration at the local boundary."
     }
   ],
   "retained_exemptions": [

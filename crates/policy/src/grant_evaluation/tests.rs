@@ -992,7 +992,6 @@ fn controller_own_mapping_keeps_actual_author_and_global_refusals() {
     own.allowed_write_fields = vec!["body".to_owned()];
     own.condition = Some(GrantConstraintCondition {
         kind: GrantConstraintConditionKind::ObjectIsOwnedByActor,
-        extra: Default::default(),
     });
     let mut agents = [grant(
         1,

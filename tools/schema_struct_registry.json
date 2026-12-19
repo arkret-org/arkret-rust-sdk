@@ -783,10 +783,6 @@
       "schema": "agent-operations.schema.json#/$defs/sidecar_mls_context"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/sidecar_operations_contracts.rs::SidecarStreamHead",
-      "schema": "principal-operations.schema.json#/$defs/sidecar_stream_head"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/sync_frames/generated/account_subscribe_contracts.rs::RealmDetailBaseline",
       "schema": "account-subscribe-frame.schema.json#/$defs/realm_detail_baseline"
     },
@@ -4530,6 +4526,42 @@
     {
       "rust_type": "crates/models-collaboration/src/signal_delivery.rs::SignalDeliveryAuthority",
       "schema": "signal-stream-frame.schema.json#/$defs/delivery_authority"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/queries.rs::SearchTimeRange",
+      "schema": "query.schema.json#/$defs/search_request_body/properties/time_range"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/queries.rs::SearchRequestBody",
+      "schema": "query.schema.json#/$defs/search_request_body"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintRecurrence",
+      "schema": "grant-constraint.schema.json#/properties/recurrence"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintCondition",
+      "schema": "grant-constraint.schema.json#/properties/condition"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintClaimRequirement",
+      "schema": "grant-constraint.schema.json#/properties/required_claims/items"
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::DidCoreIdentityBundle",
+      "schema": "service-identity-bundle.schema.json"
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::StoredDidCoreIdentity",
+      "schema": "service-identity-bundle.schema.json#/properties/identity"
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::LocalDidCoreIdentity",
+      "schema": "service-identity-bundle.schema.json#/properties/identity/properties/identity"
+    },
+    {
+      "rust_type": "crates/identity/src/service_identity.rs::DidCoreIdentityProviderRef",
+      "schema": "service-identity-bundle.schema.json#/properties/identity/properties/identity/properties/provider"
     }
   ],
   "exemptions": [

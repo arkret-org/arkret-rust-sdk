@@ -1,6 +1,6 @@
 {
   "summary": {
-    "total": 447,
+    "total": 444,
     "scope": {
       "repositories": [
         "arkret-rust-sdk",
@@ -62,7 +62,7 @@
       "models-crypto": 3,
       "models-discovery": 3,
       "models-identity": 11,
-      "models-kernel": 11,
+      "models-kernel": 8,
       "runtime": 4,
       "schema": 1,
       "schema-conformance": 7,
@@ -78,24 +78,24 @@
       "json_authoring": 102,
       "json_path_mutation": 77,
       "paired_api": 12,
-      "public_value_field": 254
+      "public_value_field": 251
     },
     "by_classification": {
       "independent": 11,
       "internal_or_fixture": 20,
       "open_json": 40,
-      "polymorphic_boundary": 376
+      "polymorphic_boundary": 373
     },
     "by_lifecycle": {
-      "retained_boundary": 447
+      "retained_boundary": 444
     },
     "by_decision": {
       "independent": 13,
       "open": 40,
-      "raw": 394
+      "raw": 391
     },
     "by_owner_repository": {
-      "arkret-rust-sdk": 152,
+      "arkret-rust-sdk": 149,
       "bridges": 4,
       "coauth": 35,
       "codmin": 1,
@@ -110,7 +110,7 @@
       "open_json": 2,
       "open_json_container": 4,
       "open_map": 35,
-      "unknown": 404
+      "unknown": 401
     }
   },
   "entries": [
@@ -4940,31 +4940,6 @@
       "evidence": "public Option<BTreeMap<String, Value>> field"
     },
     {
-      "finding": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintClaimRequirement.extra",
-      "category": "public_value_field",
-      "rust_field": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintClaimRequirement.extra",
-      "crate": "models-kernel",
-      "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "path": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "owner": "GrantConstraintClaimRequirement",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "GrantConstraintClaimRequirement.extra",
-      "field": "extra",
-      "discriminator": "claim_kind",
-      "data_field": "extra",
-      "rust_type": "BTreeMap<String, Value>",
-      "spec_pointer": null,
-      "schema_shape": "unknown",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "BTreeMap<String, Value>",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic.",
-      "evidence": "public BTreeMap<String, Value> field"
-    },
-    {
       "finding": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintClaimRequirement.value_constraints",
       "category": "public_value_field",
       "rust_field": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintClaimRequirement.value_constraints",
@@ -4977,56 +4952,6 @@
       "field": "value_constraints",
       "discriminator": "claim_kind",
       "data_field": "value_constraints",
-      "rust_type": "BTreeMap<String, Value>",
-      "spec_pointer": null,
-      "schema_shape": "unknown",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "BTreeMap<String, Value>",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic.",
-      "evidence": "public BTreeMap<String, Value> field"
-    },
-    {
-      "finding": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintCondition.extra",
-      "category": "public_value_field",
-      "rust_field": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintCondition.extra",
-      "crate": "models-kernel",
-      "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "path": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "owner": "GrantConstraintCondition",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "GrantConstraintCondition.extra",
-      "field": "extra",
-      "discriminator": "kind",
-      "data_field": "extra",
-      "rust_type": "BTreeMap<String, Value>",
-      "spec_pointer": null,
-      "schema_shape": "unknown",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "BTreeMap<String, Value>",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic.",
-      "evidence": "public BTreeMap<String, Value> field"
-    },
-    {
-      "finding": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintRecurrence.extra",
-      "category": "public_value_field",
-      "rust_field": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintRecurrence.extra",
-      "crate": "models-kernel",
-      "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "path": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "owner": "GrantConstraintRecurrence",
-      "owner_repository": "arkret-rust-sdk",
-      "symbol": "GrantConstraintRecurrence.extra",
-      "field": "extra",
-      "discriminator": null,
-      "data_field": "extra",
       "rust_type": "BTreeMap<String, Value>",
       "spec_pointer": null,
       "schema_shape": "unknown",

@@ -573,6 +573,12 @@ impl PolicySetStatePayload {
                     .into(),
             ));
         }
+        if self.recovery_policy_cert.is_some() && !matches!(self.value, PolicySetValue::Recovery(_))
+        {
+            return Err(WireError::Protocol(
+                "recovery_policy_cert is only valid for a recovery policy publication".into(),
+            ));
+        }
         self.value.validate()
     }
 }

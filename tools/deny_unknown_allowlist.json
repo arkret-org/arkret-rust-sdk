@@ -554,13 +554,6 @@
       "rationale": "Projection of two audit members used only in Floria notify test e2ee_late_recovery_access_kind_matches_push_wire_repr; the full normative audit payload is the separate generated audit contract."
     },
     {
-      "rust_type": "crates/identity/src/service_identity.rs::DidCoreIdentityBundle",
-      "schema_owners": [
-        "service-identity-bundle.schema.json"
-      ],
-      "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
       "rust_type": "crates/models-applet/src/applet/configuration.rs::AppletConfigurationPeerRequestBody",
       "schema_owners": [
         "applet-configuration-operations.schema.json#/$defs/peer_applet_configuration_request_body"
@@ -983,13 +976,6 @@
       "rationale": "The source decoder or public frame directly implements this normative WebSocket carrier. Recheck every serialized member and all tagged discriminator branches, including repeated open branches with the same member sets."
     },
     {
-      "rust_type": "crates/identity/src/service_identity.rs::StoredDidCoreIdentity",
-      "schema_owners": [
-        "service-identity-bundle.schema.json#/properties/identity"
-      ],
-      "rationale": "The named normative carrier or inline member has been matched to the source declaration by module context and every serialized property; audit verifies all listed closed branches on subsequent runs."
-    },
-    {
       "rust_type": "crates/models-applet/src/applet/configuration.rs::AppletConfigurationSignature",
       "schema_owners": [
         "applet-configuration-operations.schema.json#/$defs/signature"
@@ -1179,16 +1165,6 @@
       "rust_type": "crates/identity/src/resolvers/basics.rs::ResolvedVerificationMethodKey",
       "classification": "sdk_local_contract",
       "rationale": "Local key lookup result; carries verbatim potentially relative document verificationMethod ID, which is absolutized before protocol comparison."
-    },
-    {
-      "rust_type": "crates/identity/src/service_identity.rs::DidCoreIdentityProviderRef",
-      "classification": "sdk_local_contract",
-      "rationale": "Nested local service identity persistence reference containing provider name and HTTPS endpoint."
-    },
-    {
-      "rust_type": "crates/identity/src/service_identity.rs::LocalDidCoreIdentity",
-      "classification": "sdk_local_contract",
-      "rationale": "SDK stored identity record includes local signing/control key references, version and verification timestamp; validated by LocalDidCoreIdentity::validate."
     },
     {
       "rust_type": "crates/identity/src/service_identity.rs::ResolvedService",
@@ -2126,6 +2102,11 @@
       "rust_type": "crates/models-crypto/src/key_backup.rs::StorageIndexWire",
       "classification": "composed_wire_contract",
       "rationale": "Private untagged decoder for the closed content index branches of key-backup.schema.json#/properties/contents/items. Both variants deny unknown fields and reject explicit null. TryFrom applies the discriminated item-specific invariant, including the SHA-256 key_ref and root_ref requirements, before returning SecretStorageContentIndex."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/queries.rs::SearchTimeRangeWire",
+      "classification": "composed_wire_contract",
+      "rationale": "Private closed deserialization carrier for query.schema.json#/$defs/search_request_body/properties/time_range; the public SearchTimeRange TryFrom rejects missing or non-increasing bounds."
     }
   ]
 }

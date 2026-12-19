@@ -435,7 +435,6 @@ fn controller_grants_for_owned_action(
                 for constraint in &mut grant.constraints {
                     if let Some(condition) = &mut constraint.condition
                         && condition.kind == GrantConstraintConditionKind::ObjectIsOwnedByActor
-                        && condition.extra.is_empty()
                     {
                         // Only the registered own-author predicate is mapped.
                         // Actual author, Device, claim and approver facts stay unchanged.
@@ -1123,8 +1122,7 @@ fn weekday_token(day: jiff::civil::Weekday) -> GrantConstraintRecurrenceDay {
 /// A nonempty daily UTC interval needs no calendar, timezone transition or
 /// external session facts to establish that it only narrows a child grant.
 pub(crate) fn is_daily_utc_window(recurrence: &GrantConstraintRecurrence) -> bool {
-    recurrence.extra.is_empty()
-        && recurrence.days.is_empty()
+    recurrence.days.is_empty()
         && matches!(
             recurrence.frequency,
             None | Some(GrantConstraintRecurrenceFrequency::Daily)
@@ -1148,9 +1146,6 @@ fn recurrence_matches(
     skew: SignedDuration,
     recurrence: &GrantConstraintRecurrence,
 ) -> Tri {
-    if !recurrence.extra.is_empty() {
-        return Tri::Unknown;
-    }
     let frequency = recurrence
         .frequency
         .unwrap_or(GrantConstraintRecurrenceFrequency::Daily);
@@ -1248,9 +1243,6 @@ fn field_access_matches(
         ),
     };
     if let Some(condition) = constraint.condition.as_ref() {
-        if !condition.extra.is_empty() {
-            return Tri::Unknown;
-        }
         match condition_holds(operation, condition.kind) {
             Tri::Unknown => return Tri::Unknown,
             Tri::No => {
@@ -1316,13 +1308,10 @@ impl SensitiveReadFields {
             {
                 continue;
             }
-            let condition = rule.condition.as_ref().map_or(Tri::Yes, |c| {
-                if c.extra.is_empty() {
-                    condition_holds(op, c.kind)
-                } else {
-                    Tri::Unknown
-                }
-            });
+            let condition = rule
+                .condition
+                .as_ref()
+                .map_or(Tri::Yes, |c| condition_holds(op, c.kind));
             if condition == Tri::No {
                 continue;
             }
