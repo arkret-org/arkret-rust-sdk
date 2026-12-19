@@ -220,47 +220,7 @@ pub struct InviteAddressing {
     pub explicit_address_max_behavior: InviteMaxBehavior,
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-pub enum ServiceProtocolVersion {
-    #[serde(rename = "1.0")]
-    V1,
-}
-
-impl ServiceProtocolVersion {
-    pub const fn as_str(self) -> &'static str {
-        PROTOCOL_VERSION
-    }
-}
-
-impl fmt::Display for ServiceProtocolVersion {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for ServiceProtocolVersion {
-    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        // The bootstrap classification is normative and shared: a *non-canonical
-        // literal* (`"1.0.0"`, `"01.0"`) is `schema_violation` because the object
-        // is corrupt, while a well-formed value that simply is not `"1.0"` is
-        // `unsupported_protocol_version` because the peer generation is
-        // unsupported and its response is not a damaged v1 object
-        // (`evolution-and-compatibility.md` section 4, conformance `ak-sdk-024`).
-        // `arkret_wire` owns that split so a second carrier cannot re-derive it.
-        let value = String::deserialize(deserializer)?;
-        match protocol_version_bootstrap_error(&value) {
-            None => Ok(Self::V1),
-            Some(code) => Err(serde::de::Error::custom(format!(
-                "{}: protocol_version {value} does not match Arkret {PROTOCOL_VERSION}",
-                code.as_str()
-            ))),
-        }
-    }
-}
+pub use arkret_wire::ServiceProtocolVersion;
 
 /// Canonical service description defined by `service-describe.schema.json`.
 /// Receivers reject responses missing required fields with `schema_violation`.

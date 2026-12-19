@@ -18,7 +18,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
 default = []
-client = ["dep:arkret-http-client", "dep:url", "arkret-mls?/bound-call-recording", "extension-contact", "extension-realm-actor", "extension-submission"]
+client = ["dep:arkret-http-client", "dep:url", "extension-contact", "extension-realm-actor", "extension-submission"]
 tls-rustls = ["client", "arkret-http-client/tls-rustls"]
 signer = ["arkret-signatures/signer"]
 server = ["dep:arkret-server", "arkret-server/applet"]

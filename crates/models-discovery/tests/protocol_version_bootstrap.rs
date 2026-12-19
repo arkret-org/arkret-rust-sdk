@@ -156,23 +156,25 @@ fn ak_sdk_024_every_public_typed_carrier_is_gated() {
     let mut actual = Vec::new();
     for source in sources {
         let text = fs::read_to_string(&source).unwrap().replace("\r\n", "\n");
-        if text.contains("pub protocol_version: String")
-            || text.contains("pub protocol_version: ServiceProtocolVersion")
-        {
+        if text.contains("pub protocol_version:") {
             let relative = source
                 .strip_prefix(&workspace)
                 .unwrap()
                 .to_string_lossy()
                 .replace('\\', "/");
-            let string_gate = text.contains(
-                "#[serde(deserialize_with = \"arkret_wire::deserialize_protocol_version\")]\n    pub protocol_version: String",
-            );
-            let closed_enum_gate = text.contains("pub protocol_version: ServiceProtocolVersion")
-                && text.contains("impl<'de> Deserialize<'de> for ServiceProtocolVersion");
-            assert!(
-                string_gate || closed_enum_gate,
-                "public typed protocol_version carrier bypasses bootstrap gate: {relative}"
-            );
+            for field in text
+                .lines()
+                .filter(|line| line.trim_start().starts_with("pub protocol_version:"))
+            {
+                assert!(
+                    matches!(
+                        field.trim(),
+                        "pub protocol_version: ServiceProtocolVersion,"
+                            | "pub protocol_version: arkret_wire::ServiceProtocolVersion,"
+                    ),
+                    "ungated protocol version in {relative}"
+                );
+            }
             actual.push(relative);
         }
     }

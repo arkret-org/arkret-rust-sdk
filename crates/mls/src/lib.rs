@@ -5,8 +5,6 @@
 //! retains only registered content roots for authorized history, separately
 //! from current MLS membership. Network recovery orchestration belongs to callers.
 
-#[cfg(all(feature = "extension-call", feature = "bound-call-recording"))]
-pub mod bound_call_recording;
 #[cfg(feature = "extension-call")]
 pub mod call_recording;
 mod content_endpoint;

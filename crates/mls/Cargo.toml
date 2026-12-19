@@ -15,7 +15,6 @@ version.workspace = true
 default = []
 test-utils = ["arkret-crypto/test-support"]
 roster-authority = ["dep:arkret-identity", "dep:arkret-event-draft", "dep:arkret-models-identity", "dep:arkret-models-collaboration", "arkret-event-draft/extension"]
-bound-call-recording = ["dep:arkret-http-client", "dep:arkret-identity"]
 extension-call = ["dep:arkret-models-collaboration", "arkret-crypto/call-recording"]
 
 [dependencies]
@@ -23,7 +22,6 @@ aes-gcm = { workspace = true }
 arkret-canonical = { workspace = true }
 arkret-crypto = { workspace = true, features = ["aead", "sframe", "content-history", "blob-aead"] }
 arkret-identifiers = { workspace = true }
-arkret-http-client = { workspace = true, optional = true }
 arkret-identity = { workspace = true, optional = true }
 arkret-event-draft = { workspace = true, optional = true }
 arkret-models-identity = { workspace = true, optional = true }

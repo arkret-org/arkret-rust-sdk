@@ -31,8 +31,7 @@ use crate::artifacts_applet::{
 pub struct AppletPingResponseBody {
     pub applet_id: AppletId,
     pub service_id: DidCoreId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_protocol_version")]
-    pub protocol_version: String,
+    pub protocol_version: arkret_wire::ServiceProtocolVersion,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

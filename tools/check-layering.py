@@ -217,7 +217,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     "arkret-mls": _WIRE
     | {
         "arkret-event-draft",
-        "arkret-http-client",
         "arkret-identity",
         "arkret-models-identity",
         "arkret-models-crypto",

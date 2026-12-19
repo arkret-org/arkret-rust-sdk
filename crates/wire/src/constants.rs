@@ -1,3 +1,7 @@
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
 use crate::DomainSeparationId;
 
 pub const PROTOCOL_VERSION: &str = "1.0";
@@ -15,21 +19,46 @@ pub fn protocol_version_bootstrap_error(value: &str) -> Option<crate::ErrorCode>
     }
 }
 
-/// Shared serde bootstrap gate for every public typed carrier that exposes a
-/// protocol-family discriminator. Keeping this in `arkret-wire` prevents a
-/// new DTO from silently interpreting v1 fields before version selection.
-pub fn deserialize_protocol_version<'de, D>(deserializer: D) -> Result<String, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let value = <String as serde::Deserialize>::deserialize(deserializer)?;
-    if let Some(code) = protocol_version_bootstrap_error(&value) {
-        return Err(serde::de::Error::custom(format!(
-            "{}: protocol_version {value} does not match Arkret {PROTOCOL_VERSION}",
-            code.as_str()
-        )));
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub enum ServiceProtocolVersion {
+    #[serde(rename = "1.0")]
+    V1,
+}
+
+impl ServiceProtocolVersion {
+    pub const fn as_str(self) -> &'static str {
+        PROTOCOL_VERSION
     }
-    Ok(value)
+}
+
+impl fmt::Display for ServiceProtocolVersion {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ServiceProtocolVersion {
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        // The bootstrap classification is normative and shared: a *non-canonical
+        // literal* (`"1.0.0"`, `"01.0"`) is `schema_violation` because the object
+        // is corrupt, while a well-formed value that simply is not `"1.0"` is
+        // `unsupported_protocol_version` because the peer generation is
+        // unsupported and its response is not a damaged v1 object
+        // (`evolution-and-compatibility.md` section 4, conformance `ak-sdk-024`).
+        // `arkret_wire` owns that split so a second carrier cannot re-derive it.
+        let value = String::deserialize(deserializer)?;
+        match protocol_version_bootstrap_error(&value) {
+            None => Ok(Self::V1),
+            Some(code) => Err(serde::de::Error::custom(format!(
+                "{}: protocol_version {value} does not match Arkret {PROTOCOL_VERSION}",
+                code.as_str()
+            ))),
+        }
+    }
 }
 
 fn is_canonical_protocol_version(value: &str) -> bool {

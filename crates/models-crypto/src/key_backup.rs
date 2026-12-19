@@ -896,7 +896,8 @@ mod key_backup_extension_tests {
         let packet: KeyBackup =
             serde_json::from_value(fixture["cases"][1]["envelope"].clone()).unwrap();
         let summary = json!({"backup_id":packet.backup_id, "actor_id":packet.actor_id, "backup_kind":packet.backup_kind,"backup_version":packet.backup_version,"series_id":packet.series_id,"series_sequence":packet.series_sequence,"created_at":fixture["cases"][1]["envelope"]["created_at"],"ciphertext_digest":packet.ciphertext_digest,"encryption":{"recipient_kind":packet.encryption.recipient_method},"contents":[first.clone()]});
-        serde_json::from_value::<crate::KeyBackupSummary>(summary.clone()).expect("closed backup metadata fixture");
+        serde_json::from_value::<crate::KeyBackupSummary>(summary.clone())
+            .expect("closed backup metadata fixture");
         for contents in [json!([]), json!([first.clone(), first.clone()])] {
             let mut invalid = summary.clone();
             invalid["contents"] = contents;
