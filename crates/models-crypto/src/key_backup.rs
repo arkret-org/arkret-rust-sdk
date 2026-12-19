@@ -1198,11 +1198,20 @@ impl KeyBackupKdf {
         }
         match self.name {
             KeyBackupKdfName::Argon2id
-                if self.parameters.memory_kib.is_none_or(|v| v < 65_536)
-                    || self.parameters.iterations.is_none_or(|v| v < 3)
-                    || self.parameters.parallelism.is_none_or(|v| v < 1) =>
+                if self
+                    .parameters
+                    .memory_kib
+                    .is_none_or(|v| !(65_536..=u64::from(u32::MAX)).contains(&v))
+                    || self
+                        .parameters
+                        .iterations
+                        .is_none_or(|v| !(3..=u64::from(u32::MAX)).contains(&v))
+                    || self
+                        .parameters
+                        .parallelism
+                        .is_none_or(|v| !(1..=16_777_215).contains(&v)) =>
             {
-                Err("argon2id parameters are below the v1 floor".to_owned())
+                Err("argon2id parameters outside the v1 range".to_owned())
             }
             KeyBackupKdfName::Argon2id
                 if self.parameters.digest_algorithm.is_some()
@@ -1211,14 +1220,17 @@ impl KeyBackupKdf {
                 Err("argon2id has PBKDF2-only fields".to_owned())
             }
             KeyBackupKdfName::Pbkdf2
-                if self.parameters.iterations.is_none_or(|v| v < 600_000)
+                if self
+                    .parameters
+                    .iterations
+                    .is_none_or(|v| !(600_000..=u64::from(u32::MAX)).contains(&v))
                     || self.parameters.digest_algorithm.is_none()
                     || self
                         .degraded_profile_reason
                         .as_deref()
                         .is_none_or(str::is_empty) =>
             {
-                Err("pbkdf2 requires the degraded profile floor and reason".to_owned())
+                Err("invalid pbkdf2 degraded profile parameters or reason".to_owned())
             }
             KeyBackupKdfName::Pbkdf2
                 if self.parameters.memory_kib.is_some()

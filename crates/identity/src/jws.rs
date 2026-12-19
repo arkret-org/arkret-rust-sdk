@@ -144,9 +144,6 @@ pub fn decode_ed25519_public_key_material(material: &str) -> Result<VerifyingKey
         serde_json::from_str(material).map_err(|error| JwsVerifyError::PublicKeyMaterialParse {
             reason: error.to_string(),
         })?;
-    if let serde_json::Value::String(inner) = value {
-        return decode_ed25519_public_key_material(&inner);
-    }
 
     if !value.is_object() {
         return Err(JwsVerifyError::PublicKeyMaterialParse {

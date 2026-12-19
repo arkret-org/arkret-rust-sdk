@@ -184,9 +184,7 @@ try {
     $generatedRoots = @(
         'crates/wire/src/generated',
         'crates/wire/src/error_codes',
-        'crates/schema/src/generated',
-        'crates/lattice-registry/src/generated',
-        'crates/state/src/generated'
+        'crates/schema/src/generated'
     )
     # Directories a generator actually writes into are derived from the manifest
     # rather than only listed here, so retiring or relocating an output cannot

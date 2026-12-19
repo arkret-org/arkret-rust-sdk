@@ -2,11 +2,9 @@ use arkret_wire::{DidCoreId, PlaintextDataClassKind, Result, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Closed machine-checkable class of plaintext / reversible-derived content a
-/// service may receive
-/// (`event-payload.schema.json#/$defs/plaintext_data_class`).
-/// Plaintext exposure level for a declared service
-/// (`plaintext_visible_services_payload` item `visibility`).
+/// Exposure level at
+/// `event-payload.schema.json#/$defs/plaintext_visible_services_payload/properties/services/items/
+/// properties/visibility`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PlaintextServiceVisibility {

@@ -126,6 +126,13 @@ pub fn derive_vault_kek_with_salt(
     })
 }
 
+// Local restore budgets are distinct from the v1 wire bounds. Never clamp
+// supplied parameters, which would derive a different key.
+const MAX_RESTORE_ARGON2_MEMORY_KIB: u32 = 256 * 1024;
+const MAX_RESTORE_ARGON2_PASSES: u32 = 10;
+const MAX_RESTORE_ARGON2_LANES: u32 = 16;
+const MAX_RESTORE_PBKDF2_ITERATIONS: u32 = 3_000_000;
+
 pub fn derive_vault_kek_from_kdf(passphrase: &[u8], kdf: &KeyBackupKdf) -> Result<VaultKek> {
     std::str::from_utf8(passphrase)
         .map_err(|_| KeyBackupError::InvalidInput("passphrase must be UTF-8".to_owned()))?;
@@ -142,6 +149,14 @@ pub fn derive_vault_kek_from_kdf(passphrase: &[u8], kdf: &KeyBackupKdf) -> Resul
                 .map_err(|_| KeyBackupError::Kdf("argon2 iterations overflows u32".to_owned()))?;
             let p = u32::try_from(kdf.parameters.parallelism.unwrap())
                 .map_err(|_| KeyBackupError::Kdf("argon2 parallelism overflows u32".to_owned()))?;
+            if m > MAX_RESTORE_ARGON2_MEMORY_KIB
+                || t > MAX_RESTORE_ARGON2_PASSES
+                || p > MAX_RESTORE_ARGON2_LANES
+            {
+                return Err(KeyBackupError::Kdf(
+                    "argon2 exceeds the local restore budget".to_owned(),
+                ));
+            }
             let parameters = Params::new(m, t, p, Some(VAULT_KDF_OUTPUT_LEN))
                 .map_err(|error| KeyBackupError::Kdf(format!("argon2 parameters: {error}")))?;
             let mut key = [0u8; VAULT_KDF_OUTPUT_LEN];
@@ -162,6 +177,11 @@ pub fn derive_vault_kek_from_kdf(passphrase: &[u8], kdf: &KeyBackupKdf) -> Resul
         KeyBackupKdfName::Pbkdf2 => {
             let iterations = u32::try_from(kdf.parameters.iterations.unwrap())
                 .map_err(|_| KeyBackupError::Kdf("pbkdf2 iterations overflows u32".to_owned()))?;
+            if iterations > MAX_RESTORE_PBKDF2_ITERATIONS {
+                return Err(KeyBackupError::Kdf(
+                    "pbkdf2 exceeds the local restore budget".to_owned(),
+                ));
+            }
             let mut key = [0u8; VAULT_KDF_OUTPUT_LEN];
             macro_rules! pbkdf2_hmac {
                 ($digest:ty) => {{
