@@ -252,6 +252,12 @@ impl ProtocolSchemaRegistry {
                 "schema '{schema_id}' fragment must start with '#': {fragment}"
             ))
         })?;
+        // The empty JSON Pointer explicitly selects the document itself. Registry
+        // files have a stricter spelling: whole documents omit the fragment.
+        if pointer.is_empty() && (schema.is_object() || schema.is_boolean()) {
+            self.register(schema_id, schema);
+            return Ok(());
+        }
         if schema_pointer(&schema, pointer).is_none() {
             return Err(SchemaError::Protocol(format!(
                 "schema '{schema_id}' has unresolved fragment '{fragment}'"

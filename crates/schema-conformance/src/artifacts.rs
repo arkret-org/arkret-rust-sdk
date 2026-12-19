@@ -650,14 +650,11 @@ pub fn default_spec_artifacts_dir() -> Option<PathBuf> {
     co_checkout.is_dir().then_some(co_checkout)
 }
 
-pub fn schema_registry_from_spec_artifacts(
-    artifacts_dir: impl AsRef<Path>,
-) -> Result<ProtocolSchemaRegistry> {
-    let artifacts_dir = artifacts_dir.as_ref();
-    let bundle = SpecArtifactBundle::load(artifacts_dir)?;
-    let mut registry = ProtocolSchemaRegistry::new();
-    let schemas = bundle
-        .schema_registry
+fn checked_schema_rows(registry: &Value) -> Result<Vec<(&str, &str, Option<&str>)>> {
+    let mut ids = BTreeSet::new();
+    let mut targets = BTreeSet::new();
+    let mut rows = Vec::new();
+    let schemas = registry
         .get("schemas")
         .and_then(Value::as_array)
         .ok_or_else(|| SchemaError::Protocol("schema registry missing schemas".to_owned()))?;
@@ -671,11 +668,57 @@ pub fn schema_registry_from_spec_artifacts(
         let file = entry.get("file").and_then(Value::as_str).ok_or_else(|| {
             SchemaError::Protocol(format!("schema artifact {schema_id} has no file"))
         })?;
+        let fragment = match entry.get("fragment") {
+            None => None,
+            Some(Value::String(value)) if value.starts_with("#/") => Some(value.as_str()),
+            _ => {
+                return Err(SchemaError::Protocol(format!(
+                    "invalid registry fragment for {schema_id}"
+                )));
+            }
+        };
+        if schema_id.is_empty()
+            || schema_id.contains('#')
+            || !ids.insert(schema_id)
+            || !targets.insert((file, fragment))
+        {
+            return Err(SchemaError::Protocol(format!(
+                "ambiguous schema registration for {schema_id}"
+            )));
+        }
+        rows.push((schema_id, file, fragment));
+    }
+    Ok(rows)
+}
+
+#[test]
+fn registry_rows_require_distinct_ids_and_explicit_non_root_fragments() {
+    use serde_json::json;
+    let root = json!({"file":"schemas/x.json","schema_id":"x"});
+    let child = json!({"file":"schemas/x.json","schema_id":"y","fragment":"#/$defs/y"});
+    assert!(checked_schema_rows(&json!({"schemas":[root,child]})).is_ok());
+    for other in [
+        json!({"file":"schemas/x.json","schema_id":"y"}),
+        json!({"file":"schemas/z.json","schema_id":"x"}),
+        json!({"file":"schemas/x.json","schema_id":"y","fragment":null}),
+        json!({"file":"schemas/x.json","schema_id":"y","fragment":"#"}),
+    ] {
+        assert!(checked_schema_rows(&json!({"schemas":[root,other]})).is_err());
+    }
+}
+
+pub fn schema_registry_from_spec_artifacts(
+    artifacts_dir: impl AsRef<Path>,
+) -> Result<ProtocolSchemaRegistry> {
+    let artifacts_dir = artifacts_dir.as_ref();
+    let bundle = SpecArtifactBundle::load(artifacts_dir)?;
+    let mut registry = ProtocolSchemaRegistry::new();
+    for (schema_id, file, fragment) in checked_schema_rows(&bundle.schema_registry)? {
         let schema_path = artifacts_dir.join(file);
         let schema = read_json_artifact(&schema_path)?;
         registry
             .register_reference_document_from(schema.clone(), schema_path.display().to_string())?;
-        if let Some(fragment) = entry.get("fragment").and_then(Value::as_str) {
+        if let Some(fragment) = fragment {
             registry.register_fragment(schema_id, schema, fragment)?;
         } else {
             registry.register(schema_id, schema);
@@ -688,24 +731,10 @@ pub fn schema_registry_from_spec_artifacts(
 pub fn schema_registry_from_configured_spec_artifacts() -> Result<ProtocolSchemaRegistry> {
     let bundle = SpecArtifactBundle::load_configured()?;
     let mut registry = ProtocolSchemaRegistry::new();
-    let schemas = bundle
-        .schema_registry
-        .get("schemas")
-        .and_then(Value::as_array)
-        .ok_or_else(|| SchemaError::Protocol("schema registry missing schemas".to_owned()))?;
-    for entry in schemas {
-        let schema_id = entry
-            .get("schema_id")
-            .and_then(Value::as_str)
-            .ok_or_else(|| {
-                SchemaError::Protocol("schema registry entry missing schema_id".to_owned())
-            })?;
-        let file = entry.get("file").and_then(Value::as_str).ok_or_else(|| {
-            SchemaError::Protocol(format!("schema artifact {schema_id} has no file"))
-        })?;
+    for (schema_id, file, fragment) in checked_schema_rows(&bundle.schema_registry)? {
         let schema = read_spec_json_artifact(file)?;
         registry.register_reference_document_from(schema.clone(), file)?;
-        if let Some(fragment) = entry.get("fragment").and_then(Value::as_str) {
+        if let Some(fragment) = fragment {
             registry.register_fragment(schema_id, schema, fragment)?;
         } else {
             registry.register(schema_id, schema);

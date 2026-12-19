@@ -260,7 +260,7 @@ fn registered_fragments_must_select_a_schema_without_falling_back_to_the_root() 
     });
     registry.register("root", document.clone());
     for fragment in [
-        "#",
+        "",
         "#/description",
         "#/allOf/-1",
         "#/allOf/00",
@@ -273,12 +273,16 @@ fn registered_fragments_must_select_a_schema_without_falling_back_to_the_root() 
                 .is_err()
         );
         assert!(registry.schema("invalid").is_none());
-        if fragment != "#" {
+        if !fragment.is_empty() {
             let id = format!("root{fragment}");
             assert!(registry.schema(&id).is_none());
             assert!(registry.validate_value(&id, &json!(1)).is_err());
         }
     }
+    registry
+        .register_fragment("whole", document.clone(), "#")
+        .unwrap();
+    assert_eq!(registry.schema("whole"), Some(&document));
     registry
         .register_fragment("escaped", document, "#/$defs/a~1b~0")
         .unwrap();
