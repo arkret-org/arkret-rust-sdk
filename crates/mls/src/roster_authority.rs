@@ -802,6 +802,87 @@ impl<'a> VerifiedMlsMemberRoster<'a> {
     pub fn peer_request(&self) -> &MlsRosterAuthorityReadRequestBody {
         &self.peer_request
     }
+
+    /// Compare the independently verified frozen full history with the exact
+    /// foreground installation. The caller must additionally replay the RFC
+    /// ancestry to prove the selection's purposes and completeness.
+    pub fn verify_frozen_history(&self, history: &Self) -> Result<(), WireError> {
+        use std::collections::BTreeMap;
+        let foreground = &self.pages[0];
+        let original = &history.pages[0];
+        let installation = foreground
+            .roster
+            .installation
+            .as_ref()
+            .ok_or_else(|| roster_error("MLS foreground has no signed installation"))?;
+        if self.request.installation_nonce.is_none()
+            || history.request.installation_nonce.is_some()
+            || history.request.full_manifest_digest.as_ref()
+                != Some(&installation.manifest.full_manifest_digest)
+            || original.roster.installation.is_some()
+            || foreground.manifest_signing_key != original.manifest_signing_key
+            || arkret_canonical::canonical_json_bytes(&foreground.roster.manifest)
+                .map_err(roster_error)?
+                != arkret_canonical::canonical_json_bytes(&original.roster.manifest)
+                    .map_err(roster_error)?
+        {
+            return Err(roster_error(
+                "MLS frozen history differs from the foreground cut",
+            ));
+        }
+        let full_records = history
+            .pages
+            .iter()
+            .flat_map(|page| &page.roster.records)
+            .collect::<Vec<_>>();
+        let add_keys = history
+            .pages
+            .iter()
+            .flat_map(|page| &page.add_signing_keys)
+            .map(|key| (&key.record_digest, key))
+            .collect::<BTreeMap<_, _>>();
+        let recovery_keys = history
+            .pages
+            .iter()
+            .flat_map(|page| page.recovery_signing_keys.iter().flatten())
+            .map(|key| (&key.record_digest, key))
+            .collect::<BTreeMap<_, _>>();
+        for page in self.pages {
+            let view = page
+                .roster
+                .installation
+                .as_ref()
+                .ok_or_else(|| roster_error("MLS installation page missing"))?;
+            for (source, record) in view.sources.iter().zip(&page.roster.records) {
+                let position = usize::try_from(source.record_index).map_err(roster_error)?;
+                let expected = full_records.get(position).ok_or_else(|| {
+                    roster_error("MLS installation source outside frozen history")
+                })?;
+                if arkret_canonical::canonical_json_bytes(record).map_err(roster_error)?
+                    != arkret_canonical::canonical_json_bytes(*expected).map_err(roster_error)?
+                {
+                    return Err(roster_error(
+                        "MLS installation source differs from its frozen original",
+                    ));
+                }
+            }
+            if page
+                .add_signing_keys
+                .iter()
+                .any(|key| add_keys.get(&key.record_digest).copied() != Some(key))
+                || page
+                    .recovery_signing_keys
+                    .iter()
+                    .flatten()
+                    .any(|key| recovery_keys.get(&key.record_digest).copied() != Some(key))
+            {
+                return Err(roster_error(
+                    "MLS installation source verification key differs from frozen history",
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Resolve a personal group's content basis using the home Station's signed
