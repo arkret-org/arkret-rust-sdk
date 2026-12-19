@@ -180,11 +180,11 @@ fn external_recovery_governance_binding_uses_rfc_authenticated_data_without_gce(
     let next = transition_binding(&scope, event(120), 0);
     let aad = next.to_deterministic_cbor().unwrap();
     {
-        let mut fresh = identity();
-        fresh.endpoint = MlsEndpointIdentity::human_device(
-            fresh.actor_id.signing_principal_id().unwrap().clone(),
+        let fresh = ArkretMlsIdentity::new_test_human_device(
+            original.identity.actor_id.clone(),
             DeviceId::new("ak:device:01904100-0000-7000-8000-000000000099").unwrap(),
-        );
+        )
+        .unwrap();
         let MlsMessageBodyIn::GroupInfo(info) = MlsMessageIn::tls_deserialize_exact(&info_bytes)
             .unwrap()
             .extract()
@@ -205,7 +205,7 @@ fn external_recovery_governance_binding_uses_rfc_authenticated_data_without_gce(
             .leaf_node_parameters(
                 LeafNodeParameters::builder()
                     .with_capabilities(arkret_openmls_capabilities())
-                    .with_extensions(keypackage_capabilities_leaf_extensions().unwrap())
+                    .with_extensions(fresh.bound_leaf_extensions().unwrap())
                     .build(),
             );
         let result = builder.load_psks(fresh.provider.storage()).unwrap().build(

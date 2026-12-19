@@ -1515,6 +1515,16 @@ impl Event {
 
     /// Validate the kind and its scope before deriving a content identity.
     pub fn validate_payload_scope(&self) -> Result<()> {
+        if matches!(
+            self.kind,
+            EventKind::CallCreate | EventKind::CallState | EventKind::CallRecordingStart
+        ) && !matches!(self.scope_ref, ScopeRef::Realm { .. })
+        {
+            return Err(WireError::ProtocolCode {
+                code: crate::ErrorCode::SchemaViolation,
+                message: "Call requires an ordinary Realm scope".into(),
+            });
+        }
         self.validate_genesis_scope()?;
         if matches!(
             self.kind,
@@ -1533,16 +1543,6 @@ impl Event {
                 message:
                     "An exchange binding in message metadata requires a plaintext Sidecar message"
                         .into(),
-            });
-        }
-        if matches!(
-            self.kind,
-            EventKind::CallCreate | EventKind::CallState | EventKind::CallRecordingStart
-        ) && !matches!(self.scope_ref, ScopeRef::Realm { .. })
-        {
-            return Err(WireError::ProtocolCode {
-                code: crate::ErrorCode::SchemaViolation,
-                message: "Call requires an ordinary Realm scope".into(),
             });
         }
         Ok(())

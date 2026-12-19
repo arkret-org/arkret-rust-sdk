@@ -2165,6 +2165,16 @@
       "rationale": "The MemberIdentityReplacementRef carrier must preserve the exact closed member set of event-payload.schema.json#/$defs/member_identity_update_payload/properties/replaces/items. The gate rechecks the complete shape including nested DTOs."
     },
     {
+      "rust_type": "crates/identity/src/resolvers/did_webvh.rs::DidWebvhLogEntry",
+      "classification": "external_method_record",
+      "rationale": "The WebVH resolver decodes the same closed native log envelope as NativeLogEntry. Method-specific parameter and proof validation remains separate."
+    },
+    {
+      "rust_type": "crates/signatures/src/protocol_api/dpop.rs::DpopProtectedHeader",
+      "classification": "external_method_record",
+      "rationale": "The compact DPoP verifier accepts only the supported protected header profile (typ, alg, jwk). This internal JOSE parser must reject unsupported critical or key selection headers before verification."
+    },
+    {
       "rust_type": "crates/wire/src/webvh_parameters.rs::NativeLogEntry",
       "classification": "external_method_record",
       "rationale": "DID WebVH 1.0 native NativeLogEntry is decoded inside the method adapter. Its outer member set is closed while parameter and proof records retain their own method-specific validation."

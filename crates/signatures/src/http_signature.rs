@@ -2121,7 +2121,7 @@ mod tests {
         for invalid in [
             canonical.replace("\"@method\"", "\"@method\" \"@method\""),
             canonical.replace("\"@method\"", "@method"),
-            canonical.replace("\"@method\"", "\"@query\""),
+            canonical.replace("\"@method\"", "\"@query-param\""),
             canonical.replace("keyid=\"k\"", "keyid=k"),
             format!("{canonical};created=3"),
             format!("{canonical};alg=\"ed25519\""),
@@ -2133,6 +2133,11 @@ mod tests {
                 "accepted {invalid}"
             );
         }
+        let query = canonical.replace("\"@method\"", "\"@query\"");
+        assert_eq!(
+            parse_signature_input(&query).unwrap().covered_components[0],
+            Component::Query
+        );
         let whitespace = canonical
             .replace(
                 "\"@method\" \"content-digest\"",

@@ -1,10 +1,11 @@
 {
-  "total": 628,
+  "total": 627,
   "counts": {
+    "canonical_map_values": 1,
     "optional_non_null": 119,
     "required_non_null": 313,
     "required_nullable": 4,
-    "unmapped": 192
+    "unmapped": 190
   },
   "sites": [
     {
@@ -2029,7 +2030,7 @@
     },
     {
       "file": "crates/models-crypto/src/artifacts_keys.rs",
-      "line": 328,
+      "line": 363,
       "struct_name": "KeyPackageClaimRecord",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2039,7 +2040,7 @@
     },
     {
       "file": "crates/models-crypto/src/artifacts_keys.rs",
-      "line": 382,
+      "line": 417,
       "struct_name": "KeyPackageClaimRecordWire",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2049,7 +2050,7 @@
     },
     {
       "file": "crates/models-crypto/src/artifacts_keys.rs",
-      "line": 522,
+      "line": 557,
       "struct_name": "KeyPackageUploadEntry",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2059,7 +2060,7 @@
     },
     {
       "file": "crates/models-crypto/src/artifacts_keys.rs",
-      "line": 524,
+      "line": 559,
       "struct_name": "KeyPackageUploadEntry",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2739,7 +2740,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 246,
+      "line": 260,
       "struct_name": "KeyBackupEnvelopeWire",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -2749,7 +2750,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 248,
+      "line": 262,
       "struct_name": "KeyBackupEnvelopeWire",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2759,7 +2760,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 254,
+      "line": 268,
       "struct_name": "KeyBackupEnvelopeWire",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -2769,7 +2770,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 335,
+      "line": 350,
       "struct_name": "KeyBackupUpload",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -2779,7 +2780,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 337,
+      "line": 352,
       "struct_name": "KeyBackupUpload",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2789,7 +2790,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 343,
+      "line": 358,
       "struct_name": "KeyBackupUpload",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -2799,7 +2800,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 1539,
+      "line": 1590,
       "struct_name": "KeyBackupRetention",
       "field_name": "deletion_eligible_at",
       "field_type": "Option<Timestamp>",
@@ -2869,7 +2870,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup_operations.rs",
-      "line": 594,
+      "line": 593,
       "struct_name": "KeysBackupsDeleteChallenge",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -2879,7 +2880,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup_operations.rs",
-      "line": 596,
+      "line": 595,
       "struct_name": "KeysBackupsDeleteChallenge",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2929,7 +2930,7 @@
     },
     {
       "file": "crates/models-crypto/src/mls_records.rs",
-      "line": 364,
+      "line": 365,
       "struct_name": "MlsGroupStateRecord",
       "field_name": "updated_at",
       "field_type": "Timestamp",
@@ -3919,7 +3920,7 @@
     },
     {
       "file": "crates/models-identity/src/service_identity.rs",
-      "line": 380,
+      "line": 388,
       "struct_name": "ServiceRegistrationReceipt",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -3929,7 +3930,7 @@
     },
     {
       "file": "crates/models-identity/src/service_identity.rs",
-      "line": 432,
+      "line": 440,
       "struct_name": "Transcript",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -5298,26 +5299,6 @@
       "errors": []
     },
     {
-      "file": "crates/policy/src/authz/authority.rs",
-      "line": 79,
-      "struct_name": "Grant",
-      "field_name": "created_at",
-      "field_type": "Timestamp",
-      "schema_pointer": null,
-      "classification": "unmapped",
-      "errors": []
-    },
-    {
-      "file": "crates/policy/src/authz/authority.rs",
-      "line": 133,
-      "struct_name": "GrantConstraint::Temporal",
-      "field_name": "expires_at",
-      "field_type": "Option<Timestamp>",
-      "schema_pointer": null,
-      "classification": "unmapped",
-      "errors": []
-    },
-    {
       "file": "crates/push/src/models_push.rs",
       "line": 409,
       "struct_name": "PushRegistrationRecord",
@@ -5609,7 +5590,7 @@
     },
     {
       "file": "crates/wire/src/authority_commit/reads.rs",
-      "line": 604,
+      "line": 619,
       "struct_name": "EffectiveGrantsRequestBody",
       "field_name": "evaluation_at",
       "field_type": "Option<Timestamp>",
@@ -5758,6 +5739,16 @@
       "errors": []
     },
     {
+      "file": "crates/wire/src/endpoint_auth.rs",
+      "line": 964,
+      "struct_name": "EndpointAuthPins",
+      "field_name": "revoked_devices",
+      "field_type": "std::collections::BTreeMap<DeviceId,Timestamp>",
+      "schema_pointer": null,
+      "classification": "canonical_map_values",
+      "errors": []
+    },
+    {
       "file": "crates/wire/src/event_envelope.rs",
       "line": 163,
       "struct_name": "Event",
@@ -5779,7 +5770,7 @@
     },
     {
       "file": "crates/wire/src/event_envelope.rs",
-      "line": 410,
+      "line": 411,
       "struct_name": "PublishedRegistrationDidEvidence",
       "field_name": "validated_at",
       "field_type": "Timestamp",
@@ -5789,7 +5780,7 @@
     },
     {
       "file": "crates/wire/src/event_envelope.rs",
-      "line": 655,
+      "line": 670,
       "struct_name": "EventWire",
       "field_name": "created_at",
       "field_type": "Timestamp",

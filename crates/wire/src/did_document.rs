@@ -344,6 +344,7 @@ fn insert_verification_method(methods: &mut BTreeMap<String, Value>, method: Val
 }
 
 fn normalize_relationship(
+    subject: &Did,
     field: &str,
     value: Option<&Value>,
     methods: &mut BTreeMap<String, Value>,
@@ -366,6 +367,14 @@ fn normalize_relationship(
                 .expect("normalized verification method id")
                 .to_owned();
             insert_verification_method(methods, method)?;
+            id
+        };
+        // The convenience index expands fragment keys to absolute DID URLs.
+        // Resolve relationship references against this document only, before
+        // checking duplicates and membership in the verified method set.
+        let id = if id.starts_with('#') && !methods.contains_key(&id) {
+            format!("{subject}{id}")
+        } else {
             id
         };
         ids.push(id);
@@ -669,23 +678,31 @@ fn normalize_w3c_document(document: &W3cDidDocument) -> Result<Value> {
     };
 
     let authentication = normalize_relationship(
+        &document.id,
         "authentication",
         properties.get("authentication"),
         &mut methods,
     )?;
     let assertion_methods = normalize_relationship(
+        &document.id,
         "assertionMethod",
         properties.get("assertionMethod"),
         &mut methods,
     )?;
-    let key_agreements =
-        normalize_relationship("keyAgreement", properties.get("keyAgreement"), &mut methods)?;
+    let key_agreements = normalize_relationship(
+        &document.id,
+        "keyAgreement",
+        properties.get("keyAgreement"),
+        &mut methods,
+    )?;
     let capability_invocations = normalize_relationship(
+        &document.id,
         "capabilityInvocation",
         properties.get("capabilityInvocation"),
         &mut methods,
     )?;
     let capability_delegations = normalize_relationship(
+        &document.id,
         "capabilityDelegation",
         properties.get("capabilityDelegation"),
         &mut methods,
@@ -1273,6 +1290,26 @@ mod tests {
 
     fn did(name: &str) -> Did {
         Did::new(format!("did:webvh:z6mkfixture:{name}.example")).unwrap()
+    }
+
+    #[test]
+    fn relationship_fragments_resolve_only_against_the_document_subject() {
+        let mut doc = W3cDidDocument::new(did("alice"), "key-1", "z6Mkfixture");
+        let full = format!("{}#key-1", doc.id);
+        doc.raw_properties
+            .insert("assertionMethod".into(), serde_json::json!([full]));
+        let expected = normalized_did_document_digest(&doc).unwrap();
+        doc.raw_properties
+            .insert("assertionMethod".into(), serde_json::json!(["#key-1"]));
+        assert_eq!(normalized_did_document_digest(&doc).unwrap(), expected);
+        for invalid in [
+            serde_json::json!(["#key-1", full]),
+            serde_json::json!(["#unknown"]),
+            serde_json::json!([format!("{}#key-1", did("bob"))]),
+        ] {
+            doc.raw_properties.insert("assertionMethod".into(), invalid);
+            assert!(normalized_did_document_digest(&doc).is_err());
+        }
     }
 
     #[test]

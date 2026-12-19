@@ -275,6 +275,12 @@ def run(spec_root: Path) -> list[TimestampSite]:
                 if pointer:
                     nullable, required = shape(resolver, *resolver.pointer_node(pointer), field.name)
                 category, errors = classify(field, nullable, required)
+                # A map uses Serde on each value. The canonical Timestamp
+                # implementation rejects null, non-UTC and sub-millisecond values.
+                if (not pointer and not field.serde and field.serialize and field.deserialize
+                        and re.fullmatch(r"(?:std::collections::)?BTreeMap<DeviceId,Timestamp>", field.rust_type)
+                        and re.search(r"(?m)^use arkret_canonical::Timestamp;", masked)):
+                    category, errors = "canonical_map_values", []
                 if pointer and nullable is None:
                     errors.append(f"cannot establish timestamp shape in {pointer}")
                 sites.append(TimestampSite(relative, field.line, owner, field.name, field.rust_type,

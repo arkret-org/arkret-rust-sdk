@@ -3,9 +3,11 @@
 Current target: active Arkret v1 SDK `0.3.x` development line. Workspace crate
 versions remain `0.3.0` until an explicit release cut.
 
-The SDK does not commit Cargo.lock files. Generate a local lockfile with
-`cargo generate-lockfile` before running any checks with `--locked`; CI resolves
-fresh compatible dependencies for each run.
+Use the tracked workspace `Cargo.lock` for locked builds. Package verification
+excludes that lockfile from the published archives and compiles the normalized
+packages. Set `CARGO_TARGET_DIR` to a fresh directory for each packaging run,
+as in CI. Cargo can otherwise reuse a prior local registry entry for the same
+crate version after its source has changed.
 
 This repository is ready for a local `0.3.x` release-candidate cut only when
 these gates pass:
@@ -20,7 +22,7 @@ these gates pass:
 - `cargo clippy --all-features --all-targets -- -D warnings`
 - `cargo test --all-features`
 - `python tools/check-publish-order.py`
-- `cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked --no-verify`
+- `cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked`
 - `cargo doc --no-deps --all-features --workspace`
 - `cargo deny --config .deny.toml check`
 - `cargo run -p arkret-schema-conformance --example spec_drift_report`

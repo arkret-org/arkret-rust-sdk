@@ -256,7 +256,7 @@ mod tests {
         for (left, right) in [("", "U"), ("01", "100")] {
             let mut right = right.to_owned();
             for _ in 0..80 {
-                let next = rank_between(Some(left), Some(&right)).unwrap();
+                let next = rank_between((!left.is_empty()).then_some(left), Some(&right)).unwrap();
                 assert!(left < next.as_str() && next < right);
                 assert!(!next.ends_with('0'));
                 right = next;

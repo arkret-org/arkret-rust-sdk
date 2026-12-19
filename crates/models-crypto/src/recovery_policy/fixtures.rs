@@ -16,14 +16,14 @@ pub(crate) fn recovery_unlock_method() -> serde_json::Value {
         "kind": "recovery_unlock",
         "keys": [{
             "verification_method": RECOVERY_METHOD_URL,
-            "public_key_multibase": "z6MkfixtureRecoverySigningKey",
+            "public_key_multibase": "z6MkvRXNYcE7MMduynWTgeKbDaT1iijDSC8pZqXZc8rHPrf2",
             "signature_algorithm": "Ed25519",
             "not_before": "2026-08-01T00:00:00.000Z",
             "expires_at": "2027-08-01T00:00:00.000Z",
             "backup_hpke": {
                 "key_agreement_ref": "did:webvh:z6mkfixture:alice.example#backup-hpke-1",
                 "key_agreement_algorithm": "X25519",
-                "public_key_multibase": "z6LSfixtureBackupRecipientKey",
+                "public_key_multibase": "z6LSqJx82hap7xzqc4dRzHR7HFy2WCH8Nh7MtyLHwxcxwcTm",
                 "hpke_suites": ["ak.hpke_x25519_aead_chacha20poly1305.v1"],
                 "use": "backup_hpke",
                 "not_before": "2026-08-01T00:00:00.000Z",
