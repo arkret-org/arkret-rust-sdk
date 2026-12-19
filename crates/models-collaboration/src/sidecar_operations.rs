@@ -2,12 +2,14 @@
 
 pub use arkret_wire::SidecarContextRef;
 use arkret_wire::{
-    CommittedEventRef, Event, EventId, EventKind, IdempotencyKey, RealmId, Result, ScopeRef,
+    ActorId, CommittedEventRef, Event, EventKind, IdempotencyKey, RealmId, Result, ScopeRef,
     WireError,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::agent_operations::SidecarView;
+use crate::objects::profiles::{STRAND_TRACK_NAME_DISCUSSION, StrandTrack};
+use crate::objects::strand::Strand;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -58,41 +60,92 @@ impl SidecarEnsureJournalEntry {
 
     /// Both signed originals must address a single new stream with one owner.
     pub fn validate_shape(&self) -> Result<()> {
-        let create = &self.create_event;
-        let main = &self.main_strand_event;
-        let realm_id = RealmId::from_event_id(&create.event_id);
-        let genesis: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
-            serde_json::from_value(serde_json::to_value(&create.payload)?)?;
-        genesis.object.validate()?;
-        let strand: crate::events_payloads::StrandCreatePayload =
-            serde_json::from_value(serde_json::to_value(&main.payload)?)?;
-        if !create.is_sidecar_genesis()
-            || main.kind != EventKind::StrandCreate
-            || create
-                .actor_id
-                .as_account_id()
-                .is_none_or(|a| a.station_id != genesis.object.governance_station_id)
-            || create.actor_id != main.actor_id
-            || create.executed_by.is_some()
-            || main.executed_by.is_some()
-            || create.applet_id.is_some()
-            || main.applet_id.is_some()
-            || create.scope_ref != ScopeRef::RealmGenesis
-            || main.scope_ref
-                != (ScopeRef::Realm {
-                    realm_id: realm_id.clone(),
-                })
-            || strand.object.realm_id != realm_id
-            || strand.object.id.is_some()
-            || strand.participant_authority_digest.is_some()
-            || strand.audience_revision.is_some()
-        {
-            return Err(WireError::Protocol(
-                "invalid private Realm and main Strand founding unit".into(),
-            ));
-        }
-        Ok(())
+        validate_founding_unit(&self.create_event, &self.main_strand_event)
     }
+}
+
+/// The immutable primary discussion has no title, lifecycle fields or other tracks.
+pub fn main_strand(
+    realm_id: RealmId,
+    owner: ActorId,
+    created_at: arkret_canonical::Timestamp,
+) -> Strand {
+    Strand {
+        id: None,
+        schema: Strand::SCHEMA.to_owned(),
+        realm_id,
+        tracks: [(
+            STRAND_TRACK_NAME_DISCUSSION.to_owned(),
+            StrandTrack {
+                is_primary: Some(true),
+                ..Default::default()
+            },
+        )]
+        .into(),
+        created_by: owner,
+        created_at,
+        schema_refs: None,
+        agent_participation: None,
+        metadata: None,
+        encrypted_metadata: None,
+        topic: None,
+        chat_rank: None,
+        content: None,
+        encrypted_content: None,
+        state: None,
+        state_changed_at: None,
+        stage: None,
+        stage_changed_at: None,
+        updated_by: None,
+        updated_at: None,
+        synthesis_revision: None,
+    }
+}
+
+/// Used on both the submission and the accepted history. Authentication remains
+/// the responsibility of the signature and admission layers.
+pub fn validate_founding_unit(create: &Event, main: &Event) -> Result<()> {
+    let realm_id = RealmId::from_event_id(&create.event_id);
+    let genesis: arkret_models_kernel::events_payloads::realm::RealmCreatePayload =
+        serde_json::from_value(serde_json::to_value(&create.payload)?)?;
+    genesis.object.validate()?;
+    let mut expected = main_strand(realm_id.clone(), create.actor_id.clone(), main.created_at);
+    if main
+        .payload
+        .get("object")
+        .and_then(|object| object.pointer("/tracks/discussion/enabled"))
+        .is_some()
+    {
+        expected
+            .tracks
+            .get_mut(STRAND_TRACK_NAME_DISCUSSION)
+            .expect("main discussion")
+            .enabled = Some(true);
+    }
+    if !create.is_sidecar_genesis()
+        || main.kind != EventKind::StrandCreate
+        || create
+            .actor_id
+            .as_account_id()
+            .is_none_or(|a| a.station_id != genesis.object.governance_station_id)
+        || create.actor_id != main.actor_id
+        || create.executed_by.is_some()
+        || main.executed_by.is_some()
+        || create.applet_id.is_some()
+        || main.applet_id.is_some()
+        || create.scope_ref != ScopeRef::RealmGenesis
+        || main.scope_ref
+            != (ScopeRef::Realm {
+                realm_id: realm_id.clone(),
+            })
+        || main.payload.len() != 1
+        || main.payload.get("object") != Some(&serde_json::to_value(expected)?)
+    {
+        return Err(WireError::Protocol(
+            "invalid private Realm and main Strand founding unit".into(),
+        ));
+    }
+    Ok(())
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -361,12 +361,22 @@ impl<'de> Deserialize<'de> for SidecarExchangeControlsValue {
     }
 }
 
-// Track coordinate of the source-routed exchange. The same closed shape backs
-// sidecar-exchange-projection.schema.json#/$defs/source_track_ref and
-// sidecar-event-exchange-binding.schema.json#/$defs/request_context/
-// properties/source_track_ref.
-// Field declaration order is byte-for-byte the properties order of
-// sidecar-exchange-projection.schema.json#/$defs/source_track_ref.
+// Both the request and its projection carry the same write-once source.
+fn validate_exchange_source(
+    order_key: &str,
+    track: Option<&SidecarSourceTrackRef>,
+    event: Option<&EventId>,
+) -> Result<()> {
+    validate_exchange_token(order_key, 1)?;
+    if (event.is_some() && track.is_none())
+        || track.is_some_and(|track| !sidecar_code(&track.track_name))
+    {
+        return Err(WireError::Protocol(
+            "exchange source reference is invalid".to_owned(),
+        ));
+    }
+    Ok(())
+}
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -399,16 +409,12 @@ impl SidecarExchangeProjection {
                 "agent sidecar exchange projection schema is invalid".to_owned(),
             ));
         }
-        if self.source_event_id.is_some() && self.source_track_ref.is_none()
-            || self
-                .source_track_ref
-                .as_ref()
-                .is_some_and(|track| !sidecar_code(&track.track_name))
-        {
-            return Err(WireError::Protocol(
-                "exchange source reference is invalid".to_owned(),
-            ));
-        }
+        validate_exchange_token(&self.exchange_id, 22)?;
+        validate_exchange_source(
+            &self.client_order_key,
+            self.source_track_ref.as_ref(),
+            self.source_event_id.as_ref(),
+        )?;
         if self.folded_checkpoint.event_ids.is_empty() {
             return Err(WireError::Protocol(
                 "a folded checkpoint carries at least one Event id".to_owned(),
@@ -493,13 +499,12 @@ impl SidecarEventExchangeBinding {
     pub fn validate_shape(&self) -> Result<()> {
         validate_exchange_token(&self.exchange_id, 22)?;
         if let Some(context) = &self.request_context {
-            validate_exchange_token(&context.client_order_key, 1)?;
-            if (context.source_event_id.is_some() && context.source_track_ref.is_none())
-                || context
-                    .source_track_ref
-                    .as_ref()
-                    .is_some_and(|track| !sidecar_code(&track.track_name))
-                || context.addressed_agent_ids.is_empty()
+            validate_exchange_source(
+                &context.client_order_key,
+                context.source_track_ref.as_ref(),
+                context.source_event_id.as_ref(),
+            )?;
+            if context.addressed_agent_ids.is_empty()
                 || context
                     .addressed_agent_ids
                     .iter()
@@ -512,8 +517,7 @@ impl SidecarEventExchangeBinding {
                 }
             {
                 return Err(WireError::Protocol(
-                    "exchange request has an invalid track, addressed set or coordinator"
-                        .to_owned(),
+                    "exchange request has an invalid addressed set or coordinator".to_owned(),
                 ));
             }
         }
