@@ -721,7 +721,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     // ak.self.committed_event.delivery_status.resource.get.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.self.committed_event.read.scan.v1
-    &[],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.self.committed_event.resource.get.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.self.committed_event.stream.subscribe.v1

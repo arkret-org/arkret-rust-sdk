@@ -38,6 +38,7 @@ fn non_enumerating_not_found_is_bound_to_its_registered_operations() {
         ServiceOperationId::PeerRealmActorMaterialReadResolveV1,
         ServiceOperationId::EdgeAppletGhostReadResolveV1,
         ServiceOperationId::SelfRealmActorMaterialReadResolveV1,
+        ServiceOperationId::SelfCommittedEventReadScanV1,
     ] {
         assert!(
             operation
@@ -47,6 +48,11 @@ fn non_enumerating_not_found_is_bound_to_its_registered_operations() {
             operation.as_str()
         );
     }
+    assert!(
+        !ServiceOperationId::PeerCommittedEventReadScanV1
+            .operation_specific_errors()
+            .contains(&OperationSpecificError::Code(ErrorCode::NotFound))
+    );
     assert!(
         !ServiceOperationId::EdgeAppletReadPingV1
             .operation_specific_errors()

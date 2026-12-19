@@ -507,7 +507,6 @@ const RESPONSES_200_7D691A1A33BF: &[HttpResponseDescriptor] = &[
 // - ak.peer.mls.claim_finality.read.resolve.v1
 // - ak.self.authz.effective_grant.read.resolve.v1
 // - ak.self.call.invitation.command.send.v1
-// - ak.self.committed_event.read.scan.v1
 // - ak.self.consent.read.current.v1
 // - ak.self.contact.prestate.read.resolve.v1
 // - ak.self.device_messages.command.ack.v1
@@ -843,6 +842,7 @@ const RESPONSES_200_ECD827133A88: &[HttpResponseDescriptor] = &[
 // - ak.peer.mls.removal_target.read.resolve.v1
 // - ak.peer.realm_join.read.preview.v1
 // - ak.self.actor_profile.read.resolve.v1
+// - ak.self.committed_event.read.scan.v1
 // - ak.self.current_state.read.exact.v1
 // - ak.self.endpoint_reconfirmation.command.register.v1
 // - ak.self.invite_locator.command.revoke.v1
@@ -1109,7 +1109,7 @@ impl ServiceOperationId {
             Self::SelfCallInvitationCommandSendV1 => RESPONSES_200_7FC769801A90,
             Self::SelfCallMediaTokenExchangeIssueV1 => RESPONSES_200_1569723762F3,
             Self::SelfCommittedEventDeliveryStatusResourceGetV1 => RESPONSES_200_EEFCFE785145,
-            Self::SelfCommittedEventReadScanV1 => RESPONSES_200_7FC769801A90,
+            Self::SelfCommittedEventReadScanV1 => RESPONSES_200_EE8CE4623382,
             Self::SelfCommittedEventResourceGetV1 => RESPONSES_200_04D8F4A4A450,
             Self::SelfCommittedEventStreamSubscribeV1 => RESPONSES_200_C446E1AEFA6E,
             Self::SelfConsentCommandRequestV1 => RESPONSES_200_1569723762F3,
