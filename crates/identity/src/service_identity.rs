@@ -47,6 +47,7 @@ impl DidCoreIdentityKeyRef {
 #[serde(deny_unknown_fields)]
 pub struct DidCoreIdentityProviderRef {
     pub name: String,
+    #[serde(rename = "public_base_url")]
     pub endpoint: CanonicalServiceUrl,
 }
 
@@ -56,7 +57,11 @@ pub struct LocalDidCoreIdentity {
     pub service_id: DidCoreId,
     pub did: Did,
     pub registration_key: ServiceRegistrationKey,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub provider: Option<DidCoreIdentityProviderRef>,
     pub signing_key_refs: Vec<DidCoreIdentityKeyRef>,
     pub active_signing_key_ref: DidCoreIdentityKeyRef,
@@ -70,7 +75,16 @@ impl LocalDidCoreIdentity {
     pub fn validate(&self) -> Result<()> {
         if self.signing_key_refs.is_empty()
             || !self.signing_key_refs.contains(&self.active_signing_key_ref)
+            || self
+                .signing_key_refs
+                .iter()
+                .enumerate()
+                .any(|(index, key)| self.signing_key_refs[..index].contains(key))
             || self.version_id.is_empty()
+            || self
+                .provider
+                .as_ref()
+                .is_some_and(|provider| provider.name.trim().is_empty())
         {
             return Err(IdentityError::Protocol(
                 "local service identity key references or version are inconsistent".to_owned(),
@@ -124,13 +138,6 @@ impl StoredDidCoreIdentity {
 pub struct DidCoreIdentityBundle {
     pub schema: String,
     pub identity: StoredDidCoreIdentity,
-    /// Receipts for this DID, oldest first, ending with the one
-    /// [`Self::identity`] carries.
-    ///
-    /// A restore replays the log from its inception, and the inception commit
-    /// is checked against the receipt issued for it, so the chain has to keep
-    /// the earlier receipts rather than only the current one.
-    pub receipt_chains: Vec<ServiceRegistrationReceipt>,
     /// The complete method-native log, oldest entry first.
     ///
     /// Typed as raw entries because only the first one is an inception: a
@@ -141,6 +148,13 @@ pub struct DidCoreIdentityBundle {
     /// implementation limit, and it left a rotated DID with no representable
     /// bundle at all.
     pub webvh_history_entries: Vec<Value>,
+    /// Receipts for this DID, oldest first, ending with the one
+    /// [`Self::identity`] carries.
+    ///
+    /// A restore replays the log from its inception, and the inception commit
+    /// is checked against the receipt issued for it, so the chain has to keep
+    /// the earlier receipts rather than only the current one.
+    pub receipt_chains: Vec<ServiceRegistrationReceipt>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub exported_at: Timestamp,
 }
@@ -409,6 +423,26 @@ pub trait IdentityBundleBackend: Send + Sync {
     fn delete(&self, key: &ServiceRegistrationKey) -> Result<()>;
 }
 
+fn decode_stored_identity_bundle(bytes: &[u8]) -> Result<DidCoreIdentityBundle> {
+    if let Ok(bundle) = serde_json::from_slice(bytes) {
+        return Ok(bundle);
+    }
+    let mut value =
+        arkret_canonical::parse_json_rejecting_duplicate_keys_within(bytes, bytes.len())
+            .map_err(|error| IdentityError::Protocol(error.to_string()))?;
+    // Existing local stores used `endpoint` before the protocol closed this
+    // object. Normalize only at the storage boundary; public decoding is strict.
+    if let Some(provider) = value
+        .pointer_mut("/identity/identity/provider")
+        .and_then(Value::as_object_mut)
+        && !provider.contains_key("public_base_url")
+        && let Some(endpoint) = provider.remove("endpoint")
+    {
+        provider.insert("public_base_url".into(), endpoint);
+    }
+    Ok(serde_json::from_value(value)?)
+}
+
 pub struct FileIdentityBundleBackend {
     directory: PathBuf,
 }
@@ -442,7 +476,7 @@ impl IdentityBundleBackend for FileIdentityBundleBackend {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(io_protocol_error("read identity bundle", &path, error)),
         };
-        let bundle: DidCoreIdentityBundle = serde_json::from_slice(&bytes)?;
+        let bundle = decode_stored_identity_bundle(&bytes)?;
         bundle.validate()?;
         Ok(Some(bundle))
     }
@@ -510,7 +544,7 @@ impl IdentityBundleBackend for KeyStoreIdentityBundleBackend {
             Err(error) if error.is_not_found() => return Ok(None),
             Err(error) => return Err(error.into()),
         };
-        let bundle: DidCoreIdentityBundle = serde_json::from_slice(bytes.as_slice())?;
+        let bundle = decode_stored_identity_bundle(bytes.as_slice())?;
         bundle.validate()?;
         Ok(Some(bundle))
     }
@@ -927,7 +961,22 @@ mod tests {
         )
         .unwrap();
         backend.store(&bundle).unwrap();
-        assert_eq!(backend.load(&registration_key()).unwrap(), Some(bundle));
+        assert_eq!(
+            backend.load(&registration_key()).unwrap(),
+            Some(bundle.clone())
+        );
+        let mut legacy = serde_json::to_value(&bundle).unwrap();
+        let provider = legacy
+            .pointer_mut("/identity/identity/provider")
+            .unwrap()
+            .as_object_mut()
+            .unwrap();
+        let endpoint = provider.remove("public_base_url").unwrap();
+        provider.insert("endpoint".into(), endpoint);
+        assert!(serde_json::from_value::<DidCoreIdentityBundle>(legacy.clone()).is_err());
+        let restored =
+            super::decode_stored_identity_bundle(&serde_json::to_vec(&legacy).unwrap()).unwrap();
+        assert_eq!(restored, bundle);
         backend.delete(&registration_key()).unwrap();
         assert!(backend.load(&registration_key()).unwrap().is_none());
     }

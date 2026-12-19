@@ -153,5 +153,3 @@ impl SidecarEnsureResponseBody {
         Ok(())
     }
 }
-
-include!("generated/sidecar_operations_contracts.rs");

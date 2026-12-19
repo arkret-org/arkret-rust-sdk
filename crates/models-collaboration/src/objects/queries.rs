@@ -8,6 +8,139 @@ use serde_json::Value;
 
 use crate::objects::relation::RelationEndpoint;
 
+/// Optional creation-time bounds for search, with a non-empty half-open interval.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "SearchTimeRangeWire", deny_unknown_fields)]
+pub struct SearchTimeRange {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub not_before: Option<arkret_canonical::Timestamp>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub expires_at: Option<arkret_canonical::Timestamp>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SearchTimeRangeWire {
+    #[serde(
+        default,
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    not_before: Option<arkret_canonical::Timestamp>,
+    #[serde(
+        default,
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    expires_at: Option<arkret_canonical::Timestamp>,
+}
+
+impl TryFrom<SearchTimeRangeWire> for SearchTimeRange {
+    type Error = WireError;
+
+    fn try_from(wire: SearchTimeRangeWire) -> Result<Self> {
+        let range = Self {
+            not_before: wire.not_before,
+            expires_at: wire.expires_at,
+        };
+        range.validate()?;
+        Ok(range)
+    }
+}
+
+impl SearchTimeRange {
+    pub fn validate(&self) -> Result<()> {
+        if (self.not_before.is_none() && self.expires_at.is_none())
+            || self
+                .not_before
+                .zip(self.expires_at)
+                .is_some_and(|(start, end)| start >= end)
+        {
+            return Err(WireError::Protocol(
+                "search time range must be non-empty and increasing".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SearchRequestBody {
+    pub query: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub realm_ids: Option<Vec<arkret_wire::RealmId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub object_kinds: Option<Vec<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub time_range: Option<SearchTimeRange>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub cursor: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub limit: Option<u32>,
+}
+
+impl SearchRequestBody {
+    pub fn validate(&self) -> Result<()> {
+        if self.query.is_empty() || self.limit.is_some_and(|limit| !(1..=1000).contains(&limit)) {
+            return Err(WireError::Protocol("invalid search query or limit".into()));
+        }
+        if let Some(range) = &self.time_range {
+            range.validate()?;
+        }
+        if let Some(cursor) = &self.cursor {
+            arkret_wire::cursor::validate_stream_cursor(cursor, "search cursor")?;
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn search_time_range_rejects_empty_inverted_and_unknown_bounds() {
+    use serde_json::json;
+
+    for invalid in [
+        json!({}),
+        json!({"not_before": null}),
+        json!({"not_before": "2026-12-19T00:00:00.000Z", "expires_at": "2026-12-19T00:00:00.000Z"}),
+        json!({"not_before": "2026-12-19T00:01:00.000Z", "expires_at": "2026-12-19T00:00:00.000Z"}),
+        json!({"not_before": "2026-12-19T00:00:00.000Z", "unregistered": true}),
+    ] {
+        assert!(serde_json::from_value::<SearchTimeRange>(invalid).is_err());
+    }
+    let valid =
+        json!({"query": "report", "time_range": {"not_before": "2026-12-19T00:00:00.000Z"}});
+    let search: SearchRequestBody = serde_json::from_value(valid.clone()).unwrap();
+    search.validate().unwrap();
+    assert_eq!(serde_json::to_value(search).unwrap(), valid);
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 /// Wire boundary: `query.schema.json#/$defs/field_filter`.
 #[serde(deny_unknown_fields)]

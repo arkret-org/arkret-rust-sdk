@@ -971,9 +971,10 @@
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/common-ids.schema.json",
+        "schemas/current-state.schema.json",
+        "schemas/endpoint-auth-bundle.schema.json",
         "schemas/event-payload.schema.json",
-        "schemas/policy.schema.json",
-        "schemas/current-state.schema.json"
+        "schemas/policy.schema.json"
       ],
       "provides": [
         "PolicyResourceSelector",
@@ -1363,20 +1364,6 @@
         "SidecarEventExchangeBinding",
         "SidecarExchangeRequestContext",
         "SidecarEffectiveEndpoint"
-      ]
-    },
-    {
-      "generator": "closed-models",
-      "outputs": [
-        "crates/models-collaboration/src/generated/sidecar_operations_contracts.rs"
-      ],
-      "owner": "arkret-models-collaboration",
-      "mode": "closed-schema-model",
-      "artifacts": [
-        "schemas/principal-operations.schema.json"
-      ],
-      "provides": [
-        "SidecarStreamHead"
       ]
     },
     {

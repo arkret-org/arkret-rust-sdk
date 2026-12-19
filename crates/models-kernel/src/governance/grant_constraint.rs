@@ -124,19 +124,34 @@ pub enum GrantConstraintRecurrenceDay {
 
 /// Recurrence rule for temporal grant constraints.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct GrantConstraintRecurrence {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub frequency: Option<GrantConstraintRecurrenceFrequency>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub days: Vec<GrantConstraintRecurrenceDay>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub window_start: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub window_end: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub timezone: Option<String>,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    pub extra: BTreeMap<String, Value>,
 }
 
 /// Named condition predicate for grant constraints.
@@ -153,10 +168,9 @@ pub enum GrantConstraintConditionKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct GrantConstraintCondition {
     pub kind: GrantConstraintConditionKind,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -235,24 +249,65 @@ impl<'de> Deserialize<'de> for GrantApprovalThreshold {
 
 /// Conditional claim requirement in a grant constraint.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct GrantConstraintClaimRequirement {
     pub claim_kind: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub issuer_id: Option<DidCoreId>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub trusted_issuer_ids: Vec<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub subject_matches_actor: Option<bool>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub value_constraints: BTreeMap<String, Value>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub organization_id: Option<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub status: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub roles: Vec<String>,
-    #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
-    pub extra: BTreeMap<String, Value>,
+}
+
+#[test]
+fn predicate_objects_are_closed_and_claim_value_names_remain_open() {
+    use serde_json::json;
+    assert!(
+        serde_json::from_value::<GrantConstraintRecurrence>(
+            json!({"frequency":"daily", "other":true})
+        )
+        .is_err()
+    );
+    assert!(
+        serde_json::from_value::<GrantConstraintCondition>(json!({"kind":"always", "other":true}))
+            .is_err()
+    );
+    assert!(
+        serde_json::from_value::<GrantConstraintClaimRequirement>(
+            json!({"claim_kind":"role", "other":true})
+        )
+        .is_err()
+    );
+    let claims: GrantConstraintClaimRequirement = serde_json::from_value(
+        json!({"claim_kind":"role", "value_constraints":{"custom_name":"member"}}),
+    )
+    .unwrap();
+    assert_eq!(claims.value_constraints["custom_name"], "member");
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
