@@ -172,7 +172,8 @@ fn minimal_metadata() -> Value {
         "series_sequence": 0,
         "created_at": "2026-09-09T00:00:00.000Z",
         "ciphertext_digest": DIGEST,
-        "encryption": {"recipient_kind": "secret_storage_key"}
+        "encryption": {"recipient_kind": "secret_storage_key"},
+        "contents": [{"item_kind": "recovery_key_share", "secret_id": "share"}]
     })
 }
 
@@ -193,7 +194,9 @@ fn full_metadata() -> Value {
         "updated_at": "2026-09-10T00:00:00.000Z",
         "ciphertext_digest": DIGEST,
         "encryption": {"recipient_kind": "recovery_public_key", "recipient_key_ref": "hpke-1"},
-        "retention": {"deletion_eligible_at": null, "legal_hold_active": false}
+        "retention": {"deletion_eligible_at": null, "legal_hold_active": false},
+        "contents": minimal_metadata()["contents"],
+        "replaced_by_backup_id": "ak:backup:01964137-2000-7000-8000-000000000003"
     })
 }
 
@@ -211,7 +214,10 @@ fn decide_metadata(registry: &ProtocolSchemaRegistry, value: &Value) -> (bool, b
 fn schema_and_dto_accept_every_backup_metadata_shape_and_round_trip_it() {
     let registry = registry();
     let mut summary = full_metadata();
-    summary["contents"] = json!([{"item_kind": "recovery_key_share", "secret_id": "share"}]);
+    summary["contents"] = json!([
+        {"item_kind": "recovery_key_share", "secret_id": "share"},
+        {"item_kind": "recovery_key_share", "secret_id": "other"}
+    ]);
     let mut accepted = vec![minimal_metadata(), full_metadata(), summary];
 
     // Retention is the only open summary object and carries members verbatim.
@@ -303,6 +309,7 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
         "created_at",
         "ciphertext_digest",
         "encryption",
+        "contents",
     ] {
         let mut value = full_metadata();
         value.as_object_mut().unwrap().remove(member);
@@ -322,6 +329,7 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
         "supersedes_digest",
         "updated_at",
         "retention",
+        "replaced_by_backup_id",
     ] {
         let mut value = full_metadata();
         value[member] = json!(null);
@@ -346,6 +354,7 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
             "recovery_policy_ref",
             json!({"policy_id": "ak:policy:01964137-3000-7000-8000-000000000001"}),
         ),
+        ("empty contents", "contents", json!([])),
         ("array retention", "retention", json!([])),
         (
             "malformed supersedes_id",
