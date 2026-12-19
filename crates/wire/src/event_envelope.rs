@@ -336,25 +336,20 @@ impl RegistrationDidEvidenceDraft {
     /// their order is never compared.
     pub fn accept(self, accepted_at: Timestamp) -> Result<RegistrationDidEvidence> {
         self.validate_shape()?;
-        self.finish(Some(accepted_at), None)
+        self.finish(RegistrationTime::Accepted(accepted_at))
     }
 
     /// Freeze the time the owning verifier first durably accepted an existing DID.
     pub fn finalize_published(self, validated_at: Timestamp) -> Result<RegistrationDidEvidence> {
-        self.finish(None, Some(validated_at))
+        self.finish(RegistrationTime::Validated(validated_at))
     }
 
-    fn finish(
-        self,
-        accepted_at: Option<Timestamp>,
-        validated_at: Option<Timestamp>,
-    ) -> Result<RegistrationDidEvidence> {
+    fn finish(self, time: RegistrationTime) -> Result<RegistrationDidEvidence> {
         let evidence = RegistrationDidEvidence {
             principal_id: self.principal_id,
             did: self.did,
             adapter_version: self.adapter_version,
-            accepted_at,
-            validated_at,
+            time,
             method_history_head: self.method_history_head,
             version_id: self.version_id,
             control_key_digest: self.control_key_digest,
@@ -366,18 +361,22 @@ impl RegistrationDidEvidenceDraft {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RegistrationTime {
+    Accepted(Timestamp),
+    Validated(Timestamp),
+}
+
 /// Frozen DID evidence captured when this PCR registration was accepted.
 /// It is historical input: verifiers must never replace it with a current DID
 /// document or current method head.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(try_from = "RegistrationEvidenceWire")]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RegistrationDidEvidence {
     pub principal_id: DidCoreId,
     pub did: Did,
     pub adapter_version: String,
-    pub accepted_at: Option<Timestamp>,
-    pub validated_at: Option<Timestamp>,
+    time: RegistrationTime,
     pub method_history_head: String,
     pub version_id: String,
     pub control_key_digest: Hash,
@@ -387,6 +386,7 @@ pub struct RegistrationDidEvidence {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 struct AcceptedRegistrationDidEvidence {
     pub principal_id: DidCoreId,
     pub did: Did,
@@ -402,6 +402,7 @@ struct AcceptedRegistrationDidEvidence {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 struct PublishedRegistrationDidEvidence {
     pub principal_id: DidCoreId,
     pub did: Did,
@@ -417,9 +418,19 @@ struct PublishedRegistrationDidEvidence {
 
 #[derive(Serialize, Deserialize)]
 #[serde(untagged)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 enum RegistrationEvidenceWire {
     Accepted(AcceptedRegistrationDidEvidence),
     Published(PublishedRegistrationDidEvidence),
+}
+
+#[cfg(feature = "openapi")]
+impl salvo_oapi::ToSchema for RegistrationDidEvidence {
+    fn to_schema(
+        components: &mut salvo_oapi::Components,
+    ) -> salvo_oapi::RefOr<salvo_oapi::schema::Schema> {
+        RegistrationEvidenceWire::to_schema(components)
+    }
 }
 
 impl TryFrom<RegistrationEvidenceWire> for RegistrationDidEvidence {
@@ -435,8 +446,7 @@ impl TryFrom<RegistrationEvidenceWire> for RegistrationDidEvidence {
                 control_key_digest: value.control_key_digest,
                 method_evidence: value.method_evidence,
                 control_proof: value.control_proof,
-                accepted_at: Some(value.accepted_at),
-                validated_at: None,
+                time: RegistrationTime::Accepted(value.accepted_at),
             },
             RegistrationEvidenceWire::Published(value) => Self {
                 principal_id: value.principal_id,
@@ -447,8 +457,7 @@ impl TryFrom<RegistrationEvidenceWire> for RegistrationDidEvidence {
                 control_key_digest: value.control_key_digest,
                 method_evidence: value.method_evidence,
                 control_proof: value.control_proof,
-                accepted_at: None,
-                validated_at: Some(value.validated_at),
+                time: RegistrationTime::Validated(value.validated_at),
             },
         };
         evidence.validate_shape()?;
@@ -462,8 +471,8 @@ impl Serialize for RegistrationDidEvidence {
         serializer: S,
     ) -> std::result::Result<S::Ok, S::Error> {
         self.validate_shape().map_err(serde::ser::Error::custom)?;
-        match (self.accepted_at, self.validated_at) {
-            (Some(accepted_at), None) => AcceptedRegistrationDidEvidence {
+        match self.time {
+            RegistrationTime::Accepted(accepted_at) => AcceptedRegistrationDidEvidence {
                 accepted_at,
                 principal_id: self.principal_id.clone(),
                 did: self.did.clone(),
@@ -475,7 +484,7 @@ impl Serialize for RegistrationDidEvidence {
                 control_proof: self.control_proof.clone(),
             }
             .serialize(serializer),
-            (None, Some(validated_at)) => PublishedRegistrationDidEvidence {
+            RegistrationTime::Validated(validated_at) => PublishedRegistrationDidEvidence {
                 validated_at,
                 principal_id: self.principal_id.clone(),
                 did: self.did.clone(),
@@ -487,20 +496,26 @@ impl Serialize for RegistrationDidEvidence {
                 control_proof: self.control_proof.clone(),
             }
             .serialize(serializer),
-            _ => Err(serde::ser::Error::custom(
-                "invalid registration evidence time",
-            )),
         }
     }
 }
 
 impl RegistrationDidEvidence {
-    pub fn validate_shape(&self) -> Result<()> {
-        if self.accepted_at.is_some() == self.validated_at.is_some() {
-            return Err(WireError::Protocol(
-                "expected exactly one registration time".into(),
-            ));
+    pub fn accepted_at(&self) -> Option<Timestamp> {
+        match self.time {
+            RegistrationTime::Accepted(at) => Some(at),
+            RegistrationTime::Validated(_) => None,
         }
+    }
+
+    pub fn validated_at(&self) -> Option<Timestamp> {
+        match self.time {
+            RegistrationTime::Validated(at) => Some(at),
+            RegistrationTime::Accepted(_) => None,
+        }
+    }
+
+    pub fn validate_shape(&self) -> Result<()> {
         validate_registration_did_evidence_fields(
             &self.principal_id,
             &self.did,

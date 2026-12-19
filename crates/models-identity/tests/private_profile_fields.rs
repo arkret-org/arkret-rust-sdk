@@ -65,6 +65,7 @@ fn private_plaintext_requires_the_closed_wrapper_and_profile_text_bounds() {
     for value in [
         json!({"profile_fields":{}}),
         json!({"profile_fields":{"biography":"private"}}),
+        json!({"profile_fields":{"biography":"界".repeat(256)}}),
     ] {
         registry.validate_value(schema, &value).unwrap();
         let decoded: PrivateProfileFields = serde_json::from_value(value.clone()).unwrap();
@@ -80,10 +81,5 @@ fn private_plaintext_requires_the_closed_wrapper_and_profile_text_bounds() {
     }
     let oversized = json!({"profile_fields":{"biography":"x".repeat(257)}});
     assert!(registry.validate_value(schema, &oversized).is_err());
-    assert!(
-        serde_json::from_value::<PrivateProfileFields>(oversized)
-            .unwrap()
-            .validate()
-            .is_err()
-    );
+    assert!(serde_json::from_value::<PrivateProfileFields>(oversized).is_err());
 }

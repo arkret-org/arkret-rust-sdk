@@ -33,6 +33,10 @@ pub struct PcrGenesisAdmissionInput {
     pub control_key_digest: Hash,
     pub idempotency_key: IdempotencyKey,
     pub registration_request_digest: Hash,
+    pub account_subject: Hash,
+    pub identity_creation_lease_id: String,
+    pub lease_fence: u64,
+    pub initial_session: arkret_models_identity::InitialSessionGrantIntent,
     pub principal_registration_anchor: PrincipalRegistrationAnchor,
     pub registration_did_evidence: RegistrationDidEvidence,
     #[serde(
@@ -53,6 +57,15 @@ pub struct PcrGenesisAdmissionInput {
 
 impl PcrGenesisAdmissionInput {
     pub fn validate(&self) -> Result<()> {
+        self.initial_session.validate()?;
+        if self.idempotency_key.as_str()
+            != format!("pcr-genesis:{}", self.registration_request_digest)
+            || self.initial_session.audience_id != self.account_authority_id
+        {
+            return Err(WireError::Protocol(
+                "PCR frozen request or session audience differs".into(),
+            ));
+        }
         self.principal_registration_anchor.validate()?;
         self.registration_did_evidence.validate_shape()?;
         self.genesis_unit.validate_ordered_envelopes()?;
@@ -78,7 +91,18 @@ impl PcrGenesisAdmissionInput {
         macro_rules! bind_registration {
             ($proof:ident) => {{
                 $proof.validate_shape()?;
-                if self.principal_id != $proof.principal_id
+                if self.account_authority_id != $proof.audience_id
+                    || self.account_subject != $proof.account_subject
+                    || self.identity_creation_lease_id != $proof.identity_creation_lease_id
+                    || self.lease_fence != $proof.lease_fence
+                    || self.initial_session.canonical_request_digest()?
+                        != $proof.initial_session_request_digest
+                    || self
+                        .initial_session
+                        .session_public_key
+                        .thumbprint_sha256()?
+                        != $proof.dpop_jkt
+                    || self.principal_id != $proof.principal_id
                     || self.did != $proof.did
                     || self.pcr_realm_id != $proof.pcr_realm_id
                     || self.did_version_id != $proof.did_version_id
@@ -102,13 +126,13 @@ impl PcrGenesisAdmissionInput {
             &self.account_registration_control_proof,
         ) {
             (Some(proof), None)
-                if self.registration_did_evidence.accepted_at.is_some()
+                if self.registration_did_evidence.accepted_at().is_some()
                     && proof.proof_kind.registration_anchor_kind()
                         == self.principal_registration_anchor.anchor_kind() =>
             {
                 bind_registration!(proof)
             }
-            (None, Some(proof)) if self.registration_did_evidence.validated_at.is_some() => {
+            (None, Some(proof)) if self.registration_did_evidence.validated_at().is_some() => {
                 bind_registration!(proof)
             }
             _ => {
@@ -188,6 +212,22 @@ impl PcrGenesisAdmissionInput {
         if authorize_payload.authorization_binding_kind
             != DeviceAuthorizationBindingKind::RegistrationAnchor
             || !authorized_by_root
+            || authorize.actor_id != create.actor_id
+            || self.initial_session.device_id != descriptor.device_id
+            || authorize_payload.authorized_device_generation != 1
+            || authorize_payload
+                .account_generation_cert
+                .as_ref()
+                .is_none_or(|cert| {
+                    cert.device_generation != 1
+                        || cert.anchor_device_id != descriptor.device_id
+                        || create
+                            .actor_id
+                            .as_account_id()
+                            .is_none_or(|id| id != &cert.account_id)
+                        || cert.previous_generation_cert_digest.is_some()
+                        || cert.previous_policy_digest.is_some()
+                })
             || descriptor.device_id != authorize_payload.device_id
             || descriptor.device_public_key_did != authorize_payload.device_public_key_did
             || descriptor.hpke_key != authorize_payload.hpke_key
@@ -220,6 +260,44 @@ pub struct PcrGenesisAdmissionResponseBody {
     pub commits: [StreamCommit; 2],
 }
 
+/// Structural validation shared by the authenticated private admission and public
+/// registration responses. The Account Authority must additionally verify both
+/// signatures against the pinned Station before accepting the private response.
+pub(crate) fn validate_genesis_commits(
+    commits: &[StreamCommit; 2],
+    realm_id: &RealmId,
+    unit: &PcrGenesisUnit,
+) -> Result<()> {
+    let [create_commit, authorize_commit] = commits;
+    create_commit.validate_shape()?;
+    authorize_commit.validate_successor_of(create_commit)?;
+    create_commit.validate_content_address()?;
+    authorize_commit.validate_content_address()?;
+    if create_commit.stream_position != 0
+        || authorize_commit.stream_position != 1
+        || !matches!(
+            create_commit.stream_ref,
+            arkret_wire::StreamRef::Realm { .. }
+        )
+        || create_commit.authority_ref
+            != arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(
+                create_commit.event_ref.clone(),
+            )
+        || authorize_commit.authority_ref != create_commit.authority_ref
+        || create_commit.governance_generation != 0
+        || authorize_commit.governance_generation != 0
+        || create_commit.realm_id() != Some(realm_id)
+        || authorize_commit.realm_id() != Some(realm_id)
+        || create_commit.event_ref != unit.create().event_id
+        || authorize_commit.event_ref != unit.founding_authorize().event_id
+    {
+        return Err(WireError::Protocol(
+            "PCR genesis commit chain does not match original events".into(),
+        ));
+    }
+    Ok(())
+}
+
 impl PcrGenesisAdmissionResponseBody {
     pub fn validate_against(&self, request: &PcrGenesisAdmissionInput) -> Result<()> {
         request.validate()?;
@@ -231,16 +309,17 @@ impl PcrGenesisAdmissionResponseBody {
             .ok_or_else(|| {
                 WireError::Protocol("PCR genesis omits founding device descriptor".to_owned())
             })?;
-        let [create_commit, authorize_commit] = &self.commits;
-        create_commit.validate_shape()?;
-        authorize_commit.validate_successor_of(create_commit)?;
-        if self.principal_id != request.principal_id
+        validate_genesis_commits(&self.commits, &request.pcr_realm_id, &request.genesis_unit)?;
+        if self.resolution.did != request.did
+            || self.resolution.version_id != request.did_version_id
+            || self.resolution.method_history_head
+                != request.registration_did_evidence.method_history_head
+            || self.resolution.resolution_event_ref
+                != request.genesis_unit.create().event_id.as_str()
+            || self.resolution.updated_at != request.genesis_unit.create().created_at
+            || self.principal_id != request.principal_id
             || self.pcr_realm_id != request.pcr_realm_id
             || self.accepted_device_id != descriptor.device_id
-            || create_commit.realm_id() != Some(&request.pcr_realm_id)
-            || authorize_commit.realm_id() != Some(&request.pcr_realm_id)
-            || create_commit.event_ref != request.genesis_unit.create().event_id
-            || authorize_commit.event_ref != request.genesis_unit.founding_authorize().event_id
         {
             return Err(WireError::Protocol(
                 "PCR genesis commits do not match the submitted unit".to_owned(),

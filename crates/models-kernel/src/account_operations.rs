@@ -150,10 +150,20 @@ impl AccountRegisterResponseBody {
             ));
         }
         self.binding_receipt.validate_shape()?;
-        let [create, authorize] = &self.pcr_genesis_commits;
-        create.validate_shape()?;
-        authorize.validate_successor_of(create)?;
-        Ok(())
+        let (unit, realm_id) = match (
+            &request.identity_creation,
+            &request.published_identity,
+            &request.proof,
+        ) {
+            (Some(reg), None, None) => (&reg.pcr_genesis_unit, &reg.control_proof.pcr_realm_id),
+            (None, Some(reg), Some(proof)) => (&reg.pcr_genesis_unit, &proof.pcr_realm_id),
+            _ => return Err(WireError::Protocol("missing registration branch".into())),
+        };
+        crate::principal_operations::validate_genesis_commits(
+            &self.pcr_genesis_commits,
+            realm_id,
+            unit,
+        )
     }
 }
 

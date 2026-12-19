@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=303, reserved_not_emitted=29
+// Entries: reason_codes=301, reserved_not_emitted=29
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -108,8 +108,6 @@ pub enum ReasonCode {
     HlcLogicalOverflow,
     HumanApprovalRequired,
     IdentityCreationAlreadyAccepted,
-    IdentityCreationChallengeAlreadyConsumed,
-    IdentityCreationChallengeExpired,
     IdentityCreationLeaseFenced,
     IdentityMethodEvidenceInvalid,
     InitialSessionRequestMismatch,
@@ -446,10 +444,6 @@ impl ReasonCode {
     pub const HUMAN_APPROVAL_REQUIRED: &'static str = "human_approval_required";
     pub const IDENTITY_CREATION_ALREADY_ACCEPTED: &'static str =
         "identity_creation_already_accepted";
-    pub const IDENTITY_CREATION_CHALLENGE_ALREADY_CONSUMED: &'static str =
-        "identity_creation_challenge_already_consumed";
-    pub const IDENTITY_CREATION_CHALLENGE_EXPIRED: &'static str =
-        "identity_creation_challenge_expired";
     pub const IDENTITY_CREATION_LEASE_FENCED: &'static str = "identity_creation_lease_fenced";
     pub const IDENTITY_METHOD_EVIDENCE_INVALID: &'static str = "identity_method_evidence_invalid";
     pub const INITIAL_SESSION_REQUEST_MISMATCH: &'static str = "initial_session_request_mismatch";
@@ -806,10 +800,6 @@ impl ReasonCode {
             Self::HlcLogicalOverflow => Self::HLC_LOGICAL_OVERFLOW,
             Self::HumanApprovalRequired => Self::HUMAN_APPROVAL_REQUIRED,
             Self::IdentityCreationAlreadyAccepted => Self::IDENTITY_CREATION_ALREADY_ACCEPTED,
-            Self::IdentityCreationChallengeAlreadyConsumed => {
-                Self::IDENTITY_CREATION_CHALLENGE_ALREADY_CONSUMED
-            }
-            Self::IdentityCreationChallengeExpired => Self::IDENTITY_CREATION_CHALLENGE_EXPIRED,
             Self::IdentityCreationLeaseFenced => Self::IDENTITY_CREATION_LEASE_FENCED,
             Self::IdentityMethodEvidenceInvalid => Self::IDENTITY_METHOD_EVIDENCE_INVALID,
             Self::InitialSessionRequestMismatch => Self::INITIAL_SESSION_REQUEST_MISMATCH,
@@ -1171,10 +1161,6 @@ impl ReasonCode {
             Self::HLC_LOGICAL_OVERFLOW => Self::HlcLogicalOverflow,
             Self::HUMAN_APPROVAL_REQUIRED => Self::HumanApprovalRequired,
             Self::IDENTITY_CREATION_ALREADY_ACCEPTED => Self::IdentityCreationAlreadyAccepted,
-            Self::IDENTITY_CREATION_CHALLENGE_ALREADY_CONSUMED => {
-                Self::IdentityCreationChallengeAlreadyConsumed
-            }
-            Self::IDENTITY_CREATION_CHALLENGE_EXPIRED => Self::IdentityCreationChallengeExpired,
             Self::IDENTITY_CREATION_LEASE_FENCED => Self::IdentityCreationLeaseFenced,
             Self::IDENTITY_METHOD_EVIDENCE_INVALID => Self::IdentityMethodEvidenceInvalid,
             Self::INITIAL_SESSION_REQUEST_MISMATCH => Self::InitialSessionRequestMismatch,
@@ -1984,19 +1970,9 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "The exact Principal Control Realm genesis for this provisional identity has already been accepted and MUST NOT be abandoned. The Account Authority checks the frozen identity creation operation and durable PCR submission/result evidence. An uncertain dispatch is not evidence of non-acceptance. Return the stable terminal result without creating an orphan anchor tombstone, suppressing the checkpoint or releasing the lease. Established identities use the account deletion / erasure path. See zh/identity/key-management.md §5.0.2.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::IDENTITY_CREATION_CHALLENGE_ALREADY_CONSUMED,
-        applies_to: &["identity_creation", "service_call"],
-        description: "The identity-binding challenge was already consumed and the request is not a byte-identical replay whose canonical request digest matches the stored successful outcome. The Account Authority MUST reject it before any state transition; an exact replay returns the recorded outcome instead of this code.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::IDENTITY_CREATION_CHALLENGE_EXPIRED,
-        applies_to: &["identity_creation", "service_call"],
-        description: "The persisted identity-binding challenge expired before first successful consumption. The Account Authority MUST reject before publishing the DID operation or relaying PCR genesis, and the client must obtain a fresh challenge for the same frozen draft.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::IDENTITY_CREATION_LEASE_FENCED,
         applies_to: &["identity_creation"],
-        description: "The identity-creation lease fence is no longer current. A stale holder cannot publish or complete the frozen account/principal registration.",
+        description: "Registration failed_precondition (409): missing or expired execution lease before freeze, lease identity mismatch, stale fence or displaced holder. Expiry alone does not invalidate a frozen reservation.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::IDENTITY_METHOD_EVIDENCE_INVALID,
@@ -2401,7 +2377,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::PROOF_INVALID,
         applies_to: &["auth_decision", "service_call"],
-        description: "A runtime key-pairing or session-grant proof (DID `assertionMethod` signature, agent_key_proof transcript, etc.) failed signature verification, transcript binding, or `proof_kind` check. Distinct from `signature_invalid` in that the wire shape was syntactically valid but the proof semantics did not bind to the expected principal / nonce / audience. See zh/identity/key-management.md §3.6.2. For issue_recovery_completion_grant only, paired with HTTP 401 reauthentication_required, it exclusively means the issuer has serialized against all first acceptances, found no accepted or unresolved operation and confirmed the exact frozen PoP expired; no old-body first acceptance may follow. It permits same-holder client CAS replacement of only the PoP and request digest, with fresh authentication still mandatory. Other proof or current-eligibility errors must not emit this combination. See zh/identity/security-transactions.md section 2.3.",
+        description: "A runtime key-pairing or session-grant proof (DID `assertionMethod` signature, agent_key_proof transcript, etc.) failed signature verification, transcript binding, or `proof_kind` check. Distinct from `signature_invalid` in that the wire shape was syntactically valid but the proof semantics did not bind to the expected principal / nonce / audience. See zh/identity/key-management.md §3.6.2. For issue_recovery_completion_grant only, paired with HTTP 401 reauthentication_required, it exclusively means the issuer has serialized against all first acceptances, found no accepted or unresolved operation and confirmed the exact frozen PoP expired; no old-body first acceptance may follow. It permits same-holder client CAS replacement of only the PoP and request digest, with fresh authentication still mandatory. Other proof or current-eligibility errors must not emit this combination. See zh/identity/security-transactions.md section 2.3. For registration, signature_invalid (401) with this reason identifies an invalid control proof or anchor binding.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_GATEWAY_UNREACHABLE,

@@ -3453,6 +3453,32 @@ mod historical_verification_tests {
     }
 
     #[test]
+    fn completed_evidence_has_exactly_one_branch_clock() {
+        let (prepared, seed, at) = registration_fixture();
+        let draft = sign_registration_did_evidence_draft(&prepared.submit_body, at, &seed).unwrap();
+        let accepted = draft.clone().accept(at).unwrap();
+        let validated = draft.finalize_published(at).unwrap();
+        for evidence in [accepted, validated] {
+            let mut value = serde_json::to_value(&evidence).unwrap();
+            let decode = |v| serde_json::from_value::<arkret_wire::RegistrationDidEvidence>(v);
+            assert_eq!(decode(value.clone()).unwrap(), evidence);
+            let (present, absent) = if evidence.accepted_at().is_some() {
+                ("accepted_at", "validated_at")
+            } else {
+                ("validated_at", "accepted_at")
+            };
+            assert!(value.get(absent).is_none());
+            value[absent] = value[present].clone();
+            assert!(decode(value.clone()).is_err());
+            value[absent] = serde_json::Value::Null;
+            assert!(decode(value.clone()).is_err());
+            value.as_object_mut().unwrap().remove(absent);
+            value.as_object_mut().unwrap().remove(present);
+            assert!(decode(value).is_err());
+        }
+    }
+
+    #[test]
     fn registration_evidence_accepts_every_registry_acceptance_instant() {
         let (prepared, root_seed, created_at) = registration_fixture();
         let draft =
@@ -3475,7 +3501,7 @@ mod historical_verification_tests {
                 .clone()
                 .accept(created_at + delta)
                 .expect("cross-Authority acceptance time must never be range-checked");
-            assert_eq!(evidence.accepted_at, Some(created_at + delta));
+            assert_eq!(evidence.accepted_at(), Some(created_at + delta));
             assert_eq!(evidence.control_proof.created_at, created_at);
             evidence.validate_shape().unwrap();
             evidence.canonical_digest().unwrap();

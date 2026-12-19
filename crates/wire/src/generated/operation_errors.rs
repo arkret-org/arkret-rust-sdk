@@ -105,8 +105,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[],
     // ak.gate.account.command.register.v1
     &[
-        OperationSpecificError::Reason(ReasonCode::IdentityCreationChallengeExpired),
-        OperationSpecificError::Reason(ReasonCode::IdentityCreationChallengeAlreadyConsumed),
         OperationSpecificError::Reason(ReasonCode::AccountBindingPrincipalMismatch),
         OperationSpecificError::Reason(ReasonCode::CrossDomainReplayRejected),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
