@@ -187,9 +187,6 @@ pub fn validate_managed_service_sources(
 ) -> Result<(), AuthorityError> {
     // The accepted Realm actor is a Bot, including when it acts as a gateway.
     // A represented author has no independent provision or Device.
-    if role != ManagedActorRole::Bot {
-        return Err(AuthorityError::Regrant);
-    }
     let CapabilitySubject::Actor(subject) = &child.subject else {
         return Err(AuthorityError::Coverage);
     };
@@ -604,7 +601,9 @@ fn walk<'g, 'a>(
 }
 
 fn issuer_did(actor: &ActorId) -> Result<&arkret_wire::DidCoreId, AuthorityError> {
-    actor.signing_principal_id().ok_or(AuthorityError::UnprovedPath)
+    actor
+        .signing_principal_id()
+        .ok_or(AuthorityError::UnprovedPath)
 }
 
 // The walk collects one verified branch from terminal to root. Each rule sees

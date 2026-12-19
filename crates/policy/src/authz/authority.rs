@@ -883,9 +883,6 @@ pub fn validate_managed_service_child(
     role: arkret_models_kernel::governance::grant_constraint::ManagedActorRole,
     resource_is_narrower: impl FnOnce(&str, &str) -> bool,
 ) -> bool {
-    if role != arkret_models_kernel::governance::grant_constraint::ManagedActorRole::Bot {
-        return false;
-    }
     let binding = |grant: &Grant| {
         let mut bindings = grant.constraints.iter().filter(|constraint| {
             matches!(

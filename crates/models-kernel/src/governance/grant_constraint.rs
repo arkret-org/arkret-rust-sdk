@@ -1190,6 +1190,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn represented_ghost_cannot_receive_a_managed_role_constraint() {
+        let control = |roles: Value| {
+            serde_json::json!({
+                "constraint_kind": "authority_control", "effect": "allow",
+                "authority_regrant_allowed": true, "max_authority_depth": 1,
+                "allowed_managed_actor_roles": roles,
+            })
+        };
+        assert!(
+            serde_json::from_value::<GrantConstraint>(control(serde_json::json!(["bot"]))).is_ok()
+        );
+        assert!(
+            serde_json::from_value::<GrantConstraint>(control(serde_json::json!(["ghost"])))
+                .is_err()
+        );
+        assert!(
+            serde_json::from_value::<GrantConstraint>(control(serde_json::json!(["bot", "ghost"])))
+                .is_err()
+        );
+    }
+
+    #[test]
     fn removed_idle_field_is_invalid_even_when_null_or_combined_with_a_hard_limit() {
         for value in [Value::Null, serde_json::json!("PT30M")] {
             assert!(
@@ -1286,7 +1308,6 @@ mod tests {
 #[serde(rename_all = "snake_case")]
 pub enum ManagedActorRole {
     Bot,
-    Ghost,
 }
 
 #[cfg(feature = "openapi")]
