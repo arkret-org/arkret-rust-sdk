@@ -107,17 +107,17 @@ impl Client {
     pub fn with_account_gate(&self, gate: &str) -> Result<Self> {
         let base = Self::account_gate_service_base(gate)?;
         // Separately deployed, explicitly enabled local Account Authorities may
-        // use HTTP on another port. Keep generic rebasing and DID discovery
-        // confined to their configured port; this path is only for the already
-        // trusted Account Authority gate descriptor.
-        if self.allow_insecure_localhost
-            && base.scheme() == "http"
+        // use another port. TLS remains mandatory unless local HTTP was enabled.
+        // Keep generic rebasing and DID discovery confined to their configured
+        // port; this path is only for the already trusted gate descriptor.
+        if (base.scheme() == "https"
+            || (self.allow_insecure_localhost && base.scheme() == "http"))
             && is_localhost(&base)
             && base.host_str() == self.base_url.host_str()
             && self.permits_loopback_discovery(&self.base_url)
         {
             let host = base.host_str().expect("checked loopback host");
-            let port = base.port_or_known_default().expect("HTTP has a port");
+            let port = base.port_or_known_default().expect("HTTP(S) has a port");
             let mut client = self.clone();
             client.loopback_method_scope = Some(
                 crate::service_method_resolution::LoopbackMethodScope::new(host, port)?,

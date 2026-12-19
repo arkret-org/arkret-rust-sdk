@@ -541,6 +541,16 @@ fn explicit_local_account_gate_rebases_only_to_its_trusted_loopback_origin() {
         .build()
         .unwrap();
     assert!(strict.with_account_gate(authority).is_err());
+    let tls_authority = "https://127.0.0.1:9001/_arkret/gate/account";
+    assert!(
+        strict
+            .with_base_url(Url::parse("https://127.0.0.1:9001/").unwrap())
+            .is_err()
+    );
+    assert_eq!(
+        strict.with_account_gate(tls_authority).unwrap().base_url().as_str(),
+        "https://127.0.0.1:9001/"
+    );
 }
 
 #[test]
