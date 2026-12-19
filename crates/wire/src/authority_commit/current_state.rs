@@ -1470,6 +1470,32 @@ pub enum CurrentState {
 }
 
 impl CurrentState {
+    /// Produce the canonical current-state value defined by the selector and
+    /// the enclosing Realm. A redundant local member must agree with its
+    /// context before it can be omitted.
+    pub fn compact_for_realm(&self, realm_id: &RealmId) -> Result<Self> {
+        self.project_value(realm_id, false)
+    }
+
+    /// Reconstruct the local entity from a compact value. Callers may use the
+    /// result as authority only after verifying the containing signed object.
+    pub fn materialize_for_realm(&self, realm_id: &RealmId) -> Result<Self> {
+        self.project_value(realm_id, true)
+    }
+
+    fn project_value(&self, realm_id: &RealmId, materialize: bool) -> Result<Self> {
+        let Self::Value {
+            selector,
+            revision,
+            value,
+        } = self;
+        Ok(Self::Value {
+            selector: selector.clone(),
+            revision: revision.clone(),
+            value: selector.project_value(Some(realm_id), value, materialize)?,
+        })
+    }
+
     /// Current join revision for this exact Realm and complete actor identity.
     pub fn active_realm_member_revision(
         &self,
@@ -1490,3 +1516,138 @@ impl CurrentState {
         .then(|| revision.clone())
     }
 }
+
+impl CurrentSelector {
+    /// Canonical CAS input for the current value, excluding the revision and selector.
+    pub fn compact_value(&self, realm_id: &RealmId, value: &Value) -> Result<Value> {
+        self.project_value(Some(realm_id), value, false)
+    }
+
+    pub fn state_digest(&self, realm_id: &RealmId, value: &Value) -> Result<Hash> {
+        Ok(Hash::new(arkret_canonical::canonical_sha256(
+            &self.compact_value(realm_id, value)?,
+        )?)?)
+    }
+
+    /// Project a current value whose registered restoration paths need only the selector.
+    pub fn compact_value_from_selector(&self, value: &Value) -> Result<Value> {
+        self.project_value(None, value, false)
+    }
+
+    /// Restore a compact value whose registered restoration paths need only the selector.
+    pub fn materialize_value_from_selector(&self, value: &Value) -> Result<Value> {
+        self.project_value(None, value, true)
+    }
+
+    fn project_value(
+        &self,
+        realm_id: Option<&RealmId>,
+        value: &Value,
+        materialize: bool,
+    ) -> Result<Value> {
+        let selector = serde_json::to_value(self)?;
+        let kind = selector
+            .get("kind")
+            .and_then(Value::as_str)
+            .ok_or_else(|| WireError::Protocol("current selector has no kind".into()))?;
+        let kind = if kind == "policy" && value.get("policy_revision").is_some() {
+            "recovery_policy"
+        } else {
+            kind
+        };
+        let Some(projection) = CURRENT_VALUE_PROJECTIONS
+            .iter()
+            .find(|row| row.kind == kind)
+        else {
+            return Ok(value.clone());
+        };
+        if let Self::Relation {
+            primary_conflict_domain,
+        } = self
+            && let Some(to_ref) = &primary_conflict_domain.to_ref
+            && value.get("to_ref") != Some(&serde_json::to_value(to_ref)?)
+        {
+            return Err(WireError::Protocol(
+                "relation target differs from selector".into(),
+            ));
+        }
+        let mut projected = value
+            .as_object()
+            .cloned()
+            .ok_or_else(|| WireError::Protocol("current-state value must be an object".into()))?;
+        if materialize {
+            projection.validate(&projected)?;
+        }
+        for (name, source) in projection.restore {
+            let expected = match source {
+                RestoredMember::Constant(constant) => Value::String((*constant).into()),
+                RestoredMember::Realm => serde_json::to_value(realm_id.ok_or_else(|| {
+                    WireError::Protocol("current-state projection requires enclosing Realm".into())
+                })?)?,
+                RestoredMember::Selector(pointer) => {
+                    selector.pointer(pointer).cloned().ok_or_else(|| {
+                        WireError::Protocol(format!(
+                            "current selector omits restoration path {pointer}"
+                        ))
+                    })?
+                }
+            };
+            if materialize {
+                if projected.insert((*name).into(), expected).is_some() {
+                    return Err(WireError::Protocol(format!(
+                        "compact current-state repeats {name}"
+                    )));
+                }
+            } else if let Some(actual) = projected.remove(*name) {
+                if actual != expected {
+                    return Err(WireError::Protocol(format!(
+                        "current-state {name} differs from context"
+                    )));
+                }
+            } else {
+                return Err(WireError::Protocol(format!(
+                    "materialized current-state omits {name}"
+                )));
+            }
+        }
+        if !materialize {
+            projection.validate(&projected)?;
+        }
+        Ok(Value::Object(projected))
+    }
+}
+
+enum RestoredMember {
+    Constant(&'static str),
+    Realm,
+    Selector(&'static str),
+}
+
+struct CurrentValueProjection {
+    kind: &'static str,
+    restore: &'static [(&'static str, RestoredMember)],
+    allowed: &'static [&'static str],
+    required: &'static [&'static str],
+    extensions: bool,
+}
+
+impl CurrentValueProjection {
+    fn validate(&self, value: &serde_json::Map<String, Value>) -> Result<()> {
+        if let Some(key) = value.keys().find(|key| {
+            !self.allowed.contains(&key.as_str())
+                && !(self.extensions && crate::extension_map::is_x_extension_key(key))
+        }) {
+            return Err(WireError::Protocol(format!(
+                "unexpected compact current-state member {key}"
+            )));
+        }
+        if let Some(key) = self.required.iter().find(|key| !value.contains_key(**key)) {
+            return Err(WireError::Protocol(format!(
+                "compact current-state omits required member {key}"
+            )));
+        }
+        Ok(())
+    }
+}
+
+include!("../generated/current_value_projections.rs");

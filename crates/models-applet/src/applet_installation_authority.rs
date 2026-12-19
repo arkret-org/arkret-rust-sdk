@@ -869,6 +869,11 @@ mod authority_material_current_tests {
             realm_id: realm.clone(),
         };
         let commit = arkret_wire::StreamCommitId::from_digest([82; 32]);
+        let grant = arkret_wire::CurrentSelector::CapabilityGrant {
+            grant_id: grant_id.clone(),
+        }
+        .compact_value(&realm, &grant)
+        .unwrap();
         let value = json!({
             "status":"present", "governance_generation":"0",
             "effective_stream_head":{"stream_ref":stream, "commit_id":commit,"stream_position":9},
@@ -894,9 +899,6 @@ mod authority_material_current_tests {
         wrong_id["current_state"]["value"]["id"] = json!(arkret_wire::GrantId::from_event_id(
             &arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [84; 32],)
         ));
-        assert!(
-            validate_present_current_states_for_scope(&scope, &decode(&json!([wrong_id])).unwrap())
-                .is_err()
-        );
+        assert!(decode(&json!([wrong_id])).is_err());
     }
 }

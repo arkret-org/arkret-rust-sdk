@@ -61,10 +61,15 @@ fn exact_owned_grant_outcome_binds_value_and_disallows_never_written() {
         "stream_ref":{"kind":"realm","realm_id":grant["realm_id"]}, "selector":{"kind":"capability_grant", "grant_id":grant["id"]}
     }))
     .unwrap();
+    let compact = arkret_wire::CurrentSelector::CapabilityGrant {
+        grant_id: serde_json::from_value(grant["id"].clone()).unwrap(),
+    }
+    .compact_value_from_selector(&grant)
+    .unwrap();
     let value = serde_json::json!({
         "status":"present",  "governance_generation":"0",
         "effective_stream_head":{"stream_ref":{"kind":"realm","realm_id":grant["realm_id"]}, "commit_id":commit,"stream_position":9},
-        "current_state":{"selector":request.selector,"revision":{"commit_id":commit,"stream_position":9},"value":grant}
+        "current_state":{"selector":request.selector,"revision":{"commit_id":commit,"stream_position":9},"value":compact}
     });
     let outcome: ExactCurrentStateReadResponseBody = serde_json::from_value(value.clone()).unwrap();
     outcome.validate_for_request(&request, 0).unwrap();
@@ -73,12 +78,7 @@ fn exact_owned_grant_outcome_binds_value_and_disallows_never_written() {
         serde_json::json!(arkret_wire::GrantId::from_event_id(
             &arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [33; 32])
         ));
-    assert!(
-        serde_json::from_value::<ExactCurrentStateReadResponseBody>(mismatch)
-            .unwrap()
-            .validate_for_request(&request, 0)
-            .is_err()
-    );
+    assert!(serde_json::from_value::<ExactCurrentStateReadResponseBody>(mismatch).is_err());
     let mut absence = value;
     absence["status"] = serde_json::json!("never_written");
     absence.as_object_mut().unwrap().remove("current_state");

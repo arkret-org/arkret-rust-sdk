@@ -747,7 +747,6 @@ fn realm_sync_entry_field_order_matches_the_schema() {
                 "limited": false,
                 "max_window_event_count": 20,
                 "complete": true,
-                "e2ee_epoch": null,
             }))
             .unwrap(),
         ]),

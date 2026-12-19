@@ -425,6 +425,18 @@ pub struct RelationStateValue {
 impl Relation {
     pub const SCHEMA: &'static str = SchemaId::RELATION_V1;
 
+    /// Read a Realm-bound materialized current entity after its compact row
+    /// and containing authority have been validated.
+    pub fn from_materialized_current_value(
+        value: &Value,
+        realm: &RealmId,
+        domain: &RelationPrimaryConflictDomain,
+    ) -> Result<Self> {
+        let relation: Self = serde_json::from_value(value.clone())?;
+        relation.validate_current_for_domain(realm, domain)?;
+        Ok(relation)
+    }
+
     /// Restore the object members owned by the Realm and the signed selector.
     pub fn from_current_value(
         value: &Value,

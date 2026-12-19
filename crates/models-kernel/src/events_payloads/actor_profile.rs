@@ -65,11 +65,17 @@ impl ActorProfileUpdatePayload {
     }
 
     /// The digest an optional `expected_state_digest` compares: SHA-256 over
-    /// the RFC 8785 bytes of the complete current value.
+    /// the RFC 8785 bytes of the registered compact current-state value.
     pub fn state_digest(current: &ActorProfile) -> Result<Hash> {
-        Ok(Hash::new(canonical::sha256_digest(
-            &canonical::canonical_json_bytes(current)?,
-        ))?)
+        let actor_profile_id = current.id.clone().ok_or_else(|| {
+            WireError::Protocol("current Actor Profile has no registered id".into())
+        })?;
+        let realm_id = current
+            .realm_id
+            .as_ref()
+            .ok_or_else(|| WireError::Protocol("current Actor Profile has no Realm".into()))?;
+        arkret_wire::CurrentSelector::ActorProfile { actor_profile_id }
+            .state_digest(realm_id, &serde_json::to_value(current)?)
     }
 
     /// The update result: apply the patch to the frozen current value, keep

@@ -64,7 +64,7 @@ struct RealmSnapshotHistoryBasisWire {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(try_from = "RealmStateSnapshotWire")]
 #[cfg_attr(
     feature = "openapi",
@@ -90,6 +90,49 @@ pub struct RealmStateSnapshot {
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
     pub signature: DetachedObjectSignature,
+}
+
+// Keep the signed wire projection confined to the enclosing Realm context.
+#[derive(Serialize)]
+struct RealmStateSnapshotSerialization<'a> {
+    snapshot_id: &'a RealmSnapshotId,
+    realm_id: &'a RealmId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    governance_generation: u64,
+    #[serde(rename = "snapshot_kind")]
+    purpose: RealmSnapshotPurpose,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    history_basis: Option<&'a RealmSnapshotHistoryBasis>,
+    visible_stream_heads: &'a [CommitStreamHead],
+    current_state_entries: Vec<CurrentState>,
+    retention_and_history_floor: &'a RetentionAndHistoryFloor,
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+    created_at: Timestamp,
+    signature: &'a DetachedObjectSignature,
+}
+
+impl Serialize for RealmStateSnapshot {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        let current_state_entries = self
+            .current_state_entries
+            .iter()
+            .map(|entry| entry.compact_for_realm(&self.realm_id))
+            .collect::<Result<Vec<_>>>()
+            .map_err(serde::ser::Error::custom)?;
+        RealmStateSnapshotSerialization {
+            snapshot_id: &self.snapshot_id,
+            realm_id: &self.realm_id,
+            governance_generation: self.governance_generation,
+            purpose: self.purpose,
+            history_basis: self.history_basis.as_ref(),
+            visible_stream_heads: &self.visible_stream_heads,
+            current_state_entries,
+            retention_and_history_floor: &self.retention_and_history_floor,
+            created_at: self.created_at,
+            signature: &self.signature,
+        }
+        .serialize(serializer)
+    }
 }
 
 #[derive(Deserialize)]
@@ -142,6 +185,11 @@ impl TryFrom<RealmStateSnapshotWire> for RealmStateSnapshot {
                 })
             })
             .transpose()?;
+        let current_state_entries = wire
+            .current_state_entries
+            .iter()
+            .map(|entry| entry.materialize_for_realm(&wire.realm_id))
+            .collect::<Result<Vec<_>>>()?;
         Ok(Self {
             snapshot_id: wire.snapshot_id,
             realm_id: wire.realm_id,
@@ -149,7 +197,7 @@ impl TryFrom<RealmStateSnapshotWire> for RealmStateSnapshot {
             purpose: wire.purpose,
             history_basis,
             visible_stream_heads: wire.visible_stream_heads,
-            current_state_entries: wire.current_state_entries,
+            current_state_entries,
             retention_and_history_floor: wire.retention_and_history_floor,
             created_at: wire.created_at,
             signature: wire.signature,

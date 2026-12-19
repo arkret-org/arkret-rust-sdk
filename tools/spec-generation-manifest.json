@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "generator": "current-state-projections",
+      "outputs": [
+        "crates/wire/src/generated/current_value_projections.rs"
+      ],
+      "owner": "arkret-wire",
+      "mode": "registered+descriptor",
+      "artifacts": [
+        "registry/contract-registry.json",
+        "schemas/*.json"
+      ]
+    },
+    {
       "generator": "event-kinds",
       "outputs": [
         "crates/wire/src/generated/event_kinds.rs"

@@ -18,6 +18,55 @@ impl AccountCurrentCoverage {
     }
 }
 
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AccountStateViewWire {
+    realm_id: RealmId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    governance_generation: u64,
+    stream_heads: Vec<CommitStreamHead>,
+    entries: Vec<CurrentState>,
+}
+
+impl TryFrom<AccountStateViewWire> for AccountStateView {
+    type Error = WireError;
+
+    fn try_from(wire: AccountStateViewWire) -> Result<Self> {
+        let entries = wire
+            .entries
+            .iter()
+            .map(|entry| entry.materialize_for_realm(&wire.realm_id))
+            .collect::<Result<Vec<_>>>()?;
+        Ok(Self {
+            realm_id: wire.realm_id,
+            governance_generation: wire.governance_generation,
+            stream_heads: wire.stream_heads,
+            entries,
+        })
+    }
+}
+
+impl Serialize for AccountStateView {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        let entries = self
+            .entries
+            .iter()
+            .map(|entry| entry.compact_for_realm(&self.realm_id))
+            .collect::<Result<Vec<_>>>()
+            .map_err(serde::ser::Error::custom)?;
+        AccountStateViewWire {
+            realm_id: self.realm_id.clone(),
+            governance_generation: self.governance_generation,
+            stream_heads: self.stream_heads.clone(),
+            entries,
+        }
+        .serialize(serializer)
+    }
+}
+
 impl AccountStateView {
     /// One head per stream, and one entry per selector: a repeated selector
     /// would be two current values for one single-valued coordinate.

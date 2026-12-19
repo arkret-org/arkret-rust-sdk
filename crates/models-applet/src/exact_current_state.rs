@@ -16,8 +16,8 @@ use arkret_models_kernel::events_payloads::moderation::{
 };
 pub use arkret_models_kernel::exact_current_state::CanonicalEventDot;
 use arkret_wire::{
-    AccountId, CommitStreamHead, CurrentRevision, EventId, GrantId, RealmId, Result, StreamRef,
-    WireError,
+    AccountId, CommitStreamHead, CurrentRevision, CurrentSelector, CurrentState, EventId, GrantId,
+    RealmId, Result, StreamRef, WireError,
 };
 use regex::Regex;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -257,9 +257,9 @@ pub enum SidecarExactValue {
     ExchangeControls(arkret_models_collaboration::sidecar::SidecarExchangeControlsValue),
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug)]
 pub struct SidecarExactCurrentState {
+    pub realm_id: RealmId,
     pub selector: SidecarExactSelector,
     pub revision: CurrentRevision,
     pub value: SidecarExactValue,
@@ -314,8 +314,7 @@ pub struct CapabilityGrantExactCurrentSelector {
     pub grant_id: GrantId,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug)]
 pub struct CurrentCapabilityGrant {
     pub selector: CapabilityGrantExactCurrentSelector,
     pub revision: CurrentRevision,
@@ -337,12 +336,188 @@ pub struct AppletRegistrationExactCurrentSelector {
 }
 
 /// Exact accepted Applet registration with its shared typed payload.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug)]
 pub struct CurrentAppletRegistration {
     pub selector: AppletRegistrationExactCurrentSelector,
     pub revision: CurrentRevision,
     pub value: Box<crate::applet::AppletRegistrationPayload>,
+}
+
+// Exact typed results share the same selector-bound projection as snapshot
+// rows. Only the typed, restored domain value reaches the caller.
+fn serialize_projected_row<S: Serializer>(
+    selector: CurrentSelector,
+    revision: &CurrentRevision,
+    value: &impl Serialize,
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    let value = serde_json::to_value(value).map_err(serde::ser::Error::custom)?;
+    let value = selector
+        .compact_value_from_selector(&value)
+        .map_err(serde::ser::Error::custom)?;
+    CurrentState::Value {
+        selector,
+        revision: revision.clone(),
+        value,
+    }
+    .serialize(serializer)
+}
+
+impl Serialize for CurrentCapabilityGrant {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        serialize_projected_row(
+            CurrentSelector::CapabilityGrant {
+                grant_id: self.selector.grant_id.clone(),
+            },
+            &self.revision,
+            &self.value,
+            serializer,
+        )
+    }
+}
+impl<'de> Deserialize<'de> for CurrentCapabilityGrant {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        let CurrentState::Value {
+            selector,
+            revision,
+            value,
+        } = CurrentState::deserialize(deserializer)?;
+        let CurrentSelector::CapabilityGrant { grant_id } = &selector else {
+            return Err(serde::de::Error::custom(
+                "capability grant selector required",
+            ));
+        };
+        let value = selector
+            .materialize_value_from_selector(&value)
+            .map_err(serde::de::Error::custom)?;
+        Ok(Self {
+            selector: CapabilityGrantExactCurrentSelector {
+                kind: CapabilityGrantExactCurrentSelectorKind::CapabilityGrant,
+                grant_id: grant_id.clone(),
+            },
+            revision,
+            value: serde_json::from_value(value).map_err(serde::de::Error::custom)?,
+        })
+    }
+}
+
+impl Serialize for CurrentAppletRegistration {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        serialize_projected_row(
+            CurrentSelector::AppletRegistration {
+                applet_id: self.selector.applet_id.clone(),
+                service_id: self.selector.service_id.clone(),
+            },
+            &self.revision,
+            &self.value,
+            serializer,
+        )
+    }
+}
+impl<'de> Deserialize<'de> for CurrentAppletRegistration {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        let CurrentState::Value {
+            selector,
+            revision,
+            value,
+        } = CurrentState::deserialize(deserializer)?;
+        let CurrentSelector::AppletRegistration {
+            applet_id,
+            service_id,
+        } = &selector
+        else {
+            return Err(serde::de::Error::custom(
+                "Applet registration selector required",
+            ));
+        };
+        let value = selector
+            .materialize_value_from_selector(&value)
+            .map_err(serde::de::Error::custom)?;
+        Ok(Self {
+            selector: AppletRegistrationExactCurrentSelector {
+                kind: AppletRegistrationExactCurrentSelectorKind::AppletRegistration,
+                applet_id: applet_id.clone(),
+                service_id: service_id.clone(),
+            },
+            revision,
+            value: serde_json::from_value(value).map_err(serde::de::Error::custom)?,
+        })
+    }
+}
+
+impl Serialize for SidecarExactCurrentState {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        let realm_id = self.realm_id.clone();
+        let selector = match &self.selector {
+            SidecarExactSelector::Sidecar {} => CurrentSelector::Sidecar { realm_id },
+            SidecarExactSelector::SidecarContext { source_context_ref } => {
+                CurrentSelector::SidecarContext {
+                    realm_id,
+                    source_context_ref: source_context_ref.clone(),
+                }
+            }
+            SidecarExactSelector::SidecarExchangeControls { strand_id } => {
+                CurrentSelector::SidecarExchangeControls {
+                    realm_id,
+                    strand_id: strand_id.clone(),
+                }
+            }
+        };
+        if !self.matches(&self.selector) {
+            return Err(serde::ser::Error::custom(
+                "Sidecar selector and current value differ",
+            ));
+        }
+        serialize_projected_row(selector, &self.revision, &self.value, serializer)
+    }
+}
+impl<'de> Deserialize<'de> for SidecarExactCurrentState {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        let CurrentState::Value {
+            selector,
+            revision,
+            value,
+        } = CurrentState::deserialize(deserializer)?;
+        let value = selector
+            .materialize_value_from_selector(&value)
+            .map_err(serde::de::Error::custom)?;
+        let (realm_id, selector, value) = match selector {
+            CurrentSelector::Sidecar { realm_id } => (
+                realm_id,
+                SidecarExactSelector::Sidecar {},
+                SidecarExactValue::Sidecar(
+                    serde_json::from_value(value).map_err(serde::de::Error::custom)?,
+                ),
+            ),
+            CurrentSelector::SidecarContext {
+                realm_id,
+                source_context_ref,
+            } => (
+                realm_id,
+                SidecarExactSelector::SidecarContext { source_context_ref },
+                SidecarExactValue::Context(
+                    serde_json::from_value(value).map_err(serde::de::Error::custom)?,
+                ),
+            ),
+            CurrentSelector::SidecarExchangeControls {
+                realm_id,
+                strand_id,
+            } => (
+                realm_id,
+                SidecarExactSelector::SidecarExchangeControls { strand_id },
+                SidecarExactValue::ExchangeControls(
+                    serde_json::from_value(value).map_err(serde::de::Error::custom)?,
+                ),
+            ),
+            _ => return Err(serde::de::Error::custom("Sidecar selector required")),
+        };
+        Ok(Self {
+            realm_id,
+            selector,
+            revision,
+            value,
+        })
+    }
 }
 
 impl ExactCurrentStateSelector {
@@ -656,8 +831,8 @@ impl ExactCurrentState {
         match self {
             Self::MemberJoinOrigin(_) | Self::StrandWatch(_) => Ok(()),
             Self::Sidecar(entry) => {
-                if let SidecarExactValue::Sidecar(value) = &entry.value
-                    && &value.id != realm_id
+                if &entry.realm_id != realm_id
+                    || matches!(&entry.value, SidecarExactValue::Sidecar(value) if &value.id != realm_id)
                 {
                     return Err(WireError::Protocol(
                         "Sidecar exact-current entry differs from requested Realm".into(),

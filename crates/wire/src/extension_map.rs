@@ -67,7 +67,7 @@ impl<'de> Deserialize<'de> for XExtensionMap {
     }
 }
 
-fn is_x_extension_key(key: &str) -> bool {
+pub(crate) fn is_x_extension_key(key: &str) -> bool {
     let Some(suffix) = key.strip_prefix("x_") else {
         return false;
     };

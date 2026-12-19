@@ -1781,3 +1781,57 @@ fn mls_http_submission_requires_header_identity_and_rejects_embedded_identity() 
     entity["idempotency_key"] = json!(key);
     assert!(serde_json::from_value::<MlsCommitHttpBody>(entity).is_err());
 }
+
+#[test]
+fn compact_strand_current_binds_signed_context_and_cas_digest() {
+    let realm_id = RealmId::from_event_id(&EventId::from_digest(
+        arkret_canonical::DigestSuite::Sha256,
+        [41; 32],
+    ));
+    let strand_id = StrandId::from_event_id(&EventId::from_digest(
+        arkret_canonical::DigestSuite::Sha256,
+        [42; 32],
+    ));
+    let selector = CurrentSelector::Strand {
+        strand_id: strand_id.clone(),
+    };
+    let creator = ActorId::account(AccountId::new(
+        DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
+        DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+    ));
+    let full = json!({
+        "schema":"ak.schema.strand.v1",
+        "realm_id":realm_id,
+        "id":strand_id,
+        "tracks":{},
+        "state":"active",
+        "created_by":creator,
+        "created_at":"2026-12-19T00:00:00.000Z"
+    });
+    let row = CurrentState::Value {
+        selector: selector.clone(),
+        revision: CurrentRevision {
+            commit_id: StreamCommitId::from_digest([43; 32]),
+            stream_position: 1,
+        },
+        value: full.clone(),
+    };
+    let compact = row.compact_for_realm(&realm_id).unwrap();
+    let expected = json!({"tracks":{},"state":"active","created_by":creator,"created_at":"2026-12-19T00:00:00.000Z"});
+    let CurrentState::Value { value, .. } = &compact;
+    assert_eq!(value, &expected);
+    assert_eq!(compact.materialize_for_realm(&realm_id).unwrap(), row);
+    assert_eq!(
+        selector.state_digest(&realm_id, &full).unwrap().as_str(),
+        arkret_canonical::canonical_sha256(&expected).unwrap()
+    );
+    assert!(row.materialize_for_realm(&realm_id).is_err());
+    let wrong_realm = RealmId::from_event_id(&EventId::from_digest(
+        arkret_canonical::DigestSuite::Sha256,
+        [44; 32],
+    ));
+    assert!(row.compact_for_realm(&wrong_realm).is_err());
+    let mut wrong = full;
+    wrong["strand_id"] = json!(strand_id);
+    assert!(selector.compact_value(&realm_id, &wrong).is_err());
+}

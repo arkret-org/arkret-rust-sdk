@@ -18,7 +18,8 @@
 /// against a whole-Realm token.
 /// Field declaration order is byte-for-byte the `properties` order of
 /// `account-state-view.schema.json#/$defs/current`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(try_from = "AccountStateViewWire")]
 #[serde(deny_unknown_fields)]
 pub struct AccountStateView {
     pub realm_id: RealmId,
