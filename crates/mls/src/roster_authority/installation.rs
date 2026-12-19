@@ -118,7 +118,7 @@ pub fn replay_mls_roster_installation(
 ) -> Result<Option<MlsRosterInstallationProjection>, String> {
     manifest
         .validate_for_request(request)
-        .map_err(|_| unavailable())?;
+        .map_err(|error| format!("{}: manifest: {error}", unavailable()))?;
     if commits.len() as u64 != request.target_epoch
         || records.len() as u64 != manifest.total_record_count
     {
@@ -179,18 +179,18 @@ pub fn replay_mls_roster_installation(
     let genesis_request = super::mls_roster_genesis_material_request(request, manifest);
     let genesis = genesis_material
         .validate_for_request(&genesis_request.as_peer_request())
-        .map_err(|_| unavailable())?;
+        .map_err(|error| format!("{}: Genesis material: {error}", unavailable()))?;
     let group_id = request
         .effective_scope
         .canonical_mls_group_id()
-        .map_err(|_| unavailable())?;
+        .map_err(|error| format!("{}: MLS group ID: {error}", unavailable()))?;
     let mut tracker = MlsPublicGroupTracker::from_accepted_external(
         &genesis.group_info_bytes,
         &genesis.ratchet_tree_bytes,
         group_id.as_str(),
         0,
     )
-    .map_err(|_| unavailable())?;
+    .map_err(|error| format!("{}: Genesis public state: {error}", unavailable()))?;
     let leaves = tracker.leaves().map_err(|_| unavailable())?;
     if leaves.len() != 1
         || leaves[0].actor_id != *actor_id
@@ -233,7 +233,12 @@ pub fn replay_mls_roster_installation(
         } else {
             tracker.process_public_handshake(&bytes)
         }
-        .map_err(|_| unavailable())?;
+        .map_err(|error| {
+            format!(
+                "{}: RFC transition at epoch {epoch}: {error}",
+                unavailable()
+            )
+        })?;
         let MlsPublicHandshakeTransition::Commit {
             previous_epoch,
             epoch: actual_epoch,
@@ -247,16 +252,23 @@ pub fn replay_mls_roster_installation(
         else {
             return Err(unavailable());
         };
+        // Recovery External Commit authenticates the new binding in its AAD.
+        // RFC 9420 requires its GroupContext extensions to be inherited, so the
+        // tracker retains the prior binding until an ordinary Commit updates it.
         if previous_epoch + 1 != epoch
             || actual_epoch != epoch
-            || &tracker.governance_binding().map_err(|_| unavailable())?
-                != payload.governance_binding()
+            || (!external
+                && &tracker.governance_binding().map_err(|_| unavailable())?
+                    != payload.governance_binding())
             || !referenced_proposal_refs.is_empty()
             || !payload
                 .ratchet_tree_ref()
                 .matches_bytes(&tracker.ratchet_tree_bytes().map_err(|_| unavailable())?)
         {
-            return Err(unavailable());
+            return Err(format!(
+                "{}: public transition shape at epoch {epoch}",
+                unavailable()
+            ));
         }
         if external {
             let [
