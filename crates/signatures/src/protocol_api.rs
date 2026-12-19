@@ -91,6 +91,7 @@ pub use proof::{
     sign_ed25519_detached_jws, verify_detached_ed25519_signature,
     verify_ed25519_detached_jws_payload_proof, verify_ed25519_detached_jws_proof,
     verify_ed25519_detached_jws_proof_with_digest_suite, verify_ed25519_signal_proof,
+    verify_event_producer_proof,
 };
 #[cfg(feature = "collaboration")]
 pub use realm_organization::realm_organization_statement_sign;
@@ -194,7 +195,8 @@ where
 
     let method = resolver.resolve_verification_method(&proof.verification_method)?;
     let controller = method.controller.as_ref().unwrap_or(&method.did);
-    if Some(&arkret_wire::project_did_to_core_id(controller)?) != context.actor_id.signing_principal_id()
+    if Some(&arkret_wire::project_did_to_core_id(controller)?)
+        != context.actor_id.signing_principal_id()
     {
         return Err(Error::Protocol(
             "proof verification method controller mismatch".to_owned(),

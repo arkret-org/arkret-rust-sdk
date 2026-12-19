@@ -883,6 +883,9 @@ pub fn validate_managed_service_child(
     role: arkret_models_kernel::governance::grant_constraint::ManagedActorRole,
     resource_is_narrower: impl FnOnce(&str, &str) -> bool,
 ) -> bool {
+    if role != arkret_models_kernel::governance::grant_constraint::ManagedActorRole::Bot {
+        return false;
+    }
     let binding = |grant: &Grant| {
         let mut bindings = grant.constraints.iter().filter(|constraint| {
             matches!(
@@ -924,15 +927,10 @@ pub fn validate_managed_service_child(
         .filter_map(|v| match v {
             GrantConstraint::AuthorityControl {
                 constraint_subkind: None,
-                authority_regrant_allowed,
                 max_authority_depth,
                 allowed_managed_actor_roles,
                 ..
-            } => Some((
-                *authority_regrant_allowed,
-                *max_authority_depth,
-                allowed_managed_actor_roles,
-            )),
+            } => Some((*max_authority_depth, allowed_managed_actor_roles)),
             _ => None,
         })
         .collect();
@@ -959,28 +957,31 @@ pub fn validate_managed_service_child(
                     ..
                 }
             )
-        }) && child.constraints.iter().all(|constraint| {
-        !matches!(
-            constraint,
-            GrantConstraint::AuthorityControl {
-                constraint_subkind: None,
-                ..
-            }
-        ) || matches!(
-            constraint,
-            GrantConstraint::AuthorityControl {
-                max_authority_depth: Some(0),
-                authority_regrant_allowed: false,
-                allowed_managed_actor_roles,
-                applet_id: None,
-                executed_by: None,
-                registration_epoch: None,
-                ..
-            } if ordinary.iter().all(|(_, _, roles)| allowed_managed_actor_roles.is_subset(roles))
-        )
-    }) && ordinary.iter().all(|(regrant, depth, roles)| {
-        roles.contains(&role) && (!regrant || depth.is_none_or(|v| v > 0))
-    }) && child.actions.iter().all(|v| parent.actions.contains(v))
+        })
+        && child.constraints.iter().all(|constraint| {
+            !matches!(
+                constraint,
+                GrantConstraint::AuthorityControl {
+                    constraint_subkind: None,
+                    ..
+                }
+            ) || matches!(
+                constraint,
+                GrantConstraint::AuthorityControl {
+                    max_authority_depth: Some(0),
+                    authority_regrant_allowed: false,
+                    allowed_managed_actor_roles,
+                    applet_id: None,
+                    executed_by: None,
+                    registration_epoch: None,
+                    ..
+                } if ordinary.iter().all(|(_, roles)| allowed_managed_actor_roles.is_subset(roles))
+            )
+        })
+        && ordinary
+            .iter()
+            .all(|(depth, roles)| roles.contains(&role) && depth.is_none_or(|v| v > 0))
+        && child.actions.iter().all(|v| parent.actions.contains(v))
         && child.realm_id == parent.realm_id
         && resource_is_narrower(&child.resource, &parent.resource)
         && parent
@@ -1068,7 +1069,7 @@ mod managed_service_child_tests {
             resource: "realm".into(),
             actions: vec!["ak.message.create".into()],
             constraints: vec![
-                control(false, 0, &[ManagedActorRole::Bot]),
+                control(false, 1, &[ManagedActorRole::Bot]),
                 binding(&service),
             ],
             revoked: false,
@@ -1110,12 +1111,6 @@ mod managed_service_child_tests {
             &parent,
             &child,
             ManagedActorRole::Bot,
-            covers
-        ));
-        assert!(!validate_managed_service_child(
-            &parent,
-            &child,
-            ManagedActorRole::Ghost,
             covers
         ));
         assert!(!validate_managed_service_child(

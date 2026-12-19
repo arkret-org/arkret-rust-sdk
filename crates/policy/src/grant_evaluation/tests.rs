@@ -1612,7 +1612,7 @@ fn managed_control(regrant: bool, depth: u64) -> GrantConstraint {
     c.authority_regrant_allowed = Some(regrant);
     c.max_authority_depth = Some(depth);
     c.allowed_managed_actor_roles =
-        vec![arkret_models_kernel::governance::grant_constraint::ManagedActorRole::Ghost];
+        vec![arkret_models_kernel::governance::grant_constraint::ManagedActorRole::Bot];
     c
 }
 fn typed_managed_parent(seed: u8, actions: &[&str]) -> CapabilityGrant {
@@ -1641,7 +1641,7 @@ fn typed_managed_child(
     };
     let subject = ActorId::realm(arkret_wire::RealmActorId {
         realm_id: parents[0].realm_id.clone().unwrap(),
-        principal_id: "ak:did_core:webvh:zRealmGhostFixture".parse().unwrap(),
+        principal_id: "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
     });
     let mut constraints = parents[0].constraints.clone();
     for c in &mut constraints {
@@ -1681,42 +1681,42 @@ fn managed_source_contributions_cover_actions_resources_and_full_identity() {
     let a = typed_managed_parent(201, &["ak.message.create"]);
     let b = typed_managed_parent(202, &["ak.event.read"]);
     let mut c = typed_managed_child(&[&a, &b]);
-    assert!(validate(&c, &[&a, &b], ManagedActorRole::Ghost).is_ok());
+    assert!(validate(&c, &[&a, &b], ManagedActorRole::Bot).is_ok());
     for flag in [None, Some(false), Some(true)] {
         let mut exhausted = a.clone();
         exhausted.constraints[0].max_authority_depth = Some(0);
         exhausted.constraints[0].authority_regrant_allowed = flag;
         assert_eq!(
-            validate(&c, &[&exhausted, &b], ManagedActorRole::Ghost),
+            validate(&c, &[&exhausted, &b], ManagedActorRole::Bot),
             Err(AuthorityError::Regrant)
         );
     }
     let mut lookup = a.clone();
     lookup.actions = vec!["ak.realm.ghost.resolve".into()];
     assert_eq!(
-        validate(&c, &[&lookup, &b], ManagedActorRole::Ghost),
+        validate(&c, &[&lookup, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Regrant)
     );
     let original_subject = c.subject.clone();
     c.subject = CapabilitySubject::Actor(actor());
     assert_eq!(
-        validate(&c, &[&a, &b], ManagedActorRole::Ghost),
+        validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Coverage)
     );
     c.subject = CapabilitySubject::Actor(ActorId::realm(arkret_wire::RealmActorId {
         realm_id: "ak:realm:AT2LoQ65P6bU2ZDxq9XbubTSMDrqzlK8EFJNmM_pxt62"
             .parse()
             .unwrap(),
-        principal_id: "ak:did_core:webvh:zRealmGhostFixture".parse().unwrap(),
+        principal_id: "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
     }));
     assert_eq!(
-        validate(&c, &[&a, &b], ManagedActorRole::Ghost),
+        validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Coverage)
     );
     c.subject = original_subject;
     c.actions.push("ak.strand.create".into());
     assert_eq!(
-        validate(&c, &[&a, &b], ManagedActorRole::Ghost),
+        validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Coverage)
     );
     c.actions.pop();
@@ -1726,14 +1726,14 @@ fn managed_source_contributions_cover_actions_resources_and_full_identity() {
             .unwrap(),
     )];
     assert_eq!(
-        validate(&c, &[&a, &b], ManagedActorRole::Ghost),
+        validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Coverage)
     );
     c.resources = a.resources.clone();
     let mut other = b.clone();
     other.subject = CapabilitySubject::Actor(actor());
     assert_eq!(
-        validate(&c, &[&a, &other], ManagedActorRole::Ghost),
+        validate(&c, &[&a, &other], ManagedActorRole::Bot),
         Err(AuthorityError::Coverage)
     );
     c.constraints
@@ -1742,7 +1742,7 @@ fn managed_source_contributions_cover_actions_resources_and_full_identity() {
         .unwrap()
         .executed_by = Some(c.issuer_id.clone());
     assert_eq!(
-        validate(&c, &[&a, &b], ManagedActorRole::Ghost),
+        validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Constraints)
     );
 }
@@ -1769,7 +1769,7 @@ fn managed_window_hygiene_uses_each_actions_contributors() {
     ));
     let mut c = typed_managed_child(&[&a, &b]);
     assert_eq!(
-        validate(&c, &[&a, &b], ManagedActorRole::Ghost),
+        validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Window)
     );
     let t = c
@@ -1778,14 +1778,14 @@ fn managed_window_hygiene_uses_each_actions_contributors() {
         .find(|c| c.constraint_kind == GrantConstraintKind::Temporal)
         .unwrap();
     t.not_before = Some(at("2026-10-03T00:00:00.000Z"));
-    assert!(validate(&c, &[&a, &b], ManagedActorRole::Ghost).is_ok());
+    assert!(validate(&c, &[&a, &b], ManagedActorRole::Bot).is_ok());
     c.constraints
         .iter_mut()
         .find(|c| c.constraint_kind == GrantConstraintKind::Temporal)
         .unwrap()
         .expires_at = Some(at("2026-10-06T00:00:00.000Z"));
     assert_eq!(
-        validate(&c, &[&a, &b], ManagedActorRole::Ghost),
+        validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Window)
     );
 }
@@ -1920,7 +1920,7 @@ fn managed_sources_split_resources_without_joining_unrelated_current_fences() {
     let mut body = typed_managed_child(&[&a, &b]);
     body.actions = vec!["ak.message.create".into()];
     body.resources.extend(b.resources.clone());
-    assert!(validate_managed_service_sources(&body, &[&a, &b], ManagedActorRole::Ghost).is_ok());
+    assert!(validate_managed_service_sources(&body, &[&a, &b], ManagedActorRole::Bot).is_ok());
     let mut child = grant(
         212,
         &["ak.message.create"],
@@ -2121,14 +2121,6 @@ fn member_read_source_requires_explicit_managed_role_and_exact_applet_binding() 
         &service,
         &applet,
         &epoch,
-        ManagedActorRole::Ghost,
-        "ak.event.read"
-    ));
-    assert!(!managed_service_source(
-        &source,
-        &service,
-        &applet,
-        &epoch,
         ManagedActorRole::Bot,
         "ak.event.read"
     ));
@@ -2137,7 +2129,7 @@ fn member_read_source_requires_explicit_managed_role_and_exact_applet_binding() 
         &service,
         &applet,
         &epoch,
-        ManagedActorRole::Ghost,
+        ManagedActorRole::Bot,
         "ak.object.read_content"
     ));
     let wrong = format!("sha256:{}", "2".repeat(64)).parse().unwrap();
@@ -2146,7 +2138,7 @@ fn member_read_source_requires_explicit_managed_role_and_exact_applet_binding() 
         &service,
         &applet,
         &wrong,
-        ManagedActorRole::Ghost,
+        ManagedActorRole::Bot,
         "ak.event.read"
     ));
     source
@@ -2157,7 +2149,7 @@ fn member_read_source_requires_explicit_managed_role_and_exact_applet_binding() 
         &service,
         &applet,
         &epoch,
-        ManagedActorRole::Ghost,
+        ManagedActorRole::Bot,
         "ak.event.read"
     ));
 }
@@ -2557,7 +2549,7 @@ fn ghost_channel_pairs_are_indivisible_at_issue_and_use() {
             .unwrap()
             .allowed_channel_bindings = Some(requested);
         assert_eq!(
-            validate_managed_service_sources(&child, &[&parent], ManagedActorRole::Ghost).is_ok(),
+            validate_managed_service_sources(&child, &[&parent], ManagedActorRole::Bot).is_ok(),
             valid
         );
     }

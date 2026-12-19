@@ -214,23 +214,11 @@ where
 /// Read a bounded subscribe response after close and split it into NDJSON
 /// lines. Used when the transport does not expose the body incrementally.
 pub(crate) async fn bounded_response_lines(response: reqwest::Response) -> Result<Vec<String>> {
-    #[cfg(not(target_arch = "wasm32"))]
     let bytes = crate::client_internals::read_body_limited(
         response,
         crate::client_internals::MAX_RESPONSE_BODY_BYTES,
     )
     .await?;
-    // Browser Fetch does not expose readable streams on every transport.
-    #[cfg(target_arch = "wasm32")]
-    let bytes = response
-        .bytes()
-        .await
-        .map_err(crate::client_internals::transport_error)?;
-    if bytes.len() > crate::client_internals::MAX_RESPONSE_BODY_BYTES {
-        return Err(Error::Protocol(
-            "buffered subscribe response exceeds limit".to_owned(),
-        ));
-    }
     let text = std::str::from_utf8(&bytes)
         .map_err(|error| Error::Protocol(format!("subscribe response is not UTF-8: {error}")))?;
     let mut lines = Vec::new();

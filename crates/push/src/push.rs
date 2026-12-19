@@ -26,10 +26,6 @@ pub enum PushRuleKind {
     Underride,
 }
 
-impl PushRuleKind {
-    pub const EVALUATION_ORDER: [Self; 3] = [Self::Override, Self::Content, Self::Underride];
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -143,6 +139,7 @@ impl PushWatchPattern {
 #[serde(deny_unknown_fields)]
 pub struct PushRulesConfiguration {
     #[serde(deserialize_with = "read_rules", serialize_with = "write_rules")]
+    /// First-match order supplied by the holder. Consumers must preserve this order.
     pub rules: Vec<PushRule>,
 }
 
@@ -187,6 +184,18 @@ fn valid_set<T: Eq>(items: &[T], maximum: usize) -> bool {
 }
 
 fn validate_rules(rules: &[PushRule]) -> Result<(), &'static str> {
+    // Priority is part of the document. Preserve order within each kind.
+    let priority = |kind| match kind {
+        PushRuleKind::Override => 0,
+        PushRuleKind::Content => 1,
+        PushRuleKind::Underride => 2,
+    };
+    if rules
+        .windows(2)
+        .any(|pair| priority(pair[0].kind) > priority(pair[1].kind))
+    {
+        return Err("schema_violation");
+    }
     let mut ids = HashSet::with_capacity(rules.len());
     for rule in rules {
         if rule.evaluation_locus == "server" {

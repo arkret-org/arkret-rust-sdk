@@ -55,9 +55,10 @@ impl AppletCommittedEvent {
             event: self.event.clone(),
         }
         .validate_shape()?;
-        let realm_device = self.event.executed_by.is_none()
-            && self.event.actor_id.as_realm_actor_id().is_some()
-            && matches!(self.event.scope_ref, arkret_wire::ScopeRef::Realm { .. });
+        let realm_device = self.event.ghost_gateway().is_some()
+            || (self.event.executed_by.is_none()
+                && self.event.actor_id.as_realm_actor_id().is_some()
+                && matches!(self.event.scope_ref, arkret_wire::ScopeRef::Realm { .. }));
         if realm_device != self.producer_signer_fact.is_some() {
             return Err(WireError::Protocol(
                 "Applet Realm Device producer requires exactly its original signer fact".into(),

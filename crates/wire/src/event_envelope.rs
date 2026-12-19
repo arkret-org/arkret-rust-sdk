@@ -955,6 +955,22 @@ impl Event {
         self.executed_by.as_ref().unwrap_or(&self.actor_id)
     }
 
+    /// Returns the declared gateway for a well-shaped Ghost business envelope.
+    /// Installation, channel, Device and grant evidence are checked separately.
+    #[must_use]
+    pub fn ghost_gateway(&self) -> Option<&ActorId> {
+        let ghost = self.actor_id.as_realm_ghost_id()?;
+        let gateway = self.executed_by.as_ref()?;
+        (gateway.as_realm_actor_id()?.realm_id == ghost.realm_id
+            && matches!(&self.scope_ref, crate::ScopeRef::Realm { realm_id } if realm_id == &ghost.realm_id)
+            && self.applet_id.is_some()
+            && self.authorization_ref.is_some()
+            && self.external_ref.is_some()
+            && matches!(self.kind, EventKind::MessageCreate | EventKind::MessageRedact
+                | EventKind::MessageRevise | EventKind::ReactionAdd | EventKind::ReactionRemove))
+            .then_some(gateway)
+    }
+
     /// Resolve the Account Device shape of this Event, if any; no role authority is inferred.
     ///
     /// Returns `Ok(None)` for Service, Agent and other non-device signers. A
@@ -1647,9 +1663,15 @@ mod event_wire_surface_tests {
         }));
         event.applet_id = Some(AppletId::new("ak:applet:01904100-0000-7000-8000-cccccccccccc").unwrap());
         event.authorization_ref = Some(AuthorizationRef::new("ak:grant:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM").unwrap());
+        event.external_ref = Some([
+            ("protocol".into(), json!("slack")),
+            ("instance_id".into(), json!("T123")),
+            ("location_id".into(), json!("C123")),
+        ].into_iter().collect());
         let signed = with_consistent_proof(event, "did:webvh:z6mkfixture:gateway.example#key-1");
         let decoded: Event = serde_json::from_value(serde_json::to_value(&signed).unwrap()).unwrap();
         assert!(decoded.actor_id.signing_principal_id().is_none());
+        assert_eq!(decoded.ghost_gateway(), Some(decoded.actual_signer()));
         assert!(decoded.verify_producer_proof_self_consistency(SHA256).is_ok());
         let mut wrong = decoded.clone();
         wrong.executed_by = Some(ActorId::service(DidCoreId::new("ak:did_core:web:gateway.example").unwrap()));

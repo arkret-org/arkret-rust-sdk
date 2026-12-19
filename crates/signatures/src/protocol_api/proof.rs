@@ -177,6 +177,31 @@ pub fn verify_ed25519_detached_jws_proof_with_digest_suite(
     )
 }
 
+/// Verify the producer signature over an Event with its original author.
+///
+/// The caller resolves the public key for the actual signer and checks its
+/// authority at the accepted cut. A delegated executor changes that lookup,
+/// never the actor in the canonical proof binding.
+pub fn verify_event_producer_proof(
+    event: &arkret_wire::Event,
+    public_key: &PublicKeyMaterial,
+    digest_suite: arkret_canonical::DigestSuite,
+) -> Result<()> {
+    let proof = event
+        .producer_proof
+        .as_ref()
+        .ok_or_else(|| Error::Protocol("missing Event producer proof".into()))?;
+    let bytes = EventProofBuilder::new().envelope_bytes(event)?;
+    verify_ed25519_detached_jws_proof_with_digest_suite(
+        proof,
+        &bytes,
+        &event.actor_id,
+        public_key,
+        digest_suite,
+    )?;
+    Ok(())
+}
+
 /// Verify a non-Event detached payload proof over an object-family canonical
 /// binding transcript. The owning model constructs `binding_bytes` with its
 /// registered proof context and rejects a mismatched payload digest first.
@@ -467,21 +492,11 @@ impl From<VerifierError> for Error {
 /// JSON encoder used everywhere else in the SDK so all services
 /// produce byte-identical signing input.
 #[derive(Clone, Debug, Default)]
-pub struct EventProofBuilder {
-    /// Optional domain binding folded into the canonical payload.
-    domain: Option<String>,
-}
+pub struct EventProofBuilder;
 
 impl EventProofBuilder {
     pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Bind a domain string into the canonical payload (the field is
-    /// always included verbatim in the canonical JSON).
-    pub fn with_domain(mut self, domain: impl Into<String>) -> Self {
-        self.domain = Some(domain.into());
-        self
+        Self
     }
 
     /// Encode `value` as canonical JSON bytes ready to be hashed and

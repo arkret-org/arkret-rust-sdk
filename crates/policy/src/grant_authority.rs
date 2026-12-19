@@ -176,7 +176,7 @@ pub enum AuthorityError {
     Constraints,
 }
 
-/// Validate every real Service source of a terminal Bot/Ghost grant. Coverage
+/// Validate every real Service source of a terminal Bot or gateway grant. Coverage
 /// is a union of action/resource contributions; temporal hygiene is computed
 /// separately for each action, as required by capabilities section 10.1.
 /// Status and current roots are checked by the accepting caller at its cut.
@@ -185,6 +185,11 @@ pub fn validate_managed_service_sources(
     parents: &[&CapabilityGrant],
     role: ManagedActorRole,
 ) -> Result<(), AuthorityError> {
+    // The accepted Realm actor is a Bot, including when it acts as a gateway.
+    // A represented author has no independent provision or Device.
+    if role != ManagedActorRole::Bot {
+        return Err(AuthorityError::Regrant);
+    }
     let CapabilitySubject::Actor(subject) = &child.subject else {
         return Err(AuthorityError::Coverage);
     };

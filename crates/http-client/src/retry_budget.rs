@@ -1,14 +1,15 @@
-//! Native automatic retries, api-conventions §§6.2 and 9.
+//! Shared automatic retries, api-conventions §§6.2 and 9.
 //! Account credentials and server base URLs can rotate inside a window.
 //! Share one ledger across clones and fresh clients in this process.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{LazyLock, Mutex};
-use std::time::Instant;
 
 use arkret_retry::{SPEC_MAX_RETRIES, SPEC_RETRY_WINDOW};
-use arkret_wire::{ActorId, DidCoreId, IdempotencyCarrier, ServiceOperationId};
+use arkret_wire::{ActorId, DidCoreId, ServiceOperationId};
+#[cfg(not(target_arch = "wasm32"))]
 use reqwest::{Method, Request};
+use web_time::Instant;
 
 use crate::{Client, Error, Result};
 
@@ -20,6 +21,7 @@ pub(crate) struct RetryKey {
 }
 
 impl Client {
+    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn retry_key(
         &self,
         operation: ServiceOperationId,
@@ -34,7 +36,9 @@ impl Client {
             operation.idempotency_carrier(),
         ) {
             (Some(false), _) => false,
-            (_, Some(IdempotencyCarrier::Header(name))) => request.headers().contains_key(name),
+            (_, Some(arkret_wire::IdempotencyCarrier::Header(name))) => {
+                request.headers().contains_key(name)
+            }
             _ => {
                 protocol_replay_safe
                     || matches!(*request.method(), Method::GET | Method::HEAD | Method::PUT)
@@ -46,6 +50,10 @@ impl Client {
         if !safe {
             return None;
         }
+        self.operation_retry_key(operation)
+    }
+
+    pub(crate) fn operation_retry_key(&self, operation: ServiceOperationId) -> Option<RetryKey> {
         let (actor, destination) = if let Some((source, destination)) =
             &self.service_signature_identity
         {
@@ -105,7 +113,7 @@ impl Window {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use std::sync::{Arc, Barrier};
     use std::time::Duration;

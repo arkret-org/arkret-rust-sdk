@@ -41,7 +41,6 @@ pub use mls_join_delegation::submit_reserved_membership;
 pub mod own_station_device_results;
 pub mod own_station_results;
 mod request;
-#[cfg(not(target_arch = "wasm32"))]
 mod retry_budget;
 mod service_method_resolution;
 pub mod station_connection;
@@ -354,15 +353,28 @@ impl RetryConfig {
     /// maximum, so a short or elapsed hint never accelerates the local ladder
     /// and a long hint is never truncated by `max_delay`.
     #[cfg(any(not(target_arch = "wasm32"), test))]
-    pub(crate) fn retry_delay_from_headers(&self, headers: &HeaderMap, attempt: usize) -> Duration {
-        self.retry_delay_with_seed(
-            attempt,
-            retry_after_ms(headers).map(Duration::from_millis),
-            self.jitter_seed(),
-        )
+    pub(crate) fn retry_delay_from_headers(
+        &self,
+        headers: &HeaderMap,
+        attempt: usize,
+    ) -> Option<Duration> {
+        let hint = if headers.contains_key(RETRY_AFTER) {
+            Some(Duration::from_millis(retry_after_ms(headers)?))
+        } else {
+            None
+        };
+        Some(self.retry_delay_with_seed(attempt, hint, self.jitter_seed()))
     }
 
-    #[cfg(any(not(target_arch = "wasm32"), test))]
+    fn delay_for_failure(&self, attempt: usize, failure: &Error) -> Duration {
+        let hint = match failure {
+            Error::Api { error, .. } => error.retry_after_ms(),
+            Error::HeadStatus { retry_after_ms, .. } => *retry_after_ms,
+            _ => None,
+        };
+        self.retry_delay_with_seed(attempt, hint.map(Duration::from_millis), self.jitter_seed())
+    }
+
     fn jitter_seed(&self) -> Option<u64> {
         if !self.jitter {
             return None;
@@ -373,7 +385,6 @@ impl RetryConfig {
             .map(|()| u64::from_le_bytes(bytes))
     }
 
-    #[cfg(any(not(target_arch = "wasm32"), test))]
     fn retry_delay_with_seed(
         &self,
         attempt: usize,
@@ -441,18 +452,34 @@ pub struct Client {
 /// [`RetryConfig::retry_delay_from_headers`] and the error-envelope
 /// hydration in `client_internals`.
 pub(crate) fn retry_after_ms(headers: &HeaderMap) -> Option<u64> {
-    let value = headers.get(RETRY_AFTER)?.to_str().ok()?.trim();
-    if let Ok(seconds) = value.parse::<u64>() {
-        return seconds.checked_mul(1000);
+    let mut values = headers.get_all(RETRY_AFTER).iter();
+    let value = values.next()?.to_str().ok()?.trim_matches([' ', '\t']);
+    if values.next().is_some() || value.is_empty() {
+        return None;
+    }
+    if value.bytes().all(|byte| byte.is_ascii_digit()) {
+        return value.parse::<u64>().ok()?.checked_mul(1000);
     }
     let target = jiff::fmt::rfc2822::DateTimeParser::new()
         .parse_timestamp(value)
-        .map(arkret_canonical::Timestamp::from_jiff)
         .ok()?;
-    let delta_ms = target
-        .duration_since(arkret_canonical::Timestamp::now())
-        .as_millis();
-    Some(u64::try_from(delta_ms).unwrap_or(0))
+    // The mail parser also accepts numeric offsets and comments. Only the
+    // canonical HTTP form is an unambiguous server floor here.
+    if jiff::fmt::rfc2822::DateTimePrinter::new()
+        .timestamp_to_rfc9110_string(&target)
+        .ok()?
+        != value
+    {
+        return None;
+    }
+    let delta = arkret_canonical::Timestamp::from_jiff(target)
+        .duration_since(arkret_canonical::Timestamp::now());
+    u64::try_from(
+        u128::try_from(delta.as_nanos().max(0))
+            .ok()?
+            .div_ceil(1_000_000),
+    )
+    .ok()
 }
 
 fn standard_retry_statuses() -> Vec<u16> {

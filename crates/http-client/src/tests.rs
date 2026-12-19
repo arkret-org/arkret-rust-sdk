@@ -379,7 +379,7 @@ fn retry_after_overrides_max_delay_cap() {
     let retry = RetryConfig::standard(2).with_jitter(false);
 
     assert_eq!(
-        retry.retry_delay_from_headers(&headers, 1),
+        retry.retry_delay_from_headers(&headers, 1).unwrap(),
         Duration::from_secs(3)
     );
 }
@@ -394,7 +394,10 @@ fn retry_after_is_combined_with_local_backoff_as_a_lower_bound() {
     ] {
         let mut headers = HeaderMap::new();
         headers.insert(RETRY_AFTER, HeaderValue::from_static(hint));
-        assert_eq!(retry.retry_delay_from_headers(&headers, attempt), expected);
+        assert_eq!(
+            retry.retry_delay_from_headers(&headers, attempt),
+            Some(expected)
+        );
     }
 }
 
@@ -429,7 +432,7 @@ fn retry_after_http_date_form_is_parsed_as_relative_delay() {
     );
     assert_eq!(retry_after_ms(&headers), Some(0));
 
-    // Garbage still falls back to None (exponential backoff path).
+    // An unusable explicit server hint stops automatic retries.
     let mut headers = HeaderMap::new();
     headers.insert(RETRY_AFTER, HeaderValue::from_static("not-a-date"));
     assert_eq!(retry_after_ms(&headers), None);
@@ -548,7 +551,11 @@ fn explicit_local_account_gate_rebases_only_to_its_trusted_loopback_origin() {
             .is_err()
     );
     assert_eq!(
-        strict.with_account_gate(tls_authority).unwrap().base_url().as_str(),
+        strict
+            .with_account_gate(tls_authority)
+            .unwrap()
+            .base_url()
+            .as_str(),
         "https://127.0.0.1:9001/"
     );
 }

@@ -190,9 +190,14 @@ impl Client {
 
     fn tus_request(&self, method: Method, url: Url) -> Result<crate::request::PlannedRequest> {
         validate_base_url(&url, self.allow_insecure_localhost)?;
-        if url.origin() != self.base_url.origin() {
+        if url.origin() != self.base_url.origin()
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.fragment().is_some()
+        {
             return Err(Error::Protocol(
-                "resumable upload URL must have the Station origin".to_owned(),
+                "resumable upload requires the Station origin without userinfo or fragments"
+                    .to_owned(),
             ));
         }
         let builder =
@@ -458,10 +463,13 @@ impl Client {
             .await?;
         let status = response.status().as_u16();
         if status != 200 {
+            let retry_after = crate::RetryAfterHint::from_headers(response.headers());
             return Err(Error::HeadStatus {
                 status,
-                retry_after_ms: crate::retry_after_ms(response.headers()),
-                retry_after: crate::RetryAfterHint::from_headers(response.headers()),
+                retry_after_ms: retry_after
+                    .as_ref()
+                    .and_then(crate::RetryAfterHint::delay_ms),
+                retry_after,
             });
         }
         Ok(response.headers().clone())
@@ -528,6 +536,8 @@ impl Client {
     /// Drive one payload through a describe-discovered tus binding:
     /// create -> PATCH loop, with HEAD recovery after ambiguous completion. Any caller-level
     /// fallback to the canonical multipart upload should remain outside this primitive.
+    /// Recovery requires a bound retry identity. Probes and repeated chunks
+    /// share the Station upload ledger and the five-minute call window.
     pub async fn blob_upload_resumable(
         &self,
         base_url: Url,
@@ -581,16 +591,19 @@ impl Client {
             ..Default::default()
         });
         let create = self
-            .execute(self.apply_request_options(
-                security_transaction_create_request_body,
-                &request_options,
-            )?)
+            .execute_tus(
+                self.apply_request_options(
+                    security_transaction_create_request_body,
+                    &request_options,
+                )?,
+                None,
+            )
             .await?;
+        let create = Self::require_success(create).await?;
         if create.status() != reqwest::StatusCode::CREATED {
-            return Err(Error::Protocol(format!(
-                "resumable upload create failed with status {}",
-                create.status()
-            )));
+            return Err(Error::Protocol(
+                "expected 201 for resumable upload creation".into(),
+            ));
         }
         let location = create
             .headers()
@@ -611,84 +624,86 @@ impl Client {
         if payload.is_empty() {
             return tus_blob_result(create.headers());
         }
-        let mut offset: usize = 0;
-        let mut retries = 0usize;
-        while offset < payload.len() {
-            let end = (offset + options.chunk_bytes).min(payload.len());
-            let chunk = payload[offset..end].to_vec();
-            let patch = self
-                .execute(
-                    self.tus_request(Method::PATCH, upload_url.clone())?
-                        .header("tus-resumable", TUS_VERSION)
-                        .header("content-type", "application/offset+octet-stream")
-                        .header("upload-offset", offset.to_string())
-                        .body(chunk),
-                )
+        let key = self.operation_retry_key(Operation::SelfBlobCommandUploadV1);
+        let retry = crate::RetryConfig::standard(options.max_chunk_retries);
+        let started = web_time::Instant::now();
+        let mut attempts = 0usize;
+        let mut offset = 0usize;
+        let mut probe = false;
+        let mut resend = false;
+        loop {
+            let end = offset
+                .saturating_add(options.chunk_bytes)
+                .min(payload.len());
+            let request = if probe {
+                self.tus_request(Method::HEAD, upload_url.clone())?
+                    .header("tus-resumable", TUS_VERSION)
+            } else {
+                self.tus_request(Method::PATCH, upload_url.clone())?
+                    .header("tus-resumable", TUS_VERSION)
+                    .header("content-type", "application/offset+octet-stream")
+                    .header("upload-offset", offset.to_string())
+                    .body(payload[offset..end].to_vec())
+            };
+            let sent = self
+                .execute_tus(request, if resend { key.as_ref() } else { None })
                 .await;
-            match patch {
-                Ok(response) if response.status() == reqwest::StatusCode::NO_CONTENT => {
+            let failure = match sent {
+                Ok(response) if response.status().is_success() => {
+                    if !probe && response.status() != reqwest::StatusCode::NO_CONTENT {
+                        return Err(Error::Protocol("expected 204 for resumable PATCH".into()));
+                    }
                     let committed = tus_offset(response.headers())?;
-                    if committed != end {
-                        return Err(Error::Protocol("unexpected PATCH Upload-Offset".to_owned()));
+                    if committed > end || committed < offset || (!probe && committed != end) {
+                        return Err(Error::Protocol("unexpected resumable Upload-Offset".into()));
                     }
                     if committed == payload.len() {
                         return tus_blob_result(response.headers());
                     }
-                    offset = committed;
-                    retries = 0;
-                }
-                Ok(response) if response.status() != reqwest::StatusCode::CONFLICT => {
-                    return Err(Error::Protocol(format!(
-                        "resumable chunk failed with status {}",
-                        response.status()
-                    )));
-                }
-                _ => {
-                    let recovery = self.resumable_probe(&upload_url).await?;
-                    let committed = tus_offset(recovery.headers())?;
-                    if committed == payload.len() {
-                        return tus_blob_result(recovery.headers());
-                    }
-                    if committed > end || committed < offset {
-                        return Err(Error::Protocol(
-                            "invalid recovered Upload-Offset".to_owned(),
-                        ));
-                    }
-                    if committed > offset {
-                        retries = 0;
-                    } else {
-                        retries += 1;
-                        if retries > options.max_chunk_retries {
-                            return Err(Error::Protocol(
-                                "resumable upload exceeded chunk retry budget".to_owned(),
-                            ));
-                        }
+                    // A successful HEAD can show partial progress. Only an
+                    // unchanged offset requires resending the previous chunk.
+                    resend = committed == offset;
+                    if !resend {
+                        attempts = 0;
                     }
                     offset = committed;
+                    probe = false;
+                    continue;
                 }
+                Ok(response) => {
+                    let status = response.status().as_u16();
+                    let invalid_hint = response
+                        .headers()
+                        .contains_key(reqwest::header::RETRY_AFTER)
+                        && crate::retry_after_ms(response.headers()).is_none();
+                    let error = crate::client_internals::api_error_from_response(response).await;
+                    if invalid_hint
+                        || !(matches!(status, 408 | 423 | 429 | 500 | 502 | 503 | 504)
+                            || (!probe && status == 409))
+                    {
+                        return Err(error);
+                    }
+                    error
+                }
+                Err(error @ Error::Http(_)) => error,
+                Err(error) => return Err(error),
+            };
+            if attempts >= retry.max_retries || key.is_none() {
+                return Err(failure);
             }
+            attempts += 1;
+            let delay = retry.delay_for_failure(attempts, &failure);
+            if delay > arkret_retry::SPEC_RETRY_WINDOW.saturating_sub(started.elapsed()) {
+                return Err(failure);
+            }
+            wait_for_upload_retry(delay).await?;
+            // Both recovery probes and retransmissions consume the same
+            // Station upload budget. Never replay an ambiguous PATCH blind.
+            resend = true;
+            probe = true;
         }
-
-        Err(Error::Protocol(
-            "resumable upload has no completion result".to_owned(),
-        ))
     }
 
-    async fn resumable_probe(&self, upload_url: &Url) -> Result<reqwest::Response> {
-        let response = self
-            .execute(
-                self.tus_request(Method::HEAD, upload_url.clone())?
-                    .header("tus-resumable", TUS_VERSION),
-            )
-            .await?;
-        if !response.status().is_success() {
-            return Err(Error::Protocol(format!(
-                "resumable upload resume probe failed with status {}",
-                response.status()
-            )));
-        }
-        Ok(response)
-    }
     pub async fn keys_query(
         &self,
         request: &KeysQueryRequestBody,
@@ -821,10 +836,38 @@ impl Client {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+async fn wait_for_upload_retry(delay: std::time::Duration) -> Result<()> {
+    tokio::time::sleep(delay).await;
+    Ok(())
+}
+
+#[cfg(target_arch = "wasm32")]
+async fn wait_for_upload_retry(delay: std::time::Duration) -> Result<()> {
+    #[wasm_bindgen::prelude::wasm_bindgen(
+        inline_js = "export function wait_for_tus(ms) { return new Promise(resolve => globalThis.setTimeout(resolve, ms)); }"
+    )]
+    extern "C" {
+        #[wasm_bindgen::prelude::wasm_bindgen(catch)]
+        async fn wait_for_tus(
+            ms: u32,
+        ) -> std::result::Result<wasm_bindgen::JsValue, wasm_bindgen::JsValue>;
+    }
+    let ms = u32::try_from(delay.as_nanos().div_ceil(1_000_000))
+        .map_err(|_| Error::Protocol("upload retry delay out of range".into()))?;
+    wait_for_tus(ms)
+        .await
+        .map_err(|_| Error::Http("browser timer unavailable".into()))?;
+    Ok(())
+}
+
 fn tus_offset(headers: &HeaderMap) -> Result<usize> {
-    headers
-        .get("upload-offset")
+    let mut values = headers.get_all("upload-offset").iter();
+    values
+        .next()
+        .filter(|_| values.next().is_none())
         .and_then(|value| value.to_str().ok())
+        .filter(|value| value.bytes().all(|byte| byte.is_ascii_digit()))
         .and_then(|value| value.parse().ok())
         .ok_or_else(|| Error::Protocol("missing or invalid Upload-Offset".to_owned()))
 }

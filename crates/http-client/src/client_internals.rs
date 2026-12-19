@@ -110,8 +110,7 @@ impl Client {
         // use another port. TLS remains mandatory unless local HTTP was enabled.
         // Keep generic rebasing and DID discovery confined to their configured
         // port; this path is only for the already trusted gate descriptor.
-        if (base.scheme() == "https"
-            || (self.allow_insecure_localhost && base.scheme() == "http"))
+        if (base.scheme() == "https" || (self.allow_insecure_localhost && base.scheme() == "http"))
             && is_localhost(&base)
             && base.host_str() == self.base_url.host_str()
             && self.permits_loopback_discovery(&self.base_url)
@@ -505,14 +504,18 @@ impl Client {
         Ok(response)
     }
 
-    fn sign_http_message(&self, mut request: reqwest::Request) -> Result<reqwest::Request> {
+    fn sign_http_message(
+        &self,
+        mut request: reqwest::Request,
+        station_upload: bool,
+    ) -> Result<reqwest::Request> {
         let Some(signer) = self.http_message_signer.as_ref() else {
             return Ok(request);
         };
         let path = request.url().path();
         let mount = self.base_url.path().trim_end_matches('/');
         let protocol_path = path.strip_prefix(mount).unwrap_or(path);
-        if !is_http_message_signature_surface(protocol_path) {
+        if !station_upload && !is_http_message_signature_surface(protocol_path) {
             return Ok(request);
         }
 
@@ -715,7 +718,22 @@ impl Client {
         builder: RequestBuilder,
         signature_scenario: Option<HttpSignatureScenario>,
     ) -> Result<reqwest::Request> {
-        self.sign_http_attempt(builder, signature_scenario, false)
+        self.sign_http_attempt(builder, signature_scenario, false, false)
+    }
+
+    /// A discovered upload URL has no required path prefix. Sign the
+    /// authenticated Station binding even outside the ordinary self mount.
+    pub(crate) async fn execute_tus(
+        &self,
+        builder: PlannedRequest,
+        resend: Option<&crate::retry_budget::RetryKey>,
+    ) -> Result<Response> {
+        validate_request_builder(&builder)?;
+        let request = self.sign_http_attempt(builder.builder, None, false, true)?;
+        if let Some(key) = resend {
+            key.reserve()?;
+        }
+        self.http.execute(request).await.map_err(transport_error)
     }
 
     fn sign_http_attempt(
@@ -723,6 +741,7 @@ impl Client {
         builder: RequestBuilder,
         signature_scenario: Option<HttpSignatureScenario>,
         retry: bool,
+        station_upload: bool,
     ) -> Result<reqwest::Request> {
         let mut request = builder.build().map_err(transport_error)?;
         self.validate_egress_url(request.url())?;
@@ -788,7 +807,7 @@ impl Client {
         });
         match signature_scenario {
             Some(scenario) => self.sign_http_message_for_registered_scenario(request, scenario),
-            None => self.sign_http_message(request),
+            None => self.sign_http_message(request, station_upload),
         }
     }
 
@@ -837,10 +856,12 @@ impl Client {
             let attempt = builder.builder.try_clone().ok_or_else(|| {
                 Error::Protocol("retryable request could not be cloned".to_owned())
             })?;
-            let request = self.sign_http_attempt(attempt, signature_scenario, attempts > 0)?;
+            let request =
+                self.sign_http_attempt(attempt, signature_scenario, attempts > 0, false)?;
             if attempts > 0 {
                 key.reserve()?;
             }
+            let is_head = request.method() == reqwest::Method::HEAD;
             let result = self.http.execute(request).await;
             if attempts >= self.retry.max_retries {
                 return result.map_err(transport_error);
@@ -850,18 +871,32 @@ impl Client {
             let delay = match result {
                 Ok(response) if self.retry.should_retry_status(response.status()) => {
                     let headers = response.headers();
-                    if headers.contains_key(RETRY_AFTER)
-                        && crate::RetryAfterHint::from_headers(headers)
-                            .and_then(|hint| hint.delay_ms())
-                            .is_none()
+                    if !is_head
+                        && !headers.contains_key(RETRY_AFTER)
+                        && matches!(response.status().as_u16(), 429 | 503)
                     {
-                        return Ok(response);
+                        // A Problem may supply the only available floor. Consume
+                        // it once and return that same error if it cannot fit.
+                        let status = response.status().as_u16();
+                        let headers = headers.clone();
+                        let body = read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await?;
+                        let failure = api_error(status, &headers, &body);
+                        let delay = self.retry.delay_for_failure(attempts, &failure);
+                        if delay > arkret_retry::SPEC_RETRY_WINDOW.saturating_sub(started.elapsed())
+                        {
+                            return Err(failure);
+                        }
+                        delay
+                    } else {
+                        let Some(delay) = self.retry.retry_delay_from_headers(headers, attempts)
+                        else {
+                            return Ok(response);
+                        };
+                        if delay > remaining {
+                            return Ok(response);
+                        }
+                        delay
                     }
-                    let delay = self.retry.retry_delay_from_headers(headers, attempts);
-                    if delay > remaining {
-                        return Ok(response);
-                    }
-                    delay
                 }
                 Err(error)
                     if self.retry.retry_network_errors
@@ -1029,7 +1064,7 @@ pub(crate) fn validate_request_builder(builder: &PlannedRequest) -> Result<()> {
     Ok(())
 }
 
-async fn api_error_from_response(response: Response) -> Error {
+pub(crate) async fn api_error_from_response(response: Response) -> Error {
     let status = response.status().as_u16();
     let headers = response.headers().clone();
     let body = read_body_limited(response, MAX_RESPONSE_BODY_BYTES)

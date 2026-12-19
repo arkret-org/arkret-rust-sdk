@@ -18,15 +18,7 @@ pub struct BlobDownloadResponse {
     status: StatusCode,
     headers: HeaderMap,
     reader: Option<web_sys::ReadableStreamDefaultReader>,
-    _abort: AbortDownload,
-}
-
-struct AbortDownload(web_sys::AbortController);
-
-impl Drop for AbortDownload {
-    fn drop(&mut self) {
-        self.0.abort();
-    }
+    _abort: BlobDeadline,
 }
 
 fn download_error(_: JsValue) -> Error {
@@ -110,13 +102,13 @@ impl Client {
                 )
                 .map_err(download_error)?;
         }
-        let abort = AbortDownload(web_sys::AbortController::new().map_err(download_error)?);
+        let abort = BlobDeadline::start().map_err(download_error)?;
         let init = web_sys::RequestInit::new();
         init.set_method(prepared.method().as_str());
         init.set_headers(&headers);
         init.set_credentials(web_sys::RequestCredentials::Omit);
         init.set_redirect(web_sys::RequestRedirect::Error);
-        init.set_signal(Some(&abort.0.signal()));
+        init.set_signal(Some(&abort.controller.signal()));
         let request = web_sys::Request::new_with_str_and_init(prepared.url().as_str(), &init)
             .map_err(download_error)?;
         let response: web_sys::Response = fetch_blob_request(request)
@@ -157,10 +149,15 @@ impl Client {
     }
 }
 
-#[wasm_bindgen::prelude::wasm_bindgen(
-    inline_js = "export function fetch_blob_request(request) { return globalThis.fetch(request); }"
-)]
+#[wasm_bindgen::prelude::wasm_bindgen(inline_js = "
+    export function fetch_blob_request(request) { return globalThis.fetch(request); }
+    export function start_blob_timer(callback) { return globalThis.setTimeout(callback, 300000); }
+    export function cancel_blob_timer(timer) { globalThis.clearTimeout(timer); }
+    ")]
 extern "C" {
+    #[wasm_bindgen::prelude::wasm_bindgen(catch)]
+    fn start_blob_timer(callback: &js_sys::Function) -> std::result::Result<i32, JsValue>;
+    fn cancel_blob_timer(timer: i32);
     #[wasm_bindgen::prelude::wasm_bindgen(catch)]
     async fn fetch_blob_request(request: web_sys::Request)
     -> std::result::Result<JsValue, JsValue>;
@@ -171,16 +168,31 @@ fn js(error: impl Into<JsValue>) -> Error {
     Error::Http(format!("browser Blob upload: {error:?}"))
 }
 
-struct AbortUpload {
-    window: web_sys::Window,
+struct BlobDeadline {
     controller: web_sys::AbortController,
     timer: i32,
     _callback: Closure<dyn FnMut()>,
 }
-impl Drop for AbortUpload {
+impl BlobDeadline {
+    // Keep the deadline alive through the final body read, including in workers.
+    fn start() -> std::result::Result<Self, JsValue> {
+        let controller = web_sys::AbortController::new()?;
+        let callback = Closure::<dyn FnMut()>::new({
+            let controller = controller.clone();
+            move || controller.abort()
+        });
+        let timer = start_blob_timer(callback.as_ref().unchecked_ref())?;
+        Ok(Self {
+            controller,
+            timer,
+            _callback: callback,
+        })
+    }
+}
+impl Drop for BlobDeadline {
     fn drop(&mut self) {
         self.controller.abort();
-        self.window.clear_timeout_with_handle(self.timer);
+        cancel_blob_timer(self.timer);
     }
 }
 
@@ -273,38 +285,17 @@ impl Client {
         if let Some(filename) = &metadata.filename {
             form.append_with_str("filename", filename).map_err(js)?;
         }
-        let window = web_sys::window()
-            .ok_or_else(|| Error::Http("browser upload requires a Window".into()))?;
-        let controller = web_sys::AbortController::new().map_err(js)?;
-        let signal = controller.signal();
-        let callback = Closure::<dyn FnMut()>::new({
-            let controller = controller.clone();
-            move || controller.abort()
-        });
-        // The browser Client has no native reqwest timeout field.
-        let timeout = std::time::Duration::from_secs(300);
-        let timer = window
-            .set_timeout_with_callback_and_timeout_and_arguments_0(
-                callback.as_ref().unchecked_ref(),
-                i32::try_from(timeout.as_millis()).unwrap_or(i32::MAX),
-            )
-            .map_err(js)?;
-        let _abort = AbortUpload {
-            window: window.clone(),
-            controller,
-            timer,
-            _callback: callback,
-        };
+        let deadline = BlobDeadline::start().map_err(js)?;
         let init = web_sys::RequestInit::new();
         init.set_method("POST");
         init.set_headers(&headers);
         init.set_body(&form);
         init.set_credentials(web_sys::RequestCredentials::Omit);
         init.set_redirect(web_sys::RequestRedirect::Error);
-        init.set_signal(Some(&signal));
+        init.set_signal(Some(&deadline.controller.signal()));
         let request =
             web_sys::Request::new_with_str_and_init(prepared.url().as_str(), &init).map_err(js)?;
-        let response: web_sys::Response = JsFuture::from(window.fetch_with_request(&request))
+        let response: web_sys::Response = fetch_blob_request(request)
             .await
             .map_err(js)?
             .dyn_into()

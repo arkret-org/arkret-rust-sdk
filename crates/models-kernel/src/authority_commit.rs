@@ -2768,7 +2768,7 @@ pub fn validate_new_producer_admission_fact(
     fact: Option<&HistoricalProducerSignerFact>,
     suite: arkret_canonical::DigestSuite,
 ) -> Result<()> {
-    if event.actor_id.as_realm_actor_id().is_some() {
+    if event.actor_id.as_realm_actor_id().is_some() || event.actor_id.as_realm_ghost_id().is_some() {
         return match fact {
             Some(
                 fact @ (HistoricalProducerSignerFact::RealmDevice(_)
@@ -3085,11 +3085,9 @@ impl RealmDeviceHistoricalSignerFact {
         self.digest()?;
         event.verify_producer_proof_self_consistency(suite)?;
         if self.event_id != event.event_id
-            || self.actor_id != event.actor_id
-            || event.executed_by.is_some()
-            || event
-                .actor_id
-                .as_realm_actor_id()
+            || &self.actor_id != event.actual_signer()
+            || (event.executed_by.is_some() && event.ghost_gateway().is_none())
+            || self.actor_id.as_realm_actor_id()
                 .is_none_or(|actor| Some(&actor.realm_id) != event.scope_ref.realm_id())
             || self.authorized_generation_ref == 0
             || self
