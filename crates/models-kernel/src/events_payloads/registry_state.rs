@@ -191,9 +191,10 @@ mod tests {
             json!({"$schema": "http://json-schema.org/draft-07/schema#",
                    "$id": "ak.schema.task_card.v1"}),
         ] {
-            let payload: SchemaDefineStatePayload =
-                serde_json::from_value(json!({"value": value})).unwrap();
-            assert!(payload.validate().is_err());
+            assert!(
+                serde_json::from_value::<SchemaDefineStatePayload>(json!({"value": value}))
+                    .is_err()
+            );
         }
         assert!(
             serde_json::from_value::<SchemaDefineStatePayload>(json!({

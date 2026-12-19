@@ -534,7 +534,7 @@ mod native_tests {
     }
 
     #[test]
-    fn legacy_account_and_agent_expiry_null_and_value_keep_signed_bytes_and_open() {
+    fn account_and_agent_expiry_omission_and_value_preserve_signed_bytes_and_reject_null() {
         let f: Value = serde_json::from_str(include_str!(
             "../../../../../arkret/spec/v1/artifacts/fixtures/content-history-fixture.json"
         ))
@@ -656,7 +656,7 @@ mod native_tests {
                 Some(original.created_at + jiff::SignedDuration::from_hours((1) * 24)),
             ] {
                 let mut packet = base.clone();
-                packet.expires_at = Some(expires);
+                packet.expires_at = expires;
                 packet.signature_proof.signature =
                     arkret_wire::Base64UrlString::new(base64url_encode(
                         signing
@@ -665,7 +665,10 @@ mod native_tests {
                     ))
                     .unwrap();
                 let wire = serde_json::to_value(&packet).unwrap();
-                assert!(wire.get("expires_at").is_some());
+                assert_eq!(wire.get("expires_at").is_some(), expires.is_some());
+                let mut explicit_null = wire.clone();
+                explicit_null["expires_at"] = Value::Null;
+                assert!(serde_json::from_value::<KeyBackup>(explicit_null).is_err());
                 let restored: KeyBackup = serde_json::from_value(wire.clone()).unwrap();
                 assert_eq!(serde_json::to_value(&restored).unwrap(), wire);
                 assert_eq!(

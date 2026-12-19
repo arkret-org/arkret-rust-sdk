@@ -1131,8 +1131,8 @@ impl Serialize for W3cDidDocument {
 
         let keep_raw_updated = properties
             .get("updated")
-            .cloned()
-            .and_then(|value| serde_json::from_value::<Timestamp>(value).ok())
+            .and_then(Value::as_str)
+            .and_then(|value| arkret_canonical::serde_helpers::did_timestamp::parse(value).ok())
             .as_ref()
             == self.updated_at.as_ref();
         match (self.updated_at.as_ref(), keep_raw_updated) {
@@ -1140,7 +1140,7 @@ impl Serialize for W3cDidDocument {
             (Some(updated_at), false) => {
                 properties.insert(
                     "updated".to_owned(),
-                    serde_json::to_value(updated_at).map_err(serde::ser::Error::custom)?,
+                    Value::String(updated_at.format_rfc3339(true)),
                 );
             }
             (None, _) => {
@@ -1185,8 +1185,12 @@ impl<'de> Deserialize<'de> for W3cDidDocument {
             .unwrap_or_default();
         let updated_at = raw_properties
             .get("updated")
-            .cloned()
-            .map(serde_json::from_value)
+            .map(|value| {
+                value
+                    .as_str()
+                    .ok_or("expected a DID timestamp string")
+                    .and_then(arkret_canonical::serde_helpers::did_timestamp::parse)
+            })
             .transpose()
             .map_err(serde::de::Error::custom)?;
         Ok(Self {

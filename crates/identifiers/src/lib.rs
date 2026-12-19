@@ -489,6 +489,10 @@ pub fn is_core_id(value: &str) -> bool {
         return false;
     };
     !method.is_empty()
+        && method
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        && !method_specific_core.is_empty()
         && !method_specific_core
             .chars()
             .any(|ch| ch.is_control() || ch.is_whitespace() || matches!(ch, '/' | '?' | '#'))

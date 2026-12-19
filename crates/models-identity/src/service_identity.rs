@@ -279,16 +279,24 @@ impl ServiceWebvhDataIntegrityProof {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ServiceWebvhInceptionOperation {
     pub version_id: String,
-    #[serde(rename = "versionTime")]
-    pub version_created_at: Timestamp,
+    /// Keep the signed method timestamp verbatim, including fractional zeroes and offset.
+    #[serde(rename = "versionTime", with = "inception_version_time")]
+    pub version_created_at: String,
     pub parameters: ServiceWebvhInceptionParameters,
     pub state: ServiceDidDocument,
     pub proof: Vec<ServiceWebvhDataIntegrityProof>,
 }
 
+arkret_wire::checked_wire_field!(
+    inception_version_time,
+    String,
+    arkret_canonical::serde_helpers::did_timestamp::parse
+);
+
 impl ServiceWebvhInceptionOperation {
     pub fn validate_for(&self, key: &ServiceRegistrationKey) -> Result<()> {
-        if !self.version_id.starts_with("1-")
+        if arkret_canonical::serde_helpers::did_timestamp::parse(&self.version_created_at).is_err()
+            || !self.version_id.starts_with("1-")
             || self.parameters.method != "did:webvh:1.0"
             || !self.parameters.portable
             || self.parameters.update_keys.len() != 1

@@ -707,6 +707,38 @@ mod tests {
         .unwrap()
     }
 
+    #[test]
+    fn native_version_time_preserves_signed_lexical_form() {
+        let mut entry = prepared_inception().log_entry.clone();
+        for time in [
+            "2026-07-15T00:00:00Z",
+            "2026-07-15T00:00:00.000Z",
+            "2026-07-15T08:00:00.000000+08:00",
+        ] {
+            entry["versionTime"] = serde_json::json!(time);
+            let operation: ServiceWebvhInceptionOperation =
+                serde_json::from_value(entry.clone()).unwrap();
+            assert_eq!(serde_json::to_value(operation).unwrap(), entry);
+        }
+        for invalid in [
+            "2026-07-15T00:00:00",
+            "2026-02-31T00:00:00Z",
+            "2026-07-15T00:00:00+08",
+            "2026-07-15T00:00:00Z[UTC]",
+        ] {
+            entry["versionTime"] = serde_json::json!(invalid);
+            assert!(
+                serde_json::from_value::<ServiceWebvhInceptionOperation>(entry.clone()).is_err()
+            );
+        }
+        assert!(
+            serde_json::from_value::<arkret_canonical::Timestamp>(serde_json::json!(
+                "2026-07-15T00:00:00Z"
+            ))
+            .is_err()
+        );
+    }
+
     fn inception() -> ServiceWebvhInceptionOperation {
         serde_json::from_value(prepared_inception().log_entry.clone()).unwrap()
     }

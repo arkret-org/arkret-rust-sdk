@@ -351,8 +351,7 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .insert("credential_class".to_owned(), json!("standard"));
-        let decoded: RecoverySessionGrantRequestBody = serde_json::from_value(standard).unwrap();
-        assert!(decoded.validate().is_err());
+        assert!(serde_json::from_value::<RecoverySessionGrantRequestBody>(standard).is_err());
     }
 
     #[test]

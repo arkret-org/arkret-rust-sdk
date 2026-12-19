@@ -34,7 +34,10 @@ pub struct DidWebvhResolver {
 pub struct DidWebvhLogEntry {
     #[serde(rename = "versionId")]
     pub version_id: String,
-    #[serde(rename = "versionTime")]
+    #[serde(
+        rename = "versionTime",
+        with = "arkret_canonical::serde_helpers::did_timestamp"
+    )]
     pub version_created_at: Timestamp,
     #[serde(with = "native_parameters")]
     pub parameters: Value,

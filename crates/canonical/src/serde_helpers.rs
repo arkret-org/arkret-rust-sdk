@@ -5,6 +5,51 @@ use serde_json::Value;
 
 use crate::{Timestamp, canonical};
 
+/// External DID method timestamps are RFC 3339 strings. They are not
+/// Arkret millisecond timestamps. Verify original documents over the raw JSON.
+pub mod did_timestamp {
+    use super::*;
+
+    pub fn parse(value: &str) -> Result<Timestamp, &'static str> {
+        let bytes = value.as_bytes();
+        if bytes.len() < 20
+            || !matches!(bytes[10], b'T' | b't')
+            || bytes[13] != b':'
+            || bytes[16] != b':'
+        {
+            return Err("expected an RFC 3339 DID timestamp");
+        }
+        let end = if matches!(bytes.last(), Some(b'Z' | b'z')) {
+            bytes.len() - 1
+        } else if matches!(bytes[bytes.len() - 6], b'+' | b'-') && bytes[bytes.len() - 3] == b':' {
+            bytes.len() - 6
+        } else {
+            return Err("expected a DID timestamp offset");
+        };
+        if end != 19
+            && (!(21..=29).contains(&end)
+                || bytes[19] != b'.'
+                || !bytes[20..end].iter().all(u8::is_ascii_digit))
+        {
+            return Err("invalid DID timestamp precision");
+        }
+        value.parse().map_err(|_| "invalid DID timestamp")
+    }
+
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Timestamp, D::Error> {
+        parse(&String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
+    }
+
+    pub fn serialize<S: serde::Serializer>(
+        value: &Timestamp,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&value.format_rfc3339(true))
+    }
+}
+
 /// Canonical, unpadded 64-octet detached signature on the wire.
 pub mod signature_64 {
     use serde::{Deserialize, Deserializer, Serializer};

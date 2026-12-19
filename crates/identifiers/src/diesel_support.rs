@@ -232,6 +232,8 @@ mod tests {
             "ak:did_core:",
             "ak:did_core:web:example.test/path",
             "ak:did_core:Web:example.test",
+            "ak:did_core:web:",
+            "ak:did_core:bad-method:example.test",
         ] {
             let error = parse_database_text(invalid.to_owned()).unwrap_err();
             assert_eq!(error.to_string(), "database text is not a valid DidCoreId");

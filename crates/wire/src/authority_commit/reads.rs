@@ -315,6 +315,11 @@ impl CommittedEventView {
 /// Public and private coordinates frozen at the original managed admission cut.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[cfg_attr(
+    feature = "openapi",
+    salvo(schema(name = "arkret_wire.authority_commit.AppletAdmission"))
+)]
 pub struct AppletAdmission {
     pub applet_id: crate::AppletId,
     pub service_id: crate::DidCoreId,
@@ -337,6 +342,11 @@ pub struct AppletAdmission {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[cfg_attr(
+    feature = "openapi",
+    salvo(schema(name = "arkret_wire.authority_commit.AppletAdmissionRole"))
+)]
 pub enum AppletAdmissionRole {
     Bot,
 }
@@ -344,6 +354,11 @@ pub enum AppletAdmissionRole {
 /// No external user mapping or mapping digest is disclosed to replicas.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[cfg_attr(
+    feature = "openapi",
+    salvo(schema(name = "arkret_wire.authority_commit.GhostBinding"))
+)]
 pub struct GhostBinding {
     pub realm_ghost_id: crate::RealmGhostId,
     pub ghost_create_commit_ref: CommittedEventRef,
