@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Enforce the frozen crate-layering rules for the Arkret SDK workspace.
 
-Rules source: arkret-work/refactor/tasks/2026-09-06-0913-local-gates-and-dependency-evidence.md.
 The phase-0 data/runtime separation remains frozen. Precise carrier ownership
 amendments below do not permit arbitrary cross-domain or runtime dependencies.
 
@@ -276,13 +275,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         # data). event-draft has no server dep, so the edge is cycle-free.
         "arkret-signatures",
     },
-    "arkret-sdk-fuzz": {
-        "arkret-canonical",
-        "arkret-identifiers",
-        "arkret-models-crypto",
-        "arkret-signatures",
-        "arkret-wire",
-    },
 }
 
 UMBRELLA = "arkret"
@@ -333,9 +325,10 @@ def main() -> int:
     assert isinstance(packages, list)
 
     failures: list[str] = []
-    unused_edges: list[str] = []
 
     workspace = {pkg["name"]: pkg for pkg in packages}
+    for name in sorted(ALLOWED_EDGES.keys() - workspace.keys()):
+        failures.append(f"{name}: obsolete ALLOWED_EDGES entry (not a workspace crate)")
 
     for name, pkg in sorted(workspace.items()):
         if name == UMBRELLA:
@@ -357,7 +350,7 @@ def main() -> int:
             failures.append(f"{name}: depends on the umbrella `{UMBRELLA}`")
         allowed = ALLOWED_EDGES[name]
         for dep in sorted(allowed - arkret_deps):
-            unused_edges.append(f"{name} -> {dep}")
+            failures.append(f"{name}: obsolete allowed edge -> {dep}")
         for dep in sorted(arkret_deps - {UMBRELLA}):
             if dep in allowed:
                 continue
@@ -400,10 +393,6 @@ def main() -> int:
     }
     if umbrella_runtime:
         failures.append(f"{UMBRELLA}: default normal graph includes runtime crates: {', '.join(sorted(umbrella_runtime))}")
-    if unused_edges:
-        print("layering: registered but unused normal dependency edges:", file=sys.stderr)
-        for edge in unused_edges:
-            print(f"  {edge}", file=sys.stderr)
     if failures:
         print("layering violations:", file=sys.stderr)
         for failure in failures:
