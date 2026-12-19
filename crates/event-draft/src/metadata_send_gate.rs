@@ -248,36 +248,29 @@ mod tests {
     }
 
     #[test]
-    fn create_projection_preserves_empty_and_null_plaintext_keys() {
-        for (key, value) in [
-            ("title", json!(null)),
-            ("summary", json!(null)),
-            ("labels", json!([])),
-            ("avatar_blob_ref", json!(null)),
-        ] {
-            let mut payload = create(&EventKind::SpaceCreate);
-            payload["object"]["encrypted_metadata"] = json!(envelope());
-            payload["object"][key] = value;
-            assert_projection(
-                EventKind::SpaceCreate,
-                payload,
-                Some(EventMetadataSendGate {
-                    encrypted_metadata: vec![envelope()],
-                    user_metadata_present: true,
-                }),
-            );
-        }
-        let mut payload = create(&EventKind::StrandCreate);
-        payload["object"]["metadata"] = Value::Null;
+    fn create_projection_preserves_empty_labels_and_rejects_null_plaintext_keys() {
+        let mut payload = create(&EventKind::SpaceCreate);
         payload["object"]["encrypted_metadata"] = json!(envelope());
+        payload["object"]["labels"] = json!([]);
         assert_projection(
-            EventKind::StrandCreate,
+            EventKind::SpaceCreate,
             payload,
             Some(EventMetadataSendGate {
                 encrypted_metadata: vec![envelope()],
                 user_metadata_present: true,
             }),
         );
+
+        for key in ["title", "summary", "labels", "avatar_blob_ref"] {
+            let mut payload = create(&EventKind::SpaceCreate);
+            payload["object"]["encrypted_metadata"] = json!(envelope());
+            payload["object"][key] = Value::Null;
+            assert_rejected(EventKind::SpaceCreate, payload);
+        }
+        let mut payload = create(&EventKind::StrandCreate);
+        payload["object"]["metadata"] = Value::Null;
+        payload["object"]["encrypted_metadata"] = json!(envelope());
+        assert_rejected(EventKind::StrandCreate, payload);
     }
 
     #[test]

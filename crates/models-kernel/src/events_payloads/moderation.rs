@@ -106,7 +106,7 @@ mod moderation_decision_payload_tests {
     use super::*;
 
     #[test]
-    fn optional_nullable_expiry_matches_formal_payload() {
+    fn optional_non_null_expiry_matches_formal_payload() {
         let base = serde_json::json!({
             "target_ref": "ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB",
             "decision": "quarantine",
@@ -124,8 +124,7 @@ mod moderation_decision_payload_tests {
 
         let mut explicit_null = base.clone();
         explicit_null["expires_at"] = serde_json::Value::Null;
-        let null_value: ModerationDecisionPayload = serde_json::from_value(explicit_null).unwrap();
-        assert!(null_value.expires_at.is_none());
+        assert!(serde_json::from_value::<ModerationDecisionPayload>(explicit_null).is_err());
 
         let mut with_expiry = base;
         with_expiry["expires_at"] = serde_json::json!("2026-09-21T00:00:00.000Z");

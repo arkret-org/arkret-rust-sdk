@@ -723,7 +723,7 @@
       "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit/admission.rs::MlsCommitHttpBody",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::MlsCommitHttpBodyWire",
       "schema_owners": [
         "mls-commit-submission.schema.json"
       ],
@@ -2117,6 +2117,13 @@
         "status": "deleted"
       },
       "rationale": "The deleted branch caps maxProperties at the four required carrier fields. DeletedStatus fixes the discriminator and the live record validates separately."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/registration.rs::PackageProjection",
+      "schema_owners": [
+        "applet-install-operations.schema.json#/$defs/applet_package"
+      ],
+      "rationale": "AppletPackage uses this private serde remote projection for its wire shape. Check its complete field set against the registered closed package schema."
     }
   ]
 }
