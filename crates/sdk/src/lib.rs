@@ -143,12 +143,12 @@ pub use arkret_keystore::{
 };
 #[cfg(feature = "mls")]
 pub use arkret_mls::roster_authority::{
-    MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,
+    MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster, VerifiedMlsMemberRoster,
     install_verified_mls_roster_bindings, install_verified_mls_self_roster_bindings,
-    install_verified_mls_self_roster_bindings_with_recovery, mls_roster_genesis_material_request,
+    install_verified_mls_self_roster_bindings_with_recovery, install_verified_member_roster_bindings, mls_roster_genesis_material_request,
     mls_roster_head_material_request, mls_roster_recovery_material_request,
     verify_mls_current_roster_bindings, verify_mls_recovery_roster_path,
-    verify_mls_roster_recovery_record, verify_mls_self_historical_content_roster,
+    verify_mls_roster_recovery_record, verify_mls_self_historical_content_roster, verify_mls_self_historical_content_roster_with_verified,
 };
 #[cfg(feature = "mls")]
 pub use arkret_mls::roster_authority::{

@@ -19,7 +19,7 @@ use arkret_models_kernel::mls_roster_authority::{
 use arkret_wire::{CommittedEventFullView, Event, EventId, EventKind};
 
 use super::roster_bindings::{match_occupied_leaf_authorities, verified_roster_authorities};
-use super::verify_mls_member_roster_authority_pages;
+use super::{VerifiedMlsMemberRoster, verify_mls_member_roster_authority_pages};
 use crate::{MlsPublicGroupTracker, MlsVerifiedLeafBinding};
 
 #[cfg(all(test, feature = "test-utils"))]
@@ -267,8 +267,20 @@ impl VerifiedMlsHistoricalContentRoster {
 pub fn verify_mls_self_historical_content_roster(
     input: MlsHistoricalContentRosterMaterials<'_>,
 ) -> Result<VerifiedMlsHistoricalContentRoster, String> {
-    let peer = verify_mls_member_roster_authority_pages(input.pages, input.request)
+    let verified = VerifiedMlsMemberRoster::verify(input.pages, input.request)
         .map_err(|error| error.to_string())?;
+    verify_mls_self_historical_content_roster_with_verified(input, verified)
+}
+
+/// Verify public material against the exact cut that was checked before IO.
+pub fn verify_mls_self_historical_content_roster_with_verified(
+    input: MlsHistoricalContentRosterMaterials<'_>,
+    verified: VerifiedMlsMemberRoster<'_>,
+) -> Result<VerifiedMlsHistoricalContentRoster, String> {
+    if !std::ptr::eq(input.pages, verified.pages) || !std::ptr::eq(input.request, verified.request) {
+        return Err("historical material does not use the verified roster cut".into());
+    }
+    let peer = verified.peer_request;
     let context = input.root_context;
     context.validate().map_err(|error| error.to_string())?;
     if input.request.cursor.is_some()

@@ -371,7 +371,14 @@ fn reservation_leaf_attribution_requires_the_accepted_head_and_public_tree() {
 #[test]
 fn public_epoch_opens_the_original_without_any_private_mls_state() {
     let input = fixture();
-    let roster = verify_mls_self_historical_content_roster(input.input()).unwrap();
+    let substituted = fixture();
+    let verified = VerifiedMlsMemberRoster::verify(&input.pages, &input.request).unwrap();
+    assert!(
+        verify_mls_self_historical_content_roster_with_verified(substituted.input(), verified).is_err()
+    );
+    let verified = VerifiedMlsMemberRoster::verify(&input.pages, &input.request).unwrap();
+    let roster =
+        verify_mls_self_historical_content_roster_with_verified(input.input(), verified).unwrap();
     let material = roster
         .content_material_for_verified_original(&input.original, &input.envelope)
         .unwrap();

@@ -775,6 +775,34 @@ pub fn verify_mls_member_roster_authority_pages(
     Ok(peer)
 }
 
+/// A single successful verification of an immutable member roster cut.
+/// Borrowing the request and pages prevents replacing either before the
+/// subsequent material checks and installation. The caller must still uphold
+/// its live authenticated-session fence across the material reads.
+pub struct VerifiedMlsMemberRoster<'a> {
+    request: &'a arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+    pages: &'a [MlsSelfRosterAuthorityReadResponseBody],
+    peer_request: MlsRosterAuthorityReadRequestBody,
+}
+
+impl<'a> VerifiedMlsMemberRoster<'a> {
+    pub fn verify(
+        pages: &'a [MlsSelfRosterAuthorityReadResponseBody],
+        request: &'a arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+    ) -> Result<Self, WireError> {
+        let peer_request = verify_mls_member_roster_authority_pages(pages, request)?;
+        Ok(Self {
+            request,
+            pages,
+            peer_request,
+        })
+    }
+
+    pub fn peer_request(&self) -> &MlsRosterAuthorityReadRequestBody {
+        &self.peer_request
+    }
+}
+
 /// Resolve a personal group's content basis using the home Station's signed
 /// endpoint-bound roster. The controller's private PCR need not be disclosed.
 pub fn verified_sidecar_root_context(
@@ -1006,11 +1034,11 @@ mod historical;
 pub use historical::{
     MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,
     mls_roster_head_material_request, verify_mls_current_roster_bindings,
-    verify_mls_self_historical_content_roster,
+    verify_mls_self_historical_content_roster, verify_mls_self_historical_content_roster_with_verified,
 };
 pub use roster_bindings::{
     install_verified_mls_roster_bindings, install_verified_mls_self_roster_bindings,
-    install_verified_mls_self_roster_bindings_with_recovery, mls_roster_genesis_material_request,
+    install_verified_mls_self_roster_bindings_with_recovery, install_verified_member_roster_bindings, mls_roster_genesis_material_request,
     mls_roster_recovery_material_request,
 };
 
@@ -1137,16 +1165,28 @@ mod roster_bindings {
         material: &MlsGroupStateMaterialResponseBody,
         recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
     ) -> Result<(), String> {
-        let peer = verify_mls_member_roster_authority_pages(pages, request)
+        let verified = VerifiedMlsMemberRoster::verify(pages, request)
             .map_err(|error| format!("verify own-Station MLS roster: {error}"))?;
-        let roster = pages
+        install_verified_member_roster_bindings(group, verified, material, recovery_material)
+    }
+
+    /// Complete the tree and recovery-material checks for the already verified
+    /// immutable cut, without repeating its manifest and Add signatures.
+    pub fn install_verified_member_roster_bindings(
+        group: &mut crate::ArkretMlsGroup,
+        verified: VerifiedMlsMemberRoster<'_>,
+        material: &MlsGroupStateMaterialResponseBody,
+        recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
+    ) -> Result<(), String> {
+        let roster = verified
+            .pages
             .iter()
             .map(|page| page.roster.clone())
             .collect::<Vec<_>>();
         install_roster_bindings_after_verified_signatures(
             group,
             &roster,
-            &peer,
+            &verified.peer_request,
             material,
             recovery_material,
         )
