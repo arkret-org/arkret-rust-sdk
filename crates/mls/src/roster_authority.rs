@@ -780,7 +780,8 @@ pub fn verify_mls_member_roster_authority_pages(
 /// subsequent material checks and installation. The caller must still uphold
 /// its live authenticated-session fence across the material reads.
 pub struct VerifiedMlsMemberRoster<'a> {
-    request: &'a arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+    request:
+        &'a arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
     pages: &'a [MlsSelfRosterAuthorityReadResponseBody],
     peer_request: MlsRosterAuthorityReadRequestBody,
 }
@@ -1034,11 +1035,13 @@ mod historical;
 pub use historical::{
     MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,
     mls_roster_head_material_request, verify_mls_current_roster_bindings,
-    verify_mls_self_historical_content_roster, verify_mls_self_historical_content_roster_with_verified,
+    verify_mls_self_historical_content_roster,
+    verify_mls_self_historical_content_roster_with_verified,
 };
 pub use roster_bindings::{
-    install_verified_mls_roster_bindings, install_verified_mls_self_roster_bindings,
-    install_verified_mls_self_roster_bindings_with_recovery, install_verified_member_roster_bindings, mls_roster_genesis_material_request,
+    install_verified_member_roster_bindings, install_verified_mls_roster_bindings,
+    install_verified_mls_self_roster_bindings,
+    install_verified_mls_self_roster_bindings_with_recovery, mls_roster_genesis_material_request,
     mls_roster_recovery_material_request,
 };
 
@@ -1220,7 +1223,23 @@ mod roster_bindings {
             request.target_epoch,
             &occupied,
         )?;
-        let bindings = match_occupied_leaf_authorities(&occupied, &authorities)?;
+        let bindings = if let Some(installation) = &pages[0].installation {
+            let tree = group.ratchet_tree().map_err(|error| error.to_string())?;
+            let bytes =
+                arkret_canonical::base64url_decode(&tree).map_err(|error| error.to_string())?;
+            if arkret_wire::BlobRef::from_bytes(&bytes)
+                != installation.manifest.target_ratchet_tree_ref
+            {
+                return Err("MLS installation manifest differs from the installed RFC tree".into());
+            }
+            let sources = pages
+                .iter()
+                .flat_map(|page| page.installation.iter().flat_map(|view| &view.sources))
+                .collect::<Vec<_>>();
+            match_installation_leaf_authorities(&sources, &occupied, &authorities)?
+        } else {
+            match_occupied_leaf_authorities(&occupied, &authorities)?
+        };
         group
             .install_verified_leaf_bindings(bindings)
             .map_err(|error| format!("install verified MLS roster bindings: {error}"))
@@ -1565,6 +1584,51 @@ mod roster_bindings {
         })
     }
 
+    /// Dependencies are authenticated as above, but they cannot supply an
+    /// active leaf. Use the signed original-record purpose together with the
+    /// actual occupied tree, even when an old endpoint reused the same key.
+    fn match_installation_leaf_authorities(
+        sources: &[&arkret_models_kernel::mls_roster_authority::MlsRosterInstallationSource],
+        occupied: &[crate::MlsPublicEndpointLeaf],
+        authorities: &[MlsVerifiedLeafBinding],
+    ) -> Result<Vec<MlsVerifiedLeafBinding>, String> {
+        use arkret_models_kernel::mls_roster_authority::MlsRosterInstallationPurpose;
+        if sources.len() != authorities.len() {
+            return Err("MLS installation source and verified authority counts differ".into());
+        }
+        let mut active = BTreeMap::new();
+        let mut genesis = None;
+        for (source, authority) in sources.iter().zip(authorities) {
+            let key = (authority.actor_id.clone(), authority.signature_key.clone());
+            match source.purpose {
+                MlsRosterInstallationPurpose::Genesis => {
+                    if source.record_index != 0 || genesis.replace((key, authority)).is_some() {
+                        return Err("MLS installation has an invalid Genesis source".into());
+                    }
+                }
+                MlsRosterInstallationPurpose::ActiveEndpoint => {
+                    if active.insert(key, authority).is_some() {
+                        return Err("MLS installation repeats an active endpoint source".into());
+                    }
+                }
+                MlsRosterInstallationPurpose::Dependency => {}
+            }
+        }
+        let (genesis_key, genesis_authority) =
+            genesis.ok_or_else(|| "MLS installation has no Genesis source".to_owned())?;
+        for leaf in occupied {
+            let key = (leaf.actor_id.clone(), leaf.signature_key.clone());
+            if key == genesis_key && !active.contains_key(&key) {
+                active.insert(key, genesis_authority);
+            }
+        }
+        let active = active.into_values().cloned().collect::<Vec<_>>();
+        if active.len() != occupied.len() {
+            return Err("MLS installation active sources differ from the occupied tree".into());
+        }
+        match_occupied_leaf_authorities(occupied, &active)
+    }
+
     pub(super) fn match_occupied_leaf_authorities(
         occupied: &[crate::MlsPublicEndpointLeaf],
         authorities: &[MlsVerifiedLeafBinding],
@@ -1750,6 +1814,51 @@ mod roster_bindings {
                         authority("AQ", "ak:device:0196419b-0000-7000-8000-000000000001"),
                         authority("Ag", "ak:device:0196419b-0000-7000-8000-000000000002")
                     ],
+                )
+                .is_err()
+            );
+        }
+
+        #[test]
+        fn installation_dependencies_cannot_replace_an_active_source() {
+            use arkret_models_kernel::mls_roster_authority::{
+                MlsRosterInstallationPurpose as Purpose, MlsRosterInstallationSource as Source,
+            };
+            let genesis = authority("Ag", "ak:device:0196419b-0000-7000-8000-000000000001");
+            let active = authority("AQ", "ak:device:0196419b-0000-7000-8000-000000000002");
+            let mut dependency = active.clone();
+            dependency.device_authorize_event_id = Some(
+                EventId::new("ak:event:ARELvWOpF6BRhrks3DlbQy-9XIE6aAQQumDQp7fA4Ape").unwrap(),
+            );
+            let genesis_source = Source {
+                record_index: 0,
+                purpose: Purpose::Genesis,
+            };
+            let active_source = Source {
+                record_index: 1,
+                purpose: Purpose::ActiveEndpoint,
+            };
+            let dependency_source = Source {
+                record_index: 2,
+                purpose: Purpose::Dependency,
+            };
+            let occupied = [leaf(2, "AQ")];
+            let authorities = [genesis, active.clone(), dependency];
+            let selected = match_installation_leaf_authorities(
+                &[&genesis_source, &active_source, &dependency_source],
+                &occupied,
+                &authorities,
+            )
+            .unwrap();
+            assert_eq!(
+                selected[0].device_authorize_event_id,
+                active.device_authorize_event_id
+            );
+            assert!(
+                match_installation_leaf_authorities(
+                    &[&genesis_source, &dependency_source, &dependency_source],
+                    &occupied,
+                    &authorities,
                 )
                 .is_err()
             );
