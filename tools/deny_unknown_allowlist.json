@@ -582,13 +582,6 @@
       "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
     },
     {
-      "rust_type": "crates/models-applet/src/exact_current_state.rs::SidecarExactCurrentState",
-      "schema_owners": [
-        "exact-current-state-read.schema.json#/$defs/exact_current_state"
-      ],
-      "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/mention.rs::AudienceMention",
       "schema_owners": [
         "event-payload.schema.json#/$defs/audience_mention_node",
