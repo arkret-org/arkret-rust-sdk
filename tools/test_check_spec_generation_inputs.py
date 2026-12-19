@@ -119,7 +119,7 @@ class GenerationInputTests(unittest.TestCase):
     def test_empty_outputs_entry_is_rejected(self):
         self.write_json(
             self.manifest,
-            {"entries": [{"owner": "arkret-state", "generator": "spec-codegen", "outputs": [], "artifacts": ["registry/canonical.json"]}]},
+            {"entries": [{"owner": "arkret-wire", "generator": "spec-codegen", "outputs": [], "artifacts": ["registry/canonical.json"]}]},
         )
         with self.assertRaisesRegex(ValueError, "empty outputs"):
             self.check()
