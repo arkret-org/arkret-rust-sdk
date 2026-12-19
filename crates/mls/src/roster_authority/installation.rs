@@ -34,6 +34,26 @@ fn record_actor(record: &MlsRosterRecord) -> &arkret_wire::ActorId {
     }
 }
 
+fn record_leaf_key(record: &MlsRosterRecord) -> &str {
+    match record {
+        MlsRosterRecord::Genesis {
+            leaf_signature_key_base64url,
+            ..
+        } => leaf_signature_key_base64url.as_str(),
+        MlsRosterRecord::Add {
+            claim_attestation, ..
+        } => claim_attestation.leaf_signature_key_base64url.as_str(),
+        MlsRosterRecord::Recovery {
+            recovery_source, ..
+        } => {
+            &recovery_source
+                .attestation
+                .replacement
+                .signature_key_base64url
+        }
+    }
+}
+
 fn record_coordinate(record: &MlsRosterRecord) -> (&arkret_wire::EventId, Option<u64>) {
     match record {
         MlsRosterRecord::Genesis {
@@ -229,6 +249,8 @@ pub fn replay_mls_roster_installation(
         };
         if previous_epoch + 1 != epoch
             || actual_epoch != epoch
+            || &tracker.governance_binding().map_err(|_| unavailable())?
+                != payload.governance_binding()
             || !referenced_proposal_refs.is_empty()
             || !payload
                 .ratchet_tree_ref()
@@ -258,6 +280,7 @@ pub fn replay_mls_roster_installation(
                 || covering_commit != commit
                 || !removed_leaf_indices.is_empty()
                 || leaf.actor_id != recovery.replacement.actor_id
+                || event.actual_signer() != &recovery.replacement.actor_id
                 || leaf.signature_key.as_str() != recovery.replacement.signature_key_base64url
             {
                 return Err(unavailable());
@@ -268,6 +291,9 @@ pub fn replay_mls_roster_installation(
             }
         } else {
             let sender = sender_leaf.ok_or_else(unavailable)?;
+            if &sender.actor_id != event.actual_signer() {
+                return Err(unavailable());
+            }
             let sender_origin = *origins.get(&sender.leaf_index).ok_or_else(unavailable)?;
             let add_proposals: Vec<_> = consumed_proposals
                 .iter()
@@ -325,9 +351,10 @@ pub fn replay_mls_roster_installation(
         let leaves = tracker.leaves().map_err(|_| unavailable())?;
         if leaves.len() != origins.len()
             || leaves.iter().any(|leaf| {
-                origins
-                    .get(&leaf.leaf_index)
-                    .is_none_or(|i| record_actor(records[*i]) != &leaf.actor_id)
+                origins.get(&leaf.leaf_index).is_none_or(|i| {
+                    record_actor(records[*i]) != &leaf.actor_id
+                        || record_leaf_key(records[*i]) != leaf.signature_key.as_str()
+                })
             })
         {
             return Err(unavailable());
