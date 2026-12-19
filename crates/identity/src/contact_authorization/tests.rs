@@ -570,7 +570,7 @@ fn carrier_history_structure_accepts_producer_events_and_rejects_unrelated_kinds
     proof.signature = None;
     proof.jws = Some("not-a-detached-jws".to_owned());
     assert!(
-        verify_holder(
+        verify_contact_event_producer(
             &invalid_proof,
             &fixture.source.issuer,
             &fixture.producer_signer(),
@@ -647,10 +647,14 @@ fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() 
         did.clone(),
     )
     .unwrap();
-    verify_agent_holder_binding(&event, &holder, &producer).unwrap();
-    verify_holder(&event, &holder, &producer, DigestSuite::Sha256).unwrap();
+    crate::contact_producer_identity::validate_agent_contact_birth_identity(
+        &event, &holder, &producer,
+    )
+    .unwrap();
+    verify_contact_event_producer(&event, &holder, &producer, DigestSuite::Sha256).unwrap();
     assert!(
-        verify_holder(&event, &holder, &f.producer_signer(), DigestSuite::Sha256).is_err(),
+        verify_contact_event_producer(&event, &holder, &f.producer_signer(), DigestSuite::Sha256)
+            .is_err(),
         "a delegated Event cannot consume a direct producer projection"
     );
     let identity = verify_contact_agent_identity(&event, &holder, &did, &f.source).unwrap();
@@ -690,16 +694,37 @@ fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() 
             .unwrap(),
     );
     retired_did_url = f.sign_event(retired_did_url);
-    assert!(verify_agent_holder_binding(&retired_did_url, &holder, &producer).is_err());
+    assert!(
+        crate::contact_producer_identity::validate_agent_contact_birth_identity(
+            &retired_did_url,
+            &holder,
+            &producer
+        )
+        .is_err()
+    );
 
     let mut non_realm_scope = event.clone();
     non_realm_scope.scope_ref = arkret_wire::ScopeRef::RealmGenesis;
-    assert!(verify_agent_holder_binding(&non_realm_scope, &holder, &producer).is_err());
+    assert!(
+        crate::contact_producer_identity::validate_agent_contact_birth_identity(
+            &non_realm_scope,
+            &holder,
+            &producer
+        )
+        .is_err()
+    );
 
     let mut missing_auth = event;
     missing_auth.authorization_ref = None;
     missing_auth = f.sign_event(missing_auth);
-    assert!(verify_agent_holder_binding(&missing_auth, &holder, &producer).is_err());
+    assert!(
+        crate::contact_producer_identity::validate_agent_contact_birth_identity(
+            &missing_auth,
+            &holder,
+            &producer
+        )
+        .is_err()
+    );
 }
 
 fn domain() -> arkret_wire::TrustDomainId {
