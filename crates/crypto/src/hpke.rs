@@ -9,7 +9,7 @@ use hpke::aead::ChaCha20Poly1305;
 use hpke::kdf::HkdfSha256;
 use hpke::kem::X25519HkdfSha256;
 use hpke::{Deserializable, OpModeR, OpModeS, Serializable, single_shot_open, single_shot_seal};
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::{Error, Result};
 
@@ -57,8 +57,11 @@ pub fn generate_x25519_keypair() -> Result<X25519HpkeKeyPair> {
         .as_slice()
         .try_into()
         .map_err(|_| Error::Crypto("HPKE generated a non-X25519 public key".into()))?;
+    let mut raw = private_key.to_bytes();
+    let private_key = Zeroizing::new(raw.to_vec());
+    raw[..].zeroize();
     Ok(X25519HpkeKeyPair {
-        private_key: Zeroizing::new(private_key.to_bytes().to_vec()),
+        private_key,
         public_key,
     })
 }
@@ -150,7 +153,7 @@ pub fn open_x25519_chacha20poly1305(
         })?;
 
     let framed = base64url_decode(sealed.as_bytes())?;
-    if framed.len() <= HPKE_ENCAPSULATED_KEY_LEN {
+    if framed.len() < HPKE_ENCAPSULATED_KEY_LEN + 16 {
         return Err(Error::Protocol(
             "HPKE value is too short to contain an encapsulated key and ciphertext".to_owned(),
         ));

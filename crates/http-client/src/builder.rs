@@ -46,12 +46,6 @@ impl RedirectPolicy {
 /// Native transport configuration applied to the underlying `reqwest::Client`.
 ///
 /// Every field is optional. `None` means "let `reqwest` keep its default."
-/// These options are silently ignored when [`ClientBuilder::http_client`] is
-/// used to inject a fully-built `reqwest::Client` — in that mode the caller
-/// owns the transport configuration end to end. [`ClientBuilder::build`]
-/// returns [`Error::Protocol`] if both a pre-built client and any transport
-/// option are set, to avoid silent surprises.
-///
 /// The wasm32 fetch backend exposes none of these knobs (the browser owns
 /// the connection pool, proxy, redirect and timeout policies), so on wasm32
 /// `TransportConfig` is a zero-sized stub that is always "default" and
@@ -78,26 +72,6 @@ struct TransportConfig {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl TransportConfig {
-    fn is_default(&self) -> bool {
-        #[cfg(feature = "tls-rustls")]
-        if self.pq_hybrid_tls {
-            return false;
-        }
-        self.timeout.is_none()
-            && self.connect_timeout.is_none()
-            && self.pool_idle_timeout.is_none()
-            && self.pool_max_idle_per_host.is_none()
-            && self.tcp_nodelay.is_none()
-            && self.tcp_keepalive.is_none()
-            && self.http2_keep_alive_interval.is_none()
-            && self.http2_keep_alive_timeout.is_none()
-            && self.http2_keep_alive_while_idle.is_none()
-            && self.proxies.is_empty()
-            && !self.no_proxy
-            && self.redirect.is_none()
-            && self.gzip.is_none()
-    }
-
     fn apply(self, mut builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
         // Protocol-level transport retries must not bypass the Arkret budget.
         builder = builder.retry(reqwest::retry::never());
@@ -158,21 +132,26 @@ struct TransportConfig;
 
 #[cfg(target_arch = "wasm32")]
 impl TransportConfig {
-    fn is_default(&self) -> bool {
-        true
-    }
-
     fn apply(self, builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
         builder
     }
 }
 
+#[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+#[derive(Clone, Debug)]
+enum NativeRoots {
+    Exclusive(Vec<reqwest::Certificate>),
+    Additional(Vec<reqwest::Certificate>),
+    Conflict,
+}
+
 #[derive(Clone, Debug)]
 pub struct ClientBuilder {
     base_url: Url,
-    http: Option<reqwest::Client>,
     #[cfg(not(target_arch = "wasm32"))]
-    direct_blob_http: Option<reqwest::Client>,
+    pinned_target: Option<arkret_egress_reqwest::LockedEgressUrl>,
+    #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+    roots: Option<NativeRoots>,
     auth: Option<Auth>,
     http_message_signer: Option<HttpMessageSigner>,
     allow_insecure_localhost: bool,
@@ -187,9 +166,10 @@ impl ClientBuilder {
     pub fn new(base_url: Url) -> Self {
         Self {
             base_url,
-            http: None,
             #[cfg(not(target_arch = "wasm32"))]
-            direct_blob_http: None,
+            pinned_target: None,
+            #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+            roots: None,
             auth: None,
             http_message_signer: None,
             allow_insecure_localhost: false,
@@ -201,31 +181,36 @@ impl ClientBuilder {
         }
     }
 
-    /// Injection bypasses the native DNS guard. Configure equivalent
-    /// connect-time address checks, disable redirects and untrusted proxies.
-    /// Disable any independent retry layer on injected transports, which
-    /// otherwise can resend without consulting the SDK's shared window.
-    ///
-    /// Inject a fully-built `reqwest::Client`. The caller owns transport
-    /// configuration in this mode; mixing `http_client(...)` with any
-    /// transport-shaping builder method (`timeout`, `proxy`, …) is a
-    /// programming error and is rejected by [`Self::build`].
-    pub fn http_client(mut self, http: reqwest::Client) -> Self {
-        self.http = Some(http);
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            self.direct_blob_http = None;
-        }
+    /// Reuse a deployment-validated answer set for this exact origin. The
+    /// SDK still enforces its own policy on each address and other lookups.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn pinned_target(mut self, target: arkret_egress_reqwest::LockedEgressUrl) -> Self {
+        self.pinned_target = Some(target);
         self
     }
 
-    /// Inject a client built with `reqwest::redirect::Policy::none()` for
-    /// both ordinary requests and Blob downloads. An opaque client passed to
-    /// [`Self::http_client`] cannot be used for Blob reads on native targets.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn http_client_without_redirects(mut self, http: reqwest::Client) -> Self {
-        self.direct_blob_http = Some(http.clone());
-        self.http = Some(http);
+    /// Replace native trust roots while retaining hostname checks, guarded
+    /// resolution and the SDK's redirect, proxy and retry policy.
+    #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+    pub fn tls_certs_only(self, roots: Vec<reqwest::Certificate>) -> Self {
+        self.with_native_roots(NativeRoots::Exclusive(roots))
+    }
+
+    /// Add certificates to the platform trust store for this client only.
+    /// Select one explicit root policy per builder. Without one, the SDK
+    /// continues to honor the deployment's SSL_CERT_FILE setting.
+    #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+    pub fn tls_certs_merge(self, roots: Vec<reqwest::Certificate>) -> Self {
+        self.with_native_roots(NativeRoots::Additional(roots))
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+    fn with_native_roots(mut self, policy: NativeRoots) -> Self {
+        self.roots = Some(if self.roots.is_some() {
+            NativeRoots::Conflict
+        } else {
+            policy
+        });
         self
     }
 
@@ -458,7 +443,7 @@ impl ClientBuilder {
         }
         // Automatic redirects and proxies bypass the connect-time DNS guard.
         #[cfg(not(target_arch = "wasm32"))]
-        if self.http.is_none() {
+        {
             if !self.transport.proxies.is_empty()
                 || matches!(self.transport.redirect, Some(RedirectPolicy::Limited(_)))
             {
@@ -475,76 +460,68 @@ impl ClientBuilder {
                 .as_ref()
                 .map(|scope| scope.namespace()),
         );
-        // Pre-built clients own their transport configuration end to end;
-        // the per-request default timeout only kicks in when this builder
-        // owns the transport and no explicit timeout was configured.
         #[cfg(not(target_arch = "wasm32"))]
-        let default_timeout = if self.http.is_none() && self.transport.timeout.is_none() {
-            Some(DEFAULT_REQUEST_TIMEOUT)
-        } else {
-            None
-        };
-        #[cfg(not(target_arch = "wasm32"))]
-        let native_blob_transport_is_primary =
-            self.http.is_none() && matches!(self.transport.redirect, Some(RedirectPolicy::None));
-        #[cfg(not(target_arch = "wasm32"))]
-        let mut direct_blob_http = self.direct_blob_http;
+        let default_timeout = self
+            .transport
+            .timeout
+            .is_none()
+            .then_some(DEFAULT_REQUEST_TIMEOUT);
         #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
         let use_pq_hybrid_tls = self.transport.pq_hybrid_tls;
+        let builder = self.transport.apply(reqwest::Client::builder());
         #[cfg(not(target_arch = "wasm32"))]
-        if self.http.is_none() && !native_blob_transport_is_primary {
-            let builder = egress_guard
-                .apply_to_client_builder(self.transport.clone().apply(reqwest::Client::builder()));
-            #[cfg(feature = "tls-rustls")]
-            let builder = if use_pq_hybrid_tls {
-                builder.use_preconfigured_tls(crate::tls_roots::pq_hybrid_rustls_client_config()?)
-            } else {
-                crate::tls_roots::apply_explicit_tls_roots(builder)?
-            };
-            #[cfg(not(feature = "tls-rustls"))]
-            let builder = crate::tls_roots::apply_explicit_tls_roots(builder)?;
-            direct_blob_http = Some(
-                builder
-                    .redirect(reqwest::redirect::Policy::none())
-                    .build()
-                    .map_err(transport_error)?,
-            );
-        }
-        let http = match self.http {
-            Some(http) => {
-                if !self.transport.is_default() {
+        let builder = {
+            let mut guarded = egress_guard.apply_to_client_builder(builder);
+            if let Some(target) = self.pinned_target {
+                if target.url().origin() != self.base_url.origin() {
                     return Err(Error::Protocol(
-                        "transport options conflict with a pre-built http_client; configure one or the other"
-                            .to_owned(),
+                        "pinned egress target has another origin".into(),
                     ));
                 }
-                http
+                if let Some((host, addresses)) = target.dns_override() {
+                    egress_guard
+                        .validate_addresses(host, addresses, "SDK pinned transport")
+                        .map_err(|error| Error::Protocol(error.to_string()))?;
+                    if addresses.iter().any(|address| {
+                        address.port() != 0
+                            && Some(address.port()) != self.base_url.port_or_known_default()
+                    }) {
+                        return Err(Error::Protocol(
+                            "pinned address port differs from SDK origin".into(),
+                        ));
+                    }
+                    guarded = guarded.resolve_to_addrs(host, addresses);
+                }
             }
-            None => {
-                let builder = self.transport.apply(reqwest::Client::builder());
-                #[cfg(not(target_arch = "wasm32"))]
-                let builder = egress_guard.apply_to_client_builder(builder);
-                #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
-                let builder = if use_pq_hybrid_tls {
-                    builder
-                        .use_preconfigured_tls(crate::tls_roots::pq_hybrid_rustls_client_config()?)
-                } else {
-                    crate::tls_roots::apply_explicit_tls_roots(builder)?
-                };
-                #[cfg(all(not(target_arch = "wasm32"), not(feature = "tls-rustls")))]
-                let builder = crate::tls_roots::apply_explicit_tls_roots(builder)?;
-                builder.build().map_err(transport_error)?
-            }
+            guarded
         };
-        #[cfg(not(target_arch = "wasm32"))]
-        if native_blob_transport_is_primary {
-            direct_blob_http = Some(http.clone());
-        }
+        #[cfg(all(not(target_arch = "wasm32"), feature = "tls-rustls"))]
+        let builder = match (use_pq_hybrid_tls, self.roots) {
+            (true, Some(_)) => {
+                return Err(Error::Protocol(
+                    "explicit TLS roots conflict with preconfigured hybrid transport".into(),
+                ));
+            }
+            (true, None) => {
+                builder.use_preconfigured_tls(crate::tls_roots::pq_hybrid_rustls_client_config()?)
+            }
+            (false, Some(NativeRoots::Exclusive(roots))) => {
+                builder.tls_backend_rustls().tls_certs_only(roots)
+            }
+            (false, Some(NativeRoots::Additional(roots))) => {
+                builder.tls_backend_rustls().tls_certs_merge(roots)
+            }
+            (false, Some(NativeRoots::Conflict)) => {
+                return Err(Error::Protocol(
+                    "TLS root policy specified more than once".into(),
+                ));
+            }
+            (false, None) => crate::tls_roots::apply_explicit_tls_roots(builder)?,
+        };
+        let http = builder.build().map_err(transport_error)?;
         Ok(Client {
             base_url: self.base_url,
             http,
-            #[cfg(not(target_arch = "wasm32"))]
-            direct_blob_http,
             auth: self.auth,
             own_station_context: None,
             http_message_signer: self.http_message_signer,

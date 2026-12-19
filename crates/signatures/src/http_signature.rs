@@ -226,6 +226,8 @@ pub enum Component {
     /// `@path` — request path per RFC 9421 §2.2.5. Used by coland's
     /// fanout signer.
     Path,
+    /// Raw query including the leading question mark (RFC 9421 section 2.2.7).
+    Query,
     /// Named lowercase header. Re-emitted as `"name": value` in the
     /// signing string with whitespace trimmed.
     Header(String),
@@ -240,6 +242,7 @@ impl Component {
             Component::TargetUri => "@target-uri".to_owned(),
             Component::Authority => "@authority".to_owned(),
             Component::Path => "@path".to_owned(),
+            Component::Query => "@query".to_owned(),
             Component::Header(name) => name.to_ascii_lowercase(),
         }
     }
@@ -252,6 +255,7 @@ impl Component {
             "@target-uri" => Component::TargetUri,
             "@authority" => Component::Authority,
             "@path" => Component::Path,
+            "@query" => Component::Query,
             other => Component::Header(other.to_ascii_lowercase()),
         }
     }
@@ -539,7 +543,6 @@ pub fn sign_http_message_for_scenario_with_nonce(
     if !is_valid_signature_label(label) {
         return Err(SignatureError::MalformedSignatureInput.into());
     }
-    let key_id = key_id.trim();
     if key_id.is_empty()
         || !key_id
             .bytes()
@@ -795,7 +798,10 @@ fn is_http_token_byte(byte: u8) -> bool {
 }
 
 fn checked_component(name: &str) -> Result<Component, SignatureError> {
-    if matches!(name, "@method" | "@target-uri" | "@authority" | "@path") {
+    if matches!(
+        name,
+        "@method" | "@target-uri" | "@authority" | "@path" | "@query"
+    ) {
         return Ok(Component::parse(name));
     }
     if name.is_empty()
@@ -937,6 +943,39 @@ pub struct SignedRequestParts {
 }
 
 impl SignedRequestParts {
+    fn validate_target(&self) -> Result<(), SignatureError> {
+        let malformed = || SignatureError::MalformedSignatureInput;
+        if self
+            .header("host")
+            .is_some_and(|host| !host.eq_ignore_ascii_case(&self.authority))
+        {
+            return Err(malformed());
+        }
+        if self.target_uri.is_empty() {
+            return Ok(());
+        }
+        let url = url::Url::parse(&self.target_uri).map_err(|_| malformed())?;
+        let (_, raw) = self.target_uri.split_once("://").ok_or_else(malformed)?;
+        let (authority, rest) = raw.split_at(raw.find(['/', '?', '#']).unwrap_or(raw.len()));
+        let path = rest.split('?').next().unwrap_or_default();
+        if !matches!(url.scheme(), "http" | "https")
+            || url.host_str().is_none()
+            || url.fragment().is_some()
+            || authority.contains('@')
+            || authority.contains('\\')
+            || !authority.eq_ignore_ascii_case(&self.authority)
+            || url.path() != self.path
+            || (!path.is_empty() && path != self.path)
+            || self
+                .target_uri
+                .bytes()
+                .any(|b| b.is_ascii_control() || b == b' ')
+        {
+            return Err(malformed());
+        }
+        Ok(())
+    }
+
     /// Case-insensitive header lookup, joining duplicates with `, `
     /// per RFC 9421 §2.1.
     pub fn header(&self, name: &str) -> Option<String> {
@@ -946,7 +985,6 @@ impl SignedRequestParts {
             .iter()
             .filter(|(n, _)| n.eq_ignore_ascii_case(&lower))
             .map(|(_, v)| v.trim_matches([' ', '\t']))
-            .filter(|v| !v.is_empty())
             .collect();
         if values.is_empty() {
             None
@@ -1348,6 +1386,15 @@ pub fn canonical_message(
     req: &SignedRequestParts,
     signature_input: &SignatureInput,
 ) -> Result<Vec<u8>, SignatureError> {
+    req.validate_target()?;
+    if req.target_uri.is_empty()
+        && signature_input
+            .covered_components
+            .iter()
+            .any(|c| matches!(c, Component::Query | Component::TargetUri))
+    {
+        return Err(SignatureError::MalformedSignatureInput);
+    }
     let mut components = Vec::with_capacity(signature_input.covered_components.len());
     let mut names = BTreeSet::new();
     if signature_input.params_value.contains(['\r', '\n', '\0']) {
@@ -1396,6 +1443,12 @@ fn component_value(
         Component::TargetUri => Ok(req.target_uri.clone()),
         Component::Authority => Ok(req.authority.clone()),
         Component::Path => Ok(req.path.clone()),
+        Component::Query => Ok(format!(
+            "?{}",
+            req.target_uri
+                .split_once('?')
+                .map_or("", |(_, query)| query)
+        )),
         Component::Header(name) => {
             if name == "content-digest"
                 && let Some(digest) = &req.body_digest

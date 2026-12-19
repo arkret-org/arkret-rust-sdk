@@ -112,6 +112,34 @@ impl RecoveryMethod {
                         "recovery_unlock carries 1..=4 recovery keys".to_owned(),
                     ));
                 }
+                let mut ids = BTreeSet::new();
+                for key in keys {
+                    let agreement = &key.backup_hpke;
+                    let signing =
+                        arkret_canonical::decode_ed25519_multibase(&key.public_key_multibase)
+                            .map_err(|_| invalid("invalid recovery signing key"))?;
+                    let encryption = arkret_canonical::decode_multibase_base58btc(
+                        &agreement.public_key_multibase,
+                    )
+                    .map_err(|_| invalid("invalid recovery agreement key"))?;
+                    if !ids.insert(key.verification_method.as_str())
+                        || !ids.insert(agreement.key_agreement_ref.as_str())
+                        || key.not_before >= key.expires_at
+                        || agreement.not_before >= agreement.expires_at
+                        || encryption.len() != 34
+                        || !encryption.starts_with(&[0xec, 0x01])
+                        || encryption[2..] == signing
+                        || agreement.hpke_suites.is_empty()
+                        || agreement
+                            .hpke_suites
+                            .iter()
+                            .collect::<std::collections::HashSet<_>>()
+                            .len()
+                            != agreement.hpke_suites.len()
+                    {
+                        return Err(invalid("invalid or duplicate recovery key binding"));
+                    }
+                }
                 Ok(())
             }
             Self::DeviceQuorum {
@@ -122,6 +150,9 @@ impl RecoveryMethod {
                     return Err(WireError::Protocol(
                         "device_quorum requires min_device_count>=2 over at least two member devices".to_owned(),
                     ));
+                }
+                if member_ids.iter().collect::<BTreeSet<_>>().len() != member_ids.len() {
+                    return Err(invalid("duplicate recovery quorum member"));
                 }
                 if *min_device_count as usize > member_ids.len() {
                     return Err(WireError::Protocol(
@@ -841,8 +872,14 @@ impl EndpointAuthBundle {
                 || !valid_names(&cert.anchor_algorithms)
                 || prev.map(canonical_digest).transpose()? != cert.previous_generation_cert_digest
                 || policy.map(canonical_digest).transpose()? != cert.previous_policy_digest
-                || prev.is_none() && cert.authority_proof.method != EndpointAuthorityMethod::DidRoot
+                || prev.is_none()
+                    && (cert.authority_proof.method != EndpointAuthorityMethod::DidRoot
+                        || cert.initial_recovery_policy.policy_revision != 1)
                 || prev.is_some_and(|old| old.issued_at > cert.issued_at)
+                || policy.is_some_and(|old| {
+                    old.not_before > cert.issued_at
+                        || old.not_before > cert.initial_recovery_policy.not_before
+                })
                 || policy.is_some_and(|old| {
                     old != &cert.initial_recovery_policy
                         && old.policy_revision.checked_add(1)
@@ -864,6 +901,8 @@ impl EndpointAuthBundle {
                 update.authority_proof.validate_shape()?;
                 if update.account_id != self.account_id
                     || update.device_generation != cert.device_generation
+                    || update.policy.not_before < cert.issued_at
+                    || update.policy.not_before < current.not_before
                     || update.previous_policy_digest != canonical_digest(current)?
                     || current.policy_revision.checked_add(1) != Some(update.policy.policy_revision)
                 {
@@ -922,7 +961,7 @@ pub struct EndpointAuthPins {
     control_history: Vec<Hash>,
     generation_certificates: Vec<Hash>,
     policies: std::collections::BTreeMap<u64, Hash>,
-    revoked_devices: BTreeSet<DeviceId>,
+    revoked_devices: std::collections::BTreeMap<DeviceId, Timestamp>,
 }
 
 impl EndpointAuthPins {
@@ -937,6 +976,31 @@ impl EndpointAuthPins {
     pub fn verify_historical_prefix(&self, entry: &EndpointAuthBundleEntry) -> Result<()> {
         let mut old = Self::default();
         old.advance(entry)?;
+        self.verify_common_prefix(&old)
+    }
+
+    /// Collect the longest independently authenticated prefix in each
+    /// dimension. Historical cuts may arrive out of order and WebVH updates
+    /// need not coincide with a new generation or a policy change. Use only
+    /// on a separate history accumulator, never to advance live authority.
+    pub fn observe_authenticated_history(&mut self, entry: &EndpointAuthBundleEntry) -> Result<()> {
+        let mut incoming = Self::default();
+        incoming.advance(entry)?;
+        self.verify_common_prefix(&incoming)?;
+        self.account_id = incoming.account_id;
+        if incoming.control_history.len() > self.control_history.len() {
+            self.control_history = incoming.control_history;
+        }
+        if incoming.generation_certificates.len() > self.generation_certificates.len() {
+            self.generation_certificates = incoming.generation_certificates;
+        }
+        if incoming.policies.len() > self.policies.len() {
+            self.policies = incoming.policies;
+        }
+        Ok(())
+    }
+
+    fn verify_common_prefix(&self, old: &Self) -> Result<()> {
         if self.account_id.is_some() && self.account_id != old.account_id {
             return Err(invalid(
                 "historical endpoint pins belong to another account",
@@ -964,12 +1028,22 @@ impl EndpointAuthPins {
         Ok(())
     }
 
-    pub fn record_device_revocation(&mut self, device: DeviceId) {
-        self.revoked_devices.insert(device);
+    /// Device IDs cannot be reused. Retain the first authenticated effective
+    /// cut, including when the same decision arrives again through a later sync.
+    pub fn record_device_revocation(&mut self, device: DeviceId, effective_at: Timestamp) {
+        self.revoked_devices
+            .entry(device)
+            .and_modify(|t| *t = (*t).min(effective_at))
+            .or_insert(effective_at);
+    }
+    pub fn is_revoked_at(&self, device: &DeviceId, at: Timestamp) -> bool {
+        self.revoked_devices
+            .get(device)
+            .is_some_and(|effective| *effective <= at)
     }
 
     pub fn is_revoked(&self, device: &DeviceId) -> bool {
-        self.revoked_devices.contains(device)
+        self.revoked_devices.contains_key(device)
     }
 
     /// Advance an already authenticated live history. No partial changes are

@@ -619,7 +619,7 @@ mod tests {
             .unwrap();
         }
         assert!(!verify(&changed, now, &pins));
-        pins.record_device_revocation(f.device_id);
+        pins.record_device_revocation(f.device_id, now);
         assert!(!verify(&subject, now, &pins));
     }
 

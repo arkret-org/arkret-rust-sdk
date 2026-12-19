@@ -80,6 +80,7 @@ pub enum DpopVerificationError {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct DpopProtectedHeader {
     typ: String,
     alg: String,
@@ -87,10 +88,24 @@ struct DpopProtectedHeader {
 }
 
 pub fn canonicalize_dpop_htu(input: &str) -> std::result::Result<String, DpopVerificationError> {
-    let mut uri =
-        url::Url::parse(input.trim()).map_err(|_| DpopVerificationError::InvalidTargetUri)?;
+    let raw = input.split(['?', '#']).next().unwrap_or_default();
+    let (authority, path) = raw
+        .split_once("://")
+        .map(|(_, rest)| rest.split_at(rest.find('/').unwrap_or(rest.len())))
+        .ok_or(DpopVerificationError::InvalidTargetUri)?;
+    if authority.is_empty()
+        || authority.contains('@')
+        || raw.contains('\\')
+        || raw
+            .bytes()
+            .any(|b| b.is_ascii_whitespace() || b.is_ascii_control())
+    {
+        return Err(DpopVerificationError::InvalidTargetUri);
+    }
+    let mut uri = url::Url::parse(input).map_err(|_| DpopVerificationError::InvalidTargetUri)?;
     if !matches!(uri.scheme(), "http" | "https")
         || uri.host_str().is_none()
+        || (!path.is_empty() && path != uri.path())
         || !uri.username().is_empty()
         || uri.password().is_some()
     {
@@ -99,6 +114,16 @@ pub fn canonicalize_dpop_htu(input: &str) -> std::result::Result<String, DpopVer
     uri.set_query(None);
     uri.set_fragment(None);
     Ok(uri.to_string())
+}
+
+fn valid_method(method: &str) -> bool {
+    !method.is_empty()
+        && method.bytes().all(|b| {
+            b.is_ascii_uppercase()
+                || b.is_ascii_digit()
+                || b"!#$%&'*+-.^_`|".contains(&b)
+                || b == 126
+        })
 }
 
 fn parse_dpop_json(segment: &str) -> std::result::Result<Value, DpopVerificationError> {
@@ -165,7 +190,11 @@ pub fn verify_dpop_proof(
             return Err(DpopVerificationError::MissingClaim(name));
         }
     }
-    if !claims.htm.eq_ignore_ascii_case(request.method) {
+    use subtle::ConstantTimeEq;
+    if claims.htu.contains(['?', '#']) {
+        return Err(DpopVerificationError::InvalidTargetUri);
+    }
+    if !valid_method(&claims.htm) || claims.htm != request.method {
         return Err(DpopVerificationError::MethodMismatch);
     }
     let expected_htu = canonicalize_dpop_htu(request.htu)?;
@@ -175,8 +204,16 @@ pub fn verify_dpop_proof(
     }
     let issued_at =
         Timestamp::from_parts(claims.iat, 0).ok_or(DpopVerificationError::IssuedAtOutOfRange)?;
-    if issued_at < request.now - request.max_age
-        || issued_at > request.now + request.max_future_skew
+    if issued_at
+        < request
+            .now
+            .checked_sub(request.max_age)
+            .ok_or(DpopVerificationError::IssuedAtOutOfRange)?
+        || issued_at
+            > request
+                .now
+                .checked_add(request.max_future_skew)
+                .ok_or(DpopVerificationError::IssuedAtOutOfRange)?
     {
         return Err(DpopVerificationError::IssuedAtOutOfRange);
     }
@@ -185,7 +222,11 @@ pub fn verify_dpop_proof(
             .ath
             .as_deref()
             .ok_or(DpopVerificationError::MissingAccessTokenHash)?;
-        if actual != dpop_access_token_hash(access_token) {
+        if !bool::from(
+            actual
+                .as_bytes()
+                .ct_eq(dpop_access_token_hash(access_token).as_bytes()),
+        ) {
             return Err(DpopVerificationError::AccessTokenHashMismatch);
         }
     }
@@ -194,7 +235,7 @@ pub fn verify_dpop_proof(
             .nonce
             .as_deref()
             .ok_or(DpopVerificationError::MissingNonce)?;
-        if actual != expected_nonce {
+        if !bool::from(actual.as_bytes().ct_eq(expected_nonce.as_bytes())) {
             return Err(DpopVerificationError::NonceMismatch);
         }
     }
@@ -278,14 +319,12 @@ pub fn dpop_jwk_thumbprint(jwk: &JsonWebKey) -> Result<String> {
 }
 
 pub fn build_dpop_proof(request: &DpopProofRequest, signing_key: &SigningKey) -> Result<DpopProof> {
-    if request.method.trim().is_empty() {
-        return Err(Error::Protocol("DPoP method must not be empty".to_owned()));
+    if !valid_method(&request.method) {
+        return Err(Error::Protocol("invalid DPoP method".to_owned()));
     }
-    if request.htu.trim().is_empty() {
-        return Err(Error::Protocol("DPoP htu must not be empty".to_owned()));
-    }
+    let htu = canonicalize_dpop_htu(&request.htu).map_err(|e| Error::Protocol(e.to_string()))?;
     if request.jti.trim().is_empty() {
-        return Err(Error::Protocol("DPoP jti must not be empty".to_owned()));
+        return Err(Error::Protocol("invalid DPoP jti".to_owned()));
     }
 
     let public_jwk = JsonWebKey::from_ed25519_verifying_key(&signing_key.verifying_key());
@@ -298,11 +337,8 @@ pub fn build_dpop_proof(request: &DpopProofRequest, signing_key: &SigningKey) ->
         "typ": DPOP_PROOF_TYP,
     });
     let mut claims = serde_json::Map::new();
-    claims.insert(
-        "htm".to_owned(),
-        Value::String(request.method.to_uppercase()),
-    );
-    claims.insert("htu".to_owned(), Value::String(request.htu.clone()));
+    claims.insert("htm".to_owned(), Value::String(request.method.clone()));
+    claims.insert("htu".to_owned(), Value::String(htu));
     claims.insert(
         "iat".to_owned(),
         Value::Number(serde_json::Number::from(request.issued_at.as_second())),
@@ -426,7 +462,7 @@ mod tests {
     #[test]
     fn dpop_proof_binds_method_htu_key_and_access_token() {
         let key = signing_key();
-        let request = DpopProofRequest::new("post", "https://arkret.example/_arkret/self/events")
+        let request = DpopProofRequest::new("POST", "https://arkret.example/_arkret/self/events")
             .access_token("grant-token")
             .nonce("server-nonce")
             .issued_at(Timestamp::from_parts(1_780_000_000, 0).unwrap())

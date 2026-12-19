@@ -18,7 +18,7 @@ pub struct WebvhEndpointVerifier<'a> {
     entry: &'a EndpointAuthBundleEntry,
     log: VerifiedDidWebvhLog,
     at: Timestamp,
-    pins: Option<&'a EndpointAuthPins>,
+    pins: &'a EndpointAuthPins,
 }
 
 impl<'a> WebvhEndpointVerifier<'a> {
@@ -41,7 +41,7 @@ impl<'a> WebvhEndpointVerifier<'a> {
             entry,
             log,
             at,
-            pins: Some(pins),
+            pins,
         })
     }
 
@@ -51,7 +51,7 @@ impl<'a> WebvhEndpointVerifier<'a> {
         entry: &'a EndpointAuthBundleEntry,
         account: &AccountId,
         at: Timestamp,
-        pins: &EndpointAuthPins,
+        pins: &'a EndpointAuthPins,
     ) -> crate::Result<Self> {
         if &entry.bundle.account_id != account {
             return Err(crate::IdentityError::Protocol(
@@ -65,7 +65,7 @@ impl<'a> WebvhEndpointVerifier<'a> {
             entry,
             log,
             at,
-            pins: None,
+            pins,
         })
     }
 }
@@ -109,13 +109,17 @@ impl EndpointAuthorityVerifier for WebvhEndpointVerifier<'_> {
     fn verify_device_at(
         &self,
         account: &AccountId,
-        _generation: u64,
+        generation: u64,
         device: &DeviceId,
         at: Timestamp,
     ) -> Result<()> {
         if account != &self.entry.bundle.account_id
             || at > self.at
-            || self.pins.is_some_and(|p| p.is_revoked(device))
+            || self.pins.is_revoked_at(device, at)
+            || !self.entry.bundle.generation_entries.iter().any(|entry| {
+                entry.certificate.device_generation == generation
+                    && entry.certificate.issued_at <= at
+            })
         {
             return Err(invalid("device unavailable at endpoint cut"));
         }
@@ -137,6 +141,18 @@ impl EndpointAuthorityVerifier for WebvhEndpointVerifier<'_> {
                 (cert.issued_at, cert.device_generation.checked_sub(1))
             }
             AuthorityStatement::Policy(cert) => {
+                let generation = self
+                    .entry
+                    .bundle
+                    .generation_entries
+                    .iter()
+                    .find(|entry| entry.certificate.device_generation == cert.device_generation)
+                    .ok_or_else(|| invalid("unknown policy generation"))?;
+                if cert.policy.not_before < generation.certificate.issued_at
+                    || cert.policy.not_before > self.at
+                {
+                    return Err(invalid("policy authorization outside its generation cut"));
+                }
                 (cert.policy.not_before, Some(cert.device_generation))
             }
         };

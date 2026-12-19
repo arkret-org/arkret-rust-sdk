@@ -16,7 +16,7 @@ use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use hkdf::Hkdf;
 use sha2::Sha256;
-use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+use zeroize::{ZeroizeOnDrop, Zeroizing};
 
 use crate::contract::{KeyBytes, KeyStore, KeyStoreError, Result, service_name, validate_id};
 
@@ -30,7 +30,7 @@ const AEAD_TAG_LEN: usize = 16;
 const FILE_HEADER_LEN: usize = FILE_MAGIC.len() + 2 + KDF_SALT_LEN + NONCE_LEN + 8;
 const HKDF_INFO: &[u8] = b"arkret.encrypted-file-keystore.v1";
 const MAX_FILE_BYTES: usize = 4 * 1024 * 1024;
-const MAX_ENTRIES: usize = 4_096;
+const MAX_NAMESPACE_ENTRIES: usize = 4_096;
 const MAX_NAMESPACE_BYTES: usize = 4 * 1024;
 const MAX_ID_BYTES: usize = 16 * 1024;
 const MAX_KEY_BYTES: usize = 1024 * 1024;
@@ -53,7 +53,7 @@ pub struct EncryptedFileKeyStore {
     lock_path: PathBuf,
     #[zeroize(skip)]
     namespace: String,
-    master_key: [u8; 32],
+    master_key: Zeroizing<Vec<u8>>,
 }
 
 impl fmt::Debug for EncryptedFileKeyStore {
@@ -79,6 +79,18 @@ impl EncryptedFileKeyStore {
         application_id: &str,
         master_key: [u8; 32],
     ) -> Result<Self> {
+        let master = Zeroizing::new(master_key);
+        Self::from_master(path.into(), application_id, Zeroizing::new(master.to_vec()))
+    }
+
+    pub(super) fn from_master(
+        path: PathBuf,
+        application_id: &str,
+        master_key: Zeroizing<Vec<u8>>,
+    ) -> Result<Self> {
+        if master_key.len() != 32 {
+            return Err(backend("vault master key has invalid length"));
+        }
         if application_id.is_empty() {
             return Err(KeyStoreError::invalid_id(
                 "application_id must be non-empty",
@@ -90,7 +102,6 @@ impl EncryptedFileKeyStore {
                 "application namespace exceeds {MAX_NAMESPACE_BYTES} bytes"
             )));
         }
-        let path = path.into();
         if path.as_os_str().is_empty() || path.file_name().is_none() {
             return Err(KeyStoreError::invalid_id(
                 "encrypted key-store path must name a file",
@@ -137,13 +148,22 @@ impl EncryptedFileKeyStore {
     }
 
     fn read_entries(&self) -> Result<EntryMap> {
-        let mut file = match File::open(&self.path) {
+        let mut options = OpenOptions::new();
+        options.read(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        }
+        let mut file = match options.open(&self.path) {
             Ok(file) => file,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 return Ok(BTreeMap::new());
             }
             Err(error) => return Err(backend_io(error)),
         };
+        #[cfg(unix)]
+        check_private_file(&file).map_err(backend_io)?;
         let file_len = file.metadata().map_err(backend_io)?.len();
         if file_len > MAX_FILE_BYTES as u64 {
             return Err(backend("encrypted key-store file exceeds the size limit"));
@@ -151,8 +171,8 @@ impl EncryptedFileKeyStore {
         let mut encoded = Vec::with_capacity(file_len as usize);
         file.read_to_end(&mut encoded).map_err(backend_io)?;
         let (header, salt, nonce, ciphertext) = decode_file(&encoded)?;
-        let mut file_key = self.derive_file_key(&salt)?;
-        let cipher = XChaCha20Poly1305::new((&file_key).into());
+        let file_key = self.derive_file_key(&salt)?;
+        let cipher = XChaCha20Poly1305::new((&*file_key).into());
         let nonce = XNonce::from(nonce);
         let plaintext = cipher
             .decrypt(
@@ -168,7 +188,6 @@ impl EncryptedFileKeyStore {
                     "encrypted key-store authentication failed: wrong master key or corrupt file",
                 )
             });
-        file_key.zeroize();
         decode_payload(&plaintext?)
     }
 
@@ -187,8 +206,8 @@ impl EncryptedFileKeyStore {
         let ciphertext_len = u64::try_from(ciphertext_len)
             .map_err(|_| backend("encrypted key-store ciphertext is too large"))?;
         let header = encode_header(&salt, &nonce, ciphertext_len);
-        let mut file_key = self.derive_file_key(&salt)?;
-        let cipher = XChaCha20Poly1305::new((&file_key).into());
+        let file_key = self.derive_file_key(&salt)?;
+        let cipher = XChaCha20Poly1305::new((&*file_key).into());
         let nonce = XNonce::from(nonce);
         let ciphertext = cipher
             .encrypt(
@@ -199,7 +218,6 @@ impl EncryptedFileKeyStore {
                 },
             )
             .map_err(|_| backend("encrypting key-store file failed"));
-        file_key.zeroize();
         let ciphertext = ciphertext?;
         if header.len() + ciphertext.len() > MAX_FILE_BYTES {
             return Err(backend("encrypted key-store file exceeds the size limit"));
@@ -217,17 +235,20 @@ impl EncryptedFileKeyStore {
         };
         #[cfg(not(unix))]
         let options = atomic_write_file::OpenOptions::new();
-        let mut file = options.open(&self.path).map_err(backend_io)?;
-        file.write_all(&header).map_err(backend_io)?;
-        file.write_all(&ciphertext).map_err(backend_io)?;
-        file.commit().map_err(backend_io)?;
+        retry_commit(|| {
+            let mut file = options.open(&self.path)?;
+            file.write_all(&header)?;
+            file.write_all(&ciphertext)?;
+            file.commit()
+        })
+        .map_err(backend_io)?;
         sync_parent_directory(&self.path).map_err(backend_io)
     }
 
-    fn derive_file_key(&self, salt: &[u8; KDF_SALT_LEN]) -> Result<[u8; 32]> {
+    fn derive_file_key(&self, salt: &[u8; KDF_SALT_LEN]) -> Result<Zeroizing<[u8; 32]>> {
         let hkdf = Hkdf::<Sha256>::new(Some(salt), &self.master_key);
-        let mut key = [0u8; 32];
-        hkdf.expand(HKDF_INFO, &mut key)
+        let mut key = Zeroizing::new([0u8; 32]);
+        hkdf.expand(HKDF_INFO, key.as_mut_slice())
             .map_err(|_| backend("deriving encrypted key-store file key failed"))?;
         Ok(key)
     }
@@ -335,13 +356,44 @@ impl KeyStore for EncryptedFileKeyStore {
     }
 }
 
+pub(super) fn retry_commit(
+    mut operation: impl FnMut() -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    #[cfg(windows)]
+    for delay in [10, 25, 50, 100, 200] {
+        match operation() {
+            Err(error) if matches!(error.raw_os_error(), Some(5 | 32 | 33)) => {
+                std::thread::sleep(std::time::Duration::from_millis(delay))
+            }
+            result => return result,
+        }
+    }
+    operation()
+}
+
+#[cfg(unix)]
+fn check_private_file(file: &File) -> std::io::Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = file.metadata()?;
+    // SAFETY: geteuid takes no arguments and never fails.
+    if !meta.is_file()
+        || meta.nlink() != 1
+        || meta.mode() & 0o077 != 0
+        || meta.uid() != unsafe { libc::geteuid() }
+    {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "key-store file must be private and owned by this user",
+        ));
+    }
+    Ok(())
+}
+
 fn ensure_parent_directory(path: &Path) -> Result<()> {
-    let Some(parent) = path
+    let parent = path
         .parent()
-        .filter(|parent| !parent.as_os_str().is_empty())
-    else {
-        return Ok(());
-    };
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
@@ -351,7 +403,19 @@ fn ensure_parent_directory(path: &Path) -> Result<()> {
     }
     builder.create(parent).map_err(|error| {
         KeyStoreError::backend(format!("creating key-store directory failed: {error}"))
-    })
+    })?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let meta = fs::symlink_metadata(parent).map_err(backend_io)?;
+        // SAFETY: geteuid takes no arguments and never fails.
+        if !meta.is_dir() || meta.mode() & 0o077 != 0 || meta.uid() != unsafe { libc::geteuid() } {
+            return Err(backend(
+                "key-store directory must be private and owned by this user",
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn open_lock_file(path: &Path) -> std::io::Result<File> {
@@ -360,9 +424,14 @@ fn open_lock_file(path: &Path) -> std::io::Result<File> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt as _;
-        options.mode(0o600);
+        options
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    options.open(path)
+    let file = options.open(path)?;
+    #[cfg(unix)]
+    check_private_file(&file)?;
+    Ok(file)
 }
 
 #[cfg(unix)]
@@ -447,9 +516,7 @@ fn decode_file(encoded: &[u8]) -> Result<DecodedFile<'_>> {
 }
 
 fn encode_payload(entries: &EntryMap) -> Result<Zeroizing<Vec<u8>>> {
-    if entries.len() > MAX_ENTRIES {
-        return Err(backend("encrypted key-store contains too many entries"));
-    }
+    check_namespace_capacity(entries)?;
     let mut plaintext = Zeroizing::new(Vec::new());
     plaintext.extend_from_slice(PAYLOAD_MAGIC);
     plaintext.extend_from_slice(&PAYLOAD_VERSION.to_be_bytes());
@@ -480,7 +547,7 @@ fn decode_payload(plaintext: &[u8]) -> Result<EntryMap> {
         )));
     }
     let entry_count = read_u32(plaintext, &mut cursor)? as usize;
-    if entry_count > MAX_ENTRIES {
+    if entry_count > plaintext.len() / 12 {
         return Err(backend(
             "encrypted key-store payload contains too many entries",
         ));
@@ -504,7 +571,26 @@ fn decode_payload(plaintext: &[u8]) -> Result<EntryMap> {
     if cursor != plaintext.len() {
         return Err(backend("encrypted key-store payload has trailing bytes"));
     }
+    check_namespace_capacity(&entries)?;
     Ok(entries)
+}
+
+fn check_namespace_capacity(entries: &EntryMap) -> Result<()> {
+    let mut current = None;
+    let mut count = 0;
+    for (namespace, _) in entries.keys() {
+        if current != Some(namespace) {
+            current = Some(namespace);
+            count = 0;
+        }
+        count += 1;
+        if count > MAX_NAMESPACE_ENTRIES {
+            return Err(backend(
+                "encrypted key-store namespace contains too many entries",
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn push_bytes(output: &mut Vec<u8>, value: &[u8], label: &str) -> Result<()> {
@@ -601,7 +687,7 @@ mod tests {
                 "arkret-encrypted-keystore-{label}-{}-{unique}",
                 std::process::id()
             ));
-            fs::create_dir_all(&path).unwrap();
+            ensure_parent_directory(&path.join("vault")).unwrap();
             Self(path)
         }
 

@@ -6,9 +6,8 @@
 //! they are not part of the public API.
 
 use arkret_signatures::http_signature::{
-    Component, ContentDigest, ContentDigestAlgorithm, HttpSignatureScenario, SignedRequestParts,
-    canonical_message, format_signature_header, format_signature_input_component_list,
-    parse_signature_input, sign_http_message_for_scenario_with_nonce, sign_message,
+    ContentDigest, ContentDigestAlgorithm, HttpSignatureScenario, SignedRequestParts,
+    sign_http_message_for_scenario_with_nonce,
 };
 use arkret_wire::{Problem, ServiceOperationId};
 
@@ -504,117 +503,6 @@ impl Client {
         Ok(response)
     }
 
-    fn sign_http_message(
-        &self,
-        mut request: reqwest::Request,
-        station_upload: bool,
-    ) -> Result<reqwest::Request> {
-        let Some(signer) = self.http_message_signer.as_ref() else {
-            return Ok(request);
-        };
-        let path = request.url().path();
-        let mount = self.base_url.path().trim_end_matches('/');
-        let protocol_path = path.strip_prefix(mount).unwrap_or(path);
-        if !station_upload && !is_http_message_signature_surface(protocol_path) {
-            return Ok(request);
-        }
-
-        let body_digest = match request.body() {
-            Some(body) => {
-                let bytes = body.as_bytes().ok_or_else(|| {
-                    Error::Protocol(
-                        "HTTP message signing requires a buffered request body".to_owned(),
-                    )
-                })?;
-                if bytes.is_empty() {
-                    None
-                } else {
-                    Some(ContentDigest::compute(
-                        bytes,
-                        ContentDigestAlgorithm::Sha256,
-                    ))
-                }
-            }
-            None => None,
-        };
-
-        let mut covered_components = vec![
-            Component::Method,
-            Component::TargetUri,
-            Component::Authority,
-        ];
-        if body_digest.is_some() {
-            covered_components.push(Component::Header("content-digest".to_owned()));
-        }
-        let mut signed_headers = Vec::new();
-        for header_name in [HEADER_IDEMPOTENCY_KEY, HEADER_WAIT_FOR] {
-            if let Some(value) = request.headers().get(header_name) {
-                let value = value.to_str().map_err(|_| {
-                    Error::Protocol(format!(
-                        "{header_name} must be visible ASCII for HTTP message signing"
-                    ))
-                })?;
-                let canonical_name = header_name.to_ascii_lowercase();
-                covered_components.push(Component::Header(canonical_name.clone()));
-                signed_headers.push((canonical_name, value.to_owned()));
-            }
-        }
-        let created = arkret_canonical::Timestamp::now().as_second();
-        let validity = signer.validity_seconds();
-        if validity <= 0 || validity > 300 {
-            return Err(Error::Protocol(
-                "HTTP message signature validity must be within 1..=300 seconds".to_owned(),
-            ));
-        }
-        let expires = created + validity;
-        let mut nonce_bytes = [0u8; 16];
-        getrandom::fill(&mut nonce_bytes).map_err(|error| Error::Protocol(error.to_string()))?;
-        let nonce = arkret_canonical::base64url_encode(nonce_bytes);
-        let signature_input_header =
-            format_signature_input_component_list("sig1", &covered_components)
-                .map_err(|error| Error::Protocol(format!("signature input: {error}")))?;
-        let signature_input_header = format!(
-            "{signature_input_header};created={created};expires={expires};nonce=\"{nonce}\";keyid=\"{}\";alg=\"ed25519\"",
-            signer.key_id()
-        );
-        let signature_input = parse_signature_input(&signature_input_header)
-            .map_err(|error| Error::Protocol(format!("signature input: {error}")))?;
-        let url = request.url();
-        let parts = SignedRequestParts {
-            method: request.method().as_str().to_owned(),
-            target_uri: url.as_str().to_owned(),
-            authority: request_authority(url)?,
-            path: url.path().to_owned(),
-            headers: signed_headers,
-            body_digest: body_digest.as_ref().map(|digest| digest.wire_value.clone()),
-        };
-        let message = canonical_message(&parts, &signature_input)
-            .map_err(|error| Error::Protocol(format!("canonical signature message: {error}")))?;
-        let signature_header =
-            format_signature_header("sig1", &sign_message(&message, signer.signing_key()))
-                .map_err(|error| Error::Protocol(format!("signature header: {error}")))?;
-
-        let headers = request.headers_mut();
-        if let Some(digest) = body_digest {
-            headers.insert(
-                "Content-Digest",
-                HeaderValue::from_str(&digest.wire_value)
-                    .map_err(|error| Error::Protocol(format!("content-digest header: {error}")))?,
-            );
-        }
-        headers.insert(
-            "Signature-Input",
-            HeaderValue::from_str(&signature_input_header)
-                .map_err(|error| Error::Protocol(format!("signature-input header: {error}")))?,
-        );
-        headers.insert(
-            "Signature",
-            HeaderValue::from_str(&signature_header)
-                .map_err(|error| Error::Protocol(format!("signature header: {error}")))?,
-        );
-        Ok(request)
-    }
-
     fn sign_http_message_for_registered_scenario(
         &self,
         mut request: reqwest::Request,
@@ -650,6 +538,11 @@ impl Client {
         }
         if request.headers().contains_key(HEADER_IDEMPOTENCY_KEY) {
             applicable_conditionals.push("idempotency-key");
+        }
+        if scenario == HttpSignatureScenario::ClientSessionPopV1
+            && request.headers().contains_key(HEADER_WAIT_FOR)
+        {
+            applicable_conditionals.push("x-arkret-wait-for");
         }
         if scenario == HttpSignatureScenario::ServiceToServiceV1 {
             for component in [
@@ -807,7 +700,19 @@ impl Client {
         });
         match signature_scenario {
             Some(scenario) => self.sign_http_message_for_registered_scenario(request, scenario),
-            None => self.sign_http_message(request, station_upload),
+            None if self.http_message_signer.is_some()
+                && (station_upload || {
+                    let path = request.url().path();
+                    let mount = self.base_url.path().trim_end_matches('/');
+                    is_http_message_signature_surface(path.strip_prefix(mount).unwrap_or(path))
+                }) =>
+            {
+                self.sign_http_message_for_registered_scenario(
+                    request,
+                    HttpSignatureScenario::ClientSessionPopV1,
+                )
+            }
+            None => Ok(request),
         }
     }
 

@@ -42,7 +42,7 @@ fn assertion_document(
 // These helpers construct a *real* `did:webvh` v1.0 log — proper SCID
 // derivation, per-entry hash chain, and `eddsa-jcs-2022` Data Integrity
 // proofs signed with Ed25519 — so the verification path in
-// [`DidWebvhResolver::ingest_log`] is exercised end-to-end rather than with
+// [`verify_did_webvh_v1_chain_bytes`] is exercised end-to-end rather than with
 // placeholder strings. They mirror, byte-for-byte, the canonicalization the
 // verifier performs.
 // ---------------------------------------------------------------------------
@@ -166,14 +166,6 @@ fn vector_valid_log(key1: &SigningKey, key2: &SigningKey) -> (Did, Vec<u8>) {
     (did, body.into_bytes())
 }
 
-fn vector_log_response(did: &Did, body: Vec<u8>) -> DidWebvhLogHttpResponse {
-    DidWebvhLogHttpResponse {
-        url: DidWebvhResolver::log_url(did).unwrap(),
-        content_type: "application/jsonl".to_owned(),
-        body,
-    }
-}
-
 #[test]
 fn official_did_webvh_witness_vector_verifies_end_to_end() {
     let fixture: Value = serde_json::from_str(include_str!(
@@ -253,10 +245,9 @@ fn webvh_accepts_valid_signed_log_with_key_rotation() {
     let key1 = SigningKey::from_bytes(&[7u8; 32]);
     let key2 = SigningKey::from_bytes(&[9u8; 32]);
     let (did, body) = vector_valid_log(&key1, &key2);
-    let mut resolver = DidWebvhResolver::new();
-    let log = resolver
-        .ingest_log(&did, vector_log_response(&did, body))
-        .unwrap();
+    let log = verify_did_webvh_v1_chain_bytes(&did, &body)
+        .unwrap()
+        .entries;
     assert_eq!(log.len(), 2);
     assert!(log.last().unwrap().version_id.starts_with("2-"));
 }
@@ -455,12 +446,7 @@ fn webvh_rejects_forged_proof_signature() {
             json!(format!("z{}", encode_base58btc(&bad_sig))),
         );
     let tampered = format!("{}\n{}\n", lines[0], lines[1]).into_bytes();
-    let mut resolver = DidWebvhResolver::new();
-    assert!(
-        resolver
-            .ingest_log(&did, vector_log_response(&did, tampered))
-            .is_err()
-    );
+    assert!(verify_did_webvh_v1_chain_bytes(&did, &tampered).is_err());
 }
 
 #[test]
@@ -510,12 +496,7 @@ fn webvh_rejects_proof_value_tampering() {
         .unwrap()
         .insert("proofValue".to_owned(), json!(mutated));
     let tampered = format!("{}\n{}\n", lines[0], lines[1]).into_bytes();
-    let mut resolver = DidWebvhResolver::new();
-    assert!(
-        resolver
-            .ingest_log(&did, vector_log_response(&did, tampered))
-            .is_err()
-    );
+    assert!(verify_did_webvh_v1_chain_bytes(&did, &tampered).is_err());
 }
 
 #[test]
@@ -534,12 +515,7 @@ fn webvh_rejects_state_tampering_breaks_entry_hash() {
         .unwrap()
         .insert("state".to_owned(), json!({ "id": "did:evil" }));
     let tampered = format!("{}\n{}\n", lines[0], lines[1]).into_bytes();
-    let mut resolver = DidWebvhResolver::new();
-    assert!(
-        resolver
-            .ingest_log(&did, vector_log_response(&did, tampered))
-            .is_err()
-    );
+    assert!(verify_did_webvh_v1_chain_bytes(&did, &tampered).is_err());
 }
 
 #[test]
@@ -549,12 +525,7 @@ fn webvh_rejects_wrong_scid_in_did() {
     let (_did, body) = vector_valid_log(&key1, &key2);
     // Resolve against a DID whose SCID does not derive from the log.
     let wrong = Did::new("did:webvh:zNOTtheRealScid:starid.example.com:users:alice").unwrap();
-    let mut resolver = DidWebvhResolver::new();
-    assert!(
-        resolver
-            .ingest_log(&wrong, vector_log_response(&wrong, body))
-            .is_err()
-    );
+    assert!(verify_did_webvh_v1_chain_bytes(&wrong, &body).is_err());
 }
 
 #[test]
@@ -645,12 +616,7 @@ fn webvh_rejects_unauthorized_key_rotation() {
         serde_json::to_string(&entry2).unwrap()
     )
     .into_bytes();
-    let mut resolver = DidWebvhResolver::new();
-    assert!(
-        resolver
-            .ingest_log(&did, vector_log_response(&did, body))
-            .is_err()
-    );
+    assert!(verify_did_webvh_v1_chain_bytes(&did, &body).is_err());
 }
 
 #[test]
@@ -668,12 +634,7 @@ fn webvh_rejects_missing_proof() {
         .unwrap()
         .insert("proof".to_owned(), json!([]));
     let tampered = format!("{}\n{}\n", lines[0], lines[1]).into_bytes();
-    let mut resolver = DidWebvhResolver::new();
-    assert!(
-        resolver
-            .ingest_log(&did, vector_log_response(&did, tampered))
-            .is_err()
-    );
+    assert!(verify_did_webvh_v1_chain_bytes(&did, &tampered).is_err());
 }
 
 #[test]

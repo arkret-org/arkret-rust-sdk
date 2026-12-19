@@ -27,7 +27,7 @@ use openmls_basic_credential::SignatureKeyPair;
 use openmls_rust_crypto::OpenMlsRustCrypto;
 use serde::{Deserialize, Serialize};
 use tls_codec::{Deserialize as TlsDeserializeTrait, Serialize as TlsSerializeTrait};
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::identity::{
     ARKRET_MLS_CIPHERSUITE, ARKRET_MLS_CIPHERSUITE_CANONICAL_ID, ArkretMlsIdentity,
@@ -328,7 +328,7 @@ struct OpenMlsStateSnapshot {
     endpoint_auth_bundle: Option<arkret_wire::EndpointAuthBundleEntry>,
     profile: ArkretMlsIdentityProfile,
     signer_public_key: String,
-    storage_entries: BTreeMap<String, String>,
+    storage_entries: PrivateEntries,
     leaf_bindings: BTreeMap<u32, MlsVerifiedLeafBinding>,
     /// Required counter continuity and its exact verified endpoint domain.
     /// Missing state cannot be interpreted as a fresh counter.
@@ -672,7 +672,7 @@ impl ArkretMlsGroup {
         envelope: &MlsCommitEnvelope,
         binding: &MlsGovernanceBindingPayload,
     ) -> Result<(Vec<u8>, Vec<u8>)> {
-        let mut candidate = Self::restore_from_state_record(&self.export_state_record()?)?;
+        let mut candidate = self.restore_candidate(&self.export_state_record()?)?;
         candidate.verify_exact_own_pending_commit(envelope)?;
         candidate
             .verify_governance_binding_for_next_epoch(binding)
@@ -691,17 +691,7 @@ impl ArkretMlsGroup {
     }
 
     pub fn required_keypackage_capabilities(&self) -> Result<Vec<String>> {
-        let extension = self
-            .group
-            .extensions()
-            .unknown(MLS_REQUIRED_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE)
-            .ok_or_else(|| {
-                Error::Protocol(
-                    "required_keypackage_capabilities GroupContext extension is missing".to_owned(),
-                )
-            })?;
-        decode_keypackage_capability_extension(&extension.0)
-            .map_err(|error| Error::Protocol(error.to_string()))
+        group_required_capabilities(self.group.extensions())
     }
 
     /// Verify the same next-epoch governance-binding coordinates used by the
@@ -960,7 +950,7 @@ impl ArkretMlsGroup {
             endpoint_auth_bundle: self.identity.endpoint_auth_bundle.clone(),
             profile: self.identity.profile().clone(),
             signer_public_key: encode(self.identity.signer.public()),
-            storage_entries: snapshot_provider_storage(&self.identity.provider)?,
+            storage_entries: PrivateEntries(snapshot_provider_storage(&self.identity.provider)?),
             leaf_bindings: self.leaf_bindings.clone(),
             signal_nonce_counter: self.signal_nonce_counter.clone(),
             own_pending_commit_digest: self.own_pending_commit_digest.clone(),
@@ -970,18 +960,49 @@ impl ArkretMlsGroup {
             actor_id: snapshot.actor_id.clone(),
             endpoint: snapshot.endpoint.clone(),
             epoch: snapshot.epoch,
-            serialized_state: serde_json::to_vec(&snapshot)?,
+            serialized_state: Zeroizing::new(serde_json::to_vec(&snapshot)?),
             updated_at: arkret_canonical::Timestamp::now(),
         })
     }
 
-    pub fn persist_state(&self, store: &mut impl MlsGroupStateSink) -> Result<MlsGroupStateRecord> {
-        let record = self.export_state_record()?;
-        store.put_mls_group_state(record.clone())?;
-        Ok(record)
+    pub fn persist_state(&self, store: &mut impl MlsGroupStateSink) -> Result<()> {
+        store
+            .put_mls_group_state(self.export_state_record()?)
+            .map_err(Into::into)
     }
 
     pub fn restore_from_state_record(record: &MlsGroupStateRecord) -> Result<Self> {
+        Self::restore_checked(record, ArkretMlsIdentity::validate_local_authority)
+    }
+
+    /// Restore an isolated codec fixture with a preassigned actor ID.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn restore_test_codec_group(record: &MlsGroupStateRecord) -> Result<Self> {
+        Self::restore_checked(record, ArkretMlsIdentity::validate_test_codec_authority)
+    }
+
+    // An internal fork retains exactly the already verified credential.
+    // Never import different authority from an untrusted pending transition.
+    fn restore_candidate(&self, record: &MlsGroupStateRecord) -> Result<Self> {
+        Self::restore_checked(record, |candidate| {
+            if candidate.actor_id != self.identity.actor_id
+                || candidate.endpoint != self.identity.endpoint
+                || candidate.profile != self.identity.profile
+                || candidate.signer.public() != self.identity.signer.public()
+                || candidate.endpoint_auth_bundle != self.identity.endpoint_auth_bundle
+            {
+                return Err(Error::Protocol(
+                    "MLS candidate changed local authority".into(),
+                ));
+            }
+            candidate.validate_local_binding()
+        })
+    }
+
+    fn restore_checked(
+        record: &MlsGroupStateRecord,
+        check: impl FnOnce(&ArkretMlsIdentity) -> Result<()>,
+    ) -> Result<Self> {
         let snapshot: OpenMlsStateSnapshot = serde_json::from_slice(&record.serialized_state)?;
         if snapshot.context != ARKRET_OPENMLS_STATE_SNAPSHOT {
             return Err(Error::Protocol(
@@ -1062,7 +1083,38 @@ impl ArkretMlsGroup {
             own_pending_commit_digest: snapshot.own_pending_commit_digest,
             content_roots: snapshot.content_roots,
         };
+        check(&restored.identity)?;
+        if restored.identity.signer.public() != signer_public_key.as_slice()
+            || restored.group.ciphersuite() != ARKRET_MLS_CIPHERSUITE
+        {
+            return Err(Error::Protocol(
+                "restored MLS signer or ciphersuite mismatch".into(),
+            ));
+        }
+        let required = restored.required_keypackage_capabilities()?;
+        validate_group_capability_floor(&restored.group, &required)?;
+        if restored.group.is_active() {
+            let own = restored
+                .group
+                .own_leaf_node()
+                .ok_or_else(|| Error::Protocol("active MLS snapshot lacks local leaf".into()))?;
+            if own.signature_key().as_slice() != restored.identity.signer.public()
+                || crate::identity::endpoint_bundle_id(own)?.as_ref()
+                    != restored
+                        .identity
+                        .endpoint_auth_bundle
+                        .as_ref()
+                        .map(|entry| &entry.endpoint_auth_bundle_id)
+            {
+                return Err(Error::Protocol(
+                    "MLS snapshot endpoint differs from local leaf".into(),
+                ));
+            }
+        }
         restored.install_verified_leaf_bindings(bindings.into_values().collect())?;
+        if restored.group.is_active() {
+            restored.local_content_endpoint()?;
+        }
         restored
             .signal_nonce_counter
             .validate(&restored.group_id(), restored.epoch())?;
@@ -1246,25 +1298,26 @@ impl ArkretMlsGroup {
                 ));
             }
         }
-        for (key, value) in &live.storage_entries {
+        for (key, value) in live.storage_entries.iter() {
             if !decode(key)?.starts_with(b"MessageSecrets") {
                 continue;
             }
             let original = saved.storage_entries.get(key).ok_or_else(|| {
                 Error::Protocol("frozen MLS transition has no matching message secrets".into())
             })?;
-            let mut live_secrets: serde_json::Value = serde_json::from_slice(&decode(value)?)?;
-            let mut saved_secrets: serde_json::Value = serde_json::from_slice(&decode(original)?)?;
-            strip_message_ratchets(&mut live_secrets)?;
-            strip_message_ratchets(&mut saved_secrets)?;
-            if live_secrets != saved_secrets {
+            let live_secrets = Zeroizing::new(decode(value)?);
+            let saved_secrets = Zeroizing::new(decode(original)?);
+            if message_secret_base(&live_secrets)? != message_secret_base(&saved_secrets)? {
                 return Err(Error::Protocol(
                     "frozen MLS transition has another message-secret base".into(),
                 ));
             }
             // Preserve the entire live store, including every retained epoch's
             // used and skipped generations. Never rewind to the frozen copy.
-            saved.storage_entries.insert(key.clone(), value.clone());
+            if let Some(old) = saved.storage_entries.0.get_mut(key) {
+                old.zeroize();
+                old.push_str(value);
+            }
         }
         saved.signal_nonce_counter = live
             .signal_nonce_counter
@@ -1281,9 +1334,15 @@ impl ArkretMlsGroup {
             }
             saved.content_roots.insert(context, root);
         }
-        let mut record = frozen.clone();
-        record.serialized_state = serde_json::to_vec(&saved)?;
-        let mut resumed = Self::restore_from_state_record(&record)?;
+        let record = MlsGroupStateRecord {
+            group_id: frozen.group_id.clone(),
+            actor_id: frozen.actor_id.clone(),
+            endpoint: frozen.endpoint.clone(),
+            epoch: frozen.epoch,
+            updated_at: frozen.updated_at,
+            serialized_state: Zeroizing::new(serde_json::to_vec(&saved)?),
+        };
+        let mut resumed = self.restore_candidate(&record)?;
         resumed
             .verify_governance_binding_for_next_epoch(binding)
             .map_err(|rejection| Error::Protocol(rejection.code().into()))?;
@@ -1882,16 +1941,7 @@ impl ArkretMlsGroup {
             .wire_format_policy(handshake_policy(scope)?)
             .use_ratchet_tree_extension(true)
             .build();
-        let required_extension = context
-            .extensions()
-            .unknown(MLS_REQUIRED_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE)
-            .ok_or_else(|| {
-                Error::Protocol(
-                    "required_keypackage_capabilities GroupContext extension is missing".to_owned(),
-                )
-            })?;
-        let required = decode_keypackage_capability_extension(&required_extension.0)
-            .map_err(|error| Error::Protocol(error.to_string()))?;
+        let required = group_required_capabilities(context.extensions())?;
         let required_refs = required.iter().map(String::as_str).collect::<Vec<_>>();
         validate_required_keypackage_capabilities(
             &required_refs,
@@ -2345,7 +2395,7 @@ impl ArkretMlsGroup {
             binding, current, binding,
         )
         .map_err(|error| Error::Protocol(error.code().into()))?;
-        let mut candidate = Self::restore_from_state_record(&self.export_state_record()?)?;
+        let mut candidate = self.restore_candidate(&self.export_state_record()?)?;
         let message = MlsMessageIn::tls_deserialize_exact(&bytes)
             .map_err(mls_error)?
             .try_into_protocol_message()
@@ -2545,32 +2595,82 @@ impl ArkretMlsGroup {
 
 // The pinned OpenMLS MessageSecretsStore has one current secret tree and a
 // list of past trees. Only ratchets may change while the public epoch is fixed.
-fn strip_message_ratchets(store: &mut serde_json::Value) -> Result<()> {
-    fn strip(secrets: &mut serde_json::Value) -> Result<()> {
-        secrets
-            .as_object_mut()
-            .and_then(|value| value.remove("secret_tree"))
-            .ok_or_else(|| Error::Protocol("unsupported OpenMLS message-secret shape".into()))?;
-        Ok(())
-    }
-    strip(
-        store
-            .get_mut("message_secrets")
-            .ok_or_else(|| Error::Protocol("missing OpenMLS current message secrets".into()))?,
-    )?;
-    let past = store
-        .get_mut("past_epoch_trees")
-        .and_then(serde_json::Value::as_array_mut)
-        .ok_or_else(|| Error::Protocol("missing OpenMLS past message secrets".into()))?;
-    for epoch in past {
-        strip(
-            epoch
-                .get_mut("message_secrets")
-                .ok_or_else(|| Error::Protocol("missing OpenMLS past epoch secrets".into()))?,
-        )?;
-    }
-    Ok(())
+// Borrow raw JSON from the wiped decode buffers. The provider emits a
+// deterministic representation, so all non-ratchet values must match exactly.
+type SecretFields<'a> = BTreeMap<&'a str, &'a str>;
+#[derive(PartialEq)]
+struct MessageBase<'a> {
+    store: SecretFields<'a>,
+    current: SecretFields<'a>,
+    past: Vec<(SecretFields<'a>, SecretFields<'a>)>,
 }
+fn message_secret_base(bytes: &[u8]) -> Result<MessageBase<'_>> {
+    use serde_json::value::RawValue;
+    fn fields(bytes: &[u8]) -> Result<SecretFields<'_>> {
+        let map: BTreeMap<&str, &RawValue> = serde_json::from_slice(bytes)?;
+        Ok(map.into_iter().map(|(k, v)| (k, v.get())).collect())
+    }
+    fn take<'a>(fields: &mut SecretFields<'a>, key: &str) -> Result<&'a str> {
+        fields
+            .remove(key)
+            .ok_or_else(|| Error::Protocol(format!("missing OpenMLS {key}")))
+    }
+    fn secrets<'a>(entry: &mut SecretFields<'a>) -> Result<SecretFields<'a>> {
+        let mut items = fields(take(entry, "message_secrets")?.as_bytes())?;
+        take(&mut items, "secret_tree")?;
+        Ok(items)
+    }
+    let mut store = fields(bytes)?;
+    let current = secrets(&mut store)?;
+    let trees: Vec<&RawValue> = serde_json::from_str(take(&mut store, "past_epoch_trees")?)?;
+    let mut past = Vec::with_capacity(trees.len());
+    for tree in trees {
+        let mut entry = fields(tree.get().as_bytes())?;
+        let base = secrets(&mut entry)?;
+        past.push((entry, base));
+    }
+    Ok(MessageBase {
+        store,
+        current,
+        past,
+    })
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub(super) struct PrivateEntries(pub(super) BTreeMap<String, String>);
+impl std::fmt::Debug for PrivateEntries {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("PrivateEntries(<redacted>)")
+    }
+}
+impl std::ops::Deref for PrivateEntries {
+    type Target = BTreeMap<String, String>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl Zeroize for PrivateEntries {
+    fn zeroize(&mut self) {
+        while let Some((mut key, mut value)) = self.0.pop_first() {
+            key.zeroize();
+            value.zeroize();
+        }
+    }
+}
+impl Drop for PrivateEntries {
+    fn drop(&mut self) {
+        self.zeroize();
+    }
+}
+impl zeroize::ZeroizeOnDrop for PrivateEntries {}
+impl Zeroize for OpenMlsStateSnapshot {
+    fn zeroize(&mut self) {
+        self.storage_entries.zeroize();
+        self.content_roots.clear();
+    }
+}
+impl zeroize::ZeroizeOnDrop for OpenMlsStateSnapshot {}
 
 pub(super) fn snapshot_provider_storage(
     provider: &OpenMlsRustCrypto,
@@ -2689,25 +2789,23 @@ fn required_keypackage_capabilities_group_context_extension() -> Result<Extensio
 }
 
 pub(super) fn arkret_group_context_extensions(
-    governance_binding: Option<&MlsGovernanceBindingPayload>,
+    binding: &MlsGovernanceBindingPayload,
 ) -> Result<Extensions<GroupContext>> {
-    let mut extensions = vec![
+    Extensions::from_vec(vec![
         arkret_required_capabilities_extension(),
         required_keypackage_capabilities_group_context_extension()?,
-    ];
-    if let Some(binding) = governance_binding {
-        extensions.push(Extension::Unknown(
+        Extension::Unknown(
             MLS_GOVERNANCE_BINDING_EXTENSION_TYPE,
             UnknownExtension(binding.to_deterministic_cbor()?),
-        ));
-    }
-    Extensions::from_vec(extensions).map_err(mls_error)
+        ),
+    ])
+    .map_err(mls_error)
 }
 
 fn group_context_extensions_for_verified_binding(
     verified: VerifiedMlsGovernanceBinding,
 ) -> Result<Extensions<GroupContext>> {
-    arkret_group_context_extensions(Some(verified.binding()))
+    arkret_group_context_extensions(verified.binding())
 }
 
 fn validate_keypackage_capability_binding(
@@ -2735,7 +2833,31 @@ fn validate_keypackage_capability_binding(
         .map_err(|error| Error::Protocol(error.to_string()))
 }
 
-fn validate_leaf_capability_floor(leaf: &LeafNode, required: &[String]) -> Result<()> {
+pub(super) fn group_required_capabilities(
+    extensions: &Extensions<GroupContext>,
+) -> Result<Vec<String>> {
+    let extension = extensions
+        .unknown(MLS_REQUIRED_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE)
+        .ok_or_else(|| {
+            Error::Protocol(
+                "required_keypackage_capabilities GroupContext extension is missing".into(),
+            )
+        })?;
+    let required = decode_keypackage_capability_extension(&extension.0)
+        .map_err(|error| Error::Protocol(error.to_string()))?;
+    let refs = required.iter().map(String::as_str).collect::<Vec<_>>();
+    validate_required_keypackage_capabilities(REQUIRED_ARKRET_GROUP_CAPABILITIES, &refs)
+        .map_err(|error| Error::Protocol(error.to_string()))?;
+    Ok(required)
+}
+
+pub(super) fn validate_leaf_capability_floor(leaf: &LeafNode, required: &[String]) -> Result<()> {
+    let actor = crate::identity::decode_leaf_credential(leaf.credential().serialized_content())?;
+    if actor.as_account_id().is_some() != crate::identity::endpoint_bundle_id(leaf)?.is_some() {
+        return Err(Error::Protocol(
+            "MLS LeafNode endpoint authorization differs from actor role".into(),
+        ));
+    }
     let extension = leaf
         .extensions()
         .unknown(MLS_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE)
@@ -2760,17 +2882,7 @@ fn validate_staged_commit_capability_floor(
     provider: &OpenMlsRustCrypto,
     staged: &StagedCommit,
 ) -> Result<()> {
-    let extension = staged
-        .group_context()
-        .extensions()
-        .unknown(MLS_REQUIRED_KEYPACKAGE_CAPABILITIES_EXTENSION_TYPE)
-        .ok_or_else(|| {
-            Error::Protocol(
-                "required_keypackage_capabilities GroupContext extension is missing".to_owned(),
-            )
-        })?;
-    let required = decode_keypackage_capability_extension(&extension.0)
-        .map_err(|error| Error::Protocol(error.to_string()))?;
+    let required = group_required_capabilities(staged.group_context().extensions())?;
     // OpenMLS keeps only public state when this authenticated Commit removes
     // the local member. There is no prospective member tree to inspect; merge
     // the removal so subsequent content operations observe an inactive group.

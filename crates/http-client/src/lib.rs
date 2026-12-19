@@ -210,14 +210,12 @@ impl DpopAuth {
 pub struct HttpMessageSigner {
     key_id: String,
     signing_key: Arc<SigningKey>,
-    validity: Duration,
 }
 
 impl std::fmt::Debug for HttpMessageSigner {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("HttpMessageSigner")
             .field("key_id", &self.key_id)
-            .field("validity", &self.validity)
             .finish_non_exhaustive()
     }
 }
@@ -227,7 +225,6 @@ impl HttpMessageSigner {
         Self {
             key_id: key_id.into(),
             signing_key: Arc::new(signing_key),
-            validity: Duration::from_secs(120),
         }
     }
 
@@ -238,10 +235,6 @@ impl HttpMessageSigner {
 
     pub(crate) fn signing_key(&self) -> &SigningKey {
         &self.signing_key
-    }
-
-    pub(crate) fn validity_seconds(&self) -> i64 {
-        i64::try_from(self.validity.as_secs()).unwrap_or(i64::MAX)
     }
 }
 
@@ -412,8 +405,6 @@ impl Default for RetryConfig {
 pub struct Client {
     pub(crate) base_url: Url,
     pub(crate) http: reqwest::Client,
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) direct_blob_http: Option<reqwest::Client>,
     pub(crate) auth: Option<Auth>,
     pub(crate) own_station_context: Option<Arc<own_station_results::OwnStationContext>>,
     pub(crate) http_message_signer: Option<HttpMessageSigner>,
@@ -434,9 +425,7 @@ pub struct Client {
     pub(crate) retry_identity: Option<(arkret_wire::ActorId, arkret_wire::DidCoreId)>,
     pub(crate) user_agent: Option<String>,
     /// Per-request total timeout applied by [`Client::request`] when the
-    /// builder did not set an explicit client-wide timeout and did not
-    /// inject a pre-built `reqwest::Client`. `None` means the transport
-    /// configuration is caller-owned. Subscribe streams skip this.
+    /// builder did not set a client-wide timeout. Subscribe streams skip this.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) default_timeout: Option<Duration>,
 }

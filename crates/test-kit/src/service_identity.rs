@@ -127,21 +127,19 @@ impl ServiceIdentityFixture {
         let did = Did::new(prepared.did.clone())?;
         let service_id = arkret_wire::project_did_to_core_id(&did)?;
         let mut resolver = DidWebvhResolver::new();
-        resolver.insert_from_https_response(
+        resolver.insert_verified(
             &did,
             DidWebvhDocumentHttpResponse {
                 url: DidWebvhResolver::document_url(&did)?,
                 content_type: "application/json".into(),
                 body: serde_json::to_vec(&prepared.log_entry["state"])?,
             },
-        )?;
-        resolver.ingest_log(
-            &did,
             DidWebvhLogHttpResponse {
                 url: DidWebvhResolver::log_url(&did)?,
                 content_type: "application/jsonl".into(),
                 body: serde_json::to_vec(&prepared.log_entry)?,
             },
+            None,
         )?;
         let resolution = arkret_identity::build_authenticated_webvh_service_resolution(
             service_id.clone(),

@@ -18,7 +18,6 @@ collaboration = [
     "dep:arkret-models-collaboration",
     "dep:arkret-models-kernel",
     "dep:arkret-models-identity",
-    "dep:arkret-schema",
 ]
 content-backup = ["dep:arkret-models-crypto"]
 push-receipt = ["dep:arkret-push"]
@@ -37,7 +36,6 @@ arkret-canonical = { workspace = true }
 arkret-models-collaboration = { workspace = true, optional = true }
 arkret-models-crypto = { workspace = true, optional = true }
 arkret-models-identity = { workspace = true, optional = true }
-arkret-schema = { workspace = true, optional = true }
 arkret-wire = { workspace = true }
 # RFC 9421 HTTP Message Signatures + detached-JWS Ed25519 verify are always
 # available (the federation / push / flagon ingest verifiers need them

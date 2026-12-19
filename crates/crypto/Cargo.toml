@@ -43,6 +43,7 @@ secret-share = ["hpke"]
 # `chacha20poly1305`, `getrandom`, and HKDF/HMAC only when enabled
 # so the bare `arkret-crypto` types crate stays light.
 backup = [
+    "dep:ed25519-dalek",
     "dep:argon2",
     "dep:chacha20poly1305",
     "dep:getrandom",

@@ -37,10 +37,8 @@ impl ProtocolRejection {
         self
     }
 
-    pub fn with_detail(mut self, key: impl Into<String>, value: impl serde::Serialize) -> Self {
-        if let Ok(value) = serde_json::to_value(value) {
-            self.details.insert(key.into(), value);
-        }
+    pub fn with_detail(mut self, key: impl Into<String>, value: Value) -> Self {
+        self.details.insert(key.into(), value);
         self
     }
 
@@ -109,7 +107,7 @@ mod tests {
     #[test]
     fn envelope_preserves_typed_code_and_details() {
         let envelope = ProtocolRejection::new(ErrorCode::ParamInvalid, "bad selector")
-            .with_detail("reason_code", "selector_invalid")
+            .with_detail("reason_code", "selector_invalid".into())
             .with_retry_after_ms(250)
             .into_problem("ak:request:test");
         assert_eq!(envelope.code(), "param_invalid");

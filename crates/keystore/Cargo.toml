@@ -19,6 +19,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 [features]
 default = []
 keystore-encrypted-file = [
+    "dep:libc",
     "dep:atomic-write-file",
     "dep:chacha20poly1305",
     "dep:getrandom",
@@ -29,7 +30,7 @@ keystore-encrypted-file = [
 # only on the matching target_os via `[target.*]` blocks below, so
 # enabling all three on a non-matching host is a no-op for that backend.
 keystore-macos = ["dep:security-framework", "dep:libc", "dep:sha2"]
-keystore-linux = ["dep:secret-service", "dep:zbus", "dep:sha2", "dep:futures-util"]
+keystore-linux = ["dep:secret-service", "dep:zbus", "dep:sha2"]
 keystore-windows = ["dep:windows", "keystore-encrypted-file"]
 
 [dependencies]
@@ -42,18 +43,22 @@ thiserror = { workspace = true }
 zeroize = { workspace = true, default-features = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-futures-util = { workspace = true, optional = true }
 secret-service = { workspace = true, optional = true }
 zbus = { workspace = true, optional = true }
 
-[target.'cfg(target_os = "macos")'.dependencies]
+[target.'cfg(unix)'.dependencies]
 libc = { version = "0.2", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
 security-framework = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Security_Cryptography",
+    "Win32_UI_Shell",
+    "Win32_System_Com",
+    "Win32_Security_Authorization",
 ], optional = true }
 
 [lints]

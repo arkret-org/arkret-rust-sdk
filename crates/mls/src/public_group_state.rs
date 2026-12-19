@@ -409,7 +409,7 @@ impl MlsPublicGroupTracker {
         epoch: u64,
     ) -> Result<Self> {
         let tracker = build_public_tracker(group_info, tree, group_id, epoch, false)?;
-        tracker.ensure_supported_group_context_extensions()?;
+        tracker.validate_public_state()?;
         Ok(tracker)
     }
 
@@ -421,7 +421,7 @@ impl MlsPublicGroupTracker {
         epoch: u64,
     ) -> Result<Self> {
         let tracker = build_public_tracker(group_info, tree, group_id, epoch, true)?;
-        tracker.ensure_supported_group_context_extensions()?;
+        tracker.validate_public_state()?;
         Ok(tracker)
     }
     pub fn group_id(&self) -> String {
@@ -550,7 +550,7 @@ impl MlsPublicGroupTracker {
             provider,
             public_group,
         };
-        tracker.leaves()?;
+        tracker.validate_public_state()?;
         Ok(tracker)
     }
     /// Verify and install one public Proposal/Commit. Failure leaves the
@@ -561,7 +561,7 @@ impl MlsPublicGroupTracker {
     ) -> Result<MlsPublicHandshakeTransition> {
         let mut candidate = Self::restore(&self.export_state()?, &self.group_id(), self.epoch())?;
         let transition = candidate.process_inner(bytes, None)?;
-        candidate.ensure_supported_group_context_extensions()?;
+        candidate.validate_public_state()?;
         *self = candidate;
         Ok(transition)
     }
@@ -643,12 +643,33 @@ impl MlsPublicGroupTracker {
                 "recovery path or inherited GroupContext differs from approved replacement".into(),
             ));
         }
-        candidate.ensure_supported_group_context_extensions()?;
+        candidate.validate_public_state()?;
         *self = candidate;
         Ok(transition)
     }
 
-    fn ensure_supported_group_context_extensions(&self) -> Result<()> {
+    fn validate_public_state(&self) -> Result<()> {
+        self.ciphersuite_canonical_id()?;
+        let binding = self.governance_binding()?;
+        // A recovery External Commit inherits the prior context verbatim.
+        // Its new epoch coordinates are checked separately in authenticated_data.
+        if binding.effective_scope().canonical_mls_group_id()?.as_str() != self.group_id()
+            || binding.next_epoch() > self.epoch()
+        {
+            return Err(Error::Protocol(
+                "MLS governance binding differs from public group".into(),
+            ));
+        }
+        let required = crate::group::group_required_capabilities(
+            self.public_group.group_context().extensions(),
+        )?;
+        for member in self.public_group.members() {
+            let leaf = self
+                .public_group
+                .leaf(member.index)
+                .ok_or_else(|| Error::Protocol("missing occupied MLS leaf".into()))?;
+            crate::group::validate_leaf_capability_floor(leaf, &required)?;
+        }
         if self
             .public_group
             .group_context()
@@ -727,6 +748,17 @@ impl MlsPublicGroupTracker {
         match processed.into_content() {
             ProcessedMessageContent::ProposalMessage(proposal)
             | ProcessedMessageContent::ExternalJoinProposalMessage(proposal) => {
+                let proposed_leaf = match proposal.proposal() {
+                    openmls::prelude::Proposal::Add(add) => Some(add.key_package().leaf_node()),
+                    openmls::prelude::Proposal::Update(update) => Some(update.leaf_node()),
+                    _ => None,
+                };
+                if let Some(leaf) = proposed_leaf {
+                    let required = crate::group::group_required_capabilities(
+                        self.public_group.group_context().extensions(),
+                    )?;
+                    crate::group::validate_leaf_capability_floor(leaf, &required)?;
+                }
                 let proposal_ref = proposal
                     .proposal_reference_ref()
                     .tls_serialize_detached()
@@ -757,6 +789,18 @@ impl MlsPublicGroupTracker {
                 })
             }
             ProcessedMessageContent::StagedCommitMessage(staged) => {
+                if matches!(sender, Sender::Member(_)) {
+                    let binding = crate::group::decode_group_context_governance_binding(
+                        staged.group_context(),
+                    )?;
+                    if binding.previous_epoch() != self.epoch()
+                        || binding.next_epoch() != staged.group_context().epoch().as_u64()
+                    {
+                        return Err(Error::Protocol(
+                            "MLS member Commit failed to refresh governance binding".into(),
+                        ));
+                    }
+                }
                 if recovery_binding.is_some()
                     && (staged.queued_proposals().count() != 1
                         || !staged.queued_proposals().all(|proposal| {

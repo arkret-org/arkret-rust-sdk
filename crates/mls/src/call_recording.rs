@@ -549,6 +549,10 @@ impl<E: serde::Serialize> FencedCaptureWriter<E> {
                 "old recording writer stopped before epoch-key installation",
             ));
         }
+        // Admission of this entire immutable slice is linearized above. Like
+        // a buffered tail, it may finish after invalidation. Never call host
+        // storage under the epoch lock or buffer an unbounded ciphertext copy.
+        drop(state);
         self.encoder.push_to(plaintext, emit)?;
         Ok(())
     }

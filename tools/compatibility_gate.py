@@ -222,6 +222,8 @@ def validate_manifest(document: dict[str, Any]) -> None:
 
 def repository_root(document: dict[str, Any], workspace_root: Path, repository: str) -> Path:
     entry = document["repositories"][repository]
+    if repository == "savfox" and (root := os.environ.get("ARKRET_SAVFOX_ROOT")):
+        return workspace_root / root
     return workspace_root / entry["checkout_path"]
 
 
@@ -324,7 +326,7 @@ def verify_workspace_heads(document: dict[str, Any], workspace_root: Path) -> No
     for repository, entry in document["repositories"].items():
         if "commit" not in entry:
             raise CompatibilityError(f"repository {repository} has no resolved commit; use resolve or snapshot")
-        checkout = workspace_root / entry["checkout_path"]
+        checkout = repository_root(document, workspace_root, repository)
         try:
             actual = subprocess.run(
                 ["git", "-C", str(checkout), "rev-parse", "HEAD"],
@@ -357,7 +359,7 @@ def snapshot_workspace_heads(
     snapshot = copy.deepcopy(document)
     snapshot.pop("resolved_candidates", None)
     for repository, entry in snapshot["repositories"].items():
-        checkout = workspace_root / entry["checkout_path"]
+        checkout = repository_root(document, workspace_root, repository)
         try:
             commit = subprocess.run(
                 ["git", "-C", str(checkout), "rev-parse", "HEAD"],
@@ -491,7 +493,12 @@ def run_checks(
         if result["status"] != "running":
             print(f"==> {check['id']}: {result['status']} ({result['reason']})", flush=True)
             continue
-        working_directory = workspace_root / check["working_directory"]
+        directory = check["working_directory"]
+        if check["repository"] == "savfox":
+            checkout = document["repositories"]["savfox"]["checkout_path"]
+            working_directory = repository_root(document, workspace_root, "savfox") / Path(directory).relative_to(checkout)
+        else:
+            working_directory = workspace_root / directory
         print(f"==> {check['id']}: {' '.join(check['command'])}", flush=True)
         try:
             command = list(check["command"])

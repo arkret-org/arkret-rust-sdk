@@ -28,7 +28,7 @@ native-backup = ["content-history", "extension-realm-actor", "arkret-identity/na
 blob-aead = ["arkret-crypto/blob-aead"]
 call-recording = ["blob-aead", "arkret-crypto/call-recording"]
 file-transfer = ["blob-aead", "arkret-crypto/file-transfer"]
-extension-call = ["mls", "call-recording", "arkret-mls/extension-call"]
+extension-call = ["dep:serde", "mls", "call-recording", "arkret-mls/extension-call"]
 extension-agent = ["arkret-identity/extension-agent", "arkret-policy/extension-agent"]
 extension-applet = ["arkret-identity/extension-applet", "arkret-policy/extension-applet"]
 extension-contact = ["arkret-identity/extension-contact"]
@@ -79,14 +79,14 @@ arkret-signatures = { workspace = true, features = [
     "webvh",
 ] }
 arkret-wire = { workspace = true }
-jiff = { workspace = true }
-ed25519-dalek = { workspace = true }
-serde = { workspace = true, features = ["derive"] }
+serde = { workspace = true, optional = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 url = { workspace = true, features = ["serde"], optional = true }
 
 [dev-dependencies]
+ed25519-dalek = { workspace = true }
+jiff = { workspace = true }
 arkret-mls.workspace = true
 arkret-schema-conformance = { workspace = true }
 arkret-test-kit = { workspace = true }

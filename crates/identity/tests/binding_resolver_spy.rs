@@ -76,7 +76,10 @@ fn document() -> W3cDidDocument {
         verification_methods: BTreeMap::from([(verification_method().to_string(), multibase)]),
         also_known_as: Vec::new(),
         updated_at: None,
-        raw_properties: BTreeMap::new(),
+        raw_properties: BTreeMap::from([(
+            "assertionMethod".to_owned(),
+            serde_json::json!([verification_method()]),
+        )]),
     }
 }
 

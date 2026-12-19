@@ -11,8 +11,9 @@ const RANK_MAX_LEN: usize = 128;
 pub fn rank_between(before: Option<&str>, after: Option<&str>) -> Result<String> {
     let left = before.unwrap_or("");
     let right = after.unwrap_or("");
-    validate_rank_boundary(left)?;
-    validate_rank_boundary(right)?;
+    for bound in [before, after].into_iter().flatten() {
+        validate_rank_boundary(bound)?;
+    }
     if !left.is_empty() && !right.is_empty() && left >= right {
         return Err(EventDraftError::Protocol(format!(
             "invalid rank interval '{left}'..'{right}'"
@@ -82,7 +83,10 @@ pub fn rank_exhausted(before: Option<&str>, after: Option<&str>) -> Result<bool>
 }
 
 fn validate_rank_boundary(rank: &str) -> Result<()> {
-    if rank.len() > RANK_MAX_LEN || !rank.bytes().all(|byte| rank_value(byte).is_some()) {
+    if rank.is_empty()
+        || rank.len() > RANK_MAX_LEN
+        || !rank.bytes().all(|byte| rank_value(byte).is_some())
+    {
         return Err(EventDraftError::Protocol(format!("invalid rank '{rank}'")));
     }
     Ok(())
@@ -156,7 +160,7 @@ impl ListSnapshot {
     }
 
     fn require_rebalance(&self) -> Result<()> {
-        if self.ordered.first().is_some_and(|(_, rank)| rank == "0")
+        if rank_exhausted(None, self.ordered.first().map(|(_, rank)| rank.as_str()))?
             || self.ordered.iter().any(|(_, rank)| rank.len() >= 64)
             || rank_exhausted(self.ordered.last().map(|(_, rank)| rank.as_str()), None)?
         {
@@ -235,7 +239,9 @@ mod tests {
             ("0", "01", Some("00U")),
         ] {
             assert_eq!(
-                rank_between(Some(left), Some(right)).ok().as_deref(),
+                rank_between((!left.is_empty()).then_some(left), Some(right))
+                    .ok()
+                    .as_deref(),
                 expected
             );
         }

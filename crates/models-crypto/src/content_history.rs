@@ -298,6 +298,18 @@ impl CallCaptureSegmentKey {
 #[derive(Clone, PartialEq, Eq)]
 pub struct ContentRootSecret(Zeroizing<[u8; 32]>);
 
+impl zeroize::Zeroize for ContentRootSecret {
+    fn zeroize(&mut self) {
+        self.0.zeroize();
+    }
+}
+impl zeroize::ZeroizeOnDrop for ContentRootSecret {}
+impl zeroize::Zeroize for CallCaptureSegmentDek {
+    fn zeroize(&mut self) {
+        self.0.zeroize();
+    }
+}
+impl zeroize::ZeroizeOnDrop for CallCaptureSegmentDek {}
 impl ContentRootSecret {
     pub fn new(bytes: [u8; 32]) -> Self {
         Self(Zeroizing::new(bytes))

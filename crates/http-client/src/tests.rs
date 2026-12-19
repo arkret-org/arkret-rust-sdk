@@ -472,18 +472,6 @@ fn proxy_is_refused_by_guarded_builder() {
     );
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-#[test]
-fn transport_options_conflict_with_pre_built_http_client() {
-    let http = reqwest::Client::new();
-    let error = Client::builder(Url::parse("https://alice.example/arkret/").unwrap())
-        .http_client(http)
-        .timeout(Duration::from_secs(5))
-        .build()
-        .unwrap_err();
-    assert!(matches!(error, Error::Protocol(message) if message.contains("transport options")));
-}
-
 #[test]
 fn sdk_base_and_rebase_fail_closed_on_untrusted_private_targets() {
     let client = Client::new(Url::parse("https://station.example/").unwrap()).unwrap();
@@ -558,16 +546,6 @@ fn explicit_local_account_gate_rebases_only_to_its_trusted_loopback_origin() {
             .as_str(),
         "https://127.0.0.1:9001/"
     );
-}
-
-#[test]
-fn pre_built_http_client_alone_is_accepted() {
-    let http = reqwest::Client::new();
-    let client = Client::builder(Url::parse("https://alice.example/arkret/").unwrap())
-        .http_client(http)
-        .build()
-        .unwrap();
-    assert_eq!(client.base_url().as_str(), "https://alice.example/arkret/");
 }
 
 #[test]

@@ -42,6 +42,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import sys
 import re
 import tomllib
@@ -67,10 +68,10 @@ WORKSPACE_REPOS = [
 ]
 
 EXTERNAL_REPOS = [
-    ("savfox", "../savfox-ai/savfox"),
+    ("savfox", os.environ.get("ARKRET_SAVFOX_ROOT") or "../savfox-ai/savfox"),
 ]
 
-# `savfox` consumes the SDK, garth and bridges through path deps, so it belongs
+# `savfox` consumes the SDK, garth and bridges, so it belongs
 # in the matrix, but it also carries a large unrelated agent-tooling tree. The
 # summary therefore reports whether a split exists inside the core protocol
 # repositories alone, which is what the convergence task can actually act on.

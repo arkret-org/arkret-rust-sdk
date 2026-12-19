@@ -180,6 +180,7 @@ pub enum BindingVerifyError {
 /// protocol object-family review and tests.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DidVerificationRelationship {
+    Authentication,
     AssertionMethod,
     KeyAgreement,
 }
@@ -187,13 +188,14 @@ pub enum DidVerificationRelationship {
 impl DidVerificationRelationship {
     fn property_name(self) -> &'static str {
         match self {
+            Self::Authentication => "authentication",
             Self::AssertionMethod => "assertionMethod",
             Self::KeyAgreement => "keyAgreement",
         }
     }
 }
 
-/// Verify a detached Ed25519 JWS against an **already-pinned** DID document.
+/// Verify a detached Ed25519 assertion against an already pinned DID document.
 ///
 /// Zero network calls by construction: this function has no
 /// [`DidResolver`] parameter, so it cannot resolve anything
@@ -205,10 +207,10 @@ impl DidVerificationRelationship {
 /// 2. `verification_method`'s DID part equals `issuer`;
 /// 3. `document.id == issuer` — the argument the removed resolver-driven verifier accepted and
 ///    silently ignored;
-/// 4. `verification_method` resolves inside `document` (absolute DID URL, then fragment-only id,
-///    then the fragment-less `did:key` embedded method — the exact lookup order of
-///    [`crate::resolve_verification_method_key_from_document`], because DID Document
-///    `verificationMethod[].id` entries are commonly relative `#key-1` references);
+/// 4. `verification_method` is authorized for assertions and resolves inside `document` (absolute
+///    DID URL, then fragment-only id, then the fragment-less `did:key` embedded method — the exact
+///    lookup order of [`crate::resolve_verification_method_key_from_document`], because DID
+///    Document `verificationMethod[].id` entries are commonly relative `#key-1` references);
 /// 5. the material decodes to an Ed25519 key (multibase or JWK);
 /// 6. the key fingerprint, DID and key id are not registered test material;
 /// 7. the detached JWS verifies over `canonical_bytes`.
@@ -242,7 +244,14 @@ pub fn verify_jws_with_document(
         });
     }
 
-    verify_jws_against_document_key(canonical_bytes, jws, verification_method, document)
+    verify_jws_with_document_relationship(
+        canonical_bytes,
+        jws,
+        verification_method,
+        issuer,
+        document,
+        DidVerificationRelationship::AssertionMethod,
+    )
 }
 
 /// Verify a detached JWS against a key that is active in a specific DID Core
@@ -269,6 +278,12 @@ pub fn verify_jws_with_document_relationship(
         return Err(BindingVerifyError::DocumentIssuerMismatch {
             document_did: document.id.clone(),
             issuer: authority.clone(),
+        });
+    }
+    if relationship == DidVerificationRelationship::KeyAgreement {
+        return Err(BindingVerifyError::VerificationRelationshipMissing {
+            did: document.id.clone(),
+            relationship: "signing relationship",
         });
     }
     validate_verification_method_relationship(
@@ -331,6 +346,7 @@ pub fn validate_verification_method_relationship(
     let normalized = document.raw_properties.contains_key("did");
     let wire_property = if normalized {
         match relationship {
+            DidVerificationRelationship::Authentication => "authentication",
             DidVerificationRelationship::AssertionMethod => "assertion_methods",
             DidVerificationRelationship::KeyAgreement => "key_agreements",
         }
@@ -623,6 +639,12 @@ pub fn verify_event_proof_with_binding(
         });
     }
 
+    validate_verification_method_relationship(
+        accepted.document(),
+        presented,
+        binding.did(),
+        DidVerificationRelationship::AssertionMethod,
+    )?;
     let public_key = public_key_material_from_binding(accepted, presented)?;
     let public_key_bytes =
         public_key

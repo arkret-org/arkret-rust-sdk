@@ -180,13 +180,8 @@ impl ArkretMlsGroup {
                 "signal sender does not match this MLS identity".to_owned(),
             ));
         }
-        let sender_domain = self.verified_signal_sender_domain(binding)?;
-        let context = signal_nonce_context(binding, &sender_domain)?;
-        if context != self.local_signal_nonce_context()? {
-            return Err(Error::Protocol(
-                "Signal sender differs from the local accepted endpoint".into(),
-            ));
-        }
+        let context = self.local_signal_nonce_context()?;
+        let sender_domain = context.sender_domain.as_bytes().to_vec();
         let floor = self.signal_nonce_counter.next_for(&context);
         let counter = match reservation {
             Some((reserved_context, counter))
@@ -229,8 +224,12 @@ impl ArkretMlsGroup {
         })
     }
 
+    /// Open raw ciphertext for a separately authenticated sender. The selector
+    /// includes the authorization cut even when a runtime reuses its method.
     pub fn decrypt_signal_payload(
         &self,
+        endpoint: &EndpointId,
+        authorization: &EventId,
         binding: &SignalAeadBinding<'_>,
         nonce: &str,
         ciphertext: &str,
@@ -238,7 +237,7 @@ impl ArkretMlsGroup {
     ) -> Result<Vec<u8>> {
         binding.validate()?;
         let suite = self.signal_suite_for(binding)?;
-        let sender_domain = self.verified_signal_sender_domain(binding)?;
+        let sender_domain = self.verified_signal_sender_domain(binding, endpoint, authorization)?;
         let nonce_bytes = base64url_decode(nonce)?;
         if nonce_bytes.len() != suite.nonce_len() {
             return Err(Error::Protocol(format!(
@@ -284,41 +283,43 @@ impl ArkretMlsGroup {
                     .to_owned(),
             ));
         }
-        let leaf = self.verified_signal_sender_leaf(&envelope.aead_binding())?;
-        let authority_matches_leaf = match (&current_authority, &leaf.endpoint) {
+        let (endpoint, authorization) = match (current_authority, &envelope.sender_device_id) {
             (
                 SignalSenderAuthority::AccountDevice {
                     device_authorize_event_id,
                     ..
                 },
-                MlsEndpointIdentity::HumanDevice { .. },
-            ) => leaf.device_authorize_event_id.as_ref() == Some(*device_authorize_event_id),
+                Some(device_id),
+            ) => (
+                EndpointId::Device {
+                    device_id: device_id.clone(),
+                },
+                device_authorize_event_id,
+            ),
             (
                 SignalSenderAuthority::Agent {
                     verification_method,
                     agent_key_authorize_event_id,
                     ..
                 },
-                MlsEndpointIdentity::AgentRuntime {
-                    verification_method: leaf_method,
-                    agent_key_authorize_event_id: leaf_authorize_event_id,
-                    ..
+                None,
+            ) if envelope.proof.verification_method == *verification_method => (
+                EndpointId::AgentRuntime {
+                    verification_method: verification_method.clone(),
                 },
-            ) => {
-                envelope.proof.verification_method == **verification_method
-                    && leaf_method == *verification_method
-                    && leaf_authorize_event_id == *agent_key_authorize_event_id
+                agent_key_authorize_event_id,
+            ),
+            _ => {
+                return Err(Error::Protocol(
+                    "signal authority differs from sender".into(),
+                ));
             }
-            _ => false,
         };
-        if !authority_matches_leaf {
-            return Err(Error::Protocol(
-                "signal current endpoint authority differs from the accepted MLS leaf".to_owned(),
-            ));
-        }
         verify_ed25519_signal_proof(envelope, current_authority.public_key())
             .map_err(|error| Error::Crypto(error.to_string()))?;
         self.decrypt_signal_payload(
+            &endpoint,
+            authorization,
             &envelope.aead_binding(),
             &envelope.encrypted_payload.nonce,
             &envelope.encrypted_payload.ciphertext,
@@ -438,71 +439,57 @@ impl ArkretMlsGroup {
         }
     }
 
-    fn verified_signal_sender_domain(&self, binding: &SignalAeadBinding<'_>) -> Result<Vec<u8>> {
-        let leaf = self.verified_signal_sender_leaf(binding)?;
-        let (endpoint, authorization_event_ref) = match &leaf.endpoint {
-            MlsEndpointIdentity::HumanDevice { device_id, .. } => (
-                EndpointId::Device {
-                    device_id: device_id.clone(),
-                },
-                leaf.device_authorize_event_id.clone().ok_or_else(|| {
-                    Error::Protocol("Signal Device leaf omits its authorization Event".into())
-                })?,
-            ),
-            MlsEndpointIdentity::AgentRuntime {
-                verification_method,
-                agent_key_authorize_event_id,
-                ..
-            } => (
-                EndpointId::AgentRuntime {
-                    verification_method: verification_method.clone(),
-                },
-                agent_key_authorize_event_id.clone(),
-            ),
-        };
+    fn verified_signal_sender_domain(
+        &self,
+        binding: &SignalAeadBinding<'_>,
+        endpoint: &EndpointId,
+        authorization: &EventId,
+    ) -> Result<Vec<u8>> {
+        let mut matching = self.verified_leaf_bindings()?.into_iter().filter(|leaf| {
+            &leaf.actor_id == binding.sender_actor_id
+                && match (&leaf.endpoint, endpoint, binding.sender_device_id) {
+                    (
+                        MlsEndpointIdentity::HumanDevice { device_id, .. },
+                        EndpointId::Device {
+                            device_id: expected,
+                        },
+                        Some(sender),
+                    ) => {
+                        device_id == expected
+                            && device_id == sender
+                            && leaf.device_authorize_event_id.as_ref() == Some(authorization)
+                    }
+                    (
+                        MlsEndpointIdentity::AgentRuntime {
+                            verification_method,
+                            agent_key_authorize_event_id,
+                            ..
+                        },
+                        EndpointId::AgentRuntime {
+                            verification_method: expected,
+                        },
+                        None,
+                    ) => {
+                        verification_method == expected
+                            && agent_key_authorize_event_id == authorization
+                    }
+                    _ => false,
+                }
+        });
+        let leaf = matching
+            .next()
+            .filter(|_| matching.next().is_none())
+            .ok_or_else(|| {
+                Error::Protocol("signal authority does not identify one accepted endpoint".into())
+            })?;
         let endpoint = ContentEndpoint {
             actor_id: leaf.actor_id,
-            endpoint,
-            authorization_event_ref,
+            endpoint: endpoint.clone(),
+            authorization_event_ref: authorization.clone(),
             signature_key_base64url: leaf.signature_key.to_string(),
         };
         endpoint.validate()?;
         arkret_canonical::canonical::canonical_json_bytes(&endpoint).map_err(Into::into)
-    }
-
-    fn verified_signal_sender_leaf(
-        &self,
-        binding: &SignalAeadBinding<'_>,
-    ) -> Result<crate::group::MlsVerifiedLeafBinding> {
-        let matching = self
-            .verified_leaf_bindings()?
-            .into_iter()
-            .filter(|leaf| {
-                &leaf.actor_id == binding.sender_actor_id
-                    && match (&leaf.endpoint, binding.sender_device_id) {
-                        (
-                            MlsEndpointIdentity::HumanDevice { device_id, .. },
-                            Some(sender_device_id),
-                        ) => device_id == sender_device_id,
-                        (MlsEndpointIdentity::AgentRuntime { agent_id, .. }, None) => {
-                            Some(agent_id) == binding.sender_actor_id.signing_principal_id()
-                        }
-                        _ => false,
-                    }
-            })
-            .collect::<Vec<_>>();
-        if matching.len() != 1 {
-            return Err(Error::Protocol(
-                "signal sender does not resolve to exactly one active MLS leaf".to_owned(),
-            ));
-        }
-        let leaf = matching.into_iter().next().expect("one verified leaf");
-        if &leaf.actor_id != binding.sender_actor_id {
-            return Err(Error::Protocol(
-                "signal sender differs from the accepted MLS leaf actor".to_owned(),
-            ));
-        }
-        Ok(leaf)
     }
 }
 

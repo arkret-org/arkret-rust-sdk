@@ -133,7 +133,7 @@ pub fn derive_account_data_value_key(
     account_secret: &[u8; 32],
     actor_id: &ActorId,
     account_data_key: &str,
-) -> Result<[u8; 32]> {
+) -> Result<Zeroizing<[u8; 32]>> {
     actor_id
         .validate()
         .map_err(|error| protocol_error(error.to_string()))?;
@@ -144,8 +144,8 @@ pub fn derive_account_data_value_key(
         "account_data_key": account_data_key,
     }))?;
     let hkdf = Hkdf::<Sha256>::new(Some(ACCOUNT_DATA_HKDF_SALT), account_secret);
-    let mut key = [0u8; 32];
-    hkdf.expand(&info, &mut key)
+    let mut key = Zeroizing::new([0u8; 32]);
+    hkdf.expand(&info, key.as_mut_slice())
         .map_err(|_| Error::Crypto("account-data HKDF expansion failed".to_owned()))?;
     Ok(key)
 }
@@ -169,14 +169,12 @@ pub fn seal_account_data_value_with_nonce(
     plaintext: &Value,
     nonce: [u8; ACCOUNT_DATA_NONCE_LEN],
 ) -> Result<AccountDataEncryptedValue> {
-    let key = Zeroizing::new(derive_account_data_value_key(
-        account_secret,
-        actor_id,
-        account_data_key,
-    )?);
+    let key = derive_account_data_value_key(account_secret, actor_id, account_data_key)?;
     let aad = AccountDataEncryptedValueAad::new(actor_id.clone(), account_data_key);
     let aad_bytes = canonical_aad(&aad)?;
-    let plaintext_bytes = arkret_canonical::canonical::canonical_json_value_bytes(plaintext)?;
+    let plaintext_bytes = Zeroizing::new(arkret_canonical::canonical::canonical_json_value_bytes(
+        plaintext,
+    )?);
     let cipher = XChaCha20Poly1305::new_from_slice(&*key)
         .map_err(|error| Error::Crypto(format!("account-data cipher init failed: {error}")))?;
     let nonce_value = XNonce::from(nonce);
@@ -249,11 +247,11 @@ pub fn open_account_data_value(
     if value.key_ref != core_item_key_ref_mls_account_secret(account_secret) {
         return Err(protocol_error("account-data key_ref mismatch"));
     }
-    let key = Zeroizing::new(derive_account_data_value_key(
+    let key = derive_account_data_value_key(
         account_secret,
         expected_actor_id,
         expected_account_data_key,
-    )?);
+    )?;
     let nonce = base64url_decode(&value.nonce)
         .map_err(|error| protocol_error(format!("account-data nonce base64url: {error}")))?;
     let nonce: [u8; ACCOUNT_DATA_NONCE_LEN] = nonce
@@ -270,15 +268,17 @@ pub fn open_account_data_value(
     let cipher = XChaCha20Poly1305::new_from_slice(&*key)
         .map_err(|error| Error::Crypto(format!("account-data cipher init failed: {error}")))?;
     let nonce_value = XNonce::from(nonce);
-    let plaintext = cipher
-        .decrypt(
-            &nonce_value,
-            Payload {
-                msg: &ciphertext,
-                aad: &aad_bytes,
-            },
-        )
-        .map_err(|_| Error::Crypto("account-data authentication failed".to_owned()))?;
+    let plaintext = Zeroizing::new(
+        cipher
+            .decrypt(
+                &nonce_value,
+                Payload {
+                    msg: &ciphertext,
+                    aad: &aad_bytes,
+                },
+            )
+            .map_err(|_| Error::Crypto("account-data authentication failed".to_owned()))?,
+    );
     serde_json::from_slice(&plaintext)
         .map_err(|error| protocol_error(format!("account-data plaintext JSON: {error}")))
 }

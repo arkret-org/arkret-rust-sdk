@@ -28,7 +28,7 @@ use arkret_egress_reqwest::EgressGuard;
 use arkret_identity::{
     DID_WEB_MAX_DOCUMENT_BYTES, DidResolver, DidWebDocumentHttpResponse, DidWebResolver,
     DidWebvhDocumentHttpResponse, DidWebvhLogHttpResponse, DidWebvhResolver, ResolvedDid,
-    ResolverFailMode, ResolverPolicy, W3cDidDocument, verify_did_webvh_v1_chain_and_witness_bytes,
+    ResolverFailMode, ResolverPolicy, W3cDidDocument,
 };
 use arkret_wire::Did;
 use reqwest::Client as HttpClient;
@@ -427,7 +427,7 @@ impl HttpDidResolver {
         let doc_url = DidWebvhResolver::document_url(did)?;
         let log_url = DidWebvhResolver::log_url(did)?;
         // Documents are capped at the spec document limit; the jsonl log
-        // is deliberately wider (×32, matching `DidWebvhResolver::ingest_log`).
+        // is deliberately wider (×32, matching `DidWebvhResolver::insert_verified`).
         let (doc_ct, doc_body) = self
             .fetch_bytes(&doc_url, DID_WEB_MAX_DOCUMENT_BYTES)
             .await?;
@@ -456,40 +456,21 @@ impl HttpDidResolver {
         } else {
             None
         };
-        verify_did_webvh_v1_chain_and_witness_bytes(did, &log_body, witness_body.as_deref())
-            .map_err(|error| match error {
-                arkret_identity::DidWebvhWitnessValidationError::Log(identity)
-                    if identity.error_code() == Some(arkret_wire::ErrorCode::DidRevoked) =>
-                {
-                    Error::Identity(identity)
-                }
-                other => Error::Protocol(other.to_string()),
-            })?;
         let mut resolver = DidWebvhResolver::new();
-        let document = resolver.insert_from_https_response(
+        resolver.insert_verified(
             did,
             DidWebvhDocumentHttpResponse {
                 url: doc_url,
                 content_type: doc_ct,
                 body: doc_body,
             },
-        )?;
-        // Validate the log too — reject the document if the log chain is bad.
-        resolver.ingest_log(
-            did,
             DidWebvhLogHttpResponse {
                 url: log_url,
                 content_type: log_ct,
                 body: log_body,
             },
+            witness_body.as_deref(),
         )?;
-        // Retain the witness proof set the log declared: it is what the §5.2
-        // evidence receipt commits to, so dropping it after verification would
-        // leave the binding with a log head no witness demonstrably signed.
-        if let Some(witness_body) = &witness_body {
-            resolver.ingest_witness_records(did, witness_body)?;
-        }
-        debug_assert_eq!(document.id, *did);
         resolver
             .resolve_did(did)
             .map_err(|error| Error::Protocol(error.to_string()))

@@ -218,7 +218,7 @@ impl EventIntent {
                 K::KIND_STR,
             )));
         }
-        K::validate_payload(&payload).map_err(|error| {
+        K::validate_for_scope(&payload, &self.scope_ref).map_err(|error| {
             crate::EventDraftError::Protocol(format!("{} payload invalid: {error}", K::KIND_STR))
         })?;
         let Value::Object(payload) = serde_json::to_value(payload)? else {
@@ -228,17 +228,25 @@ impl EventIntent {
             )));
         };
         self.payload = payload.into_iter().collect();
+        self.clone()
+            .into_unauthored_envelope()
+            .validate_payload_scope()?;
         Ok(self)
     }
 
     pub fn with_scope_ref(mut self, scope_ref: ScopeRef) -> Result<Self> {
-        if self.scope_ref == ScopeRef::RealmGenesis {
+        if self.scope_ref.realm_id().is_none() || self.scope_ref.realm_id() != scope_ref.realm_id()
+        {
             return Err(crate::EventDraftError::Protocol(format!(
-                "{} is a Realm genesis and cannot be narrowed to another scope",
+                "{} cannot change its Realm or genesis scope",
                 self.kind.as_str()
             )));
         }
         self.scope_ref = scope_ref;
+        self.clone()
+            .into_unauthored_envelope()
+            .validate_payload_scope()?;
+        self.validate_bound_payload()?;
         Ok(self)
     }
 
@@ -303,9 +311,20 @@ impl EventIntent {
         self
     }
 
+    fn validate_bound_payload(&self) -> Result<()> {
+        let value = Value::Object(self.payload.clone().into_iter().collect());
+        crate::validate_event_payload(&self.kind, &value)?;
+        if self.kind == EventKind::MemberState {
+            use crate::EventPayloadExt;
+            self.clone().into_unauthored_envelope().as_member_state()?;
+        }
+        Ok(())
+    }
+
     /// Finalize the producer Event. Stream position and predecessor are added
     /// only to the Station-authored `StreamCommit`, never to this Event.
     pub fn author_with_digest_suite(self, digest_suite: DigestSuite) -> Result<AuthoredEvent> {
+        self.validate_bound_payload()?;
         Ok(AuthoredEvent::finalize_with_digest_suite(
             self.into_unauthored_envelope(),
             digest_suite,

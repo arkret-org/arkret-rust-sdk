@@ -20,17 +20,14 @@ use crate::*;
 ///   the whole log is rejected (fail-closed).
 #[derive(Clone, Debug, Default)]
 pub struct DidWebvhResolver {
-    documents: BTreeMap<Did, W3cDidDocument>,
-    logs: BTreeMap<Did, Vec<DidWebvhLogEntry>>,
-    raw_logs: BTreeMap<Did, Vec<Value>>,
-    raw_log_bytes: BTreeMap<Did, Vec<u8>>,
-    witness_records: BTreeMap<Did, Vec<Value>>,
+    accepted: BTreeMap<Did, (ResolvedDid, Vec<Value>)>,
     conflicted: std::collections::BTreeSet<Did>,
-    terminal: BTreeMap<Did, bool>,
+    terminal: std::collections::BTreeSet<Did>,
 }
 
 /// A native WebVH entry with v1 parameter names.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DidWebvhLogEntry {
     #[serde(rename = "versionId")]
     pub version_id: String,
@@ -171,143 +168,70 @@ impl DidWebvhResolver {
         })
     }
 
-    /// Validate and cache a `did.json` response.
-    pub fn insert_from_https_response(
+    /// Verify a complete response before publishing its document or evidence.
+    /// Returns the exact accepted log entries and witness records for provenance.
+    pub fn insert_verified(
         &mut self,
         did: &Did,
-        response: DidWebvhDocumentHttpResponse,
-    ) -> Result<W3cDidDocument> {
+        document: DidWebvhDocumentHttpResponse,
+        log: DidWebvhLogHttpResponse,
+        witness_bytes: Option<&[u8]>,
+    ) -> Result<(Vec<Value>, Vec<Value>)> {
         if self.conflicted.contains(did) {
             return Err(IdentityError::Protocol(
-                "did:webvh history is conflicted; current state is unavailable".to_owned(),
+                "did:webvh history is conflicted".into(),
             ));
         }
         self.check_current_terminal(did)?;
-        let expected_url = Self::document_url(did)?;
-        if response.url != expected_url {
-            return Err(IdentityError::Protocol(
-                "did:webvh response URL mismatch".to_owned(),
-            ));
-        }
-        if !is_allowed_did_web_content_type(&response.content_type) {
-            return Err(IdentityError::Protocol(
-                "unsupported did:webvh content type".to_owned(),
-            ));
-        }
-        if response.body.len() > DID_WEB_MAX_DOCUMENT_BYTES {
-            return Err(IdentityError::Protocol(
-                "did:webvh document exceeds size limit".to_owned(),
-            ));
-        }
-        let document: W3cDidDocument = serde_json::from_slice(&response.body)?;
-        if &document.id != did {
-            return Err(IdentityError::Protocol(
-                "did:webvh document id mismatch".to_owned(),
-            ));
-        }
-        document.validate()?;
-        if let Some(entries) = self.logs.get(did)
-            && let Some(head) = entries.last()
+        if log.url != Self::log_url(did)?
+            || !is_allowed_did_webvh_log_content_type(&log.content_type)
         {
-            verify_document_matches_webvh_head(&document, &head.state)?;
-        }
-        self.documents.insert(did.clone(), document.clone());
-        Ok(document)
-    }
-
-    /// Parse and validate a `did.jsonl` response. Returns the verified
-    /// log; throws if the SCID, chain or DID don't agree.
-    pub fn ingest_log(
-        &mut self,
-        did: &Did,
-        response: DidWebvhLogHttpResponse,
-    ) -> Result<Vec<DidWebvhLogEntry>> {
-        if self.conflicted.contains(did) {
             return Err(IdentityError::Protocol(
-                "did:webvh history is conflicted; current state is unavailable".to_owned(),
+                "invalid did:webvh log response".into(),
             ));
         }
-        let expected_url = Self::log_url(did)?;
-        if response.url != expected_url {
-            return Err(IdentityError::Protocol(
-                "did:webvh log URL mismatch".to_owned(),
-            ));
-        }
-        if !is_allowed_did_webvh_log_content_type(&response.content_type) {
-            return Err(IdentityError::Protocol(
-                "unsupported did:webvh log content type".to_owned(),
-            ));
-        }
-        if response.body.len() > DID_WEB_MAX_DOCUMENT_BYTES * 32 {
-            return Err(IdentityError::Protocol(
-                "did:webvh log exceeds maximum size".to_owned(),
-            ));
-        }
-        let raw = parse_did_webvh_json_lines(&response.body)?;
-        let verified = verify_did_webvh_v1_internal(did, &raw, false, None, true)?;
-        if let Some(existing) = self.raw_logs.get(did) {
-            let shared_length = existing.len().min(verified.raw_entries.len());
-            if existing[..shared_length] != verified.raw_entries[..shared_length] {
+        let raw = parse_did_webvh_json_lines(&log.body)?;
+        let log = verify_did_webvh_v1_internal(did, &raw, false, None, true)?;
+        let records = witness_bytes.map(parse_witness_records).transpose()?;
+        let verified = verify_witness_sets_for_log(log, || Ok(records.clone()))
+            .map_err(|e| IdentityError::Protocol(e.to_string()))?;
+        if let Some((_, existing)) = self.accepted.get(did) {
+            let shared = existing.len().min(raw.len());
+            if existing[..shared] != raw[..shared] {
                 self.mark_conflicted(did);
                 return Err(IdentityError::Protocol(
-                    "did:webvh sibling history detected; current state is unavailable".to_owned(),
+                    "did:webvh sibling history detected".into(),
+                ));
+            }
+            if raw.len() < existing.len() {
+                return Err(IdentityError::Protocol(
+                    "did:webvh log rolls back to an earlier version".into(),
                 ));
             }
         }
-        let entries = verified.entries;
-        // Version-rollback protection: a re-ingested log MUST NOT be shorter
-        // than one we already accepted for this DID. This prevents an
-        // attacker who controls the host from serving a truncated history
-        // that rewinds to an earlier key state.
-        if let Some(existing) = self.logs.get(did)
-            && entries.len() < existing.len()
+        if verified.log.entries.last().is_some_and(webvh_is_terminal) {
+            self.terminal.insert(did.clone());
+            self.accepted.remove(did);
+            return Err(webvh_revoked());
+        }
+        if document.url != Self::document_url(did)?
+            || !is_allowed_did_web_content_type(&document.content_type)
         {
             return Err(IdentityError::Protocol(
-                "did:webvh log rolls back to an earlier version".to_owned(),
+                "invalid did:webvh document response".into(),
             ));
         }
-        let terminal = entries.last().is_some_and(webvh_is_terminal);
-        if terminal {
-            let witness_required = entries
-                .iter()
-                .try_fold(false, |required, entry| {
-                    parse_did_webvh_witness_policy(&entry.parameters)
-                        .map(|policy| required || policy.is_some())
-                })
-                .map_err(|error| IdentityError::Protocol(error.to_string()))?;
-            self.terminal
-                .entry(did.clone())
-                .or_insert(!witness_required);
-            self.documents.remove(did);
-        } else if let Some(document) = self.documents.get(did) {
-            verify_document_matches_webvh_head(document, &verified.head_state)?;
-        }
-        self.raw_logs.insert(did.clone(), verified.raw_entries);
-        self.raw_log_bytes.insert(did.clone(), response.body);
-        self.logs.insert(did.clone(), entries.clone());
-        self.check_current_terminal(did)?;
-        Ok(entries)
-    }
-
-    /// Ingest the `did-witness.json` proof set for an already-ingested log.
-    ///
-    /// The records are verified against the stored controller history before
-    /// they are retained, and they are retained because
-    /// `did-usage-and-verification.md` §5.2 makes the evidence receipt commit to
-    /// the raw witness proof set: without them the resolver could surface a log
-    /// head but no evidence that any witness ever signed it.
-    pub fn ingest_witness_records(&mut self, did: &Did, witness_bytes: &[u8]) -> Result<()> {
-        let log_bytes = self.raw_log_bytes.get(did).ok_or_else(|| {
-            IdentityError::Protocol("did:webvh witness records require an ingested log".to_owned())
-        })?;
-        verify_native_witness_bytes(did, log_bytes, Some(witness_bytes))
-            .map_err(|error| IdentityError::Protocol(error.to_string()))?;
-        let records: Vec<Value> = serde_json::from_slice(witness_bytes)?;
-        self.witness_records.insert(did.clone(), records);
-        if let Some(verified) = self.terminal.get_mut(did) {
-            *verified = true;
-        }
-        self.check_current_terminal(did)
+        let document = verified_document(did, &document.body, &verified.log.head_state)?;
+        let records = records.unwrap_or_default();
+        let evidence = Self::method_evidence(&verified, &records)?;
+        self.accepted.insert(
+            did.clone(),
+            (
+                ResolvedDid::new(document, evidence),
+                verified.log.raw_entries,
+            ),
+        );
+        Ok((raw, records))
     }
 
     /// The §5.2 method evidence this resolver can surface for `did`.
@@ -323,20 +247,18 @@ impl DidWebvhResolver {
     /// invalidate selectively (§5.6); recording an unattributed witness as its
     /// own organization states exactly what is known, and a later merge
     /// determination updates the attribution.
-    fn method_evidence(&self, did: &Did) -> Result<MethodEvidence> {
-        let Some(head) = self.logs.get(did).and_then(|entries| entries.last()) else {
-            return Ok(MethodEvidence::none());
-        };
-        let mut policy = None;
-        for entry in self.logs.get(did).into_iter().flatten() {
-            if let Some(declared) = parse_did_webvh_witness_policy(&entry.parameters)
-                .map_err(|error| IdentityError::Protocol(error.to_string()))?
-            {
-                policy = Some(declared);
-            }
-        }
+    fn method_evidence(
+        verified: &VerifiedDidWebvhWitnessLog,
+        records: &[Value],
+    ) -> Result<MethodEvidence> {
+        let head = &verified.log.head_version_id;
         let mut witnesses = Vec::new();
-        for id in policy.map(|policy| policy.witnesses).unwrap_or_default() {
+        for id in verified
+            .witness_sets
+            .iter()
+            .filter(|set| &set.version_id == head)
+            .flat_map(|set| set.verified_witnesses.iter().cloned())
+        {
             let witness_did =
                 Did::new(id).map_err(|error| IdentityError::Protocol(error.to_string()))?;
             witnesses.push(DidBindingWitness {
@@ -344,7 +266,6 @@ impl DidWebvhResolver {
                 witness_did,
             });
         }
-        let records = self.witness_records.get(did).cloned().unwrap_or_default();
         let witness_proofs_digest = Hash::new(arkret_canonical::canonical::sha256_digest(
             arkret_canonical::canonical::canonical_json_bytes(&records)
                 .map_err(|error| IdentityError::Protocol(error.to_string()))?,
@@ -353,22 +274,20 @@ impl DidWebvhResolver {
         Ok(MethodEvidence {
             proofs: vec![DidBindingMethodProof {
                 kind: DidBindingMethodProofKind::WebvhLog,
-                history_head: head.version_id.clone(),
+                history_head: head.clone(),
                 witnesses,
                 witness_proofs_digest,
             }],
-            history_head: Some(head.version_id.clone()),
-            version_id: Some(head.version_id.clone()),
+            history_head: Some(head.clone()),
+            version_id: Some(head.clone()),
         })
     }
 
     fn check_current_terminal(&self, did: &Did) -> Result<()> {
-        match self.terminal.get(did) {
-            Some(true) => Err(webvh_revoked()),
-            Some(false) => Err(IdentityError::Protocol(
-                "terminal WebVH witness proof has not been verified".into(),
-            )),
-            None => Ok(()),
+        if self.terminal.contains(did) {
+            Err(webvh_revoked())
+        } else {
+            Ok(())
         }
     }
 
@@ -378,11 +297,7 @@ impl DidWebvhResolver {
 
     fn mark_conflicted(&mut self, did: &Did) {
         self.conflicted.insert(did.clone());
-        self.documents.remove(did);
-        self.logs.remove(did);
-        self.raw_logs.remove(did);
-        self.raw_log_bytes.remove(did);
-        self.witness_records.remove(did);
+        self.accepted.remove(did);
     }
 }
 
@@ -403,11 +318,10 @@ impl DidResolver for DidWebvhResolver {
             ));
         }
         self.check_current_terminal(did)?;
-        let document =
-            self.documents.get(did).cloned().ok_or_else(|| {
-                IdentityError::Protocol("did:webvh document not cached".to_owned())
-            })?;
-        Ok(ResolvedDid::new(document, self.method_evidence(did)?))
+        self.accepted
+            .get(did)
+            .map(|(resolved, _)| resolved.clone())
+            .ok_or_else(|| IdentityError::Protocol("did:webvh document not cached".to_owned()))
     }
 }
 
@@ -565,6 +479,11 @@ pub fn verify_did_webvh_witness_record(
         .ok_or_else(|| DidWebvhWitnessValidationError::ProofsUnavailable {
             version_id: version_id.to_owned(),
         })?;
+    if proofs.len() > policy.witnesses.len() {
+        return Err(DidWebvhWitnessValidationError::ProofInvalid(
+            "more proofs than authorized witnesses".into(),
+        ));
+    }
     let mut verified = std::collections::BTreeSet::new();
     for proof in proofs {
         let verification_method = proof
@@ -643,13 +562,11 @@ fn verify_native_witness_bytes(
     let log = verify_did_webvh_v1_internal(did, &raw, false, None, true)?;
     verify_witness_sets_for_log(log, || match witness_bytes {
         None => Ok(None),
-        Some(bytes) => serde_json::from_slice::<Vec<Value>>(bytes)
-            .map(Some)
-            .map_err(|error| {
-                DidWebvhWitnessValidationError::ProofInvalid(format!(
-                    "did-witness.json is not a JSON array: {error}"
-                ))
-            }),
+        Some(bytes) => parse_witness_records(bytes).map(Some).map_err(|error| {
+            DidWebvhWitnessValidationError::ProofInvalid(format!(
+                "did-witness.json is not a JSON array: {error}"
+            ))
+        }),
     })
 }
 
@@ -708,24 +625,24 @@ fn verify_witness_sets_for_log(
 ) -> std::result::Result<VerifiedDidWebvhWitnessLog, DidWebvhWitnessValidationError> {
     let mut active_policy: Option<DidWebvhWitnessPolicy> = None;
     let mut required_versions = Vec::new();
-    for (raw, entry) in log.raw_entries.iter().zip(&log.entries) {
+    for (index, (raw, entry)) in log.raw_entries.iter().zip(&log.entries).enumerate() {
         if raw.get("parameters").and_then(Value::as_object).is_none() {
             return Err(DidWebvhWitnessValidationError::ParameterMalformed(
                 "log entry parameters must be an object".to_owned(),
             ));
         }
         let declared = parse_did_webvh_witness_policy(&entry.parameters)?;
-        if webvh_is_terminal(entry) {
-            if let Some(policy) = &active_policy {
-                required_versions.push((entry.version_id.clone(), policy.clone()));
-            }
+        // Inception takes effect immediately. A later change is authorized
+        // by the preceding list and becomes active only after publication.
+        if let Some(policy) = if index == 0 {
+            declared.as_ref()
         } else {
-            if let Some(policy) = declared {
-                active_policy = Some(policy);
-            }
-            if let Some(policy) = &active_policy {
-                required_versions.push((entry.version_id.clone(), policy.clone()));
-            }
+            active_policy.as_ref()
+        } {
+            required_versions.push((entry.version_id.clone(), policy.clone()));
+        }
+        if declared.is_some() {
+            active_policy = declared;
         }
     }
 
@@ -784,36 +701,51 @@ pub fn verify_did_webvh_document_and_log_bytes(
     document_bytes: &[u8],
     log_bytes: &[u8],
 ) -> Result<W3cDidDocument> {
-    if document_bytes.len() > DID_WEB_MAX_DOCUMENT_BYTES {
-        return Err(IdentityError::Protocol(
-            "did:webvh document exceeds size limit".to_owned(),
-        ));
-    }
-    if log_bytes.len() > DID_WEB_MAX_DOCUMENT_BYTES * 32 {
-        return Err(IdentityError::Protocol(
-            "did:webvh log exceeds maximum size".to_owned(),
-        ));
-    }
-    let document: W3cDidDocument = serde_json::from_slice(document_bytes)?;
+    let verified = verify_did_webvh_v1_chain_and_witness_bytes(did, log_bytes, None)
+        .map_err(|e| IdentityError::Protocol(e.to_string()))?;
+    verified_document(did, document_bytes, &verified.log.head_state)
+}
+
+fn verified_document(did: &Did, document_bytes: &[u8], head: &Value) -> Result<W3cDidDocument> {
+    let document: W3cDidDocument = serde_json::from_value(
+        arkret_canonical::parse_json_rejecting_duplicate_keys_within(
+            document_bytes,
+            DID_WEB_MAX_DOCUMENT_BYTES,
+        )?,
+    )?;
     if document.id != *did {
         return Err(IdentityError::Protocol(
             "did:webvh document id mismatch".to_owned(),
         ));
     }
     document.validate()?;
-    let verified = verify_did_webvh_v1_chain_bytes(did, log_bytes)?;
-    verify_document_matches_webvh_head(&document, &verified.head_state)?;
+    verify_document_matches_webvh_head(&document, head)?;
     Ok(document)
 }
 
+fn parse_witness_records(bytes: &[u8]) -> Result<Vec<Value>> {
+    Ok(serde_json::from_value(
+        arkret_canonical::parse_json_rejecting_duplicate_keys_within(
+            bytes,
+            DID_WEB_MAX_DOCUMENT_BYTES * 32,
+        )?,
+    )?)
+}
+
 fn parse_did_webvh_json_lines(bytes: &[u8]) -> Result<Vec<Value>> {
+    if bytes.len() > DID_WEB_MAX_DOCUMENT_BYTES * 32 {
+        return Err(IdentityError::Protocol(
+            "did:webvh log exceeds maximum size".into(),
+        ));
+    }
     let mut raw_entries = Vec::new();
     for line in bytes.split(|byte| *byte == b'\n') {
         let line = line.strip_suffix(b"\r").unwrap_or(line);
         if line.iter().all(u8::is_ascii_whitespace) {
             continue;
         }
-        raw_entries.push(serde_json::from_slice(line)?);
+        raw_entries
+            .push(arkret_canonical::parse_json_rejecting_duplicate_keys_within(line, bytes.len())?);
     }
     Ok(raw_entries)
 }
@@ -1063,6 +995,17 @@ fn verify_did_webvh_v1_internal(
                 "did:webvh entry is missing its proof".to_owned(),
             ));
         }
+        let signing_keys = if deactivated && !prerotation {
+            &active_update_keys
+        } else {
+            &current_keys
+        };
+        if entry.proof.len() > signing_keys.len() {
+            return Err(IdentityError::Protocol(
+                "more proofs than authorized keys".into(),
+            ));
+        }
+        let mut methods = std::collections::BTreeSet::new();
         for proof in &entry.proof {
             let verification_method = proof
                 .get("verificationMethod")
@@ -1072,16 +1015,11 @@ fn verify_did_webvh_v1_internal(
                 })?;
             let key_multibase = webvh_verification_method_key(verification_method);
             let exact_method = format!("did:key:{key_multibase}#{key_multibase}");
-            if verification_method != exact_method {
+            if verification_method != exact_method || !methods.insert(verification_method) {
                 return Err(IdentityError::Protocol(
                     "did:webvh proof verificationMethod is not canonical did:key form".to_owned(),
                 ));
             }
-            let signing_keys = if deactivated && !prerotation {
-                &active_update_keys
-            } else {
-                &current_keys
-            };
             if !signing_keys.contains(&key_multibase) {
                 return Err(IdentityError::Protocol(
                     "did:webvh proof key is not active in the current entry".to_owned(),
@@ -1334,6 +1272,12 @@ pub fn verify_did_webvh_entry_controller_proofs(raw_entry: &Value) -> Result<()>
         .ok_or_else(|| {
             IdentityError::Protocol("did:webvh entry is missing its proof".to_owned())
         })?;
+    if proofs.len() > active_keys.len() {
+        return Err(IdentityError::Protocol(
+            "more proofs than authorized keys".into(),
+        ));
+    }
+    let mut methods = std::collections::BTreeSet::new();
     for proof in proofs {
         let verification_method = proof
             .get("verificationMethod")
@@ -1343,7 +1287,10 @@ pub fn verify_did_webvh_entry_controller_proofs(raw_entry: &Value) -> Result<()>
             })?;
         let key = webvh_verification_method_key(verification_method);
         let exact_method = format!("did:key:{key}#{key}");
-        if verification_method != exact_method || !active_keys.contains(&key) {
+        if verification_method != exact_method
+            || !active_keys.contains(&key)
+            || !methods.insert(verification_method)
+        {
             return Err(IdentityError::Protocol(
                 "did:webvh proof verificationMethod is not an active canonical did:key".to_owned(),
             ));
@@ -1378,7 +1325,9 @@ fn webvh_update_keys(parameters: &Value) -> Result<Vec<String>> {
         let s = key.as_str().ok_or_else(|| {
             IdentityError::Protocol("did:webvh updateKeys entry is not a string".to_owned())
         })?;
-        out.push(s.strip_prefix("did:key:").unwrap_or(s).to_owned());
+        arkret_canonical::decode_ed25519_multibase(s)
+            .map_err(|e| IdentityError::Protocol(e.to_string()))?;
+        out.push(s.to_owned());
     }
     Ok(out)
 }
@@ -1464,18 +1413,27 @@ mod deactivation_contract_tests {
                         content_type: "application/jsonl".into(),
                         body: bytes(rows),
                     };
+                    let document = || DidWebvhDocumentHttpResponse {
+                        url: DidWebvhResolver::document_url(&did).unwrap(),
+                        content_type: "application/did+json".into(),
+                        body: serde_json::to_vec(&entries[0]["state"]).unwrap(),
+                    };
                     let mut resolver = DidWebvhResolver::new();
-                    resolver.ingest_log(&did, response(&entries[..1])).unwrap();
+                    resolver
+                        .insert_verified(&did, document(), response(&entries[..1]), None)
+                        .unwrap();
                     assert_eq!(
                         resolver
-                            .ingest_log(&did, response(entries))
+                            .insert_verified(&did, document(), response(entries), None)
                             .unwrap_err()
                             .error_code(),
                         Some(arkret_wire::ErrorCode::DidRevoked),
                         "{name}"
                     );
                     assert!(
-                        resolver.ingest_log(&did, response(&entries[..1])).is_err(),
+                        resolver
+                            .insert_verified(&did, document(), response(&entries[..1]), None)
+                            .is_err(),
                         "{name}"
                     );
                     assert_eq!(

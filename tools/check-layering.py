@@ -132,8 +132,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # statement family + ephemeral proof envelope), models-discovery (DID
     # service-entry registry constants). The optional `collaboration` feature
     # covers portable agent signer evidence when collaboration is enabled.
-    # The same verifier projects lifecycle Event writes through arkret-schema's
-    # generated registry, avoiding a duplicate hand-written cell projector.
     "arkret-signatures": (_WIRE - {"arkret-identifiers"})
     | {
         "arkret-push",
@@ -141,7 +139,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
         "arkret-models-crypto",
         "arkret-models-collaboration",
         "arkret-models-kernel",
-        "arkret-schema",
     },
     # Dev-only spec drift/conformance tooling: it loads arkret artifacts
     # and decodes them through the wire vocabulary. `publish = false`, and it is

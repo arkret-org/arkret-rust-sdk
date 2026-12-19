@@ -233,7 +233,7 @@ fn actual_epoch_install_fences_old_writer_and_old_tail_can_finish_afterwards() {
     .unwrap();
     let fence = RecordingEpochFence::new(&source);
     let original_group =
-        ArkretMlsGroup::restore_from_state_record(&group.export_state_record().unwrap()).unwrap();
+        ArkretMlsGroup::restore_test_codec_group(&group.export_state_record().unwrap()).unwrap();
     let (initial_start_event, initial_start) = start(&genesis.event.event_id);
     let mut old = fence
         .begin_recording(

@@ -156,7 +156,7 @@ fn ordinary_secret_kind<'de, D: serde::Deserializer<'de>>(
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct SecretStorageSecret {
     #[serde(deserialize_with = "ordinary_secret_kind")]
     pub item_kind: SecretStorageItemKind,
@@ -169,6 +169,41 @@ pub struct SecretStorageSecret {
     pub extra: XExtensionMap,
 }
 
+impl std::fmt::Debug for SecretStorageSecret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SecretStorageSecret")
+            .field("item_kind", &self.item_kind)
+            .finish_non_exhaustive()
+    }
+}
+impl zeroize::Zeroize for SecretStorageSecret {
+    fn zeroize(&mut self) {
+        self.secret_base64url.zeroize();
+    }
+}
+impl Drop for SecretStorageSecret {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(self);
+    }
+}
+impl zeroize::ZeroizeOnDrop for SecretStorageSecret {}
+impl zeroize::Zeroize for SecretStorageEntry {
+    fn zeroize(&mut self) {
+        match self {
+            Self::Secret(value) => value.zeroize(),
+            Self::ContentRoot(value) => value.root_base64url.zeroize(),
+            Self::CallCaptureSegmentKey(value) => value.sealed_dek_base64url.zeroize(),
+        }
+    }
+}
+// Each inner secret wipes itself, including when extracted from the keybag.
+impl zeroize::ZeroizeOnDrop for SecretStorageEntry {}
+impl zeroize::Zeroize for KeyBackupPlaintext {
+    fn zeroize(&mut self) {
+        self.items.zeroize();
+    }
+}
+impl zeroize::ZeroizeOnDrop for KeyBackupPlaintext {}
 /// Stable, domain-separated reference to a 32-byte account core secret.
 pub fn core_item_key_ref_mls_account_secret(secret: &[u8; 32]) -> Sha256Digest {
     let hkdf = hkdf::Hkdf::<sha2::Sha256>::new(Some(b"arkret-core-secret-commitment-v1"), secret);

@@ -5,8 +5,8 @@
 use arkret_mls::{ArkretMlsGroup, ArkretMlsIdentity, ArkretMlsSigner, MlsMemberAdditionArtifacts};
 use arkret_models_crypto::{MlsCommitPayload, MlsGovernanceBindingPayload, MlsKeyPackageState};
 use arkret_wire::{
-    AccountId, ActorId, CommittedEventFullView, DetachedObjectSignature, DetachedSignatureContext,
-    DeviceId, DidCoreId, DidUrl, EndpointId, Event, EventId, EventKind, Hash, KeypackageClaimId,
+    ActorId, CommittedEventFullView, DetachedObjectSignature, DetachedSignatureContext, DeviceId,
+    DidCoreId, DidUrl, EndpointId, Event, EventId, EventKind, Hash, KeypackageClaimId,
     MlsWelcomeDelivery, MlsWelcomeDeliveryId, RealmId, ScopeRef, StreamCommit,
     StreamCommitAuthorityRef, StreamCommitId, StreamRef,
 };
@@ -313,7 +313,7 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
     let mut state: serde_json::Value = serde_json::from_slice(&corrupt.serialized_state).unwrap();
     state["installed_recovery"]["commit"]["commit_digest"] =
         format!("sha256:{}", "88".repeat(32)).into();
-    corrupt.serialized_state = serde_json::to_vec(&state).unwrap();
+    corrupt.serialized_state = serde_json::to_vec(&state).unwrap().into();
     assert!(ArkretMlsGroup::restore_from_state_record(&corrupt).is_err());
 
     old.install_recovered_remote_commit(&view, &base.event.event_id)
@@ -519,10 +519,13 @@ fn attachment_exporter_restores_the_same_key_and_rejects_scope_epoch_drift() {
 }
 
 fn actor(label: &str) -> ActorId {
-    ActorId::account(AccountId::new(
-        DidCoreId::new(format!("ak:did_core:web:{label}.example")).unwrap(),
-        DidCoreId::new("ak:did_core:web:station.example").unwrap(),
-    ))
+    let station = DidCoreId::new(format!("ak:did_core:web:{label}.example")).unwrap();
+    ActorId::account(
+        arkret_crypto::test_support::codec_agent_owner(station, device(1), [1; 32])
+            .unwrap()
+            .bundle
+            .account_id,
+    )
 }
 
 fn device(seed: u8) -> DeviceId {
@@ -543,8 +546,8 @@ fn identity(actor: &ActorId, seed: u8) -> ArkretMlsIdentity {
     )
     .unwrap()
     .with_endpoint_auth_bundle(
-        arkret_crypto::test_support::codec_only_anchor(
-            actor.as_account_id().unwrap().clone(),
+        arkret_crypto::test_support::codec_agent_owner(
+            actor.as_account_id().unwrap().station_id.clone(),
             device(seed),
             [seed; 32],
         )

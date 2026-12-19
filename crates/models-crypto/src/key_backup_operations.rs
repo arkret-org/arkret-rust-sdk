@@ -490,7 +490,6 @@ impl AccountKeyBackupUnlockProof {
             || !is_canonical_backup_challenge(&self.challenge)
             || self.expires_at <= self.issued_at
             || self.service_id != self.account_id.station_id
-            || self.signature_proof.signature_algorithm == KeyBackupSignatureAlgorithm::Es256
         {
             return Err(arkret_wire::WireError::Protocol(
                 "invalid exact backup unlock binding".to_owned(),

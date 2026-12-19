@@ -165,17 +165,6 @@ impl OutboundPolicy {
 
     /// Validate one address selected by a connector.
     pub fn validate_ip(self, ip: IpAddr) -> Result<(), PolicyError> {
-        if let IpAddr::V6(v6) = ip
-            && let Some((server, client)) = teredo_ipv4(v6)
-        {
-            let classes = [classify_ipv4(server), classify_ipv4(client)];
-            for class in classes.into_iter().flatten() {
-                if !self.address_exceptions.permits(class) {
-                    return Err(PolicyError::AddressDenied { ip, class });
-                }
-            }
-            return Ok(());
-        }
         if let Some(class) = classify_ip(ip)
             && !self.address_exceptions.permits(class)
         {
@@ -228,6 +217,12 @@ pub fn classify_host(host: &str) -> Option<&'static str> {
         .to_ascii_lowercase();
     if host == "localhost" || host.ends_with(".localhost") {
         return Some("localhost name");
+    }
+    if host == "invalid" || host.ends_with(".invalid") {
+        return Some("reserved invalid DNS suffix");
+    }
+    if host == "home.arpa" || host.ends_with(".home.arpa") {
+        return Some("internal-only DNS suffix");
     }
     if host == "metadata.google.internal" {
         return Some("cloud metadata name");
@@ -284,7 +279,7 @@ fn classify_ipv6(ip: Ipv6Addr) -> Option<AddressClass> {
     if ip.is_multicast() {
         return Some(AddressClass::Multicast);
     }
-    if segments[0] & 0xfe00 == 0xfc00 {
+    if segments[0] & 0xfe00 == 0xfc00 || segments[0] & 0xffc0 == 0xfec0 {
         return Some(AddressClass::Private);
     }
     if segments[0] & 0xffc0 == 0xfe80 {
@@ -306,9 +301,18 @@ fn classify_ipv6(ip: Ipv6Addr) -> Option<AddressClass> {
         return classify_ipv4(v4);
     }
     if let Some((server, client)) = teredo_ipv4(ip) {
-        let server_class = classify_ipv4(server);
-        let client_class = classify_ipv4(client);
-        return server_class.or(client_class);
+        // The policy exceptions are nested. Choose the most restrictive
+        // classification across both endpoints, including metadata even
+        // when the relay itself is a private or loopback address.
+        return [classify_ipv4(server), classify_ipv4(client)]
+            .into_iter()
+            .flatten()
+            .max_by_key(|class| match class {
+                AddressClass::LinkLocal => 3,
+                AddressClass::Loopback => 0,
+                AddressClass::Private | AddressClass::CarrierGradeNat => 1,
+                _ => 2,
+            });
     }
     // More-specific entries take precedence within the IETF allocation.
     if segments[0] == 0x2001 && segments[1] < 0x0200 {

@@ -61,7 +61,10 @@ fn document(key_id: &str) -> W3cDidDocument {
         verification_methods: BTreeMap::from([(key_id.to_owned(), multibase)]),
         also_known_as: Vec::new(),
         updated_at: None,
-        raw_properties: BTreeMap::new(),
+        raw_properties: BTreeMap::from([(
+            "assertionMethod".to_owned(),
+            serde_json::json!([key_id]),
+        )]),
     }
 }
 
@@ -151,7 +154,10 @@ fn published_fixture_key_cannot_verify_a_claim_after_renaming_or_reencoding() {
             verification_methods: BTreeMap::from([(method.as_str().to_owned(), material)]),
             also_known_as: Vec::new(),
             updated_at: None,
-            raw_properties: BTreeMap::new(),
+            raw_properties: BTreeMap::from([(
+                "assertionMethod".to_owned(),
+                serde_json::json!([method]),
+            )]),
         };
         let error = verify_jws_with_document(canonical, &jws, &method, &did(), &document)
             .expect_err("published key must not authorize the claim");
@@ -194,6 +200,7 @@ fn reserved_key_id_rejects_an_otherwise_valid_unlisted_claim_key() {
 fn assertion_relationship_requires_current_membership_and_authority() {
     let method = verification_method();
     let mut pinned = document(method.as_str());
+    pinned.raw_properties.remove("assertionMethod");
     let validate = |document: &W3cDidDocument| {
         validate_verification_method_relationship(
             document,

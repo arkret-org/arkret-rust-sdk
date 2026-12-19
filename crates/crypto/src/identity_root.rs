@@ -33,7 +33,8 @@ pub enum IdentityRecoveryKdfError {
 
 /// Generate the canonical English 24-word BIP-39 presentation of a fresh
 /// 256-bit identity recovery secret.
-pub fn generate_bip39_identity_recovery_mnemonic() -> Result<String, IdentityRecoveryKdfError> {
+pub fn generate_bip39_identity_recovery_mnemonic()
+-> Result<Zeroizing<String>, IdentityRecoveryKdfError> {
     let mut entropy = Zeroizing::new([0u8; 32]);
     getrandom::fill(entropy.as_mut())
         .map_err(|error| IdentityRecoveryKdfError::Entropy(error.to_string()))?;
@@ -44,20 +45,22 @@ pub fn generate_bip39_identity_recovery_mnemonic() -> Result<String, IdentityRec
 /// mnemonic. This is the user-facing path named by key-management.md §3.3.
 pub fn format_bip39_identity_recovery_mnemonic(
     entropy: &[u8],
-) -> Result<String, IdentityRecoveryKdfError> {
+) -> Result<Zeroizing<String>, IdentityRecoveryKdfError> {
     let entropy: &[u8; 32] = entropy
         .try_into()
         .map_err(|_| IdentityRecoveryKdfError::InvalidMnemonicEntropyLength)?;
     let mnemonic = bip39::Mnemonic::from_entropy_in(bip39::Language::English, entropy)
         .map_err(|error| IdentityRecoveryKdfError::InvalidMnemonic(error.to_string()))?;
-    Ok(mnemonic.words().collect::<Vec<_>>().join(" "))
+    Ok(Zeroizing::new(
+        mnemonic.words().collect::<Vec<_>>().join(" "),
+    ))
 }
 
 /// Parse and return the canonical lower-case, single-space English 24-word
 /// BIP-39 presentation accepted by the identity recovery KDF.
 pub fn normalize_bip39_identity_recovery_mnemonic(
     input: &str,
-) -> Result<String, IdentityRecoveryKdfError> {
+) -> Result<Zeroizing<String>, IdentityRecoveryKdfError> {
     let collapsed = Zeroizing::new(input.split_whitespace().collect::<Vec<_>>().join(" "));
     let lowercase = Zeroizing::new(collapsed.to_ascii_lowercase());
     let mnemonic = bip39::Mnemonic::parse_in(bip39::Language::English, lowercase.as_str())
@@ -65,7 +68,9 @@ pub fn normalize_bip39_identity_recovery_mnemonic(
     if mnemonic.word_count() != 24 {
         return Err(IdentityRecoveryKdfError::MnemonicMustHave24Words);
     }
-    Ok(mnemonic.words().collect::<Vec<_>>().join(" "))
+    Ok(Zeroizing::new(
+        mnemonic.words().collect::<Vec<_>>().join(" "),
+    ))
 }
 
 /// Secret and public outputs for root generation `root_generation` and its
@@ -122,11 +127,11 @@ impl std::fmt::Debug for IdentityRecoveryKeyMaterial {
 pub fn bip39_identity_recovery_secret(
     mnemonic_utf8: &str,
     passphrase_utf8: &str,
-) -> Result<[u8; 64], IdentityRecoveryKdfError> {
-    let normalized = Zeroizing::new(normalize_bip39_identity_recovery_mnemonic(mnemonic_utf8)?);
+) -> Result<Zeroizing<[u8; 64]>, IdentityRecoveryKdfError> {
+    let normalized = normalize_bip39_identity_recovery_mnemonic(mnemonic_utf8)?;
     let mnemonic = bip39::Mnemonic::parse_in(bip39::Language::English, normalized.as_str())
         .map_err(|error| IdentityRecoveryKdfError::InvalidMnemonic(error.to_string()))?;
-    Ok(mnemonic.to_seed(passphrase_utf8))
+    Ok(Zeroizing::new(mnemonic.to_seed(passphrase_utf8)))
 }
 
 /// Derive the complete principal identity schedule from raw recovery-secret
@@ -138,10 +143,11 @@ pub fn derive_identity_recovery_key_material(
     let next_generation = root_generation
         .checked_add(1)
         .ok_or(IdentityRecoveryKdfError::RootGenerationOverflow)?;
-    let (prk_output, hkdf) =
+    let (mut prk_output, hkdf) =
         hkdf::Hkdf::<Sha256>::extract(Some(EXTRACT_SALT), recovery_secret_bytes);
-    let mut prk = [0u8; 32];
+    let mut prk = Zeroizing::new([0u8; 32]);
     prk.copy_from_slice(&prk_output);
+    prk_output[..].zeroize();
     let root_seed = expand_root(&hkdf, root_generation)?;
     let next_root_seed = expand_root(&hkdf, next_generation)?;
     let recovery_proof_seed = expand_fixed(&hkdf, RECOVERY_PROOF_INFO)?;
@@ -161,20 +167,18 @@ pub fn derive_identity_recovery_key_material(
     let recovery_proof_public_key_multikey = ed25519_public_multikey(&recovery_proof_public_key);
 
     type BackupKem = hpke::kem::X25519HkdfSha256;
-    let backup_hpke_derived_private_key = derive_hpke_x25519_raw_private_key(&backup_hpke_ikm)?;
-    let mut backup_hpke_serialized_private_key = backup_hpke_derived_private_key;
+    let backup_hpke_derived_private_key =
+        derive_hpke_x25519_raw_private_key(backup_hpke_ikm.as_slice())?;
+    let mut backup_hpke_serialized_private_key = backup_hpke_derived_private_key.clone();
     backup_hpke_serialized_private_key[0] &= 248;
     backup_hpke_serialized_private_key[31] &= 127;
     backup_hpke_serialized_private_key[31] |= 64;
     let (backup_private_key, backup_public_key) =
-        <BackupKem as Kem>::derive_keypair(&backup_hpke_ikm);
-    let backup_private_key_bytes = backup_private_key.to_bytes();
-    let hpke_serialized_private_key: [u8; 32] = backup_private_key_bytes[..]
-        .try_into()
-        .expect("X25519 private keys are exactly 32 bytes");
-    // hpke 0.15 serializes X25519 private keys with RFC 7748 clamping.
-    // Compare serialized keys while preserving the raw RFC 9180 KDF output.
-    if hpke_serialized_private_key != backup_hpke_serialized_private_key {
+        <BackupKem as Kem>::derive_keypair(backup_hpke_ikm.as_slice());
+    let mut backup_private_key_bytes = backup_private_key.to_bytes();
+    let matches = backup_private_key_bytes[..] == backup_hpke_serialized_private_key[..];
+    backup_private_key_bytes[..].zeroize();
+    if !matches {
         return Err(IdentityRecoveryKdfError::HpkeDerivationMismatch);
     }
     let backup_public_key_bytes = backup_public_key.to_bytes();
@@ -185,20 +189,20 @@ pub fn derive_identity_recovery_key_material(
     let next_root_key_hash = did_webvh_next_key_hash(&next_root_public_key_multikey);
 
     Ok(IdentityRecoveryKeyMaterial {
-        prk,
+        prk: *prk,
         root_generation,
-        root_seed,
-        next_root_seed,
-        recovery_proof_seed,
-        backup_hpke_ikm,
+        root_seed: *root_seed,
+        next_root_seed: *next_root_seed,
+        recovery_proof_seed: *recovery_proof_seed,
+        backup_hpke_ikm: *backup_hpke_ikm,
         root_public_key,
         root_public_key_multikey,
         next_root_public_key,
         next_root_public_key_multikey,
         recovery_proof_public_key,
         recovery_proof_public_key_multikey,
-        backup_hpke_derived_private_key,
-        backup_hpke_serialized_private_key,
+        backup_hpke_derived_private_key: *backup_hpke_derived_private_key,
+        backup_hpke_serialized_private_key: *backup_hpke_serialized_private_key,
         backup_hpke_public_key,
         backup_hpke_public_key_multikey,
         next_root_key_hash,
@@ -211,34 +215,32 @@ pub fn derive_identity_recovery_key_material_from_bip39(
     passphrase_utf8: &str,
     root_generation: u64,
 ) -> Result<IdentityRecoveryKeyMaterial, IdentityRecoveryKdfError> {
-    let mut secret = bip39_identity_recovery_secret(mnemonic_utf8, passphrase_utf8)?;
-    let result = derive_identity_recovery_key_material(&secret, root_generation);
-    secret.zeroize();
-    result
+    let secret = bip39_identity_recovery_secret(mnemonic_utf8, passphrase_utf8)?;
+    derive_identity_recovery_key_material(secret.as_slice(), root_generation)
 }
 
 /// RFC 9180 DHKEM(X25519, HKDF-SHA256) raw `LabeledExpand` output before
 /// RFC 7748 clamping. This is exposed to make KAT conformance unambiguous.
 pub fn derive_hpke_x25519_raw_private_key(
     ikm: &[u8],
-) -> Result<[u8; 32], IdentityRecoveryKdfError> {
-    let mut labeled_ikm = Vec::with_capacity(7 + HPKE_X25519_KEM_SUITE_ID.len() + 7 + ikm.len());
+) -> Result<Zeroizing<[u8; 32]>, IdentityRecoveryKdfError> {
+    let mut labeled_ikm = Zeroizing::new(Vec::with_capacity(
+        7 + HPKE_X25519_KEM_SUITE_ID.len() + 7 + ikm.len(),
+    ));
     labeled_ikm.extend_from_slice(b"HPKE-v1");
     labeled_ikm.extend_from_slice(HPKE_X25519_KEM_SUITE_ID);
     labeled_ikm.extend_from_slice(b"dkp_prk");
     labeled_ikm.extend_from_slice(ikm);
-    let (_, hkdf) = hkdf::Hkdf::<Sha256>::extract(Some(&[]), &labeled_ikm);
+    let hkdf = hkdf::Hkdf::<Sha256>::new(Some(&[]), &labeled_ikm);
 
     let mut labeled_info = Vec::with_capacity(2 + 7 + HPKE_X25519_KEM_SUITE_ID.len() + 2);
     labeled_info.extend_from_slice(&32u16.to_be_bytes());
     labeled_info.extend_from_slice(b"HPKE-v1");
     labeled_info.extend_from_slice(HPKE_X25519_KEM_SUITE_ID);
     labeled_info.extend_from_slice(b"sk");
-    let mut output = [0u8; 32];
-    hkdf.expand(&labeled_info, &mut output)
+    let mut output = Zeroizing::new([0u8; 32]);
+    hkdf.expand(&labeled_info, output.as_mut_slice())
         .map_err(|_| IdentityRecoveryKdfError::HkdfExpand)?;
-    labeled_ikm.zeroize();
-    labeled_info.zeroize();
     Ok(output)
 }
 
@@ -259,7 +261,7 @@ pub fn did_webvh_next_key_hash(root_public_key_multikey: &str) -> String {
 fn expand_root(
     hkdf: &hkdf::Hkdf<Sha256>,
     generation: u64,
-) -> Result<[u8; 32], IdentityRecoveryKdfError> {
+) -> Result<Zeroizing<[u8; 32]>, IdentityRecoveryKdfError> {
     let mut info = Vec::with_capacity(ROOT_INFO.len() + 8);
     info.extend_from_slice(ROOT_INFO);
     info.extend_from_slice(&generation.to_be_bytes());
@@ -271,9 +273,9 @@ fn expand_root(
 fn expand_fixed(
     hkdf: &hkdf::Hkdf<Sha256>,
     info: &[u8],
-) -> Result<[u8; 32], IdentityRecoveryKdfError> {
-    let mut output = [0u8; 32];
-    hkdf.expand(info, &mut output)
+) -> Result<Zeroizing<[u8; 32]>, IdentityRecoveryKdfError> {
+    let mut output = Zeroizing::new([0u8; 32]);
+    hkdf.expand(info, output.as_mut_slice())
         .map_err(|_| IdentityRecoveryKdfError::HkdfExpand)?;
     Ok(output)
 }

@@ -27,10 +27,24 @@ fn validate_contents(contents: &[SecretStorageContentIndex]) -> Result<()> {
     }
     let mut identities = std::collections::BTreeSet::new();
     let mut core_refs = std::collections::BTreeSet::new();
-    for item in contents {
+    for (position, item) in contents.iter().enumerate() {
         item.validate()?;
+        if contents.len() > 1
+            && (item.is_sidecar_item()
+                || ((item.item_kind == SecretStorageItemKind::ContentEpochRoot)
+                    != (contents[0].item_kind == SecretStorageItemKind::ContentEpochRoot)))
+        {
+            return protocol("capture and content roots cannot be mixed with other backup items");
+        }
         if !identities.insert((item.item_kind, &item.secret_id)) {
             return protocol("duplicate key backup item identity");
+        }
+        if item.root_ref.is_some()
+            && contents[..position].iter().any(|other| {
+                item.root_ref == other.root_ref || item.root_context == other.root_context
+            })
+        {
+            return protocol("duplicate content root commitment or context");
         }
         if let Some(reference) = &item.key_ref {
             if !core_refs.insert(reference) {
@@ -285,6 +299,7 @@ struct KeyBackupEnvelopeWire {
 /// Exact PUT entity. The authenticated route is the only source of backup_id.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(remote = "Self")]
 pub struct KeyBackupUpload {
     actor_id: ActorId,
     #[serde(
@@ -371,9 +386,22 @@ pub struct KeyBackupUpload {
     extra: XExtensionMap,
 }
 
+impl<'de> Deserialize<'de> for KeyBackupUpload {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        let upload = Self::deserialize(d)?;
+        upload.validate().map_err(serde::de::Error::custom)?;
+        Ok(upload)
+    }
+}
+impl Serialize for KeyBackupUpload {
+    fn serialize<S: Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        self.validate().map_err(S::Error::custom)?;
+        Self::serialize(self, s)
+    }
+}
 impl KeyBackupUpload {
     pub fn bind_path(self, backup_id: BackupId) -> Result<KeyBackup> {
-        let backup = KeyBackup::try_from(KeyBackupEnvelopeWire {
+        KeyBackup::try_from(KeyBackupEnvelopeWire {
             backup_id,
             actor_id: self.actor_id,
             device_id: self.device_id,
@@ -396,9 +424,7 @@ impl KeyBackupUpload {
             recovery_policy_ref: self.recovery_policy_ref,
             authorization_binding: self.authorization_binding,
             extra: self.extra,
-        })?;
-        backup.validate()?;
-        Ok(backup)
+        })
     }
 }
 
@@ -408,7 +434,10 @@ impl KeyBackup {
             return protocol("key backup path differs from the signed envelope");
         }
         self.validate()?;
-        Ok(KeyBackupUpload {
+        Ok(self.upload())
+    }
+    fn upload(&self) -> KeyBackupUpload {
+        KeyBackupUpload {
             actor_id: self.actor_id.clone(),
             device_id: self.device_id.clone(),
             secret_storage_mixed: self.secret_storage_mixed,
@@ -430,17 +459,13 @@ impl KeyBackup {
             recovery_policy_ref: self.recovery_policy_ref.clone(),
             authorization_binding: self.authorization_binding.clone(),
             extra: self.extra.clone(),
-        })
+        }
     }
 }
 
 impl Serialize for KeyBackup {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
-        self.domain_separation
-            .validate()
-            .map_err(S::Error::custom)?;
-        self.validate_ciphertext_digest()
-            .map_err(S::Error::custom)?;
+        self.validate().map_err(S::Error::custom)?;
         KeyBackupEnvelopeWire {
             backup_id: self.backup_id.clone(),
             actor_id: self.actor_id.clone(),
@@ -505,12 +530,7 @@ impl TryFrom<KeyBackupEnvelopeWire> for KeyBackup {
             authorization_binding: wire.authorization_binding,
             extra: wire.extra,
         };
-        if matches!(record.actor_id, ActorId::Realm { .. }) {
-            if record.expires_at.is_some() {
-                return protocol("native root backups forbid expires_at, including null");
-            }
-            record.validate()?;
-        }
+        record.validate()?;
         Ok(record)
     }
 }
@@ -547,6 +567,17 @@ impl KeyBackup {
     pub const SCHEMA: &'static str = SchemaId::KEY_BACKUP_V1;
 
     pub fn validate(&self) -> Result<()> {
+        self.domain_separation.validate()?;
+        self.validate_ciphertext_digest()?;
+        self.upload().validate()
+    }
+}
+impl KeyBackupUpload {
+    fn validate(&self) -> Result<()> {
+        const MAX_INTEGER: u64 = 9_007_199_254_740_991;
+        if self.series_sequence > MAX_INTEGER {
+            return protocol("series_sequence must be a safe integer");
+        }
         self.signature_proof.validate()?;
         let native = match &self.actor_id {
             ActorId::Realm { realm_actor_id } => {
@@ -604,7 +635,7 @@ impl KeyBackup {
             return protocol("Sidecar backup requires a single recovery HPKE item for its owner");
         }
         if self.signature_proof.agent_authorization_event_ref.is_some()
-            && (!self.is_sidecar_deposit()
+            && (!matches!(self.contents.as_slice(),[item] if item.is_sidecar_deposit_item())
                 || self.actor_id.as_account_id().is_none()
                 || self.secret_storage_mixed.unwrap_or(false)
                 || native
@@ -623,6 +654,18 @@ impl KeyBackup {
             );
         }
         self.encryption.validate()?;
+        if self.secret_storage_mixed.unwrap_or(false)
+            && self.encryption.recipient_method == KeyBackupRecipientMethod::PassphraseKdf
+            && !self.encryption.kdf.as_ref().is_some_and(|kdf| {
+                kdf.name == KeyBackupKdfName::Argon2id
+                    && kdf.parameters.memory_kib.is_some_and(|v| v >= 262_144)
+                    && kdf.parameters.iterations.is_some_and(|v| v >= 4)
+            })
+        {
+            return protocol(
+                "mixed backup requires Argon2id with at least 256 MiB and four iterations",
+            );
+        }
         let root_count = self
             .contents
             .iter()
@@ -670,14 +713,14 @@ impl KeyBackup {
         if self
             .source_commit_ref
             .as_ref()
-            .is_some_and(|source| source.device_generation_ref == 0)
+            .is_some_and(|source| !(1..=MAX_INTEGER).contains(&source.device_generation_ref))
         {
             return protocol("key backup source_commit_ref generation must be positive");
         }
         if self
             .recovery_policy_ref
             .as_ref()
-            .is_some_and(|reference| reference.policy_revision == 0)
+            .is_some_and(|reference| !(1..=MAX_INTEGER).contains(&reference.policy_revision))
         {
             return protocol("key backup recovery_policy_ref version must be positive");
         }
@@ -693,9 +736,6 @@ impl KeyBackup {
         {
             return protocol("key backup signer device does not match device_id");
         }
-        if self.signature_proof.signature_algorithm == KeyBackupSignatureAlgorithm::Es256 {
-            return protocol("ES256 is not an active key backup signature algorithm");
-        }
         if self
             .expires_at
             .is_some_and(|expires| expires <= self.created_at)
@@ -705,14 +745,10 @@ impl KeyBackup {
         {
             return protocol("key backup timestamps are inconsistent");
         }
-        self.domain_separation.validate()?;
-        self.validate_ciphertext_digest()?;
-        for item in &self.contents {
-            item.validate()?;
-        }
         Ok(())
     }
-
+}
+impl KeyBackup {
     /// Verify the locally derived address before using it for a challenge or receipt.
     pub fn validate_ciphertext_digest(&self) -> Result<()> {
         let ciphertext = arkret_canonical::base64url_decode(self.ciphertext.as_str())
@@ -995,6 +1031,7 @@ impl KeyBackupEncryption {
                 if self.recipient_key_ref.is_some()
                     || self.hpke_suite.is_some()
                     || self.aead.nonce.is_none()
+                    || self.aead.enc.is_some()
                     || self.aead.nonce_salt.is_none()
                     || self.aead.name != KeyBackupAeadName::Xchacha20Poly1305
                     || self.key_commitment.is_none()
@@ -1013,6 +1050,7 @@ impl KeyBackupEncryption {
                 }) || self.aead.nonce_salt.as_ref().is_none_or(|salt| {
                     arkret_canonical::base64url_decode(salt.as_str()).map_or(true, |bytes| {
                         bytes.len() < 16
+                            || salt.as_str().len() > 128
                             || arkret_canonical::base64url_encode(&bytes) != salt.as_str()
                     })
                 }) {
@@ -1023,7 +1061,18 @@ impl KeyBackupEncryption {
                 if self.kdf.is_some()
                     || self.hpke_suite.is_some()
                     || self.recipient_key_ref.as_deref().is_none_or(str::is_empty)
-                    || self.aead.nonce.is_none()
+                    || self.aead.enc.is_some()
+                    || self.aead.nonce_salt.is_some()
+                    || self.aead.nonce.as_ref().is_none_or(|nonce| {
+                        arkret_canonical::base64url_decode(nonce.as_str()).map_or(true, |raw| {
+                            raw.len()
+                                != if self.aead.name == KeyBackupAeadName::Xchacha20Poly1305 {
+                                    24
+                                } else {
+                                    12
+                                }
+                        })
+                    })
                 {
                     return protocol("secret_storage_key has inconsistent encryption fields");
                 }
@@ -1032,7 +1081,13 @@ impl KeyBackupEncryption {
             | KeyBackupRecipientMethod::RealmActorRecovery => {
                 if self.kdf.is_some()
                     || self.recipient_key_ref.as_deref().is_none_or(str::is_empty)
-                    || self.aead.enc.is_none()
+                    || self.key_commitment.is_some()
+                    || self.aead.nonce.is_some()
+                    || self.aead.nonce_salt.is_some()
+                    || self.aead.enc.as_ref().is_none_or(|enc| {
+                        arkret_canonical::base64url_decode(enc.as_str())
+                            .map_or(true, |bytes| bytes.len() != 32)
+                    })
                 {
                     return protocol("recovery_public_key has inconsistent encryption fields");
                 }
@@ -1522,10 +1577,6 @@ impl KeyBackupSignatureProof {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum KeyBackupSignatureAlgorithm {
     Ed25519,
-    #[serde(rename = "ES256")]
-    Es256,
-    #[serde(rename = "ML-DSA-65")]
-    MlDsa65,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

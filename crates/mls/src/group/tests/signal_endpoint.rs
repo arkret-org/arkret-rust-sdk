@@ -13,7 +13,8 @@ fn signal(group: &mut ArkretMlsGroup, plaintext: &[u8]) -> (SignalEnvelope, Stat
     let (device, method) = match endpoint.endpoint {
         EndpointId::Device { device_id } => {
             let principal = actor
-                .signing_principal_id().unwrap()
+                .signing_principal_id()
+                .unwrap()
                 .as_str()
                 .strip_prefix("ak:did_core:web:")
                 .unwrap();
@@ -207,7 +208,7 @@ fn signal_required_counter_state_survives_restart_and_rejects_missing_or_old_sha
     let (receiver, mut sender) = application_message_pair();
     let (first, _) = signal(&mut sender, b"before restart");
     let record = sender.export_state_record().unwrap();
-    let mut restarted = ArkretMlsGroup::restore_from_state_record(&record).unwrap();
+    let mut restarted = ArkretMlsGroup::restore_test_codec_group(&record).unwrap();
     let (second, _) = signal(&mut restarted, b"after restart");
     assert_ne!(
         first.encrypted_payload.nonce,
@@ -226,16 +227,16 @@ fn signal_required_counter_state_survives_restart_and_rejects_missing_or_old_sha
                 .unwrap()
                 .remove("signal_nonce_counter");
         }
-        broken.serialized_state = serde_json::to_vec(&value).unwrap();
-        assert!(ArkretMlsGroup::restore_from_state_record(&broken).is_err());
+        broken.serialized_state = serde_json::to_vec(&value).unwrap().into();
+        assert!(ArkretMlsGroup::restore_test_codec_group(&broken).is_err());
     }
     let mut wrong_endpoint = record;
     let mut value: serde_json::Value =
         serde_json::from_slice(&wrong_endpoint.serialized_state).unwrap();
     value["signal_nonce_counter"]["context"]["sender_domain"] =
         serde_json::Value::String(receiver.local_signal_nonce_context().unwrap().sender_domain);
-    wrong_endpoint.serialized_state = serde_json::to_vec(&value).unwrap();
-    assert!(ArkretMlsGroup::restore_from_state_record(&wrong_endpoint).is_err());
+    wrong_endpoint.serialized_state = serde_json::to_vec(&value).unwrap().into();
+    assert!(ArkretMlsGroup::restore_test_codec_group(&wrong_endpoint).is_err());
 }
 
 #[test]

@@ -225,25 +225,50 @@ impl CursorAuthority {
     }
 }
 
+/// Allocation failures are separate from token validation failures.
+#[derive(Debug)]
+pub enum CursorMintError {
+    Invalid(CursorAuthorityError),
+    CapacityExhausted { retry_after_ms: u64 },
+}
+
+impl fmt::Display for CursorMintError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Invalid(error) => fmt::Display::fmt(error, f),
+            Self::CapacityExhausted { .. } => f.write_str("cursor capacity exhausted"),
+        }
+    }
+}
+
+impl std::error::Error for CursorMintError {}
+
 /// Bounded process-local binding table for services without a durable store.
 #[derive(Clone)]
 pub struct MemoryCursorAuthority {
     rows: Arc<Mutex<BTreeMap<String, CursorBindingRecord>>>,
     max_rows: usize,
+    max_per_subject: usize,
 }
 
 impl Default for MemoryCursorAuthority {
     fn default() -> Self {
-        Self::new(16_384)
+        Self::with_limits(16_384, 64)
     }
 }
 
 impl MemoryCursorAuthority {
     pub fn new(max_rows: usize) -> Self {
+        Self::with_limits(max_rows, max_rows)
+    }
+
+    pub fn with_limits(max_rows: usize, max_per_subject: usize) -> Self {
+        assert!(max_per_subject > 0);
         assert!(max_rows > 0, "cursor authority capacity must be non-zero");
         Self {
             rows: Arc::new(Mutex::new(BTreeMap::new())),
             max_rows,
+            max_per_subject,
         }
     }
 
@@ -252,23 +277,34 @@ impl MemoryCursorAuthority {
         context: CursorBindingContext,
         positions: Value,
         ttl_ms: i64,
-    ) -> Result<String, CursorAuthorityError> {
-        let (token, record) = CursorAuthority::mint_stream(context, positions, ttl_ms)?;
+    ) -> Result<String, CursorMintError> {
+        let (token, record) = CursorAuthority::mint_stream(context, positions, ttl_ms)
+            .map_err(CursorMintError::Invalid)?;
         let now_ms = arkret_canonical::Timestamp::now().as_millisecond();
         let mut rows = self
             .rows
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        rows.retain(|_, row| row.expires_at_ms >= now_ms);
-        while rows.len() >= self.max_rows {
-            let Some(oldest) = rows
-                .iter()
-                .min_by_key(|(_, row)| row.expires_at_ms)
-                .map(|(handle, _)| handle.clone())
-            else {
-                break;
+        rows.retain(|_, row| row.expires_at_ms > now_ms);
+        let mut subject_count = 0;
+        let mut earliest = i64::MAX;
+        let mut subject_earliest = i64::MAX;
+        for row in rows.values() {
+            earliest = earliest.min(row.expires_at_ms);
+            if row.context.binding_subject == record.context.binding_subject {
+                subject_count += 1;
+                subject_earliest = subject_earliest.min(row.expires_at_ms);
+            }
+        }
+        if subject_count >= self.max_per_subject || rows.len() >= self.max_rows {
+            let expires = if subject_count >= self.max_per_subject {
+                subject_earliest
+            } else {
+                earliest
             };
-            rows.remove(&oldest);
+            return Err(CursorMintError::CapacityExhausted {
+                retry_after_ms: expires.abs_diff(now_ms),
+            });
         }
         rows.insert(record.handle.clone(), record);
         Ok(token)

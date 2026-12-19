@@ -11,6 +11,42 @@
     {
       "manifest": "cotest/crates/test-support/Cargo.toml",
       "rationale": "cotest-test-support is the unpublished SDK-only provisioning and wire-fixture harness used by Cotest test runs. Its deterministic signing material is not consumed by a production service; the package graph gate keeps implementation crates out of this tooling edge."
+    },
+    {
+      "manifest": "cotest/fuzz/Cargo.toml",
+      "rationale": "Cargo-fuzz runs malformed protocol inputs against the schema oracle and fixture wire types."
+    },
+    {
+      "manifest": "cotest/crates/blob-stream-aead-runner/Cargo.toml",
+      "rationale": "The blob stream conformance runner reads vector schemas for the joint test suite."
+    },
+    {
+      "manifest": "cotest/crates/content-backup-source-runner/Cargo.toml",
+      "rationale": "The backup-source conformance runner uses the schema oracle to evaluate test cases."
+    },
+    {
+      "manifest": "cotest/crates/sdk-precheck-runner/Cargo.toml",
+      "rationale": "The SDK precheck runner uses vector schemas exclusively for conformance checks."
+    },
+    {
+      "manifest": "cotest/crates/inkson-client-tests/Cargo.toml",
+      "rationale": "The client test runner exercises Inkson conformance hooks through the joint harness."
+    },
+    {
+      "manifest": "cotest/crates/call-state-core-runner/Cargo.toml",
+      "rationale": "The call state runner consumes wire and event fixtures for conformance vectors."
+    },
+    {
+      "manifest": "cotest/crates/realm-join-candidate-runner/Cargo.toml",
+      "rationale": "The Realm join runner uses wire fixture constructors for deterministic test inputs."
+    },
+    {
+      "manifest": "cotest/crates/signal-wire-runner/Cargo.toml",
+      "rationale": "The signal wire runner builds signed protocol fixtures for conformance cases."
+    },
+    {
+      "manifest": "cotest/crates/managed-governance-runner/Cargo.toml",
+      "rationale": "The managed governance runner constructs test MLS groups for conformance scenarios."
     }
   ]
 }

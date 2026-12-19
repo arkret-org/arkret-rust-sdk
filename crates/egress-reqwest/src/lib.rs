@@ -37,6 +37,8 @@ type BoxError = Box<dyn std::error::Error + Send + Sync>;
 /// Port assumed when a URL carries neither an explicit port nor a scheme with a
 /// known default.
 const FALLBACK_PORT: u16 = 443;
+const DNS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+const MAX_ANSWERS: usize = 64;
 
 /// Which host names a deployment lets resolve to loopback addresses, beyond
 /// what the base [`OutboundPolicy`] already permits.
@@ -113,7 +115,7 @@ pub enum EgressErrorKind {
 }
 
 /// The parse/judge/resolve/bind sequence for one outbound posture.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct EgressGuard {
     policy: OutboundPolicy,
     loopback_hosts: LoopbackHostScope,
@@ -275,12 +277,14 @@ impl EgressGuard {
 
     /// Parse, judge, resolve and lock `raw_url` with the blocking system
     /// resolver.
+    /// Blocking. In async code use `lock_str_async`.
     pub fn lock_str(&self, raw_url: &str, purpose: &str) -> Result<LockedEgressUrl, EgressError> {
         let url = parse_url(raw_url).map_err(|kind| EgressError::new(purpose, kind))?;
         self.lock_url(&url, purpose)
     }
 
     /// Judge, resolve and lock `url` with the blocking system resolver.
+    /// Never call from an async executor thread. Use `lock_url_async` there.
     pub fn lock_url(&self, url: &Url, purpose: &str) -> Result<LockedEgressUrl, EgressError> {
         let plan = self
             .plan(url)
@@ -330,18 +334,15 @@ impl EgressGuard {
             }
             Plan::Lookup { host, port } => (host, port),
         };
-        let addresses: Vec<SocketAddr> = tokio::net::lookup_host((host.as_str(), port))
-            .await
-            .map_err(|source| {
-                EgressError::new(
-                    purpose,
-                    EgressErrorKind::Dns {
-                        host: host.clone(),
-                        source,
-                    },
-                )
-            })?
-            .collect();
+        let addresses: Vec<SocketAddr> = async_lookup(&host, port).await.map_err(|source| {
+            EgressError::new(
+                purpose,
+                EgressErrorKind::Dns {
+                    host: host.clone(),
+                    source,
+                },
+            )
+        })?;
         self.bind(url, &host, Some(host.clone()), addresses, purpose)
     }
 
@@ -391,6 +392,7 @@ impl EgressGuard {
     pub fn apply_to_client_builder(&self, builder: ClientBuilder) -> ClientBuilder {
         builder
             .no_proxy()
+            .retry(reqwest::retry::never())
             .redirect(reqwest::redirect::Policy::none())
             .https_only(!self.policy.allows_http())
             .dns_resolver(self.resolver())
@@ -421,6 +423,15 @@ impl EgressGuard {
     }
 
     fn check_addresses(&self, host: &str, addresses: &[SocketAddr]) -> Result<(), EgressErrorKind> {
+        if addresses.len() > MAX_ANSWERS {
+            return Err(EgressErrorKind::Dns {
+                host: host.into(),
+                source: std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "too many DNS answers",
+                ),
+            });
+        }
         match &self.loopback_hosts {
             LoopbackHostScope::LoopbackOnly | LoopbackHostScope::LoopbackOnlyTrusted(_) => {
                 if addresses.is_empty() {
@@ -494,6 +505,7 @@ impl EgressGuard {
         self.check_addresses(host, &addresses)
             .map_err(|kind| EgressError::new(purpose, kind))?;
         Ok(LockedEgressUrl {
+            guard: self.clone(),
             url: url.clone(),
             resolve_host,
             addresses,
@@ -509,6 +521,7 @@ enum Plan {
 /// A judged URL plus the complete validated answer set to pin to a client.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LockedEgressUrl {
+    guard: EgressGuard,
     url: Url,
     /// `None` for address literals, which need no DNS override.
     resolve_host: Option<String>,
@@ -540,9 +553,10 @@ impl LockedEgressUrl {
 
     /// Pin the validated answer set so a second lookup cannot rebind the host.
     pub fn apply_to_client_builder(&self, builder: ClientBuilder) -> ClientBuilder {
-        let builder = builder
-            .no_proxy()
-            .redirect(reqwest::redirect::Policy::none());
+        let builder = self
+            .guard
+            .apply_to_client_builder(builder)
+            .https_only(self.url.scheme() == "https");
         match self.dns_override() {
             Some((host, addresses)) => builder.resolve_to_addrs(host, addresses),
             None => builder,
@@ -572,18 +586,15 @@ impl Resolve for GuardedDnsResolver {
             guard
                 .check_host(&host)
                 .map_err(|kind| boxed(EgressError::new("egress DNS resolver", kind)))?;
-            let addresses: Vec<SocketAddr> = tokio::net::lookup_host((host.as_str(), 0))
-                .await
-                .map_err(|source| {
-                    boxed(EgressError::new(
-                        "egress DNS resolver",
-                        EgressErrorKind::Dns {
-                            host: host.clone(),
-                            source,
-                        },
-                    ))
-                })?
-                .collect();
+            let addresses: Vec<SocketAddr> = async_lookup(&host, 0).await.map_err(|source| {
+                boxed(EgressError::new(
+                    "egress DNS resolver",
+                    EgressErrorKind::Dns {
+                        host: host.clone(),
+                        source,
+                    },
+                ))
+            })?;
             guard
                 .check_addresses(&host, &addresses)
                 .map_err(|kind| boxed(EgressError::new("egress DNS resolver", kind)))?;
@@ -624,8 +635,62 @@ fn parse_url(raw_url: &str) -> Result<Url, EgressErrorKind> {
     Url::parse(raw_url).map_err(EgressErrorKind::InvalidUrl)
 }
 
+// Documentation and test names can be handled by an injected fixture
+// resolver, but must not leak from the system resolver.
+fn validate_system_name(host: &str) -> std::io::Result<()> {
+    if matches!(
+        normalize_host(host).rsplit('.').next(),
+        Some("test" | "example")
+    ) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "reserved DNS suffix",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+async fn async_lookup(host: &str, port: u16) -> std::io::Result<Vec<SocketAddr>> {
+    validate_system_name(host)?;
+    let answers = tokio::time::timeout(DNS_TIMEOUT, tokio::net::lookup_host((host, port)))
+        .await
+        .map_err(|_| std::io::Error::from(std::io::ErrorKind::TimedOut))??;
+    Ok(answers.take(MAX_ANSWERS + 1).collect())
+}
+
 fn blocking_lookup(host: &str, port: u16) -> std::io::Result<Vec<SocketAddr>> {
-    (host, port).to_socket_addrs().map(Iterator::collect)
+    use std::io::{Error, ErrorKind};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    // OS lookups cannot be cancelled on timeout. Keep the permit until
+    // the worker actually exits, even if the caller has already returned.
+    static ACTIVE: AtomicUsize = AtomicUsize::new(0);
+    struct Permit;
+    impl Drop for Permit {
+        fn drop(&mut self) {
+            ACTIVE.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+    validate_system_name(host)?;
+    ACTIVE
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+            (n < 32).then_some(n + 1)
+        })
+        .map_err(|_| Error::from(ErrorKind::WouldBlock))?;
+    let permit = Permit;
+    let host = host.to_owned();
+    let (send, recv) = std::sync::mpsc::sync_channel(1);
+    std::thread::Builder::new().spawn(move || {
+        let _permit = permit;
+        let result = (host.as_str(), port)
+            .to_socket_addrs()
+            .map(|iter| iter.take(MAX_ANSWERS + 1).collect());
+        let _ = send.send(result);
+    })?;
+    recv.recv_timeout(DNS_TIMEOUT).map_err(|err| match err {
+        std::sync::mpsc::RecvTimeoutError::Timeout => Error::from(ErrorKind::TimedOut),
+        std::sync::mpsc::RecvTimeoutError::Disconnected => Error::other("resolver unavailable"),
+    })?
 }
 
 fn boxed(error: EgressError) -> BoxError {

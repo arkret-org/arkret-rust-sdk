@@ -14,7 +14,7 @@ version.workspace = true
 [features]
 default = []
 test-utils = ["arkret-crypto/test-support"]
-roster-authority = ["dep:arkret-identity", "dep:arkret-event-draft", "dep:arkret-models-identity", "dep:arkret-models-collaboration", "arkret-event-draft/extension"]
+roster-authority = ["dep:arkret-event-draft", "dep:arkret-models-identity", "dep:arkret-models-collaboration", "arkret-event-draft/extension"]
 extension-call = ["dep:arkret-models-collaboration", "arkret-crypto/call-recording"]
 
 [dependencies]
@@ -22,7 +22,7 @@ aes-gcm = { workspace = true }
 arkret-canonical = { workspace = true }
 arkret-crypto = { workspace = true, features = ["aead", "sframe", "content-history", "blob-aead"] }
 arkret-identifiers = { workspace = true }
-arkret-identity = { workspace = true, optional = true }
+arkret-identity = { workspace = true }
 arkret-event-draft = { workspace = true, optional = true }
 arkret-models-identity = { workspace = true, optional = true }
 arkret-models-collaboration = { workspace = true, optional = true }
@@ -33,8 +33,6 @@ arkret-signatures = { workspace = true, features = ["keypackages"] }
 arkret-wire = { workspace = true }
 jiff = { workspace = true }
 ed25519-dalek = { workspace = true }
-hkdf = { workspace = true }
-hmac = { workspace = true }
 
 # openmls is split per-target because the upstream crate hard-requires the
 # `js` cargo feature on wasm32 (it pulls fluvio_wasm_timer + js-sys for time
@@ -43,11 +41,9 @@ openmls_basic_credential = { workspace = true }
 openmls_rust_crypto = { workspace = true }
 openmls_traits = { workspace = true }
 serde = { workspace = true }
-serde_json = { workspace = true }
-sha2 = { workspace = true }
+serde_json = { workspace = true, features = ["raw_value"] }
 thiserror = { workspace = true }
 tls_codec = { workspace = true }
-unicode-normalization = { workspace = true }
 uuid = { workspace = true }
 zeroize = { workspace = true, default-features = true }
 
@@ -58,6 +54,7 @@ openmls = { workspace = true }
 openmls = { workspace = true, features = ["js"] }
 
 [dev-dependencies]
+sha2 = { workspace = true }
 rand_chacha = { workspace = true }
 rand_core = { workspace = true }
 arkret-test-kit = { workspace = true }

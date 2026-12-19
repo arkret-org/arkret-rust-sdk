@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the shared protocol test-kit out of production builds.
+"""Keep deterministic test fixtures and schema conformance tools out of production.
 
 ``arkret-test-kit`` derives Ed25519 signing keys from public strings: any
 production path that can reach it can mint a fixture actor's signature. The
@@ -26,7 +26,11 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-CRATE = "arkret-test-kit"
+TOOLS = {"arkret-test-kit", "arkret-schema-conformance", "inkson-wire-tool"}
+TEST_FEATURES = {
+    "spec-conformance", "test-support", "test-utils", "mls-test-utils",
+    "route-material-test-support", "conformance-harness",
+}
 DEFAULT_DECISIONS = ROOT / "tools" / "test_kit_production_decisions.json"
 SKIPPED_DIRECTORIES = {".git", "target", "node_modules", ".shared-target", "artifacts"}
 NON_SOURCE_ROOTS = {"cowork", ".codex-tmp"}
@@ -76,29 +80,65 @@ def declaration_tables(document: dict[str, Any]) -> list[tuple[str, dict[str, An
     return tables
 
 
-def is_optional(declaration: Any) -> bool:
-    return isinstance(declaration, dict) and declaration.get("optional") is True
+def production_edges(document: dict[str, Any]) -> tuple[set[str], dict[str, set[str]]]:
+    """Any non-test feature can be selected in production, including non-default builds.
 
-
-def default_activates_dependency(document: dict[str, Any], dependency: str) -> bool:
-    """Follow local Cargo feature edges, including explicit optional activation."""
+    Visit feature aliases before deciding which weak forwards take effect. A
+    dep?/feature edge applies only if another edge enables that dependency.
+    """
     features = document.get("features", {})
-    pending = ["default"]
+    pending = list(features.keys() - TEST_FEATURES)
+    enabled: set[str] = set()
+    forwarded: dict[str, set[str]] = {}
     visited: set[str] = set()
     while pending:
-        feature = pending.pop()
-        if feature in visited:
+        name = pending.pop()
+        if name in visited:
             continue
-        visited.add(feature)
-        for edge in features.get(feature, []):
-            if edge in (dependency, f"dep:{dependency}"):
-                return True
-            if edge.startswith(f"{dependency}/"):
-                return True
-            # `dependency?/feature` never activates an optional dependency.
-            if edge in features:
+        visited.add(name)
+        for edge in features[name]:
+            if edge.startswith("dep:"):
+                enabled.add(edge[4:])
+            elif "/" in edge:
+                alias, feature = edge.split("/", 1)
+                if not alias.endswith("?"):
+                    enabled.add(alias)
+                forwarded.setdefault(alias.rstrip("?"), set()).add(feature)
+            elif edge in features:
                 pending.append(edge)
-    return False
+            else:
+                enabled.add(edge)
+    return enabled, forwarded
+
+
+def resolve_dependency(
+    path: Path, alias: str, value: Any, documents: dict[Path, dict[str, Any]]
+) -> tuple[str, set[str], bool]:
+    declaration = value if isinstance(value, dict) else {}
+    features = set(declaration.get("features", []))
+    base = path.parent
+    if declaration.get("workspace"):
+        explicit = documents[path].get("package", {}).get("workspace")
+        candidates = [(base / explicit).resolve()] if explicit else path.parents
+        for directory in candidates:
+            workspace = documents.get(directory / "Cargo.toml", {}).get("workspace")
+            if workspace is None:
+                continue
+            inherited = workspace.get("dependencies", {}).get(alias)
+            if inherited is None:
+                raise ValueError(f"unresolved workspace dependency {alias}")
+            if isinstance(inherited, dict):
+                features.update(inherited.get("features", []))
+                declaration = {**inherited, **declaration}
+            base = directory
+            break
+        else:
+            raise ValueError(f"no workspace for inherited dependency {alias}")
+    package = declaration.get("package", alias)
+    if "path" in declaration:
+        target = (base / declaration["path"] / "Cargo.toml").resolve()
+        package = documents.get(target, {}).get("package", {}).get("name", package)
+    return package, features, declaration.get("optional") is True
 
 
 def load_decisions(path: Path) -> dict[str, str]:
@@ -149,35 +189,70 @@ def audit(workspace_root: Path, decisions_path: Path) -> list[str]:
     decisions = load_decisions(decisions_path)
     errors = signing_surface_errors(workspace_root)
     claimed: set[str] = set()
+    documents: dict[Path, dict[str, Any]] = {}
     for manifest in manifests(workspace_root):
         try:
-            document = tomllib.loads(manifest.read_text(encoding="utf-8"))
+            documents[manifest] = tomllib.loads(manifest.read_text(encoding="utf-8"))
         except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
             errors.append(f"cannot parse {manifest}: {error}")
-            continue
+    # A harness decision covers its outgoing edges only. Incoming dependencies
+    # are protected just like direct use of the fixture crates.
+    protected = TOOLS | {
+        document["package"]["name"]
+        for path, document in documents.items()
+        if path.relative_to(workspace_root).as_posix() in decisions and "package" in document
+    }
+    for manifest, document in documents.items():
         relative = manifest.relative_to(workspace_root).as_posix()
+        package = document.get("package", {})
+        name = package.get("name")
+        if name == "inkson-wire-tool":
+            targets = document.get("bin", [])
+            if (
+                package.get("publish") is not False
+                or package.get("autolib") is not False
+                or package.get("autobins") is not False
+                or not targets
+                or "lib" in document
+                or any("spec-conformance" not in target.get("required-features", [])
+                       for target in targets)
+            ):
+                errors.append(f"{relative} must be an unpublished spec-conformance tool")
+            for directory in manifest.parents:
+                workspace = documents.get(directory / "Cargo.toml", {}).get("workspace")
+                if workspace is not None:
+                    member = manifest.parent.relative_to(directory)
+                    if any(member.match(item) for item in workspace.get("default-members", [])
+                           if item not in {".", "./"}):
+                        errors.append(f"{relative} must be selected explicitly by package")
+                    break
+        enabled, forwarded = production_edges(document)
         for section, table in declaration_tables(document):
-            declaration = table.get(CRATE)
-            if declaration is None:
+            if section.split(".")[-1] in DEV_SECTIONS:
                 continue
-            if any(marker in section for marker in DEV_SECTIONS):
-                continue
-            if is_optional(declaration):
-                if default_activates_dependency(document, CRATE):
-                    errors.append(
-                        f"{relative} activates optional {CRATE} through default features; "
-                        "test-support must remain opt-in"
+            for alias, value in table.items():
+                try:
+                    dependency, features, optional = resolve_dependency(
+                        manifest, alias, value, documents
                     )
-                continue
-            rationale = decisions.get(relative)
-            if rationale is None:
+                except ValueError as error:
+                    errors.append(f"{relative}: {error}")
+                    continue
+                if optional and alias not in enabled:
+                    continue
+                fixture_features = (features | forwarded.get(alias, set())) & TEST_FEATURES
+                if dependency not in protected and not fixture_features:
+                    continue
+                if relative in decisions:
+                    claimed.add(relative)
+                    continue
+                if name in {"arkret-test-kit", "arkret-schema-conformance"}:
+                    continue
+                details = f" features {sorted(fixture_features)}" if fixture_features else ""
                 errors.append(
-                    f"{relative} declares {CRATE} under [{section}] without a recorded "
-                    "decision; move it to [dev-dependencies], mark it optional behind a "
-                    "test-support feature, or record why this crate is itself a harness"
+                    f"{relative} declares {dependency}{details} under [{section}] "
+                    f"through {alias}; isolate test tools from production features"
                 )
-                continue
-            claimed.add(relative)
     for manifest in sorted(set(decisions) - claimed):
         repository = Path(manifest).parts[0]
         if not (workspace_root / repository).is_dir():
@@ -185,8 +260,8 @@ def audit(workspace_root: Path, decisions_path: Path) -> list[str]:
             # decision has become stale. Required repositories are checked by CLI.
             continue
         errors.append(
-            f"stale decision for {manifest}: it no longer declares {CRATE} as a "
-            "non-dev dependency"
+            f"stale decision for {manifest}: it no longer declares a test-only "
+            "dependency"
         )
     return errors
 

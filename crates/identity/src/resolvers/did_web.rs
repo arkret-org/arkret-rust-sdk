@@ -64,7 +64,12 @@ impl DidWebResolver {
                 "did:web document exceeds size limit".to_owned(),
             ));
         }
-        let document: W3cDidDocument = serde_json::from_slice(&response.body)?;
+        let document: W3cDidDocument = serde_json::from_value(
+            arkret_canonical::parse_json_rejecting_duplicate_keys_within(
+                &response.body,
+                DID_WEB_MAX_DOCUMENT_BYTES,
+            )?,
+        )?;
         if &document.id != did {
             return Err(IdentityError::Protocol(
                 "did:web document id mismatch".to_owned(),

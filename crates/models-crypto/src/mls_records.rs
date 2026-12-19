@@ -321,7 +321,7 @@ mod tests {
             actor_id,
             endpoint: MlsEndpointIdentity::human_device(principal_id, device_id),
             epoch: 1,
-            serialized_state: vec![1, 2, 3],
+            serialized_state: vec![1, 2, 3].into(),
             updated_at,
         };
 
@@ -359,11 +359,18 @@ pub struct MlsGroupStateRecord {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub epoch: u64,
-    pub serialized_state: Vec<u8>,
+    #[cfg_attr(feature="openapi",salvo(schema(value_type=Vec<u8>)))]
+    pub serialized_state: zeroize::Zeroizing<Vec<u8>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub updated_at: Timestamp,
 }
 
+impl zeroize::Zeroize for MlsGroupStateRecord {
+    fn zeroize(&mut self) {
+        self.serialized_state.zeroize();
+    }
+}
+impl zeroize::ZeroizeOnDrop for MlsGroupStateRecord {}
 // `serialized_state` is the full OpenMLS group snapshot (ratchet secrets +
 // retained history secrets): render it redacted so a stray `{record:?}` in a
 // log line can never leak decryptable key material.

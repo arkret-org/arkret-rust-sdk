@@ -367,10 +367,10 @@ fn validate_claims(
         return Err(JwtVerificationError::AudienceMismatch);
     }
 
-    let now = policy.now_unix_seconds;
-    let skew = i64::try_from(policy.max_clock_skew_seconds).unwrap_or(i64::MAX);
+    let now = i128::from(policy.now_unix_seconds);
+    let skew = i128::from(policy.max_clock_skew_seconds);
     match claims.expiration() {
-        Some(expiration) if expiration < now.saturating_sub(skew) => {
+        Some(expiration) if i128::from(expiration) <= now - skew => {
             return Err(JwtVerificationError::Expired);
         }
         Some(_) => {}
@@ -379,13 +379,13 @@ fn validate_claims(
     }
     if claims
         .not_before()
-        .is_some_and(|not_before| not_before > now.saturating_add(skew))
+        .is_some_and(|not_before| i128::from(not_before) > now + skew)
     {
         return Err(JwtVerificationError::NotYetValid);
     }
     if claims
         .issued_at()
-        .is_some_and(|issued_at| issued_at > now.saturating_add(skew))
+        .is_some_and(|issued_at| i128::from(issued_at) > now + skew)
     {
         return Err(JwtVerificationError::IssuedAtInFuture);
     }

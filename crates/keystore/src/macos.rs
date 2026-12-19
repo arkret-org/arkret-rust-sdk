@@ -11,12 +11,11 @@
 //!   account)` where `service` is the namespaced service-name and `account` is the caller-supplied
 //!   key id.
 //! - `list()` enumerates all generic-password items whose service field equals our service name.
-//! - `delete()` is idempotent — a "not found" error from the underlying `delete_generic_password`
-//!   is swallowed.
+//! - `delete()` is idempotent — a "not found" error from the underlying `keychain_delete` is
+//!   swallowed.
 
 use security_framework::base::Error as SfError;
 use security_framework::os::macos::keychain::SecKeychain;
-use security_framework::passwords::{delete_generic_password, get_generic_password};
 
 use crate::contract::{KeyBytes, Result, service_name, validate_id};
 use crate::{KeyStore, KeyStoreError};
@@ -54,10 +53,13 @@ impl MacOsKeychainKeyStore {
         &self.service
     }
 
-    fn with_mutation_lock<T>(&self, operation: impl FnOnce() -> Result<T>) -> Result<T> {
+    fn with_mutation_lock<T>(
+        &self,
+        operation: impl FnOnce(&SecKeychain) -> Result<T>,
+    ) -> Result<T> {
         let lock = mutation_lock(&self.service)?;
         lock.lock().map_err(io_error)?;
-        let result = operation();
+        let result = operation(&Self::map_sf(SecKeychain::default())?);
         let unlocked = lock.unlock().map_err(io_error);
         match (result, unlocked) {
             (Ok(value), Ok(())) => Ok(value),
@@ -71,15 +73,15 @@ impl MacOsKeychainKeyStore {
 
     // Caller holds the service lock. Do not recursively acquire a second file
     // description's lock from create_if_absent or compare_exchange.
-    fn load_unlocked(&self, id: &str) -> Result<KeyBytes> {
-        match get_generic_password(&self.service, id) {
-            Ok(bytes) => Ok(KeyBytes::new(bytes)),
+    fn load_unlocked(&self, keychain: &SecKeychain, id: &str) -> Result<KeyBytes> {
+        match keychain.find_generic_password(&self.service, id) {
+            Ok((bytes, _)) => Ok(KeyBytes::new(bytes.as_ref().to_vec())),
             Err(err) if is_not_found(&err) => Err(KeyStoreError::not_found(id)),
             Err(err) => Self::map_sf(Err(err)),
         }
     }
 
-    fn store_unlocked(&self, id: &str, key: &[u8]) -> Result<()> {
+    fn store_unlocked(&self, keychain: &SecKeychain, id: &str, key: &[u8]) -> Result<()> {
         use security_framework::item::{ItemClass, ItemSearchOptions, Reference, SearchResult};
 
         // security-framework 3.7's cross-platform set_generic_password passes
@@ -90,6 +92,7 @@ impl MacOsKeychainKeyStore {
         // and pass no result pointer when adding. Keep the same login-keychain
         // service/account namespace and propagate every error except NotFound.
         let mut search = ItemSearchOptions::new();
+        search.keychains(std::slice::from_ref(keychain));
         search.class(ItemClass::generic_password());
         search.service(&self.service);
         search.account(id);
@@ -105,7 +108,6 @@ impl MacOsKeychainKeyStore {
                 )),
             },
             Err(err) if is_not_found(&err) => {
-                let keychain = Self::map_sf(SecKeychain::default())?;
                 Self::map_sf(keychain.add_generic_password(&self.service, id, key))
             }
             Err(err) => Self::map_sf(Err(err)),
@@ -116,22 +118,21 @@ impl MacOsKeychainKeyStore {
 impl KeyStore for MacOsKeychainKeyStore {
     fn load(&self, id: &str) -> Result<KeyBytes> {
         validate_id(id)?;
-        self.with_mutation_lock(|| self.load_unlocked(id))
+        self.with_mutation_lock(|keychain| self.load_unlocked(keychain, id))
     }
 
     fn store(&self, id: &str, key: &[u8]) -> Result<()> {
         validate_id(id)?;
-        self.with_mutation_lock(|| self.store_unlocked(id, key))
+        self.with_mutation_lock(|keychain| self.store_unlocked(keychain, id, key))
     }
 
     fn create_if_absent(&self, id: &str, key: &[u8]) -> Result<KeyBytes> {
         validate_id(id)?;
-        self.with_mutation_lock(|| {
-            let keychain = Self::map_sf(SecKeychain::default())?;
+        self.with_mutation_lock(|keychain| {
             match keychain.add_generic_password(&self.service, id, key) {
-                Ok(()) => self.load_unlocked(id),
+                Ok(()) => self.load_unlocked(keychain, id),
                 // errSecDuplicateItem: another creator won; never update that item.
-                Err(error) if error.code() == -25299 => self.load_unlocked(id),
+                Err(error) if error.code() == -25299 => self.load_unlocked(keychain, id),
                 Err(error) => Self::map_sf(Err(error)),
             }
         })
@@ -144,8 +145,8 @@ impl KeyStore for MacOsKeychainKeyStore {
         replacement: &[u8],
     ) -> Result<bool> {
         validate_id(id)?;
-        self.with_mutation_lock(|| {
-            let existing = match self.load_unlocked(id) {
+        self.with_mutation_lock(|keychain| {
+            let existing = match self.load_unlocked(keychain, id) {
                 Ok(bytes) => Some(bytes),
                 Err(error) if error.is_not_found() => None,
                 Err(error) => return Err(error),
@@ -153,19 +154,20 @@ impl KeyStore for MacOsKeychainKeyStore {
             if existing.as_ref().map(KeyBytes::as_slice) != expected {
                 return Ok(false);
             }
-            self.store_unlocked(id, replacement)?;
+            self.store_unlocked(keychain, id, replacement)?;
             Ok(true)
         })
     }
 
     fn list(&self) -> Result<Vec<String>> {
-        self.with_mutation_lock(|| {
+        self.with_mutation_lock(|keychain| {
             // Use SecItemCopyMatching via security-framework's item module.
             // We request `load_attributes(true)` so each result is a `Dict`
             // containing the `acct` (account / our key id) attribute.
             use security_framework::item::{ItemClass, ItemSearchOptions};
 
             let mut search = ItemSearchOptions::new();
+            search.keychains(std::slice::from_ref(keychain));
             search.class(ItemClass::generic_password());
             search.service(&self.service);
             // `i64::MAX` would overflow the underlying CFNumber; use a high
@@ -200,10 +202,18 @@ impl KeyStore for MacOsKeychainKeyStore {
 
     fn delete(&self, id: &str) -> Result<()> {
         validate_id(id)?;
-        self.with_mutation_lock(|| match delete_generic_password(&self.service, id) {
-            Ok(()) => Ok(()),
-            Err(err) if is_not_found(&err) => Ok(()), // idempotent
-            Err(err) => Err(KeyStoreError::backend(format!("keychain delete: {err}"))),
+        self.with_mutation_lock(|keychain| {
+            use security_framework::item::{ItemClass, ItemSearchOptions};
+            let mut search = ItemSearchOptions::new();
+            search.keychains(std::slice::from_ref(keychain));
+            search.class(ItemClass::generic_password());
+            search.service(&self.service);
+            search.account(id);
+            match search.delete() {
+                Ok(()) => Ok(()),
+                Err(err) if is_not_found(&err) => Ok(()), // idempotent
+                Err(err) => Err(KeyStoreError::backend(format!("keychain delete: {err}"))),
+            }
         })
     }
 }
@@ -217,8 +227,8 @@ fn io_error(error: std::io::Error) -> KeyStoreError {
 // replace a live lock inode. Every SDK access in a service uses this lock.
 fn mutation_lock(service: &str) -> Result<std::fs::File> {
     use std::os::unix::ffi::OsStringExt;
-    // SAFETY: getuid has no inputs and no ownership/lifetime requirements.
-    let uid = unsafe { libc::getuid() };
+    // SAFETY: geteuid has no inputs and no ownership/lifetime requirements.
+    let uid = unsafe { libc::geteuid() };
     let mut size = 16 * 1024;
     let directory = loop {
         let mut record = std::mem::MaybeUninit::<libc::passwd>::uninit();
@@ -435,8 +445,8 @@ mod mutation_lock_tests {
 
     #[test]
     fn rejects_relative_wrong_owner_permissive_and_symlink_lock_paths() {
-        // SAFETY: getuid has no ownership/lifetime requirements.
-        let uid = unsafe { libc::getuid() };
+        // SAFETY: geteuid has no ownership/lifetime requirements.
+        let uid = unsafe { libc::geteuid() };
         assert!(open_mutation_lock(std::path::Path::new("relative"), uid, "one").is_err());
         let base = private_scratch();
         assert!(open_mutation_lock(&base, uid.wrapping_add(1), "one").is_err());
@@ -472,7 +482,7 @@ mod mutation_lock_tests {
         let app = std::env::var("ARKRET_MACOS_LOCK_APP").unwrap();
         let store = MacOsKeychainKeyStore::new(&app).unwrap();
         store
-            .with_mutation_lock(|| {
+            .with_mutation_lock(|_| {
                 // Keep the marker separate from the single-threaded harness prefix.
                 println!("\nREADY");
                 std::io::stdout().flush().unwrap();
@@ -519,7 +529,7 @@ mod mutation_lock_tests {
         let (send, receive) = std::sync::mpsc::channel();
         let contender = std::thread::spawn(move || {
             let store = MacOsKeychainKeyStore::new(&app).unwrap();
-            let acquired = store.with_mutation_lock(|| Ok(()));
+            let acquired = store.with_mutation_lock(|_| Ok(()));
             send.send(acquired).unwrap();
         });
         assert!(receive.recv_timeout(Duration::from_millis(200)).is_err());

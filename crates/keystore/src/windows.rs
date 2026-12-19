@@ -21,6 +21,58 @@ fn backend(error: impl std::fmt::Display) -> KeyStoreError {
     KeyStoreError::backend(error.to_string())
 }
 
+fn local_app_data() -> Result<PathBuf> {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{FOLDERID_LocalAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+    // SAFETY: the shell returns a task-allocated NUL-terminated string.
+    unsafe {
+        let path =
+            SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_DEFAULT, None).map_err(backend)?;
+        use std::os::windows::ffi::OsStringExt;
+        let value = std::ffi::OsString::from_wide(path.as_wide());
+        CoTaskMemFree(Some(path.0.cast()));
+        Ok(PathBuf::from(value))
+    }
+}
+
+fn restrict_access(path: &std::path::Path) -> Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use std::os::windows::fs::MetadataExt;
+
+    use windows::Win32::Security::Authorization::{
+        ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+    };
+    use windows::Win32::Security::{
+        DACL_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
+        SetFileSecurityW,
+    };
+    use windows::core::{HSTRING, w};
+    if path.symlink_metadata().map_err(backend)?.file_attributes() & 0x400 != 0 {
+        return Err(backend("Windows vault reparse point is not permitted"));
+    }
+    let path = HSTRING::from_wide(&path.as_os_str().encode_wide().collect::<Vec<_>>());
+    let mut descriptor = PSECURITY_DESCRIPTOR::default();
+    // SAFETY: the descriptor belongs to LocalAlloc and outlives SetFileSecurityW.
+    // OW means the file owner. Both ACEs propagate to new children.
+    unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            w!("D:P(A;OICI;FA;;;OW)(A;OICI;FA;;;SY)"),
+            SDDL_REVISION_1,
+            &mut descriptor,
+            None,
+        )
+        .map_err(backend)?;
+        let result = SetFileSecurityW(
+            &path,
+            DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+            descriptor,
+        )
+        .ok();
+        LocalFree(Some(HLOCAL(descriptor.0)));
+        result.map_err(backend)
+    }
+}
+
 /// Durable Windows key storage with a DPAPI-custodied master key.
 pub struct WindowsProtectedKeyStore {
     vault: EncryptedFileKeyStore,
@@ -29,17 +81,14 @@ pub struct WindowsProtectedKeyStore {
 impl WindowsProtectedKeyStore {
     pub fn new(application_id: &str) -> std::result::Result<Self, KeyStoreError> {
         use sha2::{Digest, Sha256};
-        let root = std::env::var_os("LOCALAPPDATA")
-            .filter(|value| !value.is_empty())
-            .ok_or_else(|| backend("LOCALAPPDATA is unavailable"))?;
+        let root = local_app_data()?;
         let namespace = Sha256::digest(application_id.as_bytes())
             .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>();
         Self::open(
             application_id,
-            PathBuf::from(root)
-                .join("Arkret")
+            root.join("Arkret")
                 .join("keystore")
                 .join(namespace)
                 .join("secrets.v1"),
@@ -56,6 +105,7 @@ impl WindowsProtectedKeyStore {
             .parent()
             .ok_or_else(|| backend("vault path has no parent"))?;
         std::fs::create_dir_all(parent).map_err(backend)?;
+        restrict_access(parent)?;
         let lock = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -67,6 +117,9 @@ impl WindowsProtectedKeyStore {
         let master_path = parent.join("master.dpapi");
         // The stable lock serializes first-open across processes. Existing
         // ciphertext without its master custody must never be overwritten.
+        if master_path.try_exists().map_err(backend)? {
+            restrict_access(&master_path)?;
+        }
         let master = match std::fs::File::open(&master_path) {
             Ok(file) => {
                 let mut protected = Vec::new();
@@ -82,21 +135,18 @@ impl WindowsProtectedKeyStore {
                 let mut master = Zeroizing::new(vec![0; 32]);
                 getrandom::fill(master.as_mut_slice()).map_err(backend)?;
                 let protected = protect(master.as_slice(), application_id.as_bytes(), true)?;
-                let mut file = atomic_write_file::OpenOptions::new()
-                    .open(&master_path)
-                    .map_err(backend)?;
-                file.write_all(protected.as_slice()).map_err(backend)?;
-                file.commit().map_err(backend)?;
+                crate::encrypted_file::retry_commit(|| {
+                    let mut file = atomic_write_file::OpenOptions::new().open(&master_path)?;
+                    file.write_all(protected.as_slice())?;
+                    file.commit()
+                })
+                .map_err(backend)?;
+                restrict_access(&master_path)?;
                 master
             }
             Err(error) => return Err(backend(error)),
         };
-        let master: [u8; 32] = master
-            .as_slice()
-            .try_into()
-            .map_err(|_| backend("Windows vault master key has invalid length"))?;
-        let master = Zeroizing::new(master);
-        let vault = EncryptedFileKeyStore::new(path, application_id, *master)?;
+        let vault = EncryptedFileKeyStore::from_master(path, application_id, master)?;
         Ok(Self { vault })
     }
 }

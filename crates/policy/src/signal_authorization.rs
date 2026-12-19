@@ -458,38 +458,55 @@ pub fn product_policies_allow(
             }) {
                 continue;
             }
-            if rule.resources.as_ref().is_some_and(|resources| {
-                !resources.iter().any(|resource| {
-                    resource
-                        .realm_id
-                        .as_ref()
-                        .is_none_or(|realm| operation.target.realm_id.as_ref() == Some(realm))
-                        && match resource.kind {
-                            PolicyResourceKind::Realm => {
-                                resource.resource_ref.as_deref().is_none_or(|id| {
-                                    operation
-                                        .target
-                                        .realm_id
-                                        .as_ref()
-                                        .is_some_and(|realm| realm.as_str() == id)
-                                })
-                            }
-                            PolicyResourceKind::Strand => {
-                                resource.resource_ref.as_deref().is_none_or(|id| {
-                                    operation
-                                        .target
-                                        .strand_id
-                                        .as_ref()
-                                        .is_some_and(|strand| strand.as_str() == id)
-                                })
-                            }
-                            _ => false,
+            // Resource alternatives are disjunctive. An unresolved selector
+            // matters only if no alternative matches at this priority.
+            let mut resource_known = true;
+            if let Some(resources) = &rule.resources {
+                let mut matched_resource = false;
+                for resource in resources {
+                    if resource.realm_id.as_ref().is_some_and(|realm| {
+                        operation
+                            .target
+                            .realm_id
+                            .as_ref()
+                            .is_some_and(|target| realm != target)
+                    }) {
+                        continue;
+                    }
+                    let actual = match resource.kind {
+                        PolicyResourceKind::Realm => {
+                            operation.target.realm_id.as_ref().map(ToString::to_string)
                         }
-                })
-            }) {
-                continue;
+                        PolicyResourceKind::Strand => {
+                            operation.target.strand_id.as_ref().map(ToString::to_string)
+                        }
+                        PolicyResourceKind::Space => {
+                            operation.facts.space_id.clone().or_else(|| {
+                                operation.target.space_id.as_ref().map(ToString::to_string)
+                            })
+                        }
+                        PolicyResourceKind::Object | PolicyResourceKind::Service => None,
+                    };
+                    if let Some(actual) = actual {
+                        if resource
+                            .resource_ref
+                            .as_deref()
+                            .is_none_or(|id| id == actual)
+                        {
+                            matched_resource = true;
+                            break;
+                        }
+                    } else {
+                        resource_known = false;
+                    }
+                }
+                if !matched_resource && resource_known {
+                    continue;
+                }
+                resource_known = matched_resource;
             }
-            let evaluable = matches!(rule.kind, PolicyRuleKind::Action | PolicyRuleKind::Resource)
+            let evaluable = resource_known
+                && matches!(rule.kind, PolicyRuleKind::Action | PolicyRuleKind::Resource)
                 && rule.conditions.is_none()
                 && rule.servers.is_none()
                 && rule.schema_ref.is_none()

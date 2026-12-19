@@ -39,14 +39,14 @@ struct FixedWindow {
 
 struct FixedWindowState<K> {
     windows: HashMap<K, FixedWindow>,
-    insertion_order: VecDeque<K>,
+    insertion_order: Option<VecDeque<K>>,
 }
 
 impl<K> Default for FixedWindowState<K> {
     fn default() -> Self {
         Self {
             windows: HashMap::new(),
-            insertion_order: VecDeque::new(),
+            insertion_order: None,
         }
     }
 }
@@ -115,7 +115,10 @@ pub struct MemoryUniformWindowRateLimiter<K> {
 impl<K: Clone + Eq + Hash> MemoryUniformWindowRateLimiter<K> {
     pub fn new(window: Duration, max_entries: usize) -> Self {
         Self {
-            state: Mutex::new(FixedWindowState::default()),
+            state: Mutex::new(FixedWindowState {
+                insertion_order: Some(VecDeque::new()),
+                ..Default::default()
+            }),
             window: window.max(Duration::from_millis(1)),
             max_entries: max_entries.max(1),
         }
@@ -140,7 +143,7 @@ impl<K: Clone + Eq + Hash> MemoryUniformWindowRateLimiter<K> {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         // Take the timestamp under the lock so insertion order is also expiry order.
         let now = clock();
-        while let Some(key) = state.insertion_order.front() {
+        while let Some(key) = state.insertion_order.as_ref().and_then(VecDeque::front) {
             if now.duration_since(state.windows[key].started_at) < self.window {
                 break;
             }
@@ -169,7 +172,7 @@ impl<K: Clone + Eq + Hash> MemoryUniformWindowRateLimiter<K> {
 
 impl<K: Clone + Eq + Hash> FixedWindowState<K> {
     fn evict_oldest(&mut self) {
-        if let Some(oldest) = self.insertion_order.pop_front() {
+        if let Some(oldest) = self.insertion_order.as_mut().and_then(VecDeque::pop_front) {
             self.windows.remove(&oldest);
         }
     }
@@ -218,21 +221,14 @@ impl<K: Clone + Eq + Hash> FixedWindowState<K> {
         if new_count > 0 {
             let capacity = staged.values().map(|(_, cap)| *cap).min().unwrap_or(1);
             if self.windows.len().saturating_add(new_count) > capacity {
-                // A new key cannot evict an active quota. Use the greater of
-                // the previously observed duration and this request's window
-                // to preserve counters across operator duration changes.
-                let current_duration = staged
-                    .values()
-                    .map(|(window, _)| window.duration)
-                    .max()
-                    .unwrap_or_default();
-                self.windows.retain(|key, window| {
-                    staged.contains_key(key)
-                        || now.duration_since(window.started_at)
-                            < window.duration.max(current_duration)
-                });
-                self.insertion_order
-                    .retain(|key| self.windows.contains_key(key));
+                // The uniform limiter already removed expired keys in FIFO order.
+                // Unrelated configurations cannot prolong an existing quota.
+                if self.insertion_order.is_none() {
+                    self.windows.retain(|key, window| {
+                        staged.contains_key(key)
+                            || now.duration_since(window.started_at) < window.duration
+                    });
+                }
                 if self.windows.len().saturating_add(new_count) > capacity {
                     let key = staged
                         .keys()
@@ -245,27 +241,21 @@ impl<K: Clone + Eq + Hash> FixedWindowState<K> {
                         .map(|window| {
                             window
                                 .duration
-                                .max(current_duration)
                                 .saturating_sub(now.duration_since(window.started_at))
                         })
                         .filter(|remaining| !remaining.is_zero())
                         .min()
-                        .unwrap_or(current_duration);
+                        .unwrap_or(staged[&key].0.duration);
                     return Err(RateLimitRejection { key, retry_after });
                 }
             }
         }
 
-        // Update the expiry order when a key enters a new window. This is
-        // needed by the uniform limiter's front-of-queue expiry sweep.
         for (key, (window, _)) in staged {
-            if let Some(old) = self.windows.get(&key) {
-                if old.started_at != window.started_at {
-                    self.insertion_order.retain(|existing| existing != &key);
-                    self.insertion_order.push_back(key.clone());
-                }
-            } else {
-                self.insertion_order.push_back(key.clone());
+            if let Some(order) = &mut self.insertion_order
+                && !self.windows.contains_key(&key)
+            {
+                order.push_back(key.clone());
             }
             self.windows.insert(key, window);
         }

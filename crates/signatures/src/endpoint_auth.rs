@@ -297,6 +297,9 @@ pub fn verify_endpoint_auth_bundle(
     verifier.verify_control_history(account, &bundle.did_webvh_control_proof)?;
     let mut previous = None;
     let mut previous_anchor = None;
+    // Policy history crosses generations. Quorum paths and the independent
+    // approval still use the current generation's certificate at republication.
+    let mut last_nonempty = None;
     for generation in &bundle.generation_entries {
         let cert = &generation.certificate;
         verifier.verify_generation_fence(cert)?;
@@ -325,7 +328,9 @@ pub fn verify_endpoint_auth_bundle(
         )?;
         let mut current = &cert.initial_recovery_policy;
         verifier.verify_policy_fence(account, current)?;
-        let mut last_nonempty = (!current.methods.is_empty()).then_some(current);
+        if !current.methods.is_empty() {
+            last_nonempty = Some(current);
+        }
         for update in &generation.policy_updates {
             let republication = current.methods.is_empty() && !update.policy.methods.is_empty();
             let source = if republication {

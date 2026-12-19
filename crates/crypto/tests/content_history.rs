@@ -375,7 +375,7 @@ fn closed_models_reject_missing_scheme_unknown_strategy_and_fake_ready() {
 #[cfg(all(feature = "backup", feature = "identity-root"))]
 #[test]
 fn twenty_four_words_open_the_complete_original_hpke_root_keybag() {
-    use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+    use ed25519_dalek::{Signature, VerifyingKey};
     let f = fixture();
     let material = arkret_crypto::identity_root::derive_identity_recovery_key_material_from_bip39(
         f["hpke_grant"]["mnemonic"].as_str().unwrap(),
@@ -395,7 +395,7 @@ fn twenty_four_words_open_the_complete_original_hpke_root_keybag() {
         let signature =
             Signature::from_slice(&base64url_decode(proof.signature.as_str()).unwrap()).unwrap();
         VerifyingKey::from(&signing)
-            .verify(bytes, &signature)
+            .verify_strict(bytes, &signature)
             .map_err(|_| {
                 arkret_crypto::Error::Crypto("original backup signature failed".to_owned())
             })

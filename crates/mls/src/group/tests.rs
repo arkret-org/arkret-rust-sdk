@@ -332,7 +332,7 @@ fn external_recovery_governance_binding_uses_rfc_authenticated_data_without_gce(
             .consume_proposal_store(false)
             .propose_removals([LeafNodeIndex::new(0)])
             .propose_group_context_extensions(
-                arkret_group_context_extensions(Some(&cleanup_binding)).unwrap(),
+                arkret_group_context_extensions(&cleanup_binding).unwrap(),
             )
             .unwrap()
             .load_psks(fresh.provider.storage())
@@ -731,13 +731,13 @@ fn definitively_rejected_own_commit_releases_only_the_exact_candidate() {
         serde_json::from_slice(&group.export_state_record().unwrap().serialized_state).unwrap();
     assert_eq!(before.signal_nonce_counter, after.signal_nonce_counter);
     assert_eq!(before.context, after.context);
-    for (key, value) in &before.storage_entries {
+    for (key, value) in before.storage_entries.iter() {
         if !decode(key).unwrap().starts_with(b"GroupState") {
             assert_eq!(after.storage_entries.get(key), Some(value));
         }
     }
     let mut restored =
-        ArkretMlsGroup::restore_from_state_record(&group.export_state_record().unwrap()).unwrap();
+        ArkretMlsGroup::restore_test_codec_group(&group.export_state_record().unwrap()).unwrap();
     assert!(!restored.has_pending_commit());
     assert!(!restored.discard_rejected_own_commit(&commit).unwrap());
     assert!(
@@ -770,7 +770,7 @@ fn self_update_authenticates_the_next_governance_binding_before_installation() {
         group.export_state_record().unwrap().serialized_state,
         snapshot.serialized_state
     );
-    let mut restored = ArkretMlsGroup::restore_from_state_record(&snapshot).unwrap();
+    let mut restored = ArkretMlsGroup::restore_test_codec_group(&snapshot).unwrap();
     let public_state = MlsGovernanceBindingPublicState::new(scope, Some(base), 0, 1);
     restored
         .merge_accepted_commit_envelope(&commit, &public_state, &binding)
@@ -793,12 +793,12 @@ fn frozen_commit_recovery_preserves_live_ratchets_and_rejects_another_private_ba
     base.install_local_creator_binding(base.local_actor_id().clone(), Some(event(86)))
         .unwrap();
     let base_record = base.export_state_record().unwrap();
-    let mut original = ArkretMlsGroup::restore_from_state_record(&base_record).unwrap();
+    let mut original = ArkretMlsGroup::restore_test_codec_group(&base_record).unwrap();
     let accepted = original
         .self_update_commit_with_governance_binding(&binding)
         .unwrap();
     let frozen = original.export_state_record().unwrap();
-    let mut live = ArkretMlsGroup::restore_from_state_record(&base_record).unwrap();
+    let mut live = ArkretMlsGroup::restore_test_codec_group(&base_record).unwrap();
     live.group
         .create_message(
             &live.identity.provider,
@@ -845,11 +845,11 @@ fn frozen_commit_recovery_preserves_live_ratchets_and_rejects_another_private_ba
         .find(|key| decode(key).unwrap().starts_with(b"EpochSecrets"))
         .unwrap()
         .clone();
-    wrong_base
-        .storage_entries
-        .insert(key, encode(b"another epoch secret"));
+    let previous = wrong_base.storage_entries.0.get_mut(&key).unwrap();
+    zeroize::Zeroize::zeroize(previous);
+    *previous = encode(b"another epoch secret");
     let mut wrong_record = frozen;
-    wrong_record.serialized_state = serde_json::to_vec(&wrong_base).unwrap();
+    wrong_record.serialized_state = serde_json::to_vec(&wrong_base).unwrap().into();
     assert!(
         live.resume_frozen_pending_commit(&wrong_record, &accepted, &binding)
             .is_err()
@@ -916,7 +916,7 @@ fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets
     .unwrap();
     let public_base = tracker.export_state().unwrap();
     let base_record = base.export_state_record().unwrap();
-    let mut private = ArkretMlsGroup::restore_from_state_record(&base_record).unwrap();
+    let mut private = ArkretMlsGroup::restore_test_codec_group(&base_record).unwrap();
     let config = MlsGroupJoinConfig::builder()
         .wire_format_policy(openmls::prelude::PURE_CIPHERTEXT_WIRE_FORMAT_POLICY)
         .use_ratchet_tree_extension(true)
@@ -934,7 +934,7 @@ fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets
             .is_err()
     );
     assert_eq!(tracker.export_state().unwrap(), public_base);
-    let mut original = ArkretMlsGroup::restore_from_state_record(&base_record).unwrap();
+    let mut original = ArkretMlsGroup::restore_test_codec_group(&base_record).unwrap();
     let add = original
         .add_member_with_governance_binding(&claimed_keypackage(&agent), &binding)
         .unwrap();
@@ -963,7 +963,7 @@ fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets
         .try_into_protocol_message()
         .unwrap();
     assert_eq!(protocol.wire_format(), WireFormat::PublicMessage);
-    let mut echoed = ArkretMlsGroup::restore_from_state_record(&frozen).unwrap();
+    let mut echoed = ArkretMlsGroup::restore_test_codec_group(&frozen).unwrap();
     assert!(matches!(
         echoed
             .group
@@ -973,7 +973,7 @@ fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets
         ProcessedMessageContent::OwnPendingCommit,
     ));
 
-    let mut live = ArkretMlsGroup::restore_from_state_record(&base_record).unwrap();
+    let mut live = ArkretMlsGroup::restore_test_codec_group(&base_record).unwrap();
     live.group
         .create_message(
             &live.identity.provider,
@@ -1008,8 +1008,8 @@ fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets
     let mut wrong: OpenMlsStateSnapshot = serde_json::from_slice(&frozen.serialized_state).unwrap();
     wrong.own_pending_commit_digest = None;
     let mut unbound = frozen.clone();
-    unbound.serialized_state = serde_json::to_vec(&wrong).unwrap();
-    assert!(ArkretMlsGroup::restore_from_state_record(&unbound).is_err());
+    unbound.serialized_state = serde_json::to_vec(&wrong).unwrap().into();
+    assert!(ArkretMlsGroup::restore_test_codec_group(&unbound).is_err());
     assert!(
         live.resume_frozen_pending_commit(&unbound, &add.commit, &binding)
             .is_err()
@@ -1055,7 +1055,7 @@ fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets
         .self_update_commit_with_governance_binding(&rotation_binding)
         .unwrap();
     let rotation_record = resumed.export_state_record().unwrap();
-    let mut rotated = ArkretMlsGroup::restore_from_state_record(&rotation_record).unwrap();
+    let mut rotated = ArkretMlsGroup::restore_test_codec_group(&rotation_record).unwrap();
     rotated
         .merge_accepted_commit_envelope(
             &rotation,
@@ -1077,7 +1077,7 @@ fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets
         )
         .unwrap();
     let removal_record = rotated.export_state_record().unwrap();
-    let mut removed = ArkretMlsGroup::restore_from_state_record(&removal_record).unwrap();
+    let mut removed = ArkretMlsGroup::restore_test_codec_group(&removal_record).unwrap();
     removed
         .merge_accepted_commit_envelope(
             &removal.commit,
@@ -1179,7 +1179,7 @@ fn governed_self_update_survives_restart_and_advances_the_public_binding() {
         .self_update_commit_with_governance_binding(&binding)
         .unwrap();
     let mut restarted =
-        ArkretMlsGroup::restore_from_state_record(&group.export_state_record().unwrap()).unwrap();
+        ArkretMlsGroup::restore_test_codec_group(&group.export_state_record().unwrap()).unwrap();
     assert_eq!(group.epoch(), 0);
     assert_eq!(restarted.epoch(), 0);
     let transition = tracker
@@ -1285,7 +1285,8 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
         sender_leaf
             .unwrap()
             .actor_id
-            .signing_principal_id().unwrap()
+            .signing_principal_id()
+            .unwrap()
             .as_str(),
         "ak:did_core:web:mls.example"
     );
@@ -1358,7 +1359,11 @@ fn public_tracker_follows_the_governed_add_commit_binding() {
         added_leaves.first()
     );
     assert_eq!(
-        added_leaves[0].actor_id.signing_principal_id().unwrap().as_str(),
+        added_leaves[0]
+            .actor_id
+            .signing_principal_id()
+            .unwrap()
+            .as_str(),
         "ak:did_core:web:mls-member.example"
     );
 }
@@ -2071,10 +2076,14 @@ fn signal_same_actor_devices_separate_key_nonce_and_replay_domains() {
         second.local_signal_nonce_context().unwrap()
     );
 
+    let first_sender = first.local_content_endpoint().unwrap();
+    let second_sender = second.local_content_endpoint().unwrap();
     let mut replay = AeadNonceReplayTracker::default();
     assert_eq!(
         first
             .decrypt_signal_payload(
+                &first_sender.endpoint,
+                &first_sender.authorization_event_ref,
                 &first_binding,
                 &first_payload.encrypted_payload.nonce,
                 &first_payload.encrypted_payload.ciphertext,
@@ -2086,6 +2095,8 @@ fn signal_same_actor_devices_separate_key_nonce_and_replay_domains() {
     assert_eq!(
         first
             .decrypt_signal_payload(
+                &second_sender.endpoint,
+                &second_sender.authorization_event_ref,
                 &second_binding,
                 &second_payload.encrypted_payload.nonce,
                 &second_payload.encrypted_payload.ciphertext,
@@ -2097,6 +2108,8 @@ fn signal_same_actor_devices_separate_key_nonce_and_replay_domains() {
     assert_eq!(
         first
             .decrypt_signal_payload(
+                &second_sender.endpoint,
+                &second_sender.authorization_event_ref,
                 &second_binding,
                 &second_payload.encrypted_payload.nonce,
                 &second_payload.encrypted_payload.ciphertext,
@@ -2108,6 +2121,8 @@ fn signal_same_actor_devices_separate_key_nonce_and_replay_domains() {
     assert!(
         first
             .decrypt_signal_payload(
+                &second_sender.endpoint,
+                &second_sender.authorization_event_ref,
                 &second_binding,
                 &second_payload.encrypted_payload.nonce,
                 &second_payload.encrypted_payload.ciphertext,
@@ -2253,7 +2268,7 @@ fn application_sender_binding_survives_private_restart() {
     let plaintext = br#"{"body":"actual sender","format":"plain","kind":"ak.content.text"}"#;
     let payload = sender.encrypt_payload(header, plaintext).unwrap();
     let private = receiver.export_state_record().unwrap();
-    let mut restored = ArkretMlsGroup::restore_from_state_record(&private).unwrap();
+    let mut restored = ArkretMlsGroup::restore_test_codec_group(&private).unwrap();
     assert_eq!(restored.decrypt_payload(&payload).unwrap(), plaintext);
 }
 

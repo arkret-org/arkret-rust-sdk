@@ -16,8 +16,7 @@
 //! This serializes cooperating SDK processes even with different filesystem
 //! homes. Direct external writers must not mutate this namespace concurrently.
 
-use futures_util::StreamExt;
-use secret_service::{EncryptionType, SecretService};
+use secret_service::{Collection, EncryptionType, SecretService};
 use sha2::{Digest, Sha256};
 use zbus::Connection;
 use zbus::fdo::{DBusProxy, RequestNameReply};
@@ -83,28 +82,20 @@ impl LinuxSecretServiceKeyStore {
             let name = format!("org.arkret.KeyStore.n{suffix}");
             {
                 let proxy = DBusProxy::new(&lease.0).await.map_err(bus_error)?;
-                // Subscribe before queueing so rapid acquisition cannot be lost.
-                let mut acquired = proxy.receive_name_acquired().await.map_err(bus_error)?;
-                // RequestName flags = 0: queue; neither replace nor allow replacement.
-                let reply: RequestNameReply = proxy
-                    .inner()
-                    .call("RequestName", &(name.as_str(), 0u32))
-                    .await
-                    .map_err(bus_error)?;
-                match reply {
-                    RequestNameReply::PrimaryOwner => {}
-                    RequestNameReply::InQueue => loop {
-                        let signal = acquired.next().await.ok_or_else(|| {
-                            KeyStoreError::backend("key-store bus lease connection closed")
-                        })?;
-                        if signal.args().map_err(bus_error)?.name.as_str() == name {
-                            break;
+                // DO_NOT_QUEUE avoids an unbounded wait on a suspended owner.
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+                loop {
+                    let reply: RequestNameReply = proxy
+                        .inner()
+                        .call("RequestName", &(name.as_str(), 4u32))
+                        .await
+                        .map_err(bus_error)?;
+                    match reply {
+                        RequestNameReply::PrimaryOwner => break,
+                        RequestNameReply::Exists if std::time::Instant::now() < deadline => {
+                            std::thread::sleep(std::time::Duration::from_millis(25));
                         }
-                    },
-                    _ => {
-                        return Err(KeyStoreError::backend(
-                            "key-store bus lease was not acquired",
-                        ));
+                        _ => return Err(KeyStoreError::backend("key-store bus lease unavailable")),
                     }
                 }
             }
@@ -116,13 +107,29 @@ impl LinuxSecretServiceKeyStore {
         Ok((lease, session))
     }
 
-    fn load_from(&self, ss: &SecretService<'_>, id: &str) -> Result<KeyBytes> {
+    // Pin the collection across CAS and avoid interactive unlocks.
+    fn collection<'a>(ss: &'a SecretService<'_>) -> Result<Collection<'a>> {
+        zbus::block_on(async {
+            let collection = ss
+                .get_collection_by_alias("default")
+                .await
+                .map_err(bus_error)?;
+            if collection.is_locked().await.map_err(bus_error)? {
+                return Err(KeyStoreError::backend(
+                    "default Secret Service collection is locked",
+                ));
+            }
+            Ok(collection)
+        })
+    }
+
+    fn load_from(&self, ss: &Collection<'_>, id: &str) -> Result<KeyBytes> {
         zbus::block_on(async {
             let items = ss
                 .search_items(self.attrs(id))
                 .await
                 .map_err(|error| KeyStoreError::backend(format!("search items: {error}")))?;
-            let mut items = items.unlocked.into_iter().chain(items.locked);
+            let mut items = items.into_iter();
             let item = items.next().ok_or_else(|| KeyStoreError::not_found(id))?;
             if items.next().is_some() {
                 return Err(KeyStoreError::backend("ambiguous Secret Service key id"));
@@ -132,9 +139,7 @@ impl LinuxSecretServiceKeyStore {
                 .await
                 .map_err(|error| KeyStoreError::backend(format!("item lock: {error}")))?
             {
-                item.unlock()
-                    .await
-                    .map_err(|error| KeyStoreError::backend(format!("unlock item: {error}")))?;
+                return Err(KeyStoreError::backend("Secret Service item is locked"));
             }
             item.get_secret()
                 .await
@@ -143,32 +148,18 @@ impl LinuxSecretServiceKeyStore {
         })
     }
 
-    fn write_to(&self, ss: &SecretService<'_>, id: &str, key: &[u8], replace: bool) -> Result<()> {
+    fn write_to(&self, ss: &Collection<'_>, id: &str, key: &[u8], replace: bool) -> Result<()> {
         zbus::block_on(async {
-            let collection = ss
-                .get_collection_by_alias("default")
-                .await
-                .map_err(|error| KeyStoreError::backend(format!("get collection: {error}")))?;
-            if collection
-                .is_locked()
-                .await
-                .map_err(|error| KeyStoreError::backend(format!("collection lock: {error}")))?
-            {
-                collection.unlock().await.map_err(|error| {
-                    KeyStoreError::backend(format!("unlock collection: {error}"))
-                })?;
-            }
             let label = format!("{}/{}", self.service, id);
-            collection
-                .create_item(
-                    &label,
-                    self.attrs(id),
-                    key,
-                    replace,
-                    "application/octet-stream",
-                )
-                .await
-                .map_err(|error| KeyStoreError::backend(format!("create item: {error}")))?;
+            ss.create_item(
+                &label,
+                self.attrs(id),
+                key,
+                replace,
+                "application/octet-stream",
+            )
+            .await
+            .map_err(|error| KeyStoreError::backend(format!("create item: {error}")))?;
             Ok(())
         })
     }
@@ -181,18 +172,22 @@ fn bus_error(error: impl std::fmt::Display) -> KeyStoreError {
 impl KeyStore for LinuxSecretServiceKeyStore {
     fn load(&self, id: &str) -> Result<KeyBytes> {
         validate_id(id)?;
-        self.load_from(&Self::connect()?, id)
+        let (_lease, session) = self.mutation_session()?;
+        let ss = Self::collection(&session)?;
+        self.load_from(&ss, id)
     }
 
     fn store(&self, id: &str, key: &[u8]) -> Result<()> {
         validate_id(id)?;
-        let (_lease, ss) = self.mutation_session()?;
+        let (_lease, session) = self.mutation_session()?;
+        let ss = Self::collection(&session)?;
         self.write_to(&ss, id, key, true)
     }
 
     fn create_if_absent(&self, id: &str, key: &[u8]) -> Result<KeyBytes> {
         validate_id(id)?;
-        let (_lease, ss) = self.mutation_session()?;
+        let (_lease, session) = self.mutation_session()?;
+        let ss = Self::collection(&session)?;
         match self.load_from(&ss, id) {
             Ok(existing) => Ok(existing),
             Err(error) if error.is_not_found() => {
@@ -210,7 +205,8 @@ impl KeyStore for LinuxSecretServiceKeyStore {
         replacement: &[u8],
     ) -> Result<bool> {
         validate_id(id)?;
-        let (_lease, ss) = self.mutation_session()?;
+        let (_lease, session) = self.mutation_session()?;
+        let ss = Self::collection(&session)?;
         let existing = match self.load_from(&ss, id) {
             Ok(bytes) => Some(bytes),
             Err(error) if error.is_not_found() => None,
@@ -225,7 +221,8 @@ impl KeyStore for LinuxSecretServiceKeyStore {
     }
 
     fn list(&self) -> Result<Vec<String>> {
-        let ss = Self::connect()?;
+        let (_lease, session) = self.mutation_session()?;
+        let ss = Self::collection(&session)?;
         zbus::block_on(async {
             let mut attrs = std::collections::HashMap::new();
             attrs.insert("service", self.service.as_str());
@@ -234,7 +231,7 @@ impl KeyStore for LinuxSecretServiceKeyStore {
                 .await
                 .map_err(|error| KeyStoreError::backend(format!("search items: {error}")))?;
             let mut ids = Vec::new();
-            for item in items.unlocked.iter().chain(items.locked.iter()) {
+            for item in items.iter() {
                 let item_attrs = item.get_attributes().await.map_err(|error| {
                     KeyStoreError::backend(format!("get item attributes: {error}"))
                 })?;
@@ -250,13 +247,14 @@ impl KeyStore for LinuxSecretServiceKeyStore {
 
     fn delete(&self, id: &str) -> Result<()> {
         validate_id(id)?;
-        let (_lease, ss) = self.mutation_session()?;
+        let (_lease, session) = self.mutation_session()?;
+        let ss = Self::collection(&session)?;
         zbus::block_on(async {
             let items = ss
                 .search_items(self.attrs(id))
                 .await
                 .map_err(|error| KeyStoreError::backend(format!("search items: {error}")))?;
-            for item in items.unlocked.into_iter().chain(items.locked) {
+            for item in items.into_iter() {
                 item.delete()
                     .await
                     .map_err(|error| KeyStoreError::backend(format!("delete item: {error}")))?;
@@ -294,7 +292,8 @@ mod tests {
             return;
         }
         let store = LinuxSecretServiceKeyStore::new(&unique_app_id()).unwrap();
-        let ss = LinuxSecretServiceKeyStore::connect().unwrap();
+        let session = LinuxSecretServiceKeyStore::connect().unwrap();
+        let ss = LinuxSecretServiceKeyStore::collection(&session).unwrap();
         store.write_to(&ss, "duplicate", b"first", false).unwrap();
         store.write_to(&ss, "duplicate", b"second", false).unwrap();
         assert!(
@@ -307,9 +306,7 @@ mod tests {
         assert!(store.create_if_absent("duplicate", b"replacement").is_err());
         let items = zbus::block_on(ss.search_items(store.attrs("duplicate"))).unwrap();
         let mut secrets = items
-            .unlocked
             .iter()
-            .chain(items.locked.iter())
             .map(|item| zbus::block_on(item.get_secret()).unwrap())
             .collect::<Vec<_>>();
         secrets.sort();

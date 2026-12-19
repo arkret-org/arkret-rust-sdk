@@ -15,11 +15,11 @@
 //! side effect (the ordering `applet-integration.md` §7.3 requires) and two
 //! concurrent deliveries of the same identity can never both observe
 //! "fresh". After processing, the caller either
-//! [`IdempotencyWindow::complete`]s the claim with the outcome to replay to
-//! future duplicates, or [`IdempotencyWindow::release`]s it so the peer can
+//! [`TransactionIdempotencyStore::record`]s the claim with the outcome to replay to
+//! future duplicates, or [`TransactionIdempotencyStore::release`]s it so the peer can
 //! retry.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -82,7 +82,7 @@ impl IdempotencyIdentity {
 /// Storage-neutral decision for an Applet transaction idempotency claim.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TransactionClaim<T> {
-    Claimed,
+    Claimed(u64),
     Pending,
     Duplicate(T),
     Conflict,
@@ -116,9 +116,10 @@ pub trait TransactionIdempotencyStore<T>: Send + Sync + 'static {
     {
         Ok(
             match self.claim(identity, body_digest, delivery_authentication_record_digest)? {
-                TransactionClaim::Claimed => {
+                TransactionClaim::Claimed(lease) => {
                     ScopedTransactionClaim::Claimed(TransactionClaimGuard {
                         store: self,
+                        lease,
                         identity,
                         body_digest,
                         delivery_authentication_record_digest,
@@ -133,8 +134,18 @@ pub trait TransactionIdempotencyStore<T>: Send + Sync + 'static {
         )
     }
 
+    /// Atomically fence the transition before dispatching a side effect.
+    fn begin_effect(
+        &self,
+        lease: u64,
+        identity: &IdempotencyIdentity,
+        body_digest: &str,
+        delivery_authentication_record_digest: &str,
+    ) -> Result<(), Self::Error>;
+
     fn record(
         &self,
+        lease: u64,
         identity: &IdempotencyIdentity,
         body_digest: &str,
         delivery_authentication_record_digest: &str,
@@ -143,6 +154,7 @@ pub trait TransactionIdempotencyStore<T>: Send + Sync + 'static {
 
     fn release(
         &self,
+        lease: u64,
         identity: &IdempotencyIdentity,
         body_digest: &str,
         delivery_authentication_record_digest: &str,
@@ -159,9 +171,10 @@ pub enum ScopedTransactionClaim<'a, T, S: TransactionIdempotencyStore<T>> {
 
 /// A claim is released on cancellation only before the external effect starts.
 /// After that boundary the caller must reconcile the actual outcome and settle
-/// or explicitly release a claim with a verified no-effect result.
+/// the record, or leave it pending through its retention period.
 pub struct TransactionClaimGuard<'a, T, S: TransactionIdempotencyStore<T>> {
     store: &'a S,
+    lease: u64,
     identity: &'a IdempotencyIdentity,
     body_digest: &'a str,
     delivery_authentication_record_digest: &'a str,
@@ -170,13 +183,23 @@ pub struct TransactionClaimGuard<'a, T, S: TransactionIdempotencyStore<T>> {
 }
 
 impl<T, S: TransactionIdempotencyStore<T>> TransactionClaimGuard<'_, T, S> {
-    pub fn begin_effect(&mut self) {
+    /// Only dispatch after this succeeds. An external sink must still deduplicate
+    /// by transaction identity if the outcome is unknown at lease expiry.
+    pub fn begin_effect(&mut self) -> Result<(), S::Error> {
+        self.store.begin_effect(
+            self.lease,
+            self.identity,
+            self.body_digest,
+            self.delivery_authentication_record_digest,
+        )?;
         self.release_on_drop = false;
+        Ok(())
     }
 
     pub fn settle(mut self, outcome: &T) -> Result<(), S::Error> {
         self.release_on_drop = false;
         self.store.record(
+            self.lease,
             self.identity,
             self.body_digest,
             self.delivery_authentication_record_digest,
@@ -189,6 +212,7 @@ impl<T, S: TransactionIdempotencyStore<T>> Drop for TransactionClaimGuard<'_, T,
     fn drop(&mut self) {
         if self.release_on_drop {
             let _ = self.store.release(
+                self.lease,
                 self.identity,
                 self.body_digest,
                 self.delivery_authentication_record_digest,
@@ -202,9 +226,9 @@ impl<T, S: TransactionIdempotencyStore<T>> Drop for TransactionClaimGuard<'_, T,
 pub enum IdempotencyClaim<T> {
     /// First delivery of this identity within the window. The placeholder
     /// record is already persisted; the caller MUST process the request and
-    /// then call [`IdempotencyWindow::complete`] (or
-    /// [`IdempotencyWindow::release`] on failure).
-    Fresh,
+    /// then call [`TransactionIdempotencyStore::record`] (or
+    /// [`TransactionIdempotencyStore::release`] on failure).
+    Fresh(u64),
     /// The same identity + body digest + anchor is currently being
     /// processed by another caller. The caller MUST NOT execute side
     /// effects; answer with a retryable signal.
@@ -224,6 +248,7 @@ pub enum IdempotencyClaim<T> {
 #[derive(Clone, Debug)]
 enum EntryState<T> {
     InFlight,
+    Executing,
     Completed(T),
 }
 
@@ -232,7 +257,28 @@ struct IdempotencyEntry<T> {
     body_digest: Hash,
     delivery_authentication_record_digest: String,
     first_seen: Instant,
+    expiry: (Instant, u64),
     state: EntryState<T>,
+}
+
+#[derive(Debug)]
+struct WindowState<T> {
+    entries: HashMap<IdempotencyIdentity, IdempotencyEntry<T>>,
+    deadlines: BTreeMap<(Instant, u64), IdempotencyIdentity>,
+    serial: u64,
+}
+impl<T> WindowState<T> {
+    fn expire(&mut self, now: Instant) {
+        while self
+            .deadlines
+            .first_key_value()
+            .is_some_and(|((deadline, _), _)| *deadline <= now)
+        {
+            if let Some((_, identity)) = self.deadlines.pop_first() {
+                self.entries.remove(&identity);
+            }
+        }
+    }
 }
 
 /// Bounded-time sliding window that dedupes inbound Applet transaction
@@ -241,7 +287,7 @@ struct IdempotencyEntry<T> {
 pub struct IdempotencyWindow<T> {
     window: Duration,
     max_entries: usize,
-    inner: Mutex<HashMap<IdempotencyIdentity, IdempotencyEntry<T>>>,
+    inner: Mutex<WindowState<T>>,
 }
 
 impl<T: Clone> IdempotencyWindow<T> {
@@ -259,7 +305,11 @@ impl<T: Clone> IdempotencyWindow<T> {
         Self {
             window,
             max_entries: max_entries.max(1),
-            inner: Mutex::new(HashMap::new()),
+            inner: Mutex::new(WindowState {
+                entries: HashMap::new(),
+                deadlines: BTreeMap::new(),
+                serial: 0,
+            }),
         }
     }
 
@@ -276,16 +326,13 @@ impl<T: Clone> IdempotencyWindow<T> {
         body_digest: &Hash,
         delivery_authentication_record_digest: &str,
     ) -> IdempotencyClaim<T> {
-        let now = Instant::now();
         let mut inner = self
             .inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        inner.retain(|_, entry| {
-            matches!(entry.state, EntryState::InFlight)
-                || now.saturating_duration_since(entry.first_seen) <= self.window
-        });
-        if let Some(entry) = inner.get(identity) {
+        let now = Instant::now();
+        inner.expire(now);
+        if let Some(entry) = inner.entries.get(identity) {
             if &entry.body_digest != body_digest
                 || entry.delivery_authentication_record_digest
                     != delivery_authentication_record_digest
@@ -295,7 +342,7 @@ impl<T: Clone> IdempotencyWindow<T> {
                 };
             }
             return match &entry.state {
-                EntryState::InFlight => IdempotencyClaim::InFlight {
+                EntryState::InFlight | EntryState::Executing => IdempotencyClaim::InFlight {
                     first_seen: entry.first_seen,
                 },
                 EntryState::Completed(outcome) => IdempotencyClaim::Duplicate {
@@ -306,90 +353,98 @@ impl<T: Clone> IdempotencyWindow<T> {
         }
         // Reclaim expired records before rejecting a new identity at capacity.
         // Retained claims and outcomes may not be evicted to admit a new key.
-        if inner.len() >= self.max_entries {
+        if inner.entries.len() >= self.max_entries {
             return IdempotencyClaim::CapacityExhausted;
         }
         // Unseen or aged out: (re)claim by overwriting the slot.
-        inner.insert(
+        // Keep uncertain effects at least through the retention window.
+        // The claim generation fences late settlers after reclamation.
+        let Some(deadline) = now.checked_add(self.window.max(Duration::from_secs(300))) else {
+            return IdempotencyClaim::CapacityExhausted;
+        };
+        let Some(lease) = inner.serial.checked_add(1) else {
+            return IdempotencyClaim::CapacityExhausted;
+        };
+        inner.serial = lease;
+        let expiry = (deadline, lease);
+        inner.deadlines.insert(expiry, identity.clone());
+        inner.entries.insert(
             identity.clone(),
             IdempotencyEntry {
                 body_digest: body_digest.clone(),
                 delivery_authentication_record_digest: delivery_authentication_record_digest
                     .to_owned(),
                 first_seen: now,
+                expiry,
                 state: EntryState::InFlight,
             },
         );
-        IdempotencyClaim::Fresh
+        IdempotencyClaim::Fresh(lease)
     }
 
-    /// Settle an in-flight claim with the outcome future exact duplicates
-    /// will be answered with. Returns `false` (no-op) when the claim is
-    /// missing or already completed.
-    pub fn complete(&self, identity: &IdempotencyIdentity, outcome: T) -> bool {
-        let mut inner = self
-            .inner
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        match inner.get_mut(identity) {
-            Some(entry) if matches!(entry.state, EntryState::InFlight) => {
-                entry.state = EntryState::Completed(outcome);
-                true
-            }
-            _ => false,
-        }
-    }
-
-    /// Drop an in-flight claim after a processing failure so the peer can
-    /// retry the delivery. Completed records are never released — a settled
-    /// outcome stays replayable for the rest of the window. Returns whether
-    /// an in-flight claim was released.
-    pub fn release(&self, identity: &IdempotencyIdentity) -> bool {
-        let mut inner = self
-            .inner
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        match inner.get(identity) {
-            Some(entry) if matches!(entry.state, EntryState::InFlight) => {
-                inner.remove(identity);
-                true
-            }
-            _ => false,
-        }
-    }
-
-    /// Drop entries older than `window`. Cheap to call from a background
-    /// timer; claims already overwrite aged-out entries, so this only bounds
-    /// memory.
     pub fn gc(&self) {
-        let now = Instant::now();
         let mut inner = self
             .inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        inner.retain(|_, entry| {
-            matches!(entry.state, EntryState::InFlight)
-                || now.saturating_duration_since(entry.first_seen) <= self.window
-        });
+        inner.expire(Instant::now());
     }
 
-    /// Current entry count. Test-only helper.
     #[cfg(test)]
-    pub fn len(&self) -> usize {
-        self.inner
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .len()
+    fn len(&self) -> usize {
+        self.inner.lock().unwrap().entries.len()
     }
 
-    /// Whether the window has zero recorded entries. Test-only helper;
-    /// paired with [`Self::len`] to satisfy `clippy::len_without_is_empty`.
     #[cfg(test)]
-    pub fn is_empty(&self) -> bool {
-        self.inner
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    fn settle(
+        &self,
+        lease: u64,
+        identity: &IdempotencyIdentity,
+        body: &Hash,
+        anchor: &str,
+        outcome: Option<T>,
+    ) -> Result<(), WireError> {
+        let mut inner = self
+            .inner
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .is_empty()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let now = Instant::now();
+        inner.expire(now);
+        let entry = inner
+            .entries
+            .get_mut(identity)
+            .filter(|e| {
+                e.expiry.1 == lease
+                    && &e.body_digest == body
+                    && e.delivery_authentication_record_digest == anchor
+                    && (matches!(e.state, EntryState::InFlight)
+                        || outcome.is_some() && matches!(e.state, EntryState::Executing))
+            })
+            .ok_or_else(|| {
+                WireError::Protocol("settlement does not match a pending claim".into())
+            })?;
+        let old = entry.expiry;
+        if let Some(outcome) = outcome {
+            let expiry = (
+                now.checked_add(self.window)
+                    .ok_or_else(|| WireError::Protocol("retention duration overflow".into()))?,
+                lease,
+            );
+            entry.state = EntryState::Completed(outcome);
+            entry.expiry = expiry;
+            inner.deadlines.insert(expiry, identity.clone());
+            if expiry != old {
+                inner.deadlines.remove(&old);
+            }
+        } else {
+            inner.entries.remove(identity);
+            inner.deadlines.remove(&old);
+        }
+        Ok(())
     }
 }
 
@@ -409,7 +464,7 @@ impl<T: Clone + Send + 'static> TransactionIdempotencyStore<T> for IdempotencyWi
                 &body_digest,
                 delivery_authentication_record_digest,
             ) {
-                IdempotencyClaim::Fresh => TransactionClaim::Claimed,
+                IdempotencyClaim::Fresh(lease) => TransactionClaim::Claimed(lease),
                 IdempotencyClaim::InFlight { .. } => TransactionClaim::Pending,
                 IdempotencyClaim::Duplicate { outcome, .. } => TransactionClaim::Duplicate(outcome),
                 IdempotencyClaim::DuplicateConflict { .. } => TransactionClaim::Conflict,
@@ -423,54 +478,73 @@ impl<T: Clone + Send + 'static> TransactionIdempotencyStore<T> for IdempotencyWi
         )
     }
 
+    fn begin_effect(
+        &self,
+        lease: u64,
+        identity: &IdempotencyIdentity,
+        body_digest: &str,
+        anchor: &str,
+    ) -> Result<(), Self::Error> {
+        let mut inner = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let now = Instant::now();
+        inner.expire(now);
+        let entry = inner
+            .entries
+            .get_mut(identity)
+            .filter(|e| {
+                e.expiry.1 == lease
+                    && e.body_digest.as_str() == body_digest
+                    && e.delivery_authentication_record_digest == anchor
+                    && matches!(e.state, EntryState::InFlight)
+            })
+            .ok_or_else(|| WireError::Protocol("effect requires a live unstarted claim".into()))?;
+        let expiry = (
+            now.checked_add(self.window.max(Duration::from_secs(300)))
+                .ok_or_else(|| WireError::Protocol("effect lease overflow".into()))?,
+            lease,
+        );
+        let old = entry.expiry;
+        entry.expiry = expiry;
+        entry.state = EntryState::Executing;
+        inner.deadlines.remove(&old);
+        inner.deadlines.insert(expiry, identity.clone());
+        Ok(())
+    }
+
     fn record(
         &self,
+        lease: u64,
         identity: &IdempotencyIdentity,
         body_digest: &str,
         delivery_authentication_record_digest: &str,
         outcome: &T,
     ) -> Result<(), Self::Error> {
-        let hash = Hash::new(body_digest)?;
-        let mut inner = self
-            .inner
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let entry = inner
-            .get_mut(identity)
-            .filter(|entry| {
-                entry.body_digest == hash
-                    && entry.delivery_authentication_record_digest
-                        == delivery_authentication_record_digest
-                    && matches!(entry.state, EntryState::InFlight)
-            })
-            .ok_or_else(|| {
-                WireError::Protocol("idempotency settlement does not match a pending claim".into())
-            })?;
-        entry.state = EntryState::Completed(outcome.clone());
-        entry.first_seen = Instant::now();
-        Ok(())
+        self.settle(
+            lease,
+            identity,
+            &Hash::new(body_digest)?,
+            delivery_authentication_record_digest,
+            Some(outcome.clone()),
+        )
     }
 
     fn release(
         &self,
+        lease: u64,
         identity: &IdempotencyIdentity,
         body_digest: &str,
         delivery_authentication_record_digest: &str,
     ) -> Result<(), Self::Error> {
-        let hash = Hash::new(body_digest)?;
-        let mut inner = self
-            .inner
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if inner.get(identity).is_some_and(|entry| {
-            entry.body_digest == hash
-                && entry.delivery_authentication_record_digest
-                    == delivery_authentication_record_digest
-                && matches!(entry.state, EntryState::InFlight)
-        }) {
-            inner.remove(identity);
-        }
-        Ok(())
+        self.settle(
+            lease,
+            identity,
+            &Hash::new(body_digest)?,
+            delivery_authentication_record_digest,
+            None,
+        )
     }
 }
 
@@ -501,10 +575,9 @@ mod tests {
     fn claim_is_fresh_for_unseen_identity_and_persists_placeholder() {
         let win = window();
         let body = hash_of(b"hello");
-        assert_eq!(
-            win.claim(&identity("key-1"), &body, "anchor-a"),
-            IdempotencyClaim::Fresh
-        );
+        let IdempotencyClaim::Fresh(_) = win.claim(&identity("key-1"), &body, "anchor-a") else {
+            panic!("expected fresh claim")
+        };
         // The placeholder is persisted before any side effect runs: a second
         // concurrent claim observes InFlight, never Fresh.
         assert!(matches!(
@@ -517,11 +590,14 @@ mod tests {
     fn completed_claim_replays_outcome_to_exact_duplicates() {
         let win = window();
         let body = hash_of(b"hello");
-        assert_eq!(
-            win.claim(&identity("key-1"), &body, "anchor-a"),
-            IdempotencyClaim::Fresh
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("key-1"), &body, "anchor-a")
+        else {
+            panic!("expected fresh claim")
+        };
+        assert!(
+            win.settle(lease, &identity("key-1"), &body, "anchor-a", Some(7))
+                .is_ok()
         );
-        assert!(win.complete(&identity("key-1"), 7));
         match win.claim(&identity("key-1"), &body, "anchor-a") {
             IdempotencyClaim::Duplicate { outcome, .. } => assert_eq!(outcome, 7),
             other => panic!("expected Duplicate, got {other:?}"),
@@ -533,11 +609,12 @@ mod tests {
         let win = window();
         let body_a = hash_of(b"hello");
         let body_b = hash_of(b"world");
-        assert_eq!(
-            win.claim(&identity("key-1"), &body_a, "anchor-a"),
-            IdempotencyClaim::Fresh
-        );
-        win.complete(&identity("key-1"), 7);
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("key-1"), &body_a, "anchor-a")
+        else {
+            panic!("expected fresh claim")
+        };
+        win.settle(lease, &identity("key-1"), &body_a, "anchor-a", Some(7))
+            .unwrap();
         // Different canonical body digest.
         assert!(matches!(
             win.claim(&identity("key-1"), &body_b, "anchor-a"),
@@ -549,10 +626,9 @@ mod tests {
             IdempotencyClaim::DuplicateConflict { .. }
         ));
         // Conflicts also apply to in-flight (not yet completed) claims.
-        assert_eq!(
-            win.claim(&identity("key-2"), &body_a, "anchor-a"),
-            IdempotencyClaim::Fresh
-        );
+        let IdempotencyClaim::Fresh(_) = win.claim(&identity("key-2"), &body_a, "anchor-a") else {
+            panic!("expected fresh claim")
+        };
         assert!(matches!(
             win.claim(&identity("key-2"), &body_b, "anchor-a"),
             IdempotencyClaim::DuplicateConflict { .. }
@@ -563,10 +639,9 @@ mod tests {
     fn identity_components_are_all_significant() {
         let win = window();
         let body = hash_of(b"hello");
-        assert_eq!(
-            win.claim(&identity("key-1"), &body, "anchor-a"),
-            IdempotencyClaim::Fresh
-        );
+        let IdempotencyClaim::Fresh(_) = win.claim(&identity("key-1"), &body, "anchor-a") else {
+            panic!("expected fresh claim")
+        };
         // Same key but a different destination service DID is a distinct
         // identity, not a duplicate.
         let other_destination = IdempotencyIdentity::applet_transaction(
@@ -575,10 +650,9 @@ mod tests {
             DidCoreId::new("ak:did_core:webvh:QmOther").unwrap(),
             "key-1",
         );
-        assert_eq!(
-            win.claim(&other_destination, &body, "anchor-a"),
-            IdempotencyClaim::Fresh
-        );
+        let IdempotencyClaim::Fresh(_) = win.claim(&other_destination, &body, "anchor-a") else {
+            panic!("expected fresh claim")
+        };
         // Same key but the opposite direction is also distinct.
         let other_direction = IdempotencyIdentity::applet_transaction(
             IdempotencyDirection::AppletToArkretInbound,
@@ -586,28 +660,29 @@ mod tests {
             DidCoreId::new("ak:did_core:webvh:QmDst").unwrap(),
             "key-1",
         );
-        assert_eq!(
-            win.claim(&other_direction, &body, "anchor-a"),
-            IdempotencyClaim::Fresh
-        );
+        let IdempotencyClaim::Fresh(_) = win.claim(&other_direction, &body, "anchor-a") else {
+            panic!("expected fresh claim")
+        };
     }
 
     #[test]
     fn aged_out_entry_is_overwritten_and_dedupes_again() {
         let win: IdempotencyWindow<u32> = IdempotencyWindow::new(Duration::from_millis(1));
         let body = hash_of(b"hello");
-        assert_eq!(
-            win.claim(&identity("key-1"), &body, "anchor-a"),
-            IdempotencyClaim::Fresh
-        );
-        win.complete(&identity("key-1"), 7);
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("key-1"), &body, "anchor-a")
+        else {
+            panic!("expected fresh claim")
+        };
+        win.settle(lease, &identity("key-1"), &body, "anchor-a", Some(7))
+            .unwrap();
         std::thread::sleep(Duration::from_millis(10));
         // Aged out: the claim overwrites the stale entry (never a no-op)...
-        assert_eq!(
-            win.claim(&identity("key-1"), &body, "anchor-a"),
-            IdempotencyClaim::Fresh
-        );
-        win.complete(&identity("key-1"), 8);
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("key-1"), &body, "anchor-a")
+        else {
+            panic!("expected fresh claim")
+        };
+        win.settle(lease, &identity("key-1"), &body, "anchor-a", Some(8))
+            .unwrap();
         // ...so the very next duplicate is served from the NEW record.
         match win.claim(&identity("key-1"), &body, "anchor-a") {
             IdempotencyClaim::Duplicate { outcome, .. } => assert_eq!(outcome, 8),
@@ -619,19 +694,26 @@ mod tests {
     fn release_drops_in_flight_claim_but_never_completed_records() {
         let win = window();
         let body = hash_of(b"hello");
-        assert_eq!(
-            win.claim(&identity("key-1"), &body, "anchor-a"),
-            IdempotencyClaim::Fresh
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("key-1"), &body, "anchor-a")
+        else {
+            panic!("expected fresh claim")
+        };
+        assert!(
+            win.settle(lease, &identity("key-1"), &body, "anchor-a", None)
+                .is_ok()
         );
-        assert!(win.release(&identity("key-1")));
         // Released: the retry claims fresh again.
-        assert_eq!(
-            win.claim(&identity("key-1"), &body, "anchor-a"),
-            IdempotencyClaim::Fresh
-        );
-        win.complete(&identity("key-1"), 7);
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("key-1"), &body, "anchor-a")
+        else {
+            panic!("expected fresh claim")
+        };
+        win.settle(lease, &identity("key-1"), &body, "anchor-a", Some(7))
+            .unwrap();
         // Completed records are not releasable.
-        assert!(!win.release(&identity("key-1")));
+        assert!(
+            !win.settle(lease, &identity("key-1"), &body, "anchor-a", None)
+                .is_ok()
+        );
         assert!(matches!(
             win.claim(&identity("key-1"), &body, "anchor-a"),
             IdempotencyClaim::Duplicate { .. }
@@ -642,14 +724,24 @@ mod tests {
     fn complete_is_a_noop_without_an_in_flight_claim() {
         let win = window();
         let body = hash_of(b"hello");
-        assert!(!win.complete(&identity("key-1"), 7));
-        assert_eq!(
-            win.claim(&identity("key-1"), &body, "anchor-a"),
-            IdempotencyClaim::Fresh
+        let lease = 0;
+        assert!(
+            !win.settle(lease, &identity("key-1"), &body, "anchor-a", Some(7))
+                .is_ok()
         );
-        assert!(win.complete(&identity("key-1"), 7));
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("key-1"), &body, "anchor-a")
+        else {
+            panic!("expected fresh claim")
+        };
+        assert!(
+            win.settle(lease, &identity("key-1"), &body, "anchor-a", Some(7))
+                .is_ok()
+        );
         // Double-complete does not overwrite the settled outcome.
-        assert!(!win.complete(&identity("key-1"), 9));
+        assert!(
+            !win.settle(lease, &identity("key-1"), &body, "anchor-a", Some(9))
+                .is_ok()
+        );
         match win.claim(&identity("key-1"), &body, "anchor-a") {
             IdempotencyClaim::Duplicate { outcome, .. } => assert_eq!(outcome, 7),
             other => panic!("expected Duplicate, got {other:?}"),
@@ -660,8 +752,12 @@ mod tests {
     fn gc_drops_aged_out_entries() {
         let win: IdempotencyWindow<u32> = IdempotencyWindow::new(Duration::from_millis(1));
         let body = hash_of(b"hello");
-        win.claim(&identity("key-1"), &body, "anchor-a");
-        win.complete(&identity("key-1"), 7);
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("key-1"), &body, "anchor-a")
+        else {
+            panic!()
+        };
+        win.settle(lease, &identity("key-1"), &body, "anchor-a", Some(7))
+            .unwrap();
         std::thread::sleep(Duration::from_millis(10));
         win.gc();
         assert!(win.is_empty());
@@ -684,7 +780,8 @@ mod tests {
         else {
             panic!("reclaimed pre-effect claim")
         };
-        started.begin_effect();
+        let lease = started.lease;
+        started.begin_effect().unwrap();
         drop(started);
         std::thread::sleep(Duration::from_millis(10));
         win.gc();
@@ -693,10 +790,18 @@ mod tests {
             ScopedTransactionClaim::Pending
         ));
         assert!(
-            TransactionIdempotencyStore::record(&win, &key, body.as_str(), "wrong-anchor", &9)
-                .is_err()
+            TransactionIdempotencyStore::record(
+                &win,
+                lease,
+                &key,
+                body.as_str(),
+                "wrong-anchor",
+                &9
+            )
+            .is_err()
         );
-        TransactionIdempotencyStore::record(&win, &key, body.as_str(), "anchor", &7).unwrap();
+        TransactionIdempotencyStore::record(&win, lease, &key, body.as_str(), "anchor", &7)
+            .unwrap();
         assert!(matches!(
             win.claim_scoped(&key, body.as_str(), "anchor").unwrap(),
             ScopedTransactionClaim::Duplicate(7)
@@ -707,15 +812,17 @@ mod tests {
     fn capacity_rejects_new_claims_but_preserves_retained_outcomes() {
         let win = IdempotencyWindow::with_capacity(Duration::from_secs(60), 2);
         let body = hash_of(b"hello");
-        assert_eq!(
-            win.claim(&identity("done"), &body, "anchor"),
-            IdempotencyClaim::Fresh
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("done"), &body, "anchor") else {
+            panic!("expected fresh claim")
+        };
+        assert!(
+            win.settle(lease, &identity("done"), &body, "anchor", Some(7))
+                .is_ok()
         );
-        assert!(win.complete(&identity("done"), 7));
-        assert_eq!(
-            win.claim(&identity("pending"), &body, "anchor"),
-            IdempotencyClaim::Fresh
-        );
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("pending"), &body, "anchor")
+        else {
+            panic!("expected fresh claim")
+        };
         assert_eq!(
             win.claim(&identity("new"), &body, "anchor"),
             IdempotencyClaim::CapacityExhausted
@@ -728,27 +835,30 @@ mod tests {
             win.claim(&identity("pending"), &body, "anchor"),
             IdempotencyClaim::InFlight { .. }
         ));
-        assert!(win.release(&identity("pending")));
-        assert_eq!(
-            win.claim(&identity("new"), &body, "anchor"),
-            IdempotencyClaim::Fresh
+        assert!(
+            win.settle(lease, &identity("pending"), &body, "anchor", None)
+                .is_ok()
         );
+        let IdempotencyClaim::Fresh(_) = win.claim(&identity("new"), &body, "anchor") else {
+            panic!("expected fresh claim")
+        };
     }
 
     #[test]
     fn expired_records_are_reclaimed_automatically_at_capacity() {
         let win = IdempotencyWindow::with_capacity(Duration::from_millis(1), 1);
         let body = hash_of(b"hello");
-        assert_eq!(
-            win.claim(&identity("old"), &body, "anchor"),
-            IdempotencyClaim::Fresh
+        let IdempotencyClaim::Fresh(lease) = win.claim(&identity("old"), &body, "anchor") else {
+            panic!("expected fresh claim")
+        };
+        assert!(
+            win.settle(lease, &identity("old"), &body, "anchor", Some(7))
+                .is_ok()
         );
-        assert!(win.complete(&identity("old"), 7));
         std::thread::sleep(Duration::from_millis(10));
-        assert_eq!(
-            win.claim(&identity("new"), &body, "anchor"),
-            IdempotencyClaim::Fresh
-        );
+        let IdempotencyClaim::Fresh(_) = win.claim(&identity("new"), &body, "anchor") else {
+            panic!("expected fresh claim")
+        };
         assert_eq!(win.len(), 1);
     }
 
@@ -770,7 +880,7 @@ mod tests {
             joins.push(std::thread::spawn(move || {
                 barrier.wait();
                 match win.claim(&identity("key-1"), &body, "anchor-a") {
-                    IdempotencyClaim::Fresh => {
+                    IdempotencyClaim::Fresh(_) => {
                         fresh.fetch_add(1, Ordering::SeqCst);
                     }
                     IdempotencyClaim::InFlight { .. } | IdempotencyClaim::Duplicate { .. } => {}

@@ -22,8 +22,6 @@ pub fn validate_event_for_submit(event: &Event) -> Result<()> {
     event
         .validate_for_submit_structural()
         .map_err(schema_violation)?;
-    let value = serde_json::to_value(event).map_err(schema_violation)?;
-    let _: Event = serde_json::from_value(value).map_err(schema_violation)?;
     validate_event_payload(
         &event.kind,
         &Value::Object(event.payload.clone().into_iter().collect()),

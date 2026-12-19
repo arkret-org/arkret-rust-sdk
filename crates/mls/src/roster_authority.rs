@@ -1164,7 +1164,7 @@ pub use historical::{
 };
 pub use roster_bindings::{
     install_verified_member_roster_bindings, install_verified_mls_roster_bindings,
-    install_verified_mls_self_roster_bindings,
+    install_verified_mls_roster_bindings_with_recovery, install_verified_mls_self_roster_bindings,
     install_verified_mls_self_roster_bindings_with_recovery, mls_roster_genesis_material_request,
     mls_roster_recovery_material_request,
 };
@@ -1253,12 +1253,40 @@ mod roster_bindings {
         governance_resolution: &AuthenticatedServiceResolution,
         material: &MlsGroupStateMaterialResponseBody,
     ) -> Result<(), String> {
-        verify_mls_roster_authority_pages(
+        install_verified_mls_roster_bindings_with_recovery(
+            group,
             pages,
             request,
             expected_governance,
             expected_head,
             governance_resolution,
+            material,
+            &[],
+            &BTreeMap::new(),
+        )
+    }
+
+    /// Verify each original recovery proof and replay the corresponding
+    /// accepted base material before installing the resulting roster.
+    #[allow(clippy::too_many_arguments)]
+    pub fn install_verified_mls_roster_bindings_with_recovery(
+        group: &mut crate::ArkretMlsGroup,
+        pages: &[MlsRosterAuthorityReadResponseBody],
+        request: &MlsRosterAuthorityReadRequestBody,
+        expected_governance: &DidCoreId,
+        expected_head: &EventId,
+        governance_resolution: &AuthenticatedServiceResolution,
+        material: &MlsGroupStateMaterialResponseBody,
+        recoveries: &[VerifiedMlsRosterRecoveryRecord],
+        recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
+    ) -> Result<(), String> {
+        verify_mls_roster_authority_pages_with_recovery(
+            pages,
+            request,
+            expected_governance,
+            expected_head,
+            governance_resolution,
+            recoveries,
         )
         .map_err(|error| format!("verify signed MLS roster: {error}"))?;
         install_roster_bindings_after_verified_signatures(
@@ -1266,7 +1294,7 @@ mod roster_bindings {
             pages,
             request,
             material,
-            &BTreeMap::new(),
+            recovery_material,
         )
     }
 
@@ -1577,7 +1605,7 @@ mod roster_bindings {
     #[derive(Default)]
     struct RosterEndpoints<'a> {
         entries: BTreeMap<&'a EndpointAuthBundleId, &'a EndpointAuthBundleEntry>,
-        histories: BTreeMap<arkret_wire::AccountId, Vec<EndpointAuthPins>>,
+        histories: BTreeMap<arkret_wire::AccountId, EndpointAuthPins>,
         leaves: BTreeMap<(ActorId, arkret_wire::Base64UrlString), Option<EndpointAuthBundleId>>,
     }
     impl RosterEndpoints<'_> {
@@ -1636,21 +1664,16 @@ mod roster_bindings {
                 if !matched || key != expected.signing_key() {
                     return Err("MLS leaf differs from user authorization".into());
                 }
-                let histories = self.histories.entry(owner.clone()).or_default();
-                for pins in histories.iter() {
-                    pins.verify_historical_prefix(entry)
-                        .map_err(|e| e.to_string())?;
-                }
-                let mut pins = EndpointAuthPins::default();
+                let pins = self.histories.entry(owner.clone()).or_default();
                 let verifier =
-                    arkret_identity::WebvhEndpointVerifier::new_historical(entry, owner, at, &pins)
+                    arkret_identity::WebvhEndpointVerifier::new_historical(entry, owner, at, pins)
                         .map_err(|e| e.to_string())?;
                 arkret_signatures::endpoint_auth::verify_endpoint_auth_bundle(
                     entry, owner, &expected, at, &verifier,
                 )
                 .map_err(|e| e.to_string())?;
-                pins.advance(entry).map_err(|e| e.to_string())?;
-                histories.push(pins);
+                pins.observe_authenticated_history(entry)
+                    .map_err(|e| e.to_string())?;
             } else if id.is_some() {
                 return Err("Realm endpoint cannot carry a user bundle".into());
             }
@@ -1794,10 +1817,9 @@ mod roster_bindings {
                     .parse()
                     .unwrap();
             let principal: DidCoreId = "ak:did_core:webvh:zRealmBotFixture".parse().unwrap();
-            let actor = ActorId::realm(arkret_wire::RealmActorId::new(
-                realm.clone(),
-                principal.clone(),
-            ).unwrap());
+            let actor = ActorId::realm(
+                arkret_wire::RealmActorId::new(realm.clone(), principal.clone()).unwrap(),
+            );
             let device = EndpointId::Device {
                 device_id: "ak:device:0196419b-0000-7000-8000-000000000001"
                     .parse()

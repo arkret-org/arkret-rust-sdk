@@ -669,6 +669,11 @@ pub mod claim_request_id {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct Base64UrlString(String);
 
+impl zeroize::Zeroize for Base64UrlString {
+    fn zeroize(&mut self) {
+        self.0.zeroize();
+    }
+}
 impl Base64UrlString {
     pub fn new(value: impl Into<String>) -> Result<Self, &'static str> {
         let value = value.into();

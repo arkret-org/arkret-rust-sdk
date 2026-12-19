@@ -17,7 +17,7 @@ use arkret_models_crypto::{
     ContentRootBackupEntry, KeyBackup, KeyBackupPlaintext, SecretStorageEntry,
 };
 use arkret_schema_conformance::spec_json_artifact;
-use ed25519_dalek::{Signer as _, Verifier as _};
+use ed25519_dalek::Signer as _;
 
 struct Fixture {
     draft: ContentRootBackupDraft,
@@ -123,7 +123,7 @@ fn fresh_root_block_signs_only_the_real_ciphertext_and_opens_the_complete_frozen
                 .unwrap();
         f.signing
             .verifying_key()
-            .verify(bytes, &signature)
+            .verify_strict(bytes, &signature)
             .map_err(|e| arkret_crypto::Error::Crypto(e.to_string()))
     })
     .unwrap();
@@ -152,7 +152,7 @@ fn compacted_successor_and_rotated_recipient_get_independent_encapsulations() {
                 .map_err(|e| arkret_crypto::Error::Crypto(e.to_string()))?;
         f.signing
             .verifying_key()
-            .verify(bytes, &signature)
+            .verify_strict(bytes, &signature)
             .map_err(|e| arkret_crypto::Error::Crypto(e.to_string()))
     };
     let original = seal(f.draft.clone(), f.roots.clone(), &f.public);
@@ -367,7 +367,7 @@ fn owner_opens_signed_sidecar_segments_and_the_author_can_reseal_exact_coordinat
                 ed25519_dalek::Signature::from_slice(&base64url_decode(proof.signature.as_str())?)
                     .unwrap();
             author
-                .verify(bytes, &sig)
+                .verify_strict(bytes, &sig)
                 .map_err(|e| arkret_crypto::Error::Crypto(e.to_string()))
         })
         .unwrap();
@@ -399,7 +399,7 @@ fn owner_opens_signed_sidecar_segments_and_the_author_can_reseal_exact_coordinat
                     .unwrap();
             f.signing
                 .verifying_key()
-                .verify(bytes, &sig)
+                .verify_strict(bytes, &sig)
                 .map_err(|e| arkret_crypto::Error::Crypto(e.to_string()))
         })
         .unwrap();

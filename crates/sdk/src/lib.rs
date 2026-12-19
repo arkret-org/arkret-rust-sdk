@@ -146,7 +146,7 @@ pub use arkret_mls::roster_authority::{
     MlsHistoricalContentRosterMaterials, MlsRosterInstallationProjection,
     VerifiedMlsHistoricalContentRoster, VerifiedMlsMemberRoster,
     install_verified_member_roster_bindings, install_verified_mls_roster_bindings,
-    install_verified_mls_self_roster_bindings,
+    install_verified_mls_roster_bindings_with_recovery, install_verified_mls_self_roster_bindings,
     install_verified_mls_self_roster_bindings_with_recovery, mls_roster_genesis_material_request,
     mls_roster_head_material_request, mls_roster_recovery_material_request,
     replay_mls_roster_installation, verify_mls_current_roster_bindings,

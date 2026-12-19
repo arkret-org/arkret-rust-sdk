@@ -50,6 +50,7 @@ pub fn validate_public_jwk(value: &Value) -> Result<()> {
             let e = required_base64url_member(object, "e")?;
             if n.len() < 256
                 || n[0] == 0
+                || n[n.len() - 1] & 1 == 0
                 || (n.len() == 256 && n[0] < 128)
                 || !(1..=8).contains(&e.len())
                 || e[0] == 0

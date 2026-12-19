@@ -187,39 +187,27 @@ where
                 let doc_url = DidWebvhResolver::document_url(&current_did).map_err(protocol)?;
                 let (doc_type, doc_body) = required_method_bytes(fetch(doc_url.clone()).await?)?;
                 let mut resolver = DidWebvhResolver::new();
-                resolver
-                    .insert_from_https_response(
+                let witness_url = DidWebvhResolver::witness_url(&current_did).map_err(protocol)?;
+                let witness = fetch(witness_url).await?.map(|(_, body)| body);
+                let (entries, witnesses) = resolver
+                    .insert_verified(
                         &current_did,
                         arkret_identity::DidWebvhDocumentHttpResponse {
                             url: doc_url,
                             content_type: doc_type,
                             body: doc_body,
                         },
-                    )
-                    .map_err(protocol)?;
-                let log = arkret_identity::verify_did_webvh_v1_chain_bytes(&current_did, &log_body)
-                    .map_err(protocol)?;
-                resolver
-                    .ingest_log(
-                        &current_did,
                         arkret_identity::DidWebvhLogHttpResponse {
                             url: log_url,
                             content_type: log_type,
                             body: log_body,
                         },
+                        witness.as_deref(),
                     )
                     .map_err(protocol)?;
-                let witness_url = DidWebvhResolver::witness_url(&current_did).map_err(protocol)?;
-                let mut witnesses = Vec::new();
-                if let Some((_, bytes)) = fetch(witness_url).await? {
-                    resolver
-                        .ingest_witness_records(&current_did, &bytes)
-                        .map_err(protocol)?;
-                    witnesses = serde_json::from_slice(&bytes).map_err(protocol)?;
-                }
                 (
                     resolver.resolve_did(&current_did).map_err(protocol)?,
-                    log.raw_entries,
+                    entries,
                     witnesses,
                 )
             }

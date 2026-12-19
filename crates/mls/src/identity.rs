@@ -249,7 +249,7 @@ pub struct ArkretMlsSigner(SignatureKeyPair);
 impl ArkretMlsSigner {
     pub fn from_ed25519_signing_key(signing_key: ed25519_dalek::SigningKey) -> Self {
         let public_key = signing_key.verifying_key().to_bytes().to_vec();
-        let private_key = signing_key.to_bytes().to_vec();
+        let private_key = signing_key.as_bytes().to_vec();
         Self(SignatureKeyPair::from_raw(
             ARKRET_MLS_CIPHERSUITE.signature_algorithm(),
             private_key,
@@ -277,7 +277,7 @@ struct OpenMlsIdentityStateSnapshot {
     endpoint: MlsEndpointIdentity,
     profile: ArkretMlsIdentityProfile,
     signer_public_key: String,
-    storage_entries: BTreeMap<String, String>,
+    storage_entries: crate::group::PrivateEntries,
 }
 
 /// Signed LeafNode extension carrying the exact endpoint credential ID.
@@ -319,6 +319,53 @@ pub(crate) fn endpoint_bundle_id(
     ))
 }
 
+/// Check proof of possession and the original signatures at the first
+/// common certificate cut. This is a structural, local credential check.
+/// Live authorization, pins and the independently accepted time still belong
+/// to each operation. A historical snapshot must not depend on wall-clock time.
+fn verify_local_bundle(entry: &arkret_wire::EndpointAuthBundleEntry) -> Result<()> {
+    let bundle = &entry.bundle;
+    let generation = bundle
+        .generation_entries
+        .last()
+        .ok_or_else(|| Error::Protocol("missing account generation".into()))?;
+    let anchor = &generation.certificate;
+    let mut at = anchor.issued_at;
+    for generation in &bundle.generation_entries {
+        for update in &generation.policy_updates {
+            at = at.max(update.policy.not_before);
+        }
+    }
+    let subject = if let Some(cert) = bundle.capability_certificates.last() {
+        at = at.max(cert.not_before);
+        cert.endpoint_subject.clone()
+    } else {
+        arkret_wire::EndpointSubject::HumanDevice {
+            device_id: anchor.anchor_device_id.clone(),
+            signing_key: anchor.anchor_signing_key.clone(),
+            hpke_key: anchor.anchor_hpke_key.clone(),
+            algorithms: anchor.anchor_algorithms.clone(),
+        }
+    };
+    let pins = arkret_wire::EndpointAuthPins::default();
+    let verifier = arkret_identity::WebvhEndpointVerifier::new_historical(
+        entry,
+        &bundle.account_id,
+        at,
+        &pins,
+    )
+    .map_err(|error| Error::Protocol(error.to_string()))?;
+    arkret_signatures::endpoint_auth::verify_endpoint_auth_bundle(
+        entry,
+        &bundle.account_id,
+        &subject,
+        at,
+        &verifier,
+    )
+    .map_err(|error| Error::Protocol(error.to_string()))?;
+    Ok(())
+}
+
 impl ArkretMlsIdentity {
     /// Bind one independently authorized endpoint. The local credential and
     /// signing key must match the subject even on snapshot restoration.
@@ -327,8 +374,51 @@ impl ArkretMlsIdentity {
         entry: arkret_wire::EndpointAuthBundleEntry,
     ) -> Result<Self> {
         self.endpoint_auth_bundle = Some(entry);
-        self.bound_leaf_extensions()?;
+        self.validate_local_authority()?;
         Ok(self)
+    }
+
+    /// Bind a signed codec fixture with a preassigned test account. This
+    /// explicit test entry point cannot authorize a real enrollment.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn with_test_codec_bundle(
+        mut self,
+        entry: arkret_wire::EndpointAuthBundleEntry,
+    ) -> Result<Self> {
+        self.endpoint_auth_bundle = Some(entry);
+        self.validate_test_codec_authority()?;
+        Ok(self)
+    }
+
+    #[cfg(any(test, feature = "test-utils"))]
+    pub(super) fn validate_test_codec_authority(&self) -> Result<()> {
+        self.validate_local_binding()?;
+        if let Some(entry) = &self.endpoint_auth_bundle {
+            if !arkret_crypto::test_support::is_signed_codec_anchor(entry)? {
+                verify_local_bundle(entry)?;
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn validate_local_authority(&self) -> Result<()> {
+        self.validate_local_binding()?;
+        if let Some(entry) = &self.endpoint_auth_bundle {
+            verify_local_bundle(entry)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn validate_local_binding(&self) -> Result<()> {
+        self.actor_id.validate()?;
+        self.profile.validate_endpoint(&self.endpoint)?;
+        if Some(self.endpoint.principal_id()) != self.actor_id.signing_principal_id() {
+            return Err(Error::Protocol(
+                "MLS identity principal differs from endpoint".into(),
+            ));
+        }
+        self.bound_leaf_extensions()?;
+        Ok(())
     }
 
     pub(super) fn bound_leaf_extensions(
@@ -394,7 +484,12 @@ impl ArkretMlsIdentity {
                     ..
                 }),
             ) => {
-                agent_id == expected && verification_method == method && key == signing_key.as_str()
+                self.actor_id
+                    .as_account_id()
+                    .is_some_and(|actor| actor.station_id == bundle.account_id.station_id)
+                    && agent_id == expected
+                    && verification_method == method
+                    && key == signing_key.as_str()
             }
             _ => false,
         };
@@ -434,7 +529,7 @@ impl ArkretMlsIdentity {
             device_id,
             ArkretMlsSigner::from_ed25519_signing_key(ed25519_dalek::SigningKey::from_bytes(&seed)),
         )?
-        .with_endpoint_auth_bundle(entry)
+        .with_test_codec_bundle(entry)
     }
 
     pub fn new_human_device(
@@ -957,7 +1052,7 @@ impl ArkretMlsIdentity {
         Ok(bundle.is_some_and(|bundle| bundle.key_package() == &package))
     }
 
-    pub fn export_private_state(&self) -> Result<Vec<u8>> {
+    pub fn export_private_state(&self) -> Result<zeroize::Zeroizing<Vec<u8>>> {
         let snapshot = OpenMlsIdentityStateSnapshot {
             endpoint_auth_bundle: self.endpoint_auth_bundle.clone(),
             context: ARKRET_OPENMLS_IDENTITY_STATE_SNAPSHOT.to_owned(),
@@ -965,9 +1060,13 @@ impl ArkretMlsIdentity {
             endpoint: self.endpoint.clone(),
             profile: self.profile.clone(),
             signer_public_key: encode(self.signer.public()),
-            storage_entries: snapshot_provider_storage(&self.provider)?,
+            storage_entries: crate::group::PrivateEntries(snapshot_provider_storage(
+                &self.provider,
+            )?),
         };
-        serde_json::to_vec(&snapshot).map_err(Into::into)
+        serde_json::to_vec(&snapshot)
+            .map(zeroize::Zeroizing::new)
+            .map_err(Into::into)
     }
 
     pub fn restore_from_private_state(
@@ -975,14 +1074,41 @@ impl ArkretMlsIdentity {
         expected_endpoint: MlsEndpointIdentity,
         serialized_state: &[u8],
     ) -> Result<Self> {
+        Self::restore_checked(
+            expected_actor_id,
+            expected_endpoint,
+            serialized_state,
+            Self::validate_local_authority,
+        )
+    }
+
+    /// Restore isolated tests that explicitly bind preassigned actor IDs.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn restore_test_codec_identity(
+        expected_actor_id: ActorId,
+        expected_endpoint: MlsEndpointIdentity,
+        serialized_state: &[u8],
+    ) -> Result<Self> {
+        Self::restore_checked(
+            expected_actor_id,
+            expected_endpoint,
+            serialized_state,
+            Self::validate_test_codec_authority,
+        )
+    }
+
+    fn restore_checked(
+        expected_actor_id: ActorId,
+        expected_endpoint: MlsEndpointIdentity,
+        serialized_state: &[u8],
+        check: fn(&Self) -> Result<()>,
+    ) -> Result<Self> {
         let snapshot: OpenMlsIdentityStateSnapshot = serde_json::from_slice(serialized_state)?;
         if snapshot.context != ARKRET_OPENMLS_IDENTITY_STATE_SNAPSHOT {
             return Err(Error::Protocol(
                 "unsupported OpenMLS identity state snapshot".to_owned(),
             ));
         }
-        snapshot.actor_id.validate()?;
-        snapshot.profile.validate_endpoint(&snapshot.endpoint)?;
         if snapshot.actor_id != expected_actor_id || snapshot.endpoint != expected_endpoint {
             return Err(Error::Protocol(
                 "OpenMLS identity state snapshot metadata mismatch".to_owned(),
@@ -998,9 +1124,9 @@ impl ArkretMlsIdentity {
             ARKRET_MLS_CIPHERSUITE.signature_algorithm(),
         )
         .ok_or_else(|| Error::Protocol("OpenMLS signer is missing from snapshot".to_owned()))?;
-        if Some(snapshot.endpoint.principal_id()) != snapshot.actor_id.signing_principal_id() {
+        if signer.public() != signer_public_key.as_slice() {
             return Err(Error::Protocol(
-                "OpenMLS identity state ActorId differs from endpoint selector".to_owned(),
+                "restored MLS signer differs from snapshot".into(),
             ));
         }
         let credential = CredentialWithKey {
@@ -1011,7 +1137,7 @@ impl ArkretMlsIdentity {
             signature_key: signer.public().into(),
         };
 
-        Ok(Self {
+        let restored = Self {
             endpoint_auth_bundle: snapshot.endpoint_auth_bundle,
             actor_id: snapshot.actor_id,
             endpoint: snapshot.endpoint,
@@ -1019,7 +1145,9 @@ impl ArkretMlsIdentity {
             provider,
             signer,
             credential,
-        })
+        };
+        check(&restored)?;
+        Ok(restored)
     }
 
     /// Create the MLS group for an effective security scope.
@@ -1030,40 +1158,8 @@ impl ArkretMlsIdentity {
     /// the handshake wire-format policy and is kept on the group, because the
     /// digest cannot be read back.
     pub fn create_group(self, scope: &ScopeRef) -> Result<ArkretMlsGroup> {
-        let group_id_bytes = scope.canonical_mls_group_id_bytes()?;
-        let config = MlsGroupCreateConfig::builder()
-            .wire_format_policy(crate::group::handshake_policy(scope)?)
-            .ciphersuite(ARKRET_MLS_CIPHERSUITE)
-            .capabilities(arkret_openmls_capabilities())
-            .with_group_context_extensions(arkret_group_context_extensions(None)?)
-            .with_leaf_node_extensions(self.bound_leaf_extensions()?)
-            .map_err(mls_error)?
-            .use_ratchet_tree_extension(true)
-            .build();
-        let group = MlsGroup::new_with_group_id(
-            &self.provider,
-            &self.signer,
-            &config,
-            GroupId::from_slice(&group_id_bytes),
-            self.credential.clone(),
-        )
-        .map_err(mls_error)?;
-
-        #[allow(unused_mut)]
-        let mut result = ArkretMlsGroup {
-            installed_recovery: None,
-            identity: self,
-            group,
-            scope: scope.clone(),
-            group_id: scope.canonical_mls_group_id()?,
-            leaf_bindings: BTreeMap::new(),
-            signal_nonce_counter: Default::default(),
-            own_pending_commit_digest: None,
-            content_roots: BTreeMap::new(),
-        };
-        #[cfg(any(test, feature = "test-utils"))]
-        result.install_test_leaf_bindings(vec![result.identity.endpoint.clone()])?;
-        Ok(result)
+        let genesis = MlsGovernanceBindingPayload::new(scope.clone(), None, 0, 0, 0)?;
+        self.create_group_with_governance_binding(scope, &genesis)
     }
 
     pub fn create_group_with_governance_binding(
@@ -1094,7 +1190,7 @@ impl ArkretMlsIdentity {
             .wire_format_policy(crate::group::handshake_policy(scope)?)
             .ciphersuite(ARKRET_MLS_CIPHERSUITE)
             .capabilities(arkret_openmls_capabilities())
-            .with_group_context_extensions(arkret_group_context_extensions(Some(binding))?)
+            .with_group_context_extensions(arkret_group_context_extensions(binding)?)
             .with_leaf_node_extensions(self.bound_leaf_extensions()?)
             .map_err(mls_error)?
             .use_ratchet_tree_extension(true)
@@ -1382,3 +1478,10 @@ mod write_transcript_tests {
         }
     }
 }
+
+impl zeroize::Zeroize for OpenMlsIdentityStateSnapshot {
+    fn zeroize(&mut self) {
+        self.storage_entries.zeroize();
+    }
+}
+impl zeroize::ZeroizeOnDrop for OpenMlsIdentityStateSnapshot {}

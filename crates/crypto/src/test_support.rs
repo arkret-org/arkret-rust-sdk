@@ -118,6 +118,51 @@ pub fn codec_only_anchor(
     codec_anchor(Some(account), station, device, seed)
 }
 
+/// Authenticate the narrow, preassigned-ID codec fixture under its exact
+/// test root. It has no delegated paths, succession, or account authority.
+/// Never use this in a live enrollment or roster verifier.
+pub fn is_signed_codec_anchor(entry: &arkret_wire::EndpointAuthBundleEntry) -> Result<bool> {
+    let bundle = &entry.bundle;
+    let [generation] = bundle.generation_entries.as_slice() else {
+        return Ok(false);
+    };
+    if !bundle.service_resolutions.is_empty()
+        || !bundle.capability_certificates.is_empty()
+        || !generation.policy_updates.is_empty()
+    {
+        return Ok(false);
+    }
+    let anchor = &generation.certificate;
+    let fixture = codec_only_anchor(
+        bundle.account_id.clone(),
+        anchor.anchor_device_id.clone(),
+        [41; 32],
+    )?;
+    let expected = &fixture.bundle.generation_entries[0].certificate;
+    if bundle.did_webvh_control_proof != fixture.bundle.did_webvh_control_proof
+        || anchor.authority_proof.signer_kids != expected.authority_proof.signer_kids
+        || anchor.issued_at != expected.issued_at
+    {
+        return Ok(false);
+    }
+    entry.validate_content_address()?;
+    let root_signature = sign_endpoint_input(&generation_certificate_input(anchor)?, &[13; 32])?;
+    if anchor.authority_proof.signatures.as_slice() != [root_signature] {
+        return Err(WireError::Protocol(
+            "invalid codec anchor authority signature".into(),
+        ));
+    }
+    arkret_signatures::proof::verify_ed25519_raw_transcript_signature(
+        &arkret_signatures::endpoint_auth::generation_anchor_pop_input(anchor)?,
+        anchor.anchor_device_pop_signature.as_str(),
+        &arkret_signatures::PublicKeyMaterial::Ed25519Raw {
+            bytes: arkret_canonical::base64url_decode(anchor.anchor_signing_key.as_str())?,
+        },
+    )
+    .map_err(|error| WireError::Protocol(error.to_string()))?;
+    Ok(true)
+}
+
 /// Build the actual owner of a test Agent leaf from a single WebVH inception.
 pub fn codec_agent_owner(
     station: arkret_wire::DidCoreId,

@@ -701,7 +701,6 @@ impl TryFrom<EventWire> for Event {
             payload: wire.payload,
             producer_proof: wire.producer_proof,
         };
-        event.validate_genesis_scope().map_err(|e| e.to_string())?;
         event.validate_applet_provenance_invariants()?;
         event.validate_payload_scope().map_err(|e| e.to_string())?;
         event
@@ -1514,7 +1513,9 @@ impl Event {
         Ok(())
     }
 
-    pub(crate) fn validate_payload_scope(&self) -> Result<()> {
+    /// Validate the kind and its scope before deriving a content identity.
+    pub fn validate_payload_scope(&self) -> Result<()> {
+        self.validate_genesis_scope()?;
         if matches!(
             self.kind,
             EventKind::MessageCreate | EventKind::MessageRevise
@@ -1549,7 +1550,6 @@ impl Event {
 
     fn validate_structural(&self) -> Result<()> {
         self.validate_payload_scope()?;
-        self.validate_genesis_scope()?;
         if self.kind == EventKind::RealmCreate {
             self.validate_principal_control_genesis_shape()?;
         }

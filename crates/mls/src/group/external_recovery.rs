@@ -5,7 +5,6 @@ use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialRequestBody, MlsGroupStateMaterialResponseBody,
 };
 use openmls::prelude::RatchetTreeIn;
-use zeroize::Zeroize;
 
 use super::*;
 
@@ -23,15 +22,9 @@ pub struct PreparedMlsRecoveryExternalCommit {
 struct FrozenRecoveryCandidate {
     actor_id: ActorId,
     endpoint: MlsEndpointIdentity,
-    identity_private_state: Vec<u8>,
+    identity_private_state: Zeroizing<Vec<u8>>,
     current: MlsGroupValue,
     evidence: InstalledMlsRecovery,
-}
-
-impl Drop for FrozenRecoveryCandidate {
-    fn drop(&mut self) {
-        self.identity_private_state.zeroize();
-    }
 }
 
 impl PreparedMlsRecoveryExternalCommit {

@@ -957,7 +957,9 @@ pub fn parse_timestamp_canonical(timestamp: &str) -> Result<crate::Timestamp> {
         && bytes.get(16) == Some(&b':')
         && bytes.get(19) == Some(&b'.')
         && bytes.get(23) == Some(&b'Z')
-        && bytes[20..23].iter().all(u8::is_ascii_digit);
+        && [0..4, 5..7, 8..10, 11..13, 14..16, 17..19, 20..23]
+            .into_iter()
+            .all(|range| bytes[range].iter().all(u8::is_ascii_digit));
     if !shape_matches {
         return Err(Error::Protocol(format!(
             "canonical millisecond timestamp must be YYYY-MM-DDTHH:MM:SS.sssZ: {timestamp}"

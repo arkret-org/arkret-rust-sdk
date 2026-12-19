@@ -92,6 +92,39 @@ class TestKitProductionGateTests(unittest.TestCase):
                   'test-support = ["dep:arkret-test-kit"]\n')
             self.assertEqual(audit(root, root / "absent.json"), [])
 
+    def test_workspace_aliases_and_forwarded_features(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write(root / "Cargo.toml", """
+[workspace]
+members = ["app", "shared"]
+[workspace.dependencies]
+oracle = { package = "arkret-schema-conformance", version = "0.3" }
+""")
+            write(root / "shared/Cargo.toml", """
+[package]
+name = "shared"
+[features]
+test-support = ["dep:oracle"]
+[dependencies]
+oracle = { workspace = true, optional = true }
+""")
+            manifest = root / "app/Cargo.toml"
+            app = """
+[package]
+name = "app"
+[dependencies]
+core = { package = "shared", path = "../shared", optional = true }
+[features]
+native = ["core?/test-support"]
+"""
+            write(manifest, app)
+            self.assertEqual(audit(root, root / "absent.json"), [])
+            write(manifest, app + 'local = ["dep:core"]')
+            self.assertTrue(audit(root, root / "absent.json"))
+            write(manifest, app + '\n[build-dependencies]\noracle.workspace = true')
+            self.assertIn("arkret-schema-conformance", audit(root, root / "absent.json")[0])
+
     def test_a_workspace_dependency_table_alone_links_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

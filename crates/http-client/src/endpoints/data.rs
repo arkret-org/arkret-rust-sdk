@@ -493,11 +493,7 @@ impl Client {
         &self,
         builder: crate::request::PlannedRequest,
     ) -> Result<BlobDownloadResponse> {
-        let mut direct = self.clone();
-        direct.http = self.direct_blob_http.clone().ok_or_else(|| {
-            Error::Protocol("Blob reads require a native transport with redirects disabled".into())
-        })?;
-        direct.execute(builder).await
+        self.execute(builder).await
     }
 
     /// Download blob bytes. The body is read incrementally with the cap in

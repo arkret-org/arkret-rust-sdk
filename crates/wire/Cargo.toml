@@ -27,6 +27,7 @@ test-support = []
 openapi = ["dep:salvo-oapi", "arkret-identifiers/openapi", "arkret-canonical/openapi"]
 
 [dependencies]
+zeroize = { workspace = true, features = ["alloc"] }
 hmac.workspace = true
 sha2.workspace = true
 arkret-canonical = { workspace = true }

@@ -257,6 +257,11 @@ pub fn derive_reaction_routing_root(
     group: &ArkretMlsGroup,
     effective_scope: &ScopeRef,
 ) -> Result<Zeroizing<Vec<u8>>> {
+    if group.scope() != effective_scope {
+        return Err(Error::Protocol(
+            "reaction routing scope differs from installed group".into(),
+        ));
+    }
     let context = effective_scope.canonical_effective_scope_key_bytes()?;
     export_registered_secret(
         group,
@@ -271,6 +276,9 @@ pub fn derive_reaction_routing_key(
     routing_root: &[u8],
     context: &ReactionRoutingKeyContext,
 ) -> Result<Zeroizing<Vec<u8>>> {
+    if routing_root.len() != MLS_HASH_LEN {
+        return Err(Error::Crypto("invalid reaction routing root width".into()));
+    }
     let bytes = canonical_json_bytes(context)?;
     expand_with_registered_label(
         routing_root,

@@ -888,8 +888,25 @@ fn constraint_is_evaluable(constraint: &GrantConstraint) -> bool {
         (GrantConstraintKind::FieldAccess, None)
         | (GrantConstraintKind::KindRestriction, None)
         | (GrantConstraintKind::AuthorityControl, None)
-        | (GrantConstraintKind::AuthorityControl, Some(GrantConstraintSubkind::AppletAuthority))
-        | (GrantConstraintKind::Quota, Some(GrantConstraintSubkind::Rate)) => true,
+        | (GrantConstraintKind::AuthorityControl, Some(GrantConstraintSubkind::AppletAuthority)) => {
+            true
+        }
+        (GrantConstraintKind::Quota, Some(GrantConstraintSubkind::Rate)) => {
+            let mut supported =
+                GrantConstraint::new(GrantConstraintKind::Quota, GrantConstraintEffect::Allow);
+            supported
+                .constraint_id
+                .clone_from(&constraint.constraint_id);
+            supported.constraint_subkind = Some(GrantConstraintSubkind::Rate);
+            supported
+                .applies_to_actions
+                .clone_from(&constraint.applies_to_actions);
+            supported.max_operation_count = constraint.max_operation_count;
+            supported.burst_operation_count = constraint.burst_operation_count;
+            supported.period_ms = constraint.period_ms;
+            supported.constraint_scope = constraint.constraint_scope;
+            &supported == constraint
+        }
         (GrantConstraintKind::ScopeLimitation, None) => {
             // Placement resolves the source from durable current and the
             // destination from the signed payload at the accepting cut.
@@ -1698,7 +1715,7 @@ fn quota_reservation(
     grant: &CapabilityGrant,
     constraint: &GrantConstraint,
 ) -> Option<QuotaReservation> {
-    let max_operation_count = constraint.max_operation_count?;
+    let max_operation_count = constraint.max_operation_count.filter(|n| *n > 0)?;
     let period_ms = constraint.period_ms?;
     if !(1..=MAX_DURATION_MS).contains(&period_ms) {
         return None;

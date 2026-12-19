@@ -1,7 +1,7 @@
 {
   "$schema": "./manifest.schema.json",
   "train": {
-    "id": "arkret-pr21-naming-20261115",
+    "id": "arkret-sdk-consumers",
     "merge_order": [
       "savfox",
       "arkret",

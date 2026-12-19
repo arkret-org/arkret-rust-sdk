@@ -177,3 +177,7 @@ The first Arkret crate currently includes:
 ## License
 
 Apache-2.0
+
+## External compatibility checkout
+
+Set `ARKRET_SAVFOX_ROOT` to select the Savfox checkout for the compatibility gate and dependency matrix. Absolute paths and paths relative to the workspace root are supported. Without an override, the tools use the CI layout (`../savfox-ai/savfox`). The selected checkout must still match the resolved commit.

@@ -110,12 +110,12 @@ pub fn derive_vault_kek_with_salt(
     let parameters = Params::new(VAULT_ARGON2_M_KIB, VAULT_ARGON2_T, VAULT_ARGON2_P, None)
         .map_err(|error| KeyBackupError::Kdf(format!("argon2 parameters: {error}")))?;
     let argon = Argon2::new(Algorithm::Argon2id, Version::V0x13, parameters);
-    let mut key = [0u8; VAULT_KDF_OUTPUT_LEN];
+    let mut key = Zeroizing::new([0u8; VAULT_KDF_OUTPUT_LEN]);
     argon
-        .hash_password_into(passphrase, salt, &mut key)
+        .hash_password_into(passphrase, salt, key.as_mut_slice())
         .map_err(|error| KeyBackupError::Kdf(format!("argon2 hash: {error}")))?;
     Ok(VaultKek {
-        key,
+        key: *key,
         salt: *salt,
         m_kib: VAULT_ARGON2_M_KIB,
         t: VAULT_ARGON2_T,
@@ -159,12 +159,12 @@ pub fn derive_vault_kek_from_kdf(passphrase: &[u8], kdf: &KeyBackupKdf) -> Resul
             }
             let parameters = Params::new(m, t, p, Some(VAULT_KDF_OUTPUT_LEN))
                 .map_err(|error| KeyBackupError::Kdf(format!("argon2 parameters: {error}")))?;
-            let mut key = [0u8; VAULT_KDF_OUTPUT_LEN];
+            let mut key = Zeroizing::new([0u8; VAULT_KDF_OUTPUT_LEN]);
             Argon2::new(Algorithm::Argon2id, Version::V0x13, parameters)
-                .hash_password_into(passphrase, &salt, &mut key)
+                .hash_password_into(passphrase, &salt, key.as_mut_slice())
                 .map_err(|error| KeyBackupError::Kdf(format!("argon2 hash: {error}")))?;
             Ok(VaultKek {
-                key,
+                key: *key,
                 salt,
                 m_kib: m,
                 t,
@@ -182,20 +182,24 @@ pub fn derive_vault_kek_from_kdf(passphrase: &[u8], kdf: &KeyBackupKdf) -> Resul
                     "pbkdf2 exceeds the local restore budget".to_owned(),
                 ));
             }
-            let mut key = [0u8; VAULT_KDF_OUTPUT_LEN];
+            let mut key = Zeroizing::new([0u8; VAULT_KDF_OUTPUT_LEN]);
             macro_rules! pbkdf2_hmac {
                 ($digest:ty) => {{
                     let mut mac = <Hmac<$digest> as KeyInit>::new_from_slice(passphrase)
                         .map_err(|error| KeyBackupError::Kdf(format!("pbkdf2 key: {error}")))?;
                     Mac::update(&mut mac, &salt);
                     Mac::update(&mut mac, &1u32.to_be_bytes());
-                    let mut u = Zeroizing::new(mac.finalize().into_bytes().to_vec());
+                    let mut digest = mac.finalize().into_bytes();
+                    let mut u = Zeroizing::new(digest.to_vec());
+                    digest[..].zeroize();
                     let mut block = Zeroizing::new(u.to_vec());
                     for _ in 1..iterations {
                         let mut mac = <Hmac<$digest> as KeyInit>::new_from_slice(passphrase)
                             .map_err(|error| KeyBackupError::Kdf(format!("pbkdf2 key: {error}")))?;
                         Mac::update(&mut mac, &u);
-                        u = Zeroizing::new(mac.finalize().into_bytes().to_vec());
+                        let mut digest = mac.finalize().into_bytes();
+                        u.copy_from_slice(&digest);
+                        digest[..].zeroize();
                         for (dst, src) in block.iter_mut().zip(u.iter()) {
                             *dst ^= src;
                         }
@@ -215,7 +219,7 @@ pub fn derive_vault_kek_from_kdf(passphrase: &[u8], kdf: &KeyBackupKdf) -> Resul
                 }
             }
             Ok(VaultKek {
-                key,
+                key: *key,
                 salt,
                 m_kib: 0,
                 t: iterations,
@@ -248,7 +252,11 @@ impl VaultBinding {
         self.backup_kind.as_str()
     }
 
-    pub fn subkey(&self, root: &[u8; VAULT_KDF_OUTPUT_LEN], subdomain: &str) -> [u8; 32] {
+    pub fn subkey(
+        &self,
+        root: &[u8; VAULT_KDF_OUTPUT_LEN],
+        subdomain: &str,
+    ) -> Zeroizing<[u8; 32]> {
         derive_subkey(root, self.backup_kind.hkdf_info(subdomain).as_bytes())
     }
 
@@ -274,7 +282,7 @@ impl VaultBinding {
     ) -> Result<[u8; VAULT_NONCE_LEN]> {
         let nonce_key = derive_subkey(root, b"arkret-key-backup-aead-nonce-v1");
         let transcript = self.nonce_transcript_canonical_bytes(nonce_salt_b64)?;
-        let mut mac = <HmacSha256 as KeyInit>::new_from_slice(&nonce_key)
+        let mut mac = <HmacSha256 as KeyInit>::new_from_slice(nonce_key.as_slice())
             .map_err(|error| KeyBackupError::Kdf(format!("nonce hmac key: {error}")))?;
         Mac::update(&mut mac, &transcript);
         let tag = mac.finalize().into_bytes();
@@ -344,10 +352,10 @@ impl VaultBinding {
     }
 }
 
-pub fn derive_subkey(root: &[u8; VAULT_KDF_OUTPUT_LEN], info: &[u8]) -> [u8; 32] {
+pub fn derive_subkey(root: &[u8; VAULT_KDF_OUTPUT_LEN], info: &[u8]) -> Zeroizing<[u8; 32]> {
     let hkdf = Hkdf::<Sha256>::new(None, root);
-    let mut output = [0u8; 32];
-    hkdf.expand(info, &mut output)
+    let mut output = Zeroizing::new([0u8; 32]);
+    hkdf.expand(info, output.as_mut_slice())
         .expect("32-byte HKDF expansion is valid");
     output
 }
@@ -370,8 +378,8 @@ pub fn encrypt_vault_with_nonce_salt(
     nonce_salt: &[u8; VAULT_NONCE_SALT_LEN],
 ) -> Result<VaultCiphertext> {
     let nonce_salt_b64 = base64url_encode(nonce_salt);
-    let mut aead_key = binding.subkey(&kek.key, &binding.subdomain);
-    let cipher = XChaCha20Poly1305::new((&aead_key).into());
+    let aead_key = binding.subkey(&kek.key, &binding.subdomain);
+    let cipher = XChaCha20Poly1305::new((&*aead_key).into());
     let nonce_bytes = binding.derive_nonce(&kek.key, &nonce_salt_b64)?;
     let aad = binding.aad()?;
     let ciphertext = cipher
@@ -383,7 +391,6 @@ pub fn encrypt_vault_with_nonce_salt(
             },
         )
         .map_err(|error| KeyBackupError::Aead(format!("vault encrypt: {error}")))?;
-    aead_key.zeroize();
     Ok(VaultCiphertext {
         ciphertext_base64url: base64url_encode(&ciphertext),
         nonce_b64: base64url_encode(nonce_bytes),
@@ -454,8 +461,8 @@ fn decrypt_vault_with_root(
         ));
     }
 
-    let mut aead_key = binding.subkey(root, &binding.subdomain);
-    let cipher = XChaCha20Poly1305::new((&aead_key).into());
+    let aead_key = binding.subkey(root, &binding.subdomain);
+    let cipher = XChaCha20Poly1305::new((&*aead_key).into());
     let aad = binding.aad()?;
     let plaintext = cipher
         .decrypt(
@@ -467,7 +474,6 @@ fn decrypt_vault_with_root(
         )
         .map(Zeroizing::new)
         .map_err(|_| KeyBackupError::Aead("vault decrypt failed".to_owned()));
-    aead_key.zeroize();
     plaintext
 }
 
@@ -498,9 +504,8 @@ pub fn format_backup_passphrase(bytes: &[u8]) -> String {
 }
 
 pub fn commitment_digest(root: &[u8; VAULT_KDF_OUTPUT_LEN], backup_kind: BackupKind) -> Vec<u8> {
-    let mut key = derive_subkey(root, backup_kind.hkdf_info("commitment").as_bytes());
-    let digest = arkret_canonical::canonical::sha256_bytes(key).to_vec();
-    key.zeroize();
+    let key = derive_subkey(root, backup_kind.hkdf_info("commitment").as_bytes());
+    let digest = arkret_canonical::canonical::sha256_bytes(key.as_slice()).to_vec();
     digest
 }
 
@@ -633,6 +638,30 @@ pub fn native_key_backup_aead_aad(
     canonical_json_bytes(&aad).map_err(|e| KeyBackupError::Canonical(e.to_string()))
 }
 
+/// Authenticate with the producer key obtained from the accepted historical authorization.
+pub fn verify_key_backup_signature(
+    trusted_key: &ed25519_dalek::VerifyingKey,
+    envelope: &KeyBackup,
+) -> Result<()> {
+    envelope
+        .validate()
+        .map_err(|err| KeyBackupError::InvalidInput(err.to_string()))?;
+    let raw = base64url_decode(envelope.signature_proof.signature.as_str())
+        .map_err(|err| KeyBackupError::Encoding(err.to_string()))?;
+    let signature = ed25519_dalek::Signature::from_slice(&raw)
+        .map_err(|err| KeyBackupError::InvalidInput(err.to_string()))?;
+    let transcript = envelope
+        .signing_payload_bytes()
+        .map_err(|err| KeyBackupError::Canonical(err.to_string()))?;
+    trusted_key
+        .verify_strict(&transcript, &signature)
+        .map_err(|_| {
+            KeyBackupError::InvalidInput(
+                "untrusted_backup_signature: signature does not verify".into(),
+            )
+        })
+}
+
 /// Open a `passphrase_kdf` envelope and return its typed plaintext keybag.
 ///
 /// Every producer/receiver invariant this module owns is enforced before any
@@ -641,9 +670,11 @@ pub fn native_key_backup_aead_aad(
 /// AEAD tag, and finally that the decrypted keybag matches the public
 /// `contents` index it was published with.
 pub fn decrypt_key_backup_envelope(
+    trusted_key: &ed25519_dalek::VerifyingKey,
     passphrase: &[u8],
     envelope: &KeyBackup,
 ) -> Result<KeyBackupPlaintext> {
+    verify_key_backup_signature(trusted_key, envelope)?;
     let plaintext = decrypt_key_backup_envelope_bytes(passphrase, envelope)?;
     let keybag = serde_json::from_slice::<KeyBackupPlaintext>(&plaintext).map_err(|error| {
         KeyBackupError::Encoding(format!(
@@ -1162,7 +1193,11 @@ mod tests {
     ) -> impl Fn(&[u8]) -> Result<Vec<u8>> {
         move |transcript: &[u8]| {
             seen.borrow_mut().push(transcript.to_vec());
-            Ok(arkret_canonical::canonical::sha256_bytes(transcript).to_vec())
+            use ed25519_dalek::Signer as _;
+            Ok(ed25519_dalek::SigningKey::from_bytes(&[42; 32])
+                .sign(transcript)
+                .to_bytes()
+                .to_vec())
         }
     }
 
@@ -1224,14 +1259,26 @@ mod tests {
         assert!(envelope.supersedes_id.is_none() && envelope.supersedes_digest.is_none());
         assert_eq!(envelope.contents.len(), 2);
 
-        let opened = decrypt_key_backup_envelope(PASSPHRASE, &envelope).unwrap();
+        let opened = decrypt_key_backup_envelope(
+            &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+            PASSPHRASE,
+            &envelope,
+        )
+        .unwrap();
         assert_eq!(opened.backup_kind, BackupKind::SecretStorage);
         assert_eq!(opened.items.len(), 2);
         assert_eq!(opened.items[0].secret_id(), Some("account.state"));
         assert_eq!(opened.items[1].secret_id(), Some("mls.account"));
 
         // A different passphrase must fail before the AEAD, on the commitment.
-        assert!(decrypt_key_backup_envelope(b"wrong passphrase", &envelope).is_err());
+        assert!(
+            decrypt_key_backup_envelope(
+                &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+                b"wrong passphrase",
+                &envelope
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -1254,7 +1301,14 @@ mod tests {
         let kek = derive_vault_kek_from_kdf(PASSPHRASE, &kdf).unwrap();
         let seen = std::cell::RefCell::new(Vec::new());
         let envelope = genesis(&kek, &seen);
-        assert!(decrypt_key_backup_envelope(PASSPHRASE, &envelope).is_ok());
+        assert!(
+            decrypt_key_backup_envelope(
+                &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+                PASSPHRASE,
+                &envelope
+            )
+            .is_ok()
+        );
         let mut changed = envelope.clone();
         changed
             .encryption
@@ -1263,11 +1317,25 @@ mod tests {
             .unwrap()
             .parameters
             .iterations = Some(600_001);
-        assert!(decrypt_key_backup_envelope(PASSPHRASE, &changed).is_err());
+        assert!(
+            decrypt_key_backup_envelope(
+                &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+                PASSPHRASE,
+                &changed
+            )
+            .is_err()
+        );
         let mut changed = envelope;
         changed.encryption.key_commitment =
             Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap());
-        assert!(decrypt_key_backup_envelope(PASSPHRASE, &changed).is_err());
+        assert!(
+            decrypt_key_backup_envelope(
+                &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+                PASSPHRASE,
+                &changed
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -1317,6 +1385,8 @@ mod tests {
         envelope.encryption.aead.name = KeyBackupAeadName::Chacha20Poly1305;
         envelope.encryption.aead.aead_profile = None;
         envelope.encryption.aead.nonce_salt = None;
+        envelope.encryption.aead.nonce = None;
+        envelope.encryption.key_commitment = None;
         envelope.encryption.aead.enc =
             Some(Base64UrlString::new(base64url_encode([7; 32])).unwrap());
         envelope.recovery_policy_ref = None;
@@ -1413,7 +1483,14 @@ mod tests {
                 key_backup_aead_aad(&tampered).unwrap(),
                 key_backup_aead_aad(&envelope).unwrap()
             );
-            assert!(decrypt_key_backup_envelope(PASSPHRASE, &tampered).is_err());
+            assert!(
+                decrypt_key_backup_envelope(
+                    &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+                    PASSPHRASE,
+                    &tampered
+                )
+                .is_err()
+            );
         }
 
         // The v1 profile admits a single HKDF domain and closed AAD.
@@ -1421,7 +1498,14 @@ mod tests {
         rebranded.domain_separation.subdomain = "other_vault".to_owned();
         assert!(rebranded.validate().is_err());
         assert!(serde_json::to_value(&rebranded).is_err());
-        assert!(decrypt_key_backup_envelope(PASSPHRASE, &rebranded).is_err());
+        assert!(
+            decrypt_key_backup_envelope(
+                &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+                PASSPHRASE,
+                &rebranded
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -1436,7 +1520,14 @@ mod tests {
                 .parse()
                 .unwrap(),
         );
-        assert!(decrypt_key_backup_envelope(PASSPHRASE, &tampered).is_err());
+        assert!(
+            decrypt_key_backup_envelope(
+                &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+                PASSPHRASE,
+                &tampered
+            )
+            .is_err()
+        );
 
         // The builder refuses the same disagreement up front.
         let sign = recording_signer(&seen);
@@ -1471,7 +1562,12 @@ mod tests {
 
         let mut tampered = envelope.clone();
         tampered.ciphertext_digest = Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap();
-        let error = decrypt_key_backup_envelope(PASSPHRASE, &tampered).unwrap_err();
+        let error = decrypt_key_backup_envelope(
+            &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+            PASSPHRASE,
+            &tampered,
+        )
+        .unwrap_err();
         assert!(
             matches!(error, KeyBackupError::InvalidInput(message) if message.contains("backup ciphertext does not match its canonical SHA-256 address"))
         );
@@ -1482,7 +1578,14 @@ mod tests {
         swapped.ciphertext_digest =
             Hash::new(sha256_digest(base64url_decode(&forged).unwrap())).unwrap();
         swapped.ciphertext = Base64UrlString::new(forged).unwrap();
-        assert!(decrypt_key_backup_envelope(PASSPHRASE, &swapped).is_err());
+        assert!(
+            decrypt_key_backup_envelope(
+                &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+                PASSPHRASE,
+                &swapped
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -1506,8 +1609,13 @@ mod tests {
         let mut tampered = envelope;
         tampered.encryption.key_commitment =
             Some(Hash::new(format!("sha256:{}", "1".repeat(64))).unwrap());
-        let error = decrypt_key_backup_envelope(PASSPHRASE, &tampered).unwrap_err();
-        assert!(error.to_string().contains("key_commitment mismatch"));
+        let error = decrypt_key_backup_envelope(
+            &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+            PASSPHRASE,
+            &tampered,
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("untrusted_backup_signature"));
     }
 
     #[test]
@@ -1550,7 +1658,14 @@ mod tests {
             successor.domain_separation.subdomain,
             predecessor.domain_separation.subdomain
         );
-        assert!(decrypt_key_backup_envelope(PASSPHRASE, &successor).is_ok());
+        assert!(
+            decrypt_key_backup_envelope(
+                &ed25519_dalek::SigningKey::from_bytes(&[42; 32]).verifying_key(),
+                PASSPHRASE,
+                &successor
+            )
+            .is_ok()
+        );
 
         let without_source = build_key_backup_successor_envelope(
             "ak:backup:01964137-0000-7000-8000-00000000000e"
