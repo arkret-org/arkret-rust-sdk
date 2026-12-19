@@ -91,7 +91,7 @@ pub struct InviteLocatorIssueRequestBody {
     pub one_time_use: Option<bool>,
     #[serde(
         default,
-        deserialize_with = "crate::serde_absence::deserialize_present_nullable",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null",
         skip_serializing_if = "Option::is_none"
     )]
     pub display_hint: Option<Option<PrincipalLocatorDisplayHint>>,

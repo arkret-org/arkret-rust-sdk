@@ -4,7 +4,7 @@
 //! the value-side companions that need no clock or entropy: component
 //! parsing, ordering comparison, format validation, and the two-tier
 //! future-drift check from `encoding.md` §7.2. The monotonic generator
-//! (which needs a wall clock) lives in the `arkret-hlc` behavior crate.
+//! (which needs a wall clock) lives in the `arkret_wire::hlc_generator` module.
 
 use std::time::Duration;
 

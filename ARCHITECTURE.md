@@ -111,8 +111,8 @@ store before they are exposed publicly.
 ```text
 HTTP client / federation / push
     -> sync protocol responses
-    -> garth::sync_client::SyncResponseProcessor
-    -> garth::ArkretClient / ProjectionMount
+    -> Garth replica and current-state ingestion
+    -> garth::projection::ClientProjector
     -> application event handlers
 ```
 

@@ -439,7 +439,7 @@ struct DeviceAuthorizePayloadWire {
     expected_control_commit_id: Option<arkret_wire::StreamCommitId>,
     #[serde(
         default,
-        deserialize_with = "crate::serde_absence::deserialize_present_nullable"
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
     )]
     expected_device_commit_id: Option<Option<arkret_wire::StreamCommitId>>,
 }

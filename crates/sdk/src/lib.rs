@@ -557,10 +557,8 @@ pub use arkret_identifiers::hlc::{
 pub use arkret_models_collaboration::{
     SignalAgentProductAuthority, SignalDeliveryAuthority, SignalProductAuthority, SignalStreamFrame,
 };
-// The narrow MLS persistence ports are part of the `CryptoStore` supertrait
-// contract (owned by arkret-models-crypto, OpenMLS-free), so surface them on the
-// umbrella independently of the heavier `mls` group-machine feature.
-pub use arkret_models_crypto::{MlsCommitSource, MlsGroupStateSink};
+// The snapshot sink is usable independently of the MLS group machine.
+pub use arkret_models_crypto::MlsGroupStateSink;
 pub use arkret_models_identity::actor_profile::{AppletInteractionIntent, AppletInteractionMode};
 #[cfg(feature = "server")]
 pub use arkret_server::AppletHandler;
