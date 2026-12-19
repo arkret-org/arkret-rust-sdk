@@ -204,6 +204,19 @@ pub struct GeneratedObjectShape {
     pub trusted_extension_prefixes: Vec<String>,
 }
 
+fn schema_pointer<'a>(document: &'a Value, pointer: &str) -> Option<&'a Value> {
+    if !pointer.starts_with('/')
+        || pointer
+            .match_indices('~')
+            .any(|(i, _)| !matches!(pointer.as_bytes().get(i + 1), Some(b'0' | b'1')))
+    {
+        return None;
+    }
+    document
+        .pointer(pointer)
+        .filter(|value| value.is_object() || value.is_boolean())
+}
+
 impl ProtocolSchemaRegistry {
     /// Create an empty schema registry.
     pub fn new() -> Self {
@@ -239,7 +252,7 @@ impl ProtocolSchemaRegistry {
                 "schema '{schema_id}' fragment must start with '#': {fragment}"
             ))
         })?;
-        if !pointer.is_empty() && schema.pointer(pointer).is_none() {
+        if schema_pointer(&schema, pointer).is_none() {
             return Err(SchemaError::Protocol(format!(
                 "schema '{schema_id}' has unresolved fragment '{fragment}'"
             )));
@@ -307,7 +320,7 @@ impl ProtocolSchemaRegistry {
         if fragment.is_empty() {
             return Some(root);
         }
-        root.pointer(fragment)
+        schema_pointer(root, fragment)
     }
 
     /// Iterate schema IDs.
@@ -503,7 +516,14 @@ impl ProtocolSchemaRegistry {
                     "schema '{base_id}' already targets a registered fragment"
                 )));
             }
-            (None, false) => Some(requested_fragment),
+            (None, false) if schema_pointer(root, requested_fragment).is_some() => {
+                Some(requested_fragment)
+            }
+            (None, false) => {
+                return Err(SchemaError::Protocol(format!(
+                    "schema '{base_id}' has unresolved fragment '#{requested_fragment}'"
+                )));
+            }
             (None, true) => None,
         };
 

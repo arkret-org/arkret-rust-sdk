@@ -937,7 +937,7 @@ pub struct AppletActorView {
 pub struct AppletGhostLookupQuery {
     pub applet_id: AppletId,
     pub realm_id: RealmId,
-    #[serde(deserialize_with = "deserialize_protocol")]
+    #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub instance_id: String,
@@ -1034,18 +1034,21 @@ fn deserialize_realm_actor<'de, D: serde::Deserializer<'de>>(
     Ok(actor)
 }
 
-pub(crate) fn deserialize_protocol<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> std::result::Result<String, D::Error> {
-    let protocol = String::deserialize(deserializer)?;
-    if !arkret_wire::valid_ghost_protocol(&protocol) {
-        return Err(serde::de::Error::custom("invalid Applet protocol"));
-    }
-    Ok(protocol)
-}
-
 #[cfg(test)]
 mod actor_view_tests {
+    #[test]
+    fn applet_protocol_external_ref_rejects_invalid_input_and_mutated_output() {
+        let mut value = serde_json::json!({"protocol":"s_2.x-y","external_id":"room"});
+        let mut reference = serde_json::from_value::<super::ExternalRef>(value.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&reference).unwrap(), value);
+        for invalid in ["", "a\n", "Mixed", "a/b", &"a".repeat(65)] {
+            value["protocol"] = serde_json::json!(invalid);
+            assert!(serde_json::from_value::<super::ExternalRef>(value.clone()).is_err());
+            reference.protocol = invalid.into();
+            assert!(serde_json::to_value(&reference).is_err());
+        }
+    }
+
     use arkret_wire::{AccountId, SchemaId};
     use serde_json::json;
 
@@ -1214,7 +1217,7 @@ pub struct AppletRealmView {
 /// Wire boundary: `applet-edge-operations.schema.json#/$defs/applet_protocol_metadata`.
 #[serde(deny_unknown_fields)]
 pub struct AppletProtocolMetadata {
-    #[serde(deserialize_with = "deserialize_protocol")]
+    #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     pub display_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]

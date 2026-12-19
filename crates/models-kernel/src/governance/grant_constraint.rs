@@ -408,6 +408,7 @@ pub fn has_retired_session_constraint(value: &Value) -> bool {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GhostChannelBinding {
+    #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub instance_id: String,
@@ -1238,6 +1239,43 @@ impl CapabilityGrant {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn applet_protocol_tokens_are_checked_before_ghost_authorization() {
+        use crate::events_payloads::realm::GhostExternalRef;
+
+        for protocol in [
+            "a",
+            "s_2.x-y",
+            &"a".repeat(64),
+            "",
+            "Slack",
+            "a\n",
+            "a/b",
+            &"a".repeat(65),
+        ] {
+            let valid = matches!(protocol, "a" | "s_2.x-y") || protocol == "a".repeat(64);
+            let namespace = serde_json::json!({"protocol":protocol,"instance_id":"tenant"});
+            let mut identity = namespace.clone();
+            identity["external_user_id"] = serde_json::json!("user");
+            let mut channel = namespace.clone();
+            channel["location_id"] = serde_json::json!("room");
+            channel["strand_id"] =
+                serde_json::json!("ak:strand:AUOjN8M8xm-W1G1Ve9UR6sHKJh7JPG7bM8ZDnzcGJ2Vh");
+            assert_eq!(
+                serde_json::from_value::<GhostExternalNamespace>(namespace).is_ok(),
+                valid
+            );
+            assert_eq!(
+                serde_json::from_value::<GhostExternalRef>(identity).is_ok(),
+                valid
+            );
+            assert_eq!(
+                serde_json::from_value::<GhostChannelBinding>(channel).is_ok(),
+                valid
+            );
+        }
+    }
 
     #[test]
     fn represented_ghost_cannot_receive_a_managed_role_constraint() {

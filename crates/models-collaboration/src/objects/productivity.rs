@@ -1043,8 +1043,12 @@ impl PinAddPayload {
 
 impl PinOperation {
     pub fn from_event(event: &arkret_wire::Event) -> Result<Self> {
-        let value = serde_json::to_value(&event.payload)?;
-        Ok(match event.kind {
+        Self::from_payload(&event.kind, serde_json::to_value(&event.payload)?)
+    }
+
+    /// Decode an accepted projection using the original signed kind.
+    pub fn from_payload(kind: &arkret_wire::EventKind, value: Value) -> Result<Self> {
+        Ok(match kind {
             arkret_wire::EventKind::PinAdd => Self::Add(serde_json::from_value(value)?),
             arkret_wire::EventKind::PinRemove => Self::Remove(serde_json::from_value(value)?),
             arkret_wire::EventKind::PinReorder => Self::Reorder(serde_json::from_value(value)?),
@@ -1452,10 +1456,16 @@ pub struct FileTransferRecord {
     pub kind: String,
     pub transfer_id: String,
     pub blob_ref: String,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub blob_size_bytes: u64,
     pub media_type: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub filename: Option<String>,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub plaintext_size_bytes: u64,
     pub access: FileTransferAccess,
     pub encryption: FileTransferEncryption,
@@ -1471,6 +1481,14 @@ impl FileTransferRecord {
         if self.kind != "file_transfer" {
             return Err(WireError::Protocol(
                 "file-transfer record kind must be file_transfer".to_owned(),
+            ));
+        }
+        if self.blob_size_bytes > arkret_canonical::serde_helpers::json_safe_u64::MAX_JSON_SAFE_UINT
+            || self.plaintext_size_bytes
+                > arkret_canonical::serde_helpers::json_safe_u64::MAX_JSON_SAFE_UINT
+        {
+            return Err(WireError::Protocol(
+                "unsafe file-transfer byte count".into(),
             ));
         }
         validate_file_transfer_id(&self.transfer_id)?;
@@ -1555,8 +1573,22 @@ impl FileTransferRecord {
 #[serde(deny_unknown_fields)]
 pub struct FileTransferAccess {
     pub visibility: FileTransferAccessVisibility,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "read_transfer_recipients"
+    )]
     pub recipient_device_ids: Vec<String>,
+}
+
+fn read_transfer_recipients<'de, D: serde::Deserializer<'de>>(
+    input: D,
+) -> std::result::Result<Vec<String>, D::Error> {
+    let ids = Vec::<String>::deserialize(input)?;
+    if ids.is_empty() {
+        return Err(serde::de::Error::custom("empty file-transfer recipients"));
+    }
+    Ok(ids)
 }
 
 impl FileTransferAccess {
@@ -1698,7 +1730,12 @@ impl FileTransferKeyDelivery {
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::AccountDataWrappedKey { content_key } => {
-                validate_base64url("file-transfer content_key", content_key)
+                if arkret_wire::base64url::base64url_decode(content_key)?.len() != 32 {
+                    return Err(WireError::Protocol(
+                        "invalid file-transfer key length".into(),
+                    ));
+                }
+                Ok(())
             }
             Self::ToDeviceWrappedKey { key_message_kind } => {
                 if key_message_kind == FILE_TRANSFER_KEY_MESSAGE_KIND {
@@ -1823,7 +1860,14 @@ impl FileTransferValue {
     }
 
     /// Reconcile the decrypted holder value before issuing a fresh revision CAS.
-    pub fn merge_current(self, current: Self, namespace_key: &[u8], key: &str) -> Result<Self> {
+    pub fn merge_current(
+        self,
+        current: Self,
+        namespace_key: &[u8],
+        key: &str,
+        now: &str,
+        deletion_hlc: Hlc,
+    ) -> Result<Self> {
         self.validate_for_account_data_key(namespace_key, key)?;
         current.validate_for_account_data_key(namespace_key, key)?;
         if self.transfer_id() != current.transfer_id() {
@@ -1831,13 +1875,16 @@ impl FileTransferValue {
                 "file-transfer identity mismatch".into(),
             ));
         }
-        let keep_local = match (&self, &current) {
+        // Observe expiry on both sides before LWW can discard the expired copy.
+        let local = self.expire(now, deletion_hlc.clone())?;
+        let current = current.expire(now, deletion_hlc)?;
+        let keep_local = match (&local, &current) {
             (Self::Deleted(a), Self::Deleted(b)) => a.updated_hlc.as_str() > b.updated_hlc.as_str(),
             (Self::Deleted(_), _) => true,
             (_, Self::Deleted(_)) => false,
             (Self::Live(a), Self::Live(b)) => a.updated_hlc > b.updated_hlc,
         };
-        Ok(if keep_local { self } else { current })
+        Ok(if keep_local { local } else { current })
     }
 
     /// Evaluate after authenticating and decrypting the current account-data value.
@@ -1865,7 +1912,19 @@ impl FileTransferValue {
         ))
     }
 
-    pub fn check_key_recipient(&self, transfer_id: &str, device_id: &str, now: &str) -> Result<()> {
+    pub fn check_key_recipient(
+        &self,
+        transfer_id: &str,
+        device_id: &str,
+        now: &str,
+        envelope_expires_at: &str,
+    ) -> Result<()> {
+        canonical::validate_timestamp_canonical(envelope_expires_at)?;
+        if now >= envelope_expires_at {
+            return Err(WireError::Protocol(
+                "expired file-transfer key delivery".into(),
+            ));
+        }
         let record = self.live_at(now)?;
         if record.transfer_id != transfer_id
             || record.access.visibility != FileTransferAccessVisibility::DeviceBound

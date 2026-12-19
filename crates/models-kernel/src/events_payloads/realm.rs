@@ -1181,6 +1181,7 @@ pub use arkret_wire::RealmGhostId;
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct GhostExternalNamespace {
+    #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub instance_id: String,
@@ -1206,6 +1207,7 @@ impl GhostExternalNamespace {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GhostExternalRef {
+    #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
     pub instance_id: String,

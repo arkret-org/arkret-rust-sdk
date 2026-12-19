@@ -1003,6 +1003,9 @@ fn deserialize_plain_content<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> std::result::Result<Option<ContentBlock>, D::Error> {
     let value = ContentBlock::deserialize(deserializer)?;
+    value
+        .validate_media_carrier(false)
+        .map_err(serde::de::Error::custom)?;
     if value.contains_verification() {
         return Err(serde::de::Error::custom(
             "Direct controls require encrypted content",

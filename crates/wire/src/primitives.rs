@@ -829,7 +829,7 @@ impl ReadScopeKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "ReadCursorScopeWire")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ReadCursorScope {
     pub kind: ReadScopeKind,
@@ -837,6 +837,36 @@ pub struct ReadCursorScope {
     pub container_ref: Option<String>,
     #[serde(rename = "track_name", skip_serializing_if = "Option::is_none")]
     pub track: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReadCursorScopeWire {
+    kind: ReadScopeKind,
+    #[serde(
+        default,
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    container_ref: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    track_name: Option<String>,
+}
+
+impl TryFrom<ReadCursorScopeWire> for ReadCursorScope {
+    type Error = WireError;
+
+    fn try_from(value: ReadCursorScopeWire) -> Result<Self> {
+        let scope = Self {
+            kind: value.kind,
+            container_ref: value.container_ref,
+            track: value.track_name,
+        };
+        scope.validate()?;
+        Ok(scope)
+    }
 }
 
 impl ReadCursorScope {
@@ -890,16 +920,19 @@ impl ReadCursorScope {
                     "read_scope.track_name must be omitted when kind is realm".to_owned(),
                 ));
             }
-        } else if self
-            .container_ref
-            .as_deref()
-            .unwrap_or("")
-            .trim()
-            .is_empty()
-        {
-            return Err(WireError::Protocol(
-                "read_scope.container_ref is required when kind is not realm".to_owned(),
-            ));
+        } else {
+            let reference = self.container_ref.as_deref().unwrap_or_default();
+            let valid = match self.kind {
+                ReadScopeKind::Strand => StrandId::new(reference).is_ok(),
+                ReadScopeKind::Space => SpaceId::new(reference).is_ok(),
+                ReadScopeKind::Thread => MessageId::new(reference).is_ok(),
+                _ => false,
+            };
+            if !valid {
+                return Err(WireError::Protocol(
+                    "read_scope.container_ref must identify an object of the selected kind".into(),
+                ));
+            }
         }
 
         match self.kind {

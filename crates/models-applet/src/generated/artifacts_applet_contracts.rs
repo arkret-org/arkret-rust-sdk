@@ -155,6 +155,7 @@ pub struct WidgetEffect {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExternalRef {
+    #[serde(with = "arkret_wire::applet_protocol")]
     pub protocol: String,
     pub external_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]

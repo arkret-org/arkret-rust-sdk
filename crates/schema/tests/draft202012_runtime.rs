@@ -250,6 +250,42 @@ fn runtime_resolves_external_refs_and_enforces_ref_siblings() {
 }
 
 #[test]
+fn registered_fragments_must_select_a_schema_without_falling_back_to_the_root() {
+    let mut registry = ProtocolSchemaRegistry::new();
+    let document = json!({
+        "$id": "https://example.test/pointer.schema.json",
+        "description": "not a schema",
+        "$defs": { "bad~2": true, "a/b~": false },
+        "allOf": [true]
+    });
+    registry.register("root", document.clone());
+    for fragment in [
+        "#",
+        "#/description",
+        "#/allOf/-1",
+        "#/allOf/00",
+        "#/$defs/bad~2",
+        "##/allOf/0",
+    ] {
+        assert!(
+            registry
+                .register_fragment("invalid", document.clone(), fragment)
+                .is_err()
+        );
+        assert!(registry.schema("invalid").is_none());
+        if fragment != "#" {
+            let id = format!("root{fragment}");
+            assert!(registry.schema(&id).is_none());
+            assert!(registry.validate_value(&id, &json!(1)).is_err());
+        }
+    }
+    registry
+        .register_fragment("escaped", document, "#/$defs/a~1b~0")
+        .unwrap();
+    assert_eq!(registry.schema("escaped"), Some(&json!(false)));
+}
+
+#[test]
 fn logical_schema_ids_can_target_registered_document_fragments() {
     let mut registry = ProtocolSchemaRegistry::new();
     registry

@@ -184,7 +184,7 @@ impl Client {
         }
         let page: arkret_models_collaboration::objects::read_receipts::ReadCursorPage =
             self.send_json(builder).await?;
-        page.validate()?;
+        page.validate_for_request(realm_id, query)?;
         Ok(page)
     }
 

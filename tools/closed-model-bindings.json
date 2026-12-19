@@ -6627,7 +6627,9 @@
                 "name": "protocol",
                 "visibility": "pub",
                 "type": "String",
-                "attributes": []
+                "attributes": [
+                  "#[serde(with = \"arkret_wire::applet_protocol\")]"
+                ]
               },
               "external_id": {
                 "name": "external_id",

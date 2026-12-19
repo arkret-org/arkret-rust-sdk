@@ -343,13 +343,71 @@ mod tests {
             let live = FileTransferValue::Live(Box::new(record));
             live.validate_for_account_data_key(namespace, &key).unwrap();
             assert_eq!(
-                live.check_key_recipient(&id, &device, before).is_ok(),
+                live.check_key_recipient(&id, &device, before, expiry)
+                    .is_ok(),
                 bound
             );
             assert!(live.live_at(expiry).is_err());
+            assert!(
+                live.check_key_recipient(&id, &device, before, before)
+                    .is_err()
+            );
+            let mut tied = live.clone();
+            if let FileTransferValue::Live(value) = &mut tied {
+                value.status = arkret_models_collaboration::objects::productivity::FileTransferStatus::Dismissed;
+            }
+            assert_eq!(
+                live.clone()
+                    .merge_current(tied.clone(), namespace, &key, before, later.clone())
+                    .unwrap(),
+                tied
+            );
+            if !bound {
+                let mut invalid_key = live.clone();
+                if let FileTransferValue::Live(value) = &mut invalid_key {
+                    value.encryption.key_delivery =
+                        FileTransferKeyDelivery::AccountDataWrappedKey {
+                            content_key: "AA".into(),
+                        };
+                }
+                assert!(
+                    invalid_key
+                        .validate_for_account_data_key(namespace, &key)
+                        .is_err()
+                );
+            }
+            let mut newer = live.clone();
+            if let FileTransferValue::Live(value) = &mut newer {
+                value.retention_expires_at = "2026-10-01T00:00:00.000Z".into();
+                value.updated_hlc = "01970e589d21-0005-a13f9c2e".into();
+            }
+            for (local, current) in [(&live, &newer), (&newer, &live)] {
+                let merged = local
+                    .clone()
+                    .merge_current(current.clone(), namespace, &key, expiry, later.clone())
+                    .unwrap();
+                assert!(matches!(merged, FileTransferValue::Deleted(_)));
+            }
+            let raw = serde_json::to_value(&live).unwrap();
+            for (field, invalid) in [
+                ("filename", json!(null)),
+                ("blob_size_bytes", json!(9007199254740992u64)),
+                ("plaintext_size_bytes", json!(9007199254740992u64)),
+            ] {
+                let mut value = raw.clone();
+                value[field] = invalid;
+                assert!(serde_json::from_value::<FileTransferValue>(value).is_err());
+            }
+            let mut empty = raw.clone();
+            empty["access"]["recipient_device_ids"] = json!([]);
+            assert!(serde_json::from_value::<FileTransferValue>(empty).is_err());
             let deleted = live.clone().delete(earlier.clone());
             let expired = live.clone().expire(expiry, later.clone()).unwrap();
-            assert!(deleted.check_key_recipient(&id, &device, before).is_err());
+            assert!(
+                deleted
+                    .check_key_recipient(&id, &device, before, expiry)
+                    .is_err()
+            );
             assert!(expired.live_at(before).is_err());
             assert!(
                 deleted
@@ -365,7 +423,7 @@ mod tests {
             ] {
                 let merged = local
                     .clone()
-                    .merge_current(current.clone(), namespace, &key)
+                    .merge_current(current.clone(), namespace, &key, before, later.clone())
                     .unwrap();
                 assert_eq!(&merged, expected);
             }

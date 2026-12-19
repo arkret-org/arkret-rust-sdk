@@ -270,3 +270,30 @@ fn forward_tree_never_reenters_interactive_or_forwarded_content() {
     assert!(parsed.attachment_slots().unwrap().is_empty());
     assert!(parsed.blob_ref().is_none());
 }
+
+#[test]
+fn forwarded_protected_media_is_only_valid_after_opening_an_envelope() {
+    use arkret_models_collaboration::events_payloads::MessageCreatePayload;
+    let card = json!({
+        "kind":"ak.content.forwarded","body":"snapshot",
+        "forwarded":{"forwarded_messages":[{"snapshot_content":{
+            "kind":"ak.content.composite","body":"album","parts":[
+                {"kind":"ak.content.file","body":"file","filename":"a.txt","attachment":attachment()}
+            ]
+        }}]}
+    });
+    let block = ContentBlock::from_value(card.clone()).unwrap();
+    block.validate_media_carrier(true).unwrap();
+    assert_eq!(
+        block.attachment_slots().unwrap()[0].0,
+        "/forwarded/forwarded_messages/0/snapshot_content/parts/0/attachment"
+    );
+    let mut payload = json!({
+        "strand_id":"ak:strand:AbrgMKK4KXMpRsGsFrsEQEsjo207metUd4zt8yjzB-UH",
+        "track_name":"discussion",
+        "content":card
+    });
+    assert!(serde_json::from_value::<MessageCreatePayload>(payload.clone()).is_err());
+    payload["content"] = json!({"kind":"ak.content.text","body":"plain"});
+    serde_json::from_value::<MessageCreatePayload>(payload).unwrap();
+}

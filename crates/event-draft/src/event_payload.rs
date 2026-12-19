@@ -356,7 +356,12 @@ event_payload_accessors! {
         event_spec::SidecarContextAttach => (as_sidecar_context_attach, SidecarContextAttachPayload, SidecarContextAttachPayload::validate),
         event_spec::SidecarExchangeControl => (as_sidecar_exchange_control, SidecarExchangeControlPayload, SidecarExchangeControlPayload::validate),
         event_spec::MessageCreate => (as_message_create, MessageCreatePayload, |payload: &MessageCreatePayload| payload.to_value().map(|_| ())),
-        event_spec::MessageRevise => (as_message_revise, MessageRevisePayload),
+        event_spec::MessageRevise => (as_message_revise, MessageRevisePayload, |payload: &MessageRevisePayload| -> Result<()> {
+            if let Some(content) = &payload.content {
+                content.validate_media_carrier(false)?;
+            }
+            Ok(())
+        }),
         event_spec::MessageRedact => (as_message_redact, MessageRedactPayload),
         event_spec::ReactionAdd => (as_reaction_add, ReactionPayload),
         event_spec::ReactionRemove => (as_reaction_remove, ReactionRemovePayload, ReactionRemovePayload::validate),

@@ -235,6 +235,24 @@ pub struct ReadCursorPage {
 }
 
 impl ReadCursorPage {
+    pub fn validate_for_request(
+        &self,
+        realm: Option<&RealmId>,
+        query: &arkret_wire::cursor::PageQuery,
+    ) -> Result<()> {
+        query.validate(200)?;
+        self.validate()?;
+        if self.markers.len() > query.limit.unwrap_or(100) as usize
+            || realm.is_some_and(|id| self.markers.iter().any(|marker| &marker.realm_id != id))
+            || self.next_cursor.is_some() && query.cursor == self.next_cursor
+        {
+            return Err(WireError::Protocol(
+                "read cursor response violates request bounds".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<()> {
         arkret_wire::cursor::validate_page_boundary(
             self.markers.len(),
@@ -371,6 +389,17 @@ mod read_cursor_tests {
             has_more: false,
         };
         page.validate().unwrap();
+        let mut query = arkret_wire::cursor::PageQuery {
+            cursor: None,
+            limit: Some(2),
+        };
+        page.validate_for_request(None, &query).unwrap();
+        assert!(
+            page.validate_for_request(Some(&first.realm_id), &query)
+                .is_err()
+        );
+        query.limit = Some(1);
+        assert!(page.validate_for_request(None, &query).is_err());
         page.markers.reverse();
         assert!(page.validate().is_err());
         page.markers = vec![

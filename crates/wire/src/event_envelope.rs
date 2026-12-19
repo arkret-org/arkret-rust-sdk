@@ -937,6 +937,26 @@ pub struct AccountDeviceProducer {
     pub device_id: arkret_identifiers::DeviceId,
 }
 
+/// Enforce the same external protocol token on every inbound and outbound carrier.
+pub mod applet_protocol {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(value: &str, serializer: S) -> Result<S::Ok, S::Error> {
+        if !super::valid_ghost_protocol(value) {
+            return Err(serde::ser::Error::custom("invalid Applet protocol"));
+        }
+        serializer.serialize_str(value)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        if !super::valid_ghost_protocol(&value) {
+            return Err(serde::de::Error::custom("invalid Applet protocol"));
+        }
+        Ok(value)
+    }
+}
+
 /// External protocol token shared by Ghost registration and signed business Events.
 #[must_use]
 pub fn valid_ghost_protocol(value: &str) -> bool {
