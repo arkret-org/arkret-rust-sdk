@@ -1,8 +1,11 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/agent-operations.schema.json
+// Input: schemas/authenticated-signer-resolution-evidence.schema.json
 // Input: schemas/common-ids.schema.json
+// Input: schemas/event-payload.schema.json
 // Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/sidecar.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -66,8 +69,13 @@ pub struct AgentPage {
 #[serde(deny_unknown_fields)]
 pub struct AgentView {
     pub agent: AgentProjection,
-    #[serde(default)]
-    pub grants: Vec<arkret_models_kernel::governance::agent_artifacts::AgentGrantView>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub grants: arkret_canonical::OptionalField<
+        Vec<arkret_models_kernel::governance::agent_artifacts::AgentGrantView>,
+    >,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub key_state: Option<KeyState>,
@@ -89,8 +97,11 @@ pub struct KeyState {
     pub controller_account_id: AccountId,
     pub principal_control_realm_id: RealmId,
     pub requested_scope: AgentKeyScope,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub active_authorizations: Vec<AgentKeyAuthorizationState>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub active_authorizations: arkret_canonical::OptionalField<Vec<AgentKeyAuthorizationState>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub current_signer_evidence: Option<KeyStateCurrentSignerEvidence>,

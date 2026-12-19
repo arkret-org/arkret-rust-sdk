@@ -2,12 +2,20 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
 // Input: schemas/agent-operations.schema.json
+// Input: schemas/applet-install-plan.schema.json
+// Input: schemas/authority-commit-operations.schema.json
 // Input: schemas/common-ids.schema.json
+// Input: schemas/content-encryption.schema.json
+// Input: schemas/decimal-integers.schema.json
+// Input: schemas/detached-object-signature.schema.json
+// Input: schemas/key-backup-active-series.schema.json
 // Input: schemas/key-backup-unlock-proof.schema.json
 // Input: schemas/key-backup.schema.json
 // Input: schemas/keys-operations.schema.json
 // Input: schemas/realm-actor-material.schema.json
 // Input: schemas/realm-actor.schema.json
+// Input: schemas/recovery-policy.schema.json
+// Input: schemas/stream-commit.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -196,8 +204,8 @@ pub struct RealmActorBackupMetadata {
     pub series_id: arkret_wire::BackupSeriesId,
     pub series_sequence: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "deserialize_present_nullable")]
-    pub supersedes_id: Option<Option<arkret_wire::BackupId>>,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub supersedes_id: Option<arkret_wire::BackupId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub supersedes_digest: Option<arkret_wire::Hash>,
@@ -424,6 +432,7 @@ pub struct RealmActorDeviceKeyBackupUnlockProof {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: arkret_canonical::Timestamp,
     pub signature_proof: crate::KeyBackupUnlockSignatureProof,
+    #[serde(with = "device_unlock_kind")]
     pub kind: RealmActorBackupUnlockChallengeKind,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: arkret_canonical::Timestamp,
@@ -437,6 +446,7 @@ pub struct RealmActorDeviceKeyBackupUnlockProof {
     pub recipient_ref: arkret_wire::CommittedEventRef,
     pub device_authorize_event_id: arkret_wire::EventId,
     pub device_generation: u64,
+    #[serde(with = "device_unlock_purpose")]
     #[serde(rename = "unlock_kind")]
     pub purpose: RealmActorBackupUnlockChallengePurpose,
     pub envelope_digest: arkret_wire::Hash,
@@ -457,6 +467,7 @@ pub struct RealmActorManagerKeyBackupUnlockProof {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: arkret_canonical::Timestamp,
     pub signature_proof: crate::KeyBackupUnlockSignatureProof,
+    #[serde(with = "manager_unlock_kind")]
     pub kind: RealmActorBackupUnlockChallengeKind,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: arkret_canonical::Timestamp,
@@ -468,6 +479,7 @@ pub struct RealmActorManagerKeyBackupUnlockProof {
     pub manager_ref: arkret_wire::CommittedEventRef,
     pub recovery_ref: arkret_wire::CommittedEventRef,
     pub recipient_ref: arkret_wire::CommittedEventRef,
+    #[serde(with = "manager_unlock_purpose")]
     #[serde(rename = "unlock_kind")]
     pub purpose: RealmActorBackupUnlockChallengePurpose,
     pub envelope_digest: arkret_wire::Hash,

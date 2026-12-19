@@ -26,8 +26,6 @@ use super::SignatureMaterial;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceReanchorPayload {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
     pub recovery_authority_kind: RecoveryAuthorityKind,
     pub recovery_policy_id: PolicyId,
     pub recovery_policy_revision: u64,
@@ -37,6 +35,8 @@ pub struct DeviceReanchorPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did_root_evidence_digest: Option<Hash>,
     pub replacement_authorize_payload_digest: Hash,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
 }
 
 #[derive(Deserialize)]
@@ -349,16 +349,16 @@ pub enum DeviceAuthorizationScopes {
 #[derive(Clone, Debug, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceAuthorizePayload {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub endpoint_capability_cert: Option<arkret_wire::EndpointCapabilityCert>,
     pub device_id: DeviceId,
     pub device_public_key_did: arkret_wire::DidKey,
     pub hpke_key: NonEmptyString,
     pub algorithms: Vec<NonEmptyString>,
     pub device_key_algorithm: NonEmptyString,
     pub authorized_by: DeviceOrPrincipalRef,
+    pub authorization_binding_kind: DeviceAuthorizationBindingKind,
+    /// PCR-local device generation accepted by the governing Station. This is
+    /// never a DID `versionId`.
+    pub authorized_device_generation: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scopes: Option<DeviceAuthorizationScopes>,
     #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_canonical_timestamp")]
@@ -369,24 +369,23 @@ pub struct DeviceAuthorizePayload {
         serialize_with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp::serialize"
     )]
     pub expires_at: Option<Timestamp>,
-    pub authorization_binding_kind: DeviceAuthorizationBindingKind,
-    /// PCR-local device generation accepted by the governing Station. This is
-    /// never a DID `versionId`.
-    #[serde(rename = "authorized_device_generation")]
-    pub authorized_generation_ref: u64,
     pub device_signature: SignatureMaterial,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_session_id: Option<RecoverySessionId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pairing_challenge_transcript_digest: Option<Hash>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pairing_proof_context: Option<crate::device_pairing::PairingProofContext>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub applet_id: Option<AppletId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_control_commit_id: Option<arkret_wire::StreamCommitId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_device_commit_id: Option<Option<arkret_wire::StreamCommitId>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pairing_proof_context: Option<crate::device_pairing::PairingProofContext>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub endpoint_capability_cert: Option<arkret_wire::EndpointCapabilityCert>,
 }
 
 #[derive(Deserialize)]
@@ -421,8 +420,7 @@ struct DeviceAuthorizePayloadWire {
     )]
     expires_at: Option<Timestamp>,
     authorization_binding_kind: DeviceAuthorizationBindingKind,
-    #[serde(rename = "authorized_device_generation")]
-    authorized_generation_ref: u64,
+    authorized_device_generation: u64,
     device_signature: SignatureMaterial,
     #[serde(
         default,
@@ -475,7 +473,7 @@ impl<'de> Deserialize<'de> for DeviceAuthorizePayload {
             not_before: wire.not_before,
             expires_at: wire.expires_at,
             authorization_binding_kind: wire.authorization_binding_kind,
-            authorized_generation_ref: wire.authorized_generation_ref,
+            authorized_device_generation: wire.authorized_device_generation,
             device_signature: wire.device_signature,
             recovery_session_id: wire.recovery_session_id,
             pairing_challenge_transcript_digest: wire.pairing_challenge_transcript_digest,
@@ -496,7 +494,7 @@ impl DeviceAuthorizePayload {
         if self.device_key_algorithm.as_str() != "Ed25519" {
             return Err("device_authorize_device_key_algorithm_unsupported");
         }
-        let generation = self.authorized_generation_ref;
+        let generation = self.authorized_device_generation;
         let algorithms_match = |names: &[String]| {
             names
                 .iter()
@@ -574,11 +572,11 @@ impl DeviceAuthorizePayload {
                 return Err("device_authorize_endpoint_key_mismatch");
             }
         }
-        if self.authorized_generation_ref == 0 {
+        if self.authorized_device_generation == 0 {
             return Err("device_authorize_generation_ref_must_be_positive");
         }
         if self.authorization_binding_kind == DeviceAuthorizationBindingKind::RegistrationAnchor
-            && self.authorized_generation_ref != 1
+            && self.authorized_device_generation != 1
         {
             return Err("device_authorize_registration_generation_ref_must_be_one");
         }
@@ -678,7 +676,7 @@ impl DeviceAuthorizePayload {
             "device_public_key_did": self.device_public_key_did, "hpke_key": self.hpke_key,
             "algorithms": self.algorithms, "device_key_algorithm": self.device_key_algorithm,
             "authorized_by": self.authorized_by, "authorization_binding_kind": self.authorization_binding_kind,
-            "authorized_device_generation": self.authorized_generation_ref,
+            "authorized_device_generation": self.authorized_device_generation,
             "not_before": canonical::format_timestamp_canonical(self.not_before),
             "expires_at": self.expires_at.map(canonical::format_timestamp_canonical),
             "scopes": self.scopes, "applet_id": self.applet_id,
@@ -754,7 +752,7 @@ impl DeviceAuthorizePayload {
             "algorithms": self.algorithms,
             "device_key_algorithm": self.device_key_algorithm,
             "authorized_by": authorized_by,
-            "authorized_device_generation": self.authorized_generation_ref,
+            "authorized_device_generation": self.authorized_device_generation,
             "not_before": canonical::format_timestamp_canonical(self.not_before),
             "expires_at": expires_at.copied().map(canonical::format_timestamp_canonical),
             "scopes": self.scopes,
@@ -978,7 +976,7 @@ mod device_authorize_tests {
     fn generation_ref_round_trips_and_enters_the_possession_transcript() {
         let payload: DeviceAuthorizePayload =
             serde_json::from_value(registration_payload_value()).unwrap();
-        assert_eq!(payload.authorized_generation_ref, 1);
+        assert_eq!(payload.authorized_device_generation, 1);
         assert_eq!(
             serde_json::to_value(&payload).unwrap(),
             registration_payload_value()

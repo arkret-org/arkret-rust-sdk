@@ -65,8 +65,12 @@ pub struct ActorProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub resolution: Option<crate::PrincipalResolutionProjection>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub profile_fields: BTreeMap<String, Value>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    #[serde(with = "optional_profile_fields")]
+    pub profile_fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -124,7 +128,7 @@ impl ActorProfile {
             avatar_blob_ref: definition.avatar_blob_ref,
             accountable_principal_ids: definition.accountable_principal_ids,
             resolution: None,
-            profile_fields: definition.profile_fields,
+            profile_fields: definition.profile_fields.into(),
             created_at,
             updated_by: None,
             updated_at: None,
@@ -252,6 +256,10 @@ fn validate_display_members(
 fn validate_profile_text_fields(
     profile_fields: &BTreeMap<String, Value>,
 ) -> arkret_wire::Result<()> {
+    if let Some(intent) = profile_fields.get("applet_interaction") {
+        serde_json::from_value::<AppletInteractionIntent>(intent.clone())
+            .map_err(|error| WireError::Protocol(error.to_string()))?;
+    }
     for member in ["biography", "status_message"] {
         match profile_fields.get(member) {
             None => {}
@@ -429,3 +437,10 @@ pub enum AppletInteractionMode {
 }
 
 include!("generated/actor_profile_contracts.rs");
+
+arkret_wire::checked_wire_field!(
+    optional_profile_fields,
+    arkret_canonical::OptionalField<std::collections::BTreeMap<String, serde_json::Value>>,
+    super::validate_profile_text_fields
+);
+arkret_wire::checked_wire_field!(private_profile_fields, std::collections::BTreeMap<String,serde_json::Value>,super::validate_profile_text_fields);

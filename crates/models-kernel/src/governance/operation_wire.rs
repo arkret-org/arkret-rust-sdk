@@ -15,8 +15,8 @@ use serde_json::Value;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Policy {
-    pub schema: String,
     pub id: PolicyId,
+    pub schema: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
@@ -230,10 +230,6 @@ pub enum AppletPolicyTarget {
     ManagedActor {
         actor_id: ActorId,
     },
-}
-
-fn is_zero_i64(value: &i64) -> bool {
-    *value == 0
 }
 
 // Missing fields default to None; an explicitly present null is not an object,
@@ -466,9 +462,12 @@ pub struct Invite {
     /// Digest of the private invite delivery `introduction_evidence`. Raw
     /// locator tokens MUST NOT appear in durable Realm events.
     pub introduction_evidence_digest: Hash,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
     #[serde(rename = "capability_grant_ids")]
-    pub capability_grant_refs: Vec<GrantId>,
+    pub capability_grant_refs: arkret_canonical::OptionalField<Vec<GrantId>>,
     pub state: InviteState,
     /// Required by `invite.schema.json` — every invite carries a hard expiry.
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]

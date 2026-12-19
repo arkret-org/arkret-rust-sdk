@@ -1,6 +1,9 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/applet-authority-material.schema.json
+// Input: schemas/applet-edge-operations.schema.json
+// Input: schemas/applet-install-plan.schema.json
+// Input: schemas/common-ids.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart:

@@ -601,7 +601,7 @@ mod tests {
     fn a_next_cursor_outside_the_ak_cursor_form_is_rejected() {
         let mut list: AgentPage = serde_json::from_value(serde_json::json!({
             "agents": [agent_projection_value()],
-            "next_cursor": "ak:cursor:aGVsbG8-_",
+            "next_cursor": "ak:cursor:YUdWc2JHOC1f",
             "has_more": true
         }))
         .unwrap();
@@ -663,8 +663,13 @@ pub struct AgentVerifiedBirth {
 pub struct AgentControllerView {
     pub projection_kind: AgentControllerProjectionKind,
     pub agent: AgentProjection,
-    #[serde(default)]
-    pub grants: Vec<arkret_models_kernel::governance::agent_artifacts::AgentGrantView>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub grants: arkret_canonical::OptionalField<
+        Vec<arkret_models_kernel::governance::agent_artifacts::AgentGrantView>,
+    >,
     pub key_state: Box<KeyState>,
 }
 
@@ -695,10 +700,10 @@ pub struct AgentRuntimeSelfView {
     pub verification_method: DidUrl,
     #[serde(rename = "authorized_event_id")]
     pub authorized_event_ref: EventId,
+    pub current_signer_evidence: KeyStateCurrentSignerEvidence,
     pub current_key_authorization: Box<arkret_wire::CommittedEventView>,
     pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
     pub endpoint_auth_bundles: [arkret_wire::EndpointAuthBundleEntry; 1],
-    pub current_signer_evidence: KeyStateCurrentSignerEvidence,
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_runtime_target_config`.

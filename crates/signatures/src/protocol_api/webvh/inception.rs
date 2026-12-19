@@ -499,9 +499,77 @@ pub fn verify_identity_creation_control_proof(
     Ok(())
 }
 
+pub fn verify_account_registration_control_proof(
+    anchor: &ValidatedRegistrationAnchor,
+    proof: &arkret_models_identity::AccountRegistrationControlProof,
+) -> Result<(), WebvhInceptionError> {
+    if proof.verification_method != anchor.root_verification_method
+        || proof.principal_id != anchor.principal_id
+        || proof.did != anchor.did
+        || proof.registration_anchor_digest != anchor.registration_anchor_digest
+        || proof.did_version_id != anchor.did_version_id
+        || proof.control_key_digest != anchor.control_key_digest
+    {
+        return Err(WebvhInceptionError::InvalidProof(
+            "account-registration proof does not match the reserved registration anchor".to_owned(),
+        ));
+    }
+    let signing_bytes = proof
+        .canonical_signing_bytes()
+        .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
+    let public_key = crate::proof::PublicKeyMaterial::Ed25519Multibase {
+        value: anchor.root_public_key_multibase.clone(),
+    };
+    if !crate::proof::verify_detached_ed25519_signature(
+        &public_key,
+        &signing_bytes,
+        &proof.signature,
+    ) {
+        return Err(WebvhInceptionError::InvalidProof(
+            "account-registration control signature is invalid".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+/// Verify the independent evidence signature against the validated terminal key.
+pub fn verify_registration_did_evidence_draft(
+    validated: &ValidatedRegistrationAnchor,
+    draft: &RegistrationDidEvidenceDraft,
+) -> Result<(), WebvhInceptionError> {
+    draft
+        .validate_shape()
+        .map_err(|e| WebvhInceptionError::InvalidProof(e.to_string()))?;
+    if draft.principal_id != validated.principal_id
+        || draft.did != validated.did
+        || draft.adapter_version != WEBVH_METHOD_VERSION
+        || draft.version_id != validated.did_version_id
+        || draft.method_history_head != validated.method_history_head.as_str()
+        || draft.control_key_digest != validated.control_key_digest
+        || draft.method_evidence != validated.method_evidence
+    {
+        return Err(WebvhInceptionError::InvalidProof(
+            "registration evidence differs from the verified terminal anchor".into(),
+        ));
+    }
+    let key = crate::proof::PublicKeyMaterial::Ed25519Multibase {
+        value: validated.root_public_key_multibase.clone(),
+    };
+    let signing_bytes = draft
+        .canonical_control_proof_signing_bytes()
+        .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
+    crate::proof::verify_detached_jws_over(&draft.control_proof.jws, &signing_bytes, &key)
+        .map_err(|error| {
+            WebvhInceptionError::InvalidProof(format!(
+                "registration DID evidence control JWS is invalid: {error}"
+            ))
+        })?;
+    Ok(())
+}
+
 /// Verify the dedicated frozen registration-evidence proof against the exact
 /// method-native inception operation. This never performs current resolution.
-pub fn verify_registration_did_evidence_draft(
+fn verify_inception_evidence_draft(
     request: &DidOperationSubmitRequestBody,
     draft: &RegistrationDidEvidenceDraft,
 ) -> Result<ValidatedPrincipalInception, WebvhInceptionError> {
@@ -557,6 +625,38 @@ pub fn verify_registration_did_evidence_draft(
             ))
         })?;
     Ok(validated)
+}
+
+/// Sign the terminal evidence of an independently verified registration anchor.
+/// The active method key and all witness records are pinned by the anchor.
+pub fn sign_verified_registration_did_evidence_draft(
+    anchor: &ValidatedRegistrationAnchor,
+    created_at: Timestamp,
+    root_seed: &[u8; SECRET_KEY_LENGTH],
+) -> Result<RegistrationDidEvidenceDraft, WebvhInceptionError> {
+    let mut draft = RegistrationDidEvidenceDraft {
+        principal_id: anchor.principal_id.clone(),
+        did: anchor.did.clone(),
+        adapter_version: WEBVH_METHOD_VERSION.to_owned(),
+        version_id: anchor.did_version_id.clone(),
+        method_history_head: anchor.method_history_head.to_string(),
+        control_key_digest: anchor.control_key_digest.clone(),
+        method_evidence: anchor.method_evidence.clone(),
+        control_proof: ProtocolSignature {
+            verification_method: DidUrl::new(format!("{}#registration-root", anchor.did))
+                .map_err(|error| WebvhInceptionError::InvalidDid(error.to_owned()))?,
+            created_at,
+            jws: "AA..AA".to_owned(),
+        },
+    };
+    let signing_bytes = draft
+        .canonical_control_proof_signing_bytes()
+        .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
+    draft.control_proof.jws =
+        crate::jws::sign_jws_ed25519(&signing_bytes, &SigningKey::from_bytes(root_seed))
+            .map_err(WebvhInceptionError::InvalidProof)?;
+    verify_registration_did_evidence_draft(anchor, &draft)?;
+    Ok(draft)
 }
 
 /// Build and sign the dedicated historical registration-evidence draft from
@@ -615,7 +715,7 @@ pub fn sign_registration_did_evidence_draft(
     let signing_key = SigningKey::from_bytes(root_seed);
     draft.control_proof.jws = crate::jws::sign_jws_ed25519(&signing_bytes, &signing_key)
         .map_err(WebvhInceptionError::InvalidProof)?;
-    verify_registration_did_evidence_draft(request, &draft)?;
+    verify_inception_evidence_draft(request, &draft)?;
     Ok(draft)
 }
 
@@ -3257,7 +3357,7 @@ mod historical_verification_tests {
             )
             .is_err()
         );
-        assert!(verify_registration_did_evidence_draft(&prepared.submit_body, &legacy).is_err());
+        assert!(verify_inception_evidence_draft(&prepared.submit_body, &legacy).is_err());
         let prefixed = [
             b"ak.registration_did_evidence_control_proof.v1\n".as_slice(),
             &binding,
@@ -3265,7 +3365,7 @@ mod historical_verification_tests {
         .concat();
         legacy.control_proof.jws =
             crate::jws::sign_jws_ed25519(&prefixed, &SigningKey::from_bytes(&root_seed)).unwrap();
-        assert!(verify_registration_did_evidence_draft(&prepared.submit_body, &legacy).is_err());
+        assert!(verify_inception_evidence_draft(&prepared.submit_body, &legacy).is_err());
     }
 
     #[test]
@@ -3326,31 +3426,26 @@ mod historical_verification_tests {
         let draft =
             sign_registration_did_evidence_draft(&prepared.submit_body, created_at, &root_seed)
                 .unwrap();
-        verify_registration_did_evidence_draft(&prepared.submit_body, &draft).unwrap();
+        verify_inception_evidence_draft(&prepared.submit_body, &draft).unwrap();
 
         let mut mutated = draft.clone();
         mutated.method_evidence.document_digest =
             Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap();
-        assert!(verify_registration_did_evidence_draft(&prepared.submit_body, &mutated).is_err());
+        assert!(verify_inception_evidence_draft(&prepared.submit_body, &mutated).is_err());
 
         let mut signature_invalid = draft.clone();
         signature_invalid.control_proof.jws = "AA".to_owned();
         assert!(
-            verify_registration_did_evidence_draft(&prepared.submit_body, &signature_invalid)
-                .is_err()
+            verify_inception_evidence_draft(&prepared.submit_body, &signature_invalid).is_err()
         );
 
         let mut wrong_head_pin = draft.clone();
         wrong_head_pin.method_history_head = format!("sha256:{}", "1".repeat(64));
-        assert!(
-            verify_registration_did_evidence_draft(&prepared.submit_body, &wrong_head_pin).is_err()
-        );
+        assert!(verify_inception_evidence_draft(&prepared.submit_body, &wrong_head_pin).is_err());
 
         let mut wrong_key_pin = draft.clone();
         wrong_key_pin.control_key_digest = Hash::new(format!("sha256:{}", "2".repeat(64))).unwrap();
-        assert!(
-            verify_registration_did_evidence_draft(&prepared.submit_body, &wrong_key_pin).is_err()
-        );
+        assert!(verify_inception_evidence_draft(&prepared.submit_body, &wrong_key_pin).is_err());
 
         let mut omitted = serde_json::to_value(&draft).unwrap();
         omitted.as_object_mut().unwrap().remove("method_evidence");
@@ -3380,11 +3475,11 @@ mod historical_verification_tests {
                 .clone()
                 .accept(created_at + delta)
                 .expect("cross-Authority acceptance time must never be range-checked");
-            assert_eq!(evidence.accepted_at, created_at + delta);
+            assert_eq!(evidence.accepted_at, Some(created_at + delta));
             assert_eq!(evidence.control_proof.created_at, created_at);
             evidence.validate_shape().unwrap();
             evidence.canonical_digest().unwrap();
-            verify_registration_did_evidence_draft(&prepared.submit_body, &evidence.draft())
+            verify_inception_evidence_draft(&prepared.submit_body, &evidence.draft())
                 .expect("frozen evidence must still verify against the exact operation");
         }
     }
@@ -3400,7 +3495,7 @@ mod historical_verification_tests {
 
         let mut tampered = evidence.draft();
         tampered.control_proof.created_at = created_at - SignedDuration::from_secs(4);
-        assert!(verify_registration_did_evidence_draft(&prepared.submit_body, &tampered).is_err());
+        assert!(verify_inception_evidence_draft(&prepared.submit_body, &tampered).is_err());
     }
 
     #[test]

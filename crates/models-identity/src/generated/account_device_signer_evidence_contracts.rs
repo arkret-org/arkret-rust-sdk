@@ -1,6 +1,8 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-device-signer-evidence.schema.json
+// Input: schemas/identity-resolution.schema.json
+// Input: schemas/keys-operations.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `account-device-signer-evidence.schema.json`.

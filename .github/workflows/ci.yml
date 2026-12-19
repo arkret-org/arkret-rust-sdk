@@ -42,33 +42,6 @@ jobs:
         with:
           workspaces: arkret-rust-sdk
       - run: cargo +nightly fmt --all -- --check
-      # Event audits scan the SDK here. Downstream scans retain their own --root
-      # scope and the shared event-derived identifier inventory.
-      - name: Run manifest SDK structure, time and Event checks
-        run: >-
-          python tools/compatibility_gate.py run --workspace-root .. --category static
-          --check sdk.protocol-type-names --check sdk.protocol-type-names-regression
-          --check sdk.layering-regression --check sdk.layering
-          --check sdk.test-layout-regression --check sdk.test-layout
-          --check sdk.time-representations
-          --check sdk.optional-timestamp-defaults-regression --check sdk.optional-timestamp-defaults
-          --check sdk.event-preimage-authoring-regression --check sdk.event-preimage-authoring
-          --check sdk.event-derived-id-minting-regression --check sdk.event-derived-id-minting
-          --report "${{ runner.temp }}/sdk-structure-time-event.json"
-      - name: Preserve SDK structure, time and Event results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: sdk-structure-time-event-results
-          path: ${{ runner.temp }}/sdk-structure-time-event.json
-          if-no-files-found: ignore
-      - name: Run manifest SDK type boundary checks
-        run: >-
-          python tools/compatibility_gate.py run --workspace-root .. --category static
-          --check sdk.identity-type-regression --check sdk.identity-types
-          --check sdk.wire-value-regression --check sdk.wire-values
-          --check sdk.deny-unknown-regression --check sdk.deny-unknown
-          --report "${{ runner.temp }}/sdk-type-boundaries.json"
       # The full multi-repository checks run in the compatibility train. CI
       # also enforces the SDK side with the repositories checked out above.
       - name: Check local dependency and wire ownership boundaries
@@ -77,13 +50,6 @@ jobs:
           python tools/test_kit_production_gate.py --workspace-root ..
           python tools/dep_matrix.py --workspace-root .. --format text --fail-on-divergence --fail-on-direct-legacy-time --require-repository arkret-rust-sdk
           python tools/optional_timestamp_audit.py --check
-      - name: Preserve SDK type boundary results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: sdk-type-boundary-results
-          path: ${{ runner.temp }}/sdk-type-boundaries.json
-          if-no-files-found: ignore
       - name: Guard default arkret dependency surface
         shell: bash
         run: |
@@ -222,12 +188,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          # `.deny.toml` at repo root drives the policy. Run all checks so
-          # license, advisory, ban and source findings are all reported.
-          command: check
-          arguments: --config .deny.toml
+      - uses: taiki-e/install-action@cargo-deny
+      - run: cargo deny --locked check --config .deny.toml
 
   coverage:
     name: coverage
@@ -258,7 +220,7 @@ jobs:
       - name: Install cargo-tarpaulin
         run: cargo install cargo-tarpaulin --locked
       - name: Generate coverage report
-        run: cargo tarpaulin --config tarpaulin.toml --out Xml
+        run: cargo tarpaulin --locked --config tarpaulin.toml --out Xml
       - name: Preserve coverage report
         uses: actions/upload-artifact@v7
         with:
@@ -339,9 +301,8 @@ jobs:
         working-directory: arkret-rust-sdk
         run: >-
           python tools/compatibility_gate.py run --workspace-root .. --category static
-          --check sdk.generated-contracts-regression --check sdk.generated-contracts
-          --check sdk.utf8-byte-order --check sdk.operation-coverage-regression --check sdk.operation-coverage
-          --check sdk.independent-wire-kats
+          --repository arkret-rust-sdk
+          --skip sdk.wire-type-ownership --skip sdk.dependency-matrix --skip sdk.test-kit-production-boundary
           --report "${{ runner.temp }}/sdk-schema-artifacts.json"
       - name: Preserve SDK schema and artifact results
         if: always()
@@ -361,4 +322,4 @@ jobs:
         working-directory: arkret-rust-sdk
         env:
           ARKRET_SPEC_ARTIFACTS: ${{ github.workspace }}/arkret/spec/v1/artifacts
-        run: cargo run -p arkret-schema-conformance --example spec_drift_report
+        run: cargo run --locked -p arkret-schema-conformance --example spec_drift_report

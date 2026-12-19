@@ -255,12 +255,18 @@ pub fn select_applet_management(
                 Vec::new()
             };
             matched = Some(match matched {
-                Some((priority, effect, mut prior)) if priority == rule.priority => {
+                Some((priority, effect, mut prior))
+                    if priority == rule.priority.unwrap_or_default() =>
+                {
                     prior.extend(requirements);
                     (priority, stricter(effect, rule.effect.clone()), prior)
                 }
-                Some(existing) if existing.0 > rule.priority => existing,
-                _ => (rule.priority, rule.effect.clone(), requirements),
+                Some(existing) if existing.0 > rule.priority.unwrap_or_default() => existing,
+                _ => (
+                    rule.priority.unwrap_or_default(),
+                    rule.effect.clone(),
+                    requirements,
+                ),
             });
         }
         let (effect, requirements) = if let Some((_, effect, requirements)) = matched {
@@ -395,7 +401,7 @@ mod tests {
             }
         );
         let mut higher_allow = policy.clone();
-        higher_allow.rules[1].priority = 6;
+        higher_allow.rules[1].priority = Some(6);
         higher_allow.rules[1].effect = PolicyEffect::Allow;
         higher_allow.rules[1].review_requirement = None;
         assert_eq!(

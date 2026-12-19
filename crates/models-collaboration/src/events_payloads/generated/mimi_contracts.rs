@@ -1,5 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/agent-operations.schema.json
+// Input: schemas/common-ids.schema.json
 // Input: schemas/event-payload.schema.json
 // Bindings: tools/closed-model-bindings.json
 

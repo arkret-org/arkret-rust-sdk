@@ -144,7 +144,6 @@ pub enum RealmGhostMaterial {
 #[serde(deny_unknown_fields)]
 pub struct RealmGhostMaterialSignatureInput {
     pub realm_id: RealmId,
-    pub realm_ghost_id: RealmGhostId,
     #[serde(rename = "material_kind")]
     pub purpose: RealmActorMaterialPurpose,
     pub request_digest: Hash,
@@ -159,6 +158,7 @@ pub struct RealmGhostMaterialSignatureInput {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
     pub material: RealmGhostMaterial,
+    pub realm_ghost_id: RealmGhostId,
 }
 
 #[derive(Clone, Debug, Serialize)]

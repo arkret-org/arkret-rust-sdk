@@ -22,8 +22,11 @@ pub struct StrandTrack {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub template: Option<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub metadata: BTreeMap<String, Value>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub metadata: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub content: Option<ContentBlock>,

@@ -29,7 +29,7 @@ fn media_ice_binds_the_exact_request_and_rejects_tampering() {
     bad_ttl.refresh_lead_ms = bad_ttl.ttl_ms;
     assert!(arkret_signatures::media::verify_ice_config_outcome(&bad_ttl).is_err());
     let mut relay_only = outcome.clone();
-    relay_only.turn_required = true;
+    relay_only.turn_required = Some(true);
     assert!(arkret_signatures::media::verify_ice_config_outcome(&relay_only).is_err());
     let mut leaky = outcome;
     leaky.ice_servers[1].username = Some("did:webvh:z6mkfixture:alice.example".into());

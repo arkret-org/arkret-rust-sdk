@@ -24,17 +24,24 @@ pub struct AccountView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub primary_handle_claim_ref: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub handle_claim_digests: Vec<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub handle_claim_digests: arkret_canonical::OptionalField<Vec<Hash>>,
     pub state: AccountStatus,
 
     pub devices: Vec<AccountDeviceSummary>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub profile: Option<AccountMaterializedProfile>,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     #[serde(rename = "server_administrator_enabled")]
-    pub is_server_admin: bool,
+    pub is_server_admin: Option<bool>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -51,13 +58,13 @@ pub struct AccountRegisterRequestBody {
     pub published_identity: Option<PublishedIdentityRegistration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub proof: Option<AccountRegistrationControlProof>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub identity_creation: Option<IdentityCreationRegistration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub policy_evidence: Option<AccountRegistrationPolicyEvidence>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub proof: Option<AccountRegistrationControlProof>,
 }
 
 impl AccountRegisterRequestBody {
@@ -114,8 +121,11 @@ pub struct AccountRegisterResponseBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub primary_handle_claim_ref: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub handle_claim_digests: Vec<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub handle_claim_digests: arkret_canonical::OptionalField<Vec<Hash>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -124,8 +134,8 @@ pub struct AccountRegisterResponseBody {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub registration_audit: Option<AccountRegistrationAudit>,
     pub binding_receipt: AccountBindingReceipt,
-    pub pcr_genesis_commits: [StreamCommit; 2],
     pub issued_session: SessionGrantResponseBody,
+    pub pcr_genesis_commits: [StreamCommit; 2],
 }
 
 impl AccountRegisterResponseBody {

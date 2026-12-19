@@ -1,5 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/content-encryption.schema.json
 // Input: schemas/encrypted-envelope.schema.json
 // Bindings: tools/closed-model-bindings.json
 

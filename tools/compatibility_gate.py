@@ -615,6 +615,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run_parser.add_argument("--check", action="append", default=[],
                             help="select an exact manifest check id (repeatable; default selects all)")
+    run_parser.add_argument("--repository", help="select manifest checks owned by one repository")
     run_parser.add_argument("--skip", action="append", default=[])
     run_parser.add_argument("--report", type=Path, help="write every check status, including failures and skips")
 
@@ -663,8 +664,16 @@ def main(argv: list[str] | None = None) -> int:
             unknown_skips = set(arguments.skip) - known_checks
             if unknown_skips:
                 raise CompatibilityError("unknown skipped checks: " + ", ".join(sorted(unknown_skips)))
+            selected = set(arguments.check)
+            if arguments.repository:
+                if selected:
+                    raise CompatibilityError("select by repository or exact checks, not both")
+                selected = {check["id"] for check in document["checks"]
+                            if check["repository"] == arguments.repository}
+                if not selected:
+                    raise CompatibilityError(f"unknown repository: {arguments.repository}")
             run_checks(document, arguments.workspace_root, categories, set(arguments.skip), arguments.report,
-                       set(arguments.check))
+                       selected)
             print("selected compatibility checks passed")
         elif arguments.command == "negative-mutation":
             failure = negative_mutation(document, arguments.workspace_root)

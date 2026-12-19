@@ -40,12 +40,6 @@ pub struct KeyPackagesUploadRequestBody {
     pub agent_key_authorize_event_id: Option<EventId>,
     #[serde(deserialize_with = "deserialize_keypackage_nonempty")]
     pub keypackages: Vec<KeyPackageUploadEntry>,
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
-    )]
-    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
@@ -58,6 +52,12 @@ pub struct KeyPackagesUploadRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub mls_group_id: Option<MlsGroupId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
 #[derive(Deserialize)]
@@ -246,8 +246,11 @@ fn keypackage_signing_input<T: Serialize>(
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesUploadResponseBody {
     pub accepted_count: u32,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub rejections: Vec<Failure>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub rejections: arkret_canonical::OptionalField<Vec<Failure>>,
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
@@ -302,12 +305,6 @@ pub enum PeerKeyPackageRequesterAuthorization {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeyPackagesClaimFields {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub mls_join_admission_receipt: Option<Box<arkret_wire::MlsJoinAdmissionReceipt>>,
     #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     #[serde(
@@ -407,6 +404,12 @@ pub struct PeerKeyPackagesClaimFields {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    pub mls_join_admission_receipt: Option<Box<arkret_wire::MlsJoinAdmissionReceipt>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub leaf_allocation: Option<Box<arkret_wire::MlsLeafAllocation>>,
 }
 
@@ -422,12 +425,6 @@ pub struct KeyPackagesClaimServiceBinding {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesClaimRequestBody {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub mls_join_admission_receipt: Option<Box<arkret_wire::MlsJoinAdmissionReceipt>>,
     #[serde(with = "arkret_wire::claim_request_id")]
     pub claim_request_id: Base64UrlString,
     #[serde(
@@ -524,6 +521,12 @@ pub struct KeyPackagesClaimRequestBody {
     pub last_resort_allowed: Option<bool>,
     pub service_binding: KeyPackagesClaimServiceBinding,
     pub requester_authorization: PeerKeyPackageRequesterAuthorization,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub mls_join_admission_receipt: Option<Box<arkret_wire::MlsJoinAdmissionReceipt>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -665,17 +668,17 @@ pub struct PeerKeyPackageClaimReceipt {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesClaimResponseBody {
+    #[serde(with = "arkret_wire::claim_request_id")]
+    pub claim_request_id: Base64UrlString,
+    #[serde(deserialize_with = "deserialize_keypackage_nonempty")]
+    pub claims: Vec<KeyPackageClaimRecord>,
+    pub claim_receipt: PeerKeyPackageClaimReceipt,
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
         deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
     )]
     pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
-    #[serde(with = "arkret_wire::claim_request_id")]
-    pub claim_request_id: Base64UrlString,
-    #[serde(deserialize_with = "deserialize_keypackage_nonempty")]
-    pub claims: Vec<KeyPackageClaimRecord>,
-    pub claim_receipt: PeerKeyPackageClaimReceipt,
 }
 
 impl KeyPackagesClaimResponseBody {
@@ -1509,8 +1512,8 @@ pub enum RecipientMlsDurableSigner {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RecipientMlsDurableReceiptWire {
-    claim_id: KeypackageClaimId,
     domain: NonEmptyString,
+    claim_id: KeypackageClaimId,
     #[serde(with = "arkret_wire::claim_request_id")]
     claim_request_id: Base64UrlString,
 
@@ -1521,12 +1524,6 @@ struct RecipientMlsDurableReceiptWire {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     recipient_account_id: Option<AccountId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    recipient_actor_id: Option<ActorId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1566,6 +1563,12 @@ struct RecipientMlsDurableReceiptWire {
     welcome_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     durable_at: Timestamp,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    recipient_actor_id: Option<ActorId>,
     signature: KeyOperationSignature,
 }
 
@@ -1904,8 +1907,11 @@ pub struct KeyPackagesRevokeRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesRevokeResponseBody {
     pub revoked: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub failures: Vec<Failure>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub failures: arkret_canonical::OptionalField<Vec<Failure>>,
 }
 
 /// Transparent wrapper over `KeyBackup` for the `ak.self.keys.command.put_backup`

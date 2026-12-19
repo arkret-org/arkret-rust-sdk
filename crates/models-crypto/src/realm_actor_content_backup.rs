@@ -289,12 +289,6 @@ impl<'de> Deserialize<'de> for SecretBytes {
     }
 }
 
-fn deserialize_present_nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
-    deserializer: D,
-) -> std::result::Result<Option<Option<T>>, D::Error> {
-    Option::<T>::deserialize(deserializer).map(Some)
-}
-
 pub fn validate_realm_actor_backup_scope(
     actor: &arkret_wire::RealmActorId,
     scope: &arkret_wire::ScopeRef,
@@ -950,3 +944,27 @@ mod tests {
         assert!(serde_json::from_value::<SecretBytes>(Value::Null).is_err());
     }
 }
+
+arkret_wire::wire_enum_subset!(
+    device_unlock_kind,
+    super::RealmActorBackupUnlockChallengeKind,
+    RealmActorDevice
+);
+
+arkret_wire::wire_enum_subset!(
+    device_unlock_purpose,
+    super::RealmActorBackupUnlockChallengePurpose,
+    SeriesPredecessor
+);
+
+arkret_wire::wire_enum_subset!(
+    manager_unlock_kind,
+    super::RealmActorBackupUnlockChallengeKind,
+    RealmActorManager
+);
+
+arkret_wire::wire_enum_subset!(
+    manager_unlock_purpose,
+    super::RealmActorBackupUnlockChallengePurpose,
+    ArchiveRecovery
+);

@@ -144,7 +144,10 @@ async fn explicit_replay_after_lost_success_body_reuses_the_exact_request() {
     let attempt = sdk.prepare_session_grant_revoke(&id, &body()).unwrap();
     assert!(attempt.send().await.is_err());
     let recovered = attempt.send().await.unwrap();
-    assert_eq!(recovered.revoked_session_grant_ids, vec![id]);
+    assert_eq!(
+        recovered.revoked_session_grant_ids.into_option(),
+        Some(vec![id])
+    );
     let captured = server.join().unwrap();
     assert_eq!(captured.len(), 2);
     assert_eq!(captured[0].1, captured[1].1);

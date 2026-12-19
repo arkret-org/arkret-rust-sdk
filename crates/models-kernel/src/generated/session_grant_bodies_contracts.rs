@@ -1,7 +1,9 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/account-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `service-operation-dtos.schema.json#/$defs/RecoverySessionGrantRequestBody`.
@@ -15,6 +17,7 @@
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecoverySessionGrantRequestBody {
+    #[serde(with = "recovery_credential")]
     pub credential_class: SessionGrantCredentialClass,
     pub request_id: RequestId,
     pub principal_id: DidCoreId,

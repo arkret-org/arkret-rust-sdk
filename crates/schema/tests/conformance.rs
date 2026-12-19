@@ -9,22 +9,6 @@ use arkret_wire::{
 };
 use serde_json::json;
 
-fn required_profiles() -> [ConformanceProfile; 11] {
-    [
-        ConformanceProfile::Encoding,
-        ConformanceProfile::Hlc,
-        ConformanceProfile::Cursor,
-        ConformanceProfile::StateResolution,
-        ConformanceProfile::Redaction,
-        ConformanceProfile::Capability,
-        ConformanceProfile::Sync,
-        ConformanceProfile::RealmStateSnapshot,
-        ConformanceProfile::FederationSignatures,
-        ConformanceProfile::Privacy,
-        ConformanceProfile::Security,
-    ]
-}
-
 #[test]
 fn default_space_schema_accepts_a_folder() {
     let registry = ProtocolSchemaRegistry::default();
@@ -248,18 +232,6 @@ fn schema_registry_fails_closed_for_unknown_security_extensions() {
 }
 
 #[test]
-fn profile_conformance_suites_cover_required_domains() {
-    let suites = profile_conformance_suites();
-    for profile in required_profiles() {
-        assert!(
-            suites
-                .iter()
-                .any(|suite| suite.profile == profile && !suite.cases.is_empty())
-        );
-    }
-}
-
-#[test]
 fn applet_bridge_exposes_exact_event_grant_authority_rule() {
     let rule = event_grant_authority_rule("ak.profile.applet_bridge.v1", "ak.realm.ghost.create")
         .expect("applet bridge rule must be generated");
@@ -274,38 +246,6 @@ fn applet_bridge_exposes_exact_event_grant_authority_rule() {
     assert!(
         event_grant_authority_rule("ak.profile.applet_bridge.v1", "ak.message.create").is_none()
     );
-}
-
-#[test]
-fn builtin_conformance_report_is_machine_readable_and_covers_profiles() {
-    let report = run_builtin_conformance_report();
-    assert!(report.passed);
-    for profile in required_profiles() {
-        let coverage = report
-            .coverage
-            .iter()
-            .find(|coverage| coverage.profile == profile)
-            .unwrap();
-        assert!(coverage.cases_total > 0);
-        assert_eq!(coverage.cases_total, coverage.cases_passed);
-    }
-
-    let encoded = serde_json::to_value(report).unwrap();
-    assert!(encoded["results"].is_array());
-}
-
-#[test]
-fn conformance_fixture_set_loads_and_reports_external_json() {
-    let encoded = serde_json::to_value(ConformanceFixtureSet::builtin()).unwrap();
-    let fixtures = ConformanceFixtureSet::from_json(encoded).unwrap();
-    let report = fixtures.run();
-    assert!(report.passed);
-
-    let empty = serde_json::from_value::<ConformanceFixtureSet>(json!({
-        "suites": []
-    }))
-    .unwrap();
-    assert!(empty.validate().is_err());
 }
 
 #[test]

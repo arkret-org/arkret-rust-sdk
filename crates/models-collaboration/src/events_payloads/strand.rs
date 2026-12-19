@@ -70,18 +70,6 @@ impl RealmSetDefaultStrandPayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StrandPatchPayload {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub participant_authority_digest: Option<Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
-    )]
-    pub audience_revision: Option<u64>,
     pub strand_id: StrandId,
     pub patch: Patch,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -96,6 +84,18 @@ pub struct StrandPatchPayload {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
     )]
     pub expected_synthesis_commit_id: Option<Option<StreamCommitId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub participant_authority_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
+    )]
+    pub audience_revision: Option<u64>,
 }
 
 impl StrandCreatePayload {

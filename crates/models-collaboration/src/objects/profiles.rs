@@ -51,7 +51,7 @@ impl StrandTrack {
 
     /// Add one track-local UI metadata field.
     pub fn with_metadata_field(mut self, key: impl Into<String>, value: Value) -> Self {
-        self.metadata.insert(key.into(), value);
+        self.metadata.make_present().insert(key.into(), value);
         self
     }
 }

@@ -50,20 +50,65 @@ impl std::error::Error for DirectoryResourceKindParseError {}
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ServerLimits {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "read_limit::<_, 1, 9007199254740991>",
+        serialize_with = "write_limit::<_, 1, 9007199254740991>"
+    )]
     pub blob_max_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "read_limit::<_, 3600000, 9007199254740991>",
+        serialize_with = "write_limit::<_, 3600000, 9007199254740991>"
+    )]
     pub unreferenced_blob_ttl_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "read_limit::<_, 3600000, 9007199254740991>",
+        serialize_with = "write_limit::<_, 3600000, 9007199254740991>"
+    )]
     pub resumable_upload_incomplete_ttl_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "read_limit::<_, 1, 9007199254740991>",
+        serialize_with = "write_limit::<_, 1, 9007199254740991>"
+    )]
     pub resumable_upload_max_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "read_limit::<_, 1, 9007199254740991>",
+        serialize_with = "write_limit::<_, 1, 9007199254740991>"
+    )]
     pub resumable_upload_min_chunk_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        deserialize_with = "read_limit::<_, 20000, 120000>",
+        serialize_with = "write_limit::<_, 20000, 120000>"
+    )]
     pub signal_session_max_ttl_ms: Option<u64>,
     #[serde(default, flatten, skip_serializing_if = "BTreeMap::is_empty")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub extensions: BTreeMap<String, Value>,
+}
+fn read_limit<'de, D: serde::Deserializer<'de>, const MIN: u64, const MAX: u64>(
+    d: D,
+) -> std::result::Result<Option<u64>, D::Error> {
+    let value = u64::deserialize(d)?;
+    if !(MIN..=MAX).contains(&value) {
+        return Err(serde::de::Error::custom(
+            "server limit outside registered range",
+        ));
+    }
+    Ok(Some(value))
+}
+
+fn write_limit<S: serde::Serializer, const MIN: u64, const MAX: u64>(
+    value: &Option<u64>,
+    s: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    let value = value
+        .filter(|v| (MIN..=MAX).contains(v))
+        .ok_or_else(|| serde::ser::Error::custom("server limit outside registered range"))?;
+    s.serialize_u64(value)
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -233,6 +278,7 @@ pub struct ServiceDescribe {
     /// register a peer whose `trust_domain` disagrees with the
     /// expected deployment scope.
     pub trust_domain: TrustDomainId,
+    #[serde(with = "described_service")]
     pub service_kind: ServiceKind,
     pub protocol_version: ServiceProtocolVersion,
     /// Profiles the service
@@ -241,11 +287,6 @@ pub struct ServiceDescribe {
     /// Profile-specific carrier declarations keyed by profile id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub profile_bindings: BTreeMap<String, ProfileBinding>,
-    /// Canonical-sorted registered bundles fully implemented by this role
-    /// endpoint. Unknown or partial bundles are rejected.
-    pub supported_operation_bundles: Vec<String>,
-    /// Transport endpoints in descending server preference.
-    pub transport_bindings: Vec<TransportBinding>,
     pub supported_features: Vec<String>,
     /// Exact IANA TZDB releases this service can execute for Calendar
     /// schedules. Required whenever a Calendar profile is claimed.
@@ -265,26 +306,6 @@ pub struct ServiceDescribe {
     )]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub receive_policy_constraints: Option<ReceivePolicyConstraints>,
-    /// Profiles a third party has verified the service
-    /// against. MUST be empty when `development_mode == true`. Wire
-    /// shape per
-    /// `service-describe.schema.json#/properties/verified_profiles`.
-    pub verified_profiles: Vec<VerifiedProfileEntry>,
-    /// External-interop surfaces this service
-    /// exposes outside its claimed v1 conformance (e.g. MIMI/Matrix
-    /// passthrough). Wire shape per
-    /// `service-describe.schema.json#/properties/interop_surfaces`.
-    pub interop_surfaces: Vec<InteropSurfaceEntry>,
-    /// Registered invite-addressing negotiation. Required exactly when the
-    /// corresponding feature is advertised.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub invite_addressing: Option<InviteAddressing>,
-    /// When `true` the service is in development
-    /// mode; receivers MUST refuse to advertise `verified_profiles`
-    /// and SHOULD warn on connection.
-    #[serde(rename = "development_only")]
-    pub development_mode: bool,
     /// Required closed inline rate-limit policy. Wire shape per
     /// `service-describe.schema.json#/properties/rate_limit_policy`.
     pub rate_limit_policy: RateLimitPolicy,
@@ -299,6 +320,31 @@ pub struct ServiceDescribe {
     /// `service_kind == "directory_service"`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub resource_kinds: Vec<DirectoryResourceKind>,
+    /// Profiles a third party has verified the service
+    /// against. MUST be empty when `development_mode == true`. Wire
+    /// shape per
+    /// `service-describe.schema.json#/properties/verified_profiles`.
+    pub verified_profiles: Vec<VerifiedProfileEntry>,
+    /// External-interop surfaces this service
+    /// exposes outside its claimed v1 conformance (e.g. MIMI/Matrix
+    /// passthrough). Wire shape per
+    /// `service-describe.schema.json#/properties/interop_surfaces`.
+    pub interop_surfaces: Vec<InteropSurfaceEntry>,
+    /// When `true` the service is in development
+    /// mode; receivers MUST refuse to advertise `verified_profiles`
+    /// and SHOULD warn on connection.
+    #[serde(rename = "development_only")]
+    pub development_mode: bool,
+    /// Canonical-sorted registered bundles fully implemented by this role
+    /// endpoint. Unknown or partial bundles are rejected.
+    pub supported_operation_bundles: Vec<String>,
+    /// Transport endpoints in descending server preference.
+    pub transport_bindings: Vec<TransportBinding>,
+    /// Registered invite-addressing negotiation. Required exactly when the
+    /// corresponding feature is advertised.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub invite_addressing: Option<InviteAddressing>,
     /// Vendor extensions permitted by the service-describe schema. Keys must
     /// use the reserved `x_<vendor>_*` namespace and are serialized at the
     /// top level.
@@ -871,7 +917,7 @@ mod tests {
         });
         let metadata: AuthenticationMetadata = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(
-            metadata.did_binding_methods,
+            metadata.did_binding_methods.as_slice(),
             vec![
                 DidBindingMethod::SessionDpop,
                 DidBindingMethod::DidHttpSignature
@@ -1040,7 +1086,7 @@ pub enum DidBindingMethod {
 
 fn deserialize_did_binding_methods<'de, D>(
     deserializer: D,
-) -> std::result::Result<Vec<DidBindingMethod>, D::Error>
+) -> std::result::Result<arkret_canonical::OptionalField<Vec<DidBindingMethod>>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -1050,7 +1096,7 @@ where
             "did_binding_methods must contain unique values",
         ));
     }
-    Ok(methods)
+    Ok(methods.into())
 }
 
 /// Strongly-typed `authentication_metadata` block of the service-describe response.
@@ -1064,14 +1110,17 @@ pub struct AuthenticationMetadata {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub account_authority: Option<AccountAuthority>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub methods: Vec<AuthenticationMethod>,
     #[serde(
         default,
-        skip_serializing_if = "Vec::is_empty",
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub methods: arkret_canonical::OptionalField<Vec<AuthenticationMethod>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent",
         deserialize_with = "deserialize_did_binding_methods"
     )]
-    pub did_binding_methods: Vec<DidBindingMethod>,
+    pub did_binding_methods: arkret_canonical::OptionalField<Vec<DidBindingMethod>>,
     /// Closed `x_*` metadata extensions. These values are protocol-inert.
     #[serde(default, flatten)]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
@@ -1084,8 +1133,8 @@ impl AuthenticationMetadata {
     pub fn minimal() -> Self {
         Self {
             account_authority: None,
-            methods: Vec::new(),
-            did_binding_methods: Vec::new(),
+            methods: Default::default(),
+            did_binding_methods: Default::default(),
             extra: XExtensionMap::default(),
         }
     }
@@ -1180,10 +1229,8 @@ pub struct EgressNetworkPolicy {
     pub allowed_cidrs: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_private_exceptions: Vec<EgressPrivateException>,
-    #[serde(rename = "dns_rebind_protection_enabled")]
-    pub dns_rebind_protection: bool,
-    #[serde(rename = "redirect_recheck_required")]
-    pub redirect_recheck: bool,
+    pub dns_rebind_protection_enabled: bool,
+    pub redirect_recheck_required: bool,
 }
 
 impl EgressNetworkPolicy {
@@ -1196,8 +1243,8 @@ impl EgressNetworkPolicy {
             denied_cidrs: Vec::new(),
             allowed_cidrs: Vec::new(),
             allowed_private_exceptions: Vec::new(),
-            dns_rebind_protection: true,
-            redirect_recheck: true,
+            dns_rebind_protection_enabled: true,
+            redirect_recheck_required: true,
         }
     }
 }
@@ -1250,8 +1297,7 @@ pub struct EgressPrivateException {
     #[serde(deserialize_with = "deserialize_egress_private_exception_ports")]
     pub ports: Vec<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "development_only")]
-    pub development_mode_only: Option<bool>,
+    pub development_only: Option<bool>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
 }
@@ -1287,12 +1333,12 @@ pub struct VerifiedProfileEntry {
     pub artifact_digest: String,
     pub artifact_ref: String,
     pub verifier_id: DidCoreId,
-    pub signature: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub verified_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub expires_at: Option<Timestamp>,
+    pub signature: String,
     #[serde(default, flatten)]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub extra: BTreeMap<String, Value>,
@@ -1355,20 +1401,35 @@ pub enum InteropSurfaceKind {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PlaintextVisibility {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<String>)))]
-    pub data_classes: Vec<PlaintextDataClassKind>,
+    pub data_classes: arkret_canonical::OptionalField<Vec<PlaintextDataClassKind>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub max_visibility: Option<PlaintextMaxVisibility>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub event_kinds: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub payload_paths: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub blob_purposes: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub projection_outputs: Vec<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub event_kinds: arkret_canonical::OptionalField<Vec<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub payload_paths: arkret_canonical::OptionalField<Vec<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub blob_purposes: arkret_canonical::OptionalField<Vec<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub projection_outputs: arkret_canonical::OptionalField<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub notes: Option<String>,
@@ -1494,3 +1555,16 @@ pub enum RateLimitScope {
 }
 
 include!("generated/service_description_contracts.rs");
+
+arkret_wire::wire_enum_subset!(
+    described_service,
+    super::ServiceKind,
+    AgentRuntime
+        | AppletService
+        | BlobNode
+        | DirectoryService
+        | IdentityRegistry
+        | MediaService
+        | Station
+        | PushGateway
+);

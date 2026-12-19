@@ -1,6 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/agent-operations.schema.json
+// Input: schemas/authority-commit-operations.schema.json
+// Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
+// Input: schemas/keys-operations.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `current-state.schema.json#/$defs/current_realm_actor_key_backup_active_series`.

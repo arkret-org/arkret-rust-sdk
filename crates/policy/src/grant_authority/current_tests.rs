@@ -167,12 +167,12 @@ fn retained_candidates_are_not_positive_paths_and_real_global_expiry_still_close
         evaluate(&subject, [&future], at(30)),
         GrantEvaluation::Unsatisfied
     ));
-    future.constraints[0].not_before = Some(at(60));
+    future.constraints.make_present()[0].not_before = Some(at(60));
     assert!(matches!(
         current_candidate_sources(&future, ACTION, &target, &rows, at(30), root_current),
         Err(AuthorityError::Closed)
     ));
-    future.constraints[0].not_before = None;
+    future.constraints.make_present()[0].not_before = None;
     assert!(matches!(
         current_candidate_sources(&future, ACTION, &target, &rows, at(120), root_current),
         Err(AuthorityError::Closed)
@@ -215,8 +215,8 @@ fn every_contributing_ancestor_keeps_its_actual_action_window() {
     let (mut parent, child) = delegated_pair();
     let target = WireResourceSelector::realm(realm());
     for (from, until) in [(None, Some(20)), (Some(60), None)] {
-        parent.constraints[1].not_before = from.map(at);
-        parent.constraints[1].expires_at = until.map(at);
+        parent.constraints.make_present()[1].not_before = from.map(at);
+        parent.constraints.make_present()[1].expires_at = until.map(at);
         let rows = BTreeMap::from([
             (parent.id.clone(), parent.clone()),
             (child.id.clone(), child.clone()),
@@ -265,9 +265,10 @@ fn ghost_creation_keeps_the_explicit_admin_source_current() {
     parent.constraints = vec![
         temporal(GrantConstraintEffect::Allow, Some(admin), None, Some(20)),
         GrantConstraint::authority_control(1, true),
-    ];
+    ]
+    .into();
     child.actions = vec![create.into()];
-    child.constraints = vec![GrantConstraint::authority_control(0, false)];
+    child.constraints = vec![GrantConstraint::authority_control(0, false)].into();
     let mut rows = BTreeMap::from([(parent.id.clone(), parent.clone())]);
     assert_eq!(
         current_sources(&child, create, &target, &rows, at(10), root_current).unwrap()[0].id,
@@ -299,7 +300,7 @@ fn ghost_creation_keeps_the_explicit_admin_source_current() {
 #[test]
 fn candidate_lineage_never_downgrades_unknown_or_invalid_sources_to_absence() {
     let (mut parent, child) = delegated_pair();
-    parent.constraints[1].expires_at = Some(at(90));
+    parent.constraints.make_present()[1].expires_at = Some(at(90));
     let target = WireResourceSelector::realm(realm());
     let mut rows = BTreeMap::from([
         (parent.id.clone(), parent.clone()),
@@ -318,7 +319,7 @@ fn candidate_lineage_never_downgrades_unknown_or_invalid_sources_to_absence() {
         Err(AuthorityError::Closed)
     ));
     rows.insert(parent.id.clone(), parent.clone());
-    rows.get_mut(&parent.id).unwrap().constraints[0].expires_at = Some(at(20));
+    rows.get_mut(&parent.id).unwrap().constraints.make_present()[0].expires_at = Some(at(20));
     assert!(matches!(
         current_candidate_sources(&child, ACTION, &target, &rows, at(30), root_current),
         Err(AuthorityError::Closed)
@@ -459,12 +460,14 @@ fn delegated_current_candidates_keep_the_same_local_temporal_tolerance() {
         global_window(),
         temporal(GrantConstraintEffect::Allow, Some(ACTION), None, Some(60)),
         GrantConstraint::authority_control(1, true),
-    ];
+    ]
+    .into();
     child.constraints = vec![
         global_window(),
         parent.constraints[1].clone(),
         GrantConstraint::authority_control(0, false),
-    ];
+    ]
+    .into();
     let rows = BTreeMap::from([
         (parent.id.clone(), parent),
         (child.id.clone(), child.clone()),
@@ -488,7 +491,7 @@ fn delegated_current_candidates_keep_the_same_local_temporal_tolerance() {
 #[test]
 fn unresolved_ancestor_did_path_is_no_positive_source_but_retains_refusals() {
     let (mut parent, child) = delegated_pair();
-    parent.constraints[1].expires_at = Some(at(90));
+    parent.constraints.make_present()[1].expires_at = Some(at(90));
     let paths = BTreeMap::from([(
         parent.id.clone(),
         vec!["ak:did_core:web:owner.example".parse().unwrap()],
@@ -518,8 +521,10 @@ fn unresolved_ancestor_did_path_is_no_positive_source_but_retains_refusals() {
 #[test]
 fn complete_issuer_routes_keep_repeated_dids_and_check_each_original_edge() {
     let (mut parent, mut child) = delegated_pair();
-    *parent.constraints.last_mut().unwrap() = GrantConstraint::authority_control(2, true);
-    *child.constraints.last_mut().unwrap() = GrantConstraint::authority_control(1, true);
+    *parent.constraints.make_present().last_mut().unwrap() =
+        GrantConstraint::authority_control(2, true);
+    *child.constraints.make_present().last_mut().unwrap() =
+        GrantConstraint::authority_control(1, true);
     let target = WireResourceSelector::realm(realm());
     let owner = issuer_did(&parent.issuer_id).unwrap().clone();
     let issuer = issuer_did(&child.issuer_id).unwrap().clone();

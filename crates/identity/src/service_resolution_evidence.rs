@@ -750,7 +750,7 @@ fn verify_account_webvh_log(
     Ok(verified.log)
 }
 
-fn terminal_witnesses(log_entries: &[Value]) -> Result<Vec<DidBindingWitness>> {
+pub(crate) fn terminal_witnesses(log_entries: &[Value]) -> Result<Vec<DidBindingWitness>> {
     let mut policy = None;
     for entry in log_entries {
         let parameters = entry.get("parameters").ok_or_else(|| {

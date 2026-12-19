@@ -38,8 +38,8 @@ pub struct ProjectionAssignedToRelation {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SpaceView {
-    pub space_id: SpaceId,
     pub realm_id: RealmId,
+    pub space_id: SpaceId,
     /// Space kind such as `board`, `list`, `folder`, or a profile-registered
     /// kind.
     pub kind: String,
@@ -86,8 +86,8 @@ pub struct SpaceView {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(remote = "Self", deny_unknown_fields)]
 pub struct StrandView {
-    pub strand_id: StrandId,
     pub realm_id: RealmId,
+    pub strand_id: StrandId,
     pub state: ObjectState,
     #[serde(
         default,
@@ -145,12 +145,18 @@ pub struct StrandView {
     /// Derived current full ActorIds, Station identity preserved, from visible
     /// active `Relation(relation_kind=assigned_to, from_ref=strand_id)`. Empty
     /// means the Strand is unassigned for this projection caller.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub assigned_actor_ids: Vec<ActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub assigned_actor_ids: arkret_canonical::OptionalField<Vec<ActorId>>,
     /// Read-only active `assigned_to` Relation edges backing
     /// `assigned_actor_ids`; clients use `relation_id` to tombstone one.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub assigned_to_relations: Vec<ProjectionAssignedToRelation>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub assigned_to_relations: arkret_canonical::OptionalField<Vec<ProjectionAssignedToRelation>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub created_by: Option<ActorId>,

@@ -178,8 +178,11 @@ pub struct ReceivePolicyConstraints {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub deployment_allowed_introduction_kinds: Option<Vec<String>>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub deployment_denied_introduction_kinds: Vec<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub deployment_denied_introduction_kinds: arkret_canonical::OptionalField<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub handle_claim_max_behavior: Option<InviteReceiveAction>,

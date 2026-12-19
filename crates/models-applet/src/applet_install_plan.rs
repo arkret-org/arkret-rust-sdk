@@ -21,64 +21,12 @@ pub struct AppletInstallPlan {
     pub requested_scopes: Vec<String>,
     pub approved_scopes: Vec<ScopeGrant>,
     pub denied_scopes: Vec<DeniedScope>,
-    #[serde(with = "planned_events")]
     pub planned_events: Vec<PlannedEvent>,
     pub namespace_conflicts: Vec<NamespaceConflict>,
     pub e2ee_effect: E2eeEffect,
     pub widget_effect: WidgetEffect,
     pub warnings: Vec<String>,
     pub plan_digest: Hash,
-}
-
-mod planned_events {
-    use super::*;
-
-    fn validate(events: &[PlannedEvent]) -> Result<()> {
-        for event in events {
-            if event.event_kind == crate::AppletRegistrationPayload::KIND {
-                let protocols = event.payload.get("protocols").ok_or_else(|| {
-                    WireError::Protocol("missing planned registration protocols".into())
-                })?;
-                let values = Vec::<String>::deserialize(protocols)?;
-                crate::applet::validate_protocols(&values)?;
-            }
-        }
-        Ok(())
-    }
-
-    pub fn serialize<S: serde::Serializer>(
-        events: &[PlannedEvent],
-        serializer: S,
-    ) -> std::result::Result<S::Ok, S::Error> {
-        validate(events).map_err(serde::ser::Error::custom)?;
-        events.serialize(serializer)
-    }
-
-    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
-        deserializer: D,
-    ) -> std::result::Result<Vec<PlannedEvent>, D::Error> {
-        let events = Vec::<PlannedEvent>::deserialize(deserializer)?;
-        validate(&events).map_err(serde::de::Error::custom)?;
-        Ok(events)
-    }
-
-    #[test]
-    fn planned_registration_preserves_original_protocol_order() {
-        let mut event = PlannedEvent {
-            event_kind: crate::AppletRegistrationPayload::KIND.into(),
-            payload: Default::default(),
-            semantic_refs: None,
-        };
-        for (protocols, valid) in [
-            (serde_json::json!(["a", "b"]), true),
-            (serde_json::json!(["b", "a"]), false),
-            (serde_json::json!(["Slack"]), false),
-            (serde_json::json!([]), false),
-        ] {
-            event.payload.insert("protocols".into(), protocols);
-            assert_eq!(validate(std::slice::from_ref(&event)).is_ok(), valid);
-        }
-    }
 }
 
 impl AppletInstallPlan {

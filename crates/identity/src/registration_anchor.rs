@@ -111,13 +111,30 @@ pub fn validate_principal_registration_anchor(
                     protocol("registration entry must declare exactly one next root commitment")
                 })?
                 .to_owned();
+            let method_history_head = Hash::new(canonical::canonical_sha256(terminal)?)?;
+            let method_evidence = arkret_wire::DidBindingEvidenceReceipt {
+                kind: arkret_wire::DidBindingEvidenceKind::AkDidBindingEvidenceV1,
+                method: "webvh".into(),
+                document_digest: arkret_models_identity::normalized_did_document_digest(
+                    &derived_document,
+                )?,
+                method_proofs: vec![arkret_wire::DidBindingMethodProof {
+                    kind: arkret_wire::DidBindingMethodProofKind::WebvhLog,
+                    history_head: method_history_head.to_string(),
+                    witnesses: crate::service_resolution_evidence::terminal_witnesses(
+                        &raw_entries,
+                    )?,
+                    witness_proofs_digest: Hash::new(canonical::canonical_sha256(&raw_records)?)?,
+                }],
+            };
             Ok(ValidatedRegistrationAnchor {
+                method_evidence,
                 anchor_kind: WEBVH_REGISTRATION_ANCHOR_KIND,
                 did,
                 principal_id,
                 registration_anchor_digest,
                 did_version_id: terminal_entry.version_id.clone(),
-                method_history_head: Hash::new(canonical::canonical_sha256(terminal)?)?,
+                method_history_head,
                 did_version_time: Some(terminal_entry.version_created_at),
                 control_key_digest: control_key_digest(&root_public_key_multibase)?,
                 root_public_key_multibase,

@@ -1,5 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/authority-commit-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
 // Input: schemas/encrypted-envelope.schema.json

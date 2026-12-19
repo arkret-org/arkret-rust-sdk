@@ -196,11 +196,11 @@ pub fn evaluate_agent_management(
                 continue;
             }
             matched = Some(match matched {
-                Some((priority, effect)) if priority == rule.priority => {
+                Some((priority, effect)) if priority == rule.priority.unwrap_or_default() => {
                     (priority, stricter(effect, rule.effect.clone()))
                 }
-                Some(existing) if existing.0 > rule.priority => existing,
-                _ => (rule.priority, rule.effect.clone()),
+                Some(existing) if existing.0 > rule.priority.unwrap_or_default() => existing,
+                _ => (rule.priority.unwrap_or_default(), rule.effect.clone()),
             });
         }
         result = stricter(

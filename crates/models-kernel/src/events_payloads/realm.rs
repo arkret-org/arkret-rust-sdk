@@ -119,9 +119,6 @@ pub struct RealmPolicyBundlePayload {
     pub policy_revision: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub max_authority_lifetime_ms: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub federation_policy: Option<FederationPolicy>,
     /// Whether a media service listed in `plaintext_visible_services` may
     /// decrypt call media. Absent means `false`. One of three conditions that
@@ -141,6 +138,9 @@ pub struct RealmPolicyBundlePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub account_deactivation: Option<RealmAccountDeactivationPolicy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub max_authority_lifetime_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub preauth: Option<RealmPreauthPolicy>,
@@ -863,8 +863,11 @@ pub struct MediaServiceFocus {
     pub region: Option<NonEmptyString>,
     pub token_endpoint: String,
     pub connect_url: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub capabilities: Vec<NonEmptyString>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub capabilities: arkret_canonical::OptionalField<Vec<NonEmptyString>>,
     #[serde(
         default,
         deserialize_with = "deserialize_non_null_optional",

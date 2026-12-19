@@ -1,7 +1,9 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
+// Input: schemas/agent-operations.schema.json
 // Input: schemas/agent-provision.schema.json
+// Input: schemas/applet-package.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/content-encryption.schema.json
 // Input: schemas/current-state.schema.json
@@ -103,9 +105,12 @@ pub struct AgentKeyScope {
     pub actions: Vec<String>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub resources: Vec<AgentKeyScopeResource>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    pub constraints: Vec<GrantConstraint>,
+    pub constraints: arkret_canonical::OptionalField<Vec<GrantConstraint>>,
 }
 
 /// Counterpart:
@@ -154,8 +159,11 @@ pub struct AgentKeyAuthorizePayload {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub expires_at: Option<Timestamp>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub supersedes: Vec<AgentKeySupersession>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub supersedes: arkret_canonical::OptionalField<Vec<AgentKeySupersession>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub revocation_check_ref: Option<ObjectRef>,

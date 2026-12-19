@@ -1,6 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/content-encryption.schema.json
+// Input: schemas/identity-resolution.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_source`.

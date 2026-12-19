@@ -1,6 +1,9 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/account-operations.schema.json
+// Input: schemas/common-ids.schema.json
 // Input: schemas/endpoint-auth-bundle.schema.json
+// Input: schemas/identity-resolution.schema.json
 // Input: schemas/recovery-policy.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json

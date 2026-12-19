@@ -3,6 +3,8 @@
 // Input: schemas/authority-commit-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
+// Input: schemas/decimal-integers.schema.json
+// Input: schemas/detached-object-signature.schema.json
 // Input: schemas/realm-authority-handoff.schema.json
 // Input: schemas/realm-read-operations.schema.json
 // Input: schemas/service-operation-dtos.schema.json

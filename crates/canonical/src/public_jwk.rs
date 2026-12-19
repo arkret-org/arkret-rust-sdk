@@ -46,8 +46,15 @@ pub fn validate_public_jwk(value: &Value) -> Result<()> {
             ][..]
         }
         "RSA" => {
-            if required_base64url_member(object, "n")?.len() < 256
-                || !(1..=8).contains(&required_base64url_member(object, "e")?.len())
+            let n = required_base64url_member(object, "n")?;
+            let e = required_base64url_member(object, "e")?;
+            if n.len() < 256
+                || n[0] == 0
+                || (n.len() == 256 && n[0] < 128)
+                || !(1..=8).contains(&e.len())
+                || e[0] == 0
+                || e == [1]
+                || e[e.len() - 1] & 1 == 0
             {
                 return Err(CanonicalError::Protocol(
                     "session RSA JWK must use at least a 2048-bit modulus and a bounded exponent"
@@ -124,6 +131,11 @@ fn required_base64url_member(object: &Map<String, Value>, member: &str) -> Resul
 
 /// Validate the exact RFC 8785 public JWK string carried on the wire.
 pub fn validate_canonical_public_jwk(value: &str) -> Result<()> {
+    if value.chars().take(4097).count() > 4096 {
+        return Err(CanonicalError::Protocol(
+            "public JWK exceeds 4096 characters".into(),
+        ));
+    }
     let parsed = crate::parse_json_rejecting_duplicate_keys(value.as_bytes())?;
     validate_public_jwk(&parsed)?;
     if crate::canonical_json_bytes(&parsed)? != value.as_bytes() {

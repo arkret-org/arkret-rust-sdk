@@ -227,10 +227,7 @@ pub struct KeysBackupsUnlockChallenge {
     pub challenge: Base64UrlString,
     pub operation: String,
     pub account_id: AccountId,
-    pub requesting_device_id: DeviceId,
     pub backup_id: BackupId,
-    pub series_id: BackupSeriesId,
-    pub ciphertext_digest: Hash,
     pub audience: NonEmptyString,
     pub service_id: DidCoreId,
     pub request_id: RequestId,
@@ -238,6 +235,9 @@ pub struct KeysBackupsUnlockChallenge {
     pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
+    pub requesting_device_id: DeviceId,
+    pub series_id: BackupSeriesId,
+    pub ciphertext_digest: Hash,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -360,13 +360,13 @@ pub struct AccountKeyBackupUnlockProof {
     pub series_id: BackupSeriesId,
     pub ciphertext_digest: Hash,
     pub challenge: Base64UrlString,
-    pub service_id: DidCoreId,
-    pub audience: NonEmptyString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
+    pub signature_proof: KeyBackupUnlockSignatureProof,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    pub signature_proof: KeyBackupUnlockSignatureProof,
+    pub audience: NonEmptyString,
+    pub service_id: DidCoreId,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -771,10 +771,10 @@ impl KeysBackupsDeleteChallenge {
 pub struct KeysBackupsDeleteRequestBody {
     pub request_id: RequestId,
     pub challenge_id: Base64UrlString,
-    pub proof: crate::HighRiskAuthorityProof,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,
+    pub proof: crate::HighRiskAuthorityProof,
 }
 
 impl KeysBackupsDeleteRequestBody {
@@ -868,3 +868,9 @@ mod unlock_proof_wire_tests {
 }
 
 include!("generated/key_backup_operations_contracts.rs");
+
+arkret_wire::wire_enum_subset!(
+    account_recipient,
+    super::KeyBackupRecipientMethod,
+    PassphraseKdf | RecoveryPublicKey | SecretStorageKey
+);

@@ -1,7 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/common-ids.schema.json
+// Input: schemas/recovery-authority.schema.json
 // Input: schemas/recovery-receipt.schema.json
 // Input: schemas/security-transaction.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `recovery-receipt.schema.json#/properties/recovery_unit`.
@@ -20,6 +23,7 @@ pub struct RecoveryUnit {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecoveryTransactionCreateRequestBody {
+    #[serde(with = "recovery_kind")]
     pub kind: SecurityTransactionKind,
     pub recovery_receipt: RecoveryReceipt,
 }
@@ -30,6 +34,7 @@ pub struct RecoveryTransactionCreateRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct RecoveryTransactionCompletion {
     pub transaction_id: TransactionId,
+    #[serde(with = "recovery_kind")]
     pub kind: SecurityTransactionKind,
     pub account_id: AccountId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]

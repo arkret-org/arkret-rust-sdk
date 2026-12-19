@@ -34,8 +34,7 @@ pub struct ContactVerificationDevice {
     pub verification_method: DidUrl,
     pub public_key_base64url: Base64UrlString,
     pub device_authorize_event_id: EventId,
-    #[serde(rename = "authorized_device_generation")]
-    pub authorized_generation_ref: u64,
+    pub authorized_device_generation: u64,
 }
 impl ContactVerificationDevice {
     pub fn validate(&self) -> Result<()> {
@@ -47,7 +46,7 @@ impl ContactVerificationDevice {
         let controller = arkret_wire::Did::new(did.to_owned())
             .and_then(|did| arkret_wire::project_did_to_core_id(&did))
             .map_err(|_| invalid())?;
-        if self.authorized_generation_ref == 0 || controller != self.account_id.principal_id {
+        if self.authorized_device_generation == 0 || controller != self.account_id.principal_id {
             return Err(invalid());
         }
         check(&self.public_key_base64url, 32)

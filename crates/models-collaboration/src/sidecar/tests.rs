@@ -701,7 +701,7 @@ fn private_message_intent_projects_exchange_ref_and_pairs_plaintext_evidence() {
             content: crate::events_payloads::ContentBlock::text("private"),
             metadata: None,
         },
-        blob_refs: vec![],
+        blob_refs: Default::default(),
         reply_to_id: None,
     };
     let mut payload = intent.payload();

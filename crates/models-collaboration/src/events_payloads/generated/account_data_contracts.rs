@@ -11,7 +11,9 @@
 ///
 /// This is the canonical Event payload for `ak.account_data.set`. The
 /// unified actor-private submit operation carries the exact signed Event.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "AccountDataSetPayloadWire")]
+#[serde(deny_unknown_fields)]
 pub struct AccountDataSetPayload {
     pub key: NonEmptyString,
     #[serde(default, skip_serializing_if = "AccountDataBody::is_absent")]

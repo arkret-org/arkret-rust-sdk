@@ -29,20 +29,31 @@ pub struct DidWebvhResolver {
     terminal: BTreeMap<Did, bool>,
 }
 
-/// A single line from a `did.jsonl` log file. The shape is permissive
-/// so the SDK can evolve alongside the W3C draft without breaking
-/// callers.
+/// A native WebVH entry with v1 parameter names.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DidWebvhLogEntry {
     #[serde(rename = "versionId")]
     pub version_id: String,
     #[serde(rename = "versionTime")]
     pub version_created_at: Timestamp,
+    #[serde(with = "native_parameters")]
     pub parameters: Value,
     pub state: Value,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub proof: Vec<Value>,
 }
+
+fn check_native_parameters(parameters: &Value) -> arkret_wire::Result<()> {
+    let parameters = parameters.as_object().ok_or_else(|| {
+        arkret_wire::WireError::Protocol("did:webvh parameters must be an object".into())
+    })?;
+    arkret_wire::validate_did_webvh_v1_parameter_names(parameters.keys().map(String::as_str))
+}
+arkret_wire::checked_wire_field!(
+    native_parameters,
+    serde_json::Value,
+    super::check_native_parameters
+);
 
 /// Bytes returned from fetching `did.json` over HTTPS, mirroring
 /// [`DidWebDocumentHttpResponse`].
@@ -862,16 +873,6 @@ fn verify_did_webvh_v1_internal(
         .cloned()
         .map(serde_json::from_value)
         .collect::<std::result::Result<Vec<DidWebvhLogEntry>, _>>()?;
-    for entry in &entries {
-        let parameter_object = entry.parameters.as_object().ok_or_else(|| {
-            IdentityError::Protocol(
-                "param_invalid: did:webvh parameters must be an object".to_owned(),
-            )
-        })?;
-        arkret_wire::validate_did_webvh_v1_parameter_names(
-            parameter_object.keys().map(String::as_str),
-        )?;
-    }
     if derive_webvh_scid(&scid, &raw_entries[0])? != scid {
         return Err(IdentityError::Protocol(
             "did:webvh SCID does not derive from initial entry".to_owned(),

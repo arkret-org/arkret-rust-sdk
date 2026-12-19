@@ -30,6 +30,53 @@ pub mod serde_helpers {
     pub use arkret_canonical::serde_helpers::*;
 }
 
+/// Attach a closed subset of an enum to one wire context. Validate both directions
+/// so manually constructed values cannot escape the same constraints.
+#[macro_export]
+macro_rules! wire_enum_subset {
+    ($module:ident, $ty:path, $($variant:ident)|+) => {
+        pub(super) mod $module {
+            use $ty as Choice;
+            pub fn serialize<S: serde::Serializer>(value: &Choice, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+                if !matches!(value, $(Choice::$variant)|+) {
+                    return Err(serde::ser::Error::custom(concat!("invalid ", stringify!($module))));
+                }
+                serde::Serialize::serialize(value, serializer)
+            }
+            pub fn deserialize<'de, D: serde::Deserializer<'de>>(deserializer: D) -> std::result::Result<Choice, D::Error> {
+                let value = <Choice as serde::Deserialize>::deserialize(deserializer)?;
+                if !matches!(value, $(Choice::$variant)|+) {
+                    return Err(serde::de::Error::custom(concat!("invalid ", stringify!($module))));
+                }
+                Ok(value)
+            }
+        }
+    };
+}
+
+/// Keep open wire objects lossless while enforcing their registered members.
+#[macro_export]
+macro_rules! checked_wire_field {
+    ($module:ident, $ty:ty, $validate:path) => {
+        mod $module {
+            pub fn serialize<S: serde::Serializer>(
+                value: &$ty,
+                serializer: S,
+            ) -> std::result::Result<S::Ok, S::Error> {
+                $validate(value).map_err(serde::ser::Error::custom)?;
+                serde::Serialize::serialize(value, serializer)
+            }
+            pub fn deserialize<'de, D: serde::Deserializer<'de>>(
+                deserializer: D,
+            ) -> std::result::Result<$ty, D::Error> {
+                let value = <$ty as serde::Deserialize>::deserialize(deserializer)?;
+                $validate(&value).map_err(serde::de::Error::custom)?;
+                Ok(value)
+            }
+        }
+    };
+}
+
 pub mod accepted_device_possession;
 pub mod accountability_scope;
 pub mod agent_runtime_key_claim;

@@ -15,10 +15,6 @@ use crate::handle::Handle;
 use crate::principal_registration_anchor::PrincipalRegistrationAnchor;
 use crate::session_credential::CanonicalSessionPublicJwk;
 
-fn is_false(value: &bool) -> bool {
-    !*value
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -69,10 +65,18 @@ impl AccountRegistrationAuditOutcome {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccountRegistrationEvidenceSummary {
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub verification_code_present: bool,
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub invitation_token_present: bool,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub verification_code_present: Option<bool>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invitation_token_present: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub organization: Option<String>,
@@ -476,6 +480,7 @@ pub enum IdentityCreationLeaseState {
     Active,
     Reserved,
     DidPublished,
+    DidValidated,
     PcrAccepted,
     AccountBound,
     Completed,
@@ -487,6 +492,7 @@ impl IdentityCreationLeaseState {
             Self::Active => "active",
             Self::Reserved => "reserved",
             Self::DidPublished => "did_published",
+            Self::DidValidated => "did_validated",
             Self::PcrAccepted => "pcr_accepted",
             Self::AccountBound => "account_bound",
             Self::Completed => "completed",
@@ -497,7 +503,7 @@ impl IdentityCreationLeaseState {
         match self {
             Self::Active => 0,
             Self::Reserved => 1,
-            Self::DidPublished => 2,
+            Self::DidPublished | Self::DidValidated => 2,
             Self::PcrAccepted => 3,
             Self::AccountBound => 4,
             Self::Completed => 5,
@@ -517,6 +523,7 @@ impl TryFrom<&str> for IdentityCreationLeaseState {
             "active" => Ok(Self::Active),
             "reserved" => Ok(Self::Reserved),
             "did_published" => Ok(Self::DidPublished),
+            "did_validated" => Ok(Self::DidValidated),
             "pcr_accepted" => Ok(Self::PcrAccepted),
             "account_bound" => Ok(Self::AccountBound),
             "completed" => Ok(Self::Completed),
@@ -632,6 +639,22 @@ impl IdentityCreationLease {
                 "identity creation lease state contradicts its reserved identity".to_owned(),
             ));
         }
+        if let Some(reserved) = &self.reserved_identity {
+            if matches!(
+                (self.state, reserved.binding_kind),
+                (
+                    IdentityCreationLeaseState::DidValidated,
+                    AccountBindingKind::IdentityCreation
+                ) | (
+                    IdentityCreationLeaseState::DidPublished,
+                    AccountBindingKind::PublishedDid
+                )
+            ) {
+                return Err(WireError::Protocol(
+                    "DID evidence does not match reserved binding kind".into(),
+                ));
+            }
+        }
         Ok(())
     }
 
@@ -639,10 +662,18 @@ impl IdentityCreationLease {
         use IdentityCreationGoal::{AbandonProvisionalIdentity, CompleteIdentity};
         match self.state {
             IdentityCreationLeaseState::Active => &[CompleteIdentity],
+            IdentityCreationLeaseState::Reserved
+                if self.reserved_identity.as_ref().is_some_and(|reserved| {
+                    reserved.binding_kind == AccountBindingKind::PublishedDid
+                }) =>
+            {
+                &[CompleteIdentity]
+            }
             IdentityCreationLeaseState::Reserved | IdentityCreationLeaseState::DidPublished => {
                 &[CompleteIdentity, AbandonProvisionalIdentity]
             }
-            IdentityCreationLeaseState::PcrAccepted
+            IdentityCreationLeaseState::DidValidated
+            | IdentityCreationLeaseState::PcrAccepted
             | IdentityCreationLeaseState::AccountBound
             | IdentityCreationLeaseState::Completed => &[CompleteIdentity],
         }
@@ -654,7 +685,7 @@ impl IdentityCreationLease {
     ) -> Result<&'static [IdentityCreationLocalArtifactKind]> {
         use IdentityCreationGoal::{AbandonProvisionalIdentity, CompleteIdentity};
         use IdentityCreationLeaseState::{
-            AccountBound, Active, Completed, DidPublished, PcrAccepted, Reserved,
+            AccountBound, Active, Completed, DidPublished, DidValidated, PcrAccepted, Reserved,
         };
         use IdentityCreationLocalArtifactKind::{
             FreshAccountHandoff, PreparedRegistrationRequest, RegistrationCheckpoint,
@@ -667,7 +698,7 @@ impl IdentityCreationLease {
         Ok(match (self.state, goal) {
             (Active, CompleteIdentity) => &[RegistrationCheckpoint],
             (Reserved, CompleteIdentity) => &[RegistrationCheckpoint],
-            (DidPublished | PcrAccepted | AccountBound, CompleteIdentity) => {
+            (DidPublished | DidValidated | PcrAccepted | AccountBound, CompleteIdentity) => {
                 &[RegistrationCheckpoint, PreparedRegistrationRequest]
             }
             (Completed, CompleteIdentity) => &[],
@@ -949,11 +980,6 @@ pub struct AccountRegistrationControlProof {
 
 impl AccountRegistrationControlProof {
     pub fn validate_shape(&self) -> Result<()> {
-        let controller = self
-            .verification_method
-            .as_str()
-            .split_once('#')
-            .map(|(value, _)| value);
         if self.identity_creation_lease_id.is_empty()
             || self.lease_fence == 0
             || self.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
@@ -962,7 +988,7 @@ impl AccountRegistrationControlProof {
             || self.dpop_jkt.is_empty()
             || self.signature.is_empty()
             || project_did_to_core_id(&self.did)?.as_str() != self.principal_id.as_str()
-            || controller != Some(self.did.as_str())
+            || !self.verification_method.as_str().starts_with("did:key:")
         {
             return Err(WireError::Protocol(
                 "published DID registration control proof violates its closed transcript"

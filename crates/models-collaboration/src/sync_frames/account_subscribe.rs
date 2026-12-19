@@ -207,14 +207,14 @@ pub struct SidecarAdmission {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SidecarSyncEntry {
+    pub window: RealmStreamWindow,
+    pub committed_events: Vec<CommittedEventView>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub audience_state: Option<crate::sidecar::SidecarAudienceState>,
-    pub window: RealmStreamWindow,
-    pub committed_events: Vec<CommittedEventView>,
 }
 impl SidecarSyncEntry {
     pub fn validate(&self) -> Result<()> {
@@ -240,7 +240,6 @@ impl SidecarSyncEntry {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 pub enum AccountSubscribeFrameKind {
     Delta,
     CatchupComplete,

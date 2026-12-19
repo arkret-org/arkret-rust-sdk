@@ -34,7 +34,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from schema_struct_gate import parse_struct, preceding_attributes, schema_property_names, scan_structs, rename_field, NAMED_FIELD_RE, RENAME_RE, RENAME_ALL_RE, SERDE_RE  # noqa: E402
+from schema_struct_gate import parse_struct, preceding_attributes, schema_property_names, scan_structs, rename_field, NAMED_FIELD_RE, RENAME_RE, RENAME_ALL_RE, serde_arguments  # noqa: E402
 
 from wire_value_audit import (  # noqa: E402
     POINTER_RE,
@@ -275,6 +275,16 @@ def forward_closed_violations(source_root: Path, resolver: SchemaResolver,
     """Require strict derived deserialization for every registered closed object."""
     errors = []
     files: dict[str, tuple[str, str]] = {}
+    # Deployment DTOs have a private, closed contract and intentionally
+    # have no public operation-registry schema pointer.
+    for file in (source_root / "crates/deployment-contracts/src").rglob("*.rs"):
+        source = file.read_text(encoding="utf-8")
+        code = mask_non_code(source)
+        for match in re.finditer(r"\bpub\s+struct\s+(\w+)\b", code):
+            attrs = preceding_attributes(source, match.start(), code)
+            if (re.search(r"\bderive\s*\([^)]*\bDeserialize\b", attrs)
+                    and not DENY_RE.search(attrs)):
+                errors.append(f"deployment DTO must reject unknown fields: {file}::{match[1]}")
     for rust_type, pointer in mappings.items():
         relative, name = rust_type.rsplit("::", 1)
         if relative not in files:
@@ -620,7 +630,7 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
         match = re.search(r"\b(?:pub(?:\([^)]*\))?\s+)?enum\s+" + re.escape(site.value_kind) + r"\b[^;{]*\{", masked)
         if match is None:
             return None
-        attrs = " ".join(SERDE_RE.findall(preceding_attributes(source, match.start(), masked)))
+        attrs = " ".join(serde_arguments(preceding_attributes(source, match.start(), masked)))
         tag = re.search(r'\btag\s*=\s*"([^"]+)"', attrs)
         untagged = re.search(r'\buntagged\b', attrs) is not None
         if (tag is None and not untagged) or re.search(r'\bcontent\b', attrs):
@@ -643,13 +653,13 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
             variant = re.match(r"([A-Za-z_][A-Za-z0-9_]*)\s*", code[offset:])
             if variant is None:
                 return None
-            attrs = " ".join(SERDE_RE.findall(raw[:offset]))
+            attrs = " ".join(serde_arguments(raw[:offset]))
             if re.search(r"\b(?:skip|other|untagged)\b", attrs):
                 return None
             rename = RENAME_RE.search(attrs)
             name = rename.group(1) if rename else (
                 SchemaResolver.rust_name_to_schema_name(variant.group(1)) if style == "snake_case"
-                else rename_field(variant.group(1), style)
+                else rename_field(variant.group(1), style, variant=True)
             )
             rest = code[offset + variant.end():].strip()
             fields = {tag_name} if tag_name else set()
@@ -658,7 +668,7 @@ def contextual_enum_owners(resolver: SchemaResolver, source_root: Path,
                 end = matching_brace(code, start)
                 for _, field in split_top_level_fields(raw[start+1:end], code[start+1:end]):
                     parsed = NAMED_FIELD_RE.search(mask_non_code(field).strip())
-                    field_attrs = " ".join(SERDE_RE.findall(field))
+                    field_attrs = " ".join(serde_arguments(field))
                     if parsed is None or re.search(r"\b(?:flatten|skip)\b", field_attrs):
                         return None
                     rename = RENAME_RE.search(field_attrs)
@@ -878,7 +888,7 @@ def report(sites: list[DenySite], resolver: SchemaResolver, allowlist: dict[str,
                 parent = re.search(r"\b(?:pub(?:\([^)]*\))?\s+)?enum\s+" + re.escape(tagged_parent) + r"\b[^;{]*\{", code)
                 if parent is None:
                     raise ValueError(f"reviewed tagged parent disappeared: {key}")
-                attrs = " ".join(SERDE_RE.findall(preceding_attributes(source, parent.start(), code)))
+                attrs = " ".join(serde_arguments(preceding_attributes(source, parent.start(), code)))
                 tag = re.search(r'\btag\s*=\s*"([^"]+)"', attrs)
                 opening = code.find("{", parent.start(), parent.end())
                 closing = matching_brace(code, opening)
@@ -979,6 +989,8 @@ def main() -> int:
     if registry_path.exists():
         registry = json.loads(registry_path.read_text(encoding="utf-8"))
         mappings = {entry["rust_type"]: entry["schema"] for entry in registry["mappings"]}
+        for entry in registry["mappings"]:
+            mappings.update(entry.get("wire_branches", {}))
     payload = report(sites, resolver, allowlist, mappings, args.source_root)
     rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     if args.write_report:

@@ -112,7 +112,7 @@ fn core(station: &Station) -> DeviceProjectionAttestationCore {
             "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
         )
         .unwrap(),
-        authorized_generation_ref: 1,
+        authorized_device_generation: 1,
         device_status: DeviceStatus::Active,
         authorization_window: DeviceAuthorizationWindow {
             not_before: station.registered_at,

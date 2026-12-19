@@ -385,17 +385,17 @@ impl CommittedEventRef {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StreamScanResponseBody {
+    pub committed_events: Vec<CommittedEventView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub readable_floor: Option<ReadableFloor>,
+    pub truncated: bool,
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
         deserialize_with = "crate::deserialize_endpoint_auth_bundles"
     )]
     pub endpoint_auth_bundles: Vec<crate::EndpointAuthBundleEntry>,
-    pub committed_events: Vec<CommittedEventView>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub readable_floor: Option<ReadableFloor>,
-    pub truncated: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -607,6 +607,7 @@ pub struct EffectiveGrantsRequestBody {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceRegistrationResolveRequestBody {
+    #[serde(with = "registered_service")]
     pub service_kind: crate::ServiceKind,
     pub public_base_url: String,
 }
@@ -697,3 +698,9 @@ impl RealmAuthorityBundleRequestBody {
         Ok(())
     }
 }
+
+crate::wire_enum_subset!(
+    registered_service,
+    crate::ServiceKind,
+    Station | IdentityRegistry
+);

@@ -1,6 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/current-state.schema.json
+// Input: schemas/event-payload.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `current-state.schema.json#/$defs/consent_value`.

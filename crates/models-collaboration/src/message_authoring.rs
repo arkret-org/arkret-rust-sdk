@@ -78,6 +78,30 @@ pub enum MessageAuthoringContent {
 #[serde(deny_unknown_fields, remote = "Self")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MessageAuthoringIntent {
+    pub strand_id: StrandId,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub track_name: MessageTrackName,
+    pub content: MessageAuthoringContent,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub blob_refs: arkret_canonical::OptionalField<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub reply_to_id: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_exchange_ref: Option<crate::objects::strand::SidecarExchangeRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_exchange_binding: Option<crate::sidecar::SidecarEventExchangeBinding>,
     /// Frozen when the user creates the plaintext Sidecar intent, never refreshed at send time.
     #[serde(
         default,
@@ -92,27 +116,6 @@ pub struct MessageAuthoringIntent {
     )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<String>)))]
     pub audience_revision: Option<u64>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub sidecar_exchange_ref: Option<crate::objects::strand::SidecarExchangeRef>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub sidecar_exchange_binding: Option<crate::sidecar::SidecarEventExchangeBinding>,
-    pub strand_id: StrandId,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    pub track_name: MessageTrackName,
-    pub content: MessageAuthoringContent,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub blob_refs: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub reply_to_id: Option<String>,
 }
 
 impl Serialize for MessageAuthoringIntent {
@@ -286,7 +289,7 @@ impl MessageAuthoringIntent {
             encrypted_content: None,
             metadata: None,
             encrypted_metadata: None,
-            blob_refs: self.blob_refs.clone(),
+            blob_refs: self.blob_refs.clone().into(),
             reply_to_id: self.reply_to_id.clone(),
             poll_response_heads: Vec::new(),
         };

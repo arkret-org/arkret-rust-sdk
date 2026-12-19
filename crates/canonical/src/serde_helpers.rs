@@ -249,7 +249,11 @@ pub fn serialize_canonical_timestamp<S>(value: &Timestamp, serializer: S) -> Res
 where
     S: serde::Serializer,
 {
-    serializer.serialize_str(&canonical::format_timestamp_canonical(*value))
+    // Explicit wire projections also accept internal database instants.
+    serde::Serialize::serialize(
+        &canonical::normalize_timestamp_canonical(*value),
+        serializer,
+    )
 }
 
 pub fn deserialize_canonical_timestamp<'de, D>(deserializer: D) -> Result<Timestamp, D::Error>
@@ -268,7 +272,7 @@ where
     S: serde::Serializer,
 {
     match value {
-        Some(value) => serializer.serialize_str(&canonical::format_timestamp_canonical(*value)),
+        Some(value) => serialize_canonical_timestamp(value, serializer),
         None => serializer.serialize_none(),
     }
 }

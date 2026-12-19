@@ -178,7 +178,6 @@ pub struct MimiUpdateConsentRequestBody {
     pub actor_id: ActorId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub consent_event: EventAdmissionSubmission,
-    pub signature: PayloadProof,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,
@@ -189,6 +188,7 @@ pub struct MimiUpdateConsentRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub expires_at: Option<Timestamp>,
+    pub signature: PayloadProof,
 }
 
 impl MimiUpdateConsentRequestBody {

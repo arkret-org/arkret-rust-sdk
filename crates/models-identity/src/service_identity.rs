@@ -104,6 +104,7 @@ pub struct ServiceDidEndpoint {
     #[serde(rename = "type")]
     pub endpoint_type: String,
     #[serde(rename = "service_kind")]
+    #[serde(with = "registered_service")]
     pub service_kind: ServiceKind,
     pub service_endpoint: CanonicalServiceUrl,
 }
@@ -115,8 +116,11 @@ pub struct ServiceDidDocument {
     #[serde(rename = "@context")]
     pub context: Vec<String>,
     pub id: Did,
-    #[serde(default)]
-    pub also_known_as: Vec<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub also_known_as: arkret_canonical::OptionalField<Vec<String>>,
     pub verification_method: Vec<ServiceDidVerificationMethod>,
     pub authentication: Vec<String>,
     pub assertion_method: Vec<String>,
@@ -521,10 +525,17 @@ impl ServiceRegistrationReceipt {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ServiceRegistrationEnsureRequestBody {
+    #[serde(with = "registered_service")]
     pub service_kind: ServiceKind,
     pub public_base_url: CanonicalServiceUrl,
     pub did: Did,
     pub inception_operation: ServiceWebvhInceptionOperation,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub previous_receipt: Option<ServiceRegistrationReceipt>,
     /// Bounded opaque caller-chosen correlation string. It relates audit
     /// records for one ensure attempt and nothing else: it is outside the `ak:`
     /// typed-ID namespace, is never parsed by the typed-ID parser, and never
@@ -539,12 +550,6 @@ pub struct ServiceRegistrationEnsureRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub client_audit_correlation: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub previous_receipt: Option<ServiceRegistrationReceipt>,
 }
 
 /// Inclusive length bounds of `client_audit_correlation`
@@ -723,3 +728,9 @@ fn is_did_url(value: &str) -> bool {
         .split_once('#')
         .is_some_and(|(did, fragment)| !fragment.is_empty() && Did::new(did.to_owned()).is_ok())
 }
+
+arkret_wire::wire_enum_subset!(
+    registered_service,
+    super::ServiceKind,
+    Station | IdentityRegistry
+);

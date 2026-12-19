@@ -1,6 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
+// Input: schemas/agent-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/encrypted-envelope.schema.json

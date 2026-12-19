@@ -216,7 +216,7 @@ mod tests {
                         "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
                     )
                     .unwrap(),
-                    authorized_generation_ref: 1,
+                    authorized_device_generation: 1,
                     device_status: DeviceStatus::Active,
                     authorization_window: DeviceAuthorizationWindow {
                         not_before: at,
@@ -275,7 +275,7 @@ mod tests {
         changed
             .device_projection_attestation
             .attestation
-            .authorized_generation_ref = 2;
+            .authorized_device_generation = 2;
         assert!(!changed.matches_ref(&reference).unwrap());
         changed = root.clone();
         changed.service_resolution.service_id =

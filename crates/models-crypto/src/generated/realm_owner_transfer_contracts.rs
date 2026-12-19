@@ -1,5 +1,8 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/common-ids.schema.json
+// Input: schemas/detached-object-signature.schema.json
+// Input: schemas/event-envelope.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/keys-operations.schema.json
 // Bindings: tools/closed-model-bindings.json

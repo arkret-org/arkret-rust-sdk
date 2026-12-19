@@ -624,8 +624,8 @@ impl MlsCreatorBootstrapDeviceAuthority {
                     device_id: self.device_id.clone(),
                 })
             || self.projection.device_status != arkret_models_crypto::DeviceStatus::Active
-            || self.projection.authorized_generation_ref
-                != self.generation.current_device_generation_ref
+            || self.projection.authorized_device_generation
+                != self.generation.current_device_generation
             || self.projection.attested_at > self.verified_at
             || self.verified_at >= self.projection.expires_at
             || self.verified_at < window.not_before

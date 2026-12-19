@@ -1,6 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/mimi-operations.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/identifier`.

@@ -4,10 +4,13 @@
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
+// Input: schemas/decimal-integers.schema.json
+// Input: schemas/event-payload.schema.json
 // Input: schemas/sidecar-event-exchange-binding.schema.json
 // Input: schemas/sidecar-exchange-control.schema.json
 // Input: schemas/sidecar-exchange-projection.schema.json
 // Input: schemas/sidecar-view-state.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `sidecar-view-state.schema.json`.

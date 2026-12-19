@@ -112,6 +112,7 @@ impl Serialize for StrandMetadata {
     where
         S: serde::Serializer,
     {
+        validate_calendar(&self.fields).map_err(serde::ser::Error::custom)?;
         if self.fields.contains_key("chat_rank") {
             return Err(serde::ser::Error::custom(
                 "Strand metadata.fields forbids chat_rank",
@@ -183,6 +184,7 @@ impl<'de> Deserialize<'de> for StrandMetadata {
             .transpose()
             .map_err(serde::de::Error::custom)?
             .unwrap_or_default();
+        validate_calendar(&fields).map_err(serde::de::Error::custom)?;
         if fields.contains_key("chat_rank") {
             return Err(serde::de::Error::custom(
                 "Strand metadata.fields forbids chat_rank",
@@ -221,20 +223,20 @@ pub struct SidecarExchangeRef {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct MessageMetadata {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub sidecar_exchange_ref: Option<SidecarExchangeRef>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields: BTreeMap<String, Value>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_exchange_binding"
     )]
     pub sidecar_exchange_binding: Option<crate::sidecar::SidecarEventExchangeBinding>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub fields: BTreeMap<String, Value>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub sidecar_exchange_ref: Option<SidecarExchangeRef>,
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
 }
@@ -715,4 +717,11 @@ mod position_current_tests {
             );
         }
     }
+}
+
+fn validate_calendar(fields: &BTreeMap<String, Value>) -> serde_json::Result<()> {
+    if let Some(calendar) = fields.get("calendar") {
+        let _: super::productivity::CalendarEventFields = serde_json::from_value(calendar.clone())?;
+    }
+    Ok(())
 }

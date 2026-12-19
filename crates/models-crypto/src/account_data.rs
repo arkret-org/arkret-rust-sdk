@@ -3,8 +3,7 @@ use arkret_wire::{AEAD_PROFILE_XCHACHA20_POLY1305_V1, Result, SchemaId, Sha256Di
 use serde::{Deserialize, Serialize};
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AccountDataEncryptedValue {
     pub schema: String,
     pub version: String,
@@ -13,6 +12,37 @@ pub struct AccountDataEncryptedValue {
     pub nonce: String,
     pub ciphertext: String,
 }
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "AccountDataEncryptedValue", deny_unknown_fields)]
+struct AccountDataEnvelope {
+    schema: String,
+    version: String,
+    aead_profile: String,
+    key_ref: Sha256Digest,
+    nonce: String,
+    ciphertext: String,
+}
+
+impl Serialize for AccountDataEncryptedValue {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate().map_err(serde::ser::Error::custom)?;
+        AccountDataEnvelope::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for AccountDataEncryptedValue {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = AccountDataEnvelope::deserialize(deserializer)?;
+        value.validate().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}
+
 impl AccountDataEncryptedValue {
     pub const SCHEMA: &'static str = SchemaId::ACCOUNT_DATA_ENCRYPTED_VALUE_V1;
     pub fn validate(&self) -> Result<()> {

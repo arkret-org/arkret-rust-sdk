@@ -236,7 +236,7 @@ fn current_cut(
 
     let cut = MlsCreatorBootstrapCurrentCut::new(
         RealmDetailBaseline {
-            snapshot_cursor: "ak:cursor:creator_cut".into(),
+            snapshot_cursor: "ak:cursor:Y3JlYXRvcl9jdXQ".into(),
             cut_revision: 11,
             coverage: AccountCurrentCoverage {
                 realm_id: realm_id.clone(),
@@ -1945,7 +1945,7 @@ fn creator_pin_rejects_wrong_device_station_generation_and_expired_authority() {
     changed
         .device_authority_mut()
         .generation
-        .current_device_generation_ref += 1;
+        .current_device_generation += 1;
     bad.push(changed);
     let mut changed = evidence.clone();
     changed.device_authority_mut().verified_at =

@@ -37,7 +37,7 @@ fn original_device_pair() -> AppletCommittedEvent {
             device_signing_key_did: core.device_signing_key_did,
             hpke_key: core.hpke_key,
             device_authorize_event_id: core.device_authorize_event_id,
-            authorized_generation_ref: core.authorized_generation_ref,
+            authorized_device_generation: core.authorized_device_generation,
             device_status: core.device_status,
             authorization_window: core.authorization_window,
             attested_at: core.attested_at,
@@ -249,7 +249,7 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
         accepted_at: pair.commit.committed_at,
         device_id: device,
         authorization_event_id: pair.commit.event_ref.clone(),
-        authorized_generation_ref: 1,
+        authorized_device_generation: 1,
     };
     pair.commit.event_ref = pair.event.event_id.clone();
     pair.commit.producer_signer_fact_digest = Some(fact.digest().unwrap());

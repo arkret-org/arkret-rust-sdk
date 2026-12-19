@@ -2193,12 +2193,8 @@ pub struct ContactView {
     /// Active agents controlled by this contact that currently accept direct
     /// messages from the authenticated actor. Viewer-specific and fail-closed;
     /// clients must not infer it from public selector claims.
-    #[serde(
-        rename = "contact_agents",
-        default,
-        skip_serializing_if = "Vec::is_empty"
-    )]
-    pub contact_agent_projections: Vec<ContactAgentProjection>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub contact_agents: Vec<ContactAgentProjection>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -2255,7 +2251,7 @@ impl TryFrom<ContactViewWire> for ContactView {
             granted_by_peer_scopes: wire.granted_by_peer_scopes,
             bidirectional_scopes: wire.bidirectional_scopes,
             direct_conversation: wire.direct_conversation,
-            contact_agent_projections: wire.contact_agents,
+            contact_agents: wire.contact_agents,
             peer_endpoint: wire.peer_endpoint,
         };
         row.validate_shape()?;
@@ -2439,7 +2435,7 @@ mod contact_list_projection_tests {
             row.direct_conversation.as_ref().unwrap().state,
             DirectConversationSummaryState::Found
         );
-        assert_eq!(row.contact_agent_projections.len(), 1);
+        assert_eq!(row.contact_agents.len(), 1);
         assert_eq!(serde_json::to_value(&row).unwrap(), accepted_row());
     }
 

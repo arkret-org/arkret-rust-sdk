@@ -1,9 +1,17 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
+// Input: schemas/authenticated-signer-resolution-evidence.schema.json
+// Input: schemas/authority-commit-operations.schema.json
 // Input: schemas/common-ids.schema.json
+// Input: schemas/current-state.schema.json
+// Input: schemas/decimal-integers.schema.json
 // Input: schemas/keys-operations.schema.json
+// Input: schemas/principal-operations.schema.json
+// Input: schemas/recovery-authority.schema.json
+// Input: schemas/recovery-session.schema.json
 // Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart:
@@ -42,8 +50,8 @@ pub struct DeviceProjectionAttestationCore {
     pub device_signing_key_did: DidKey,
     pub hpke_key: NonEmptyString,
     pub device_authorize_event_id: EventId,
-    #[serde(rename = "authorized_device_generation")]
-    pub authorized_generation_ref: u64,
+    pub authorized_device_generation: u64,
+    #[serde(with = "active_device")]
     pub device_status: DeviceStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub attested_at: Timestamp,
@@ -77,8 +85,8 @@ pub struct VerifiedDeviceProjection {
     pub device_signing_key_did: DidKey,
     pub hpke_key: NonEmptyString,
     pub device_authorize_event_id: EventId,
-    #[serde(rename = "authorized_device_generation")]
-    pub authorized_generation_ref: u64,
+    pub authorized_device_generation: u64,
+    #[serde(with = "active_device")]
     pub device_status: DeviceStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub attested_at: Timestamp,
@@ -183,8 +191,8 @@ pub struct ForwardDeviceProjectionAttestationCore {
     pub device_signing_key_did: DidKey,
     pub hpke_key: NonEmptyString,
     pub device_authorize_event_id: EventId,
-    #[serde(rename = "authorized_device_generation")]
-    pub authorized_generation_ref: u64,
+    pub authorized_device_generation: u64,
+    #[serde(with = "active_device")]
     pub device_status: DeviceStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub attested_at: Timestamp,

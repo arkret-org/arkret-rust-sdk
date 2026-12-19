@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from schema_struct_gate import (
     DEFAULT_REGISTRY, DEFAULT_SPEC_ROOT, ROOT, RENAME_RE, RENAME_ALL_RE,
-    attached_prefix, rename_field,
+    attached_prefix, rename_field, serde_arguments,
 )
 from wire_value_audit import (
     SchemaResolver, matching_delimiter, normalize_pointer, prepared_source,
@@ -73,8 +73,7 @@ def members(source: str, masked: str, opening: int):
         attrs = []
         while (attr := ATTRIBUTE.match(masked, pos, stop)):
             close = matching_delimiter(masked, attr.end() - 1)
-            if re.match(r"\s*serde\b", masked[attr.end():close]):
-                attrs.append(source[attr.end():close])
+            attrs.extend(serde_arguments(source[attr.start():close + 1]))
             pos = close + 1
         pos += len(masked[pos:stop]) - len(masked[pos:stop].lstrip())
         if pos < stop:
@@ -238,6 +237,8 @@ def run(spec_root: Path) -> list[TimestampSite]:
     resolver = SchemaResolver(spec_root)
     registry = defaultdict(list)
     for mapping in json.loads(DEFAULT_REGISTRY.read_text(encoding="utf-8"))["mappings"]:
+        for carrier, pointer in mapping.get("wire_branches", {}).items():
+            registry[carrier].append(pointer)
         for key in ("rust_type", "wire_adapter"):
             if key in mapping:
                 registry[mapping[key]].append(mapping["schema"])

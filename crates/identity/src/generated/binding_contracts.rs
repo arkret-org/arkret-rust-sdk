@@ -20,7 +20,9 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LimitedTrust {
+    #[serde(with = "limited_pin")]
     pub history_head_status: PinState,
+    #[serde(with = "limited_pin")]
     pub version_id_status: PinState,
 }
 

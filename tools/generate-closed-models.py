@@ -217,6 +217,38 @@ class Generator:
             return "arkret_wire::deserialize_" + ("optional_" if optional else "") + name
         return None
 
+    def check_presence(self, owner, wire, shape, required, typ, attributes):
+        nullable = self.nullable(shape, owner)
+        attrs = " ".join(attributes)
+        option = typ.startswith("Option<")
+        nested = typ.startswith("Option<Option<")
+        if required:
+            valid = option == nullable and not nested
+        elif nullable:
+            valid = (nested or typ in {"Option<Value>", "Option<serde_json::Value>"}
+                     or (typ == "Option<StrandWatchValue>" and '"deserialize_watch_preimage"' in attrs)
+                     or (typ == "AccountDataBody" and '"AccountDataBody::is_absent"' in attrs))
+        elif typ.startswith("arkret_canonical::OptionalField<"):
+            valid = '"arkret_canonical::OptionalField::is_absent"' in attrs and "default" in attrs
+        elif typ.startswith("Vec<"):
+            # These codecs reject present empty lists. The empty sentinel can
+            # only originate from an omitted member.
+            codecs = {
+                "endpoint_auth_bundles": ("arkret_wire::deserialize_endpoint_auth_bundles", "deserialize_mimi_bundles"),
+                "service_resolutions": ("deserialize_service_histories", "deserialize_mimi_resolutions"),
+            }
+            valid = ('"Vec::is_empty"' in attrs and "default" in attrs
+                     and any(f'"{codec}"' in attrs for codec in codecs.get(wire, ())))
+        elif typ == "bool":
+            valid = (wire == "tombstone" and shape.get("const") is True
+                     and '"std::ops::Not::not"' in attrs)
+        else:
+            valid = option and not nested
+        if not required and option and "skip_serializing_if" in attrs and '"Option::is_none"' not in attrs:
+            valid = False
+        if not valid:
+            raise ValueError(f"invalid presence binding: {owner}/{wire}: {typ}, {required=}, {nullable=}")
+
     def representation(self, row: dict, node: dict) -> str:
         """Project schema-owned members using reviewed Rust representation hooks.
 
@@ -254,6 +286,7 @@ class Generator:
                     emitted = rename.group(1)
             if emitted != wire:
                 raise ValueError(f"Rust field emits a different wire member: {pointer}/{wire}: {emitted}")
+            self.check_presence(pointer, wire, shape, wire in required, typ, attributes)
             decimal = self.decimal_kind(shape, pointer)
             if decimal:
                 scalar = "u64"
@@ -367,7 +400,10 @@ class Generator:
             # All fields, requirements and exclusions are schema-derived.
             branch = node["oneOf"][row["closed_branch"]]
             properties = dict(node["properties"])
-            properties.update(branch.get("properties", {}))
+            for key, extra in branch.get("properties", {}).items():
+                # A branch further constrains the parent member.
+                properties[key] = ({"allOf": [properties[key], extra]}
+                                   if key in properties else extra)
             required = list(dict.fromkeys(node.get("required", []) + branch.get("required", [])))
             forbidden = branch.get("not", {}).get("anyOf", [])
             for exclusion in forbidden:

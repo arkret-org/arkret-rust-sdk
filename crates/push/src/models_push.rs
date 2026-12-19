@@ -287,9 +287,6 @@ impl PushRegisterDeviceIntent {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushRegisterDeviceRequestBody {
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
-    pub event: arkret_wire::Event,
-    pub request_id: arkret_wire::RequestId,
     pub device_id: DeviceId,
     pub push_gateway_url: String,
     pub push_key: PushKey,
@@ -318,6 +315,9 @@ pub struct PushRegisterDeviceRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub visible_notification_opt_in: Option<bool>,
+    pub request_id: arkret_wire::RequestId,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
+    pub event: arkret_wire::Event,
 }
 fn signed_push_payload(
     event: &arkret_wire::Event,
@@ -433,9 +433,6 @@ impl PushRegistrationRecord {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushRegisterDeviceResponseBody {
-    pub accepted_event_id: EventId,
-    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
-    pub revision: u64,
     /// Server-derived pairwise pseudonym for this registration
     /// (`common-ids.schema.json#/$defs/push_target_id`); the caller and the
     /// device MUST use this exact value as the notify target and MUST NOT mint
@@ -450,6 +447,9 @@ pub struct PushRegisterDeviceResponseBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub expires_at: Option<Timestamp>,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
+    pub revision: u64,
+    pub accepted_event_id: EventId,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -479,9 +479,9 @@ impl PushUnregisterDeviceIntent {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushUnregisterDeviceRequestBody {
+    pub registration_id: PushRegistrationId,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
     pub event: arkret_wire::Event,
-    pub registration_id: PushRegistrationId,
 }
 impl PushUnregisterDeviceRequestBody {
     pub fn validate(&self) -> WireResult<()> {
@@ -917,13 +917,13 @@ pub struct PushNotificationEnvelope {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub devices: Vec<PushDeviceRoute>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub event_id: Option<EventId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm_id: Option<RealmId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strand_id: Option<StrandId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sender_actor_id: Option<arkret_wire::ActorId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub strand_id: Option<StrandId>,
+    pub event_id: Option<EventId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message_id: Option<MessageId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

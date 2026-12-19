@@ -1,6 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/event-payload.schema.json
+// Input: schemas/patch.schema.json
 // Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 

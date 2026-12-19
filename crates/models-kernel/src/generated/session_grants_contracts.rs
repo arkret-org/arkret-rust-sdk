@@ -2,6 +2,7 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/common-ids.schema.json
 // Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `service-operation-dtos.schema.json#/$defs/AgentSessionGrantRequestBody`.

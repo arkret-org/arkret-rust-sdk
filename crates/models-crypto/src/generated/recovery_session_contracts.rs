@@ -1,8 +1,19 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/account-operations.schema.json
+// Input: schemas/authority-set-policy.schema.json
+// Input: schemas/call-recording-artifact.schema.json
+// Input: schemas/common-ids.schema.json
+// Input: schemas/endpoint-auth-bundle.schema.json
+// Input: schemas/event-envelope.schema.json
+// Input: schemas/key-backup-unlock-proof.schema.json
+// Input: schemas/keys-operations.schema.json
 // Input: schemas/recovery-authority.schema.json
 // Input: schemas/recovery-policy.schema.json
 // Input: schemas/recovery-session.schema.json
+// Input: schemas/stream-commit.schema.json
+// Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `recovery-session.schema.json#/$defs/proof_summary`.
@@ -178,6 +189,7 @@ pub struct TrustedRecoveryServiceProofBody {
 #[serde(deny_unknown_fields)]
 pub struct DidRootRecoveryTranscript {
     pub schema: String,
+    #[serde(with = "root_recovery_kind")]
     pub kind: RecoveryProofKind,
     pub request_id: RequestId,
     pub session_grant_ref: SessionGrantRef,
@@ -190,8 +202,7 @@ pub struct DidRootRecoveryTranscript {
     pub policy_revision: u64,
     pub recovery_session_id: RecoverySessionId,
     pub identity_model: RecoveryIdentityModel,
-    #[serde(rename = "device_generation")]
-    pub model_generation_ref: u64,
+    pub device_generation: u64,
     pub publication_authority_context_digest: Hash,
     pub challenge: Base64UrlString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -235,8 +246,7 @@ pub struct RecoverySession {
     pub policy_id: PolicyId,
     pub policy_revision: u64,
     pub identity_model: RecoveryIdentityModel,
-    #[serde(rename = "current_device_generation")]
-    pub current_device_generation_ref: u64,
+    pub current_device_generation: u64,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub realm_stream_head: CommitStreamHead,
     pub publication_authority_context: PublicationAuthorityContext,
@@ -270,6 +280,7 @@ pub struct RecoverySession {
 #[serde(deny_unknown_fields)]
 pub struct GenericRecoveryTranscript {
     pub schema: String,
+    #[serde(with = "generic_recovery_kind")]
     pub kind: RecoveryProofKind,
     pub request_id: RequestId,
     pub session_grant_ref: SessionGrantRef,
@@ -282,8 +293,7 @@ pub struct GenericRecoveryTranscript {
     pub policy_revision: u64,
     pub recovery_session_id: RecoverySessionId,
     pub identity_model: RecoveryIdentityModel,
-    #[serde(rename = "device_generation")]
-    pub model_generation_ref: u64,
+    pub device_generation: u64,
     pub publication_authority_context_digest: Hash,
     pub challenge: Base64UrlString,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]

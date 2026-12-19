@@ -308,7 +308,6 @@ pub struct Failure {
 #[derive(Clone, Debug, Serialize)]
 #[serde(into = "KeyPackageClaimRecordWire")]
 pub struct KeyPackageClaimRecord {
-    pub claim_attestation: crate::KeyPackageClaimAttestation,
     pub claim_id: String,
     pub keypackage_ref: String,
     pub actor_id: ActorId,
@@ -332,12 +331,12 @@ pub struct KeyPackageClaimRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "last_resort_only")]
     pub last_resort: Option<bool>,
+    pub claim_attestation: crate::KeyPackageClaimAttestation,
 }
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct KeyPackageClaimRecordWire {
-    claim_attestation: crate::KeyPackageClaimAttestation,
     claim_id: String,
     keypackage_ref: String,
     actor_id: ActorId,
@@ -394,6 +393,7 @@ struct KeyPackageClaimRecordWire {
     )]
     #[serde(rename = "last_resort_only")]
     last_resort: Option<bool>,
+    claim_attestation: crate::KeyPackageClaimAttestation,
 }
 
 impl From<KeyPackageClaimRecord> for KeyPackageClaimRecordWire {
@@ -630,13 +630,16 @@ mod realm_claim_record_tests {
     use super::*;
     #[test]
     fn realm_claim_records_round_trip_and_reject_other_identity_or_endpoint_kinds() {
-        let actor = ActorId::realm(arkret_wire::RealmActorId::new(
-            arkret_wire::RealmId::from_event_id(&EventId::from_digest(
-                arkret_canonical::DigestSuite::Sha256,
-                [81; 32],
-            )),
-            DidCoreId::new("ak:did_core:webvh:zRealmClaimRecipient").unwrap(),
-        ).unwrap());
+        let actor = ActorId::realm(
+            arkret_wire::RealmActorId::new(
+                arkret_wire::RealmId::from_event_id(&EventId::from_digest(
+                    arkret_canonical::DigestSuite::Sha256,
+                    [81; 32],
+                )),
+                DidCoreId::new("ak:did_core:webvh:zRealmClaimRecipient").unwrap(),
+            )
+            .unwrap(),
+        );
         let realm = actor.as_realm_actor_id().unwrap().realm_id.clone();
         let scope = arkret_wire::ScopeRef::Realm { realm_id: realm };
         let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [82; 32]);

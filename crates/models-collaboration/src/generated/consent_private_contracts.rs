@@ -1,7 +1,15 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/common-ids.schema.json
+// Input: schemas/consent-operations.schema.json
 // Input: schemas/consent-private-operations.schema.json
+// Input: schemas/decimal-integers.schema.json
+// Input: schemas/holder-quarantine.schema.json
+// Input: schemas/invite-delivery-request.schema.json
+// Input: schemas/invite-delivery.schema.json
+// Input: schemas/invite-receive-policy.schema.json
+// Input: schemas/stream-commit.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart:

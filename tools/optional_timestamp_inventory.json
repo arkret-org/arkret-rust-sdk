@@ -2,9 +2,9 @@
   "total": 628,
   "counts": {
     "optional_non_null": 119,
-    "required_non_null": 312,
+    "required_non_null": 313,
     "required_nullable": 4,
-    "unmapped": 193
+    "unmapped": 192
   },
   "sites": [
     {
@@ -23,26 +23,6 @@
       "struct_name": "Info",
       "field_name": "created_at",
       "field_type": "arkret_canonical::Timestamp",
-      "schema_pointer": null,
-      "classification": "unmapped",
-      "errors": []
-    },
-    {
-      "file": "crates/deployment-contracts/src/admin/account_localparts.rs",
-      "line": 17,
-      "struct_name": "AccountLocalpartView",
-      "field_name": "created_at",
-      "field_type": "Timestamp",
-      "schema_pointer": null,
-      "classification": "unmapped",
-      "errors": []
-    },
-    {
-      "file": "crates/deployment-contracts/src/admin/account_localparts.rs",
-      "line": 19,
-      "struct_name": "AccountLocalpartView",
-      "field_name": "updated_at",
-      "field_type": "Timestamp",
       "schema_pointer": null,
       "classification": "unmapped",
       "errors": []
@@ -259,7 +239,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs",
-      "line": 67,
+      "line": 77,
       "struct_name": "RealmActorCreatePayload",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -269,7 +249,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs",
-      "line": 114,
+      "line": 124,
       "struct_name": "RealmActorCreationTranscript",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -279,7 +259,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs",
-      "line": 271,
+      "line": 281,
       "struct_name": "RealmActorRecoveryBeginPayload",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -289,7 +269,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs",
-      "line": 301,
+      "line": 311,
       "struct_name": "RealmActorRecoveryAcceptanceTranscriptPayloadWithoutControlSignature",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -299,7 +279,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs",
-      "line": 396,
+      "line": 408,
       "struct_name": "RealmActorDeviceAuthorizationValue",
       "field_name": "not_before",
       "field_type": "arkret_canonical::Timestamp",
@@ -309,7 +289,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs",
-      "line": 398,
+      "line": 410,
       "struct_name": "RealmActorDeviceAuthorizationValue",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -319,7 +299,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/generated/registration_contracts.rs",
-      "line": 36,
+      "line": 37,
       "struct_name": "AppletDidMethodVersionEvidence",
       "field_name": "version_created_at",
       "field_type": "Option<Timestamp>",
@@ -329,7 +309,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/realm_actor_material.rs",
-      "line": 126,
+      "line": 125,
       "struct_name": "RealmActorRequestStatus::DeviceRevoke",
       "field_name": "decided_at",
       "field_type": "Option<Timestamp>",
@@ -339,7 +319,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/realm_actor_material.rs",
-      "line": 184,
+      "line": 183,
       "struct_name": "RealmActorMaterialResponseBody",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -349,7 +329,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/realm_actor_material.rs",
-      "line": 186,
+      "line": 185,
       "struct_name": "RealmActorMaterialResponseBody",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -359,7 +339,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/realm_actor_material.rs",
-      "line": 207,
+      "line": 206,
       "struct_name": "RealmActorMaterialSignatureInput",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -369,7 +349,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/realm_actor_material.rs",
-      "line": 209,
+      "line": 208,
       "struct_name": "RealmActorMaterialSignatureInput",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -379,7 +359,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/realm_ghost_material.rs",
-      "line": 158,
+      "line": 157,
       "struct_name": "RealmGhostMaterialSignatureInput",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -389,7 +369,7 @@
     },
     {
       "file": "crates/models-applet/src/applet/realm_ghost_material.rs",
-      "line": 160,
+      "line": 159,
       "struct_name": "RealmGhostMaterialSignatureInput",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -438,8 +418,18 @@
       "errors": []
     },
     {
+      "file": "crates/models-applet/src/applet/registration.rs",
+      "line": 1787,
+      "struct_name": "PlannedRegistration",
+      "field_name": "created_at",
+      "field_type": "Timestamp",
+      "schema_pointer": null,
+      "classification": "unmapped",
+      "errors": []
+    },
+    {
       "file": "crates/models-applet/src/applet_models.rs",
-      "line": 1524,
+      "line": 1533,
       "struct_name": "AppletManagedActorProof",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -449,7 +439,7 @@
     },
     {
       "file": "crates/models-applet/src/applet_models.rs",
-      "line": 1563,
+      "line": 1572,
       "struct_name": "AppletManagedActorAuthoringRequest",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -459,7 +449,7 @@
     },
     {
       "file": "crates/models-applet/src/applet_models.rs",
-      "line": 1565,
+      "line": 1574,
       "struct_name": "AppletManagedActorAuthoringRequest",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -469,7 +459,7 @@
     },
     {
       "file": "crates/models-applet/src/applet_models.rs",
-      "line": 1883,
+      "line": 1895,
       "struct_name": "AppletInstallIntent",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -579,7 +569,7 @@
     },
     {
       "file": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 245,
+      "line": 256,
       "struct_name": "RealmActorContentBackupHandoverOffer",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -589,7 +579,7 @@
     },
     {
       "file": "crates/models-applet/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 262,
+      "line": 273,
       "struct_name": "RealmActorContentBackupHandoverOfferSignatureInput",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -849,7 +839,7 @@
     },
     {
       "file": "crates/models-collaboration/src/contact_trust.rs",
-      "line": 67,
+      "line": 66,
       "struct_name": "ContactVerificationRequest",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -869,7 +859,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/call.rs",
-      "line": 70,
+      "line": 67,
       "struct_name": "CallParticipant",
       "field_name": "joined_at",
       "field_type": "Option<Timestamp>",
@@ -989,7 +979,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 31,
+      "line": 33,
       "struct_name": "AgentActionApprovePayload",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -999,7 +989,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 51,
+      "line": 53,
       "struct_name": "AgentActionRejectPayload",
       "field_name": "rejected_at",
       "field_type": "Timestamp",
@@ -1009,7 +999,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 71,
+      "line": 73,
       "struct_name": "AgentActionRequestPayload",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -1019,7 +1009,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 83,
+      "line": 85,
       "struct_name": "AgentDeactivatePayload",
       "field_name": "status_changed_at",
       "field_type": "Timestamp",
@@ -1029,7 +1019,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 150,
+      "line": 155,
       "struct_name": "AgentKeyAuthorizePayload",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -1039,7 +1029,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 156,
+      "line": 161,
       "struct_name": "AgentKeyAuthorizePayload",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -1049,7 +1039,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 185,
+      "line": 193,
       "struct_name": "AgentKeyRevokePayload",
       "field_name": "revoked_at",
       "field_type": "Timestamp",
@@ -1059,7 +1049,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 200,
+      "line": 208,
       "struct_name": "AgentPausePayload",
       "field_name": "status_changed_at",
       "field_type": "Timestamp",
@@ -1069,7 +1059,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 215,
+      "line": 223,
       "struct_name": "AgentResumePayload",
       "field_name": "status_changed_at",
       "field_type": "Timestamp",
@@ -1079,7 +1069,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs",
-      "line": 263,
+      "line": 271,
       "struct_name": "AgentProvisionPayload",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1089,7 +1079,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/call_contracts.rs",
-      "line": 45,
+      "line": 48,
       "struct_name": "CallRecordingArtifact",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1099,7 +1089,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/call_contracts.rs",
-      "line": 84,
+      "line": 87,
       "struct_name": "ParticipantBinding",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -1109,7 +1099,7 @@
     },
     {
       "file": "crates/models-collaboration/src/events_payloads/generated/poll_contracts.rs",
-      "line": 36,
+      "line": 38,
       "struct_name": "PollBody",
       "field_name": "closes_at",
       "field_type": "Option<arkret_canonical::Timestamp>",
@@ -1159,7 +1149,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/agent_operations_contracts.rs",
-      "line": 38,
+      "line": 41,
       "struct_name": "AgentProjection",
       "field_name": "created_at",
       "field_type": "Option<Timestamp>",
@@ -1169,7 +1159,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/agent_operations_contracts.rs",
-      "line": 44,
+      "line": 47,
       "struct_name": "AgentProjection",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1179,7 +1169,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/call_invitation_contracts.rs",
-      "line": 113,
+      "line": 118,
       "struct_name": "CallInvitationEnvelope",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1189,7 +1179,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/call_invitation_contracts.rs",
-      "line": 173,
+      "line": 178,
       "struct_name": "CallInvitationAdmissionDecision",
       "field_name": "evaluated_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1199,7 +1189,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/call_invitation_contracts.rs",
-      "line": 175,
+      "line": 180,
       "struct_name": "CallInvitationAdmissionDecision",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1209,7 +1199,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/call_invitation_contracts.rs",
-      "line": 196,
+      "line": 201,
       "struct_name": "CallVoluntaryJoinContext",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1219,7 +1209,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/call_invitation_contracts.rs",
-      "line": 198,
+      "line": 203,
       "struct_name": "CallVoluntaryJoinContext",
       "field_name": "created_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1229,7 +1219,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/call_invitation_contracts.rs",
-      "line": 293,
+      "line": 298,
       "struct_name": "ConsentCurrentReadResponseBody",
       "field_name": "evaluated_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1239,7 +1229,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/call_invitation_contracts.rs",
-      "line": 295,
+      "line": 300,
       "struct_name": "ConsentCurrentReadResponseBody",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1249,7 +1239,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/call_invitation_contracts.rs",
-      "line": 313,
+      "line": 318,
       "struct_name": "HumanSelfConsentCurrentReadResponseBody",
       "field_name": "evaluated_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1259,7 +1249,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/call_invitation_contracts.rs",
-      "line": 315,
+      "line": 320,
       "struct_name": "HumanSelfConsentCurrentReadResponseBody",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1269,7 +1259,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/consent_private_contracts.rs",
-      "line": 320,
+      "line": 328,
       "struct_name": "ConsentPrivateProxyRequestBody",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1279,7 +1269,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/consent_private_contracts.rs",
-      "line": 335,
+      "line": 343,
       "struct_name": "ConsentPrivateProxyResponseBody",
       "field_name": "evaluated_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1289,7 +1279,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/consent_private_contracts.rs",
-      "line": 337,
+      "line": 345,
       "struct_name": "ConsentPrivateProxyResponseBody",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1299,7 +1289,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/consent_private_contracts.rs",
-      "line": 362,
+      "line": 370,
       "struct_name": "ConsentPrivateEffectsPublishRequestBody",
       "field_name": "evaluated_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1309,7 +1299,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/consent_private_contracts.rs",
-      "line": 364,
+      "line": 372,
       "struct_name": "ConsentPrivateEffectsPublishRequestBody",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -1319,7 +1309,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/mimi_operations_contracts.rs",
-      "line": 111,
+      "line": 118,
       "struct_name": "MimiProxyDownloadResponseBody",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -1329,7 +1319,7 @@
     },
     {
       "file": "crates/models-collaboration/src/generated/mimi_operations_contracts.rs",
-      "line": 175,
+      "line": 182,
       "struct_name": "MimiUpdateConsentResponseBody",
       "field_name": "updated_at",
       "field_type": "Timestamp",
@@ -1359,7 +1349,7 @@
     },
     {
       "file": "crates/models-collaboration/src/mimi_operations.rs",
-      "line": 191,
+      "line": 190,
       "struct_name": "MimiUpdateConsentRequestBody",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -1489,7 +1479,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/generated/read_receipts_contracts.rs",
-      "line": 42,
+      "line": 43,
       "struct_name": "OrdinaryProjectionContent",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1499,7 +1489,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/generated/read_receipts_contracts.rs",
-      "line": 49,
+      "line": 50,
       "struct_name": "OrdinaryProjectionContent",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1509,7 +1499,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/media.rs",
-      "line": 45,
+      "line": 41,
       "struct_name": "MediaIceConfigurationResponseBody",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -1579,7 +1569,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/media.rs",
-      "line": 338,
+      "line": 342,
       "struct_name": "CallMediaTokenExchangeResponseBody",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -1589,7 +1579,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 2017,
+      "line": 2033,
       "struct_name": "RealmRemark",
       "field_name": "saved_at",
       "field_type": "Timestamp",
@@ -1599,7 +1589,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 2020,
+      "line": 2036,
       "struct_name": "RealmRemark",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1609,7 +1599,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 2050,
+      "line": 2079,
       "struct_name": "ContactRemark",
       "field_name": "saved_at",
       "field_type": "Timestamp",
@@ -1619,7 +1609,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 2053,
+      "line": 2082,
       "struct_name": "ContactRemark",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1629,7 +1619,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 2249,
+      "line": 2278,
       "struct_name": "AccountBlocklistEntry",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -1639,7 +1629,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/productivity.rs",
-      "line": 2251,
+      "line": 2280,
       "struct_name": "AccountBlocklistEntry",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1739,7 +1729,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 162,
+      "line": 168,
       "struct_name": "StrandView",
       "field_name": "created_at",
       "field_type": "Option<Timestamp>",
@@ -1749,7 +1739,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/query_projection.rs",
-      "line": 171,
+      "line": 177,
       "struct_name": "StrandView",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1759,7 +1749,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 619,
+      "line": 620,
       "struct_name": "Notification",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1769,7 +1759,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 625,
+      "line": 626,
       "struct_name": "Notification",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1779,7 +1769,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 660,
+      "line": 661,
       "struct_name": "NotificationWire",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1789,7 +1779,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/read_receipts.rs",
-      "line": 665,
+      "line": 666,
       "struct_name": "NotificationWire",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1799,7 +1789,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/realm.rs",
-      "line": 64,
+      "line": 77,
       "struct_name": "Realm",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1809,7 +1799,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/realm.rs",
-      "line": 73,
+      "line": 86,
       "struct_name": "Realm",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1819,7 +1809,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/space.rs",
-      "line": 131,
+      "line": 141,
       "struct_name": "Space",
       "field_name": "state_changed_at",
       "field_type": "Option<Timestamp>",
@@ -1829,7 +1819,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/space.rs",
-      "line": 134,
+      "line": 144,
       "struct_name": "Space",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1839,7 +1829,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/space.rs",
-      "line": 146,
+      "line": 156,
       "struct_name": "Space",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1849,7 +1839,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 337,
+      "line": 339,
       "struct_name": "Strand",
       "field_name": "state_changed_at",
       "field_type": "Option<Timestamp>",
@@ -1859,7 +1849,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 351,
+      "line": 353,
       "struct_name": "Strand",
       "field_name": "stage_changed_at",
       "field_type": "Option<Timestamp>",
@@ -1869,7 +1859,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 354,
+      "line": 356,
       "struct_name": "Strand",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -1879,7 +1869,7 @@
     },
     {
       "file": "crates/models-collaboration/src/objects/strand.rs",
-      "line": 366,
+      "line": 368,
       "struct_name": "Strand",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -1979,7 +1969,7 @@
     },
     {
       "file": "crates/models-collaboration/src/sync_frames/account_subscribe.rs",
-      "line": 699,
+      "line": 698,
       "struct_name": "StationCasAccountDataRemoval",
       "field_name": "updated_at",
       "field_type": "Timestamp",
@@ -2039,7 +2029,7 @@
     },
     {
       "file": "crates/models-crypto/src/artifacts_keys.rs",
-      "line": 329,
+      "line": 328,
       "struct_name": "KeyPackageClaimRecord",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2049,7 +2039,7 @@
     },
     {
       "file": "crates/models-crypto/src/artifacts_keys.rs",
-      "line": 383,
+      "line": 382,
       "struct_name": "KeyPackageClaimRecordWire",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2239,7 +2229,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/key_backup_operations_contracts.rs",
-      "line": 100,
+      "line": 103,
       "struct_name": "KeyBackupSummary",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -2249,7 +2239,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/key_backup_operations_contracts.rs",
-      "line": 102,
+      "line": 105,
       "struct_name": "KeyBackupSummary",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2259,7 +2249,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/key_backup_operations_contracts.rs",
-      "line": 109,
+      "line": 112,
       "struct_name": "KeyBackupSummary",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -2269,7 +2259,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/keys_contracts.rs",
-      "line": 19,
+      "line": 27,
       "struct_name": "DeviceAuthorizationWindow",
       "field_name": "not_before",
       "field_type": "Timestamp",
@@ -2279,7 +2269,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/keys_contracts.rs",
-      "line": 21,
+      "line": 29,
       "struct_name": "DeviceAuthorizationWindow",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -2289,7 +2279,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/keys_contracts.rs",
-      "line": 49,
+      "line": 57,
       "struct_name": "DeviceProjectionAttestationCore",
       "field_name": "attested_at",
       "field_type": "Timestamp",
@@ -2299,7 +2289,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/keys_contracts.rs",
-      "line": 51,
+      "line": 59,
       "struct_name": "DeviceProjectionAttestationCore",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2309,7 +2299,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/keys_contracts.rs",
-      "line": 84,
+      "line": 92,
       "struct_name": "VerifiedDeviceProjection",
       "field_name": "attested_at",
       "field_type": "Timestamp",
@@ -2319,7 +2309,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/keys_contracts.rs",
-      "line": 86,
+      "line": 94,
       "struct_name": "VerifiedDeviceProjection",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2329,7 +2319,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/keys_contracts.rs",
-      "line": 172,
+      "line": 180,
       "struct_name": "AccountDeviceEventAuthorization",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -2339,7 +2329,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/keys_contracts.rs",
-      "line": 190,
+      "line": 198,
       "struct_name": "ForwardDeviceProjectionAttestationCore",
       "field_name": "attested_at",
       "field_type": "Timestamp",
@@ -2349,7 +2339,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/keys_contracts.rs",
-      "line": 192,
+      "line": 200,
       "struct_name": "ForwardDeviceProjectionAttestationCore",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2359,7 +2349,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 205,
+      "line": 213,
       "struct_name": "RealmActorBackupMetadata",
       "field_name": "created_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -2369,7 +2359,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 212,
+      "line": 220,
       "struct_name": "RealmActorBackupMetadata",
       "field_name": "updated_at",
       "field_type": "Option<arkret_canonical::Timestamp>",
@@ -2379,7 +2369,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 286,
+      "line": 294,
       "struct_name": "RealmActorBackupUnlockChallenge",
       "field_name": "issued_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -2389,7 +2379,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 288,
+      "line": 296,
       "struct_name": "RealmActorBackupUnlockChallenge",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -2399,7 +2389,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 338,
+      "line": 346,
       "struct_name": "RealmActorContentBackupAdmission",
       "field_name": "accepted_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -2409,7 +2399,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 366,
+      "line": 374,
       "struct_name": "RealmActorContentBackupAdmissionSignatureInput",
       "field_name": "accepted_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -2419,7 +2409,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 425,
+      "line": 433,
       "struct_name": "RealmActorDeviceKeyBackupUnlockProof",
       "field_name": "issued_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -2429,7 +2419,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 429,
+      "line": 438,
       "struct_name": "RealmActorDeviceKeyBackupUnlockProof",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -2439,7 +2429,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 458,
+      "line": 468,
       "struct_name": "RealmActorManagerKeyBackupUnlockProof",
       "field_name": "issued_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -2449,7 +2439,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/realm_actor_content_backup_contracts.rs",
-      "line": 462,
+      "line": 473,
       "struct_name": "RealmActorManagerKeyBackupUnlockProof",
       "field_name": "expires_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -2459,7 +2449,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 38,
+      "line": 39,
       "struct_name": "RecoveryPolicySummary",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -2469,7 +2459,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 45,
+      "line": 46,
       "struct_name": "RecoveryPolicySummary",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -2479,7 +2469,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 52,
+      "line": 53,
       "struct_name": "RecoveryPolicySummary",
       "field_name": "accepted_at",
       "field_type": "Option<Timestamp>",
@@ -2489,7 +2479,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 90,
+      "line": 94,
       "struct_name": "RecoveryAuthorityStreamHead",
       "field_name": "observed_at",
       "field_type": "Option<Timestamp>",
@@ -2499,7 +2489,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_policy_contracts.rs",
-      "line": 112,
+      "line": 116,
       "struct_name": "RecoveryPolicyStatusView",
       "field_name": "evaluated_at",
       "field_type": "Option<Timestamp>",
@@ -2509,7 +2499,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_session_contracts.rs",
-      "line": 198,
+      "line": 209,
       "struct_name": "DidRootRecoveryTranscript",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2519,7 +2509,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_session_contracts.rs",
-      "line": 200,
+      "line": 211,
       "struct_name": "DidRootRecoveryTranscript",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2529,7 +2519,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_session_contracts.rs",
-      "line": 256,
+      "line": 266,
       "struct_name": "RecoverySession",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2539,7 +2529,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_session_contracts.rs",
-      "line": 258,
+      "line": 268,
       "struct_name": "RecoverySession",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2549,7 +2539,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_session_contracts.rs",
-      "line": 260,
+      "line": 270,
       "struct_name": "RecoverySession",
       "field_name": "updated_at",
       "field_type": "Timestamp",
@@ -2559,7 +2549,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_session_contracts.rs",
-      "line": 290,
+      "line": 300,
       "struct_name": "GenericRecoveryTranscript",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2569,7 +2559,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/recovery_session_contracts.rs",
-      "line": 292,
+      "line": 302,
       "struct_name": "GenericRecoveryTranscript",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2579,7 +2569,7 @@
     },
     {
       "file": "crates/models-crypto/src/generated/security_transaction_contracts.rs",
-      "line": 36,
+      "line": 41,
       "struct_name": "RecoveryTransactionCompletion",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2589,7 +2579,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 54,
+      "line": 48,
       "struct_name": "KeyPackagesUploadRequestBody",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -2609,7 +2599,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 280,
+      "line": 283,
       "struct_name": "PeerKeyPackageRequesterAuthorization::Device",
       "field_name": "signed_at",
       "field_type": "Timestamp",
@@ -2619,7 +2609,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 288,
+      "line": 291,
       "struct_name": "PeerKeyPackageRequesterAuthorization::RealmDevice",
       "field_name": "signed_at",
       "field_type": "Timestamp",
@@ -2629,7 +2619,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 296,
+      "line": 299,
       "struct_name": "PeerKeyPackageRequesterAuthorization::Agent",
       "field_name": "signed_at",
       "field_type": "Timestamp",
@@ -2639,7 +2629,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 350,
+      "line": 347,
       "struct_name": "PeerKeyPackagesClaimFields",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2649,7 +2639,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 470,
+      "line": 467,
       "struct_name": "KeyPackagesClaimRequestBody",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2659,7 +2649,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 658,
+      "line": 661,
       "struct_name": "PeerKeyPackageClaimReceipt",
       "field_name": "claimed_at",
       "field_type": "Timestamp",
@@ -2669,7 +2659,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 660,
+      "line": 663,
       "struct_name": "PeerKeyPackageClaimReceipt",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2679,7 +2669,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 830,
+      "line": 833,
       "struct_name": "KeyPackageClaimTerminalReceipt",
       "field_name": "terminal_at",
       "field_type": "Timestamp",
@@ -2689,7 +2679,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 1368,
+      "line": 1371,
       "struct_name": "PeerKeyPackageAuthorizationMetadata",
       "field_name": "signed_at",
       "field_type": "Timestamp",
@@ -2699,7 +2689,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 1444,
+      "line": 1447,
       "struct_name": "PeerKeyPackageClaimReceiptUnsigned",
       "field_name": "claimed_at",
       "field_type": "Timestamp",
@@ -2709,7 +2699,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 1446,
+      "line": 1449,
       "struct_name": "PeerKeyPackageClaimReceiptUnsigned",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2719,7 +2709,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 1568,
+      "line": 1565,
       "struct_name": "RecipientMlsDurableReceiptWire",
       "field_name": "durable_at",
       "field_type": "Timestamp",
@@ -2729,7 +2719,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 1791,
+      "line": 1794,
       "struct_name": "KeyPackageConsumeReceipt",
       "field_name": "consumed_at",
       "field_type": "Timestamp",
@@ -2739,7 +2729,7 @@
     },
     {
       "file": "crates/models-crypto/src/http_bodies.rs",
-      "line": 1838,
+      "line": 1841,
       "struct_name": "KeyPackageConsumeReceiptProjection",
       "field_name": "consumed_at",
       "field_type": "Timestamp",
@@ -2749,27 +2739,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 218,
-      "struct_name": "KeyBackupEnvelopeWire",
-      "field_name": "created_at",
-      "field_type": "Timestamp",
-      "schema_pointer": "key-backup.schema.json",
-      "classification": "required_non_null",
-      "errors": []
-    },
-    {
-      "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 224,
-      "struct_name": "KeyBackupEnvelopeWire",
-      "field_name": "updated_at",
-      "field_type": "Option<Timestamp>",
-      "schema_pointer": "key-backup.schema.json",
-      "classification": "optional_non_null",
-      "errors": []
-    },
-    {
-      "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 230,
+      "line": 246,
       "struct_name": "KeyBackupEnvelopeWire",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -2779,27 +2749,27 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 308,
-      "struct_name": "KeyBackupUpload",
+      "line": 248,
+      "struct_name": "KeyBackupEnvelopeWire",
       "field_name": "created_at",
       "field_type": "Timestamp",
-      "schema_pointer": "key-backup.schema.json#/$defs/upload",
+      "schema_pointer": "key-backup.schema.json",
       "classification": "required_non_null",
       "errors": []
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 314,
-      "struct_name": "KeyBackupUpload",
+      "line": 254,
+      "struct_name": "KeyBackupEnvelopeWire",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
-      "schema_pointer": "key-backup.schema.json#/$defs/upload",
+      "schema_pointer": "key-backup.schema.json",
       "classification": "optional_non_null",
       "errors": []
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 320,
+      "line": 335,
       "struct_name": "KeyBackupUpload",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -2809,7 +2779,27 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup.rs",
-      "line": 1542,
+      "line": 337,
+      "struct_name": "KeyBackupUpload",
+      "field_name": "created_at",
+      "field_type": "Timestamp",
+      "schema_pointer": "key-backup.schema.json#/$defs/upload",
+      "classification": "required_non_null",
+      "errors": []
+    },
+    {
+      "file": "crates/models-crypto/src/key_backup.rs",
+      "line": 343,
+      "struct_name": "KeyBackupUpload",
+      "field_name": "updated_at",
+      "field_type": "Option<Timestamp>",
+      "schema_pointer": "key-backup.schema.json#/$defs/upload",
+      "classification": "optional_non_null",
+      "errors": []
+    },
+    {
+      "file": "crates/models-crypto/src/key_backup.rs",
+      "line": 1539,
       "struct_name": "KeyBackupRetention",
       "field_name": "deletion_eligible_at",
       "field_type": "Option<Timestamp>",
@@ -2819,7 +2809,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup_operations.rs",
-      "line": 238,
+      "line": 235,
       "struct_name": "KeysBackupsUnlockChallenge",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -2829,7 +2819,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup_operations.rs",
-      "line": 240,
+      "line": 237,
       "struct_name": "KeysBackupsUnlockChallenge",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2839,7 +2829,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup_operations.rs",
-      "line": 366,
+      "line": 364,
       "struct_name": "AccountKeyBackupUnlockProof",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -2849,7 +2839,7 @@
     },
     {
       "file": "crates/models-crypto/src/key_backup_operations.rs",
-      "line": 368,
+      "line": 367,
       "struct_name": "AccountKeyBackupUnlockProof",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2949,7 +2939,7 @@
     },
     {
       "file": "crates/models-crypto/src/recovery_policy.rs",
-      "line": 41,
+      "line": 42,
       "struct_name": "RecoveryPolicy",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -2959,7 +2949,7 @@
     },
     {
       "file": "crates/models-crypto/src/recovery_policy.rs",
-      "line": 47,
+      "line": 48,
       "struct_name": "RecoveryPolicy",
       "field_name": "not_before",
       "field_type": "Option<Timestamp>",
@@ -2969,7 +2959,7 @@
     },
     {
       "file": "crates/models-crypto/src/recovery_policy.rs",
-      "line": 53,
+      "line": 54,
       "struct_name": "RecoveryPolicy",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -2979,7 +2969,7 @@
     },
     {
       "file": "crates/models-crypto/src/recovery_session.rs",
-      "line": 772,
+      "line": 773,
       "struct_name": "InlineRecoveryProof",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -2989,7 +2979,7 @@
     },
     {
       "file": "crates/models-crypto/src/recovery_session.rs",
-      "line": 774,
+      "line": 775,
       "struct_name": "InlineRecoveryProof",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -2999,7 +2989,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 42,
+      "line": 43,
       "struct_name": "RecoveryCreateResponseBody",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -3009,7 +2999,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 115,
+      "line": 116,
       "struct_name": "AcceptedSecurityTransactionStep",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -3019,7 +3009,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 251,
+      "line": 252,
       "struct_name": "SecurityTransactionTerminalOutcome::Completed",
       "field_name": "completed_at",
       "field_type": "Timestamp",
@@ -3029,7 +3019,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 259,
+      "line": 260,
       "struct_name": "SecurityTransactionTerminalOutcome::Aborted",
       "field_name": "completed_at",
       "field_type": "Timestamp",
@@ -3039,7 +3029,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 265,
+      "line": 266,
       "struct_name": "SecurityTransactionTerminalOutcome::Expired",
       "field_name": "completed_at",
       "field_type": "Timestamp",
@@ -3049,7 +3039,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 307,
+      "line": 308,
       "struct_name": "SecurityRotationRevokeCommandOutcome",
       "field_name": "decided_at",
       "field_type": "Timestamp",
@@ -3059,7 +3049,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 319,
+      "line": 321,
       "struct_name": "SecurityRotationTransaction",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3069,7 +3059,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 321,
+      "line": 323,
       "struct_name": "SecurityRotationTransaction",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -3079,17 +3069,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 643,
-      "struct_name": "SecurityRotationAaApproval",
-      "field_name": "execution_window_expires_at",
-      "field_type": "Option<Timestamp>",
-      "schema_pointer": "security-transaction.schema.json#/$defs/security_rotation_aa_approval",
-      "classification": "optional_non_null",
-      "errors": []
-    },
-    {
-      "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 645,
+      "line": 640,
       "struct_name": "SecurityRotationAaApproval",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -3099,7 +3079,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 647,
+      "line": 642,
       "struct_name": "SecurityRotationAaApproval",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3109,7 +3089,17 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 690,
+      "line": 650,
+      "struct_name": "SecurityRotationAaApproval",
+      "field_name": "execution_window_expires_at",
+      "field_type": "Option<Timestamp>",
+      "schema_pointer": "security-transaction.schema.json#/$defs/security_rotation_aa_approval",
+      "classification": "optional_non_null",
+      "errors": []
+    },
+    {
+      "file": "crates/models-crypto/src/security_transaction.rs",
+      "line": 692,
       "struct_name": "SecurityRotationTransactionCreateRequestBody",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3119,7 +3109,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 812,
+      "line": 814,
       "struct_name": "SecurityRotationContinuationBasis",
       "field_name": "previous_window_expires_at",
       "field_type": "Timestamp",
@@ -3129,7 +3119,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 862,
+      "line": 864,
       "struct_name": "SecurityRotationApprovalRequestBody::ContinueIrreversiblePrefix",
       "field_name": "execution_window_expires_at",
       "field_type": "Timestamp",
@@ -3139,7 +3129,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 998,
+      "line": 1000,
       "struct_name": "ContinuationIntent",
       "field_name": "execution_window_expires_at",
       "field_type": "Timestamp",
@@ -3149,7 +3139,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 1197,
+      "line": 1199,
       "struct_name": "RecoveryReceipt",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3209,7 +3199,7 @@
     },
     {
       "file": "crates/models-discovery/src/service_description.rs",
-      "line": 1256,
+      "line": 1302,
       "struct_name": "EgressPrivateException",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3219,7 +3209,7 @@
     },
     {
       "file": "crates/models-discovery/src/service_description.rs",
-      "line": 1292,
+      "line": 1337,
       "struct_name": "VerifiedProfileEntry",
       "field_name": "verified_at",
       "field_type": "Timestamp",
@@ -3229,7 +3219,7 @@
     },
     {
       "file": "crates/models-discovery/src/service_description.rs",
-      "line": 1295,
+      "line": 1340,
       "struct_name": "VerifiedProfileEntry",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -3239,7 +3229,7 @@
     },
     {
       "file": "crates/models-discovery/src/service_description.rs",
-      "line": 1410,
+      "line": 1471,
       "struct_name": "RateLimitPolicy",
       "field_name": "effective_at",
       "field_type": "Option<Timestamp>",
@@ -3249,7 +3239,7 @@
     },
     {
       "file": "crates/models-discovery/src/service_description.rs",
-      "line": 1413,
+      "line": 1474,
       "struct_name": "RateLimitPolicy",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -3259,7 +3249,7 @@
     },
     {
       "file": "crates/models-discovery/src/service_description.rs",
-      "line": 1478,
+      "line": 1539,
       "struct_name": "RateLimitEntry",
       "field_name": "next_retry_at",
       "field_type": "Option<Timestamp>",
@@ -3299,7 +3289,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 101,
+      "line": 105,
       "struct_name": "AccountDataEntry",
       "field_name": "updated_at",
       "field_type": "Timestamp",
@@ -3309,7 +3299,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 186,
+      "line": 190,
       "struct_name": "AccountDeviceSummary",
       "field_name": "authorized_at",
       "field_type": "Option<Timestamp>",
@@ -3319,7 +3309,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 189,
+      "line": 193,
       "struct_name": "AccountDeviceSummary",
       "field_name": "last_seen_at",
       "field_type": "Option<Timestamp>",
@@ -3329,7 +3319,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 192,
+      "line": 196,
       "struct_name": "AccountDeviceSummary",
       "field_name": "revoked_at",
       "field_type": "Option<Timestamp>",
@@ -3339,7 +3329,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 617,
+      "line": 624,
       "struct_name": "IdentityCreationLease",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3349,7 +3339,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 694,
+      "line": 725,
       "struct_name": "AccountHandoffBinding::IdentityCreationBusy",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3359,7 +3349,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 726,
+      "line": 757,
       "struct_name": "AccountHandoffResponseBody",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3369,7 +3359,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 759,
+      "line": 790,
       "struct_name": "AccountOnboardingState",
       "field_name": "observed_at",
       "field_type": "Timestamp",
@@ -3379,7 +3369,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 834,
+      "line": 865,
       "struct_name": "IdentityAbandonmentResponseBody",
       "field_name": "abandoned_at",
       "field_type": "Timestamp",
@@ -3389,7 +3379,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 875,
+      "line": 906,
       "struct_name": "AccountRequestErasureResponseBody",
       "field_name": "recorded_at",
       "field_type": "Timestamp",
@@ -3399,7 +3389,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 883,
+      "line": 914,
       "struct_name": "AccountRequestErasureResponseBody",
       "field_name": "withdrawal_window_ends_at",
       "field_type": "Option<Timestamp>",
@@ -3409,7 +3399,7 @@
     },
     {
       "file": "crates/models-identity/src/account.rs",
-      "line": 1488,
+      "line": 1514,
       "struct_name": "AccountBindingReceipt",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -3419,7 +3409,7 @@
     },
     {
       "file": "crates/models-identity/src/actor_profile.rs",
-      "line": 71,
+      "line": 75,
       "struct_name": "ActorProfile",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -3429,7 +3419,7 @@
     },
     {
       "file": "crates/models-identity/src/actor_profile.rs",
-      "line": 81,
+      "line": 85,
       "struct_name": "ActorProfile",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -3589,7 +3579,7 @@
     },
     {
       "file": "crates/models-identity/src/generated/authenticated_signer_resolution_evidence_contracts.rs",
-      "line": 23,
+      "line": 25,
       "struct_name": "AuthenticatedSignerResolutionEvidence",
       "field_name": "resolved_at",
       "field_type": "Timestamp",
@@ -3599,7 +3589,7 @@
     },
     {
       "file": "crates/models-identity/src/generated/recovery_completion_contracts.rs",
-      "line": 27,
+      "line": 31,
       "struct_name": "IssueRecoveryCompletionGrantResponseBody",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -3609,7 +3599,7 @@
     },
     {
       "file": "crates/models-identity/src/generated/session_credential_contracts.rs",
-      "line": 82,
+      "line": 84,
       "struct_name": "SessionGrantResponseBody",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3749,7 +3739,7 @@
     },
     {
       "file": "crates/models-identity/src/identity.rs",
-      "line": 175,
+      "line": 181,
       "struct_name": "IdentityDocumentView",
       "field_name": "cached_at",
       "field_type": "Option<arkret_canonical::Timestamp>",
@@ -3759,7 +3749,7 @@
     },
     {
       "file": "crates/models-identity/src/identity.rs",
-      "line": 231,
+      "line": 237,
       "struct_name": "DidOperationSubmitResponseBody",
       "field_name": "accepted_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -3849,7 +3839,7 @@
     },
     {
       "file": "crates/models-identity/src/member_identity.rs",
-      "line": 273,
+      "line": 276,
       "struct_name": "RosterHandleClaimDigestEntry",
       "field_name": "cache_expires_at",
       "field_type": "Timestamp",
@@ -3929,7 +3919,7 @@
     },
     {
       "file": "crates/models-identity/src/service_identity.rs",
-      "line": 376,
+      "line": 380,
       "struct_name": "ServiceRegistrationReceipt",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -3939,7 +3929,7 @@
     },
     {
       "file": "crates/models-identity/src/service_identity.rs",
-      "line": 428,
+      "line": 432,
       "struct_name": "Transcript",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -4319,7 +4309,7 @@
     },
     {
       "file": "crates/models-kernel/src/device_pairing.rs",
-      "line": 307,
+      "line": 306,
       "struct_name": "DevicePairingCreateResponseBody",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -4329,7 +4319,7 @@
     },
     {
       "file": "crates/models-kernel/src/device_pairing.rs",
-      "line": 328,
+      "line": 329,
       "struct_name": "DevicePairingBootstrap",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -4359,7 +4349,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/device_identity.rs",
-      "line": 417,
+      "line": 416,
       "struct_name": "DeviceAuthorizePayloadWire",
       "field_name": "not_before",
       "field_type": "Timestamp",
@@ -4369,7 +4359,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/device_identity.rs",
-      "line": 422,
+      "line": 421,
       "struct_name": "DeviceAuthorizePayloadWire",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -4379,7 +4369,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/generated/audit_contracts.rs",
-      "line": 24,
+      "line": 25,
       "struct_name": "AuditAccessedPayload",
       "field_name": "accessed_at",
       "field_type": "Timestamp",
@@ -4389,7 +4379,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/generated/capability_contracts.rs",
-      "line": 55,
+      "line": 60,
       "struct_name": "CapabilityGrantCreateBody",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -4399,7 +4389,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/generated/consent_contracts.rs",
-      "line": 18,
+      "line": 19,
       "struct_name": "ConsentPermission",
       "field_name": "not_before",
       "field_type": "Option<Timestamp>",
@@ -4409,7 +4399,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/generated/consent_contracts.rs",
-      "line": 24,
+      "line": 25,
       "struct_name": "ConsentPermission",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -4419,7 +4409,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/generated/device_identity_contracts.rs",
-      "line": 24,
+      "line": 28,
       "struct_name": "DeviceRevokePayload",
       "field_name": "revoked_at",
       "field_type": "Timestamp",
@@ -4429,7 +4419,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs",
-      "line": 78,
+      "line": 81,
       "struct_name": "RealmOrganizationPayload",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -4439,7 +4429,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs",
-      "line": 84,
+      "line": 87,
       "struct_name": "RealmOrganizationPayload",
       "field_name": "not_before",
       "field_type": "Option<Timestamp>",
@@ -4449,7 +4439,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs",
-      "line": 90,
+      "line": 93,
       "struct_name": "RealmOrganizationPayload",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -4459,7 +4449,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/generated/realm_contracts.rs",
-      "line": 136,
+      "line": 139,
       "struct_name": "RealmOrganizationAuthorization",
       "field_name": "signed_at",
       "field_type": "Timestamp",
@@ -4469,7 +4459,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/key_backup.rs",
-      "line": 73,
+      "line": 49,
       "struct_name": "KeyBackupActiveSeries",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -4519,7 +4509,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/moderation.rs",
-      "line": 72,
+      "line": 68,
       "struct_name": "ModerationReviewResolvePayload",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -4559,7 +4549,7 @@
     },
     {
       "file": "crates/models-kernel/src/events_payloads/realm.rs",
-      "line": 1276,
+      "line": 1279,
       "struct_name": "RealmGhostStatusValue",
       "field_name": "updated_at",
       "field_type": "Timestamp",
@@ -4569,7 +4559,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/authority_commit_contracts.rs",
-      "line": 21,
+      "line": 30,
       "struct_name": "AccountDeviceHistoricalSignerFact",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4579,7 +4569,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/authority_commit_contracts.rs",
-      "line": 116,
+      "line": 125,
       "struct_name": "RealmDeviceHistoricalSignerFact",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4589,7 +4579,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/authority_commit_contracts.rs",
-      "line": 149,
+      "line": 157,
       "struct_name": "RealmControlHistoricalSignerFact",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4599,7 +4589,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/authority_commit_contracts.rs",
-      "line": 174,
+      "line": 182,
       "struct_name": "RealmRecoveryServiceHistoricalSignerFact",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4609,7 +4599,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/authority_commit_contracts.rs",
-      "line": 207,
+      "line": 215,
       "struct_name": "AgentRuntimeHistoricalSignerFact",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -4619,7 +4609,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/session_grant_bodies_contracts.rs",
-      "line": 52,
+      "line": 55,
       "struct_name": "AgentSessionRefreshProof",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -4629,7 +4619,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/session_grant_bodies_contracts.rs",
-      "line": 54,
+      "line": 57,
       "struct_name": "AgentSessionRefreshProof",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -4639,7 +4629,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/session_grants_contracts.rs",
-      "line": 51,
+      "line": 52,
       "struct_name": "AgentSessionGrantProof",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -4649,7 +4639,7 @@
     },
     {
       "file": "crates/models-kernel/src/generated/session_grants_contracts.rs",
-      "line": 53,
+      "line": 54,
       "struct_name": "AgentSessionGrantProof",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -4729,7 +4719,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/erasure.rs",
-      "line": 268,
+      "line": 262,
       "struct_name": "ErasureReceipt",
       "field_name": "completed_at",
       "field_type": "Timestamp",
@@ -4739,7 +4729,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/erasure.rs",
-      "line": 272,
+      "line": 266,
       "struct_name": "ErasureReceipt",
       "field_name": "issued_at",
       "field_type": "Option<Timestamp>",
@@ -4749,7 +4739,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/generated/accountability_contracts.rs",
-      "line": 23,
+      "line": 24,
       "struct_name": "AccountabilityProjection",
       "field_name": "not_before",
       "field_type": "Timestamp",
@@ -4759,7 +4749,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/generated/accountability_contracts.rs",
-      "line": 29,
+      "line": 30,
       "struct_name": "AccountabilityProjection",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -4769,7 +4759,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/generated/agent_artifacts_contracts.rs",
-      "line": 28,
+      "line": 29,
       "struct_name": "AgentGrantView",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -4779,7 +4769,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/generated/agent_artifacts_contracts.rs",
-      "line": 48,
+      "line": 49,
       "struct_name": "AgentKeyAuthorizationState",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -4789,7 +4779,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/generated/invite_addressing_contracts.rs",
-      "line": 26,
+      "line": 31,
       "struct_name": "InviteDelivery",
       "field_name": "updated_at",
       "field_type": "Timestamp",
@@ -4799,7 +4789,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/generated/invite_addressing_contracts.rs",
-      "line": 43,
+      "line": 48,
       "struct_name": "InviteDeliveryEntry",
       "field_name": "received_at",
       "field_type": "Timestamp",
@@ -4809,7 +4799,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/generated/invite_addressing_contracts.rs",
-      "line": 45,
+      "line": 50,
       "struct_name": "InviteDeliveryEntry",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -4819,7 +4809,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/generated/membership_invite_contracts.rs",
-      "line": 56,
+      "line": 57,
       "struct_name": "JoinGateProof",
       "field_name": "created_at",
       "field_type": "arkret_canonical::Timestamp",
@@ -4869,7 +4859,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "line": 469,
+      "line": 466,
       "struct_name": "GrantConstraint",
       "field_name": "not_before",
       "field_type": "Option<Timestamp>",
@@ -4879,7 +4869,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "line": 472,
+      "line": 469,
       "struct_name": "GrantConstraint",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -4889,7 +4879,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "line": 1062,
+      "line": 1053,
       "struct_name": "CapabilityGrant",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -4899,7 +4889,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "line": 1077,
+      "line": 1068,
       "struct_name": "CapabilityGrant",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -4909,7 +4899,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/grant_constraint.rs",
-      "line": 1089,
+      "line": 1080,
       "struct_name": "CapabilityGrant",
       "field_name": "revoked_at",
       "field_type": "Option<Timestamp>",
@@ -5099,7 +5089,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/operation_wire.rs",
-      "line": 475,
+      "line": 474,
       "struct_name": "Invite",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -5109,7 +5099,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/operation_wire.rs",
-      "line": 477,
+      "line": 476,
       "struct_name": "Invite",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -5119,7 +5109,7 @@
     },
     {
       "file": "crates/models-kernel/src/governance/operation_wire.rs",
-      "line": 490,
+      "line": 489,
       "struct_name": "Invite",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -5349,7 +5339,7 @@
     },
     {
       "file": "crates/push/src/models_push.rs",
-      "line": 452,
+      "line": 449,
       "struct_name": "PushRegisterDeviceResponseBody",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -5689,7 +5679,7 @@
     },
     {
       "file": "crates/wire/src/device_revocation.rs",
-      "line": 96,
+      "line": 95,
       "struct_name": "AccountDeviceRevocationPendingState",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -5699,7 +5689,7 @@
     },
     {
       "file": "crates/wire/src/device_revocation.rs",
-      "line": 119,
+      "line": 118,
       "struct_name": "AccountDeviceRevocationRejectedState",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -5709,7 +5699,7 @@
     },
     {
       "file": "crates/wire/src/device_revocation.rs",
-      "line": 139,
+      "line": 138,
       "struct_name": "AccountDeviceRevokedState",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
@@ -5779,8 +5769,8 @@
     },
     {
       "file": "crates/wire/src/event_envelope.rs",
-      "line": 366,
-      "struct_name": "RegistrationDidEvidence",
+      "line": 395,
+      "struct_name": "AcceptedRegistrationDidEvidence",
       "field_name": "accepted_at",
       "field_type": "Timestamp",
       "schema_pointer": "registration-did-evidence.schema.json#/$defs/registration_did_evidence",
@@ -5789,7 +5779,17 @@
     },
     {
       "file": "crates/wire/src/event_envelope.rs",
-      "line": 527,
+      "line": 410,
+      "struct_name": "PublishedRegistrationDidEvidence",
+      "field_name": "validated_at",
+      "field_type": "Timestamp",
+      "schema_pointer": "registration-did-evidence.schema.json#/$defs/published_registration_did_evidence",
+      "classification": "required_non_null",
+      "errors": []
+    },
+    {
+      "file": "crates/wire/src/event_envelope.rs",
+      "line": 655,
       "struct_name": "EventWire",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -5809,7 +5809,7 @@
     },
     {
       "file": "crates/wire/src/generated/authority_commit_contracts.rs",
-      "line": 99,
+      "line": 101,
       "struct_name": "RealmAuthorityHandoff",
       "field_name": "mls_admission_floor_at",
       "field_type": "Option<Timestamp>",
@@ -5819,7 +5819,7 @@
     },
     {
       "file": "crates/wire/src/generated/authority_commit_contracts.rs",
-      "line": 123,
+      "line": 125,
       "struct_name": "StreamCommit",
       "field_name": "committed_at",
       "field_type": "Timestamp",
@@ -5829,7 +5829,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 18,
+      "line": 21,
       "struct_name": "RecoveryKeyEntry",
       "field_name": "not_before",
       "field_type": "Timestamp",
@@ -5839,7 +5839,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 20,
+      "line": 23,
       "struct_name": "RecoveryKeyEntry",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -5849,7 +5849,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 27,
+      "line": 30,
       "struct_name": "RecoveryKeyEntry",
       "field_name": "revoked_at",
       "field_type": "Option<Timestamp>",
@@ -5859,7 +5859,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 42,
+      "line": 45,
       "struct_name": "RecoveryKeyAgreementEntry",
       "field_name": "not_before",
       "field_type": "Timestamp",
@@ -5869,7 +5869,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 44,
+      "line": 47,
       "struct_name": "RecoveryKeyAgreementEntry",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -5879,7 +5879,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 51,
+      "line": 54,
       "struct_name": "RecoveryKeyAgreementEntry",
       "field_name": "revoked_at",
       "field_type": "Option<Timestamp>",
@@ -5889,7 +5889,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 65,
+      "line": 68,
       "struct_name": "EndpointCapabilityCert",
       "field_name": "not_before",
       "field_type": "Timestamp",
@@ -5899,7 +5899,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 67,
+      "line": 70,
       "struct_name": "EndpointCapabilityCert",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -5909,7 +5909,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 83,
+      "line": 86,
       "struct_name": "EndpointRecoveryPolicyCore",
       "field_name": "not_before",
       "field_type": "Timestamp",
@@ -5919,7 +5919,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 85,
+      "line": 88,
       "struct_name": "EndpointRecoveryPolicyCore",
       "field_name": "expires_at",
       "field_type": "Option<Timestamp>",
@@ -5929,7 +5929,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 150,
+      "line": 153,
       "struct_name": "AccountGenerationCert",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -5939,7 +5939,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 201,
+      "line": 204,
       "struct_name": "EndpointCapabilityProposal",
       "field_name": "not_before",
       "field_type": "Timestamp",
@@ -5949,7 +5949,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 203,
+      "line": 206,
       "struct_name": "EndpointCapabilityProposal",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -5959,7 +5959,7 @@
     },
     {
       "file": "crates/wire/src/generated/endpoint_auth_contracts.rs",
-      "line": 224,
+      "line": 227,
       "struct_name": "EndpointReconfirmationExchangeRequestBody",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -5969,7 +5969,7 @@
     },
     {
       "file": "crates/wire/src/mls_join_admission.rs",
-      "line": 73,
+      "line": 67,
       "struct_name": "KeyPackageClaimAttestation",
       "field_name": "claimed_at",
       "field_type": "Timestamp",
@@ -5979,7 +5979,7 @@
     },
     {
       "file": "crates/wire/src/mls_join_admission.rs",
-      "line": 75,
+      "line": 69,
       "struct_name": "KeyPackageClaimAttestation",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -6129,7 +6129,7 @@
     },
     {
       "file": "crates/wire/src/primitives.rs",
-      "line": 1395,
+      "line": 1396,
       "struct_name": "ProducerEventProof",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -6139,7 +6139,7 @@
     },
     {
       "file": "crates/wire/src/primitives.rs",
-      "line": 1615,
+      "line": 1613,
       "struct_name": "PayloadProof",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -6149,7 +6149,7 @@
     },
     {
       "file": "crates/wire/src/primitives.rs",
-      "line": 1921,
+      "line": 1919,
       "struct_name": "SignatureBindingPayload",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -6159,7 +6159,7 @@
     },
     {
       "file": "crates/wire/src/recovery_authority.rs",
-      "line": 96,
+      "line": 95,
       "struct_name": "RecoveryCompletionAttestation",
       "field_name": "completed_at",
       "field_type": "Timestamp",
@@ -6189,7 +6189,7 @@
     },
     {
       "file": "crates/wire/src/relation.rs",
-      "line": 154,
+      "line": 157,
       "struct_name": "Relation",
       "field_name": "state_changed_at",
       "field_type": "Option<Timestamp>",
@@ -6199,7 +6199,7 @@
     },
     {
       "file": "crates/wire/src/relation.rs",
-      "line": 157,
+      "line": 160,
       "struct_name": "Relation",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -6209,7 +6209,7 @@
     },
     {
       "file": "crates/wire/src/relation.rs",
-      "line": 169,
+      "line": 172,
       "struct_name": "Relation",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -6219,7 +6219,7 @@
     },
     {
       "file": "crates/wire/src/relation.rs",
-      "line": 427,
+      "line": 433,
       "struct_name": "RelationStateValue",
       "field_name": "state_changed_at",
       "field_type": "Option<Timestamp>",
@@ -6229,7 +6229,7 @@
     },
     {
       "file": "crates/wire/src/relation.rs",
-      "line": 430,
+      "line": 436,
       "struct_name": "RelationStateValue",
       "field_name": "created_at",
       "field_type": "Timestamp",
@@ -6239,7 +6239,7 @@
     },
     {
       "file": "crates/wire/src/relation.rs",
-      "line": 439,
+      "line": 445,
       "struct_name": "RelationStateValue",
       "field_name": "updated_at",
       "field_type": "Option<Timestamp>",
@@ -6249,7 +6249,7 @@
     },
     {
       "file": "crates/wire/src/signal.rs",
-      "line": 343,
+      "line": 335,
       "struct_name": "SignalEnvelope",
       "field_name": "sent_at",
       "field_type": "Timestamp",
@@ -6259,7 +6259,7 @@
     },
     {
       "file": "crates/wire/src/signal.rs",
-      "line": 345,
+      "line": 337,
       "struct_name": "SignalEnvelope",
       "field_name": "expires_at",
       "field_type": "Timestamp",

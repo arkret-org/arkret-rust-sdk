@@ -1351,6 +1351,7 @@ pub const ED25519_DETACHED_JWS_HEADER: &str = "eyJhbGciOiJFZDI1NTE5In0";
 
 pub fn is_raw_ed25519_signature(value: &str) -> bool {
     value.len() == 86
+        && matches!(value.as_bytes()[85], b'A' | b'Q' | b'g' | b'w')
         && value
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
@@ -1406,17 +1407,14 @@ pub struct ProducerEventProof {
     )]
     pub audience: Option<Audience>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, with = "producer_purpose")]
     pub proof_purpose: Option<PayloadProofPurpose>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub signature: Option<String>,
+    pub jws: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub jws: Option<String>,
+    pub signature: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -2101,4 +2099,32 @@ pub enum StrandWatchLevel {
     Participating,
     All,
     Muted,
+}
+
+mod producer_purpose {
+    use super::PayloadProofPurpose;
+    fn check(value: &PayloadProofPurpose) -> std::result::Result<(), &'static str> {
+        match value {
+            PayloadProofPurpose::IssuerAttestation | PayloadProofPurpose::HolderAcceptance => {
+                Ok(())
+            }
+            _ => Err("invalid producer proof purpose"),
+        }
+    }
+    pub fn serialize<S: serde::Serializer>(
+        value: &Option<PayloadProofPurpose>,
+        s: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        if let Some(value) = value {
+            check(value).map_err(serde::ser::Error::custom)?;
+        }
+        serde::Serialize::serialize(value, s)
+    }
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> std::result::Result<Option<PayloadProofPurpose>, D::Error> {
+        let value = <PayloadProofPurpose as serde::Deserialize>::deserialize(d)?;
+        check(&value).map_err(serde::de::Error::custom)?;
+        Ok(Some(value))
+    }
 }

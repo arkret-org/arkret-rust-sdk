@@ -18,9 +18,9 @@ pub const PRINCIPAL_CONTROL_PURPOSE: &str = "principal_control";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Realm {
-    pub purpose: arkret_models_kernel::events_payloads::realm::RealmPurpose,
     pub id: RealmId,
     pub schema: String,
+    pub purpose: arkret_models_kernel::events_payloads::realm::RealmPurpose,
     pub title: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -29,13 +29,18 @@ pub struct Realm {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub security_class: Option<SecurityClass>,
     pub trust_domain: TrustDomainId,
-    pub governance_station_id: DidCoreId,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub owning_organization_ids: Vec<DidCoreId>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub owning_organization_ids: arkret_canonical::OptionalField<Vec<DidCoreId>>,
 
     pub schema_refs: Vec<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub fields: BTreeMap<String, Value>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub policy_id: Option<PolicyId>,
@@ -50,9 +55,17 @@ pub struct Realm {
     pub history_access: HistoryAccess,
     #[serde(rename = "encryption_backup_policy")]
     pub encryption_backup_strategy: arkret_wire::EncryptionBackupStrategy,
+    pub governance_station_id: DidCoreId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub agent_participation:
+        Option<arkret_models_kernel::governance::agent_participation::AgentParticipationPolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub federation_policy: Option<FederationPolicy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub max_authority_lifetime_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub retention_policy_id: Option<PolicyId>,
@@ -71,13 +84,6 @@ pub struct Realm {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub updated_at: Option<Timestamp>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub agent_participation:
-        Option<arkret_models_kernel::governance::agent_participation::AgentParticipationPolicy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub max_authority_lifetime_ms: Option<u64>,
 }
 
 impl Realm {
@@ -112,9 +118,9 @@ impl Realm {
             governance_station_id,
             agent_participation: None,
             max_authority_lifetime_ms: None,
-            owning_organization_ids: Vec::new(),
+            owning_organization_ids: Default::default(),
             schema_refs: Vec::new(),
-            fields: BTreeMap::new(),
+            fields: Default::default(),
             policy_id: None,
             preview_policy_id: None,
             default_strand_id: None,

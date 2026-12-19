@@ -89,8 +89,11 @@ pub struct Space {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub rank: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub schema_refs: Vec<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub schema_refs: arkret_canonical::OptionalField<Vec<String>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -103,10 +106,17 @@ pub struct Space {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub summary: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub labels: Vec<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub fields: BTreeMap<String, Value>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub labels: arkret_canonical::OptionalField<Vec<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    #[serde(with = "space_fields")]
+    pub fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -163,11 +173,11 @@ impl Space {
             parent_space_id: None,
             kind: kind.into(),
             rank: None,
-            schema_refs: Vec::new(),
+            schema_refs: Default::default(),
             title: Some(title.into()),
             summary: None,
-            labels: Vec::new(),
-            fields: BTreeMap::new(),
+            labels: Default::default(),
+            fields: Default::default(),
             avatar_blob_ref: None,
             encrypted_metadata: None,
             state: Some(SpaceState::Active),
@@ -201,11 +211,11 @@ impl Space {
             parent_space_id: None,
             kind: kind.into(),
             rank: None,
-            schema_refs: Vec::new(),
+            schema_refs: Default::default(),
             title: Some(title.into()),
             summary: None,
-            labels: Vec::new(),
-            fields: BTreeMap::new(),
+            labels: Default::default(),
+            fields: Default::default(),
             avatar_blob_ref: None,
             encrypted_metadata: None,
             state: Some(SpaceState::Active),
@@ -298,10 +308,17 @@ pub struct SpaceMetadata {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub summary: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub labels: Vec<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub fields: BTreeMap<String, Value>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub labels: arkret_canonical::OptionalField<Vec<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    #[serde(with = "space_fields")]
+    pub fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub avatar_blob_ref: Option<BlobRef>,
@@ -312,8 +329,8 @@ impl SpaceMetadata {
         Self {
             title: title.into(),
             summary: None,
-            labels: Vec::new(),
-            fields: BTreeMap::new(),
+            labels: Default::default(),
+            fields: Default::default(),
             avatar_blob_ref: None,
         }
     }
@@ -342,3 +359,26 @@ impl SpaceMetadata {
         Ok(())
     }
 }
+
+fn validate_space_fields(
+    fields: &BTreeMap<String, Value>,
+) -> std::result::Result<(), &'static str> {
+    if fields.contains_key("rank") {
+        return Err("rank belongs to Space");
+    }
+    let mode = fields.get("active_strand_count_enforcement");
+    if mode.is_some_and(|v| !matches!(v.as_str(), Some("warn" | "reject" | "require_review"))) {
+        return Err("invalid active_strand_count_enforcement");
+    }
+    if let Some(max) = fields.get("max_active_strand_count") {
+        if mode.is_none() || !matches!(max.as_u64(), Some(1..=100000)) {
+            return Err("invalid active strand count or missing enforcement");
+        }
+    }
+    Ok(())
+}
+arkret_wire::checked_wire_field!(
+    space_fields,
+    arkret_canonical::OptionalField<std::collections::BTreeMap<String, serde_json::Value>>,
+    super::validate_space_fields
+);

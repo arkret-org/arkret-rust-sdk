@@ -128,7 +128,7 @@ impl HumanPcrOriginalsFixture {
             not_before: input.created_at,
             expires_at: None,
             authorization_binding_kind: DeviceAuthorizationBindingKind::RegistrationAnchor,
-            authorized_generation_ref: 1,
+            authorized_device_generation: 1,
             device_signature: SignatureMaterial::NonEmptyString(non_empty("pending")?),
             recovery_session_id: None,
             pairing_challenge_transcript_digest: None,

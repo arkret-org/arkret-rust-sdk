@@ -2952,6 +2952,7 @@
     },
     {
       "rust_type": "crates/models-applet/src/applet/registration.rs::AppletPackage",
+      "wire_adapter": "crates/models-applet/src/applet/registration.rs::PackageProjection",
       "schema": "applet-install-operations.schema.json#/$defs/applet_package"
     },
     {
@@ -3177,7 +3178,11 @@
     },
     {
       "rust_type": "crates/wire/src/event_envelope.rs::RegistrationDidEvidence",
-      "schema": "registration-did-evidence.schema.json#/$defs/registration_did_evidence"
+      "schema": "registration-did-evidence.schema.json",
+      "wire_branches": {
+        "crates/wire/src/event_envelope.rs::AcceptedRegistrationDidEvidence": "registration-did-evidence.schema.json#/$defs/registration_did_evidence",
+        "crates/wire/src/event_envelope.rs::PublishedRegistrationDidEvidence": "registration-did-evidence.schema.json#/$defs/published_registration_did_evidence"
+      }
     },
     {
       "rust_type": "crates/wire/src/extension_manifest.rs::RegistryContentRef",

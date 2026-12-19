@@ -465,11 +465,15 @@ pub fn is_did(value: &str) -> bool {
     {
         return false;
     }
-    if method_specific_id
-        .bytes()
-        .any(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r' | b'/' | b'#' | b'?'))
-    {
-        return false;
+    let mut bytes = method_specific_id.bytes();
+    while let Some(byte) = bytes.next() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'.' | b'_' | b'-' => {}
+            b':' if bytes.len() != 0 => {}
+            b'%' if (0..2).all(|_| bytes.next().is_some_and(|digit| digit.is_ascii_hexdigit())) => {
+            }
+            _ => return false,
+        }
     }
     true
 }
@@ -485,13 +489,9 @@ pub fn is_core_id(value: &str) -> bool {
         return false;
     };
     !method.is_empty()
-        && !method_specific_core.is_empty()
-        && method
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
         && !method_specific_core
-            .bytes()
-            .any(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r' | b'/' | b'?' | b'#'))
+            .chars()
+            .any(|ch| ch.is_control() || ch.is_whitespace() || matches!(ch, '/' | '?' | '#'))
         && value.len() <= 512
 }
 
@@ -514,15 +514,9 @@ fn is_hash(value: &str) -> bool {
 /// `special_forms[plan]`; pattern matches applet-install-plan.schema.json
 /// `^ak:plan:[A-Za-z0-9_-]+$`.
 pub fn is_plan_id(value: &str) -> bool {
-    match value.strip_prefix("ak:plan:") {
-        Some(token) => {
-            !token.is_empty()
-                && token
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
-        }
-        None => false,
-    }
+    value
+        .strip_prefix("ak:plan:")
+        .is_some_and(|token| !token.is_empty() && URL_SAFE_NO_PAD.decode(token).is_ok())
 }
 
 /// Validate the `ak:service_registration_receipt:<sha256-hex>` wire form. The
@@ -1181,7 +1175,7 @@ declare_special_form_id_kinds! {
     // `ak:blob:<uuidv7>` metadata-resource identity.
     BlobRef, "blob", is_blob_ref;
     Cursor, "cursor", |value: &str| value.strip_prefix("ak:cursor:").is_some_and(|token|
-        (1..=CURSOR_MAX_SUFFIX_LEN).contains(&token.len()) && token.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')));
+        (1..=CURSOR_MAX_SUFFIX_LEN).contains(&token.len()) && URL_SAFE_NO_PAD.decode(token).is_ok());
     OrganizationRegistrationChallengeId, "organization_registration_challenge",
         |value: &str| is_hex_identifier(value, "ak:organization_registration_challenge:");
     OrganizationRegistrationReceiptId, "organization_registration_receipt",
@@ -1674,7 +1668,7 @@ mod tests {
 
     #[test]
     fn plan_id_requires_a_non_empty_base64url_token() {
-        assert!(PlanId::new("ak:plan:AbC-012_xyz").is_ok());
+        assert!(PlanId::new("ak:plan:QWJDLTAxMl94eXo").is_ok());
         assert!(PlanId::new("ak:plan:").is_err());
         // base64url has no padding and no standard-alphabet `+` / `/`.
         assert!(PlanId::new("ak:plan:AbC=").is_err());

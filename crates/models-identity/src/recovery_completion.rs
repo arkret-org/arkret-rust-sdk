@@ -141,7 +141,7 @@ impl RecoveryCompletionGrantRequestBody {
             || completion.terminal_receipt_id != receipt.receipt_id
             || completion.terminal_receipt_digest != actual_receipt_digest
             || completion.replacement_device_id != receipt.new_device_id
-            || completion.new_model_generation_ref != receipt.new_model_generation_ref
+            || completion.new_device_generation != receipt.new_device_generation
             || completion.completed_at < receipt.completed_at
             || completion.reanchor_event_ref.event_id
                 != receipt.recovery_unit.events[0].event.event_id

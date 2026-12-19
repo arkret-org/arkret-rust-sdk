@@ -205,3 +205,32 @@ mod tests {
 }
 
 include!("generated/registry_state_contracts.rs");
+
+fn validate_schema_document(
+    doc: &serde_json::Map<String, serde_json::Value>,
+) -> std::result::Result<(), &'static str> {
+    if doc.get("$schema").and_then(serde_json::Value::as_str)
+        != Some("https://json-schema.org/draft/2020-12/schema")
+    {
+        return Err("expected JSON Schema 2020-12");
+    }
+    let (path, version) = doc
+        .get("$id")
+        .and_then(serde_json::Value::as_str)
+        .and_then(|id| id.strip_prefix("ak.schema."))
+        .and_then(|id| id.rsplit_once(".v"))
+        .ok_or("invalid schema id")?;
+    if version.is_empty()
+        || !version.bytes().all(|b| b.is_ascii_digit())
+        || path.split('.').any(|part| {
+            part.is_empty()
+                || !part
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+        })
+    {
+        return Err("invalid schema id");
+    }
+    Ok(())
+}
+arkret_wire::checked_wire_field!(schema_document, serde_json::Map<String,serde_json::Value>,super::validate_schema_document);

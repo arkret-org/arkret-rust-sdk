@@ -248,7 +248,7 @@ fn request_options_add_standard_headers() {
     let options = ClientRequestOptions::new()
         .request_id("req-1")
         .idempotency_key("idem-1")
-        .wait_for("ak:cursor:01");
+        .wait_for("ak:cursor:MDE");
     let request = client
         .apply_request_options(
             client
@@ -263,7 +263,7 @@ fn request_options_add_standard_headers() {
     assert_eq!(request.headers()[USER_AGENT], "arkret-sdk-test/1");
     assert_eq!(request.headers()[HEADER_REQUEST_ID], "req-1");
     assert_eq!(request.headers()[HEADER_IDEMPOTENCY_KEY], "idem-1");
-    assert_eq!(request.headers()[HEADER_WAIT_FOR], "ak:cursor:01");
+    assert_eq!(request.headers()[HEADER_WAIT_FOR], "ak:cursor:MDE");
 }
 
 #[test]
@@ -283,7 +283,7 @@ fn request_options_reject_header_injection() {
 #[test]
 fn wait_for_rejects_unregistered_and_duplicate_carriers() {
     let client = Client::new(Url::parse("https://alice.example/").unwrap()).unwrap();
-    let options = ClientRequestOptions::new().wait_for("ak:cursor:01");
+    let options = ClientRequestOptions::new().wait_for("ak:cursor:MDE");
     for request in [
         client
             .request(Method::POST, "/_arkret/self/events")
@@ -291,7 +291,7 @@ fn wait_for_rejects_unregistered_and_duplicate_carriers() {
         client
             .request(Method::POST, "/_arkret/self/account/subscribe")
             .unwrap()
-            .header(HEADER_WAIT_FOR, "ak:cursor:01"),
+            .header(HEADER_WAIT_FOR, "ak:cursor:MDE"),
     ] {
         assert!(matches!(
             client.apply_request_options(request, &options),

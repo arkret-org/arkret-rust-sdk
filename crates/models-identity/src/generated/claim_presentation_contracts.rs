@@ -1,6 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/agent-provision.schema.json
+// Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
 // Bindings: tools/closed-model-bindings.json
 

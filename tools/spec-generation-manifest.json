@@ -503,10 +503,14 @@
       ],
       "transitive_artifacts": [
         "schemas/call-invitation-operations.schema.json",
+        "schemas/call-recording-artifact.schema.json",
         "schemas/common-ids.schema.json",
         "schemas/consent-operations.schema.json",
         "schemas/current-state.schema.json",
         "schemas/decimal-integers.schema.json",
+        "schemas/event-payload.schema.json",
+        "schemas/signal-envelope.schema.json",
+        "schemas/stream-commit.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },
@@ -587,7 +591,8 @@
         "KeyStateCurrentSignerEvidence"
       ],
       "transitive_artifacts": [
-        "schemas/service-operation-dtos.schema.json"
+        "schemas/service-operation-dtos.schema.json",
+        "schemas/sidecar.schema.json"
       ]
     },
     {
@@ -606,7 +611,9 @@
         "ActorProfileUpdatePayload"
       ],
       "transitive_artifacts": [
+        "schemas/actor-profile.schema.json",
         "schemas/common-ids.schema.json",
+        "schemas/patch.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },
@@ -644,6 +651,8 @@
         "AgentKeyScopeResource"
       ],
       "transitive_artifacts": [
+        "schemas/agent-operations.schema.json",
+        "schemas/applet-package.schema.json",
         "schemas/content-encryption.schema.json",
         "schemas/endpoint-auth-bundle.schema.json"
       ]
@@ -664,6 +673,10 @@
         "CapabilityRevokePayload",
         "CapabilityRelinquishPayload",
         "CapabilityGrantCreateBody"
+      ],
+      "transitive_artifacts": [
+        "schemas/agent-operations.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -680,6 +693,9 @@
       "provides": [
         "ConsentPermission",
         "ConsentReplacePayload"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -721,6 +737,8 @@
         "MessageRevisePayload"
       ],
       "transitive_artifacts": [
+        "schemas/agent-operations.schema.json",
+        "schemas/common-ids.schema.json",
         "schemas/decimal-integers.schema.json",
         "schemas/message.schema.json",
         "schemas/string-profiles.schema.json"
@@ -745,6 +763,8 @@
         "PollResponseBlock"
       ],
       "transitive_artifacts": [
+        "schemas/agent-operations.schema.json",
+        "schemas/common-ids.schema.json",
         "schemas/time.schema.json"
       ]
     },
@@ -763,6 +783,7 @@
         "ProfileRealmOverridePayload"
       ],
       "transitive_artifacts": [
+        "schemas/patch.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },
@@ -805,6 +826,8 @@
         "RealmOrganizationAuthorization"
       ],
       "transitive_artifacts": [
+        "schemas/detached-object-signature.schema.json",
+        "schemas/realm-genesis.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },
@@ -839,6 +862,12 @@
         "RelationCreatePayload",
         "RelationUpdatePayload",
         "RelationTombstonePayload"
+      ],
+      "transitive_artifacts": [
+        "schemas/agent-operations.schema.json",
+        "schemas/common-ids.schema.json",
+        "schemas/patch.schema.json",
+        "schemas/relation.schema.json"
       ]
     },
     {
@@ -873,6 +902,7 @@
         "SidecarContextAttachPayload"
       ],
       "transitive_artifacts": [
+        "schemas/agent-operations.schema.json",
         "schemas/common-ids.schema.json",
         "schemas/decimal-integers.schema.json",
         "schemas/encrypted-envelope.schema.json",
@@ -893,6 +923,10 @@
       "provides": [
         "SpaceCreatePayload",
         "SpaceParentPayload"
+      ],
+      "transitive_artifacts": [
+        "schemas/event-envelope.schema.json",
+        "schemas/space.schema.json"
       ]
     },
     {
@@ -914,8 +948,11 @@
         "StrandWatchExpectedValue"
       ],
       "transitive_artifacts": [
+        "schemas/agent-operations.schema.json",
+        "schemas/common-ids.schema.json",
         "schemas/decimal-integers.schema.json",
         "schemas/event-envelope.schema.json",
+        "schemas/strand.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },
@@ -938,6 +975,7 @@
         "PublicKey"
       ],
       "transitive_artifacts": [
+        "schemas/common-ids.schema.json",
         "schemas/event-payload.schema.json",
         "schemas/string-profiles.schema.json"
       ]
@@ -954,6 +992,9 @@
       ],
       "provides": [
         "AgentParticipationResponseBody"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -972,6 +1013,12 @@
         "InviteDelivery",
         "InviteDeliveryEntry",
         "InviteDeliveryRequestBody"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json",
+        "schemas/event-envelope.schema.json",
+        "schemas/stream-commit.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -993,6 +1040,9 @@
         "PolicyRule",
         "PolicyServerSelector",
         "PolicySetStatePayload"
+      ],
+      "transitive_artifacts": [
+        "schemas/recovery-policy.schema.json"
       ]
     },
     {
@@ -1028,7 +1078,8 @@
         "RealmOrganizationRelationshipPage"
       ],
       "transitive_artifacts": [
-        "schemas/common-ids.schema.json"
+        "schemas/common-ids.schema.json",
+        "schemas/string-profiles.schema.json"
       ]
     },
     {
@@ -1066,6 +1117,9 @@
       ],
       "provides": [
         "Identifier"
+      ],
+      "transitive_artifacts": [
+        "schemas/string-profiles.schema.json"
       ]
     },
     {
@@ -1116,6 +1170,9 @@
       ],
       "provides": [
         "OrdinaryProjectionContent"
+      ],
+      "transitive_artifacts": [
+        "schemas/event-payload.schema.json"
       ]
     },
     {
@@ -1135,6 +1192,12 @@
         "PresencePlaintext",
         "TypingPlaintext",
         "ReadReceipt"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json",
+        "schemas/decimal-integers.schema.json",
+        "schemas/event-payload.schema.json",
+        "schemas/signal-message-stream.schema.json"
       ]
     },
     {
@@ -1149,6 +1212,9 @@
       ],
       "provides": [
         "EncryptedEnvelope"
+      ],
+      "transitive_artifacts": [
+        "schemas/content-encryption.schema.json"
       ]
     },
     {
@@ -1175,8 +1241,16 @@
       ],
       "transitive_artifacts": [
         "schemas/account-operations.schema.json",
+        "schemas/authenticated-signer-resolution-evidence.schema.json",
+        "schemas/authority-commit-operations.schema.json",
         "schemas/common-ids.schema.json",
-        "schemas/string-profiles.schema.json"
+        "schemas/current-state.schema.json",
+        "schemas/decimal-integers.schema.json",
+        "schemas/principal-operations.schema.json",
+        "schemas/recovery-authority.schema.json",
+        "schemas/recovery-session.schema.json",
+        "schemas/string-profiles.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -1205,6 +1279,9 @@
       ],
       "provides": [
         "ServiceResolutionProjection"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -1269,6 +1346,9 @@
       ],
       "provides": [
         "SdkClaimIssuer"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -1283,6 +1363,10 @@
       ],
       "provides": [
         "AuthoritySetPolicy"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json",
+        "schemas/event-envelope.schema.json"
       ]
     },
     {
@@ -1345,6 +1429,17 @@
         "RecoverySessionProofSubmitResponseBody",
         "RecoverySession",
         "GenericRecoveryTranscript"
+      ],
+      "transitive_artifacts": [
+        "schemas/authority-set-policy.schema.json",
+        "schemas/call-recording-artifact.schema.json",
+        "schemas/endpoint-auth-bundle.schema.json",
+        "schemas/event-envelope.schema.json",
+        "schemas/key-backup-unlock-proof.schema.json",
+        "schemas/keys-operations.schema.json",
+        "schemas/stream-commit.schema.json",
+        "schemas/string-profiles.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -1377,6 +1472,11 @@
         "SidecarEventExchangeBinding",
         "SidecarExchangeRequestContext",
         "SidecarEffectiveEndpoint"
+      ],
+      "transitive_artifacts": [
+        "schemas/decimal-integers.schema.json",
+        "schemas/event-payload.schema.json",
+        "schemas/string-profiles.schema.json"
       ]
     },
     {
@@ -1392,6 +1492,10 @@
       "provides": [
         "AccountStateView",
         "AccountCurrentCoverage"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json",
+        "schemas/decimal-integers.schema.json"
       ]
     },
     {
@@ -1411,7 +1515,9 @@
       "transitive_artifacts": [
         "schemas/agent-operations.schema.json",
         "schemas/common-ids.schema.json",
-        "schemas/stream-commit.schema.json"
+        "schemas/event-payload.schema.json",
+        "schemas/stream-commit.schema.json",
+        "schemas/string-profiles.schema.json"
       ]
     },
     {
@@ -1435,6 +1541,10 @@
         "SessionGrantScopeConstraints",
         "SessionGrantScope",
         "SessionGrantResponseBody"
+      ],
+      "transitive_artifacts": [
+        "schemas/recovery-authority.schema.json",
+        "schemas/recovery-session.schema.json"
       ]
     },
     {
@@ -1452,6 +1562,10 @@
         "RecoverySessionGrantRequestBody",
         "AgentSessionGrantRefreshRequestBody",
         "AgentSessionRefreshProof"
+      ],
+      "transitive_artifacts": [
+        "schemas/account-operations.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -1471,6 +1585,9 @@
         "HumanSessionGrantRequestBody",
         "HumanSessionGrantRefreshRequestBody",
         "AgentSessionGrantProof"
+      ],
+      "transitive_artifacts": [
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -1490,6 +1607,9 @@
         "ContactPage",
         "ContactAgentProjection",
         "DirectConversationSummary"
+      ],
+      "transitive_artifacts": [
+        "schemas/account-operations.schema.json"
       ]
     },
     {
@@ -1522,6 +1642,12 @@
       "provides": [
         "DeviceRevokePayload",
         "AppletManagedDeviceScope"
+      ],
+      "transitive_artifacts": [
+        "schemas/applet-install-plan.schema.json",
+        "schemas/capability-grant.schema.json",
+        "schemas/common-ids.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -1554,6 +1680,7 @@
         "schemas/agent-authority-evidence.schema.json",
         "schemas/content-encryption.schema.json",
         "schemas/decimal-integers.schema.json",
+        "schemas/endpoint-auth-bundle.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },
@@ -1571,6 +1698,11 @@
       "provides": [
         "DirectConversationBoundPayload",
         "DirectConversationBindingCurrentValue"
+      ],
+      "transitive_artifacts": [
+        "schemas/account-operations.schema.json",
+        "schemas/agent-operations.schema.json",
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -1610,6 +1742,8 @@
         "KeyBackupSummary"
       ],
       "transitive_artifacts": [
+        "schemas/key-backup-active-series.schema.json",
+        "schemas/key-backup.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },
@@ -1628,6 +1762,7 @@
         "RealmDetailBaseline"
       ],
       "transitive_artifacts": [
+        "schemas/account-state-view.schema.json",
         "schemas/common-ids.schema.json"
       ]
     },
@@ -1644,6 +1779,10 @@
       "provides": [
         "AccountDeviceSignerEvidence",
         "ForwardAccountDeviceSignerEvidence"
+      ],
+      "transitive_artifacts": [
+        "schemas/identity-resolution.schema.json",
+        "schemas/keys-operations.schema.json"
       ]
     },
     {
@@ -1659,6 +1798,9 @@
       ],
       "provides": [
         "AgentSelectorClaimValue"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -1688,6 +1830,8 @@
       ],
       "transitive_artifacts": [
         "schemas/common-ids.schema.json",
+        "schemas/decimal-integers.schema.json",
+        "schemas/detached-object-signature.schema.json",
         "schemas/string-profiles.schema.json",
         "schemas/time.schema.json"
       ]
@@ -1756,7 +1900,8 @@
         "MembershipCleanup"
       ],
       "transitive_artifacts": [
-        "schemas/string-profiles.schema.json"
+        "schemas/string-profiles.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -1772,6 +1917,9 @@
       ],
       "provides": [
         "AccountabilityProjection"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -1786,6 +1934,9 @@
       ],
       "provides": [
         "AccountStatusProjection"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -1816,7 +1967,16 @@
         "AgentRuntimeHistoricalSignerFact"
       ],
       "transitive_artifacts": [
-        "schemas/string-profiles.schema.json"
+        "schemas/decimal-integers.schema.json",
+        "schemas/endpoint-auth-bundle.schema.json",
+        "schemas/realm-authority-bundle.schema.json",
+        "schemas/realm-authority-handoff.schema.json",
+        "schemas/realm-state-snapshot.schema.json",
+        "schemas/service-operation-dtos.schema.json",
+        "schemas/signer-key-operations.schema.json",
+        "schemas/stream-commit.schema.json",
+        "schemas/string-profiles.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -1895,6 +2055,9 @@
       ],
       "provides": [
         "AuditAccessedPayload"
+      ],
+      "transitive_artifacts": [
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -1927,9 +2090,12 @@
         "CallModeratedTrackMedia"
       ],
       "transitive_artifacts": [
+        "schemas/account-operations.schema.json",
         "schemas/agent-operations.schema.json",
         "schemas/blob-operations.schema.json",
-        "schemas/common-ids.schema.json"
+        "schemas/common-ids.schema.json",
+        "schemas/stream-commit.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -1944,6 +2110,10 @@
       ],
       "provides": [
         "PushGatewaySubmissionOutcome"
+      ],
+      "transitive_artifacts": [
+        "schemas/account-operations.schema.json",
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -2003,6 +2173,7 @@
         "AppletRegistrationEpochEvidence"
       ],
       "transitive_artifacts": [
+        "schemas/common-ids.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },
@@ -2032,6 +2203,10 @@
       ],
       "provides": [
         "AuthenticatedSignerResolutionEvidence"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -2046,6 +2221,10 @@
       ],
       "provides": [
         "MimiRoomBindingPayloadBindingScope"
+      ],
+      "transitive_artifacts": [
+        "schemas/agent-operations.schema.json",
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -2129,7 +2308,15 @@
         "ConsentPrivateEffectsPublishResponseBody"
       ],
       "transitive_artifacts": [
-        "schemas/common-ids.schema.json"
+        "schemas/common-ids.schema.json",
+        "schemas/consent-operations.schema.json",
+        "schemas/decimal-integers.schema.json",
+        "schemas/holder-quarantine.schema.json",
+        "schemas/invite-delivery-request.schema.json",
+        "schemas/invite-delivery.schema.json",
+        "schemas/invite-receive-policy.schema.json",
+        "schemas/stream-commit.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -2191,8 +2378,18 @@
       ],
       "transitive_artifacts": [
         "schemas/account-operations.schema.json",
+        "schemas/applet-install-plan.schema.json",
+        "schemas/applet-package.schema.json",
+        "schemas/authority-commit-operations.schema.json",
+        "schemas/common-ids.schema.json",
+        "schemas/detached-object-signature.schema.json",
         "schemas/event-payload.schema.json",
-        "schemas/stream-commit.schema.json"
+        "schemas/identity-resolution.schema.json",
+        "schemas/recovery-authority.schema.json",
+        "schemas/recovery-session.schema.json",
+        "schemas/stream-commit.schema.json",
+        "schemas/string-profiles.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -2211,6 +2408,9 @@
       "provides": [
         "AppletAuthorityMaterialRequestBody",
         "AppletAuthorityMaterialResponseBody"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -2319,6 +2519,9 @@
         "ContentRecoverySource",
         "ContentBackupSource",
         "ContentRecoveryScopeCleanupSource"
+      ],
+      "transitive_artifacts": [
+        "schemas/identity-resolution.schema.json"
       ]
     },
     {
@@ -2333,6 +2536,9 @@
       ],
       "provides": [
         "MlsRosterRecoverySigningKey"
+      ],
+      "transitive_artifacts": [
+        "schemas/string-profiles.schema.json"
       ]
     },
     {
@@ -2390,8 +2596,16 @@
       "transitive_artifacts": [
         "schemas/account-operations.schema.json",
         "schemas/agent-operations.schema.json",
+        "schemas/applet-install-plan.schema.json",
+        "schemas/authority-commit-operations.schema.json",
         "schemas/common-ids.schema.json",
+        "schemas/content-encryption.schema.json",
+        "schemas/decimal-integers.schema.json",
+        "schemas/detached-object-signature.schema.json",
+        "schemas/key-backup-active-series.schema.json",
         "schemas/key-backup-unlock-proof.schema.json",
+        "schemas/recovery-policy.schema.json",
+        "schemas/stream-commit.schema.json",
         "schemas/string-profiles.schema.json",
         "schemas/time.schema.json"
       ]
@@ -2412,6 +2626,12 @@
         "RealmActorKeyBackupActiveSeriesSelectorBackupKind",
         "RealmActorKeyBackupActiveSeriesSelector",
         "RealmActorKeyBackupActiveSeriesValue"
+      ],
+      "transitive_artifacts": [
+        "schemas/agent-operations.schema.json",
+        "schemas/authority-commit-operations.schema.json",
+        "schemas/common-ids.schema.json",
+        "schemas/keys-operations.schema.json"
       ]
     },
     {
@@ -2457,7 +2677,18 @@
       "transitive_artifacts": [
         "schemas/authority-commit-operations.schema.json",
         "schemas/common-ids.schema.json",
-        "schemas/realm-actor-material.schema.json"
+        "schemas/detached-object-signature.schema.json",
+        "schemas/event-envelope.schema.json",
+        "schemas/identity-resolution.schema.json",
+        "schemas/key-backup-active-series.schema.json",
+        "schemas/key-backup.schema.json",
+        "schemas/realm-actor-material.schema.json",
+        "schemas/realm-actor.schema.json",
+        "schemas/realm-authority-handoff.schema.json",
+        "schemas/signer-key-operations.schema.json",
+        "schemas/stream-commit.schema.json",
+        "schemas/string-profiles.schema.json",
+        "schemas/time.schema.json"
       ]
     },
     {
@@ -2500,6 +2731,10 @@
       "provides": [
         "RecoveryCompletionGrantRequestBody",
         "IssueRecoveryCompletionGrantResponseBody"
+      ],
+      "transitive_artifacts": [
+        "schemas/security-transaction.schema.json",
+        "schemas/string-profiles.schema.json"
       ]
     },
     {
@@ -2537,6 +2772,11 @@
         "RealmOwnerTransferUnsignedPayload",
         "RealmOwnerTransferAcceptanceIntent",
         "RealmOwnerTransferAcceptance"
+      ],
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json",
+        "schemas/detached-object-signature.schema.json",
+        "schemas/event-envelope.schema.json"
       ]
     },
     {

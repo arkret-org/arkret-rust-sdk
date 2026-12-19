@@ -110,6 +110,11 @@ pub fn validate_canonical_handle(input: &str) -> Result<()> {
     let (localpart, domain) = input
         .split_once(':')
         .ok_or_else(|| WireError::Protocol("canonical handle must contain ':'".to_owned()))?;
+    if input.starts_with("ak:") {
+        return Err(WireError::Protocol(
+            "reserved canonical handle prefix".into(),
+        ));
+    }
     if domain.contains(':') {
         return Err(WireError::Protocol(
             "canonical handle contains more than one ':' separator".to_owned(),
@@ -227,6 +232,12 @@ fn decode_acct_localpart(value: &str) -> Result<String> {
     let mut index = 0;
     while index < bytes.len() {
         if bytes[index] != b'%' {
+            if !bytes[index].is_ascii_alphanumeric() && !b"-._~!$&'()*+,;=".contains(&bytes[index])
+            {
+                return Err(WireError::Protocol(
+                    "invalid unescaped acct URI localpart byte".into(),
+                ));
+            }
             decoded.push(bytes[index]);
             index += 1;
             continue;

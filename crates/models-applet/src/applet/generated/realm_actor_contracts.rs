@@ -1,10 +1,20 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
+// Input: schemas/applet-install-plan.schema.json
+// Input: schemas/applet-package.schema.json
+// Input: schemas/authority-commit-operations.schema.json
+// Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
+// Input: schemas/detached-object-signature.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/identity-resolution.schema.json
 // Input: schemas/realm-actor.schema.json
+// Input: schemas/recovery-authority.schema.json
+// Input: schemas/recovery-session.schema.json
 // Input: schemas/stream-commit.schema.json
+// Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `realm-actor.schema.json#/$defs/control_scope/properties/kind`.
@@ -346,7 +356,9 @@ pub struct RealmActorRecoveryIntent {
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmActorWebvhRecoveryPlan {
+    #[serde(with = "arkret_wire::webvh_parameters::log_entries")]
     pub log_entries: Vec<serde_json::Value>,
+    #[serde(with = "arkret_wire::webvh_parameters::witness_records")]
     pub witness_records: Vec<serde_json::Value>,
 }
 
@@ -388,10 +400,10 @@ pub struct RealmActorDeviceAuthorizationValue {
     pub algorithms: Vec<String>,
     pub device_key_algorithm: String,
     pub authorized_by: arkret_wire::DidCoreId,
+    #[serde(with = "super::managed_binding")]
     pub authorization_binding_kind:
         arkret_models_kernel::events_payloads::device_identity::DeviceAuthorizationBindingKind,
-    #[serde(rename = "authorized_device_generation")]
-    pub authorized_generation_ref: u64,
+    pub authorized_device_generation: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub not_before: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]

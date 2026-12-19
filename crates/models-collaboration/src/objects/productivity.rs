@@ -2000,19 +2000,35 @@ pub struct RealmRemarkSubject {
 pub struct RealmRemark {
     pub version: u32,
     pub subject: RealmRemarkSubject,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub local_name: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub note: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub tags: Vec<String>,
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub pinned: bool,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub local_name: arkret_canonical::OptionalField<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub note: arkret_canonical::OptionalField<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub tags: arkret_canonical::OptionalField<Vec<String>>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub pinned: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub verified_title_at_save: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub verified_owning_organization_at_save_ids: Vec<DidCoreId>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub verified_owning_organization_at_save_ids: arkret_canonical::OptionalField<Vec<DidCoreId>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub saved_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2032,14 +2048,27 @@ pub struct ContactRemarkSubject {
 pub struct ContactRemark {
     pub version: u32,
     pub subject: ContactRemarkSubject,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub petname: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub note: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub tags: Vec<String>,
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub pinned: bool,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub petname: arkret_canonical::OptionalField<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub note: arkret_canonical::OptionalField<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub tags: arkret_canonical::OptionalField<Vec<String>>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub pinned: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub verified_handle_at_save: Option<String>,
@@ -2061,10 +2090,10 @@ impl ContactRemark {
                 kind: "human".to_owned(),
                 principal_id,
             },
-            petname: petname.into(),
-            note: String::new(),
-            tags: Vec::new(),
-            pinned: false,
+            petname: Into::<String>::into(petname).into(),
+            note: Default::default(),
+            tags: Default::default(),
+            pinned: None,
             verified_handle_at_save: None,
             confirmed_display_name: None,
             saved_at,
@@ -2086,7 +2115,7 @@ impl ContactRemark {
             kind: "human".to_owned(),
             principal_id,
         };
-        next.pinned = pinned;
+        next.pinned = Some(pinned);
         next.updated_at = Some(updated_at);
         next
     }
@@ -2116,7 +2145,7 @@ impl ContactRemark {
         self.petname.trim().is_empty()
             && self.note.trim().is_empty()
             && self.tags.is_empty()
-            && !self.pinned
+            && !self.pinned.unwrap_or_default()
             && self.verified_handle_at_save.is_none()
             && self.confirmed_display_name.is_none()
     }
@@ -2407,12 +2436,12 @@ impl RealmRemark {
                 kind: "realm".to_owned(),
                 id: realm_id,
             },
-            local_name: String::new(),
-            note: String::new(),
-            tags: Vec::new(),
-            pinned: false,
+            local_name: Default::default(),
+            note: Default::default(),
+            tags: Default::default(),
+            pinned: None,
             verified_title_at_save: None,
-            verified_owning_organization_at_save_ids: Vec::new(),
+            verified_owning_organization_at_save_ids: Default::default(),
             saved_at,
             updated_at: None,
         }
@@ -2432,7 +2461,7 @@ impl RealmRemark {
             kind: "realm".to_owned(),
             id: realm_id,
         };
-        next.pinned = pinned;
+        next.pinned = Some(pinned);
         next.updated_at = Some(updated_at);
         next
     }
@@ -2441,7 +2470,7 @@ impl RealmRemark {
         self.local_name.trim().is_empty()
             && self.note.trim().is_empty()
             && self.tags.is_empty()
-            && !self.pinned
+            && !self.pinned.unwrap_or_default()
     }
 
     pub fn display_name<'a>(&'a self, fallback: &'a str) -> &'a str {
@@ -2945,10 +2974,6 @@ fn require_unique<T: Ord>(field: &str, values: &[T]) -> Result<()> {
         }
     }
     Ok(())
-}
-
-fn is_false(value: &bool) -> bool {
-    !*value
 }
 
 /// HMAC-SHA256 (RFC 2104) via the audited RustCrypto `hmac` crate. Used for

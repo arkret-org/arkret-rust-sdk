@@ -2,7 +2,10 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/common-ids.schema.json
 // Input: schemas/grant-constraint.schema.json
+// Input: schemas/recovery-authority.schema.json
+// Input: schemas/recovery-session.schema.json
 // Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `service-operation-dtos.schema.json#/$defs/SessionGrantDeviceBinding`.
@@ -20,8 +23,7 @@
 pub struct SessionGrantDeviceBinding {
     pub device_id: DeviceId,
     pub authorization_event_id: EventId,
-    #[serde(rename = "device_generation")]
-    pub model_generation_ref: u64,
+    pub device_generation: u64,
 }
 
 /// Counterpart: `service-operation-dtos.schema.json#/$defs/SessionGrantScope/properties/resources`.

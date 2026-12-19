@@ -78,17 +78,9 @@ pub const MAX_SIGNAL_CIPHERTEXT_CHARS: usize = 62_827;
 pub const MAX_SIGNAL_TTL: SignedDuration = SignedDuration::from_secs(120);
 
 /// Server-visible product classification of a Signal.
-///
-/// `#[non_exhaustive]`: downstream `match` expressions MUST carry a fail-closed
-/// `_` arm, because a spec revision may register a further class and silently
-/// defaulting an unknown one could widen what the service is willing to relay.
-/// Inside this crate the match in [`SignalClass::max_ttl`] stays exhaustive on
-/// purpose: a new class must not be able to inherit another class's TTL by
-/// falling through a catch-all. Deserialization stays closed-set.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 pub enum SignalClass {
     /// Wake-up, VoIP push, live session establishment.
     Setup,
@@ -313,13 +305,13 @@ pub struct SignalProof {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub signature: Option<String>,
+    pub jws: Option<String>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub jws: Option<String>,
+    pub signature: Option<String>,
 }
 
 /// Encrypted-only broadcast Signal envelope.

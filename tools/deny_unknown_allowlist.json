@@ -106,11 +106,6 @@
       "rationale": "The module documents and routes this carrier exclusively through deployment-private /_coland/gate/account/project; rejection protects the private authority-to-station contract."
     },
     {
-      "rust_type": "crates/deployment-contracts/src/admin/account_localparts.rs::AccountLocalpartAddRequestBody",
-      "classification": "deployment_private_contract",
-      "rationale": "The input is the deployment-private account localparts route documented in account_projection.rs; the body is the private add command consumed by the Station."
-    },
-    {
       "rust_type": "crates/deployment-contracts/src/agent_session_authority.rs::AgentIssuanceBudget",
       "classification": "deployment_private_contract",
       "rationale": "The module expressly defines deployment-local source supply; the budget carries issuer-owned reservation anchors and has no interoperable schema identity."
@@ -164,11 +159,6 @@
       "rust_type": "crates/mls/src/signal.rs::SignalNonceCounter",
       "classification": "sdk_local_contract",
       "rationale": "Source documentation defines continuity of local nonce counter state for an exact encryption domain. Strict decode protects continuity of persisted state."
-    },
-    {
-      "rust_type": "crates/schema/src/conformance.rs::ConformanceFixtureSet",
-      "classification": "sdk_local_contract",
-      "rationale": "Loadable test fixture set shared by SDK and external fixture runners; the type represents conformance harness suites, not production wire models."
     },
     {
       "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap.rs::MlsCreatorBootstrapIntent",
@@ -2124,6 +2114,65 @@
         "applet-install-operations.schema.json#/$defs/applet_package"
       ],
       "rationale": "AppletPackage uses this private serde remote projection for its wire shape. Check its complete field set against the registered closed package schema."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/registration.rs::PlannedRegistration",
+      "schema_owners": [
+        "applet-install-plan.schema.json#/$defs/planned_registration_projection"
+      ],
+      "rationale": "The PlannedRegistration carrier must preserve the exact closed member set of applet-install-plan.schema.json#/$defs/planned_registration_projection. The gate rechecks the complete shape including nested DTOs."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/registration.rs::PlannedManifest",
+      "schema_owners": [
+        "applet-install-plan.schema.json#/$defs/planned_registration_projection/properties/manifest"
+      ],
+      "rationale": "The PlannedManifest carrier must preserve the exact closed member set of applet-install-plan.schema.json#/$defs/planned_registration_projection/properties/manifest. The gate rechecks the complete shape including nested DTOs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/agent.rs::AgentKeySupersession",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/supersedes/items"
+      ],
+      "rationale": "The AgentKeySupersession carrier must preserve the exact closed member set of event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/supersedes/items. The gate rechecks the complete shape including nested DTOs."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/productivity.rs::CalendarAttendee",
+      "schema_owners": [
+        "calendar-event.schema.json#/$defs/attendee"
+      ],
+      "rationale": "The CalendarAttendee carrier must preserve the exact closed member set of calendar-event.schema.json#/$defs/attendee. The gate rechecks the complete shape including nested DTOs."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/account_data.rs::AccountDataEnvelope",
+      "schema_owners": [
+        "account-data-encrypted-value.schema.json"
+      ],
+      "rationale": "The AccountDataEnvelope carrier must preserve the exact closed member set of account-data-encrypted-value.schema.json. The gate rechecks the complete shape including nested DTOs."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/keys.rs::AccountDeviceGenerationEntry",
+      "schema_owners": [
+        "keys-operations.schema.json#/$defs/account_device_generation_entries/items"
+      ],
+      "rationale": "The AccountDeviceGenerationEntry carrier must preserve the exact closed member set of keys-operations.schema.json#/$defs/account_device_generation_entries/items. The gate rechecks the complete shape including nested DTOs."
+    },
+    {
+      "rust_type": "crates/models-identity/src/member_identity.rs::MemberIdentityReplacementRef",
+      "schema_owners": [
+        "event-payload.schema.json#/$defs/member_identity_update_payload/properties/replaces/items"
+      ],
+      "rationale": "The MemberIdentityReplacementRef carrier must preserve the exact closed member set of event-payload.schema.json#/$defs/member_identity_update_payload/properties/replaces/items. The gate rechecks the complete shape including nested DTOs."
+    },
+    {
+      "rust_type": "crates/wire/src/webvh_parameters.rs::NativeLogEntry",
+      "classification": "external_method_record",
+      "rationale": "DID WebVH 1.0 native NativeLogEntry is decoded inside the method adapter. Its outer member set is closed while parameter and proof records retain their own method-specific validation."
+    },
+    {
+      "rust_type": "crates/wire/src/webvh_parameters.rs::NativeWitnessRecord",
+      "classification": "external_method_record",
+      "rationale": "DID WebVH 1.0 native NativeWitnessRecord is decoded inside the method adapter. Its outer member set is closed while parameter and proof records retain their own method-specific validation."
     }
   ]
 }

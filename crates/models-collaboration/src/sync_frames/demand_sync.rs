@@ -319,10 +319,10 @@ mod tests {
     #[test]
     fn realm_list_page_round_trips_in_schema_field_order() {
         let value = json!({
-            "snapshot_cursor": "ak:cursor:aaa",
+            "snapshot_cursor": "ak:cursor:YWFh",
             "snapshot_revision": 11,
             "has_more": true, "realms": [item(realm_a())],
-            "next_cursor": "ak:cursor:bbb",
+            "next_cursor": "ak:cursor:YmJi",
         });
         let page: RealmListPage = serde_json::from_value(value.clone()).unwrap();
         page.validate().unwrap();
@@ -333,10 +333,10 @@ mod tests {
     #[test]
     fn nonterminal_page_without_items_is_refused() {
         let page: RealmListPage = serde_json::from_value(json!({
-            "snapshot_cursor": "ak:cursor:aaa",
+            "snapshot_cursor": "ak:cursor:YWFh",
             "snapshot_revision": 11,
             "has_more": true, "realms": [],
-            "next_cursor": "ak:cursor:bbb",
+            "next_cursor": "ak:cursor:YmJi",
         }))
         .unwrap();
         assert!(
@@ -350,7 +350,7 @@ mod tests {
     #[test]
     fn realm_list_page_refuses_a_repeated_realm() {
         let page: RealmListPage = serde_json::from_value(json!({
-            "snapshot_cursor": "ak:cursor:aaa",
+            "snapshot_cursor": "ak:cursor:YWFh",
             "snapshot_revision": 11,
             "has_more": false, "realms": [item(realm_a()), item(realm_a())],
         }))
@@ -371,7 +371,7 @@ mod tests {
     #[test]
     fn baseline_segment_requires_a_channel_and_refuses_duplicates() {
         let empty: AccountBaselineSegment = serde_json::from_value(json!({
-            "snapshot_cursor": "ak:cursor:aaa",
+            "snapshot_cursor": "ak:cursor:YWFh",
             "channels": [],
             "completed_channels": [],
         }))
@@ -379,7 +379,7 @@ mod tests {
         assert!(empty.validate().is_err());
 
         let duplicated: AccountBaselineSegment = serde_json::from_value(json!({
-            "snapshot_cursor": "ak:cursor:aaa",
+            "snapshot_cursor": "ak:cursor:YWFh",
             "channels": ["station_cas", "station_cas"],
             "completed_channels": [],
         }))
@@ -387,7 +387,7 @@ mod tests {
         assert!(duplicated.validate().is_err());
 
         let good: AccountBaselineSegment = serde_json::from_value(json!({
-            "snapshot_cursor": "ak:cursor:aaa",
+            "snapshot_cursor": "ak:cursor:YWFh",
             "channels": ["station_cas", "notifications"],
             "completed_channels": ["station_cas"],
         }))

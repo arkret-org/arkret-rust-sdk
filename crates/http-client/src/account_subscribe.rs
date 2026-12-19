@@ -191,21 +191,21 @@ mod tests {
     #[test]
     fn folder_advances_only_through_validated_cursor_frames() {
         let mut folder =
-            AccountSubscribeFolder::for_request(&request(true, Some("ak:cursor:saved")));
+            AccountSubscribeFolder::for_request(&request(true, Some("ak:cursor:c2F2ZWQ")));
         assert!(
             !folder
                 .push(frame(serde_json::json!({
                     "kind": "heartbeat",
-                    "cursor": "ak:cursor:ignored",
+                    "cursor": "ak:cursor:aWdub3JlZA",
                 })))
                 .unwrap()
         );
-        assert_eq!(folder.reconnect_cursor(), Some("ak:cursor:saved"));
+        assert_eq!(folder.reconnect_cursor(), Some("ak:cursor:c2F2ZWQ"));
         assert!(
             !folder
                 .push(frame(serde_json::json!({
                     "kind": "delta",
-                    "cursor": "ak:cursor:delta",
+                    "cursor": "ak:cursor:ZGVsdGE",
                 })))
                 .unwrap()
         );
@@ -228,7 +228,7 @@ mod tests {
     #[test]
     fn folder_accepts_checkpoint_only_bounded_long_poll_timeout() {
         let mut folder =
-            AccountSubscribeFolder::for_request(&request(true, Some("ak:cursor:saved")));
+            AccountSubscribeFolder::for_request(&request(true, Some("ak:cursor:c2F2ZWQ")));
         assert!(
             !folder
                 .push(frame(serde_json::json!({
@@ -268,7 +268,7 @@ mod tests {
         folder
             .push(frame(serde_json::json!({
                 "kind": "delta",
-                "cursor": "ak:cursor:upsert",
+                "cursor": "ak:cursor:dXBzZXJ0",
                 "notifications": {"deltas": [{
                     "id": notification_id,
                     "action": "upsert",
@@ -279,7 +279,7 @@ mod tests {
         folder
             .push(frame(serde_json::json!({
                 "kind": "delta",
-                "cursor": "ak:cursor:remove",
+                "cursor": "ak:cursor:cmVtb3Zl",
                 "notifications": {"deltas": [{
                     "id": notification_id,
                     "action": "remove",
@@ -341,12 +341,12 @@ mod tests {
     #[test]
     fn folder_flushes_buffered_deltas_before_dropped_without_advancing_cursor_to_drop() {
         let mut folder =
-            AccountSubscribeFolder::for_request(&request(true, Some("ak:cursor:start")));
+            AccountSubscribeFolder::for_request(&request(true, Some("ak:cursor:c3RhcnQ")));
         assert!(
             !folder
                 .push(frame(serde_json::json!({
                     "kind": "delta",
-                    "cursor": "ak:cursor:delta-1",
+                    "cursor": "ak:cursor:ZGVsdGEtMQ",
                 })))
                 .unwrap()
         );
@@ -354,7 +354,7 @@ mod tests {
             !folder
                 .push(frame(serde_json::json!({
                     "kind": "delta",
-                    "cursor": "ak:cursor:delta-2",
+                    "cursor": "ak:cursor:ZGVsdGEtMg",
                 })))
                 .unwrap()
         );
@@ -363,7 +363,7 @@ mod tests {
             folder
                 .push(frame(serde_json::json!({
                     "kind": "dropped",
-                    "cursor": "ak:cursor:drop-ahead",
+                    "cursor": "ak:cursor:ZHJvcC1haGVhZA",
                     "reconnect_after_ms": 1000,
                 })))
                 .unwrap()
@@ -372,7 +372,7 @@ mod tests {
             panic!("expected buffered delta batch instead of dropping frames");
         };
         assert_eq!(batch.frames.len(), 2);
-        assert_eq!(batch.cursor, "ak:cursor:delta-2");
+        assert_eq!(batch.cursor, "ak:cursor:ZGVsdGEtMg");
         assert_eq!(batch.reconnect_after_ms, Some(1000));
     }
 }

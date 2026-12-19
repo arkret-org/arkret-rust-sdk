@@ -88,7 +88,7 @@ fn child(
         subject: CapabilitySubject::Actor(actor()),
         actions: vec![action.into()],
         resources: targets,
-        constraints: constraints(action, 2, until),
+        constraints: constraints(action, 2, until).into(),
         issuer_authority_refs: if parents.is_empty() {
             vec![root_source()]
         } else {
@@ -233,9 +233,10 @@ fn recurring_child_narrows_covered_hours_but_source_gaps_require_proof() {
         "frequency": "daily", "window_start": "09:00", "window_end": "12:00", "timezone": "UTC"
     }))
     .unwrap();
-    body.constraints[1].recurrence = Some(recurrence);
+    body.constraints.make_present()[1].recurrence = Some(recurrence);
     assert!(validate(&body, &[(&p, &creation)], &accepting, 3_600_000).is_ok());
-    p.constraints[1].recurrence = body.constraints[1].recurrence.take();
+    p.constraints.make_present()[1].recurrence =
+        body.constraints.make_present()[1].recurrence.take();
     assert_eq!(
         validate(&body, &[(&p, &creation)], &accepting, 3_600_000),
         Err(AuthorityError::Unproved)
@@ -246,20 +247,20 @@ fn recurring_child_narrows_covered_hours_but_source_gaps_require_proof() {
 fn child_budget_respects_original_parent_deadline_and_signed_finite_window() {
     let action = "ak.message.create";
     let mut p = parent(4, action, resource(8), None);
-    p.constraints[1].max_duration_ms = Some(10_800_000);
+    p.constraints.make_present()[1].max_duration_ms = Some(10_800_000);
     let mut body = child(&[&p], action, vec![resource(8)], None);
     let creation = commit(4, 1, at(0));
     let accepting = commit(9, 10, at(1));
-    body.constraints[1].max_duration_ms = Some(3_600_000);
+    body.constraints.make_present()[1].max_duration_ms = Some(3_600_000);
     assert!(validate(&body, &[(&p, &creation)], &accepting, 3_600_000).is_ok());
-    body.constraints[1].max_duration_ms = Some(10_800_000);
+    body.constraints.make_present()[1].max_duration_ms = Some(10_800_000);
     assert_eq!(
         validate(&body, &[(&p, &creation)], &accepting, 3_600_000),
         Err(AuthorityError::Window)
     );
 
     let mut finite = child(&[], FINITE_ROOT_ACTION, vec![resource(8)], Some(25));
-    finite.constraints[1].max_duration_ms = Some(60_000);
+    finite.constraints.make_present()[1].max_duration_ms = Some(60_000);
     assert_eq!(
         validate(&finite, &[], &commit(9, 10, at(20)), 3_600_000),
         Err(AuthorityError::Window)
@@ -280,17 +281,17 @@ fn required_finite_root_uses_this_accepting_commit_and_new_approval_can_start_la
         )
     );
     assert!(validate(&body, &[], &accepting, 3_600_000).is_ok());
-    body.constraints[1].not_before = Some(at(20) + SignedDuration::from_mins(30));
+    body.constraints.make_present()[1].not_before = Some(at(20) + SignedDuration::from_mins(30));
     assert!(validate(&body, &[], &accepting, 3_600_000).is_ok());
     body.issued_at = at(100);
     assert!(validate(&body, &[], &accepting, 3_600_000).is_ok());
-    body.constraints[1].expires_at = Some(at(22));
+    body.constraints.make_present()[1].expires_at = Some(at(22));
     assert_eq!(
         validate(&body, &[], &accepting, 3_600_000),
         Err(AuthorityError::Window)
     );
     assert!(validate(&body, &[], &commit(10, 11, at(21)), 3_600_000).is_ok());
-    body.constraints[1].expires_at = None;
+    body.constraints.make_present()[1].expires_at = None;
     assert_eq!(
         validate(&body, &[], &accepting, 3_600_000),
         Err(AuthorityError::Window)
@@ -319,7 +320,7 @@ fn finite_parent_never_refreshes_and_ordinary_unbounded_action_has_no_new_ttl() 
     let p = parent(4, FINITE_ROOT_ACTION, resource(8), Some(25));
     let mut body = child(&[&p], FINITE_ROOT_ACTION, vec![resource(8)], Some(25));
     assert!(validate(&body, &[(&p, &commit(4, 1, at(0)))], &accepting, 3_600_000).is_ok());
-    body.constraints[1].expires_at = Some(at(26));
+    body.constraints.make_present()[1].expires_at = Some(at(26));
     assert_eq!(
         validate(&body, &[(&p, &commit(4, 1, at(0)))], &accepting, 3_600_000),
         Err(AuthorityError::Window)
@@ -438,9 +439,10 @@ fn daily_utc_child_restriction_requires_full_source_coverage() {
         "recurrence":{"frequency":"daily","window_start":"08:00","window_end":"09:00","timezone":"UTC"}
     })).unwrap();
     let mut body = child(&[], action, vec![resource(8)], None);
-    body.constraints.push(daily.clone());
+    body.constraints.make_present().push(daily.clone());
     assert!(validate(&body, &[], &accepting, 3_600_000).is_ok());
     body.constraints
+        .make_present()
         .last_mut()
         .unwrap()
         .recurrence
@@ -454,13 +456,13 @@ fn daily_utc_child_restriction_requires_full_source_coverage() {
 
     let mut source = parent(4, action, resource(8), Some(21));
     let mut longer = child(&[&source], action, vec![resource(8)], Some(22));
-    longer.constraints.push(daily.clone());
+    longer.constraints.make_present().push(daily.clone());
     assert_eq!(
         validate(&longer, &[(&source, &creation)], &accepting, 3_600_000),
         Err(AuthorityError::Window)
     );
 
-    source.constraints.push(daily);
+    source.constraints.make_present().push(daily);
     let all_day = child(&[&source], action, vec![resource(8)], Some(21));
     assert_eq!(
         validate(&all_day, &[(&source, &creation)], &accepting, 3_600_000),
@@ -479,12 +481,12 @@ fn closed_sources_unknown_budget_and_time_overflow_fail_closed() {
         Err(AuthorityError::Closed)
     );
     p.status = CapabilityGrantStatus::Active;
-    p.constraints[1].max_duration_ms = Some(3_600_000);
+    p.constraints.make_present()[1].max_duration_ms = Some(3_600_000);
     assert_eq!(
         validate(&body, &[(&p, &commit(4, 1, at(0)))], &accepting, 3_600_000),
         Err(AuthorityError::Closed)
     );
-    p.constraints[1].max_session_duration_ms = Some(3_600_000);
+    p.constraints.make_present()[1].max_session_duration_ms = Some(3_600_000);
     assert_eq!(
         validate(&body, &[(&p, &commit(4, 1, at(0)))], &accepting, 3_600_000),
         Err(AuthorityError::Unproved)
@@ -627,21 +629,29 @@ fn delegation_allows_narrowing_and_rejects_unsigned_scope_expansion() {
     other_action.actions.push("ak.message.revise".into());
     assert!(check(&p, &other_action).is_err());
     let mut dropped = c;
-    assert!(dropped.constraints.pop().unwrap().expires_at.is_some());
+    assert!(
+        dropped
+            .constraints
+            .make_present()
+            .pop()
+            .unwrap()
+            .expires_at
+            .is_some()
+    );
     assert!(check(&p, &dropped).is_err());
 }
 
 #[test]
 fn omitted_terminal_regrant_permission_is_false_and_signed_zero_is_required() {
     let mut p = parent(4, "ak.message.create", resource(8), None);
-    p.constraints[0].authority_regrant_allowed = None;
+    p.constraints.make_present()[0].authority_regrant_allowed = None;
     let mut c = child(&[&p], "ak.message.create", vec![resource(8)], None);
-    c.constraints[0].max_authority_depth = Some(0);
-    c.constraints[0].authority_regrant_allowed = None;
+    c.constraints.make_present()[0].max_authority_depth = Some(0);
+    c.constraints.make_present()[0].authority_regrant_allowed = None;
     let original = commit(4, 1, at(0));
     let accepting = commit(9, 10, at(20));
     assert!(validate(&c, &[(&p, &original)], &accepting, 3_600_000).is_ok());
-    c.constraints[0].max_authority_depth = None;
+    c.constraints.make_present()[0].max_authority_depth = None;
     assert_eq!(
         validate(&c, &[(&p, &original)], &accepting, 3_600_000),
         Err(AuthorityError::Regrant)

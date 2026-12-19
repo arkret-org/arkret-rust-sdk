@@ -75,12 +75,6 @@ pub struct InviteLocatorIssueRequestBody {
         deserialize_with = "deserialize_non_null_optional",
         skip_serializing_if = "Option::is_none"
     )]
-    pub replaces_locator_id: Option<InviteLocatorId>,
-    #[serde(
-        default,
-        deserialize_with = "deserialize_non_null_optional",
-        skip_serializing_if = "Option::is_none"
-    )]
     pub ttl_ms: Option<u64>,
     #[serde(
         default,
@@ -95,6 +89,12 @@ pub struct InviteLocatorIssueRequestBody {
         skip_serializing_if = "Option::is_none"
     )]
     pub display_hint: Option<Option<PrincipalLocatorDisplayHint>>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub replaces_locator_id: Option<InviteLocatorId>,
 }
 
 impl InviteLocatorIssueRequestBody {
@@ -511,20 +511,20 @@ impl IntroductionEvidence {
 #[serde(deny_unknown_fields)]
 pub struct SelfInviteDispatchRequestBody {
     pub schema: String,
-    #[serde(
-        default,
-        deserialize_with = "deserialize_non_null_optional",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub invite_id: Option<InviteId>,
+    pub invite_address: InviteAddress,
+    pub introduction_evidence: IntroductionEvidence,
     #[serde(
         default,
         deserialize_with = "deserialize_non_null_optional",
         skip_serializing_if = "Option::is_none"
     )]
     pub signed_invite_event: Option<Event>,
-    pub invite_address: InviteAddress,
-    pub introduction_evidence: IntroductionEvidence,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invite_id: Option<InviteId>,
     #[serde(
         default,
         deserialize_with = "deserialize_non_null_optional",
@@ -778,30 +778,52 @@ pub struct InviteReceivePolicy {
     /// Holder-selected consent gate profile (`consent-model.md` §6.1). Omitted
     /// on the wire means `default`; the canonical serialization omits the
     /// default so existing policies keep their bytes.
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_wire::ConsentProfile::is_default"
-    )]
-    pub consent_profile: arkret_wire::ConsentProfile,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub consent_profile: Option<arkret_wire::ConsentProfile>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub new_source_quota: Option<arkret_wire::NewSourceQuotaOverride>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub allowed_handle_domains: Vec<arkret_wire::CanonicalDomain>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub denied_handle_domains: Vec<arkret_wire::CanonicalDomain>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub trusted_handle_issuer_ids: Vec<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub trusted_directory_ids: Vec<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub trusted_realm_ids: Vec<RealmId>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub trusted_source_ids: Vec<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub denied_source_ids: Vec<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub denied_actor_ids: Vec<ActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub allowed_handle_domains: arkret_canonical::OptionalField<Vec<arkret_wire::CanonicalDomain>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub denied_handle_domains: arkret_canonical::OptionalField<Vec<arkret_wire::CanonicalDomain>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub trusted_handle_issuer_ids: arkret_canonical::OptionalField<Vec<DidCoreId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub trusted_directory_ids: arkret_canonical::OptionalField<Vec<DidCoreId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub trusted_realm_ids: arkret_canonical::OptionalField<Vec<RealmId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub trusted_source_ids: arkret_canonical::OptionalField<Vec<DidCoreId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub denied_source_ids: arkret_canonical::OptionalField<Vec<DidCoreId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub denied_actor_ids: arkret_canonical::OptionalField<Vec<ActorId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub disclosure: Option<DisclosurePolicy>,
@@ -826,16 +848,16 @@ impl InviteReceivePolicy {
             explicit_address_behavior: InviteReceiveAction::Quarantine,
             handle_claim_behavior: Some(InviteReceiveAction::Quarantine),
             unknown_invites: UnknownInviteAction::Drop,
-            consent_profile: arkret_wire::ConsentProfile::Default,
+            consent_profile: Some(arkret_wire::ConsentProfile::Default),
             new_source_quota: None,
-            allowed_handle_domains: Vec::new(),
-            denied_handle_domains: Vec::new(),
-            trusted_handle_issuer_ids: Vec::new(),
-            trusted_directory_ids: Vec::new(),
-            trusted_realm_ids: Vec::new(),
-            trusted_source_ids: Vec::new(),
-            denied_source_ids: Vec::new(),
-            denied_actor_ids: Vec::new(),
+            allowed_handle_domains: Default::default(),
+            denied_handle_domains: Default::default(),
+            trusted_handle_issuer_ids: Default::default(),
+            trusted_directory_ids: Default::default(),
+            trusted_realm_ids: Default::default(),
+            trusted_source_ids: Default::default(),
+            denied_source_ids: Default::default(),
+            denied_actor_ids: Default::default(),
             disclosure: Some(DisclosurePolicy {
                 high_trust: Some(DisclosureLevel::Outcome),
                 discovery_trust: Some(DisclosureLevel::Opaque),

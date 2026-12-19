@@ -1,6 +1,6 @@
 //! Account-data event payloads.
 
-use serde::de;
+use serde::ser::SerializeStruct;
 
 use crate::internal_prelude::*;
 use crate::objects::read_receipts::NotificationIdentity;
@@ -88,19 +88,39 @@ struct AccountDataSetPayloadWire {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     encrypted_payload: Option<arkret_models_crypto::AccountDataEncryptedValue>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     tombstone: Option<bool>,
 }
 
-impl<'de> Deserialize<'de> for AccountDataSetPayload {
-    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let wire = AccountDataSetPayloadWire::deserialize(deserializer)?;
+impl Serialize for AccountDataSetPayload {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate().map_err(serde::ser::Error::custom)?;
+        let mut fields = serializer.serialize_struct("AccountDataSetPayload", 3)?;
+        fields.serialize_field("key", &self.key)?;
+        if let Some(body) = self.body.as_value() {
+            fields.serialize_field("body", body)?;
+        } else if let Some(encrypted) = &self.encrypted_payload {
+            fields.serialize_field("encrypted_payload", encrypted)?;
+        } else {
+            fields.serialize_field("tombstone", &true)?;
+        }
+        fields.serialize_field("expected_server_revision", &self.expected_server_revision)?;
+        fields.end()
+    }
+}
+
+impl TryFrom<AccountDataSetPayloadWire> for AccountDataSetPayload {
+    type Error = WireError;
+    fn try_from(wire: AccountDataSetPayloadWire) -> Result<Self> {
         if wire.tombstone == Some(false) {
-            return Err(de::Error::custom(
-                "account_data_set_payload.tombstone must be true when present",
+            return Err(WireError::Protocol(
+                "account_data_set_payload.tombstone must be true when present".into(),
             ));
         }
         let payload = Self {
@@ -110,7 +130,7 @@ impl<'de> Deserialize<'de> for AccountDataSetPayload {
             encrypted_payload: wire.encrypted_payload,
             tombstone: wire.tombstone.unwrap_or(false),
         };
-        payload.validate().map_err(de::Error::custom)?;
+        payload.validate()?;
         Ok(payload)
     }
 }
@@ -128,13 +148,16 @@ impl AccountDataSetPayload {
                     .to_owned(),
             ));
         }
+        let descriptor = arkret_schema::account_data_pattern(self.key.as_str())
+            .ok_or_else(|| WireError::Protocol("unregistered account data key".into()))?;
         if !self.tombstone
-            && arkret_schema::account_data_pattern(self.key.as_str())
-                .is_some_and(|descriptor| descriptor.storage == "encrypted_account_data")
-            && self.encrypted_payload.is_none()
+            && !matches!(
+                (descriptor.storage, self.encrypted_payload.is_some()),
+                ("encrypted_account_data", true) | ("plaintext_account_data", false)
+            )
         {
             return Err(WireError::Protocol(
-                "holder-encrypted account data requires encrypted_payload".to_owned(),
+                "account data storage does not match registered key".into(),
             ));
         }
         if let Some(value) = &self.encrypted_payload {

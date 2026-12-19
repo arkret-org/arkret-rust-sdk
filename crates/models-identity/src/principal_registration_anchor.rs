@@ -35,7 +35,9 @@ pub enum PrincipalRegistrationAnchor {
     /// witness record and the exact normalized document of the terminal state.
     WebvhRegistration {
         registration_did_operation: Box<DidOperationSubmitRequestBody>,
+        #[serde(with = "arkret_wire::webvh_parameters::log_entries")]
         log_entries: Vec<BTreeMap<String, Value>>,
+        #[serde(with = "arkret_wire::webvh_parameters::witness_records")]
         witness_records: Vec<BTreeMap<String, Value>>,
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
         normalized_did_document: crate::NormalizedDidDocument,
@@ -194,6 +196,8 @@ impl PrincipalRegistrationAnchor {
 /// registration control proof.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ValidatedRegistrationAnchor {
+    /// Rebuilt from the authenticated terminal document and witness history.
+    pub method_evidence: arkret_wire::DidBindingEvidenceReceipt,
     /// Registered `registration_anchor_kind` the branch selected.
     pub anchor_kind: &'static str,
     /// The anchored DID, taken from the branch's single copy.

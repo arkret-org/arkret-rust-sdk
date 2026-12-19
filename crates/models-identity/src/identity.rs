@@ -40,8 +40,11 @@ pub enum DidMethodUri {
 #[serde(deny_unknown_fields)]
 pub struct IdentityResolveRequestBody {
     pub did: Did,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub requested_evidence_kinds: Vec<IdentityMethodEvidenceKind>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub requested_evidence_kinds: arkret_canonical::OptionalField<Vec<IdentityMethodEvidenceKind>>,
 }
 
 /// Closed method-native evidence kinds a caller may require from resolution.
@@ -69,7 +72,7 @@ pub enum IdentityMethodEvidence {
 /// Wire boundary: `service-operation-dtos.schema.json#/$defs/IdentityResolveResponseBody`.
 #[serde(deny_unknown_fields)]
 pub struct IdentityResolveResponseBody {
-    pub did_document: BTreeMap<String, Value>,
+    pub did_document: arkret_wire::W3cDidDocument,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
@@ -88,12 +91,15 @@ pub struct IdentityResolveResponseBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub method_evidence: Option<IdentityMethodEvidence>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
     #[cfg_attr(
         feature = "openapi",
         salvo(schema(value_type = Vec<serde_json::Value>))
     )]
-    pub receipts: Vec<IdentityReceipt>,
+    pub receipts: arkret_canonical::OptionalField<Vec<IdentityReceipt>>,
 }
 
 #[cfg(test)]
@@ -154,13 +160,13 @@ mod identity_resolve_tests {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IdentityDocumentView {
-    pub did_document: BTreeMap<String, Value>,
+    pub did_document: arkret_wire::W3cDidDocument,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub normalized_view: Option<BTreeMap<String, Value>>,
+    pub normalized_view: Option<arkret_wire::NormalizedDidDocument>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -236,12 +242,15 @@ pub struct DidOperationSubmitResponseBody {
     )]
     pub sequence: Option<u64>,
     pub operation_ref: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
     #[cfg_attr(
         feature = "openapi",
         salvo(schema(value_type = Vec<serde_json::Value>))
     )]
-    pub receipts: Vec<IdentityReceipt>,
+    pub receipts: arkret_canonical::OptionalField<Vec<IdentityReceipt>>,
 }
 
 impl DidOperationSubmitResponseBody {
@@ -383,7 +392,7 @@ mod did_operation_tests {
             accepted_at: arkret_canonical::Timestamp::now(),
             sequence: Some(1),
             operation_ref: format!("{}?versionId=1-zabc", request.did),
-            receipts: Vec::new(),
+            receipts: Default::default(),
         };
         outcome.validate_accepted_for_request(&request).unwrap();
         outcome.status = DidOperationSubmitStatus::Pending;
@@ -417,7 +426,7 @@ mod document_view_contract_tests {
 
     #[test]
     fn document_view_matches_the_closed_read_projection() {
-        let value = json!({"did_document":{"id":"did:web:example.com"},"normalized_view":{"principal_id":"example"},"cached_at":"2026-10-24T00:00:00.000Z"});
+        let value = json!({"did_document":{"id":"did:web:example.com"},"cached_at":"2026-10-24T00:00:00.000Z"});
         let view: IdentityDocumentView = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(serde_json::to_value(view).unwrap(), value);
         for (name, extra) in [

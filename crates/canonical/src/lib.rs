@@ -1,6 +1,8 @@
 //! Pure Rust Arkret v1 canonical encoding and digest primitives.
 
 mod error;
+mod optional_field;
+pub use optional_field::OptionalField;
 pub mod generated {
     pub mod binding_prefixes;
 }

@@ -1161,7 +1161,7 @@ mod tests {
     #[test]
     fn account_subscribe_body_preserves_canonical_empty_filter_and_false() {
         let request = AccountSubscribeParameters {
-            after: Some("ak:cursor:resume".to_owned()),
+            after: Some("ak:cursor:cmVzdW1l".to_owned()),
             filter: Some(
                 serde_json::from_value(
                     serde_json::json!({"realm_ids":[],"member_lazy_loading_requested":false}),
@@ -1320,8 +1320,8 @@ mod tests {
             let mut request_count = 0usize;
             for body in [
                 concat!(
-                    "{\"kind\":\"delta\",\"cursor\":\"ak:cursor:d1\"}\n",
-                    "{\"kind\":\"delta\",\"cursor\":\"ak:cursor:d2\"}\n",
+                    "{\"kind\":\"delta\",\"cursor\":\"ak:cursor:ZDE\"}\n",
+                    "{\"kind\":\"delta\",\"cursor\":\"ak:cursor:ZDI\"}\n",
                     "{\"kind\":\"dropped\",\"cursor\":\"ak:cursor:drop\",\"reconnect_after_ms\":500}\n"
                 ),
                 "{\"kind\":\"dropped\",\"cursor\":\"ak:cursor:drop\",\"reconnect_after_ms\":500}\n",
@@ -1357,7 +1357,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(first.frames.len(), 2);
-        assert_eq!(first.cursor, "ak:cursor:d2");
+        assert_eq!(first.cursor, "ak:cursor:ZDI");
         assert_eq!(first.reconnect_after_ms, Some(500));
 
         let second = client

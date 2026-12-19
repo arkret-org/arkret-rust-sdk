@@ -336,11 +336,25 @@ impl RegistrationDidEvidenceDraft {
     /// their order is never compared.
     pub fn accept(self, accepted_at: Timestamp) -> Result<RegistrationDidEvidence> {
         self.validate_shape()?;
+        self.finish(Some(accepted_at), None)
+    }
+
+    /// Freeze the time the owning verifier first durably accepted an existing DID.
+    pub fn finalize_published(self, validated_at: Timestamp) -> Result<RegistrationDidEvidence> {
+        self.finish(None, Some(validated_at))
+    }
+
+    fn finish(
+        self,
+        accepted_at: Option<Timestamp>,
+        validated_at: Option<Timestamp>,
+    ) -> Result<RegistrationDidEvidence> {
         let evidence = RegistrationDidEvidence {
             principal_id: self.principal_id,
             did: self.did,
             adapter_version: self.adapter_version,
             accepted_at,
+            validated_at,
             method_history_head: self.method_history_head,
             version_id: self.version_id,
             control_key_digest: self.control_key_digest,
@@ -355,10 +369,25 @@ impl RegistrationDidEvidenceDraft {
 /// Frozen DID evidence captured when this PCR registration was accepted.
 /// It is historical input: verifiers must never replace it with a current DID
 /// document or current method head.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "RegistrationEvidenceWire")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RegistrationDidEvidence {
+    pub principal_id: DidCoreId,
+    pub did: Did,
+    pub adapter_version: String,
+    pub accepted_at: Option<Timestamp>,
+    pub validated_at: Option<Timestamp>,
+    pub method_history_head: String,
+    pub version_id: String,
+    pub control_key_digest: Hash,
+    pub method_evidence: DidBindingEvidenceReceipt,
+    pub control_proof: crate::ProtocolSignature,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AcceptedRegistrationDidEvidence {
     pub principal_id: DidCoreId,
     pub did: Did,
     pub adapter_version: String,
@@ -371,8 +400,107 @@ pub struct RegistrationDidEvidence {
     pub control_proof: crate::ProtocolSignature,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PublishedRegistrationDidEvidence {
+    pub principal_id: DidCoreId,
+    pub did: Did,
+    pub adapter_version: String,
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+    pub validated_at: Timestamp,
+    pub method_history_head: String,
+    pub version_id: String,
+    pub control_key_digest: Hash,
+    pub method_evidence: DidBindingEvidenceReceipt,
+    pub control_proof: crate::ProtocolSignature,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+enum RegistrationEvidenceWire {
+    Accepted(AcceptedRegistrationDidEvidence),
+    Published(PublishedRegistrationDidEvidence),
+}
+
+impl TryFrom<RegistrationEvidenceWire> for RegistrationDidEvidence {
+    type Error = WireError;
+    fn try_from(wire: RegistrationEvidenceWire) -> Result<Self> {
+        let evidence = match wire {
+            RegistrationEvidenceWire::Accepted(value) => Self {
+                principal_id: value.principal_id,
+                did: value.did,
+                adapter_version: value.adapter_version,
+                method_history_head: value.method_history_head,
+                version_id: value.version_id,
+                control_key_digest: value.control_key_digest,
+                method_evidence: value.method_evidence,
+                control_proof: value.control_proof,
+                accepted_at: Some(value.accepted_at),
+                validated_at: None,
+            },
+            RegistrationEvidenceWire::Published(value) => Self {
+                principal_id: value.principal_id,
+                did: value.did,
+                adapter_version: value.adapter_version,
+                method_history_head: value.method_history_head,
+                version_id: value.version_id,
+                control_key_digest: value.control_key_digest,
+                method_evidence: value.method_evidence,
+                control_proof: value.control_proof,
+                accepted_at: None,
+                validated_at: Some(value.validated_at),
+            },
+        };
+        evidence.validate_shape()?;
+        Ok(evidence)
+    }
+}
+
+impl Serialize for RegistrationDidEvidence {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate_shape().map_err(serde::ser::Error::custom)?;
+        match (self.accepted_at, self.validated_at) {
+            (Some(accepted_at), None) => AcceptedRegistrationDidEvidence {
+                accepted_at,
+                principal_id: self.principal_id.clone(),
+                did: self.did.clone(),
+                adapter_version: self.adapter_version.clone(),
+                method_history_head: self.method_history_head.clone(),
+                version_id: self.version_id.clone(),
+                control_key_digest: self.control_key_digest.clone(),
+                method_evidence: self.method_evidence.clone(),
+                control_proof: self.control_proof.clone(),
+            }
+            .serialize(serializer),
+            (None, Some(validated_at)) => PublishedRegistrationDidEvidence {
+                validated_at,
+                principal_id: self.principal_id.clone(),
+                did: self.did.clone(),
+                adapter_version: self.adapter_version.clone(),
+                method_history_head: self.method_history_head.clone(),
+                version_id: self.version_id.clone(),
+                control_key_digest: self.control_key_digest.clone(),
+                method_evidence: self.method_evidence.clone(),
+                control_proof: self.control_proof.clone(),
+            }
+            .serialize(serializer),
+            _ => Err(serde::ser::Error::custom(
+                "invalid registration evidence time",
+            )),
+        }
+    }
+}
+
 impl RegistrationDidEvidence {
     pub fn validate_shape(&self) -> Result<()> {
+        if self.accepted_at.is_some() == self.validated_at.is_some() {
+            return Err(WireError::Protocol(
+                "expected exactly one registration time".into(),
+            ));
+        }
         validate_registration_did_evidence_fields(
             &self.principal_id,
             &self.did,
@@ -1255,7 +1383,7 @@ impl Event {
     /// applet provenance invariants, proof
     /// presence and scope/provenance invariants.
     /// It deliberately does NOT run event-payload schema validation — the
-    /// submit gate for callers is `arkret_schema::validate_event_for_submit`,
+    /// submit gate for callers is `arkret_event_draft::validate_event_for_submit`,
     /// which layers registry-backed schema validation on top of this check.
     /// Keeping schema validation out of this crate (and out of the
     /// deserialization path) is what prevents an arkret-schema dependency

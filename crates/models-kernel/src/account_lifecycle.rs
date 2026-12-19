@@ -319,8 +319,11 @@ impl SessionRevokeRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct SessionRevokeResponseBody {
     pub revoked_count: u64,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub revoked_session_grant_ids: Vec<SessionGrantId>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub revoked_session_grant_ids: arkret_canonical::OptionalField<Vec<SessionGrantId>>,
 }
 
 #[cfg(test)]

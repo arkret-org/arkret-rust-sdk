@@ -380,7 +380,7 @@ mod tests {
                 "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
             )
             .unwrap(),
-            authorized_generation_ref: 7,
+            authorized_device_generation: 7,
             device_status: DeviceStatus::Active,
             authorization_window: arkret_models_crypto::DeviceAuthorizationWindow {
                 not_before: attested_at,
@@ -407,7 +407,7 @@ mod tests {
             .expect("valid attestation");
 
         let mut tampered = attestation.clone();
-        tampered.attestation.authorized_generation_ref = 8;
+        tampered.attestation.authorized_device_generation = 8;
         assert!(
             verify_device_projection_attestation(&tampered, &signing_key.verifying_key(), now)
                 .is_err(),

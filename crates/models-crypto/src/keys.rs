@@ -96,8 +96,7 @@ impl DeviceStatus {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceGenerationState {
-    #[serde(rename = "current_device_generation")]
-    pub current_device_generation_ref: u64,
+    pub current_device_generation: u64,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -129,7 +128,7 @@ impl DeviceProjectionAttestation {
             "device_signing_key_did": core.device_signing_key_did,
             "hpke_key": core.hpke_key,
             "device_authorize_event_id": core.device_authorize_event_id,
-            "authorized_device_generation": core.authorized_generation_ref,
+            "authorized_device_generation": core.authorized_device_generation,
             "device_status": core.device_status,
             "attested_at": arkret_canonical::format_timestamp_canonical(core.attested_at),
             "expires_at": arkret_canonical::format_timestamp_canonical(core.expires_at),
@@ -158,7 +157,7 @@ impl ForwardDeviceProjectionAttestation {
             "device_signing_key_did": core.device_signing_key_did,
             "hpke_key": core.hpke_key,
             "device_authorize_event_id": core.device_authorize_event_id,
-            "authorized_device_generation": core.authorized_generation_ref,
+            "authorized_device_generation": core.authorized_device_generation,
             "device_status": core.device_status,
             "attested_at": arkret_canonical::format_timestamp_canonical(core.attested_at),
             "expires_at": arkret_canonical::format_timestamp_canonical(core.expires_at),
@@ -182,8 +181,8 @@ impl DeviceKeyView {
         }
         match generation {
             Some(state) => {
-                self.device_projection.authorized_generation_ref
-                    == state.current_device_generation_ref
+                self.device_projection.authorized_device_generation
+                    == state.current_device_generation
             }
             None => false,
         }
@@ -224,9 +223,7 @@ impl PeerDeviceKeyView {
             return false;
         }
         match generation {
-            Some(state) => {
-                attested.authorized_generation_ref == state.current_device_generation_ref
-            }
+            Some(state) => attested.authorized_device_generation == state.current_device_generation,
             None => false,
         }
     }
@@ -288,7 +285,7 @@ impl PeerDeviceKeyView {
                 device_signing_key_did: core.device_signing_key_did.clone(),
                 hpke_key: core.hpke_key.clone(),
                 device_authorize_event_id: core.device_authorize_event_id.clone(),
-                authorized_generation_ref: core.authorized_generation_ref,
+                authorized_device_generation: core.authorized_device_generation,
                 device_status: core.device_status,
                 attested_at: core.attested_at,
                 expires_at: core.expires_at,
@@ -362,26 +359,29 @@ fn validate_query_failures(failures: &[QueryFailure]) -> arkret_wire::Result<()>
 #[serde(deny_unknown_fields)]
 pub struct KeysQueryResponseBody {
     #[serde(
+        deserialize_with = "arkret_wire::deserialize_identity_entries",
+        serialize_with = "arkret_wire::serialize_identity_entries"
+    )]
+    pub device_keys: Vec<QueryAccountDeviceEntry>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub failures: arkret_canonical::OptionalField<Vec<QueryFailure>>,
+    /// Reducer-managed B-model device generation fence by complete account.
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent",
+        deserialize_with = "deserialize_device_generations",
+        serialize_with = "arkret_wire::serialize_identity_entries"
+    )]
+    pub device_generations: arkret_canonical::OptionalField<Vec<AccountDeviceGenerationEntry>>,
+    #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
         deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
     )]
     pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
-    #[serde(
-        deserialize_with = "arkret_wire::deserialize_identity_entries",
-        serialize_with = "arkret_wire::serialize_identity_entries"
-    )]
-    pub device_keys: Vec<QueryAccountDeviceEntry>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub failures: Vec<QueryFailure>,
-    /// Reducer-managed B-model device generation fence by complete account.
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "arkret_wire::deserialize_identity_entries",
-        serialize_with = "arkret_wire::serialize_identity_entries"
-    )]
-    pub device_generations: Vec<AccountDeviceGenerationEntry>,
 }
 
 /// `keys-operations.schema.json#/$defs/query_device_keys`.
@@ -630,18 +630,6 @@ impl PeerKeysQueryRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeysQueryResponseBody {
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
-    )]
-    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub reservation_check: Option<arkret_wire::MlsJoinDeviceCheck>,
     pub request_id: arkret_wire::RequestId,
     #[serde(
         default,
@@ -662,13 +650,28 @@ pub struct PeerKeysQueryResponseBody {
     pub device_keys: Vec<PeerQueryAccountDeviceEntry>,
     #[serde(
         default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "arkret_wire::deserialize_identity_entries",
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent",
+        deserialize_with = "deserialize_device_generations",
         serialize_with = "arkret_wire::serialize_identity_entries"
     )]
-    pub device_generations: Vec<AccountDeviceGenerationEntry>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub failures: Vec<QueryFailure>,
+    pub device_generations: arkret_canonical::OptionalField<Vec<AccountDeviceGenerationEntry>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub failures: arkret_canonical::OptionalField<Vec<QueryFailure>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub reservation_check: Option<arkret_wire::MlsJoinDeviceCheck>,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
 impl PeerKeysQueryResponseBody {
@@ -849,7 +852,7 @@ mod device_generation_tests {
     #[test]
     fn device_generation_must_be_current_and_fully_anchored() {
         let generation = DeviceGenerationState {
-            current_device_generation_ref: 7,
+            current_device_generation: 7,
         };
         let record: DeviceKeyView = serde_json::from_value(self_row(7)).unwrap();
         assert!(record.is_usable_in_generation(Some(&generation)));
@@ -949,7 +952,7 @@ mod device_generation_tests {
         );
 
         let projected = record.project_verified_row(&principal, &device).unwrap();
-        assert_eq!(projected.device_projection.authorized_generation_ref, 7);
+        assert_eq!(projected.device_projection.authorized_device_generation, 7);
 
         let mut edited: PeerDeviceKeyView = serde_json::from_value(peer_row(7)).unwrap();
         edited.device_projection_attestation.attestation.device_id = other_device;
@@ -1197,8 +1200,8 @@ mod peer_keys_query_tests {
             requester_account_id: None,
             requester_actor_id: request.requester_actor_id.clone(),
             device_keys: vec![],
-            device_generations: vec![],
-            failures: vec![],
+            device_generations: Default::default(),
+            failures: Default::default(),
         };
         outcome.validate_for_request(&request).unwrap();
         outcome.requester_actor_id = None;
@@ -1326,13 +1329,14 @@ mod peer_keys_query_tests {
             requester_account_id: request.requester_account_id.clone(),
             requester_actor_id: request.requester_actor_id.clone(),
             device_keys: Vec::new(),
-            device_generations: Vec::new(),
+            device_generations: Default::default(),
             failures: vec![QueryFailure {
                 account_id: None,
                 device_id: None,
                 reason_code: QueryFailureReason::DeviceResultUnavailable,
                 retry_after_ms: None,
-            }],
+            }]
+            .into(),
         };
         outcome.validate_for_request(&request).unwrap();
 
@@ -1365,10 +1369,11 @@ mod peer_keys_query_tests {
                     "ak:did_core:web:remote.example",
                 ),
                 generation_state: DeviceGenerationState {
-                    current_device_generation_ref: 1,
+                    current_device_generation: 1,
                 },
-            }],
-            failures: Vec::new(),
+            }]
+            .into(),
+            failures: Default::default(),
         };
         assert!(outcome.validate_for_request(&request).is_err());
     }
@@ -1394,3 +1399,12 @@ impl ForwardDeviceProjectionAttestationCore {
 }
 
 include!("generated/keys_contracts.rs");
+
+fn deserialize_device_generations<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<arkret_canonical::OptionalField<Vec<AccountDeviceGenerationEntry>>, D::Error>
+{
+    arkret_wire::deserialize_identity_entries(d).map(Into::into)
+}
+
+arkret_wire::wire_enum_subset!(active_device, super::DeviceStatus, Active);

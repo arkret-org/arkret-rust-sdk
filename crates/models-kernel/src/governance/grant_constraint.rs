@@ -132,8 +132,11 @@ pub struct GrantConstraintRecurrence {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub frequency: Option<GrantConstraintRecurrenceFrequency>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub days: Vec<GrantConstraintRecurrenceDay>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub days: arkret_canonical::OptionalField<Vec<GrantConstraintRecurrenceDay>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -448,12 +451,6 @@ fn validate_binding_set<T: PartialEq>(
 /// Strong wire DTO for `grant-constraint.schema.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GrantConstraint {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub grantee_join_commit_id: Option<arkret_wire::StreamCommitId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
     pub constraint_id: Option<String>,
@@ -556,8 +553,6 @@ pub struct GrantConstraint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub authority_regrant_allowed: Option<bool>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub allowed_managed_actor_roles: Vec<ManagedActorRole>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub applet_id: Option<AppletId>,
@@ -658,6 +653,14 @@ pub struct GrantConstraint {
     pub key_backup_required: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub approved_key_issuer_ids: Vec<DidCoreId>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub allowed_managed_actor_roles: Vec<ManagedActorRole>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub grantee_join_commit_id: Option<arkret_wire::StreamCommitId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1041,23 +1044,11 @@ pub struct CapabilityGrant {
     pub subject: CapabilitySubject,
     pub actions: Vec<String>,
     pub resources: Vec<WireResourceSelector>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub constraints: Vec<GrantConstraint>,
-    /// The authority this grant was issued under (`capabilities.md` §10).
-    /// A `realm_root` entry is a rooted terminal; a `grant` entry is an edge.
-    /// v1 has one grant shape, so this is the only thing that distinguishes a
-    /// root controller's grant from a member re-granting what it holds.
-    // Required by capability-grant.schema.json#/properties/subject/oneOf/1.  Do not add `default`
-    // or `skip_serializing_if`: doing so lets a strongly typed grant silently
-    // deserialize or serialize without its authority root/parent edge.
-    pub issuer_authority_refs: Vec<IssuerAuthorityRef>,
-    /// Absolute distance from a committed authority source. An owned Agent
-    /// execution source has depth one and grants no Realm root control.
-    pub authority_depth: u64,
-    /// The single authority source shared by every accepted parent. An owned
-    /// Agent source remains distinct from Realm root control and is terminal.
-    /// This member is reducer-derived and absent from the create body.
-    pub authority_root_ref: AuthorityRootRef,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub constraints: arkret_canonical::OptionalField<Vec<GrantConstraint>>,
     #[serde(with = "canonical_timestamp")]
     pub issued_at: Timestamp,
     /// Station-derived lifecycle state. Producers cannot author this member;
@@ -1087,6 +1078,21 @@ pub struct CapabilityGrant {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub revoked_at: Option<Timestamp>,
+    /// The authority this grant was issued under (`capabilities.md` §10).
+    /// A `realm_root` entry is a rooted terminal; a `grant` entry is an edge.
+    /// v1 has one grant shape, so this is the only thing that distinguishes a
+    /// root controller's grant from a member re-granting what it holds.
+    // Required by capability-grant.schema.json#/properties/subject/oneOf/1.  Do not add `default`
+    // or `skip_serializing_if`: doing so lets a strongly typed grant silently
+    // deserialize or serialize without its authority root/parent edge.
+    pub issuer_authority_refs: Vec<IssuerAuthorityRef>,
+    /// Absolute distance from a committed authority source. An owned Agent
+    /// execution source has depth one and grants no Realm root control.
+    pub authority_depth: u64,
+    /// The single authority source shared by every accepted parent. An owned
+    /// Agent source remains distinct from Realm root control and is terminal.
+    /// This member is reducer-derived and absent from the create body.
+    pub authority_root_ref: AuthorityRootRef,
 }
 
 pub(crate) fn validate_ghost_lookup(

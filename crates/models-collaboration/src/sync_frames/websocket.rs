@@ -482,14 +482,14 @@ pub struct WebSocketAccountOpenParameters {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub filter: Option<AccountFilter>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub wait_for: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm_list_parameters: Option<RealmListParameters>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "filter_replaced")]
     pub replace_filter: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub include_authority_signatures: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wait_for: Option<String>,
 }
 
 impl WebSocketAccountOpenParameters {
@@ -1675,7 +1675,7 @@ mod tests {
     fn shared_controls_use_the_opened_channel_schema() {
         let ingress = WebSocketFrameIngress::new(262_144, None);
         for kind in ["checkpoint", "catchup_complete"] {
-            let bytes=serde_json::to_vec(&serde_json::json!({"kind":"control","channel_id":"events","payload":{"kind":kind,"cursor":"ak:cursor:opaque-resume"}})).unwrap();
+            let bytes=serde_json::to_vec(&serde_json::json!({"kind":"control","channel_id":"events","payload":{"kind":kind,"cursor":"ak:cursor:b3BhcXVlLXJlc3VtZQ"}})).unwrap();
             let frame = ingress
                 .decode_server_frame_for_channels(&bytes, |_| {
                     Some(WebSocketOperationId::CommittedEventStreamSubscribe)
@@ -1760,7 +1760,7 @@ mod tests {
         for frame in [
             serde_json::json!({"kind":"open","channel_id":"events-1","operation_id":"events","parameters":{}}),
             serde_json::json!({"kind":"open","channel_id":"events-1","unknown":true}),
-            serde_json::json!({"kind":"open","channel_id":"events-1","operation_id":"ak.self.signal.stream.subscribe.v1","parameters":{"after":"ak:cursor:old"}}),
+            serde_json::json!({"kind":"open","channel_id":"events-1","operation_id":"ak.self.signal.stream.subscribe.v1","parameters":{"after":"ak:cursor:b2xk"}}),
         ] {
             assert_eq!(
                 ingress

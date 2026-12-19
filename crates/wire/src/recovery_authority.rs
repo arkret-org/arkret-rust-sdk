@@ -90,8 +90,7 @@ pub struct RecoveryCompletionAttestation {
     pub terminal_receipt_id: ReceiptId,
     pub terminal_receipt_digest: Hash,
     pub replacement_device_id: DeviceId,
-    #[serde(rename = "new_device_generation")]
-    pub new_model_generation_ref: u64,
+    pub new_device_generation: u64,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub completed_at: Timestamp,
     pub signature_proof: RecoveryCompletionAttestationSignatureProof,
@@ -118,7 +117,7 @@ impl RecoveryCompletionAttestation {
                     .to_owned(),
             ));
         }
-        if self.new_model_generation_ref == 0 {
+        if self.new_device_generation == 0 {
             return Err(WireError::Protocol(
                 "recovery completion generation must be positive".to_owned(),
             ));
@@ -142,7 +141,7 @@ impl RecoveryCompletionAttestation {
             replacement_device_id: self.replacement_device_id.clone(),
             reanchor_event_ref: self.reanchor_event_ref.clone(),
             device_authorization_event_ref: self.device_authorization_event_ref.clone(),
-            new_model_generation_ref: self.new_model_generation_ref,
+            new_device_generation: self.new_device_generation,
             completed_at: self.completed_at,
         })
     }
@@ -157,7 +156,7 @@ pub struct UnsignedRecoveryCompletionAttestationBody {
     pub terminal_receipt_id: ReceiptId,
     pub terminal_receipt_digest: Hash,
     pub replacement_device_id: DeviceId,
-    pub new_model_generation_ref: u64,
+    pub new_device_generation: u64,
     pub completed_at: Timestamp,
     pub reanchor_event_ref: CommittedEventRef,
     pub device_authorization_event_ref: CommittedEventRef,
@@ -199,7 +198,7 @@ impl UnsignedRecoveryCompletionAttestation {
             terminal_receipt_id: body.terminal_receipt_id,
             terminal_receipt_digest: body.terminal_receipt_digest,
             replacement_device_id: body.replacement_device_id,
-            new_model_generation_ref: body.new_model_generation_ref,
+            new_device_generation: body.new_device_generation,
             completed_at: body.completed_at,
             signature_proof: RecoveryCompletionAttestationSignatureProof {
                 verification_method: self.verification_method,
@@ -217,7 +216,7 @@ impl UnsignedRecoveryCompletionAttestation {
 fn validate_recovery_completion_attestation_body(
     body: &UnsignedRecoveryCompletionAttestationBody,
 ) -> Result<()> {
-    if body.new_model_generation_ref == 0 {
+    if body.new_device_generation == 0 {
         return Err(WireError::Protocol(
             "recovery completion generation must be positive".to_owned(),
         ));
@@ -276,7 +275,7 @@ fn recovery_completion_attestation_signing_bytes(
         "replacement_device_id": &body.replacement_device_id,
         "reanchor_event_ref": &body.reanchor_event_ref,
         "device_authorization_event_ref": &body.device_authorization_event_ref,
-        "new_device_generation": &body.new_model_generation_ref,
+        "new_device_generation": &body.new_device_generation,
         "completed_at": crate::canonical::format_timestamp_canonical(body.completed_at),
     });
     Ok(arkret_canonical::canonical::canonical_json_bytes(&value)?)

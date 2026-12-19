@@ -1,8 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/agent-operations.schema.json
 // Input: schemas/capability-grant.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `event-payload.schema.json#/$defs/capability_revoke_payload`.
@@ -49,8 +51,11 @@ pub struct CapabilityGrantCreateBody {
     pub subject: CapabilitySubject,
     pub actions: Vec<String>,
     pub resources: Vec<WireResourceSelector>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub constraints: Vec<GrantConstraint>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub constraints: arkret_canonical::OptionalField<Vec<GrantConstraint>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
     pub issuer_authority_refs: Vec<IssuerAuthorityRef>,

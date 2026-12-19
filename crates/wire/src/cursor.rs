@@ -164,15 +164,8 @@ pub struct Cursor {
 }
 
 /// Cursor purpose discriminator.
-///
-/// `#[non_exhaustive]`: a future spec revision may register additional
-/// purposes. Downstream `match` expressions MUST carry a `_` arm with
-/// fail-closed semantics (reject a cursor whose purpose is unrecognised).
-/// Deserialisation itself stays closed-set: an unknown wire value still
-/// fails the parse.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum CursorPurpose {
     Stream,

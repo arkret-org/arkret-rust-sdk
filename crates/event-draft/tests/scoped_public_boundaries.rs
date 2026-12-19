@@ -129,6 +129,7 @@ fn agent_key_selectors_cannot_bypass_serde_via_typed_authoring() {
                 key_id: NonEmptyString::new(if s.is_empty() { "ak:invalid" } else { s }).unwrap(),
                 authorized_event_ref: event(),
             }]
+            .into()
         },
         true,
     );
@@ -204,9 +205,9 @@ fn capability_grant_marker_validates_all_constraint_identifiers_before_authoring
     use arkret_models_kernel::events_payloads::capability::CapabilityGrantPayload;
     let grant:CapabilityGrantPayload=serde_json::from_value(json!({"grant":{"schema":"ak.schema.capability.v1","realm_id":scope().realm_id(),"issuer_actor_id":actor(),"subject":actor(),"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":scope().realm_id()}],"constraints":[{"constraint_kind":"temporal","effect":"allow"}],"issued_at":"2026-11-12T00:00:00.000Z","issuer_authority_refs":[{"kind":"realm_root","realm_id":scope().realm_id(),"authority_event_id":event(),"authority_generation":"0"}]}})).unwrap();
     scoped::<event_spec::CapabilityGrant>(grant.clone(), |p, s| {
-        p.grant.constraints[0].constraint_id = Some(s.into())
+        p.grant.constraints.make_present()[0].constraint_id = Some(s.into())
     });
     scoped::<event_spec::CapabilityGrant>(grant, |p, s| {
-        p.grant.constraints[0].allowed_session_ids = vec![s.into()]
+        p.grant.constraints.make_present()[0].allowed_session_ids = vec![s.into()]
     });
 }

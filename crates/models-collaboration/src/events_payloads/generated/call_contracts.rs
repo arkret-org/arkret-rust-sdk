@@ -1,12 +1,15 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: registry/contract-registry.json
+// Input: schemas/account-operations.schema.json
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/blob-operations.schema.json
 // Input: schemas/call-recording-artifact.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/stream-commit.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `call-recording-artifact.schema.json`.

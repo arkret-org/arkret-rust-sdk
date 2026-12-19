@@ -63,7 +63,7 @@ impl SessionGrantDeviceBinding {
     pub fn as_expected_revocation_binding(&self) -> (Option<EventId>, Option<u64>) {
         (
             Some(self.authorization_event_id.clone()),
-            Some(self.model_generation_ref),
+            Some(self.device_generation),
         )
     }
 
@@ -82,7 +82,7 @@ impl SessionGrantDeviceBinding {
             } => Ok(Self {
                 device_id: outcome.admission_record.device_id.clone(),
                 authorization_event_id: authorization_event_id.clone(),
-                model_generation_ref: device_generation_ref,
+                device_generation: device_generation_ref,
             }),
             SessionGrantAdmission::DeviceSetupRequired | SessionGrantAdmission::Blocked { .. } => {
                 Err(WireError::Protocol(
@@ -455,7 +455,7 @@ impl SessionGrantMetadata {
                 })?;
                 if self.device_id.as_ref() != Some(&accepted.device_id)
                     || accepted.device_id.as_str() != device_binding
-                    || accepted.model_generation_ref == 0
+                    || accepted.device_generation == 0
                     || self.scope_details.is_some()
                     || self
                         .proof_kind

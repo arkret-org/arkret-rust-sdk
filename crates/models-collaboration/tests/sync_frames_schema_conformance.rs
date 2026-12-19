@@ -415,7 +415,7 @@ fn realm_list_page_matches_its_schema_shape_and_order() {
             "snapshot_cursor": "ak:cursor:abc",
             "snapshot_revision": 31,
             "has_more": true, "realms": [account_realm_view(REALM_A)],
-            "next_cursor": "ak:cursor:def",
+            "next_cursor": "ak:cursor:ZGVm",
         }),
     );
     page.validate().unwrap();
@@ -944,7 +944,7 @@ fn the_events_trace_refuses_a_frame_after_a_terminal_one() {
 fn catchup_complete_requires_replayed_data_first() {
     let mut trace = CommittedEventStreamTrace::new(true, Some("ak:cursor:abc".to_owned()));
     let complete = CommittedEventSubscribeFrame::from_ndjson_line(
-        &json!({"kind": "catchup_complete", "cursor": "ak:cursor:def"}).to_string(),
+        &json!({"kind": "catchup_complete", "cursor": "ak:cursor:ZGVm"}).to_string(),
     )
     .unwrap()
     .unwrap();
@@ -1041,7 +1041,7 @@ fn websocket_account_open_parameters_keep_the_wait_for_branch_order() {
         after: Some("ak:cursor:abc".to_owned()),
         catchup: Some(true),
         filter: Some(serde_json::from_value(json!({"max_window_event_count": 20})).unwrap()),
-        wait_for: Some("ak:cursor:def".to_owned()),
+        wait_for: Some("ak:cursor:ZGVm".to_owned()),
         realm_list_parameters: Some(serde_json::from_value(json!({"limit": 20})).unwrap()),
         replace_filter: Some(true),
         include_authority_signatures: Some(false),

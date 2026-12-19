@@ -95,7 +95,7 @@ impl RecoverySession {
         if bundle.account_id != self.account_id
             || !bundle.capability_certificates.is_empty()
             || bundle.generation_entries.last().is_none_or(|entry| {
-                entry.certificate.device_generation != self.current_device_generation_ref
+                entry.certificate.device_generation != self.current_device_generation
                     || entry
                         .policy_updates
                         .last()
@@ -110,7 +110,7 @@ impl RecoverySession {
                 "Recovery session does not bind the complete frozen authorization prefix".into(),
             ));
         }
-        if self.policy_revision == 0 || self.current_device_generation_ref == 0 {
+        if self.policy_revision == 0 || self.current_device_generation == 0 {
             return Err(WireError::Protocol(
                 "recovery session policy version and device generation start at 1".to_owned(),
             ));
@@ -761,6 +761,7 @@ mod tests {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InlineRecoveryProof {
+    #[serde(with = "inline_recovery_kind")]
     pub kind: RecoveryProofKind,
     pub client_nonce: Base64UrlString,
     pub audience_id: DidCoreId,
@@ -776,3 +777,17 @@ pub struct InlineRecoveryProof {
 }
 
 include!("generated/recovery_session_contracts.rs");
+
+arkret_wire::wire_enum_subset!(
+    generic_recovery_kind,
+    super::RecoveryProofKind,
+    RecoveryUnlock | DeviceQuorum | TrustedRecoveryService
+);
+
+arkret_wire::wire_enum_subset!(root_recovery_kind, super::RecoveryProofKind, DidRoot);
+
+arkret_wire::wire_enum_subset!(
+    inline_recovery_kind,
+    super::RecoveryProofKind,
+    DidRoot | RecoveryUnlock | TrustedRecoveryService
+);

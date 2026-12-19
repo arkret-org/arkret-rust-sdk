@@ -13,29 +13,14 @@ pub fn validate_event_wire_schema(event: &Event) -> Result<()> {
         .map_err(|error| SchemaError::Protocol(format!("event wire contract failed: {error}")))
 }
 
-/// Validate the typed Event root and its structural producer requirements.
-/// Effectful consumers use `arkret_event_draft::validate_event_for_submit`,
-/// which also owns the kind-selected payload class in the same admission gate.
-pub fn validate_event_for_submit(event: &Event) -> Result<()> {
-    event
-        .validate_for_submit_structural()
-        .map_err(|error| SchemaError::Protocol(error.to_string()))?;
-    validate_event_wire_schema(event)
-}
-
-/// Typed wire validation layered on top of the wire [`Event`].
+/// Envelope checks only. Submitters must use `arkret_event_draft::validate_event_for_submit`.
 pub trait EventSchemaExt {
     fn validate_wire_schema(&self) -> Result<()>;
-    fn validate_for_submit(&self) -> Result<()>;
 }
 
 impl EventSchemaExt for Event {
     fn validate_wire_schema(&self) -> Result<()> {
         validate_event_wire_schema(self)
-    }
-
-    fn validate_for_submit(&self) -> Result<()> {
-        validate_event_for_submit(self)
     }
 }
 
@@ -66,11 +51,5 @@ mod tests {
 
         validate_event_wire_schema(&event).unwrap();
         event.validate_wire_schema().unwrap();
-    }
-
-    #[test]
-    fn submit_gate_requires_exactly_one_producer_proof() {
-        let error = event().validate_for_submit().unwrap_err().to_string();
-        assert!(error.contains("Event must carry producer_proof"));
     }
 }

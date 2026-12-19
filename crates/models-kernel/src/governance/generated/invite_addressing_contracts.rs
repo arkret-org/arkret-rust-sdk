@@ -1,7 +1,12 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/authority-commit-operations.schema.json
+// Input: schemas/common-ids.schema.json
+// Input: schemas/event-envelope.schema.json
 // Input: schemas/invite-delivery-request.schema.json
 // Input: schemas/invite-delivery.schema.json
+// Input: schemas/stream-commit.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `invite-delivery.schema.json`.

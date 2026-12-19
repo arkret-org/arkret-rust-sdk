@@ -154,14 +154,6 @@ pub struct EventAdmissionSubmission {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
-    pub recovery_policy_approval:
-        Option<Box<crate::recovery_policy_approval::RecoveryPolicyApproval>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_present_approval_signatures"
     )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Vec<Object>>)))]
@@ -186,6 +178,14 @@ pub struct EventAdmissionSubmission {
     )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
     pub mls_group_state_material: Option<MlsGroupStateMaterial>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
+    pub recovery_policy_approval:
+        Option<Box<crate::recovery_policy_approval::RecoveryPolicyApproval>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

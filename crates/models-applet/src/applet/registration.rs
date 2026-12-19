@@ -1758,3 +1758,61 @@ fn validate_applet_extension_fields(context: &str, fields: &BTreeMap<String, Val
 }
 
 include!("generated/registration_contracts.rs");
+
+// A plan carries the package snapshot before commit-only epoch evidence is attached.
+#[allow(dead_code)]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PlannedRegistration {
+    applet_id: AppletId,
+    service_id: DidCoreId,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    expected_commit_id: Option<arkret_wire::StreamCommitId>,
+    controller_principal_id: DidCoreId,
+    base_url: String,
+    claimed_profiles: Vec<String>,
+    #[serde(deserialize_with = "deserialize_protocols")]
+    protocols: Vec<String>,
+    namespaces: AppletWireNamespaces,
+    #[serde(rename = "events_subscribed")]
+    receive_events: bool,
+    #[serde(rename = "signals_subscribed")]
+    receive_signals: bool,
+    rate_limited: bool,
+    requested_scopes: Vec<String>,
+    registration_epoch: Hash,
+    webhook_signature_policy: WebhookSignaturePolicy,
+    manifest: PlannedManifest,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    created_at: Timestamp,
+    proof: DetachedProof,
+}
+
+#[allow(dead_code)]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PlannedManifest {
+    claimed_profiles: Vec<String>,
+    limits: AppletLimits,
+    ghost_policy: AppletGhostPolicy,
+    delegation_policy: DelegationPolicy,
+    e2ee_policy: AppletPackageE2eePolicy,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    widget: Option<Widget>,
+}
+
+pub(crate) fn check_registration_projection(payload: serde_json::Value) -> Result<()> {
+    let planned: PlannedRegistration = serde_json::from_value(payload)?;
+    if !planned.base_url.starts_with("https://")
+        || planned.claimed_profiles.is_empty()
+        || planned.claimed_profiles != planned.manifest.claimed_profiles
+    {
+        return Err(WireError::Protocol(
+            "inconsistent planned registration manifest".into(),
+        ));
+    }
+    Ok(())
+}

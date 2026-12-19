@@ -579,3 +579,9 @@ mod tests {
 }
 
 include!("generated/session_grant_bodies_contracts.rs");
+
+arkret_wire::wire_enum_subset!(
+    recovery_credential,
+    super::SessionGrantCredentialClass,
+    RecoverySession
+);

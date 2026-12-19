@@ -80,7 +80,6 @@ pub enum DeviceRevokedStatus {
 pub struct AccountDeviceRevocationPendingState {
     pub schema: DeviceRevocationStateSchema,
     pub account_id: AccountId,
-    pub device_id: DeviceId,
     /// Reducer-derived accepted `ak.device.authorize` Event targeted by this
     /// proposal.
     pub target_device_authorize_event_id: EventId,
@@ -95,6 +94,7 @@ pub struct AccountDeviceRevocationPendingState {
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
     pub acceptance_sequence: u64,
+    pub device_id: DeviceId,
     pub status: DeviceRevocationPendingStatus,
     pub denied_actions: [DeviceRevocationDeniedAction; 5],
 }
@@ -110,7 +110,6 @@ pub struct AccountDeviceRevocationPendingState {
 pub struct AccountDeviceRevocationRejectedState {
     pub schema: DeviceRevocationStateSchema,
     pub account_id: AccountId,
-    pub device_id: DeviceId,
     pub target_device_authorize_event_id: EventId,
     #[serde(rename = "target_device_generation")]
     pub target_device_generation_ref: u64,
@@ -118,6 +117,7 @@ pub struct AccountDeviceRevocationRejectedState {
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
     pub acceptance_sequence: u64,
+    pub device_id: DeviceId,
     pub status: DeviceRevocationRejectedStatus,
 }
 
@@ -130,7 +130,6 @@ pub struct AccountDeviceRevocationRejectedState {
 pub struct AccountDeviceRevokedState {
     pub schema: DeviceRevocationStateSchema,
     pub account_id: AccountId,
-    pub device_id: DeviceId,
     pub target_device_authorize_event_id: EventId,
     #[serde(rename = "target_device_generation")]
     pub target_device_generation_ref: u64,
@@ -138,6 +137,7 @@ pub struct AccountDeviceRevokedState {
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
     pub acceptance_sequence: u64,
+    pub device_id: DeviceId,
     pub status: DeviceRevokedStatus,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub committed_at: Timestamp,

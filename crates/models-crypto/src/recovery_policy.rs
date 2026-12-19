@@ -32,6 +32,7 @@ pub struct RecoveryPolicy {
     pub policy_revision: u64,
     /// Predecessor policy. Null only for the genesis policy of an exact
     /// account, so the member is always serialized.
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub supersedes_id: Option<PolicyId>,
     pub trust_domain: TrustDomainId,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -6,6 +6,7 @@
 // Input: schemas/common-ids.schema.json
 // Input: schemas/content-encryption.schema.json
 // Input: schemas/decimal-integers.schema.json
+// Input: schemas/endpoint-auth-bundle.schema.json
 // Input: schemas/mimi-interop.schema.json
 // Input: schemas/mimi-operations.schema.json
 // Input: schemas/service-operation-dtos.schema.json
@@ -67,8 +68,11 @@ pub struct MimiSubmitMessageResponseBody {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub event_ref: Option<EventId>,
     pub delivery: MimiDelivery,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub rejections: Vec<MimiFailure>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub rejections: arkret_canonical::OptionalField<Vec<MimiFailure>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub content_mapping_receipt: Option<MimiContentMappingReceipt>,
@@ -100,8 +104,11 @@ pub struct MimiIdentifierQueryResponseBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MimiProxyDownloadResponseBody {
     pub download_ref: NonEmptyString,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub download_request_headers: BTreeMap<String, NonEmptyString>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub download_request_headers: arkret_canonical::OptionalField<BTreeMap<String, NonEmptyString>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

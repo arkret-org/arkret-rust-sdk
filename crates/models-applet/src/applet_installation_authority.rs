@@ -397,7 +397,7 @@ impl AppletAuthorityMaterialResponseBody {
                 subject: row.value.subject.clone(),
                 actions: row.value.actions.clone(),
                 resources: row.value.resources.clone(),
-                constraints: row.value.constraints.clone(),
+                constraints: row.value.constraints.clone().into(),
                 issued_at: row.value.issued_at,
                 issuer_authority_refs: row.value.issuer_authority_refs.clone(),
             };

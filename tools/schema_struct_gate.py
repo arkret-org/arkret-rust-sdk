@@ -39,7 +39,36 @@ from wire_value_audit import (  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SPEC_ROOT = ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
 DEFAULT_REGISTRY = ROOT / "tools" / "schema_struct_registry.json"
-SERDE_RE = re.compile(r"#\s*\[\s*serde\s*\((.*?)\)\s*\]", re.DOTALL)
+def serde_arguments(attributes: str) -> list[str]:
+    """Read direct and conditional serde metadata, including nested cfg_attr."""
+    if 'serde' not in attributes:
+        return []
+    masked = mask_non_code(attributes)
+    values = []
+
+    def visit(text: str, code: str) -> None:
+        item = re.match(r"\s*(serde|cfg_attr)\s*\(", code)
+        if not item:
+            return
+        depth = 1
+        for index in range(item.end(), len(code)):
+            depth += (code[index] == "(") - (code[index] == ")")
+            if depth == 0:
+                break
+        if depth:
+            raise ValueError("unterminated serde metadata")
+        args = text[item.end():index]
+        if item[1] == "serde":
+            values.append(args)
+        else:
+            for _, nested in list(split_top_level_fields(args, code[item.end():index]))[1:]:
+                visit(nested, mask_non_code(nested))
+
+    for attr in re.finditer(r"#\s*\[", masked):
+        visit(attributes[attr.end():], masked[attr.end():])
+    return values
+
+
 RENAME_RE = re.compile(r'\brename\s*=\s*"([^"]+)"')
 RENAME_ALL_RE = re.compile(r'\brename_all\s*=\s*"([^"]+)"')
 SKIP_RE = re.compile(r"\b(?:skip|skip_serializing)\b")
@@ -63,6 +92,7 @@ class RustStruct:
     unsupported_reason: str | None
     scalar_fields: dict[str, tuple[str, str]]
     serializable: bool = False
+    direct_decode: bool = False
 
 
 def attached_prefix(source: str, start: int, masked_source: str | None = None) -> str:
@@ -97,19 +127,22 @@ def preceding_attributes(source: str, start: int, masked_source: str | None = No
     return attached_prefix(source, start, masked_source)
 
 
-def rename_field(name: str, style: str | None) -> str:
-    if style in (None, "snake_case"):
+def rename_field(name: str, style: str | None, *, variant: bool = False) -> str:
+    if not style:
         return name
-    words = name.split("_")
-    if style == "camelCase":
-        return words[0] + "".join(word[:1].upper() + word[1:] for word in words[1:])
-    if style == "PascalCase":
-        return "".join(word[:1].upper() + word[1:] for word in words)
-    if style == "kebab-case":
-        return "-".join(words)
-    if style == "SCREAMING_SNAKE_CASE":
+    if style == "lowercase":
+        return name.lower() if variant else name
+    if style == "UPPERCASE":
         return name.upper()
-    raise ValueError(f"unsupported serde rename_all style {style!r}")
+    if style in ("PascalCase", "camelCase"):
+        pascal = name if variant else "".join(w[:1].upper() + w[1:] for w in name.split("_"))
+        return pascal[:1].lower() + pascal[1:] if style == "camelCase" else pascal
+    if style not in ("snake_case", "SCREAMING_SNAKE_CASE", "kebab-case", "SCREAMING-KEBAB-CASE"):
+        raise ValueError(f"unsupported serde rename_all style {style!r}")
+    snake = re.sub(r"(?<!^)([A-Z])", r"_\1", name).lower() if variant else name
+    if style.startswith("SCREAMING"):
+        snake = snake.upper()
+    return snake.replace("_", "-") if "-" in style else snake
 
 
 def parse_struct(
@@ -125,7 +158,7 @@ def parse_struct(
     body = source[opening + 1 : closing]
     masked_body = masked[opening + 1 : closing]
     attributes = preceding_attributes(source, match.start(), masked)
-    serde_attributes = " ".join(SERDE_RE.findall(attributes))
+    serde_attributes = " ".join(serde_arguments(attributes))
     rename_all_match = RENAME_ALL_RE.search(serde_attributes)
     rename_all = rename_all_match.group(1) if rename_all_match else None
     fields: set[str] = set()
@@ -140,7 +173,7 @@ def parse_struct(
         field_match = NAMED_FIELD_RE.search(mask_non_code(raw_field).strip())
         if field_match is None:
             continue
-        field_attributes = " ".join(SERDE_RE.findall(raw_field))
+        field_attributes = " ".join(serde_arguments(raw_field))
         if unsupported_reason is not None:
             break
         if FLATTEN_RE.search(field_attributes):
@@ -166,6 +199,8 @@ def parse_struct(
         pointer=pointer,
         unsupported_reason=unsupported_reason,
         scalar_fields=scalar_fields,
+        direct_decode=bool(re.search(r"\bderive\s*\([^)]*\bDeserialize\b", attributes))
+        and not re.search(r"\b(?:try_from|from)\s*=", serde_attributes),
         serializable=(bool(re.search(r'\bderive\s*\([^)]*\bSerialize\b', mask_non_code(attributes))) or bool(re.search(
             r'\bimpl(?:\s*<[^{};]*>)?\s+(?:serde::)?Serialize\s+for\s+' + re.escape(name) + r'\b',
             masked))),
@@ -220,6 +255,40 @@ def declares_empty_object(node: Any) -> bool:
     )
 
 
+def schema_member_order(
+    resolver: SchemaResolver,
+    path: Path,
+    node: Any,
+    seen: set[tuple[Path, str]] | None = None,
+    *,
+    accepted: bool = False,
+) -> tuple[str, ...]:
+    """Collect object properties through cross-file refs and composition."""
+    seen = set() if seen is None else seen
+    if isinstance(node, dict) and isinstance(node.get("$ref"), str):
+        reference = node["$ref"]
+        marker = (path.resolve(), reference)
+        if marker in seen:
+            return ()
+        seen.add(marker)
+        resolved_path, resolved_node = resolver.resolve_ref(path, node)
+        names = list(schema_member_order(resolver, resolved_path, resolved_node, seen, accepted=accepted))
+    else:
+        names = []
+    if not isinstance(node, dict):
+        return tuple(names)
+    properties = node.get("properties")
+    if isinstance(properties, dict):
+        names.extend(properties)
+    for keyword in ("allOf", "oneOf", "anyOf"):
+        branches = node.get(keyword)
+        if isinstance(branches, list):
+            for branch in branches:
+                names.extend(schema_member_order(resolver, path, branch, seen.copy(), accepted=accepted))
+    excluded = schema_forbidden_property_names(resolver, path, node) if accepted else set()
+    return tuple(name for name in dict.fromkeys(names) if name not in excluded)
+
+
 def schema_property_names(
     resolver: SchemaResolver,
     path: Path,
@@ -228,29 +297,7 @@ def schema_property_names(
     *,
     accepted: bool = False,
 ) -> set[str]:
-    """Collect object properties through cross-file refs and composition."""
-    seen = set() if seen is None else seen
-    if isinstance(node, dict) and isinstance(node.get("$ref"), str):
-        reference = node["$ref"]
-        marker = (path.resolve(), reference)
-        if marker in seen:
-            return set()
-        seen.add(marker)
-        resolved_path, resolved_node = resolver.resolve_ref(path, node)
-        names = schema_property_names(resolver, resolved_path, resolved_node, seen, accepted=accepted)
-    else:
-        names = set()
-    if not isinstance(node, dict):
-        return names
-    properties = node.get("properties")
-    if isinstance(properties, dict):
-        names.update(properties)
-    for keyword in ("allOf", "oneOf", "anyOf"):
-        branches = node.get(keyword)
-        if isinstance(branches, list):
-            for branch in branches:
-                names.update(schema_property_names(resolver, path, branch, seen.copy(), accepted=accepted))
-    return names - schema_forbidden_property_names(resolver, path, node) if accepted else names
+    return set(schema_member_order(resolver, path, node, seen, accepted=accepted))
 
 
 def schema_forbidden_property_names(
@@ -372,7 +419,7 @@ def transparent_struct(target: RustStruct, item: RustStruct, source_root: Path) 
     if not declaration:
         raise ValueError("transparent wrapper declaration missing")
     attrs = preceding_attributes(source, declaration.start(), masked)
-    serde = " ".join(SERDE_RE.findall(attrs)).strip()
+    serde = " ".join(serde_arguments(attrs)).strip()
     if serde != "transparent" or custom_serializer(item, source_root) is not None:
         raise ValueError("transparent wrapper must derive serialization with serde(transparent)")
     opening = declaration.end() - 1
@@ -382,6 +429,110 @@ def transparent_struct(target: RustStruct, item: RustStruct, source_root: Path) 
     if target.fields is None or not target.serializable or custom_serializer(target, source_root):
         raise ValueError("transparent carrier must have directly comparable serialized fields")
     return target
+
+
+def unit_enums(root: Path) -> dict[str, set[str]]:
+    """Index unambiguous, derived string enums. Data-carrying variants use object schemas."""
+    from wire_value_audit import prepared_source
+    enums = {}
+    for file in (root / "crates").rglob("*.rs"):
+        source, code = prepared_source(file)
+        for match in re.finditer(r"\bpub\s+enum\s+(\w+)\s*\{", code):
+            prefix = preceding_attributes(source, match.start(), code)
+            if not re.search(r"\bderive\s*\([^)]*\bSerialize\b", prefix):
+                continue
+            attrs = " ".join(serde_arguments(prefix))
+            if re.search(r"\b(?:tag|untagged|into)\b", attrs):
+                continue
+            style = RENAME_ALL_RE.search(attrs)
+            start, end = match.end(), matching_brace(code, match.end() - 1)
+            values = set()
+            for _, raw in split_top_level_fields(source[start:end], code[start:end]):
+                variant = re.fullmatch(r"(?:\s*#\s*\[[^]]*\])*\s*(\w+)\s*", mask_non_code(raw))
+                if not variant:
+                    break
+                rename = RENAME_RE.search(" ".join(serde_arguments(raw)))
+                values.add(rename[1] if rename else rename_field(
+                    variant[1], style[1] if style else None, variant=True
+                ))
+            else:
+                if values:
+                    enums.setdefault(match[1], set()).add(frozenset(values))
+    return {k: set(next(iter(v))) for k, v in enums.items() if len(v) == 1}
+
+
+def string_domain(resolver, path, node):
+    if not isinstance(node, dict):
+        return None
+    values = None
+    if "$ref" in node:
+        file, _, fragment = node["$ref"].partition("#")
+        path2 = (path.parent / file).resolve() if file else path
+        target = resolver.load(path2)
+        for segment in fragment.lstrip("/").split("/") if fragment else []:
+            target = target[segment.replace("~1", "/").replace("~0", "~")]
+        if target != node:
+            values = string_domain(resolver, path2, target)
+    if "const" in node or "enum" in node:
+        literals = node.get("enum", [node.get("const")])
+        exact = {item for item in literals if isinstance(item, str)}
+        values = exact if values is None else values & exact
+    for branch in node.get("allOf", []):
+        child = string_domain(resolver, path, branch)
+        if child is not None:
+            values = child if values is None else values & child
+    if values and "not" in node:
+        values -= string_domain(resolver, path, node["not"]) or set()
+    return values
+
+
+def rejects_missing_before_projection(serializer, carrier, member):
+    """Recognize an unconditional early return before a builder publishes its wire form."""
+    if not serializer:
+        return False
+    body = mask_non_code(serializer)
+    guard = re.search(
+        r"\{\s*if\s+((?:self\.\w+\.is_none\(\)\s*\|\|\s*)*self\.\w+\.is_none\(\))"
+        r"\s*\{\s*return\s+Err\([^{}]*\);\s*\}\s*" + re.escape(carrier) + r"::serialize\(",
+        body,
+    )
+    return guard is not None and member in re.findall(r"self\.(\w+)\.is_none", guard[1])
+
+
+def member_errors(item, resolver, path, node, enums, serializer=None):
+    from optional_timestamp_audit import permits_null
+    path, node = resolver.resolve_ref(path, node)
+    if not isinstance(node, dict):
+        return
+    for name, (rust, attrs) in item.scalar_fields.items():
+        prop = node.get("properties", {}).get(name)
+        if not isinstance(prop, dict):
+            continue
+        typ = re.sub(r"\s+", "", rust)
+        site = f"{item.rust_type}.{name}"
+        enum = re.fullmatch(r"(?:Option<)?(?:\w+::)*(\w+)>?", typ)
+        if item.direct_decode and enum and enum[1] in enums and not re.search(r"\b(?:with|serialize_with)\s*=", attrs):
+            domain = string_domain(resolver, path, prop)
+            if domain and enums[enum[1]] != domain:
+                yield f"enum domain mismatch for {site}: expected {sorted(domain)}"
+        if not item.direct_decode or any(k in node for k in ("if", "allOf", "oneOf", "anyOf", "dependentRequired")):
+            continue
+        required = name in node.get("required", [])
+        nullable = permits_null(resolver, path, prop)
+        optional = typ.startswith(("Option<", "OptionalField<", "arkret_canonical::OptionalField<"))
+        skip = re.search(r"\bskip_serializing_if\s*=", attrs)
+        custom = re.search(r"\b(?:deserialize_with|with|serialize_with)\s*=", attrs)
+        _, definition = resolver.resolve_ref(path, prop)
+        if (custom and typ.startswith("Vec<") and isinstance(definition, dict)
+                and definition.get("minItems", 0) > 0):
+            continue
+        if not required and not optional and re.search(r"\bdefault\b|skip_serializing_if", attrs):
+            yield f"optional member loses explicit default at {site}"
+        elif required and skip and not rejects_missing_before_projection(serializer, item.name, name):
+            yield f"required member can be omitted at {site}"
+        elif typ.startswith("Option<") and not custom:
+            if required or not nullable or not typ.startswith("Option<Option<"):
+                yield f"Option requires an explicit presence adapter at {site}"
 
 
 def validate(
@@ -421,6 +572,7 @@ def validate(
                 "schema or its checked wire representation (name equality is not identity)"
             )
     resolver = SchemaResolver(spec_root)
+    enums = unit_enums(source_root)
     for entry in mappings:
         rust_type = entry.get("rust_type")
         pointer = entry.get("schema")
@@ -504,7 +656,24 @@ def validate(
                 # canonical presence bans in the selected authority branch can
                 # remove members; mappings cannot supply a field allowlist.
                 node = {**node, "oneOf": [branches[index]]}
-            schema_fields = schema_property_names(resolver, schema_path, node, accepted=field_set == "accepted")
+            order = schema_member_order(resolver, schema_path, node, accepted=field_set == "accepted")
+            schema_fields = set(order)
+            branches = entry.get("wire_branches")
+            if branches:
+                emitted_fields = set()
+                for carrier, contract in branches.items():
+                    proxy = adapter_struct(carrier, item, source_root)
+                    branch_path, branch = resolver.pointer_node(contract)
+                    if tuple(proxy.scalar_fields) != schema_member_order(resolver, branch_path, branch):
+                        errors.append(f"wire branch fields differ for {carrier}: {contract}")
+                    emitted_fields.update(proxy.scalar_fields)
+                    errors.extend(member_errors(proxy, resolver, branch_path, branch, enums))
+                if set(item.scalar_fields) != emitted_fields:
+                    errors.append(f"{rust_type} differs from its wire branch union")
+            elif serializer is None or "wire_adapter" in entry:
+                errors.extend(member_errors(item, resolver, schema_path, node, enums, serializer))
+            if not branches and not entry.get("manual_map") and tuple(item.scalar_fields) != tuple(k for k in order if k in item.scalar_fields):
+                errors.append(f"field order mismatch for {rust_type}: expected {order}")
             decimal_formats = decimal_property_formats(resolver, schema_path, node)
             if serializer is not None:
                 emitted, dynamic = serializer_members(serializer)
@@ -519,6 +688,9 @@ def validate(
             field_type, attributes = item.scalar_fields.get(name, ('', ''))
             if re.search(r'\b(?:u64|i64)\b', field_type):
                 valid_helpers = {format_name, 'optional_' + format_name}
+                if (format_name == "uint64_decimal"
+                        and node.get("properties", {}).get(name, {}).get("not") == {"const": "0"}):
+                    valid_helpers.add("positive_uint64_decimal")
                 if name == 'expected_server_revision' and format_name == 'nonnegative_int64_decimal':
                     valid_helpers.add('replace_expected_int64_decimal')
                 if not any('serde_helpers::' + helper + '"' in attributes for helper in valid_helpers):

@@ -97,7 +97,7 @@ pub struct QueryRequestBody {
     pub facets: Option<Vec<arkret_wire::Facet>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub relation: Option<Option<RelationQuery>>,
+    pub relation: Option<RelationQuery>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub filters: Option<Vec<Filter>>,
@@ -106,7 +106,7 @@ pub struct QueryRequestBody {
     pub order_by: Option<Vec<SortSpecification>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub cursor: Option<Option<String>>,
+    pub cursor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub limit: Option<u16>,

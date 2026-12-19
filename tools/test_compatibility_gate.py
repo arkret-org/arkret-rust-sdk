@@ -314,12 +314,6 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
                 script = arguments[-1].replace(".", "/") + ".py" if arguments[0] == "-m" else arguments[0]
                 self.assertTrue((self.sdk_root / script).is_file())
         workflow = (self.sdk_root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        block = workflow.split("- name: Run manifest SDK structure, time and Event checks\n", 1)[1]
-        block = block.split("- name: Run manifest SDK type boundary checks", 1)[0]
-        self.assertEqual(set(re.findall(r"--check (sdk[.\w-]+)", block)), set(expected))
-        self.assertIn('--report "${{ runner.temp }}/sdk-structure-time-event.json"', block)
-        self.assertIn("if: always()", block)
-        self.assertIn("path: ${{ runner.temp }}/sdk-structure-time-event.json", block)
         for arguments in expected.values():
             self.assertNotIn("python " + " ".join(arguments), workflow)
         self.assertNotIn("lint-cell-family-literals.py", workflow)
@@ -346,23 +340,13 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
                 self.assertEqual(checks[name]["category"], "static")
                 self.assertEqual(checks[name]["working_directory"], "arkret-rust-sdk")
         workflow = (self.sdk_root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        for start, end, names, report in [
-            ("Run manifest SDK type boundary checks", "Guard default arkret dependency surface",
-             set(list(expected)[:6]), "sdk-type-boundaries.json"),
-            ("Run manifest SDK schema and artifact checks", "Verify all spec-derived SDK surfaces",
-             set(list(expected)[6:]) | {"sdk.generated-contracts"}, "sdk-schema-artifacts.json"),
-        ]:
-            block = workflow.split(f"- name: {start}\n", 1)[1].split(f"- name: {end}\n", 1)[0]
-            self.assertEqual(set(re.findall(r"--check (sdk[.\w-]+)", block)), names)
-            self.assertIn(f'--report "${{{{ runner.temp }}}}/{report}"', block)
-            self.assertIn(f"path: ${{{{ runner.temp }}}}/{report}", block)
-            self.assertIn("if: always()", block)
-        for command in expected.values():
-            self.assertNotIn(" ".join(command), workflow)
-        self.assertEqual(workflow.count("run: ./tools/sync-spec.ps1 -ArtifactsDir"), 1)
-        self.assertIn("run: cargo test --locked --manifest-path tools/spec-codegen/Cargo.toml", workflow)
-        self.assertIn("run: cargo run -p arkret-schema-conformance --example spec_drift_report", workflow)
-        self.assertIn("ARKRET_SPEC_ARTIFACTS: ${{ github.workspace }}/arkret/spec/v1/artifacts", workflow)
+        block = workflow.split("- name: Run manifest SDK schema and artifact checks", 1)[1]
+        self.assertIn("--category static", block)
+        self.assertIn("--repository arkret-rust-sdk", block)
+        self.assertEqual(set(re.findall(r"--skip (sdk[.\w-]+)", block)), {
+            "sdk.wire-type-ownership", "sdk.dependency-matrix", "sdk.test-kit-production-boundary"
+        })
+        self.assertIn('path: ${{ runner.temp }}/sdk-schema-artifacts.json', block)
 
     def test_github_outputs_are_exact_pins(self) -> None:
         self.assertTrue(all("commit" not in entry for entry in self.manifest["repositories"].values()))

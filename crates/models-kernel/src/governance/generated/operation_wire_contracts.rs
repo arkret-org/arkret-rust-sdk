@@ -4,6 +4,7 @@
 // Input: schemas/endpoint-auth-bundle.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/policy.schema.json
+// Input: schemas/recovery-policy.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `policy.schema.json#/$defs/policy_rule/properties/resources/items`.
@@ -35,8 +36,12 @@ pub struct PolicyRule {
     pub rule_id: String,
     pub kind: PolicyRuleKind,
     pub effect: PolicyEffect,
-    #[serde(default, skip_serializing_if = "is_zero_i64")]
-    pub priority: i64,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub priority: Option<i64>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

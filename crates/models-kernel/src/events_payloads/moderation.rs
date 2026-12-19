@@ -52,10 +52,6 @@ pub struct ModerationDecisionPayload {
 #[serde(deny_unknown_fields)]
 pub struct ModerationReviewResolvePayload {
     pub target_ref: ObjectRef,
-    pub resolution: ModerationReviewResolution,
-    pub expected_commit_id: StreamCommitId,
-    #[serde(rename = "decision_event_ids")]
-    pub decision_refs: Vec<EventId>,
     pub issuer_id: DidCoreId,
     pub request_canonical_digest: Hash,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -70,6 +66,10 @@ pub struct ModerationReviewResolvePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub expires_at: Option<Timestamp>,
+    pub expected_commit_id: StreamCommitId,
+    #[serde(rename = "decision_event_ids")]
+    pub decision_refs: Vec<EventId>,
+    pub resolution: ModerationReviewResolution,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

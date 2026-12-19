@@ -1208,3 +1208,5 @@ mod tests {
 }
 
 include!("generated/binding_contracts.rs");
+
+arkret_wire::wire_enum_subset!(limited_pin, super::PinState, Pinned | MethodUnsupported);

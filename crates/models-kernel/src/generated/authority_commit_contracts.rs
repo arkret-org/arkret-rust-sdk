@@ -2,7 +2,16 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/authority-commit-operations.schema.json
 // Input: schemas/common-ids.schema.json
+// Input: schemas/decimal-integers.schema.json
+// Input: schemas/endpoint-auth-bundle.schema.json
+// Input: schemas/realm-authority-bundle.schema.json
+// Input: schemas/realm-authority-handoff.schema.json
+// Input: schemas/realm-state-snapshot.schema.json
+// Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/signer-key-operations.schema.json
+// Input: schemas/stream-commit.schema.json
 // Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart:
@@ -116,8 +125,7 @@ pub struct RealmDeviceHistoricalSignerFact {
     pub accepted_at: Timestamp,
     pub device_id: arkret_wire::DeviceId,
     pub authorization_event_id: EventId,
-    #[serde(rename = "authorized_device_generation")]
-    pub authorized_generation_ref: u64,
+    pub authorized_device_generation: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub applet_admission: Option<arkret_wire::AppletAdmission>,

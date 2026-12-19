@@ -29,7 +29,7 @@ fn key_ceiling_preserves_content_boundary_and_mandatory_controller_review() {
         serde_json::from_value(json!([{"kind":"realm","realm_id":outside}])).unwrap();
     assert!(!agent_session_scope_within_key(&ceiling, &narrowed));
     narrowed = ceiling.clone();
-    narrowed.constraints.clear();
+    narrowed.constraints.make_present().clear();
     assert!(!agent_session_scope_within_key(&ceiling, &narrowed));
     narrowed = ceiling.clone();
     narrowed.actions.push("ak.capability.grant".to_owned());

@@ -893,7 +893,7 @@ mod tests {
         .with_extension("future_hint", json!(true));
         let details = problem.account_revision_stale_details().unwrap().unwrap();
         details.validate_after(after).unwrap();
-        assert!(details.validate_after("ak:cursor:another-cut").is_err());
+        assert!(details.validate_after("ak:cursor:YW5vdGhlci1jdXQ").is_err());
         assert_eq!(details.continuation_cursor(), after);
         let mut wrong_status = problem;
         wrong_status.status = 400;

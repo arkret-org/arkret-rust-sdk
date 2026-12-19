@@ -35,13 +35,24 @@ pub struct PcrGenesisAdmissionInput {
     pub registration_request_digest: Hash,
     pub principal_registration_anchor: PrincipalRegistrationAnchor,
     pub registration_did_evidence: RegistrationDidEvidence,
-    pub identity_creation_control_proof: IdentityCreationControlProof,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub identity_creation_control_proof: Option<IdentityCreationControlProof>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub account_registration_control_proof:
+        Option<arkret_models_identity::AccountRegistrationControlProof>,
     pub genesis_unit: PcrGenesisUnit,
 }
 
 impl PcrGenesisAdmissionInput {
     pub fn validate(&self) -> Result<()> {
-        self.identity_creation_control_proof.validate_shape()?;
         self.principal_registration_anchor.validate()?;
         self.registration_did_evidence.validate_shape()?;
         self.genesis_unit.validate_ordered_envelopes()?;
@@ -60,22 +71,54 @@ impl PcrGenesisAdmissionInput {
             ));
         }
 
-        let proof = &self.identity_creation_control_proof;
         let create = self.genesis_unit.create();
         let authorize = self.genesis_unit.founding_authorize();
         create.validate_proof_bindings_with_digest_suite(canonical::DigestSuite::Sha256)?;
         authorize.validate_proof_bindings_with_digest_suite(canonical::DigestSuite::Sha256)?;
-        if self.principal_id != proof.principal_id
-            || self.did != proof.did
-            || project_did_to_core_id(&self.did)? != self.principal_id
-            || self.pcr_realm_id != proof.pcr_realm_id
-            || self.did_version_id != proof.did_version_id
-            || self.control_key_digest != proof.control_key_digest
+        macro_rules! bind_registration {
+            ($proof:ident) => {{
+                $proof.validate_shape()?;
+                if self.principal_id != $proof.principal_id
+                    || self.did != $proof.did
+                    || self.pcr_realm_id != $proof.pcr_realm_id
+                    || self.did_version_id != $proof.did_version_id
+                    || self.control_key_digest != $proof.control_key_digest
+                    || self.principal_registration_anchor.canonical_digest()?
+                        != $proof.registration_anchor_digest
+                    || $proof.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
+                {
+                    return Err(WireError::Protocol(
+                        "PCR registration proof binding mismatch".into(),
+                    ));
+                }
+                (
+                    &$proof.realm_create_payload_digest,
+                    &$proof.founding_authorize_payload_digest,
+                )
+            }};
+        }
+        let (expected_create, expected_authorize) = match (
+            &self.identity_creation_control_proof,
+            &self.account_registration_control_proof,
+        ) {
+            (Some(proof), None)
+                if self.registration_did_evidence.accepted_at.is_some()
+                    && proof.proof_kind.registration_anchor_kind()
+                        == self.principal_registration_anchor.anchor_kind() =>
+            {
+                bind_registration!(proof)
+            }
+            (None, Some(proof)) if self.registration_did_evidence.validated_at.is_some() => {
+                bind_registration!(proof)
+            }
+            _ => {
+                return Err(WireError::Protocol(
+                    "PCR registration proof and evidence branches differ".into(),
+                ));
+            }
+        };
+        if project_did_to_core_id(&self.did)? != self.principal_id
             || self.principal_registration_anchor.did() != &self.did
-            || proof.proof_kind.registration_anchor_kind()
-                != self.principal_registration_anchor.anchor_kind()
-            || self.principal_registration_anchor.canonical_digest()?
-                != proof.registration_anchor_digest
             || self.registration_did_evidence.principal_id != self.principal_id
             || self.registration_did_evidence.did != self.did
             || self.registration_did_evidence.version_id != self.did_version_id
@@ -85,7 +128,6 @@ impl PcrGenesisAdmissionInput {
                     .declared_method_history_head()?
                     .as_str()
             || self.registration_did_evidence.control_key_digest != self.control_key_digest
-            || proof.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
             || create.actor_id.signing_principal_id() != Some(&self.principal_id)
             || create.realm_id().as_ref() != Some(&self.pcr_realm_id)
             || authorize.actor_id.signing_principal_id() != Some(&self.principal_id)
@@ -103,12 +145,11 @@ impl PcrGenesisAdmissionInput {
             &authorize_payload_value,
             canonical::DigestSuite::Sha256,
         )?;
-        if create_payload_digest != proof.realm_create_payload_digest
-            || authorize_payload_digest != proof.founding_authorize_payload_digest
+        if &create_payload_digest != expected_create
+            || &authorize_payload_digest != expected_authorize
         {
             return Err(WireError::Protocol(
-                "PCR genesis relay payload digest does not match identity creation proof"
-                    .to_owned(),
+                "PCR genesis relay payload digest does not match the registration proof".to_owned(),
             ));
         }
 
@@ -136,11 +177,11 @@ impl PcrGenesisAdmissionInput {
         let authorize_payload: DeviceAuthorizePayload =
             decode_payload_after_kind_validation(authorize)?;
         let expected_authorize_verification_method =
-            format!("{}#{}", proof.did, descriptor.device_id);
+            format!("{}#{}", self.did, descriptor.device_id);
         let authorized_by_root = matches!(
             &authorize_payload.authorized_by,
             DeviceOrPrincipalRef::Principal(principal_id)
-                if principal_id == &proof.principal_id
+                if principal_id == &self.principal_id
         );
         let create_proof = create.producer_proof.as_ref();
         let authorize_proof = authorize.producer_proof.as_ref();

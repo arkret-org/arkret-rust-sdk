@@ -930,18 +930,6 @@ pub struct PollResponseHead {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MessageCreatePayload {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub participant_authority_digest: Option<Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
-    )]
-    pub audience_revision: Option<u64>,
     pub strand_id: StrandId,
     #[serde(
         deserialize_with = "deserialize_discussion_track",
@@ -973,8 +961,11 @@ pub struct MessageCreatePayload {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub encrypted_metadata: Option<EncryptedEnvelope>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub blob_refs: Vec<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub blob_refs: arkret_canonical::OptionalField<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
@@ -987,6 +978,18 @@ pub struct MessageCreatePayload {
         deserialize_with = "deserialize_poll_response_heads"
     )]
     pub poll_response_heads: Vec<PollResponseHead>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub participant_authority_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
+    )]
+    pub audience_revision: Option<u64>,
 }
 
 fn deserialize_discussion_track<'de, D: serde::Deserializer<'de>>(
@@ -1076,7 +1079,7 @@ impl MessageCreatePayload {
             encrypted_content: None,
             metadata: None,
             encrypted_metadata: None,
-            blob_refs: Vec::new(),
+            blob_refs: Default::default(),
             reply_to_id: None,
             poll_response_heads: Vec::new(),
         }
@@ -1108,7 +1111,7 @@ impl MessageCreatePayload {
             encrypted_content: Some(encrypted_content),
             metadata: None,
             encrypted_metadata: None,
-            blob_refs: Vec::new(),
+            blob_refs: Default::default(),
             reply_to_id: None,
             poll_response_heads: Vec::new(),
         }

@@ -344,7 +344,7 @@ mod tests {
         let request = client
             .apply_request_options(
                 request,
-                &ClientRequestOptions::new().wait_for("ak:cursor:01"),
+                &ClientRequestOptions::new().wait_for("ak:cursor:MDE"),
             )
             .unwrap()
             .build()
@@ -353,7 +353,7 @@ mod tests {
             request.url().as_str(),
             "https://example.org/deploy/_arkret/self/account/subscribe?catchup=true"
         );
-        assert_eq!(request.headers()[crate::HEADER_WAIT_FOR], "ak:cursor:01");
+        assert_eq!(request.headers()[crate::HEADER_WAIT_FOR], "ak:cursor:MDE");
         let count = REVERSE_LOOKUPS.with(|count| count.get());
         eprintln!("dynamic account subscribe with wait-for: {count} registry reverse lookups");
         assert_eq!(count, 1);

@@ -178,8 +178,11 @@ pub struct MemberIdentityUpdatePayload {
     #[serde(rename = "member_actor_id")]
     pub member_id: ActorId,
     pub segment: MemberIdentitySegment,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub replaces: Vec<MemberIdentityReplacementRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub replaces: arkret_canonical::OptionalField<Vec<MemberIdentityReplacementRef>>,
     pub identity_payload: IdentityPayloadCarrier,
     /// Optimistic concurrency guard. When present, MUST equal the
     /// writer-observed effective-set digest computed by
@@ -463,7 +466,7 @@ mod tests {
         let payload_a = MemberIdentityUpdatePayload {
             member_id: fake_actor("alice"),
             segment: MemberIdentitySegment::MemberIdentity,
-            replaces: vec![],
+            replaces: Default::default(),
             identity_payload: carrier_a,
             expected_state_digest: None,
         };
@@ -473,7 +476,8 @@ mod tests {
             replaces: vec![MemberIdentityReplacementRef {
                 event_id: event_a.clone(),
                 payload_digest: digest_a,
-            }],
+            }]
+            .into(),
             identity_payload: carrier_b,
             expected_state_digest: None,
         };
@@ -501,7 +505,7 @@ mod tests {
         let payload_a = MemberIdentityUpdatePayload {
             member_id: fake_actor("alice"),
             segment: MemberIdentitySegment::MemberIdentity,
-            replaces: vec![],
+            replaces: Default::default(),
             identity_payload: carrier_a,
             expected_state_digest: None,
         };
@@ -515,7 +519,8 @@ mod tests {
                     "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
                 )
                 .unwrap(),
-            }],
+            }]
+            .into(),
             identity_payload: carrier_b,
             expected_state_digest: None,
         };

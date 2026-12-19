@@ -23,7 +23,6 @@ fn protocol_error(message: impl Into<String>) -> WireError {
 /// Closed `kind` discriminator of `committed-event-subscribe-frame.schema.json`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 pub enum CommittedEventSubscribeFrameKind {
     CommittedEvent,
     Checkpoint,

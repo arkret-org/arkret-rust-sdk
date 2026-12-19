@@ -2,8 +2,19 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/authority-commit-operations.schema.json
 // Input: schemas/common-ids.schema.json
+// Input: schemas/detached-object-signature.schema.json
+// Input: schemas/event-envelope.schema.json
+// Input: schemas/identity-resolution.schema.json
+// Input: schemas/key-backup-active-series.schema.json
+// Input: schemas/key-backup.schema.json
 // Input: schemas/keys-operations.schema.json
 // Input: schemas/realm-actor-material.schema.json
+// Input: schemas/realm-actor.schema.json
+// Input: schemas/realm-authority-handoff.schema.json
+// Input: schemas/signer-key-operations.schema.json
+// Input: schemas/stream-commit.schema.json
+// Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_response_body`.

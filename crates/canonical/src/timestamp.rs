@@ -35,7 +35,7 @@ impl Timestamp {
     pub const UNIX_EPOCH: Self = Self(UNIX_EPOCH);
 
     pub fn now() -> Self {
-        Self::from_jiff(jiff::Timestamp::now())
+        crate::canonical::normalize_timestamp_canonical(Self::from_jiff(jiff::Timestamp::now()))
     }
 
     pub fn from_jiff(value: jiff::Timestamp) -> Self {
@@ -182,13 +182,17 @@ impl fmt::Display for Timestamp {
 }
 impl Serialize for Timestamp {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.format_rfc3339(true))
+        if self.subsec_nanosecond() % 1_000_000 != 0 || self.utc_datetime().year() < 0 {
+            return Err(serde::ser::Error::custom(
+                "expected a four-digit UTC year and exact milliseconds",
+            ));
+        }
+        serializer.serialize_str(&crate::canonical::format_timestamp_canonical(*self))
     }
 }
 impl<'de> Deserialize<'de> for Timestamp {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        String::deserialize(deserializer)?
-            .parse()
+        crate::canonical::parse_timestamp_canonical(&String::deserialize(deserializer)?)
             .map_err(serde::de::Error::custom)
     }
 }

@@ -333,8 +333,8 @@ impl AppletManagedActorAuthoringContext {
 #[serde(deny_unknown_fields)]
 pub struct AppletRevokeRequestBody {
     pub revoke_plan_digest: Hash,
-    pub service_id: DidCoreId,
     pub effective_scope: ScopeRef,
+    pub service_id: DidCoreId,
     pub reason_code: ReasonCode,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub revoke_mode: AppletRevokeMode,
@@ -463,8 +463,8 @@ impl AppletInstallResponseBody {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppletRevokePreviewRequestBody {
-    pub service_id: DidCoreId,
     pub effective_scope: ScopeRef,
+    pub service_id: DidCoreId,
     pub reason_code: ReasonCode,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub revoke_mode: AppletRevokeMode,
@@ -746,10 +746,16 @@ pub struct AppletRevokeResponseBody {
     pub revoke_plan_digest: Hash,
     pub status: AppletRevokeSagaStatus,
     pub steps: Vec<AppletRevokeStep>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub revoked_refs: Vec<AppletRevokeEffectRef>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub rejections: Vec<AppletScopeRejection>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub revoked_refs: arkret_canonical::OptionalField<Vec<AppletRevokeEffectRef>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub rejections: arkret_canonical::OptionalField<Vec<AppletScopeRejection>>,
 }
 
 impl AppletRevokeResponseBody {
@@ -1357,8 +1363,11 @@ pub struct AppletProtocolMetadata {
     )]
     pub icon_blob_ref: Option<BlobRef>,
     pub field_definitions: BTreeMap<String, FieldDefinition>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub instances: Vec<ProtocolInstance>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub instances: arkret_canonical::OptionalField<Vec<ProtocolInstance>>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -1859,8 +1868,11 @@ use arkret_models_kernel::governance::grant_constraint::{
 #[serde(deny_unknown_fields)]
 pub struct InstallCapabilityGrantIntent {
     pub actions: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub constraints: Vec<GrantConstraint>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub constraints: arkret_canonical::OptionalField<Vec<GrantConstraint>>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -2155,7 +2167,7 @@ impl AppletInstallAuthoringRequestBasis {
             common = Some(pair);
             capability_grants.push(InstallCapabilityGrantIntent {
                 actions: g.actions,
-                constraints: g.constraints,
+                constraints: g.constraints.into(),
             });
         }
         let (issued_at, source) =

@@ -1,6 +1,8 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/event-envelope.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/space.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `event-payload.schema.json#/$defs/space_create_payload`.

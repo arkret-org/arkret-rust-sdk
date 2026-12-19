@@ -1,7 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/account-operations.schema.json
 // Input: schemas/common-ids.schema.json
+// Input: schemas/detached-object-signature.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/realm-genesis.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json

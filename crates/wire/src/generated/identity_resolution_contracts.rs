@@ -1,5 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/common-ids.schema.json
 // Input: schemas/identity-resolution.schema.json
 // Bindings: tools/closed-model-bindings.json
 

@@ -704,6 +704,7 @@ pub struct SidecarProjectResumeView {
     #[serde(rename = "solo_intent_event_id")]
     pub solo_intent_event_ref: EventId,
     pub participant_authority: SidecarParticipantAuthorityPreimage,
+    #[serde(with = "project_encryption")]
     pub encryption_mode: SidecarEncryptionMode,
     #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
@@ -828,3 +829,9 @@ mod tests;
 include!("generated/sidecar_contracts.rs");
 
 include!("generated/sidecar_participant_authority.rs");
+
+arkret_wire::wire_enum_subset!(
+    project_encryption,
+    super::SidecarEncryptionMode,
+    MlsRequired
+);

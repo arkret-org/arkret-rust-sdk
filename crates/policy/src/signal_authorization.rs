@@ -497,15 +497,17 @@ pub fn product_policies_allow(
                 && rule.parameters.is_none()
                 && rule.review_requirement.is_none();
             if !evaluable {
-                unknown = Some(unknown.map_or(rule.priority, |held| held.max(rule.priority)));
+                unknown = Some(unknown.map_or(rule.priority.unwrap_or_default(), |held| {
+                    held.max(rule.priority.unwrap_or_default())
+                }));
                 continue;
             }
             matched = Some(match matched {
-                Some((priority, effect)) if priority == rule.priority => {
+                Some((priority, effect)) if priority == rule.priority.unwrap_or_default() => {
                     (priority, effect.max(rank(&rule.effect)))
                 }
-                Some(held) if held.0 > rule.priority => held,
-                _ => (rule.priority, rank(&rule.effect)),
+                Some(held) if held.0 > rule.priority.unwrap_or_default() => held,
+                _ => (rule.priority.unwrap_or_default(), rank(&rule.effect)),
             });
         }
         if unknown.is_some_and(|priority| matched.is_none_or(|held| priority >= held.0)) {
@@ -720,13 +722,13 @@ mod tests {
             "deny",
         )]);
         assert!(gate(&evidence));
-        evidence.current_product_policies.as_mut().unwrap()[0].rules[0].priority = 2;
+        evidence.current_product_policies.as_mut().unwrap()[0].rules[0].priority = Some(2);
         assert!(!gate(&evidence));
         evidence.current_product_policies.as_mut().unwrap()[0]
             .rules
             .reverse();
         assert!(!gate(&evidence));
-        evidence.current_product_policies.as_mut().unwrap()[0].rules[0].priority = 3;
+        evidence.current_product_policies.as_mut().unwrap()[0].rules[0].priority = Some(3);
         assert!(gate(&evidence));
         let allow = evidence.current_product_policies.as_mut().unwrap()[0].clone();
         evidence.historical_product_policies = vec![policy(
@@ -851,8 +853,10 @@ mod tests {
             negative.constraints = vec![GrantConstraint::new(
                 GrantConstraintKind::ScopeLimitation,
                 effect,
-            )];
-            negative.constraints[0].allowed_session_ids = vec!["unknown-private-session".into()];
+            )]
+            .into();
+            negative.constraints.make_present()[0].allowed_session_ids =
+                vec!["unknown-private-session".into()];
             evidence.grants = vec![negative.clone()];
             assert!(!gate(&evidence));
             evidence.grants.clear();
@@ -993,7 +997,7 @@ mod tests {
                 let mut unknown =
                     GrantConstraint::new(GrantConstraintKind::ScopeLimitation, effect);
                 unknown.allowed_session_ids = vec!["private-unavailable-session".into()];
-                grant.constraints.push(unknown);
+                grant.constraints.make_present().push(unknown);
                 assert!(!allowed(&evidence));
             }
         }

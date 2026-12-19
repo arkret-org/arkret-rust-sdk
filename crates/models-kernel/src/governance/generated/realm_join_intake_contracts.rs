@@ -2,8 +2,10 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/common-ids.schema.json
+// Input: schemas/event-payload.schema.json
 // Input: schemas/realm-join-intake.schema.json
 // Input: schemas/stream-commit.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `realm-join-intake.schema.json#/$defs/peer_bootstrap_request_body`.

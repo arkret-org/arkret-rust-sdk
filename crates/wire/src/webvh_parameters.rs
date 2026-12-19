@@ -79,3 +79,96 @@ mod tests {
         assert!(!did_webvh_v1_effective_portable(true, &disable).unwrap());
     }
 }
+
+// Native documents keep their original properties for hashing. These projections
+// check the method envelope without serializing a normalized replacement.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct NativeLogEntry {
+    version_id: String,
+    version_time: String,
+    parameters: Map<String, Value>,
+    state: Map<String, Value>,
+    proof: Vec<Map<String, Value>>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct NativeWitnessRecord {
+    version_id: String,
+    proof: Vec<Map<String, Value>>,
+}
+
+fn check_log<T: serde::Serialize>(entries: &[T]) -> Result<()> {
+    if !(1..=4096).contains(&entries.len()) {
+        return Err(WireError::Protocol("invalid WebVH log length".into()));
+    }
+    for (index, raw) in entries.iter().enumerate() {
+        let entry: NativeLogEntry = serde_json::from_value(serde_json::to_value(raw)?)?;
+        validate_did_webvh_v1_parameter_names(entry.parameters.keys().map(String::as_str))?;
+        if (index == 0 || entry.parameters.contains_key("method"))
+            && entry.parameters.get("method").and_then(Value::as_str) != Some("did:webvh:1.0")
+        {
+            return Err(WireError::Protocol("invalid WebVH method".into()));
+        }
+        if !matches!(entry.version_id.split_once('-'),Some((seq,hash)) if seq==(index+1).to_string()&&!hash.is_empty())
+            || entry
+                .version_time
+                .parse::<arkret_canonical::Timestamp>()
+                .is_err()
+            || !entry
+                .state
+                .get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| id.starts_with("did:webvh:"))
+            || entry.proof.is_empty()
+        {
+            return Err(WireError::Protocol("invalid WebVH native log entry".into()));
+        }
+    }
+    Ok(())
+}
+
+fn check_witnesses<T: serde::Serialize>(records: &[T]) -> Result<()> {
+    if records.len() > 4096 {
+        return Err(WireError::Protocol("too many WebVH witness records".into()));
+    }
+    let mut versions = std::collections::BTreeSet::new();
+    for raw in records {
+        let record: NativeWitnessRecord = serde_json::from_value(serde_json::to_value(raw)?)?;
+        if record.version_id.is_empty()
+            || !versions.insert(record.version_id)
+            || record.proof.is_empty()
+        {
+            return Err(WireError::Protocol("invalid WebVH witness record".into()));
+        }
+    }
+    Ok(())
+}
+
+macro_rules! native_history {
+    ($module:ident, $check:ident) => {
+        pub mod $module {
+            pub fn serialize<T: serde::Serialize, S: serde::Serializer>(
+                rows: &[T],
+                s: S,
+            ) -> std::result::Result<S::Ok, S::Error> {
+                super::$check(rows).map_err(serde::ser::Error::custom)?;
+                serde::Serialize::serialize(rows, s)
+            }
+            pub fn deserialize<
+                'de,
+                T: serde::Deserialize<'de> + serde::Serialize,
+                D: serde::Deserializer<'de>,
+            >(
+                d: D,
+            ) -> std::result::Result<Vec<T>, D::Error> {
+                let rows = <Vec<T> as serde::Deserialize>::deserialize(d)?;
+                super::$check(&rows).map_err(serde::de::Error::custom)?;
+                Ok(rows)
+            }
+        }
+    };
+}
+native_history!(log_entries, check_log);
+native_history!(witness_records, check_witnesses);

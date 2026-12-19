@@ -1087,6 +1087,7 @@ pub enum MembershipCompensationTerminalStatus {
 #[serde(deny_unknown_fields)]
 pub struct MembershipCompensationTerminalCertificate {
     pub admission_id: Uuid,
+    pub delegation_id: MembershipCompensationDelegationRef,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1094,7 +1095,6 @@ pub struct MembershipCompensationTerminalCertificate {
     )]
     #[serde(rename = "join_commit_id")]
     pub join_commit_ref: Option<StreamCommitId>,
-    pub delegation_id: MembershipCompensationDelegationRef,
     pub status: MembershipCompensationTerminalStatus,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub certified_at: Timestamp,
@@ -3178,7 +3178,7 @@ impl RealmDeviceHistoricalSignerFact {
                 .actor_id
                 .as_realm_actor_id()
                 .is_none_or(|actor| Some(&actor.realm_id) != event.scope_ref.realm_id())
-            || self.authorized_generation_ref == 0
+            || self.authorized_device_generation == 0
             || self
                 .verification_method
                 .as_str()

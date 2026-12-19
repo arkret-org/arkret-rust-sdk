@@ -89,7 +89,7 @@ impl GhostActorProfileRequest {
             agent_slug: None,
             avatar_blob_ref: self.avatar_blob_ref.clone(),
             accountable_principal_ids: None,
-            profile_fields,
+            profile_fields: profile_fields.into(),
         })
     }
 }

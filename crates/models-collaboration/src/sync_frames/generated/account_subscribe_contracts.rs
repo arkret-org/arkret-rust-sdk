@@ -1,5 +1,6 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/account-state-view.schema.json
 // Input: schemas/account-subscribe-frame.schema.json
 // Input: schemas/common-ids.schema.json
 // Bindings: tools/closed-model-bindings.json

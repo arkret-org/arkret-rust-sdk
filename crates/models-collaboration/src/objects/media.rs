@@ -6,10 +6,6 @@ use serde::{Deserialize, Serialize};
 
 pub const MEDIA_ICE_BUCKET_SECONDS: i64 = 300;
 
-fn is_false(value: &bool) -> bool {
-    !*value
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -43,8 +39,12 @@ pub struct MediaIceConfigurationResponseBody {
     pub refresh_lead_ms: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub turn_required: bool,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub turn_required: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
@@ -328,6 +328,10 @@ struct CallMediaTokenExchangeOutcomeWire {
 #[serde(try_from = "CallMediaTokenExchangeOutcomeWire")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct CallMediaTokenExchangeResponseBody {
+    pub scope_ref: ScopeRef,
+    pub call_id: CallId,
+    pub actor_id: ActorId,
+    pub endpoint: EndpointId,
     #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
     pub focus_id: String,
     pub connect_url: String,
@@ -337,10 +341,6 @@ pub struct CallMediaTokenExchangeResponseBody {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
     pub backend_kind: MediaBackendKind,
-    pub scope_ref: ScopeRef,
-    pub call_id: CallId,
-    pub actor_id: ActorId,
-    pub endpoint: EndpointId,
     pub media: crate::call_invitation::CallInvitationMedia,
 }
 

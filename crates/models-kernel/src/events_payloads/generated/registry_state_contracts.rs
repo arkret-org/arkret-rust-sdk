@@ -21,6 +21,7 @@ pub struct PolicyActionDocument {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SchemaDefineStatePayload {
+    #[serde(with = "schema_document")]
     pub value: Map<String, Value>,
 }
 

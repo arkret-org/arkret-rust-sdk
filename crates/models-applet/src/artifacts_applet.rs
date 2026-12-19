@@ -146,3 +146,72 @@ where
 }
 
 include!("generated/artifacts_applet_contracts.rs");
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PlannedEventWire {
+    event_kind: String,
+    payload: BTreeMap<String, Value>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    semantic_refs: Option<Vec<SemanticRef>>,
+}
+
+impl PlannedEvent {
+    fn validate_payload(&self) -> arkret_wire::Result<()> {
+        if let Some(refs) = &self.semantic_refs {
+            if !(1..=128).contains(&refs.len())
+                || refs.iter().enumerate().any(|(i, r)| refs[..i].contains(r))
+            {
+                return Err(arkret_wire::WireError::Protocol(
+                    "invalid planned semantic references".into(),
+                ));
+            }
+        }
+        let payload = serde_json::to_value(&self.payload)?;
+        match self.event_kind.as_str() {
+            crate::AppletRegistrationPayload::KIND => {
+                crate::applet::check_registration_projection(payload)
+            }
+            kind if kind == arkret_wire::EventKind::CapabilityGrant.as_str() => {
+                let grant: arkret_models_kernel::events_payloads::capability::CapabilityGrantPayload = serde_json::from_value(payload)?;
+                grant.validate_identifiers()
+            }
+            _ => Err(arkret_wire::WireError::Protocol(
+                "unknown planned event".into(),
+            )),
+        }
+    }
+}
+
+impl TryFrom<PlannedEventWire> for PlannedEvent {
+    type Error = arkret_wire::WireError;
+    fn try_from(wire: PlannedEventWire) -> arkret_wire::Result<Self> {
+        let event = Self {
+            event_kind: wire.event_kind,
+            payload: wire.payload,
+            semantic_refs: wire.semantic_refs,
+        };
+        event.validate_payload()?;
+        Ok(event)
+    }
+}
+
+impl Serialize for PlannedEvent {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        self.validate_payload().map_err(serde::ser::Error::custom)?;
+        let mut event = s.serialize_struct(
+            "PlannedEvent",
+            2 + usize::from(self.semantic_refs.is_some()),
+        )?;
+        event.serialize_field("event_kind", &self.event_kind)?;
+        event.serialize_field("payload", &self.payload)?;
+        if let Some(refs) = &self.semantic_refs {
+            event.serialize_field("semantic_refs", refs)?;
+        }
+        event.end()
+    }
+}

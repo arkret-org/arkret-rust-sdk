@@ -36,12 +36,6 @@ fn deserialize_key_method<'de, D: serde::Deserializer<'de>>(
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackageClaimAttestation {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub endpoint_auth_bundle_id: Option<crate::EndpointAuthBundleId>,
     pub issuer_station_id: DidCoreId,
     pub source_station_id: DidCoreId,
     #[serde(with = "crate::claim_request_id")]
@@ -79,6 +73,12 @@ pub struct KeyPackageClaimAttestation {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub leaf_allocation_digest: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub endpoint_auth_bundle_id: Option<crate::EndpointAuthBundleId>,
     pub signature: KeyOperationSignature,
 }
 
@@ -347,13 +347,13 @@ pub struct MlsJoinReservation {
     pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    pub signature: KeyOperationSignature,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_claim_max_count"
     )]
     pub post_join_claim_max_count: Option<u8>,
+    pub signature: KeyOperationSignature,
 }
 
 fn deserialize_claim_max_count<'de, D: serde::Deserializer<'de>>(

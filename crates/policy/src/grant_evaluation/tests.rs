@@ -239,7 +239,7 @@ fn grant(
         "status": "active"
     }))
     .unwrap();
-    grant.constraints = constraints;
+    grant.constraints = constraints.into();
     grant
 }
 
@@ -710,7 +710,7 @@ fn recurrence_allows(grants: &[CapabilityGrant], instant: &str) -> bool {
 fn signed_audit_horizon_stops_at_recurring_and_physical_boundaries() {
     let mut grants = recurring(GrantConstraintRecurrence {
         frequency: Some(GrantConstraintRecurrenceFrequency::Weekly),
-        days: vec![GrantConstraintRecurrenceDay::Mon],
+        days: vec![GrantConstraintRecurrenceDay::Mon].into(),
         window_start: Some("09:00:00".into()),
         window_end: Some("17:00:30".into()),
         timezone: Some("Asia/Shanghai".into()),
@@ -721,13 +721,13 @@ fn signed_audit_horizon_stops_at_recurring_and_physical_boundaries() {
         capability_grant_temporal_horizon(&grants[0], now, now + SignedDuration::from_secs(60)),
         at("2026-09-21T09:00:30Z")
     );
-    grants[0].constraints[0].expires_at = Some(at("2026-09-21T09:00:12.123Z"));
+    grants[0].constraints.make_present()[0].expires_at = Some(at("2026-09-21T09:00:12.123Z"));
     assert_eq!(
         capability_grant_temporal_horizon(&grants[0], now, now + SignedDuration::from_secs(60)),
         at("2026-09-21T09:00:12.123Z")
     );
     let tolerated = at("2026-09-21T09:05:00Z");
-    grants[0].constraints[0].expires_at = None;
+    grants[0].constraints.make_present()[0].expires_at = None;
     assert_eq!(
         capability_grant_temporal_horizon(
             &grants[0],
@@ -743,7 +743,7 @@ fn weekly_windows_match_local_days_hours_and_midnight_crossings() {
     // 2026-09-21 is a Monday.
     let office = recurring(GrantConstraintRecurrence {
         frequency: Some(GrantConstraintRecurrenceFrequency::Weekly),
-        days: vec![GrantConstraintRecurrenceDay::Mon],
+        days: vec![GrantConstraintRecurrenceDay::Mon].into(),
         window_start: Some("09:00".to_owned()),
         window_end: Some("17:00:00".to_owned()),
         timezone: Some("Asia/Shanghai".to_owned()),
@@ -760,7 +760,7 @@ fn weekly_windows_match_local_days_hours_and_midnight_crossings() {
     assert!(!recurrence_allows(&office, "2026-09-22T01:00:00Z"));
 
     let night = recurring(GrantConstraintRecurrence {
-        days: vec![GrantConstraintRecurrenceDay::Mon],
+        days: vec![GrantConstraintRecurrenceDay::Mon].into(),
         window_start: Some("22:00".to_owned()),
         window_end: Some("02:00".to_owned()),
         ..GrantConstraintRecurrence::default()
@@ -1169,8 +1169,8 @@ fn controller_bound_parent_selection_is_canonical_not_quota_free_first() {
         grant(3, &["ak.message.create"], realm_wide(), vec![]),
     ];
     parents.sort_by(|a, b| a.id.cmp(&b.id));
-    parents[0].constraints = vec![rate(GrantConstraintScope::PerActor)];
-    parents[1].constraints.clear();
+    parents[0].constraints = vec![rate(GrantConstraintScope::PerActor)].into();
+    parents[1].constraints.make_present().clear();
     let GrantEvaluation::Allowed(paths) = bounded(
         &agents,
         &parents,
@@ -1490,7 +1490,7 @@ fn verified_approvals_discharge_only_the_exact_grant_constraint_and_action() {
         GrantConstraintEffect::Deny,
     );
     deny.denied_strand_ids = vec![STRAND_A.to_owned()];
-    grants[1].constraints = vec![deny];
+    grants[1].constraints = vec![deny].into();
     assert!(matches!(
         evaluate_grants_with_verified_approvals(&operation, &grants, &[proof]),
         GrantEvaluation::Denied
@@ -1526,7 +1526,7 @@ fn false_grant_approval_requirement_withdraws_only_its_own_review() {
         &grants,
         &[]
     )));
-    grants[0].constraints.push(constraint(
+    grants[0].constraints.make_present().push(constraint(
         GrantConstraintKind::Confidentiality,
         GrantConstraintEffect::RequireReview,
     ));
@@ -1621,13 +1621,15 @@ fn typed_managed_parent(seed: u8, actions: &[&str]) -> CapabilityGrant {
     p.subject = arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(
         service.clone(),
     );
-    p.constraints.push(GrantConstraint::applet_authority(
-        "ak:applet:019d10e0-0000-7000-8000-000000000001"
-            .parse()
-            .unwrap(),
-        service,
-        format!("sha256:{}", "1".repeat(64)).parse().unwrap(),
-    ));
+    p.constraints
+        .make_present()
+        .push(GrantConstraint::applet_authority(
+            "ak:applet:019d10e0-0000-7000-8000-000000000001"
+                .parse()
+                .unwrap(),
+            service,
+            format!("sha256:{}", "1".repeat(64)).parse().unwrap(),
+        ));
     p
 }
 fn typed_managed_child(
@@ -1639,11 +1641,14 @@ fn typed_managed_child(
     let CapabilitySubject::Actor(service) = &parents[0].subject else {
         panic!("Service source")
     };
-    let subject = ActorId::realm(arkret_wire::RealmActorId::new(
-        parents[0].realm_id.clone().unwrap(),
-        "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
-    ).unwrap());
-    let mut constraints = parents[0].constraints.clone();
+    let subject = ActorId::realm(
+        arkret_wire::RealmActorId::new(
+            parents[0].realm_id.clone().unwrap(),
+            "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
+        )
+        .unwrap(),
+    );
+    let mut constraints = parents[0].constraints.clone().into_value();
     for c in &mut constraints {
         if c.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority) {
             c.executed_by = Some(subject.clone());
@@ -1663,7 +1668,7 @@ fn typed_managed_child(
             .flat_map(|p| p.actions.iter().cloned())
             .collect(),
         resources: parents[0].resources.clone(),
-        constraints,
+        constraints: constraints.into(),
         issuer_authority_refs: parents
             .iter()
             .map(|p| IssuerAuthorityRef::Grant {
@@ -1684,8 +1689,8 @@ fn managed_source_contributions_cover_actions_resources_and_full_identity() {
     assert!(validate(&c, &[&a, &b], ManagedActorRole::Bot).is_ok());
     for flag in [None, Some(false), Some(true)] {
         let mut exhausted = a.clone();
-        exhausted.constraints[0].max_authority_depth = Some(0);
-        exhausted.constraints[0].authority_regrant_allowed = flag;
+        exhausted.constraints.make_present()[0].max_authority_depth = Some(0);
+        exhausted.constraints.make_present()[0].authority_regrant_allowed = flag;
         assert_eq!(
             validate(&c, &[&exhausted, &b], ManagedActorRole::Bot),
             Err(AuthorityError::Regrant)
@@ -1703,12 +1708,15 @@ fn managed_source_contributions_cover_actions_resources_and_full_identity() {
         validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Coverage)
     );
-    c.subject = CapabilitySubject::Actor(ActorId::realm(arkret_wire::RealmActorId::new(
-        "ak:realm:AT2LoQ65P6bU2ZDxq9XbubTSMDrqzlK8EFJNmM_pxt62"
-            .parse()
-            .unwrap(),
-        "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
-    ).unwrap()));
+    c.subject = CapabilitySubject::Actor(ActorId::realm(
+        arkret_wire::RealmActorId::new(
+            "ak:realm:AT2LoQ65P6bU2ZDxq9XbubTSMDrqzlK8EFJNmM_pxt62"
+                .parse()
+                .unwrap(),
+            "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
+        )
+        .unwrap(),
+    ));
     assert_eq!(
         validate(&c, &[&a, &b], ManagedActorRole::Bot),
         Err(AuthorityError::Coverage)
@@ -1737,6 +1745,7 @@ fn managed_source_contributions_cover_actions_resources_and_full_identity() {
         Err(AuthorityError::Coverage)
     );
     c.constraints
+        .make_present()
         .iter_mut()
         .find(|v| v.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority))
         .unwrap()
@@ -1759,11 +1768,11 @@ fn managed_window_hygiene_uses_each_actions_contributors() {
         c.expires_at = Some(at(until));
         c
     };
-    a.constraints.push(temporal(
+    a.constraints.make_present().push(temporal(
         "2026-10-01T00:00:00.000Z",
         "2026-10-05T00:00:00.000Z",
     ));
-    b.constraints.push(temporal(
+    b.constraints.make_present().push(temporal(
         "2026-10-03T00:00:00.000Z",
         "2026-10-07T00:00:00.000Z",
     ));
@@ -1774,12 +1783,14 @@ fn managed_window_hygiene_uses_each_actions_contributors() {
     );
     let t = c
         .constraints
+        .make_present()
         .iter_mut()
         .find(|c| c.constraint_kind == GrantConstraintKind::Temporal)
         .unwrap();
     t.not_before = Some(at("2026-10-03T00:00:00.000Z"));
     assert!(validate(&c, &[&a, &b], ManagedActorRole::Bot).is_ok());
     c.constraints
+        .make_present()
         .iter_mut()
         .find(|c| c.constraint_kind == GrantConstraintKind::Temporal)
         .unwrap()
@@ -1870,7 +1881,7 @@ fn current_authority_is_action_local_and_deduplicates_shared_ancestors() {
 #[test]
 fn authority_source_evaluation_keeps_the_original_service_quota_key() {
     let mut parent = typed_managed_parent(209, &["ak.realm.owner"]);
-    parent.constraints = vec![rate(GrantConstraintScope::PerRealm)];
+    parent.constraints = vec![rate(GrantConstraintScope::PerRealm)].into();
     let arkret_models_kernel::governance::grant_constraint::CapabilitySubject::Actor(service) =
         &parent.subject
     else {
@@ -1925,7 +1936,7 @@ fn managed_sources_split_resources_without_joining_unrelated_current_fences() {
         212,
         &["ak.message.create"],
         realm_wide(),
-        body.constraints.clone(),
+        body.constraints.clone().into_value(),
     );
     child.issuer_id = body.issuer_id;
     child.subject = body.subject;
@@ -2038,7 +2049,7 @@ fn a_missing_global_refusal_source_is_not_a_known_revocation() {
         GrantConstraintEffect::Deny,
     );
     constraint.denied_strand_ids = vec![STRAND_A.into()];
-    deny.constraints.push(constraint);
+    deny.constraints.make_present().push(constraint);
     deny.issuer_authority_refs = vec![IssuerAuthorityRef::Grant {
         grant_id: ancestor.id.clone(),
     }];
@@ -2143,6 +2154,7 @@ fn member_read_source_requires_explicit_managed_role_and_exact_applet_binding() 
     ));
     source
         .constraints
+        .make_present()
         .retain(|c| c.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority));
     assert!(!managed_service_source(
         &source,
@@ -2529,6 +2541,7 @@ fn ghost_channel_pairs_are_indivisible_at_issue_and_use() {
     let mut parent = typed_managed_parent(201, &["ak.message.create"]);
     let binding = parent
         .constraints
+        .make_present()
         .iter_mut()
         .find(|c| c.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority))
         .unwrap();
@@ -2544,6 +2557,7 @@ fn ghost_channel_pairs_are_indivisible_at_issue_and_use() {
     ] {
         child
             .constraints
+            .make_present()
             .iter_mut()
             .find(|c| c.constraint_subkind == Some(GrantConstraintSubkind::AppletAuthority))
             .unwrap()

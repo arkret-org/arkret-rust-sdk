@@ -610,6 +610,7 @@ pub struct Notification {
     pub actor_id: ActorId,
     #[serde(flatten)]
     pub source: NotificationSource,
+    #[serde(serialize_with = "serialize_notification_kind")]
     pub notification_kind: NotificationKind,
     pub priority: NotificationPriority,
     pub state: NotificationState,
@@ -631,8 +632,8 @@ struct NotificationWire {
     id: NotificationIdentity,
     schema: NotificationSchema,
     actor_id: ActorId,
-    source_event_id: EventId,
     scope_ref: arkret_wire::ScopeRef,
+    source_event_id: EventId,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
@@ -648,7 +649,7 @@ struct NotificationWire {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     track_name: Option<String>,
-    notification_kind: NotificationKind,
+    notification_kind: OrdinaryNotificationKind,
     priority: NotificationPriority,
     state: NotificationState,
     #[serde(
@@ -682,7 +683,7 @@ impl TryFrom<NotificationWire> for Notification {
             schema: wire.schema,
             actor_id: wire.actor_id,
             source,
-            notification_kind: wire.notification_kind,
+            notification_kind: wire.notification_kind.into(),
             priority: wire.priority,
             state: wire.state,
             preview: wire.preview,
@@ -692,6 +693,15 @@ impl TryFrom<NotificationWire> for Notification {
         notification.validate()?;
         Ok(notification)
     }
+}
+
+fn serialize_notification_kind<S: serde::Serializer>(
+    kind: &NotificationKind,
+    s: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    OrdinaryNotificationKind::try_from(kind)
+        .map_err(serde::ser::Error::custom)?
+        .serialize(s)
 }
 
 impl Notification {

@@ -60,9 +60,6 @@ impl CallAnswerInvitation {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(try_from = "CallParticipantWire")]
 pub struct CallParticipant {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub answer_invitation: Option<CallAnswerInvitation>,
     pub actor_id: ActorId,
     pub endpoint: EndpointId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -83,6 +80,9 @@ pub struct CallParticipant {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_focus_identifier")]
     pub focus_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub answer_invitation: Option<CallAnswerInvitation>,
 }
 
 #[derive(Deserialize)]

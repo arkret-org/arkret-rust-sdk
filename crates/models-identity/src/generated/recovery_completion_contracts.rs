@@ -1,6 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/recovery-authority.schema.json
+// Input: schemas/security-transaction.schema.json
+// Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `recovery-authority.schema.json#/$defs/recovery_completion_grant_request_body`.

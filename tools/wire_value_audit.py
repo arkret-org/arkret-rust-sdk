@@ -32,7 +32,9 @@ WORKSPACE_ROOT = ROOT.parent
 DEFAULT_SPEC_ROOT = ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
 DEFAULT_ALLOWLIST = ROOT / "tools" / "wire_value_allowlist.json"
 DEFAULT_INVENTORY = ROOT / "tools" / "wire_value_inventory.json"
-VALUE_RE = re.compile(r"(?<![A-Za-z0-9_])(?:serde_json::)?Value(?![A-Za-z0-9_])")
+RAW_LITERAL = re.compile(r'(?:[bc]?r)(#*)"')
+CHAR_LITERAL = re.compile(r"'(?:[^'\\\n]|\\(?:x[\da-fA-F]{2}|u\{[\da-fA-F_]+\}|.))'")
+VALUE_RE = re.compile(r"(?<![A-Za-z0-9_])(?:serde_json::(?:value::)?)?(?:Raw)?Value(?![A-Za-z0-9_])")
 STRUCT_RE = re.compile(r"\bpub\s+struct\s+([A-Za-z_][A-Za-z0-9_]*)[^;{]*\{")
 FIELD_RE = re.compile(
     r"\bpub\s+(?:r#)?([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.+)\Z",
@@ -220,18 +222,26 @@ def mask_non_code(source: str) -> str:
                 block_depth = 1
                 state = "block_comment"
                 continue
+            if current in "rbc" and (index == 0 or not (source[index - 1].isalnum() or source[index - 1] == "_")):
+                raw = RAW_LITERAL.match(source, index)
+                if raw:
+                    delimiter = '"' + raw[1]
+                    end = source.find(delimiter, raw.end())
+                    if end < 0:
+                        raise ValueError(f"unterminated Rust raw literal at offset {index}")
+                    end += len(delimiter)
+                    chars[index:end] = re.sub(r"[^\n]", " ", source[index:end])
+                    index = end
+                    continue
             if current == '"':
                 chars[index] = " "
                 index += 1
                 state = "string"
                 continue
-            if current == "'" and following and following != "s":
-                end = source.find("'", index + 1, min(index + 8, len(source)))
-                if end != -1 and "\n" not in source[index:end]:
-                    for offset in range(index, end + 1):
-                        chars[offset] = " "
-                    index = end + 1
-                    continue
+            if current == "'" and (literal := CHAR_LITERAL.match(source, index)):
+                chars[index:literal.end()] = " " * (literal.end() - index)
+                index = literal.end()
+                continue
             index += 1
             continue
         if state == "line_comment":
@@ -500,6 +510,32 @@ def normalize_pointer(raw: str) -> str:
     return value
 
 
+CARRIER = re.compile(
+    r"\b(?:(pub)\s+)?(struct|enum)\s+(\w+)\s*(?:<[^;{}]*?>\s*)?(?:where\s+[^;{]*)?([({])"
+)
+
+
+def carrier_fields(body: str, code: str, kind: str, opening: str, public: bool):
+    for index, (offset, raw) in enumerate(split_top_level_fields(body, code)):
+        part = code[offset:offset + len(raw)]
+        item = re.sub(r"^(?:\s*#\s*\[[^]]*\])*\s*", "", part)
+        if kind == "enum":
+            arm = re.match(r"(\w+)\s*([({])", item)
+            if arm:
+                start = len(part) - len(item) + arm.end()
+                stop = part.rfind(")" if arm[2] == "(" else "}")
+                for pos, name, typ in carrier_fields(
+                    raw[start:stop], part[start:stop], "struct", arm[2], False
+                ):
+                    yield offset + start + pos, f"{arm[1]}.{name}", typ
+        elif opening == "(":
+            yield offset, str(index), re.sub(r"^pub(?:\([^)]*\))?\s+", "", item)
+        else:
+            field = re.match(r"(pub(?:\([^)]*\))?\s+)?(?:r#)?(\w+)\s*:(?!:)\s*(.+)", item, re.S)
+            if field and (not public or field[1]):
+                yield offset, field[2], field[3]
+
+
 def scan_file(
     path: Path, repository_root: Path, repository: str
 ) -> list[PublicValueField]:
@@ -509,40 +545,26 @@ def scan_file(
     parts = repository_relative.split("/")
     crate = parts[1] if len(parts) > 2 and parts[0] == "crates" else repository
     found: list[PublicValueField] = []
-    for match in STRUCT_RE.finditer(masked):
-        struct_name = match.group(1)
-        opening = masked.find("{", match.start(), match.end())
-        closing = matching_brace(masked, opening)
-        body = source[opening + 1 : closing]
-        masked_body = masked[opening + 1 : closing]
+    for match in CARRIER.finditer(masked):
+        public, kind, struct_name, opener = match.groups()
+        proxy = struct_name.endswith("Wire")
+        if not (public or proxy):
+            continue
+        opening = match.end() - 1
+        closing = matching_delimiter(masked, opening)
+        body = source[opening + 1:closing]
+        code = masked[opening + 1:closing]
         docs = preceding_docs(source, match.start())
         pointer_match = POINTER_RE.search(docs)
         pointer = normalize_pointer(pointer_match.group(1)) if pointer_match else None
-        parsed_fields = []
-        for offset, raw_field in split_top_level_fields(body, masked_body):
-            code = mask_non_code(raw_field).strip()
-            field_match = FIELD_RE.search(code)
-            if not field_match:
-                continue
-            parsed_fields.append((offset, field_match))
-        discriminator = next(
-            (
-                match.group(1)
-                for _, match in parsed_fields
-                if (
-                    match.group(1) != "schema"
-                    and (
-                        match.group(1) in DISCRIMINATOR_FIELDS
-                        or match.group(1).endswith("_kind")
-                    )
-                    and not VALUE_RE.search(match.group(2))
-                )
-            ),
-            None,
-        )
-        for offset, field_match in parsed_fields:
-            field_name = field_match.group(1)
-            rust_type = " ".join(field_match.group(2).split())
+        fields = list(carrier_fields(body, code, kind, opener, bool(public and not proxy)))
+        discriminator = next((
+            name for _, name, typ in fields if name != "schema"
+            and (name in DISCRIMINATOR_FIELDS or name.endswith("_kind"))
+            and not VALUE_RE.search(typ)
+        ), None)
+        for offset, field_name, typ in fields:
+            rust_type = " ".join(typ.split())
             if not VALUE_RE.search(rust_type):
                 continue
             absolute_offset = opening + 1 + offset

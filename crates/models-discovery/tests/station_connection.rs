@@ -32,7 +32,8 @@ fn description() -> ServiceDescribe {
             extra: Default::default(),
         },
         extra: Default::default(),
-    }];
+    }]
+    .into();
     value
 }
 
@@ -66,7 +67,8 @@ fn preconfigured_identity_and_trust_domain_cannot_be_overwritten() {
 fn unchanged_station_does_not_authorize_changed_issuer_or_authority() {
     let pin = binding(&description()).unwrap();
     let mut changed = description();
-    changed.authentication_metadata.methods[0].issuer_uri = Some("https://attacker.example".into());
+    changed.authentication_metadata.methods.make_present()[0].issuer_uri =
+        Some("https://attacker.example".into());
     assert!(pin.require_same(&binding(&changed).unwrap()).is_err());
     changed = description();
     changed
@@ -82,12 +84,20 @@ fn unchanged_station_does_not_authorize_changed_issuer_or_authority() {
 fn method_order_extensions_and_resolution_version_are_not_identity_changes() {
     let pin = binding(&description()).unwrap();
     let mut changed = description();
-    changed.authentication_metadata.methods[0].scopes.reverse();
+    changed.authentication_metadata.methods.make_present()[0]
+        .scopes
+        .reverse();
+    let duplicate = changed.authentication_metadata.methods[0].clone();
     changed
         .authentication_metadata
         .methods
-        .push(changed.authentication_metadata.methods[0].clone());
-    changed.authentication_metadata.methods.reverse();
+        .make_present()
+        .push(duplicate);
+    changed
+        .authentication_metadata
+        .methods
+        .make_present()
+        .reverse();
     changed.authentication_metadata.extra =
         arkret_wire::XExtensionMap::new([("x_note".to_owned(), serde_json::json!("new"))].into())
             .unwrap();

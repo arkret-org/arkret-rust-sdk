@@ -630,7 +630,7 @@ fn install_plan_digest_excludes_itself_and_scope_round_trips() {
     let mut plan = AppletInstallPlan {
         service_id: service("slackbridge"),
         schema: "ak.schema.applet_install_plan.v1".to_owned(),
-        plan_id: PlanId::new("ak:plan:plan_1").unwrap(),
+        plan_id: PlanId::new("ak:plan:cGxhbl8x").unwrap(),
         applet_id: AppletId::new("ak:applet:01904100-0000-7000-8000-aaaaaaaaaaaa").unwrap(),
         package_digest: sample_epoch(),
         registration_epoch: sample_epoch(),
@@ -938,7 +938,7 @@ fn preview_request(package: AppletPackage) -> AppletInstallPrepareRequestBody {
             authority_ref,
             capability_grants: vec![arkret_models_applet::InstallCapabilityGrantIntent {
                 actions: vec!["ak.message.create".to_owned()],
-                constraints: vec![],
+                constraints: Default::default(),
             }],
         },
         applet_package: package,
@@ -986,7 +986,7 @@ fn install_preview_preserves_explicit_ghost_permissions_without_implying_lookup(
         location_id: "C42".into(),
         strand_id: arkret_wire::StrandId::from_event_id(&intent.authority_ref),
     }]);
-    intent.capability_grants[0].constraints = vec![binding.clone()];
+    intent.capability_grants[0].constraints = vec![binding.clone()].into();
     let (scopes, events) = intent.project_grants(package, authority.clone()).unwrap();
     assert_eq!(scopes[0].constraints, [binding.clone()]);
     assert_eq!(
@@ -997,11 +997,11 @@ fn install_preview_preserves_explicit_ghost_permissions_without_implying_lookup(
     intent.capability_grants[0].actions = vec![resolve.clone()];
     assert!(intent.validate_for(package).is_err());
     binding.ghost_external_namespace = Some(namespace);
-    intent.capability_grants[0].constraints = vec![binding.clone()];
+    intent.capability_grants[0].constraints = vec![binding.clone()].into();
     assert!(intent.validate_for(package).is_err());
     binding.allowed_channel_bindings = None;
     binding.ghost_lookup_namespaces = Some(vec![binding.ghost_external_namespace.take().unwrap()]);
-    intent.capability_grants[0].constraints = vec![binding.clone()];
+    intent.capability_grants[0].constraints = vec![binding.clone()].into();
     assert!(intent.project_grants(package, root).is_err());
     let (scopes, events) = intent.project_grants(package, authority.clone()).unwrap();
     assert_eq!(scopes[0].constraints, [binding.clone()]);
@@ -1018,17 +1018,18 @@ fn install_preview_preserves_explicit_ghost_permissions_without_implying_lookup(
         GrantConstraint::authority_control(0, true),
         GrantConstraint::authority_control(1, false),
     ] {
-        intent.capability_grants[0].constraints = vec![binding.clone(), control];
+        intent.capability_grants[0].constraints = vec![binding.clone(), control].into();
         assert!(intent.project_grants(package, authority.clone()).is_err());
     }
     intent.capability_grants[0].constraints = vec![
         binding.clone(),
         GrantConstraint::authority_control(0, false),
-    ];
+    ]
+    .into();
     intent.project_grants(package, authority).unwrap();
     let mut conflicting = binding.clone();
     conflicting.ghost_lookup_namespaces.as_mut().unwrap()[0].instance_id = "T999".into();
-    intent.capability_grants[0].constraints = vec![binding, conflicting];
+    intent.capability_grants[0].constraints = vec![binding, conflicting].into();
     assert!(intent.validate_for(package).is_err());
 }
 
@@ -1088,7 +1089,7 @@ fn install_preview_has_only_package_and_unsigned_intent() {
         serde_json::to_value(commit).unwrap()
     );
     let mut second = update.capability_grants[0].clone();
-    second.constraints.push(
+    second.constraints.make_present().push(
         arkret_models_kernel::governance::grant_constraint::GrantConstraint::authority_control(
             1, false,
         ),
@@ -1108,7 +1109,7 @@ fn install_preview_has_only_package_and_unsigned_intent() {
         arkret_canonical::canonical_json_bytes(&reversed).unwrap()
     );
     let mut repeated = intent.clone();
-    repeated.capability_grants[0].constraints = vec![scopes[0].constraints[0].clone(); 2];
+    repeated.capability_grants[0].constraints = vec![scopes[0].constraints[0].clone(); 2].into();
     repeated.capability_grants[0]
         .actions
         .push("ak.message.create".into());
@@ -1124,7 +1125,7 @@ fn install_preview_has_only_package_and_unsigned_intent() {
         .push(intent.capability_grants[0].clone());
     assert!(repeated.validate_for(&request.applet_package).is_err());
     repeated.capability_grants.pop();
-    repeated.capability_grants[0].constraints[0].registration_epoch =
+    repeated.capability_grants[0].constraints.make_present()[0].registration_epoch =
         Some(intent.package_digest.clone());
     assert!(repeated.validate_for(&request.applet_package).is_err());
     let mut missing = serde_json::to_value(&request).unwrap();

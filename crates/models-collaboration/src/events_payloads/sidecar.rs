@@ -73,13 +73,6 @@ impl SidecarExchangeControlPayload {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SidecarAudienceConfirmPayload {
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<String>)))]
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
-    )]
-    pub epoch: Option<u64>,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub expected_audience_revision: u64,
@@ -92,6 +85,13 @@ pub struct SidecarAudienceConfirmPayload {
     )]
     #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: Option<EventId>,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<String>)))]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
+    )]
+    pub epoch: Option<u64>,
 }
 
 impl SidecarAudienceConfirmPayload {

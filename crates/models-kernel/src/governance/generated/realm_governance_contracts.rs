@@ -4,6 +4,7 @@
 // Input: schemas/event-payload.schema.json
 // Input: schemas/realm-link-operations.schema.json
 // Input: schemas/realm-organization-operations.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `realm-link-operations.schema.json#/$defs/realm_link_page`.

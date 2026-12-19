@@ -1,6 +1,10 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/common-ids.schema.json
+// Input: schemas/decimal-integers.schema.json
+// Input: schemas/event-payload.schema.json
 // Input: schemas/read-receipt.schema.json
+// Input: schemas/signal-message-stream.schema.json
 // Input: schemas/signal-presence.schema.json
 // Input: schemas/signal-typing.schema.json
 // Input: schemas/time.schema.json

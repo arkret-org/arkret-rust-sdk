@@ -432,7 +432,7 @@ fn controller_grants_for_owned_action(
         .map(|grant| {
             let mut grant = (**grant).clone();
             if own {
-                for constraint in &mut grant.constraints {
+                for constraint in grant.constraints.as_option_mut().into_iter().flatten() {
                     if let Some(condition) = &mut constraint.condition
                         && condition.kind == GrantConstraintConditionKind::ObjectIsOwnedByActor
                     {

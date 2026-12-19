@@ -116,7 +116,6 @@ impl RelationDefinition {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Relation {
-    pub schema: String,
     /// The object id.
     ///
     /// Absent on the create payload: this kind's registry `id_source` is
@@ -127,6 +126,7 @@ pub struct Relation {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub id: Option<RelationId>,
+    pub schema: String,
     pub realm_id: RealmId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -140,8 +140,11 @@ pub struct Relation {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub rank: Option<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub fields: BTreeMap<String, Value>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
@@ -416,8 +419,11 @@ pub struct RelationStateValue {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub rank: Option<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub fields: BTreeMap<String, Value>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub state: Option<RelationState>,
@@ -525,7 +531,7 @@ impl Relation {
             from_ref: self.from_ref.clone(),
             to_ref: self.to_ref.clone(),
             rank: self.rank.clone(),
-            fields: self.fields.clone(),
+            fields: self.fields.clone().into(),
         })?;
         let scope = ScopeRef::realm(realm_id.clone());
         if self.schema != Self::SCHEMA

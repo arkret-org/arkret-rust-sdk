@@ -36,6 +36,7 @@ pub const SECURITY_ROTATION_STEP_ORDER: [SecurityTransactionStep; 4] = [
 #[serde(deny_unknown_fields)]
 pub struct RecoveryCreateResponseBody {
     pub transaction_id: TransactionId,
+    #[serde(with = "recovery_kind")]
     pub kind: SecurityTransactionKind,
     pub account_id: AccountId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -312,6 +313,7 @@ pub struct SecurityRotationRevokeCommandOutcome {
 #[serde(deny_unknown_fields)]
 pub struct SecurityRotationTransaction {
     pub transaction_id: TransactionId,
+    #[serde(with = "rotation_kind")]
     pub kind: SecurityTransactionKind,
     pub account_id: AccountId,
     pub authorizing_device_id: DeviceId,
@@ -323,12 +325,6 @@ pub struct SecurityRotationTransaction {
     pub prepared_plan: SecurityRotationPlan,
     pub prepared_plan_digest: Hash,
     pub accepted_steps: Vec<AcceptedSecurityTransactionStep>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub continuation_basis: Option<SecurityRotationContinuationBasis>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub revoke_proposal: Option<SecurityRotationRevokeProposal>,
@@ -338,6 +334,12 @@ pub struct SecurityRotationTransaction {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub terminal_outcome: Option<SecurityTransactionTerminalOutcome>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub continuation_basis: Option<SecurityRotationContinuationBasis>,
 }
 
 impl SecurityRotationTransaction {
@@ -580,7 +582,7 @@ impl RecoveryTransactionCompletion {
             || completion.terminal_receipt_id != receipt.receipt_id
             || completion.terminal_receipt_digest != receipt.receipt_digest()?
             || completion.replacement_device_id != receipt.new_device_id
-            || completion.new_model_generation_ref != receipt.new_model_generation_ref
+            || completion.new_device_generation != receipt.new_device_generation
             || completion.completed_at < receipt.completed_at
             || self.created_at != completion.completed_at
             || completion.reanchor_event_ref.event_id != reanchor.event.event_id
@@ -634,6 +636,11 @@ pub struct SecurityRotationAaApproval {
     pub request_intent_digest: Hash,
     #[serde(rename = "rotation_kind")]
     pub purpose: SecurityRotationAaApprovalPurpose,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub issued_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: Timestamp,
+    pub verification_method: DidUrl,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -641,11 +648,6 @@ pub struct SecurityRotationAaApproval {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
     pub execution_window_expires_at: Option<Timestamp>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: Timestamp,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: Timestamp,
-    pub verification_method: DidUrl,
     pub signature: Base64UrlString,
 }
 
@@ -1204,10 +1206,8 @@ pub struct RecoveryReceipt {
     pub new_device_id: DeviceId,
     pub identity_model: RecoveryIdentityModel,
     pub recovery_authority_kind: RecoveryAuthorityKind,
-    #[serde(rename = "previous_device_generation")]
-    pub previous_model_generation_ref: u64,
-    #[serde(rename = "new_device_generation")]
-    pub new_model_generation_ref: u64,
+    pub previous_device_generation: u64,
+    pub new_device_generation: u64,
     pub proof_summary: RecoveryProofSummary,
     pub recovery_unit: RecoveryUnit,
     pub unlocked_backups: Vec<RecoveryBackupUnlocked>,
@@ -1244,10 +1244,7 @@ impl RecoveryReceipt {
         {
             return protocol("recovery receipt has invalid closed binding, time or signer fields");
         }
-        validate_generation_advance(
-            self.previous_model_generation_ref,
-            self.new_model_generation_ref,
-        )?;
+        validate_generation_advance(self.previous_device_generation, self.new_device_generation)?;
         if (self.outcome == RecoveryReceiptOutcome::Completed) == self.outcome_reason_code.is_some()
         {
             return protocol("recovery receipt outcome summary is inconsistent");
@@ -1292,8 +1289,8 @@ impl RecoveryReceipt {
             || r["recovery_policy_id"] != serde_json::to_value(&self.policy_id)?
             || r["recovery_policy_revision"] != self.policy_revision
             || r["recovery_session_id"] != serde_json::to_value(&self.recovery_session_id)?
-            || r["previous_device_generation"] != self.previous_model_generation_ref
-            || r["new_device_generation"] != self.new_model_generation_ref
+            || r["previous_device_generation"] != self.previous_device_generation
+            || r["new_device_generation"] != self.new_device_generation
         {
             return Err(reanchor_authority_mismatch(
                 "Re-anchor payload differs from receipt authority or generation",
@@ -1304,7 +1301,7 @@ impl RecoveryReceipt {
             || a["device_id"] != serde_json::to_value(&self.new_device_id)?
             || a["authorized_by"] != serde_json::to_value(&self.account_id.principal_id)?
             || a["authorization_binding_kind"] != "pcr_recovery"
-            || a["authorized_device_generation"] != self.new_model_generation_ref
+            || a["authorized_device_generation"] != self.new_device_generation
             || a["recovery_session_id"] != serde_json::to_value(&self.recovery_session_id)?
         {
             return protocol("Recovery native payloads do not bind the exact receipt intent");
@@ -1321,7 +1318,7 @@ impl RecoveryReceipt {
     ) -> Result<()> {
         self.validate()?;
         session.validate_shape()?;
-        if self.previous_model_generation_ref != session.current_device_generation_ref
+        if self.previous_device_generation != session.current_device_generation
             || session.realm_stream_head.stream_ref
                 != (StreamRef::Realm {
                     realm_id: self.recovery_unit.events[0].event.require_realm_id()?,
@@ -1748,3 +1745,11 @@ mod tests {
         }
     }
 }
+
+arkret_wire::wire_enum_subset!(
+    rotation_kind,
+    super::SecurityTransactionKind,
+    SecurityRotation
+);
+
+arkret_wire::wire_enum_subset!(recovery_kind, super::SecurityTransactionKind, Recovery);

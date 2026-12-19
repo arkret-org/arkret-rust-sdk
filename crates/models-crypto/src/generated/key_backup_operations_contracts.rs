@@ -3,6 +3,8 @@
 // Input: schemas/account-operations.schema.json
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/common-ids.schema.json
+// Input: schemas/key-backup-active-series.schema.json
+// Input: schemas/key-backup.schema.json
 // Input: schemas/keys-operations.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
@@ -45,6 +47,7 @@ pub struct KeysBackupsPage {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyBackupSummaryEncryption {
+    #[serde(with = "account_recipient")]
     #[serde(rename = "recipient_kind")]
     pub recipient_method: KeyBackupRecipientMethod,
     #[serde(

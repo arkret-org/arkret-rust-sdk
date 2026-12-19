@@ -283,7 +283,7 @@ impl RealmActorDeviceAuthorizationValue {
             device_key_algorithm: payload.device_key_algorithm.to_string(),
             authorized_by: actor.principal_id.clone(),
             authorization_binding_kind: payload.authorization_binding_kind,
-            authorized_generation_ref: payload.authorized_generation_ref,
+            authorized_device_generation: payload.authorized_device_generation,
             not_before: payload.not_before,
             expires_at: payload
                 .expires_at
@@ -297,3 +297,9 @@ impl RealmActorDeviceAuthorizationValue {
         })
     }
 }
+
+arkret_wire::wire_enum_subset!(
+    managed_binding,
+    arkret_models_kernel::events_payloads::device_identity::DeviceAuthorizationBindingKind,
+    RealmManagedDelegation
+);

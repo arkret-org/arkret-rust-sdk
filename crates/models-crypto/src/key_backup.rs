@@ -118,8 +118,7 @@ pub struct KeyBackup {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    #[serde(rename = "secret_storage_mixed")]
-    pub mixed_secret_storage: Option<bool>,
+    pub secret_storage_mixed: Option<bool>,
     pub backup_version: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
@@ -211,43 +210,8 @@ struct KeyBackupEnvelopeWire {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    #[serde(rename = "secret_storage_mixed")]
-    mixed_secret_storage: Option<bool>,
+    secret_storage_mixed: Option<bool>,
     backup_version: String,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    created_at: Timestamp,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
-    )]
-    updated_at: Option<Timestamp>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
-    )]
-    expires_at: Option<Timestamp>,
-    encryption: KeyBackupEncryption,
-    #[serde(
-        serialize_with = "serialize_nonempty_contents",
-        deserialize_with = "deserialize_nonempty_contents"
-    )]
-    contents: Vec<SecretStorageContentIndex>,
-    ciphertext: Base64UrlString,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    plaintext_commitment: Option<Hash>,
-    signature_proof: KeyBackupSignatureProof,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    retention: Option<KeyBackupRetention>,
     series_id: BackupSeriesId,
     series_sequence: u64,
     #[serde(
@@ -277,9 +241,43 @@ struct KeyBackupEnvelopeWire {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    expires_at: Option<Timestamp>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    created_at: Timestamp,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    updated_at: Option<Timestamp>,
+    encryption: KeyBackupEncryption,
+    #[serde(
+        serialize_with = "serialize_nonempty_contents",
+        deserialize_with = "deserialize_nonempty_contents"
+    )]
+    contents: Vec<SecretStorageContentIndex>,
+    ciphertext: Base64UrlString,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    plaintext_commitment: Option<Hash>,
+    signature_proof: KeyBackupSignatureProof,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    retention: Option<KeyBackupRetention>,
     #[serde(default, flatten)]
     extra: XExtensionMap,
 }
@@ -301,43 +299,8 @@ pub struct KeyBackupUpload {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    #[serde(rename = "secret_storage_mixed")]
-    mixed_secret_storage: Option<bool>,
+    secret_storage_mixed: Option<bool>,
     backup_version: String,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    created_at: Timestamp,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
-    )]
-    updated_at: Option<Timestamp>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
-    )]
-    expires_at: Option<Timestamp>,
-    encryption: KeyBackupEncryption,
-    #[serde(
-        serialize_with = "serialize_nonempty_contents",
-        deserialize_with = "deserialize_nonempty_contents"
-    )]
-    contents: Vec<SecretStorageContentIndex>,
-    ciphertext: Base64UrlString,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    plaintext_commitment: Option<Hash>,
-    signature_proof: KeyBackupSignatureProof,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    retention: Option<KeyBackupRetention>,
     series_id: BackupSeriesId,
     series_sequence: u64,
     #[serde(
@@ -367,9 +330,43 @@ pub struct KeyBackupUpload {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    expires_at: Option<Timestamp>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    created_at: Timestamp,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    updated_at: Option<Timestamp>,
+    encryption: KeyBackupEncryption,
+    #[serde(
+        serialize_with = "serialize_nonempty_contents",
+        deserialize_with = "deserialize_nonempty_contents"
+    )]
+    contents: Vec<SecretStorageContentIndex>,
+    ciphertext: Base64UrlString,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    plaintext_commitment: Option<Hash>,
+    signature_proof: KeyBackupSignatureProof,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    retention: Option<KeyBackupRetention>,
     #[serde(default, flatten)]
     extra: XExtensionMap,
 }
@@ -380,7 +377,7 @@ impl KeyBackupUpload {
             backup_id,
             actor_id: self.actor_id,
             device_id: self.device_id,
-            mixed_secret_storage: self.mixed_secret_storage,
+            secret_storage_mixed: self.secret_storage_mixed,
             backup_version: self.backup_version,
             created_at: self.created_at,
             updated_at: self.updated_at,
@@ -414,7 +411,7 @@ impl KeyBackup {
         Ok(KeyBackupUpload {
             actor_id: self.actor_id.clone(),
             device_id: self.device_id.clone(),
-            mixed_secret_storage: self.mixed_secret_storage,
+            secret_storage_mixed: self.secret_storage_mixed,
             backup_version: self.backup_version.clone(),
             created_at: self.created_at,
             updated_at: self.updated_at,
@@ -448,7 +445,7 @@ impl Serialize for KeyBackup {
             backup_id: self.backup_id.clone(),
             actor_id: self.actor_id.clone(),
             device_id: self.device_id.clone(),
-            mixed_secret_storage: self.mixed_secret_storage,
+            secret_storage_mixed: self.secret_storage_mixed,
             backup_version: self.backup_version.clone(),
             created_at: self.created_at,
             updated_at: self.updated_at,
@@ -488,7 +485,7 @@ impl TryFrom<KeyBackupEnvelopeWire> for KeyBackup {
             backup_id: wire.backup_id,
             actor_id: wire.actor_id,
             device_id: wire.device_id,
-            mixed_secret_storage: wire.mixed_secret_storage,
+            secret_storage_mixed: wire.secret_storage_mixed,
             backup_version: wire.backup_version,
             created_at: wire.created_at,
             updated_at: wire.updated_at,
@@ -597,7 +594,7 @@ impl KeyBackup {
             .any(SecretStorageContentIndex::is_sidecar_item)
             && (self.contents.len() != 1
                 || self.actor_id.as_account_id().is_none()
-                || self.mixed_secret_storage.unwrap_or(false)
+                || self.secret_storage_mixed.unwrap_or(false)
                 || native
                 || self.encryption.recipient_method != KeyBackupRecipientMethod::RecoveryPublicKey
                 || self.encryption.hpke_suite.as_deref()
@@ -609,7 +606,7 @@ impl KeyBackup {
         if self.signature_proof.agent_authorization_event_ref.is_some()
             && (!self.is_sidecar_deposit()
                 || self.actor_id.as_account_id().is_none()
-                || self.mixed_secret_storage.unwrap_or(false)
+                || self.secret_storage_mixed.unwrap_or(false)
                 || native
                 || (self.contents[0].item_kind == SecretStorageItemKind::ContentEpochRoot
                     && self.recovery_policy_ref.is_none())
@@ -633,7 +630,7 @@ impl KeyBackup {
             .count();
         if root_count > 0
             && (root_count != self.contents.len()
-                || self.mixed_secret_storage.unwrap_or(false)
+                || self.secret_storage_mixed.unwrap_or(false)
                 || (!native
                     && self.encryption.recipient_method
                         != KeyBackupRecipientMethod::RecoveryPublicKey)

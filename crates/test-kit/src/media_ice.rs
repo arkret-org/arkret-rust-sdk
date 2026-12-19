@@ -41,7 +41,7 @@ pub fn signed_config(
         ttl_ms: 600_000,
         refresh_lead_ms: 150_000,
         issued_at,
-        turn_required: false,
+        turn_required: None,
         constraints: None,
         next_retry_at: None,
         extensions: Default::default(),

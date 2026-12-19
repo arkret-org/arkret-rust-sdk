@@ -119,12 +119,6 @@ impl SidecarSignalProductAuthority {
 #[serde(deny_unknown_fields)]
 pub struct RealmSignalProductAuthority {
     pub current_realm_head: CommitStreamHead,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub current_matches_historical: Option<bool>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub grants: Vec<CapabilityGrant>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
@@ -151,6 +145,12 @@ pub struct RealmSignalProductAuthority {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub agent: Option<SignalAgentProductAuthority>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_matches_historical: Option<bool>,
 }
 
 /// Counterpart: `signal-stream-frame.schema.json#/$defs/agent_product_authority`.

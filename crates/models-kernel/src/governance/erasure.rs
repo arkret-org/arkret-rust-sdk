@@ -244,20 +244,14 @@ pub enum ErasurePeerStatus {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct ErasureReceipt {
+    pub schema: String,
     pub receipt_id: String,
     pub trigger: crate::events_payloads::event_wire::ErasureTrigger,
-    pub schema: String,
     pub issuer_id: DidCoreId,
     pub subject: ErasureSubject,
     pub scope: ErasureScope,
     pub outcome: ErasureAttemptOutcome,
     pub erased_classes: Vec<ErasedClass>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub verification_linkage: Option<ErasureVerificationLinkage>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -270,6 +264,12 @@ pub struct ErasureReceipt {
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub issued_at: Option<Timestamp>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub verification_linkage: Option<ErasureVerificationLinkage>,
     pub proofs: Vec<ErasureReceiptProof>,
 }
 

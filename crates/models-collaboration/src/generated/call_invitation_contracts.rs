@@ -1,11 +1,16 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/call-invitation-operations.schema.json
+// Input: schemas/call-recording-artifact.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/consent-operations.schema.json
 // Input: schemas/current-state.schema.json
 // Input: schemas/decimal-integers.schema.json
+// Input: schemas/event-payload.schema.json
+// Input: schemas/signal-envelope.schema.json
+// Input: schemas/stream-commit.schema.json
 // Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `call-invitation-operations.schema.json#/$defs/media`.

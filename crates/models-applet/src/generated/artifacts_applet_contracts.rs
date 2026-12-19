@@ -110,7 +110,8 @@ pub struct E2eeEffect {
 /// Counterpart for
 /// `spec/v1/artifacts/schemas/applet-install-plan.schema.json#/$defs/planned_event`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
+#[serde(try_from = "PlannedEventWire")]
 #[serde(deny_unknown_fields)]
 pub struct PlannedEvent {
     pub event_kind: String,

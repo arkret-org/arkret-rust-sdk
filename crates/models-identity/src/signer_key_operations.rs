@@ -1953,15 +1953,15 @@ fn serialize_bound_rows<S: serde::Serializer>(
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SignerKeyQueryResponseWire {
+    pub request_id: RequestId,
+    pub stream_ref: StreamRef,
+    pub resolutions: Vec<SignerKeyResolutionWire>,
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
         deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
     )]
     pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
-    pub request_id: RequestId,
-    pub stream_ref: StreamRef,
-    pub resolutions: Vec<SignerKeyResolutionWire>,
 }
 
 impl SignerKeyQueryResponseWire {

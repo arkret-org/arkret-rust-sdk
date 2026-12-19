@@ -135,7 +135,7 @@ mod tests {
         let provider_document = ServiceDidDocument {
             context: vec!["https://www.w3.org/ns/did/v1".to_owned()],
             id: provider_did.clone(),
-            also_known_as: Vec::new(),
+            also_known_as: Vec::new().into(),
             verification_method: vec![ServiceDidVerificationMethod {
                 id: receipt.proof.verification_method.as_str().to_owned(),
                 method_type: "Multikey".to_owned(),

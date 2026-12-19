@@ -45,6 +45,9 @@ pub struct KeyBackupActiveSeries {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub source_commit_ref: Option<KeyBackupSourceCommitRef>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub issued_at: Timestamp,
+    pub signature_proof: KeyBackupActiveSeriesSignatureProof,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -69,9 +72,6 @@ pub struct KeyBackupActiveSeries {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub recipient_ref: Option<CommittedEventRef>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: Timestamp,
-    pub signature_proof: KeyBackupActiveSeriesSignatureProof,
 
     #[serde(flatten)]
     pub extra: XExtensionMap,
@@ -305,7 +305,7 @@ pub fn resolve_controller_backup_trust_anchor(
         authorize_event_id: record.device_projection.device_authorize_event_id.clone(),
         generation_ref: generation_state
             .expect("usable record has generation state")
-            .current_device_generation_ref,
+            .current_device_generation,
     })
 }
 

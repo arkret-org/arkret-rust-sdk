@@ -20,14 +20,11 @@ pub const RECOVERY_UNLOCK_MAX_KEYS: usize = 4;
 pub const TRUSTED_RECOVERY_SERVICE_MAX_ENTRIES: usize = 32;
 
 /// Signature algorithms a recovery policy or recovery proof may name.
-/// `MlDsa65` additionally requires the PQ-capable implementation profile.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RecoverySignatureAlgorithm {
     #[serde(rename = "Ed25519")]
     Ed25519,
-    #[serde(rename = "ML-DSA-65")]
-    MlDsa65,
 }
 
 /// The only key-agreement algorithm a backup-only HPKE recipient may name.
@@ -181,7 +178,9 @@ pub enum ResolutionMethodHistoryEvidence {
     WebvhLog {
         boundary: ResolutionMethodEvidenceBoundary,
         evidence: DidBindingEvidenceReceipt,
+        #[serde(with = "crate::webvh_parameters::log_entries")]
         log_entries: Vec<serde_json::Value>,
+        #[serde(with = "crate::webvh_parameters::witness_records")]
         witness_records: Vec<serde_json::Value>,
     },
     DidWebDocument {

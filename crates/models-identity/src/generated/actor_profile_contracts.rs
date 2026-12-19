@@ -40,8 +40,12 @@ pub struct ActorProfileDefinition {
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub accountable_principal_ids: Option<Vec<DidCoreId>>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub profile_fields: BTreeMap<String, Value>,
+    #[serde(with = "optional_profile_fields")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub profile_fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
@@ -54,5 +58,6 @@ pub struct ActorProfileDefinition {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PrivateProfileFields {
+    #[serde(with = "private_profile_fields")]
     pub profile_fields: BTreeMap<String, Value>,
 }

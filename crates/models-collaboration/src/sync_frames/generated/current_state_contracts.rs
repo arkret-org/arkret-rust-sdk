@@ -1,6 +1,8 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-state-view.schema.json
+// Input: schemas/common-ids.schema.json
+// Input: schemas/decimal-integers.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `account-state-view.schema.json#/$defs/current`.

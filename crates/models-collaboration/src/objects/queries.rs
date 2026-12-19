@@ -319,13 +319,13 @@ impl QueryRequestBody {
         {
             return Err(WireError::Protocol("invalid query bounds or facets".into()));
         }
-        if let Some(Some(relation)) = &self.relation {
+        if let Some(relation) = &self.relation {
             relation.validate_endpoints()?;
         }
         for filter in self.filters.iter().flatten() {
             filter.validate()?;
         }
-        if let Some(Some(cursor)) = &self.cursor {
+        if let Some(cursor) = &self.cursor {
             arkret_wire::cursor::validate_stream_cursor(cursor, "query cursor")?;
         }
         if let Some(wait) = &self.wait_for {

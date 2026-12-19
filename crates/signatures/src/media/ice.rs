@@ -84,7 +84,7 @@ pub fn verify_ice_config_outcome(outcome: &MediaIceConfigurationResponseBody) ->
         ))
     })?;
 
-    if outcome.turn_required
+    if outcome.turn_required.unwrap_or(false)
         && (outcome.ice_servers.is_empty()
             || outcome.ice_servers.iter().any(|server| {
                 server
@@ -117,7 +117,7 @@ pub fn verify_ice_config_outcome(outcome: &MediaIceConfigurationResponseBody) ->
         issued_at: outcome.issued_at,
         ttl_ms: outcome.ttl_ms,
         refresh_lead_ms: outcome.refresh_lead_ms,
-        turn_required: outcome.turn_required,
+        turn_required: outcome.turn_required.unwrap_or(false),
     })
 }
 
@@ -163,7 +163,7 @@ mod tests {
             ttl_ms: 300_000,
             refresh_lead_ms: 60_000,
             issued_at: "2026-05-27T12:29:56.000Z".parse().unwrap(),
-            turn_required: false,
+            turn_required: None,
             constraints: None,
             next_retry_at: None,
             extensions: XExtensionMap::default(),
@@ -182,7 +182,7 @@ mod tests {
     #[test]
     fn relay_only_rejects_mixed_or_empty_servers() {
         let mut outcome = ice_outcome();
-        outcome.turn_required = true;
+        outcome.turn_required = Some(true);
         assert!(verify_ice_config_outcome(&outcome).is_err());
         outcome.ice_servers.retain(MediaIceServer::is_turn);
         assert!(verify_ice_config_outcome(&outcome).is_ok());

@@ -426,18 +426,6 @@ pub struct MlsRosterInstallation {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MlsRosterAuthorityReadResponseBody {
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
-    )]
-    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub installation: Option<MlsRosterInstallation>,
     pub manifest: MlsRosterAuthorityManifest,
     pub page_index: u64,
     pub records: Vec<MlsRosterRecord>,
@@ -446,8 +434,20 @@ pub struct MlsRosterAuthorityReadResponseBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    pub installation: Option<MlsRosterInstallation>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub next_cursor: Option<String>,
     pub has_more: bool,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
 impl MlsRosterAuthorityReadResponseBody {

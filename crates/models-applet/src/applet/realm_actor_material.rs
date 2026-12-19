@@ -116,8 +116,7 @@ pub enum RealmActorRequestStatus {
         proposal_ref: CommittedEventRef,
         device_id: arkret_wire::DeviceId,
         authorization_ref: CommittedEventRef,
-        #[serde(rename = "authorized_device_generation")]
-        authorized_generation_ref: u64,
+        authorized_device_generation: u64,
         state: RealmActorDeviceRevocationState,
         #[serde(
             serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
@@ -405,14 +404,14 @@ impl RealmActorMaterialResponseBody {
                 if let RealmActorRequestStatus::DeviceRevoke {
                     proposal_ref,
                     authorization_ref,
-                    authorized_generation_ref,
+                    authorized_device_generation,
                     state,
                     decided_at,
                     ..
                 } = outcome
                     && ((*state == RealmActorDeviceRevocationState::Pending)
                         != decided_at.is_none()
-                        || *authorized_generation_ref == 0
+                        || *authorized_device_generation == 0
                         || proposal_ref.stream_ref != stream
                         || authorization_ref.stream_ref != stream
                         || authorization_ref.stream_position >= proposal_ref.stream_position

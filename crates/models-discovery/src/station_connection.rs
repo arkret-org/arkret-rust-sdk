@@ -63,6 +63,7 @@ impl StationConnectionBinding {
         authentication_metadata.extra = Default::default();
         // Method/scopes order and inert extensions do not change authority.
         let mut methods = Vec::with_capacity(authentication_metadata.methods.len());
+        let offered = !authentication_metadata.methods.is_absent();
         for mut method in authentication_metadata.methods {
             method.extra = Default::default();
             method.grant_exchange.extra = Default::default();
@@ -89,9 +90,20 @@ impl StationConnectionBinding {
         }
         methods.sort_by(|left, right| left.0.cmp(&right.0));
         methods.dedup_by(|left, right| left.0 == right.0);
-        authentication_metadata.methods = methods.into_iter().map(|(_, method)| method).collect();
-        authentication_metadata.did_binding_methods.sort();
-        authentication_metadata.did_binding_methods.dedup();
+        authentication_metadata.methods = if offered {
+            methods
+                .into_iter()
+                .map(|(_, method)| method)
+                .collect::<Vec<_>>()
+                .into()
+        } else {
+            Default::default()
+        };
+        if !authentication_metadata.did_binding_methods.is_absent() {
+            let bindings = authentication_metadata.did_binding_methods.make_present();
+            bindings.sort();
+            bindings.dedup();
+        }
         Ok(Self {
             service_id: description.service_id.clone(),
             base_url: base.to_owned(),
