@@ -141,7 +141,7 @@ fn seal_commit(mut commit: StreamCommit, did: &str, key: &SigningKey) -> StreamC
         &unsigned,
         DetachedSignatureContext::StreamCommit,
         method(did),
-        issued_at(),
+        commit.committed_at,
         key,
     )
     .unwrap();
@@ -222,8 +222,8 @@ fn seal_handoff(
         new_context,
         old_key,
         new_key,
-        STATION_A,
-        STATION_B,
+        (STATION_A, STATION_B),
+        issued_at(),
     )
 }
 
@@ -233,8 +233,8 @@ fn seal_handoff_for_stations(
     new_context: DetachedSignatureContext,
     old_key: &SigningKey,
     new_key: &SigningKey,
-    station_a: &str,
-    station_b: &str,
+    (station_a, station_b): (&str, &str),
+    signed_at: Timestamp,
 ) -> RealmAuthorityHandoff {
     let core = canonical::unsigned_value(
         &handoff,
@@ -260,7 +260,7 @@ fn seal_handoff_for_stations(
         &unsigned,
         old_context,
         method(station_a),
-        issued_at(),
+        signed_at,
         old_key,
     )
     .unwrap();
@@ -268,7 +268,7 @@ fn seal_handoff_for_stations(
         &unsigned,
         new_context,
         method(station_b),
-        issued_at(),
+        signed_at,
         new_key,
     )
     .unwrap();
@@ -421,8 +421,8 @@ fn chain_with_station_sources(
         DetachedSignatureContext::RealmAuthorityHandoffNewAcceptance,
         &key_a,
         &key_b,
-        station_a,
-        station_b,
+        (station_a, station_b),
+        issued_at(),
     );
 
     // One ordinary Realm-stream commit made after the handoff, under Station B.
@@ -2267,7 +2267,15 @@ mod cleanup_delivery {
 
     use super::*;
 
-    fn service(seed: u8, label: &str) -> (Did, AuthenticatedServiceResolution) {
+    pub(super) fn service(seed: u8, label: &str) -> (Did, AuthenticatedServiceResolution) {
+        service_with_rotation(seed, label, None)
+    }
+
+    pub(super) fn service_with_rotation(
+        seed: u8,
+        label: &str,
+        rotate: Option<(Timestamp, u8)>,
+    ) -> (Did, AuthenticatedServiceResolution) {
         let endpoint = format!("https://cleanup-{label}.example/");
         let registration = arkret_models_identity::service_identity::ServiceRegistrationKey::new(
             arkret_wire::ServiceKind::Station,
@@ -2292,11 +2300,30 @@ mod cleanup_delivery {
             )
             .unwrap();
         let did = Did::new(inception.did.clone()).unwrap();
+        let mut log = vec![inception.log_entry.clone()];
+        let mut state = inception.log_entry["state"].clone();
+        if let Some((at, next_seed)) = rotate {
+            use arkret_signatures::webvh::{ServiceRotationInput, prepare_service_rotation};
+            state["verificationMethod"][0]["publicKeyMultibase"] =
+                json!(multibase(&signing_key(next_seed)));
+            let rotation = prepare_service_rotation(&ServiceRotationInput {
+                did: did.as_str(),
+                previous_entries: &log,
+                state: &state,
+                current_update_seed: &inception.next_update_key_seed,
+                next_update_public_key_multibase: &multibase(&signing_key(
+                    next_seed.wrapping_add(1),
+                )),
+                version_created_at: at,
+            })
+            .unwrap();
+            log.push(rotation.log_entry);
+        }
         let resolution = crate::build_authenticated_webvh_service_resolution(
             project_did_to_core_id(&did).unwrap(),
             "station".into(),
-            serde_json::from_value(inception.log_entry["state"].clone()).unwrap(),
-            vec![inception.log_entry.clone()],
+            serde_json::from_value(state).unwrap(),
+            log,
             vec![],
             now(),
         )
@@ -2837,3 +2864,6 @@ mod cleanup_delivery {
         assert!(f.verify(now()).is_err());
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+mod consume_handoff;

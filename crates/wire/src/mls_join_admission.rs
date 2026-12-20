@@ -74,6 +74,7 @@ pub struct KeyPackageClaimAttestation {
     )]
     pub leaf_allocation_digest: Option<Hash>,
     #[serde(
+        rename = "endpoint_bundle_id",
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"

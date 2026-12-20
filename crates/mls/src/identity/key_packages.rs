@@ -37,25 +37,8 @@ impl ArkretMlsIdentity {
                 "MLS KeyPackage record owner differs from identity".to_owned(),
             ));
         }
-        let keypackage = base64url_decode(record.keypackage.as_bytes())
-            .map_err(|error| Error::Protocol(error.to_string()))?;
-        if canonical::sha256_digest(&keypackage) != record.keypackage_ref.as_str() {
-            return Err(Error::Protocol("MLS KeyPackage hash mismatch".to_owned()));
-        }
-        validate_record_ciphersuite(record)?;
-        let leaf = author_leaf_from_key_package_bytes(&keypackage, 0)?;
-        let crate::AuthorLeafCredential::Basic { identity } = leaf.credential else {
-            return Err(Error::Protocol(
-                "uploaded KeyPackage does not carry an Arkret BasicCredential".to_owned(),
-            ));
-        };
-        let credential_actor = decode_mls_basic_credential_identity(&identity)
-            .map_err(|error| Error::Protocol(error.to_string()))?;
-        if credential_actor != record.actor_id {
-            return Err(Error::Protocol(
-                "uploaded KeyPackage credential differs from record actor_id".to_owned(),
-            ));
-        }
+        let package = decode_key_package(&self.provider, record)?;
+        verify_package_capabilities(&package, &record.capabilities)?;
         mls_key_package_record_upload_entry(record)
             .map_err(|error| Error::Protocol(error.to_owned()))
     }

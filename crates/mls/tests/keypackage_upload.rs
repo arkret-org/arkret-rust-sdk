@@ -244,6 +244,51 @@ fn human_and_restored_agent_produce_the_exact_closed_upload_and_full_actor_crede
             .signed_key_packages_upload_request(&records, method.as_str())
             .unwrap();
         upload.validate_shape().unwrap();
+        let saved = identity.export_private_state().unwrap();
+        drop(identity);
+        let reopened = ArkretMlsIdentity::restore_from_private_state(
+            records[0].actor_id.clone(),
+            records[0].endpoint.clone(),
+            &saved,
+        )
+        .unwrap();
+        let before = reopened.export_private_state().unwrap();
+        let mut mismatched_hash = records.clone();
+        mismatched_hash[1].keypackage_ref = records[0].keypackage_ref.clone();
+        let mut wrong_suite = records.clone();
+        wrong_suite[1].cipher_suites.clear();
+        let mut wrong_capabilities = records.clone();
+        wrong_capabilities[1].capabilities = vec!["ak.content.v1".to_owned()];
+        assert_ne!(wrong_capabilities[1].capabilities, records[1].capabilities);
+        for (reason, mut batch) in [
+            ("digest", mismatched_hash),
+            ("suite", wrong_suite),
+            ("capabilities", wrong_capabilities),
+        ] {
+            for position in [1, 0] {
+                assert!(
+                    reopened
+                        .signed_key_packages_upload_request(&batch, method.as_str())
+                        .is_err(),
+                    "accepted mismatched {reason} at upload index {position}"
+                );
+                assert!(
+                    reopened.export_private_state().unwrap().as_slice() == before.as_slice(),
+                    "invalid {reason} changed the persisted MLS identity"
+                );
+                batch.swap(0, 1);
+            }
+        }
+        for record in &records {
+            assert!(reopened.holds_private_key_package(record).unwrap());
+        }
+        let retried = reopened
+            .signed_key_packages_upload_request(&records, method.as_str())
+            .unwrap();
+        assert_eq!(
+            arkret_canonical::canonical_json_bytes(&retried).unwrap(),
+            arkret_canonical::canonical_json_bytes(&upload).unwrap(),
+        );
         let wire = serde_json::to_value(&upload).unwrap();
         assert!(wire.get("principal_id").is_none());
         assert!(
@@ -316,10 +361,18 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
         "fixtures/mimi-key-material-claim-fixture.json",
     )
     .unwrap();
-    let mut proof: arkret_wire::KeyPackageClaimAttestation = serde_json::from_value(
-        fixture["outcome"]["claim_outcome"]["claims"][0]["claim_attestation"].clone(),
-    )
-    .unwrap();
+    let published = &fixture["outcome"]["claim_outcome"]["claims"][0]["claim_attestation"];
+    let mut proof: arkret_wire::KeyPackageClaimAttestation =
+        serde_json::from_value(published.clone()).unwrap();
+    assert_eq!(&serde_json::to_value(&proof).unwrap(), published);
+    let mut renamed = published.clone();
+    let id = renamed
+        .as_object_mut()
+        .unwrap()
+        .remove("endpoint_bundle_id")
+        .unwrap();
+    renamed["endpoint_auth_bundle_id"] = id;
+    assert!(serde_json::from_value::<arkret_wire::KeyPackageClaimAttestation>(renamed).is_err());
     proof.endpoint_auth_bundle_id = Some(bundle_id);
     proof.issuer_station_id = record.actor_id.as_account_id().unwrap().station_id.clone();
     proof.actor_id = record.actor_id.clone();
