@@ -180,13 +180,20 @@ impl Client {
             .header(
                 crate::HEADER_IDEMPOTENCY_KEY,
                 request.claim_request_id.as_str(),
-            )
-            .header("Source-Trust-Domain", source_trust_domain.as_str())
-            .header(
-                "Destination-Trust-Domain",
-                destination_trust_domain.as_str(),
             );
+        if let Some((source, destination)) = &self.service_trust_domains
+            && (source != source_trust_domain || destination != destination_trust_domain)
+        {
+            return Err(Error::Protocol(
+                "MIMI claim trust domains differ from the configured Service binding".into(),
+            ));
+        }
         let outcome: PeerKeyPackagesClaimQueryResponseBody = self
+            .clone()
+            .with_service_trust_domains(
+                source_trust_domain.clone(),
+                destination_trust_domain.clone(),
+            )
             .send_json_protocol_replay_safe_for_scenario(
                 builder,
                 HttpSignatureScenario::ServiceToServiceV1,

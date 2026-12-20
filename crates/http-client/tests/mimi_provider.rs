@@ -162,6 +162,10 @@ impl Captured {
         if room {
             conditions.push("mimi-room-uri");
         }
+        self.verify_with_conditions(&conditions)
+    }
+
+    fn verify_with_conditions(&self, conditions: &[&str]) -> bool {
         verify_signed_http_message(
             "POST",
             &format!("{}{}", self.base.trim_end_matches('/'), self.path),
@@ -174,7 +178,7 @@ impl Captured {
             &SigningKey::from_bytes(&[9; 32]).verifying_key(),
             &SignatureVerificationPolicy::for_scenario(
                 HttpSignatureScenario::ServiceToServiceV1,
-                &conditions,
+                conditions,
             )
             .unwrap(),
             arkret_canonical::Timestamp::now().as_second(),
@@ -614,6 +618,70 @@ async fn identifier_receipt_binds_commitment_multiplicity_without_imposing_order
 
 #[tokio::test]
 async fn key_material_retries_only_the_original_native_claim_and_signs_all_bindings() {
+    assert_claim_replay(
+        &trust_domain(),
+        &"ak:trust_domain:other.example".parse().unwrap(),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn service_domains_apply_to_provider_requests_and_clear_on_signer_change() {
+    let (client, handle) = server(vec![(503, json!({}))]);
+    let other = "ak:trust_domain:other.example".parse().unwrap();
+    let client = client.with_service_trust_domains(trust_domain(), other);
+    assert!(
+        client
+            .mimi_request_consent(&request_consent())
+            .await
+            .is_err()
+    );
+    let client = client
+        .with_mimi_provider_http_signer(
+            core("source"),
+            core("replacement"),
+            arkret_wire::MimiUri::new(PROVIDER).unwrap(),
+            HttpMessageSigner::new(
+                "did:web:source.example#provider",
+                SigningKey::from_bytes(&[9; 32]),
+            ),
+        )
+        .unwrap();
+    assert!(
+        client
+            .mimi_request_consent(&request_consent())
+            .await
+            .is_err()
+    );
+    let captured = handle.join().unwrap();
+    assert_eq!(captured.len(), 2);
+    assert!(captured[0].verify_with_conditions(&[
+        "content-digest",
+        "provider-id",
+        "source-trust-domain",
+        "destination-trust-domain",
+    ]));
+    assert!(captured[1].verify(false));
+    for name in ["source-trust-domain", "destination-trust-domain"] {
+        assert!(captured[1].header(name).is_none());
+        assert!(
+            !captured[1]
+                .header("signature-input")
+                .unwrap()
+                .contains(name)
+        );
+    }
+}
+
+#[tokio::test]
+async fn same_domain_key_material_omits_domain_headers_on_every_attempt() {
+    assert_claim_replay(&trust_domain(), &trust_domain()).await;
+}
+
+async fn assert_claim_replay(
+    source: &arkret_wire::TrustDomainId,
+    destination: &arkret_wire::TrustDomainId,
+) {
     let request = key_material_request();
     let pending =
         json!({"claim_request_id":request.claim_request_id,"state":"pending","retry_after_ms":1});
@@ -621,10 +689,19 @@ async fn key_material_retries_only_the_original_native_claim_and_signs_all_bindi
         (503, json!({"error":"temporarily_unavailable"})),
         (200, pending),
     ]);
-    let result = client
+    let client = client
         .with_mimi_room(MimiRoomUri::new(ROOM).unwrap())
-        .unwrap()
-        .mimi_request_key_material(&request, &trust_domain(), &trust_domain())
+        .unwrap();
+    let conflicting = client.clone().with_service_trust_domains(
+        source.clone(),
+        "ak:trust_domain:conflict.example".parse().unwrap(),
+    );
+    assert!(matches!(
+        conflicting.mimi_request_key_material(&request, source, destination).await,
+        Err(arkret_http_client::Error::Protocol(message)) if message.contains("trust domains")
+    ));
+    let result = client
+        .mimi_request_key_material(&request, source, destination)
         .await
         .unwrap();
     assert_eq!(
@@ -638,24 +715,32 @@ async fn key_material_retries_only_the_original_native_claim_and_signs_all_bindi
         serde_json::from_slice::<Value>(&captured[0].body).unwrap(),
         serde_json::to_value(&request).unwrap()
     );
+    let cross_domain = source != destination;
+    let mut conditions = vec![
+        "idempotency-key",
+        "mimi-room-uri",
+        "provider-id",
+        "content-digest",
+    ];
+    if cross_domain {
+        conditions.extend(["source-trust-domain", "destination-trust-domain"]);
+    }
     for sent in captured {
-        assert!(sent.verify(true));
+        assert!(sent.verify_with_conditions(&conditions));
         assert_eq!(sent.header("provider-id"), Some(core("source").as_str()));
         assert_eq!(
             sent.header("idempotency-key"),
             Some(request.claim_request_id.as_str())
         );
         assert!(sent.header("authorization").is_none());
-        for name in [
-            "idempotency-key",
-            "mimi-room-uri",
-            "source-trust-domain",
-            "destination-trust-domain",
+        for (name, domain) in [
+            ("source-trust-domain", source),
+            ("destination-trust-domain", destination),
         ] {
-            assert!(
-                sent.header("signature-input")
-                    .unwrap()
-                    .contains(&format!("\"{name}\""))
+            assert_eq!(sent.header(name), cross_domain.then_some(domain.as_str()));
+            assert_eq!(
+                sent.header("signature-input").unwrap().contains(name),
+                cross_domain
             );
         }
     }

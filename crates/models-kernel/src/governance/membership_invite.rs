@@ -108,6 +108,26 @@ pub enum MembershipInviteRef {
     Invite(InviteId),
 }
 
+impl Serialize for MembershipPayload {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate().map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for MembershipPayload {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let payload = Self::deserialize(deserializer)?;
+        payload.validate().map_err(serde::de::Error::custom)?;
+        Ok(payload)
+    }
+}
+
 impl MembershipPayload {
     /// Build a membership transition payload.
     pub fn transition(
@@ -253,7 +273,7 @@ impl MembershipPayload {
             }
             if self.strand_id.is_some()
                 || self.realm_id.is_some()
-                || !self.gate_proofs.is_empty()
+                || !self.gate_proofs.is_absent()
                 || self.reason.is_some()
                 || self.membership_cause.is_some()
                 || self.agent_controller_binding.is_some()
@@ -297,7 +317,6 @@ impl MembershipPayload {
 
     /// Validate the schema-level conditional required fields, then serialize.
     pub fn to_value(&self) -> Result<Value> {
-        self.validate()?;
         serde_json::to_value(self)
             .map_err(|err| WireError::Protocol(format!("membership payload serialize: {err}")))
     }
@@ -615,6 +634,43 @@ mod invite_accept_payload_tests {
     }
 
     #[test]
+    fn cleanup_requires_exactly_three_fields_and_an_account_leave() {
+        let account = AccountId::new(
+            DidCoreId::new("ak:did_core:web:bob.example").unwrap(),
+            DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+        );
+        let mut leave = MembershipPayload::transition(
+            MembershipPayloadState::Leave,
+            ActorId::account(account),
+            "local",
+        );
+        leave.reason = None;
+        leave.cleanup = Some(MembershipCleanup {
+            expected_commit_id: arkret_wire::StreamCommitId::from_digest([4; 32]),
+        });
+        let wire = leave.to_value().unwrap();
+        assert_eq!(wire.as_object().unwrap().len(), 3);
+        let mut extra = wire;
+        extra["gate_proofs"] = serde_json::json!([]);
+        assert!(serde_json::from_value::<MembershipPayload>(extra).is_err());
+        let mut explicit = leave.clone();
+        explicit.gate_proofs = Vec::new().into();
+        assert!(serde_json::to_value(&explicit).is_err());
+        assert!(explicit.to_value().is_err());
+        let mut knock = leave.clone();
+        knock.membership = MembershipPayloadState::Knock;
+        assert!(knock.to_value().is_err());
+        leave.member_id = ActorId::realm(
+            arkret_wire::RealmActorId::new(
+                RealmId::new("ak:realm:AU9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P").unwrap(),
+                DidCoreId::new("ak:did_core:webvh:z6mkfixturegateway").unwrap(),
+            )
+            .unwrap(),
+        );
+        assert!(leave.to_value().is_err());
+    }
+
+    #[test]
     fn join_requires_matching_realm_id_and_scope() {
         let realm_a =
             RealmId::new("ak:realm:AU9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P").unwrap();
@@ -643,6 +699,14 @@ mod invite_accept_payload_tests {
         );
         assert!(missing_realm.validate().is_err());
         assert!(missing_realm.to_value().is_err());
+        assert!(serde_json::to_value(&missing_realm).is_err());
+        let mut wire = valid.to_value().unwrap();
+        assert_eq!(
+            serde_json::from_value::<MembershipPayload>(wire.clone()).unwrap(),
+            valid
+        );
+        wire.as_object_mut().unwrap().remove("realm_id");
+        assert!(serde_json::from_value::<MembershipPayload>(wire).is_err());
 
         assert!(
             valid
