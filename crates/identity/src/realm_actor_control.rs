@@ -11,7 +11,11 @@ pub fn verify_realm_actor_initial_resolution(
     payload: &RealmActorCreatePayload,
     accepted_at: Timestamp,
 ) -> Result<crate::W3cDidDocument> {
-    if accepted_at >= payload.expires_at {
+    if !in_creation_window(
+        payload.control_signature.created_at,
+        accepted_at,
+        payload.expires_at,
+    ) {
         return Err(rejected(
             ErrorCode::SignatureInvalid,
             "Realm actor creation proof has expired",
@@ -20,8 +24,14 @@ pub fn verify_realm_actor_initial_resolution(
     verify_realm_actor_creation_identity(payload, accepted_at)
 }
 
-/// Verify the native history and proof for an exact creation candidate. Callers
-/// admitting a new identity must enforce freshness or consume its approved review.
+fn in_creation_window(issued: Timestamp, accepted: Timestamp, expires: Timestamp) -> bool {
+    issued <= accepted
+        && accepted < expires
+        && expires.as_millisecond() - issued.as_millisecond() <= 86_400_000
+}
+
+/// Verify a historical original at its accepted cut. Every first admission
+/// must use [verify_realm_actor_initial_resolution], including offline approvals.
 pub fn verify_realm_actor_creation_identity(
     payload: &RealmActorCreatePayload,
     accepted_at: Timestamp,
@@ -493,4 +503,15 @@ pub fn realm_actor_content_backup_recipient_from_document(
     };
     validate_realm_actor_content_backup_recipient(document, &recipient)?;
     Ok(recipient)
+}
+
+#[test]
+fn realm_actor_creation_window_is_exclusive_and_independent_of_authoring() {
+    let at = |ms| Timestamp::from_millisecond(ms).unwrap();
+    assert!(in_creation_window(at(60000), at(1800000), at(7200000)));
+    assert!(in_creation_window(at(0), at(86399999), at(86400000)));
+    assert!(!in_creation_window(at(0), at(86400000), at(86400000)));
+    assert!(!in_creation_window(at(0), at(86400001), at(86400000)));
+    assert!(!in_creation_window(at(0), at(1), at(86400001)));
+    assert!(!in_creation_window(at(1), at(0), at(2)));
 }

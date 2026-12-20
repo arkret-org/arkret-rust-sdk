@@ -100,6 +100,8 @@ impl RealmActorCreatePayload {
             || boundary.to_version_id != self.initial_resolution.version_id
             || signature.verification_method != self.control_method_kid
             || signature.created_at >= self.expires_at
+            || self.expires_at.duration_since(signature.created_at)
+                > jiff::SignedDuration::from_hours(24)
         {
             return Err(WireError::Protocol(
                 "Realm actor creation bindings are inconsistent".into(),
