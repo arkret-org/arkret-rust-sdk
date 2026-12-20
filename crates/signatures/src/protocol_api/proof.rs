@@ -603,9 +603,9 @@ pub fn ed25519_detached_jws_from_signature(
     Ok(format!("{protected}..{}", base64url_encode(signature)))
 }
 
-/// Construct a [`ProducerEventProof`] envelope for an already-signed payload. The
-/// caller is responsible for supplying the detached JWS string produced by
-/// their signer. The algorithm is carried only in its protected header.
+/// Preserve the supplied Event signature carrier. Ed25519 requires the bare
+/// signature. A detached JWS is reserved for ES256 and must pass wire validation.
+/// Use [crate::sign_event] when creating an Ed25519 Event.
 #[allow(clippy::too_many_arguments)]
 pub fn build_proof_envelope(
     _kind: impl Into<String>,
@@ -613,12 +613,10 @@ pub fn build_proof_envelope(
     _payload_digest: Hash,
     domain: Option<String>,
     audience: Option<arkret_wire::Audience>,
-    jws: impl Into<String>,
+    carrier: impl Into<String>,
 ) -> ProducerEventProof {
-    let value = jws.into();
-    let (signature, jws) = if let Some(sig) = value.strip_prefix("eyJhbGciOiJFZDI1NTE5In0..") {
-        (Some(sig.to_owned()), None)
-    } else if arkret_wire::is_raw_ed25519_signature(&value) {
+    let value = carrier.into();
+    let (signature, jws) = if arkret_wire::is_raw_ed25519_signature(&value) {
         (Some(value), None)
     } else {
         (None, Some(value))

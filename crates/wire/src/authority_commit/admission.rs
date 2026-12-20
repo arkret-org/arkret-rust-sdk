@@ -435,15 +435,12 @@ impl EventAdmissionSubmission {
                 "approval_signatures must be omitted or non-empty".to_owned(),
             ));
         }
-        if self
-            .mls_join_admission_receipt
-            .as_ref()
-            .is_some_and(|r| r.reservation.post_join_claim_max_count.is_some())
-            != self.mls_join_timeout_compensation.is_some()
+        // The first membership submission establishes J. A claim and its
+        // escrowed compensation can only name that accepted Commit later.
+        if self.mls_join_timeout_compensation.is_some() && self.mls_join_admission_receipt.is_none()
         {
             return Err(WireError::Protocol(
-                "one-use membership reservation requires G-escrowed mls_join_timeout_compensation"
-                    .into(),
+                "timeout compensation requires its original admission receipt".into(),
             ));
         }
         if let Some(receipt) = &self.mls_join_admission_receipt {
