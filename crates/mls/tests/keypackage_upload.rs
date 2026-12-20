@@ -33,10 +33,13 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
     )
     .unwrap();
     let principal = DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap();
-    let actor = ActorId::realm(arkret_wire::RealmActorId::new(
-        receipt.effective_scope.require_realm_id().unwrap().clone(),
-        principal.clone(),
-    ).unwrap());
+    let actor = ActorId::realm(
+        arkret_wire::RealmActorId::new(
+            receipt.effective_scope.require_realm_id().unwrap().clone(),
+            principal.clone(),
+        )
+        .unwrap(),
+    );
     let device = DeviceId::new("ak:device:01964137-0000-7000-8000-00000000000d").unwrap();
     let key = ed25519_dalek::SigningKey::from_bytes(&[101; 32]);
     let identity = ArkretMlsIdentity::new_realm_device(
@@ -108,13 +111,16 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
         )
         .is_err()
     );
-    let foreign = ActorId::realm(arkret_wire::RealmActorId::new(
-        arkret_wire::RealmId::from_event_id(&EventId::from_digest(
-            arkret_canonical::DigestSuite::Sha256,
-            [102; 32],
-        )),
-        actor.signing_principal_id().unwrap().clone(),
-    ).unwrap());
+    let foreign = ActorId::realm(
+        arkret_wire::RealmActorId::new(
+            arkret_wire::RealmId::from_event_id(&EventId::from_digest(
+                arkret_canonical::DigestSuite::Sha256,
+                [102; 32],
+            )),
+            actor.signing_principal_id().unwrap().clone(),
+        )
+        .unwrap(),
+    );
     assert!(
         ArkretMlsIdentity::restore_from_private_state(foreign.clone(), endpoint, &saved).is_err()
     );
@@ -369,22 +375,12 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
     assert!(arkret_mls::mls_key_package_record_from_claim(&claim).is_err());
 }
 
-#[test]
-fn human_durable_receipt_signing_rejects_another_station_before_signing() {
-    use arkret_models_crypto::{RecipientMlsDurableReceipt, RecipientMlsDurableSigner};
-    let key = ed25519_dalek::SigningKey::from_bytes(&[99; 32]);
-    let device = DeviceId::new("ak:device:01964137-0000-7000-8000-00000000000d").unwrap();
-    let identity = ArkretMlsIdentity::new_human_device(
-        actor(),
-        device.clone(),
-        ArkretMlsSigner::from_ed25519_signing_key(key.clone()),
-    )
-    .unwrap();
+fn durable_fixture() -> arkret_models_crypto::RecipientMlsDurableReceipt {
     let fixture = arkret_schema_conformance::spec_json_artifact(
         "fixtures/keypackage-write-transcript-fixture.json",
     )
     .unwrap();
-    let mut receipt: RecipientMlsDurableReceipt = serde_json::from_value(
+    serde_json::from_value(
         fixture["cases"]
             .as_array()
             .unwrap()
@@ -393,13 +389,66 @@ fn human_durable_receipt_signing_rejects_another_station_before_signing() {
             .unwrap()["signed_receipt"]["recipient_durable_receipt"]
             .clone(),
     )
-    .unwrap();
+    .unwrap()
+}
+
+#[test]
+fn agent_durable_receipt_binds_the_endpoint_station() {
     let method = DidUrl::new("did:web:alice.example#runtime").unwrap();
+    let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [95; 32]);
+    let identity = ArkretMlsIdentity::new_agent(
+        actor(),
+        method.clone(),
+        authorization.clone(),
+        ArkretMlsSigner::from_ed25519_signing_key(ed25519_dalek::SigningKey::from_bytes(&[99; 32])),
+    )
+    .unwrap();
+    let mut receipt = durable_fixture();
+    receipt.recipient = arkret_models_crypto::RecipientMlsDurableSigner::Agent {
+        recipient_agent_id: actor().as_account_id().unwrap().principal_id.clone(),
+        recipient_agent_verification_method: method,
+        agent_key_authorize_event_id: authorization,
+    };
+    assert!(
+        identity
+            .sign_recipient_mls_durable_receipt(receipt.clone())
+            .is_err()
+    );
+    receipt.recipient_id = actor().as_account_id().unwrap().station_id.clone();
+    let signed = identity
+        .sign_recipient_mls_durable_receipt(receipt)
+        .unwrap();
+    identity
+        .signed_key_packages_consume_request(signed.claim_id.clone(), signed)
+        .unwrap();
+}
+
+#[test]
+fn human_durable_receipt_signing_rejects_another_station_before_signing() {
+    use arkret_models_crypto::RecipientMlsDurableSigner;
+    let key = ed25519_dalek::SigningKey::from_bytes(&[99; 32]);
+    let device = DeviceId::new("ak:device:01964137-0000-7000-8000-00000000000d").unwrap();
+    let identity = ArkretMlsIdentity::new_human_device(
+        actor(),
+        device.clone(),
+        ArkretMlsSigner::from_ed25519_signing_key(key.clone()),
+    )
+    .unwrap();
+    let mut receipt = durable_fixture();
+    let method = DidUrl::new("did:web:alice.example#runtime").unwrap();
+    receipt.recipient_id = actor().as_account_id().unwrap().station_id.clone();
     receipt.recipient = RecipientMlsDurableSigner::Device {
         recipient_account_id: actor().as_account_id().unwrap().clone(),
         recipient_device_id: device,
         device_verification_method: method.clone(),
     };
+    let mut foreign = receipt.clone();
+    foreign.recipient_id = DidCoreId::new("ak:did_core:web:foreign.example").unwrap();
+    assert!(
+        identity
+            .sign_recipient_mls_durable_receipt(foreign)
+            .is_err()
+    );
     let signed = identity
         .sign_recipient_mls_durable_receipt(receipt)
         .unwrap();

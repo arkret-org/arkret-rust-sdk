@@ -245,22 +245,24 @@ impl RecipientMlsDurableReceipt {
                 }
             }
             RecipientMlsDurableSigner::Device {
+                recipient_account_id,
                 device_verification_method,
                 ..
             } => {
+                if recipient_account_id.station_id != self.recipient_id {
+                    return Err("recipient device receipt Station differs from Account");
+                }
                 if self.signature.kid.as_str() != device_verification_method.as_str() {
                     return Err("recipient device receipt signature kid mismatch");
                 }
             }
             RecipientMlsDurableSigner::Agent {
-                recipient_agent_id: _,
                 recipient_agent_verification_method,
-                agent_key_authorize_event_id,
+                ..
             } => {
                 if self.signature.kid.as_str() != recipient_agent_verification_method.as_str() {
                     return Err("recipient Agent durable receipt binding mismatch");
                 }
-                let _ = agent_key_authorize_event_id;
             }
         }
         Ok(())

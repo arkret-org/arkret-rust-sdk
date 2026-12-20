@@ -22,6 +22,8 @@ pub struct VerifiedDpopClaims {
     pub ath: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nonce: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canonical_request_digest: Option<arkret_wire::Hash>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -254,6 +256,7 @@ pub struct DpopProofRequest {
     pub htu: String,
     pub access_token: Option<String>,
     pub nonce: Option<String>,
+    pub canonical_request_digest: Option<arkret_wire::Hash>,
     pub issued_at: Timestamp,
     pub jti: String,
 }
@@ -265,6 +268,7 @@ impl DpopProofRequest {
             htu: htu.into(),
             access_token: None,
             nonce: None,
+            canonical_request_digest: None,
             issued_at: Timestamp::now(),
             jti: format!("urn:uuid:{}", Uuid::now_v7()),
         }
@@ -272,6 +276,12 @@ impl DpopProofRequest {
 
     pub fn access_token(mut self, access_token: impl Into<String>) -> Self {
         self.access_token = Some(access_token.into());
+        self
+    }
+
+    /// Bind the holder to the frozen recovery completion body, including expiry probes.
+    pub fn canonical_request_digest(mut self, digest: arkret_wire::Hash) -> Self {
+        self.canonical_request_digest = Some(digest);
         self
     }
 
@@ -346,6 +356,12 @@ pub fn build_dpop_proof(request: &DpopProofRequest, signing_key: &SigningKey) ->
     claims.insert("jti".to_owned(), Value::String(request.jti.clone()));
     if let Some(ath) = &ath {
         claims.insert("ath".to_owned(), Value::String(ath.clone()));
+    }
+    if let Some(digest) = &request.canonical_request_digest {
+        claims.insert(
+            "canonical_request_digest".into(),
+            Value::String(digest.to_string()),
+        );
     }
     if let Some(nonce) = &request.nonce {
         claims.insert("nonce".to_owned(), Value::String(nonce.clone()));
@@ -489,6 +505,7 @@ mod tests {
         assert_eq!(payload["htu"], "https://arkret.example/_arkret/self/events");
         assert_eq!(payload["ath"], dpop_access_token_hash("grant-token"));
         assert_eq!(payload["nonce"], "server-nonce");
+        assert!(payload.get("canonical_request_digest").is_none());
     }
 
     #[test]

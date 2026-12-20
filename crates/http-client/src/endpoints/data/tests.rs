@@ -1,18 +1,17 @@
+use arkret_models_crypto::{
+    KeyPackageConsumeReceipt, KeyPackageConsumeReceiptProjection, KeyPackageConsumeSigningKey,
+};
 use serde_json::json;
 
 use super::*;
 use crate::ClientBuilder;
 
-#[test]
-fn compact_consume_response_binds_frozen_request_station_and_response_key() {
-    use arkret_models_crypto::{
-        KeyPackageConsumeReceipt, KeyPackageConsumeReceiptProjection, KeyPackageConsumeSigningKey,
-    };
+fn consume_fixture() -> KeyPackageConsumeReceipt {
     let fixture = arkret_schema_conformance::spec_json_artifact(
         "fixtures/keypackage-write-transcript-fixture.json",
     )
     .unwrap();
-    let mut receipt: KeyPackageConsumeReceipt = serde_json::from_value(
+    serde_json::from_value(
         fixture["cases"]
             .as_array()
             .unwrap()
@@ -21,28 +20,55 @@ fn compact_consume_response_binds_frozen_request_station_and_response_key() {
             .unwrap()["signed_receipt"]
             .clone(),
     )
-    .unwrap();
+    .unwrap()
+}
+
+fn make_response(
+    receipt: &mut KeyPackageConsumeReceipt,
+    method: &str,
+) -> KeyPackagesConsumeResponseBody {
     let seed = [71; 32];
     let signer = ed25519_dalek::SigningKey::from_bytes(&seed);
-    let request = receipt.recipient_durable_receipt.clone();
-    let make_response = |receipt: &mut KeyPackageConsumeReceipt, method: &str| {
-        receipt.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
-            &seed,
-            method,
-            &receipt.canonical_signing_bytes().unwrap(),
-        )
+    receipt.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
+        &seed,
+        method,
+        &receipt.canonical_signing_bytes().unwrap(),
+    )
+    .unwrap();
+    KeyPackagesConsumeResponseBody {
+        consume_receipt: KeyPackageConsumeReceiptProjection::from_receipt(receipt),
+        consume_signing_key: KeyPackageConsumeSigningKey {
+            verification_method: arkret_wire::DidUrl::new(method).unwrap(),
+            public_key_base64url: arkret_wire::Base64UrlString::new(
+                arkret_canonical::base64url_encode(signer.verifying_key().as_bytes()),
+            )
+            .unwrap(),
+        },
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[tokio::test]
+async fn invalid_consume_request_fails_before_transport() {
+    let client = ClientBuilder::new(Url::parse("http://127.0.0.1:1/").unwrap())
+        .allow_insecure_localhost()
+        .retry(crate::RetryConfig::disabled())
+        .build()
         .unwrap();
-        KeyPackagesConsumeResponseBody {
-            consume_receipt: KeyPackageConsumeReceiptProjection::from_receipt(receipt),
-            consume_signing_key: KeyPackageConsumeSigningKey {
-                verification_method: arkret_wire::DidUrl::new(method).unwrap(),
-                public_key_base64url: arkret_wire::Base64UrlString::new(
-                    arkret_canonical::base64url_encode(signer.verifying_key().as_bytes()),
-                )
-                .unwrap(),
-            },
-        }
-    };
+    let receipt = consume_fixture();
+    let mut request = receipt.recipient_durable_receipt;
+    request.domain = receipt.domain;
+    let expected = request.validate_shape().unwrap_err();
+    assert!(matches!(
+        client.keypackages_consume(&request).await,
+        Err(Error::Protocol(message)) if message == expected
+    ));
+}
+
+#[test]
+fn compact_consume_response_binds_frozen_request_station_and_response_key() {
+    let mut receipt = consume_fixture();
+    let request = receipt.recipient_durable_receipt.clone();
     let method = receipt.signature.kid.to_string();
     let response = make_response(&mut receipt, &method);
     verify_consume_response(&request, &response).unwrap();
@@ -59,6 +85,62 @@ fn compact_consume_response_binds_frozen_request_station_and_response_key() {
     assert!(verify_consume_response(&request, &wrong_method).is_err());
     let foreign = make_response(&mut receipt, "did:web:foreign.example#key");
     assert!(verify_consume_response(&request, &foreign).is_err());
+}
+
+#[test]
+fn realm_consume_replay_keeps_original_claim_station_and_first_consume_key() {
+    use arkret_wire::{ActorId, DeviceId, DidCoreId, DidUrl, Hash, RealmActorId};
+
+    let mut receipt = consume_fixture();
+    let request = &mut receipt.recipient_durable_receipt;
+    let actor = RealmActorId::new(
+        request.effective_scope.require_realm_id().unwrap().clone(),
+        DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap(),
+    )
+    .unwrap();
+    let method = DidUrl::new("did:webvh:zRealmActorFixture:applet.example#runtime").unwrap();
+    request.recipient = arkret_models_crypto::RecipientMlsDurableSigner::RealmDevice {
+        recipient_actor_id: ActorId::realm(actor),
+        recipient_device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001")
+            .unwrap(),
+        device_verification_method: method.clone(),
+    };
+    request.signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
+        &[43; 32],
+        method.as_str(),
+        &request.canonical_signing_bytes().unwrap(),
+    )
+    .unwrap();
+    request.validate_shape().unwrap();
+    receipt.request_digest =
+        Hash::new(arkret_canonical::canonical_sha256(&request).unwrap()).unwrap();
+    let frozen = request.clone();
+    // The authenticated route and historical authority are checked by the caller.
+    // This layer verifies the exact compact projection against the frozen request.
+    let response = make_response(&mut receipt, "did:web:g2.example#key");
+    let wire = serde_json::to_value(&response).unwrap();
+    assert_eq!(wire.as_object().unwrap().len(), 2);
+    assert_eq!(wire["consume_receipt"].as_object().unwrap().len(), 4);
+    let mut replay: KeyPackagesConsumeResponseBody = serde_json::from_value(wire).unwrap();
+    verify_consume_response(&frozen, &replay).unwrap();
+    assert_eq!(
+        replay
+            .consume_receipt
+            .reconstruct(frozen.clone())
+            .unwrap()
+            .canonical_signing_bytes()
+            .unwrap(),
+        receipt.canonical_signing_bytes().unwrap()
+    );
+    let mut rewritten = frozen.clone();
+    rewritten.recipient_id = DidCoreId::new("ak:did_core:web:g3.example").unwrap();
+    assert!(verify_consume_response(&rewritten, &replay).is_err());
+    let replacement = ed25519_dalek::SigningKey::from_bytes(&[72; 32]);
+    replay.consume_signing_key.public_key_base64url = arkret_wire::Base64UrlString::new(
+        arkret_canonical::base64url_encode(replacement.verifying_key().as_bytes()),
+    )
+    .unwrap();
+    assert!(verify_consume_response(&frozen, &replay).is_err());
 }
 
 #[cfg(not(target_arch = "wasm32"))]

@@ -739,6 +739,9 @@ impl Client {
         &self,
         request: &RecipientMlsDurableReceipt,
     ) -> Result<KeyPackagesConsumeResponseBody> {
+        request
+            .validate_shape()
+            .map_err(|reason| Error::Protocol(reason.into()))?;
         let response = self
             .send_operation(Operation::SelfKeysKeypackagesCommandConsumeV1, request)
             .await?;

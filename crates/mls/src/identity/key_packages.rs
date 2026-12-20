@@ -190,7 +190,11 @@ impl ArkretMlsIdentity {
                     recipient_agent_verification_method,
                     agent_key_authorize_event_id: recipient_agent_key_authorize_event_id,
                 },
-            ) if receipt.recipient_principal_id().as_ref() == Some(agent_id)
+            ) if self
+                .actor_id
+                .as_account_id()
+                .is_some_and(|account| account.station_id == receipt.recipient_id)
+                && receipt.recipient_principal_id().as_ref() == Some(agent_id)
                 && recipient_agent_id == agent_id
                 && recipient_agent_verification_method == verification_method
                 && recipient_agent_key_authorize_event_id == agent_key_authorize_event_id =>

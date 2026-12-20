@@ -61,15 +61,6 @@ fn encrypted_reaction_binds_the_key_and_exact_message_id() {
         serde_json::json!(routing.target_ref.event_id());
     assert!(serde_json::from_value::<ReactionPayload>(substituted_event_id).is_err());
 
-    // 3-way ReactionRemovePayload and closed ReactionEncryptedPayloadPlaintext contract.
-    let exact_self = serde_json::json!({
-        "target_ref": payload.target_ref,
-        "key": payload.key,
-        "expected_reaction_event_id": routing.target_ref.event_id(),
-    });
-    let parsed_self: ReactionRemovePayload = serde_json::from_value(exact_self).unwrap();
-    parsed_self.validate().unwrap();
-
     let plaintext: ReactionEncryptedPayloadPlaintext = serde_json::from_value(serde_json::json!({
         "key": "👍",
         "annotation": "ship it"
@@ -141,4 +132,75 @@ fn reaction_encrypted_payload_rejects_explicit_null_instead_of_becoming_plaintex
     let mut wire = serde_json::to_value(payload()).unwrap();
     wire["encrypted_payload"] = serde_json::Value::Null;
     assert!(serde_json::from_value::<ReactionPayload>(wire).is_err());
+}
+
+#[test]
+fn remove_keeps_encrypted_self_exact_self_and_moderation_distinct() {
+    use arkret_wire::{AccountId, ActorId};
+    use serde_json::{from_value, json};
+
+    let payload = payload();
+    let mut wire = serde_json::to_value(&payload).unwrap();
+    let ordinary = from_value::<ReactionRemovePayload>(wire.clone()).unwrap();
+    assert!(ordinary.expected_reaction_event_id.is_none());
+    assert!(ordinary.reaction_actor_id.is_none());
+    let actor = ActorId::account(AccountId::new(
+        "ak:did_core:web:alice.example".parse().unwrap(),
+        "ak:did_core:web:station.example".parse().unwrap(),
+    ));
+    wire["reaction_actor_id"] = json!(actor);
+    assert!(from_value::<ReactionRemovePayload>(wire.clone()).is_err());
+    wire.as_object_mut().unwrap().remove("encrypted_payload");
+    assert!(from_value::<ReactionRemovePayload>(wire.clone()).is_err());
+    let add = EventId::from_digest(DigestSuite::Sha256, [11; 32]);
+    wire["expected_reaction_event_id"] = json!(add);
+    let moderated = from_value::<ReactionRemovePayload>(wire.clone()).unwrap();
+    assert_eq!(moderated.reaction_actor_id, Some(actor));
+    wire.as_object_mut().unwrap().remove("reaction_actor_id");
+    let exact = from_value::<ReactionRemovePayload>(wire.clone()).unwrap();
+    assert_eq!(exact.expected_reaction_event_id, Some(add));
+    assert_eq!(exact.target_ref, payload.target_ref);
+    assert_eq!(exact.key, payload.key);
+    for field in ["annotation", "encrypted_payload"] {
+        let mut invalid = wire.clone();
+        invalid[field] = if field == "annotation" {
+            json!("unexpected")
+        } else {
+            json!(payload.encrypted_payload)
+        };
+        assert!(from_value::<ReactionRemovePayload>(invalid).is_err());
+    }
+}
+
+#[test]
+fn reaction_plaintext_restricts_hints_to_remove_and_rejects_route_tags() {
+    use arkret_wire::EventKind;
+    use serde_json::{from_value, json};
+
+    let route = base64url_encode([7; 32]);
+    let ids: Vec<_> = (0..129)
+        .map(|n| EventId::from_digest(DigestSuite::Sha256, [n; 32]))
+        .collect();
+    let valid: ReactionEncryptedPayloadPlaintext = from_value(json!({
+        "key":"like", "remove_add_event_ids": &ids[..128]
+    }))
+    .unwrap();
+    valid
+        .validate_for_event_kind(&EventKind::ReactionRemove, &route)
+        .unwrap();
+    for kind in [EventKind::ReactionAdd, EventKind::MessageCreate] {
+        assert!(valid.validate_for_event_kind(&kind, &route).is_err());
+    }
+    for invalid in [
+        json!({"key":"like", "extra":true}),
+        json!({"key":"like", "annotation":null}),
+        json!({"key":"like", "remove_add_event_ids":null}),
+        json!({"key":"like", "remove_add_event_ids":[]}),
+        json!({"key":"like", "remove_add_event_ids":[ids[0], ids[0]]}),
+        json!({"key":"like", "remove_add_event_ids":ids}),
+        json!({"key":"e\u{301}"}),
+        json!({"key":route}),
+    ] {
+        assert!(from_value::<ReactionEncryptedPayloadPlaintext>(invalid).is_err());
+    }
 }

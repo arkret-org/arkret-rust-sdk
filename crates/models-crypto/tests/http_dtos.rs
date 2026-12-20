@@ -453,7 +453,24 @@ fn durable_recipient_receipt_rejects_retired_members_and_null() {
         .clone();
     let receipt = &request;
     let parsed: RecipientMlsDurableReceipt = serde_json::from_value(receipt.clone()).unwrap();
-    assert_eq!(serde_json::to_value(parsed).unwrap(), *receipt);
+    assert_eq!(serde_json::to_value(&parsed).unwrap(), *receipt);
+    let mut device = parsed;
+    device.recipient = arkret_models_crypto::RecipientMlsDurableSigner::Device {
+        recipient_account_id: arkret_wire::AccountId::new(
+            "ak:did_core:web:alice.example".parse().unwrap(),
+            device.recipient_id.clone(),
+        ),
+        recipient_device_id: "ak:device:01964137-0000-7000-8000-000000000001"
+            .parse()
+            .unwrap(),
+        device_verification_method: arkret_wire::DidUrl::new("did:web:alice.example#device")
+            .unwrap(),
+    };
+    device.signature.kid = serde_json::from_value(json!("did:web:alice.example#device")).unwrap();
+    device.validate_shape().unwrap();
+    let mut foreign = serde_json::to_value(&device).unwrap();
+    foreign["recipient_id"] = json!("ak:did_core:web:foreign.example");
+    assert!(serde_json::from_value::<RecipientMlsDurableReceipt>(foreign).is_err());
     for field in [
         "recipient_account_id",
         "recipient_device_id",

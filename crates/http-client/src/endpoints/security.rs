@@ -126,7 +126,25 @@ impl Client {
         request: &RecoveryCompletionGrantRequestBody,
     ) -> Result<IssueRecoveryCompletionGrantResponseBody> {
         request.validate_structural()?;
-        let outcome: IssueRecoveryCompletionGrantResponseBody = self
+        // Scope the signed body digest to this operation. The transport invokes
+        // this callback again for every fresh proof without changing the body.
+        let mut bound = self.clone();
+        let Some(crate::Auth::Dpop(auth)) = &mut bound.auth else {
+            return Err(Error::Protocol(
+                "recovery completion requires handoff DPoP".into(),
+            ));
+        };
+        if auth.access_token().is_none() {
+            return Err(Error::Protocol(
+                "recovery completion requires a handoff".into(),
+            ));
+        }
+        let proof = auth.proof.clone();
+        let digest = request.canonical_request_digest.clone();
+        auth.proof = std::sync::Arc::new(move |attempt| {
+            proof(attempt.canonical_request_digest(digest.clone()))
+        });
+        let outcome: IssueRecoveryCompletionGrantResponseBody = bound
             .send_operation(
                 Operation::GateAccountRecoveryCompletionGrantCommandIssueV1,
                 request,

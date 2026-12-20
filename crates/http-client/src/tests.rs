@@ -692,3 +692,52 @@ fn response_retry_hints_are_consistent_across_transports() {
         }
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[tokio::test]
+async fn completion_dpop_binds_frozen_request_and_keeps_other_operations_unbound() {
+    let kat = arkret_schema_conformance::spec_json_artifact(
+        "fixtures/security-transaction-resilience-fixture.json",
+    )
+    .unwrap();
+    let request: arkret_models_identity::RecoveryCompletionGrantRequestBody =
+        serde_json::from_value(kat["single_submit_recovery_kat"]["completion_request"].clone())
+            .unwrap();
+    let observations = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let captured = observations.clone();
+    let client = Client::builder(Url::parse("https://gate.example/").unwrap())
+        .auth(Auth::Dpop(DpopAuth::with_dpop_token(
+            "handoff",
+            move |proof| {
+                captured
+                    .lock()
+                    .unwrap()
+                    .push((proof.jti, proof.canonical_request_digest));
+                Err(Error::Protocol("stop before network".into()))
+            },
+        )))
+        .build()
+        .unwrap();
+    for _ in 0..2 {
+        assert!(
+            client
+                .issue_recovery_completion_grant(&request)
+                .await
+                .is_err()
+        );
+    }
+    assert!(
+        client
+            .request(Method::POST, "/_arkret/gate/account/register")
+            .is_err()
+    );
+    let proofs = observations.lock().unwrap();
+    assert_eq!(proofs.len(), 3);
+    assert_ne!(proofs[0].0, proofs[1].0);
+    assert_eq!(
+        proofs[0].1.as_ref(),
+        Some(&request.canonical_request_digest)
+    );
+    assert_eq!(proofs[0].1, proofs[1].1);
+    assert!(proofs[2].1.is_none());
+}
