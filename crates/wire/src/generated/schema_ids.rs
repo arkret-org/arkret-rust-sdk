@@ -757,7 +757,8 @@ impl SchemaId {
     pub const ACCOUNTABILITY_GRANT_V1: &'static str = "ak.schema.accountability_grant.v1";
     pub const ACTOR_PROFILE_V1: &'static str = "ak.schema.actor_profile.v1";
     /// Authorized shared-Realm projection of another principal's global Actor Profile. It is the
-    /// only outward carrier for the PCR-resident ak.profile.create / ak.profile.update facts.
+    /// only outward carrier for the PCR-resident ak.actor_profile.create / ak.actor_profile.update
+    /// facts.
     pub const ACTOR_PROFILE_OPERATIONS_V1: &'static str = "ak.schema.actor_profile_operations.v1";
     /// The single Agent Authority state signature under ak.agent_authority_state_evidence.v1,
     /// binding authority, verification method, state digest and observation window.

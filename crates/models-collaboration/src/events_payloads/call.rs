@@ -246,26 +246,31 @@ pub enum CallModerationDelta {
 pub use arkret_wire::CallRecordingId;
 
 /// Closed failure-code subset used by recording, transcription and artifact
-/// deletion. Registered values are stored as the generated [`ReasonCode`];
-/// only the schema's `x_...` extension form may remain unknown.
+/// deletion (`call-state.md`). These are 200-OK / Event payload domain failure
+/// codes, distinct from HTTP Problem `ReasonCode` values (`0806`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct CallCaptureFailureReasonCode(ReasonCode);
+pub struct CallCaptureFailureReasonCode(String);
 
 impl CallCaptureFailureReasonCode {
+    pub const MEDIA_NEGOTIATION_TIMEOUT: &'static str = "media_negotiation_timeout";
+    pub const PERMISSION_DENIED: &'static str = "permission_denied";
+    pub const BACKEND_UNAVAILABLE: &'static str = "backend_unavailable";
+    pub const MEDIA_SOURCE_UNAVAILABLE: &'static str = "media_source_unavailable";
+    pub const STORAGE_FAILED: &'static str = "storage_failed";
+    pub const POLICY_REVOKED: &'static str = "policy_revoked";
+    pub const CONSENT_WITHDRAWN: &'static str = "consent_withdrawn";
+    pub const INTEGRITY_FAILED: &'static str = "integrity_failed";
+
     pub fn new(value: impl Into<String>) -> Result<Self> {
         let value = value.into();
         if !call_capture_failure_reason_code_is_valid(&value) {
             return schema_violation("invalid call capture failure_reason_code");
         }
-        Ok(Self(ReasonCode::from_wire(&value)))
+        Ok(Self(value))
     }
 
     pub fn as_str(&self) -> &str {
         self.0.as_str()
-    }
-
-    pub fn reason_code(&self) -> &ReasonCode {
-        &self.0
     }
 }
 

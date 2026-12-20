@@ -94,11 +94,16 @@ impl Client {
             )
             .header(CONTENT_TYPE, "application/json")
             .body(body);
-        self.send_json_protocol_replay_safe_for_scenario(
-            builder,
-            HttpSignatureScenario::ServiceToServiceV1,
-        )
-        .await
+        let response: PushNotifyResponseBody = self
+            .send_json_protocol_replay_safe_for_scenario(
+                builder,
+                HttpSignatureScenario::ServiceToServiceV1,
+            )
+            .await?;
+        response
+            .validate_for_request(request)
+            .map_err(Error::Protocol)?;
+        Ok(response)
     }
 
     /// Apply one complete active or revoked registration desired state to a
@@ -154,7 +159,6 @@ mod tests {
         serde_json::from_value(json!({
             "registration_id": "registration_0123456789abcdef",
             "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
-            "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
             "state": "active",
             "push_key": "provider-secret",
             "platform": "apns",
@@ -167,7 +171,7 @@ mod tests {
         serde_json::from_value(json!({
                 "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
                 "wakeup_kind": "message",
-                "devices": [{"device_id": "ak:device:01904100-0000-7000-8000-000000000001"}]
+                "devices": [{"registration_id": "registration_0123456789abcdef"}]
         }))
         .unwrap()
     }
@@ -183,7 +187,6 @@ mod tests {
         let mut receipt = PushRegistrationInstallationReceipt {
             registration_id: request.registration_id().clone(),
             push_target_id: request.push_target_id().clone(),
-            device_id: request.device_id().clone(),
             state: PushRegistrationHandoffState::Active,
             request_digest: request.request_digest().unwrap(),
             source_station_id: source.clone(),
@@ -243,7 +246,8 @@ mod tests {
             registration_id: active_request().registration_id().clone(),
         };
         let digest = intent.registration_intent_digest().unwrap();
-        let device = active_request().device_id().clone();
+        let device =
+            arkret_wire::DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001").unwrap();
         let account = arkret_wire::AccountId::new(
             "ak:did_core:web:alice.example".parse().unwrap(),
             "ak:did_core:web:station.example".parse().unwrap(),
@@ -253,7 +257,7 @@ mod tests {
             [4; 32],
         ));
         let created_at = arkret_canonical::Timestamp::now();
-        let mut event=arkret_wire::test_support::raw_event_for_actor_at("ak.device.push_route",arkret_wire::ScopeRef::Realm{realm_id},arkret_wire::ActorId::account(account.clone()),json!({"account_id":account,"device_id":device,"push_route":"gateway:test","expected_server_revision":1,"registration_intent_digest":digest,"revoked":true}),created_at).unwrap();
+        let mut event=arkret_wire::test_support::raw_event_for_actor_at("ak.device.push_route",arkret_wire::ScopeRef::Realm{realm_id},arkret_wire::ActorId::account(account.clone()),json!({"account_id":account,"device_id":device,"push_route":"gateway:test","expected_server_revision":"1","registration_intent_digest":digest,"revoked":true}),created_at).unwrap();
         event.producer_proof = Some(arkret_wire::ProducerEventProof {
             verification_method: DidUrl::new(format!("did:web:alice.example#{device}")).unwrap(),
             created_at,
@@ -423,7 +427,7 @@ mod tests {
         let source = DidCoreId::new("ak:did_core:web:source.example").unwrap();
         let destination = DidCoreId::new("ak:did_core:web:gateway.example").unwrap();
         let target = request.notification.push_target_id.clone().unwrap();
-        let device = request.notification.devices[0].device_id.clone();
+        let device = request.notification.devices[0].registration_id.clone();
         let response_body = serde_json::to_string(&PushNotifyResponseBody {
             push_target_id: target.clone(),
             outcomes: vec![arkret_push::PushGatewaySubmissionOutcome::accepted(device)],

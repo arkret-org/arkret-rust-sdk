@@ -62,7 +62,7 @@ mod tests {
             } else {
                 cert.anchor_device_pop_signature = forged;
             }
-            bad.endpoint_auth_bundle_id = bad.bundle.content_id().unwrap();
+            bad.endpoint_bundle_id = bad.bundle.content_id().unwrap();
             assert!(verify(&bad, &subject).is_err());
         }
         assert_eq!(pins.current_generation(), 0);
@@ -73,7 +73,7 @@ mod tests {
             .certificate
             .anchor_algorithms
             .push("fork".into());
-        fork.endpoint_auth_bundle_id = fork.bundle.content_id().unwrap();
+        fork.endpoint_bundle_id = fork.bundle.content_id().unwrap();
         assert!(pins.verify_historical_prefix(&fork).is_err());
     }
 

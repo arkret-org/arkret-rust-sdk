@@ -187,7 +187,7 @@ pub fn verify_mls_recovery_roster_path(
     if !public.leaves().map_err(roster_error)?.iter().any(|leaf| {
         leaf.actor_id == replacement.actor_id
             && leaf.signature_key.as_str() == replacement.signature_key_base64url
-            && leaf.endpoint_auth_bundle_id.as_ref() == producer_signer_fact.user_bundle_id()
+            && leaf.endpoint_bundle_id.as_ref() == producer_signer_fact.user_bundle_id()
     }) {
         return Err(roster_error(
             "recovery leaf differs from the historical producer endpoint",
@@ -531,7 +531,7 @@ pub fn verify_mls_claim_add_proposal(
     {
         let leaf = crate::verify_add_proposal_leaf_at(&wire, claim_attestation.claimed_at)
             .map_err(roster_error)?;
-        if leaf.endpoint_auth_bundle_id != claim_attestation.endpoint_auth_bundle_id
+        if leaf.endpoint_bundle_id != claim_attestation.endpoint_bundle_id
             || leaf.actor_id != claim_attestation.actor_id
             || leaf.leaf_signature_key != claim_attestation.leaf_signature_key_base64url
         {

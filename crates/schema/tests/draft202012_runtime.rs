@@ -123,23 +123,32 @@ fn runtime_enforces_arkret_custom_string_formats_from_spec_vectors() {
             .and_then(|schema_ref| schema_ref.split_once('#'))
             .map(|(_, fragment)| format!("#{fragment}"))
             .expect("vector needs a schema_ref fragment");
-        let definition = profiles
+        let _definition = profiles
             .pointer(pointer.trim_start_matches('#'))
-            .unwrap_or_else(|| panic!("{pointer} must exist in the string profiles schema"))
-            .clone();
+            .unwrap_or_else(|| panic!("{pointer} must exist in the string profiles schema"));
 
         let mut registry = ProtocolSchemaRegistry::new();
+        if let Some(common_ids) = spec_artifact("schemas/common-ids.schema.json") {
+            registry.register("common-ids", common_ids);
+        }
         registry
             .register_fragment(format, profiles.clone(), &pointer)
             .expect("string profile fragment must register");
 
-        let mut shape_only = definition;
-        shape_only
-            .as_object_mut()
+        let mut shape_registry = ProtocolSchemaRegistry::new();
+        if let Some(common_ids) = spec_artifact("schemas/common-ids.schema.json") {
+            shape_registry.register("common-ids", common_ids);
+        }
+        let mut profiles_without_format = profiles.clone();
+        profiles_without_format
+            .pointer_mut(pointer.trim_start_matches('#'))
+            .and_then(Value::as_object_mut)
             .expect("string profile definition must be an object")
             .remove("format");
         let shape_only_id = format!("{format}-shape-only");
-        registry.register(&shape_only_id, shape_only);
+        shape_registry
+            .register_fragment(&shape_only_id, profiles_without_format, &pointer)
+            .expect("shape-only profile fragment must register");
 
         for accepted in vector["accepted"]
             .as_array()
@@ -148,6 +157,9 @@ fn runtime_enforces_arkret_custom_string_formats_from_spec_vectors() {
             registry
                 .validate_value(format, accepted)
                 .unwrap_or_else(|error| panic!("{format} must accept {accepted}: {error}"));
+            shape_registry
+                .validate_value(&shape_only_id, accepted)
+                .unwrap_or_else(|error| panic!("{shape_only_id} must accept {accepted}: {error}"));
         }
 
         for rejected in vector["rejected"]
@@ -160,7 +172,7 @@ fn runtime_enforces_arkret_custom_string_formats_from_spec_vectors() {
                 "{format} must reject {value}"
             );
             if rejected["rejected_by"] == "profile_validator" {
-                registry
+                shape_registry
                     .validate_value(&shape_only_id, value)
                     .unwrap_or_else(|error| {
                         panic!(

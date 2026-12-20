@@ -8,40 +8,150 @@ const PRINCIPAL_ID: &str = "ak:did_core:webvh:z6mkfixture";
 const STATION_ID: &str = "ak:did_core:webvh:z6mkfixtureps";
 const DEVICE_ID: &str = "ak:device:0196419b-0000-7000-8000-000000000001";
 
-fn peer_row(generation: u64) -> serde_json::Value {
+fn bundle_entry(
+    account_id: &AccountId,
+    device_id: &DeviceId,
+    generation: u64,
+) -> arkret_wire::EndpointAuthBundleEntry {
+    let trust_algorithm = arkret_wire::generated::HPKE_SUITES[2].canonical_id;
+    let issued_at: Timestamp = "2026-08-01T00:00:00.000Z".parse().unwrap();
+    let zero_digest = arkret_wire::Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap();
+    let sig = arkret_wire::Base64UrlString::new("A".repeat(86)).unwrap();
+    let key32 =
+        arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode([7u8; 32])).unwrap();
+    let hpke32 =
+        arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode([11u8; 32])).unwrap();
+    let initial_recovery_policy = arkret_wire::EndpointRecoveryPolicyCore {
+        policy_revision: 1,
+        policy_digest: zero_digest,
+        custody_mode: arkret_wire::EndpointCustodyMode::SelfCustodial,
+        methods: vec![],
+        cooldown_ms: 0,
+        not_before: issued_at,
+        expires_at: None,
+    };
+    let policy_digest = arkret_wire::Hash::new(arkret_canonical::sha256_digest(
+        &arkret_canonical::canonical_json_bytes(&initial_recovery_policy).unwrap(),
+    ))
+    .unwrap();
+    let mut generation_entries = Vec::with_capacity(generation as usize);
+    let mut prev_cert_digest = None;
+    let mut prev_policy_digest = None;
+    for g in 1..=generation {
+        let certificate = arkret_wire::AccountGenerationCert {
+            account_id: account_id.clone(),
+            device_generation: g,
+            anchor_device_id: device_id.clone(),
+            anchor_signing_key: key32.clone(),
+            anchor_hpke_key: hpke32.clone(),
+            anchor_algorithms: vec![trust_algorithm.to_owned()],
+            initial_recovery_policy: initial_recovery_policy.clone(),
+            previous_generation_cert_digest: prev_cert_digest,
+            previous_policy_digest: prev_policy_digest,
+            issued_at,
+            anchor_device_pop_signature: sig.clone(),
+            authority_proof: arkret_wire::EndpointAuthorityProof {
+                method: arkret_wire::EndpointAuthorityMethod::DidRoot,
+                signer_kids: vec![
+                    arkret_wire::DidUrl::new("did:webvh:z6mkfixture:alice.example#root-1").unwrap(),
+                ],
+                device_witnesses: vec![],
+                recovery_service_audience: None,
+                signatures: vec![sig.clone()],
+            },
+        };
+        prev_cert_digest = Some(
+            arkret_wire::Hash::new(arkret_canonical::sha256_digest(
+                &arkret_canonical::canonical_json_bytes(&certificate).unwrap(),
+            ))
+            .unwrap(),
+        );
+        prev_policy_digest = Some(policy_digest.clone());
+        generation_entries.push(arkret_wire::EndpointGenerationEntry {
+            certificate,
+            policy_updates: vec![],
+        });
+    }
+    let bundle = arkret_wire::EndpointAuthBundle {
+        account_id: account_id.clone(),
+        did_webvh_control_proof: arkret_wire::ResolutionMethodHistoryEvidence::WebvhLog {
+            boundary: arkret_wire::ResolutionMethodEvidenceBoundary {
+                from_method_history_head: "fixture-head".into(),
+                to_method_history_head: "fixture-head".into(),
+                from_version_id: "1-fixture".into(),
+                to_version_id: "1-fixture".into(),
+            },
+            evidence: arkret_wire::DidBindingEvidenceReceipt {
+                kind: arkret_wire::DidBindingEvidenceKind::AkDidBindingEvidenceV1,
+                method: "webvh".into(),
+                document_digest: policy_digest,
+                method_proofs: vec![arkret_wire::DidBindingMethodProof {
+                    kind: arkret_wire::DidBindingMethodProofKind::WebvhLog,
+                    history_head: "fixture-head".into(),
+                    witnesses: vec![],
+                    witness_proofs_digest: arkret_wire::Hash::new(format!(
+                        "sha256:{}",
+                        "0".repeat(64)
+                    ))
+                    .unwrap(),
+                }],
+            },
+            log_entries: vec![
+                serde_json::from_value(json!({
+                    "versionId": "1-fixture",
+                    "versionTime": "2026-08-01T00:00:00.000Z",
+                    "parameters": {"method": "did:webvh:1.0"},
+                    "state": {"id": "did:webvh:z6mkfixture:alice.example"},
+                    "proof": [{"type": "DataIntegrityProof"}]
+                }))
+                .unwrap(),
+            ],
+            witness_records: vec![],
+        },
+        generation_entries,
+        capability_certificates: vec![],
+        service_resolutions: vec![],
+    };
+    arkret_wire::EndpointAuthBundleEntry {
+        endpoint_bundle_id: bundle.content_id().unwrap(),
+        bundle,
+    }
+}
+
+fn default_bundle_entry(generation: u64) -> arkret_wire::EndpointAuthBundleEntry {
+    bundle_entry(
+        &account(STATION_ID),
+        &DeviceId::new(DEVICE_ID).unwrap(),
+        generation,
+    )
+}
+
+fn peer_row_for_entry(entry: &arkret_wire::EndpointAuthBundleEntry) -> serde_json::Value {
     let trust_algorithm = arkret_wire::generated::HPKE_SUITES[2].canonical_id;
     json!({
-        "endpoint_auth_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
-            "signer_evidence_id": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
+        "endpoint_bundle_id": entry.endpoint_bundle_id,
+        "signer_evidence_id": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
         "trust_algorithms": [trust_algorithm],
-        "device_projection_attestation": {
-            "attestation": {
-                "endpoint_auth_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
-                "account_id": {"principal_id": PRINCIPAL_ID, "station_id": STATION_ID},
-                "device_id": DEVICE_ID,
-                "device_signing_key_did": DEVICE_SIGNING_KEY,
-                "hpke_key": "hpke-1",
-                "device_authorize_event_id": DEVICE_AUTHORIZE_EVENT,
-                "authorized_device_generation": generation,
-                "authorization_window": {"not_before": "2026-08-01T00:00:00.000Z", "expires_at": null},
-                "device_status": "active",
-                "attested_at": "2026-08-15T00:00:00.000Z",
-                "expires_at": "2026-08-15T00:10:00.000Z"
-            },
-            "proof": {
-                "verification_method": "did:webvh:z6mkfixtureps:ps.example#signing-1",
-                "created_at": "2026-08-15T00:00:00.000Z",
-                "jws": "eyJhbGciOiJFZDI1NTE5In0..c2ln"
-            }
+        "endpoint_liveness_attestation": {
+            "endpoint_bundle_id": entry.endpoint_bundle_id,
+            "device_authorize_event_id": DEVICE_AUTHORIZE_EVENT,
+            "attested_at": "2026-08-15T00:00:00.000Z",
+            "expires_at": "2026-08-15T00:00:30.000Z",
+            "verification_method": "did:webvh:z6mkfixtureps:ps.example#signing-1",
+            "signature": "A".repeat(86)
         }
     })
+}
+
+fn peer_row(generation: u64) -> serde_json::Value {
+    peer_row_for_entry(&default_bundle_entry(generation))
 }
 
 fn self_row(generation: u64) -> serde_json::Value {
     let trust_algorithm = arkret_wire::generated::HPKE_SUITES[2].canonical_id;
     json!({
-        "endpoint_auth_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
-            "signer_evidence_id": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
+        "endpoint_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
+        "signer_evidence_id": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
         "trust_algorithms": [trust_algorithm],
         "device_projection": {
             "device_signing_key_did": DEVICE_SIGNING_KEY,
@@ -50,7 +160,7 @@ fn self_row(generation: u64) -> serde_json::Value {
             "authorized_device_generation": generation,
             "device_status": "active",
             "attested_at": "2026-08-15T00:00:00.000Z",
-            "expires_at": "2026-08-15T00:10:00.000Z",
+            "expires_at": "2026-08-15T00:00:30.000Z",
             "authorization_window": {"not_before": "2026-08-01T00:00:00.000Z", "expires_at": null}
         }
     })
@@ -68,8 +178,9 @@ fn device_generation_must_be_current_and_fully_anchored() {
     let stale: DeviceKeyView = serde_json::from_value(self_row(6)).unwrap();
     assert!(!stale.is_usable_in_generation(Some(&generation)));
 
-    let peer: PeerDeviceKeyView = serde_json::from_value(peer_row(7)).unwrap();
-    assert!(peer.is_usable_in_generation(Some(&generation)));
+    let entry = default_bundle_entry(7);
+    let peer: PeerDeviceKeyView = serde_json::from_value(peer_row_for_entry(&entry)).unwrap();
+    assert!(peer.is_usable_in_generation(&entry, Some(&generation)));
 }
 
 #[test]
@@ -78,7 +189,7 @@ fn a_device_row_requires_its_own_projection_member() {
     without_attestation
         .as_object_mut()
         .unwrap()
-        .remove("device_projection_attestation");
+        .remove("endpoint_liveness_attestation");
     assert!(serde_json::from_value::<PeerDeviceKeyView>(without_attestation).is_err());
 
     let mut without_projection = self_row(7);
@@ -98,8 +209,8 @@ fn self_and_peer_rows_are_not_interchangeable() {
     assert!(serde_json::from_value::<PeerDeviceKeyView>(self_row(7)).is_err());
 
     let mut smuggled = self_row(7);
-    smuggled["device_projection_attestation"] =
-        peer_row(7)["device_projection_attestation"].clone();
+    smuggled["endpoint_liveness_attestation"] =
+        peer_row(7)["endpoint_liveness_attestation"].clone();
     assert!(
         serde_json::from_value::<DeviceKeyView>(smuggled).is_err(),
         "the self row is closed: it carries no origin attestation"
@@ -115,7 +226,7 @@ fn self_and_peer_rows_are_not_interchangeable() {
 
 /// A self row exposes no material from which a caller could assemble an
 /// `AccountDeviceSignerEvidence`, which requires a complete signed
-/// `DeviceProjectionAttestation`.
+/// `EndpointLivenessAttestation`.
 #[test]
 fn a_self_row_offers_no_signed_evidence_to_reconstruct() {
     let record: DeviceKeyView = serde_json::from_value(self_row(7)).unwrap();
@@ -125,13 +236,13 @@ fn a_self_row_offers_no_signed_evidence_to_reconstruct() {
         value.as_object().unwrap().keys().collect::<Vec<_>>(),
         vec![
             "device_projection",
-            "endpoint_auth_bundle_id",
+            "endpoint_bundle_id",
             "signer_evidence_id",
             "trust_algorithms"
         ]
     );
-    assert!(value.get("device_projection_attestation").is_none());
-    assert!(value["device_projection"].get("proof").is_none());
+    assert!(value.get("endpoint_liveness_attestation").is_none());
+    assert!(value["device_projection"].get("signature").is_none());
 }
 
 #[test]
@@ -141,52 +252,65 @@ fn attestation_binding_rejects_a_swapped_or_edited_row() {
         arkret_wire::DidCoreId::new(STATION_ID).unwrap(),
     );
     let device = DeviceId::new(DEVICE_ID).unwrap();
-    let record: PeerDeviceKeyView = serde_json::from_value(peer_row(7)).unwrap();
+    let entry = bundle_entry(&principal, &device, 7);
+    let record: PeerDeviceKeyView = serde_json::from_value(peer_row_for_entry(&entry)).unwrap();
     record
-        .validate_attestation_binding(&principal, &device)
-        .expect("attestation covers this row");
+        .validate_bundle_binding(&entry, &principal, &device)
+        .expect("attestation and bundle cover this row");
 
     let other_device = DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000002").unwrap();
     assert!(
         record
-            .validate_attestation_binding(&principal, &other_device)
+            .validate_bundle_binding(&entry, &principal, &other_device)
             .is_err()
     );
     assert!(
         record
-            .project_verified_row(&principal, &other_device)
+            .project_verified_row(&entry, &principal, &other_device)
             .is_err()
     );
 
-    let projected = record.project_verified_row(&principal, &device).unwrap();
+    let projected = record
+        .project_verified_row(&entry, &principal, &device)
+        .unwrap();
     assert_eq!(projected.device_projection.authorized_device_generation, 7);
+    assert!(
+        projected
+            .device_projection
+            .hpke_key
+            .as_str()
+            .starts_with("z6LS")
+    );
 
-    let mut edited: PeerDeviceKeyView = serde_json::from_value(peer_row(7)).unwrap();
-    edited.device_projection_attestation.attestation.device_id = other_device;
+    let other_entry = bundle_entry(&principal, &other_device, 7);
+    let mut edited: PeerDeviceKeyView = serde_json::from_value(peer_row_for_entry(&entry)).unwrap();
+    edited.endpoint_liveness_attestation.endpoint_bundle_id =
+        other_entry.endpoint_bundle_id.clone();
     assert!(
         edited
             .validate_attestation_binding(&principal, &device)
             .is_err(),
-        "an attestation moved under another row key must be rejected"
+        "an attestation whose bundle ID differs from the row must be rejected"
     );
 }
 
-/// The transcript is context-separated from the resolution attestation, so
-/// a signature about an account can never be replayed as a statement about
-/// one of its devices.
+/// The transcript is context-separated by `ak.endpoint_liveness_attestation.v1\n`
+/// and binds `endpoint_bundle_id` without disclosing PCR stream coordinates.
 #[test]
 fn attestation_transcript_carries_its_own_context() {
-    let record: PeerDeviceKeyView = serde_json::from_value(peer_row(7)).unwrap();
+    let entry = default_bundle_entry(7);
+    let record: PeerDeviceKeyView = serde_json::from_value(peer_row_for_entry(&entry)).unwrap();
     let bytes = record
-        .device_projection_attestation
-        .proof_signing_bytes()
+        .endpoint_liveness_attestation
+        .signing_bytes()
         .unwrap();
-    let transcript = String::from_utf8(bytes).unwrap();
+    assert!(bytes.starts_with(ENDPOINT_LIVENESS_ATTESTATION_DOMAIN));
+    let payload_json = &bytes[ENDPOINT_LIVENESS_ATTESTATION_DOMAIN.len()..];
+    let transcript = std::str::from_utf8(payload_json).unwrap();
     assert!(
-        transcript.contains(DEVICE_PROJECTION_ATTESTATION_CONTEXT),
+        transcript.contains(entry.endpoint_bundle_id.as_str()),
         "{transcript}"
     );
-    assert!(transcript.contains(DEVICE_ID), "{transcript}");
 }
 
 fn account(station: &str) -> AccountId {
@@ -247,8 +371,8 @@ fn self_outcome_addresses_rows_by_entry_account_only() {
     assert!(outcome.devices_for(&other).is_none());
 }
 
-/// The peer surface still binds every signed row to its entry account, so a
-/// row moved under another Station's account is rejected on deserialization.
+/// The peer surface still binds every signed row to its entry account's Station,
+/// so a row moved under another Station's account is rejected on deserialization.
 #[test]
 fn peer_outcome_rejects_cross_station_attestation_row_swaps() {
     let own = account(STATION_ID);
@@ -264,17 +388,21 @@ fn peer_outcome_rejects_cross_station_attestation_row_swaps() {
 }
 
 #[test]
-fn attestation_transcript_uses_one_complete_account_id() {
-    let record: PeerDeviceKeyView = serde_json::from_value(peer_row(7)).unwrap();
+fn attestation_transcript_omits_pcr_coordinates_and_redundant_keys() {
+    let entry = default_bundle_entry(7);
+    let record: PeerDeviceKeyView = serde_json::from_value(peer_row_for_entry(&entry)).unwrap();
     let bytes = record
-        .device_projection_attestation
-        .proof_signing_bytes()
+        .endpoint_liveness_attestation
+        .signing_bytes()
         .unwrap();
-    let value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let value: serde_json::Value =
+        serde_json::from_slice(&bytes[ENDPOINT_LIVENESS_ATTESTATION_DOMAIN.len()..]).unwrap();
     assert_eq!(
-        value["account_id"],
-        serde_json::to_value(account(STATION_ID)).unwrap()
+        value["endpoint_bundle_id"],
+        serde_json::to_value(&entry.endpoint_bundle_id).unwrap()
     );
-    assert!(value.get("principal_id").is_none());
-    assert!(value.get("station_id").is_none());
+    assert!(value.get("account_id").is_none());
+    assert!(value.get("device_id").is_none());
+    assert!(value.get("event_authorization").is_none());
+    assert!(value.get("signature").is_none());
 }

@@ -76,10 +76,6 @@ fn newly_covered_special_forms_enforce_their_registered_shapes() {
         "ak:organization_registration_receipt:"
     );
     check!(arkret_wire::SignerEvidenceRef, "ak:signer_evidence:sha256:");
-    check!(
-        arkret_wire::MembershipCompensationDelegationRef,
-        "ak:membership_compensation_delegation:sha256:"
-    );
     assert!(accepts::<arkret_identifiers::DidCoreId>(
         "ak:did_core:web:service.example"
     ));
@@ -98,7 +94,6 @@ fn declared_special_kinds() -> BTreeSet<&'static str> {
         .chain([
             arkret_wire::SignerEvidenceRef::ID_KIND,
             arkret_wire::EndpointAuthBundleId::ID_KIND,
-            arkret_wire::MembershipCompensationDelegationRef::ID_KIND,
         ])
         .chain(
             [
@@ -234,7 +229,7 @@ fn typed_id_kinds_match_the_generated_registries() {
     let declared_special_forms: BTreeSet<&str> = declared_special_kinds();
     assert_eq!(
         declared_special_forms.len(),
-        DECLARED_SPECIAL_FORM_ID_KINDS.len() + 6,
+        DECLARED_SPECIAL_FORM_ID_KINDS.len() + 5,
         "two special-form types claim the same registry kind; each kind must belong to exactly \
          one type"
     );

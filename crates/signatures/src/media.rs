@@ -43,7 +43,7 @@ pub fn validate_token_ttl(now: Timestamp, expires_at: Timestamp) -> Result<()> {
 /// Client helper that builds a `ak.self.call.media_token.exchange.issue.v1` request body.
 ///
 /// The reqwest-backed transport (`arkret_http_client::Client::media_token_exchange`)
-/// POSTs this body to `/_arkret/self/rtc/token` and returns the raw
+/// POSTs this body to `/_arkret/self/calls/media-tokens/issue` and returns the raw
 /// [`CallMediaTokenExchangeResponseBody`]. Callers MUST then pass the response through
 /// [`verify_call_media_token_outcome`], which anchors `participant_binding.issuer_kid`
 /// to the current

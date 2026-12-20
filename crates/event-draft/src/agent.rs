@@ -85,7 +85,7 @@ pub fn build_agent_pause_intent(
         status_changed_at,
         reason,
     };
-    build_agent_lifecycle_intent::<event_spec::SelfAgentPause>(AgentLifecycleEventInput {
+    build_agent_lifecycle_intent::<event_spec::AgentPause>(AgentLifecycleEventInput {
         payload,
         agent_actor_id,
         controller_actor_id,
@@ -108,7 +108,7 @@ pub fn build_agent_resume_intent(
         status_changed_at,
         reason: None,
     };
-    build_agent_lifecycle_intent::<event_spec::SelfAgentResume>(AgentLifecycleEventInput {
+    build_agent_lifecycle_intent::<event_spec::AgentResume>(AgentLifecycleEventInput {
         payload,
         agent_actor_id,
         controller_actor_id,
@@ -143,7 +143,7 @@ pub fn build_agent_deactivate_intent(
         status_changed_at,
         reason,
     };
-    build_agent_lifecycle_intent::<event_spec::SelfAgentDeactivate>(AgentLifecycleEventInput {
+    build_agent_lifecycle_intent::<event_spec::AgentDeactivate>(AgentLifecycleEventInput {
         payload,
         agent_actor_id,
         controller_actor_id,

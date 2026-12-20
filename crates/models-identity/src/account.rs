@@ -99,6 +99,7 @@ pub struct AccountRegistrationAudit {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AccountDataEntry {
     pub account_data_key: String,
+    #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
     pub revision: u64,
     pub content: Value,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -114,6 +115,7 @@ pub struct AccountDataEntry {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AccountDataRevisionProblemExtensions {
     pub account_data_key: String,
+    #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
     pub current_revision: u64,
     #[serde(
         default,
@@ -434,15 +436,18 @@ pub enum AccountHandoffAllowedOperation {
     IssueRecoveryCompletionGrant,
     #[serde(rename = "ak.gate.account.identity_creation.command.abandon.v1")]
     AbandonIdentityCreation,
+    #[serde(rename = "ak.gate.account.erasure_request.command.create.v1")]
+    RequestErasure,
 }
 
-pub const ACCOUNT_HANDOFF_ALLOWED_OPERATIONS: [AccountHandoffAllowedOperation; 6] = [
+pub const ACCOUNT_HANDOFF_ALLOWED_OPERATIONS: [AccountHandoffAllowedOperation; 7] = [
     AccountHandoffAllowedOperation::ReadOnboarding,
     AccountHandoffAllowedOperation::AbandonIdentityCreation,
     AccountHandoffAllowedOperation::Register,
     AccountHandoffAllowedOperation::CreateDevicePairing,
     AccountHandoffAllowedOperation::IssueSessionGrant,
     AccountHandoffAllowedOperation::IssueRecoveryCompletionGrant,
+    AccountHandoffAllowedOperation::RequestErasure,
 ];
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

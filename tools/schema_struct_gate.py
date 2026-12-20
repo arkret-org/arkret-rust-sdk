@@ -385,7 +385,7 @@ def serializer_members(body: str) -> tuple[set[str], bool]:
     return fields, any(re.fullmatch(r'\s*"[^"]+"\s*', value) is None for value in calls)
 
 
-def adapter_struct(adapter: str, item: RustStruct, source_root: Path) -> RustStruct:
+def adapter_struct(adapter: str, item: RustStruct, source_root: Path, serializer=None) -> RustStruct:
     file_name, separator, name = adapter.rpartition('::')
     if not separator or file_name != item.file:
         raise ValueError('wire_adapter must be one named private carrier in the same source file')
@@ -400,7 +400,7 @@ def adapter_struct(adapter: str, item: RustStruct, source_root: Path) -> RustStr
         attributes = preceding_attributes(source, public.start(), masked) if public else ''
         if not re.search(r'\btry_from\s*=\s*"' + re.escape(name) + '"', attributes):
             raise ValueError('flattened wire_adapter must be the actual validating decode representation')
-    elif name not in (custom_serializer(item, source_root) or ''):
+    elif name not in (serializer or custom_serializer(item, source_root) or ''):
         public = re.search(r'\bpub\s+struct\s+' + re.escape(item.name) + r'\b', masked)
         attributes = preceding_attributes(source, public.start(), masked) if public else ''
         if not re.search(r'\binto\s*=\s*"' + re.escape(name) + '"', attributes):
@@ -589,7 +589,17 @@ def validate(
         if item is None:
             errors.append(f"registered Rust struct no longer exists: {rust_type}")
             continue
-        serializer = custom_serializer(item, source_root)
+        serializer_item = item
+        if "serializer_file" in entry:
+            sibling = Path(entry["serializer_file"])
+            if sibling.parent != Path(item.file).parent or not (source_root / sibling).is_file():
+                errors.append(f"invalid sibling serializer for {rust_type}")
+                continue
+            serializer_item = replace(item, file=sibling.as_posix())
+        serializer = custom_serializer(serializer_item, source_root)
+        if "serializer_file" in entry and serializer is None:
+            errors.append(f"missing serializer implementation for {rust_type}")
+            continue
         if 'transparent_carrier' in entry:
             try:
                 target = structs[entry['transparent_carrier']]
@@ -599,7 +609,11 @@ def validate(
                 continue
         if 'wire_adapter' in entry:
             try:
-                item = adapter_struct(entry['wire_adapter'], item, source_root)
+                adapter = entry['wire_adapter']
+                location = adapter.rpartition("::")[0]
+                if location not in (item.file, serializer_item.file):
+                    raise ValueError("adapter must belong to the declaration or its checked serializer")
+                item = adapter_struct(adapter, replace(item, file=location), source_root, serializer)
             except (ValueError, KeyError) as error:
                 errors.append(f'wire representation for {rust_type}: {error}')
                 continue
@@ -675,7 +689,18 @@ def validate(
                         errors.append(f"wire branch fields differ for {carrier}: {contract}")
                     emitted_fields.update(proxy.scalar_fields)
                     errors.extend(member_errors(proxy, resolver, branch_path, branch, enums))
-                if set(item.scalar_fields) != emitted_fields:
+                # An internal enum can emit distinct timestamp keys in closed
+                # variants. Verify the field, match arms and actual wire members.
+                if (item.scalar_fields.get("time", ("", ""))[0] == "RegistrationTime"
+                        and serializer and "match self.time" in serializer):
+                    arms = re.findall(
+                        r"RegistrationTime::\w+\((\w+)\)\s*=>\s*(\w+)\s*\{\s*\1,",
+                        serializer,
+                    )
+                    if ({name for _, name in arms} == {c.split("::")[-1] for c in branches}
+                            and {key for key, _ in arms} == {"accepted_at", "validated_at"}):
+                        item = replace(item, fields=(item.fields - {"time"}) | {key for key, _ in arms})
+                if set(item.fields) != emitted_fields:
                     errors.append(f"{rust_type} differs from its wire branch union")
             elif serializer is None or "wire_adapter" in entry:
                 errors.extend(member_errors(item, resolver, schema_path, node, enums, serializer))
@@ -700,6 +725,9 @@ def validate(
                     valid_helpers.add("positive_uint64_decimal")
                 if name == 'expected_server_revision' and format_name == 'nonnegative_int64_decimal':
                     valid_helpers.add('replace_expected_int64_decimal')
+                if (format_name == "nonnegative_int64_decimal"
+                        and node.get("properties", {}).get(name, {}).get("not") == {"const": "0"}):
+                    valid_helpers.add("positive_int64_decimal")
                 if not any('serde_helpers::' + helper + '"' in attributes for helper in valid_helpers):
                     errors.append(f'decimal serialization mismatch for {rust_type}.{name}: Spec requires {format_name}')
         if not schema_fields and not declares_empty_object(node):

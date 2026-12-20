@@ -31,6 +31,10 @@ fn pinned_fixture_key(key: &PublicKeyMaterial, method: &DidUrl) -> Result<()> {
     Ok(())
 }
 
+fn controller_endpoint() -> arkret_wire::EndpointAuthBundleEntry {
+    serde_json::from_value(FIXTURE["controller_original"]["endpoint"].clone()).unwrap()
+}
+
 fn producer(case: &Value) -> (Event, AgentProducerEvidence, Timestamp) {
     let ev = &case["evidence"];
     // The ASRE vectors pin the runtime key only. Give this issuer a distinct
@@ -41,7 +45,7 @@ fn producer(case: &Value) -> (Event, AgentProducerEvidence, Timestamp) {
             .unwrap(),
     );
     let evidence: AgentProducerEvidence = serde_json::from_value(json!({
-        "endpoint_auth_bundle_id": format!("ak:endpoint_bundle:{reference}"),
+        "endpoint_bundle_id": format!("ak:endpoint_bundle:{reference}"),
         "agent_authority_state_evidence": ev,
         "authenticated_signer_evidence": case["authenticated_signer_evidence"],
         "controller_account_gate_attestation": case["controller_account_gate_attestation"],
@@ -71,6 +75,9 @@ fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
         );
         let verified =
             verify_producer(&event, &evidence, station, at, None, pinned_fixture_key).unwrap();
+        verified
+            .verify_controller_originals(&controller_endpoint(), at)
+            .unwrap();
         assert_eq!(verified.evidence(), &evidence);
         assert!(verified.endpoint_authority().is_none());
         assert!(verified.matches_original(&event));
@@ -176,8 +183,12 @@ fn resealed_invalid_originals_fail_at_their_own_boundary() {
         ev.restore(None).unwrap();
         let (event, evidence, at) = producer(case);
         let station = &evidence.authority_resolution.service_id;
-        let error =
-            verify_producer(&event, &evidence, station, at, None, pinned_fixture_key).unwrap_err();
+        let error = verify_producer(&event, &evidence, station, at, None, pinned_fixture_key)
+            .and_then(|verified| {
+                verified.verify_controller_originals(&controller_endpoint(), at)?;
+                Ok(verified)
+            })
+            .unwrap_err();
         let reason = match expected {
             "missing_dependency" | "unbound_dependency" => {
                 "no exact accepted Event, Commit or dependency"

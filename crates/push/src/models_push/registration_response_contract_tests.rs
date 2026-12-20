@@ -36,7 +36,7 @@ fn registration_intent_and_exact_unregistration_are_closed() {
 
 #[test]
 fn response_requires_a_real_registration_identifier_shape() {
-    let valid = json!({"accepted_event_id":EventId::from_digest(canonical::DigestSuite::Sha256,[7;32]),"revision":1,"push_target_id":"ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8","registration_id":"registration-test-00000001"});
+    let valid = json!({"accepted_event_id":EventId::from_digest(canonical::DigestSuite::Sha256,[7;32]),"revision":"1","push_target_id":"ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8","registration_id":"registration-test-00000001"});
     let response: PushRegisterDeviceResponseBody = serde_json::from_value(valid.clone()).unwrap();
     assert_eq!(serde_json::to_value(response).unwrap(), valid);
     let mut missing = valid.clone();

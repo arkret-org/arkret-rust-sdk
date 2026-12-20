@@ -172,7 +172,7 @@ pub fn validate_account_profile_submission(submission: &EventAdmissionSubmission
     let event = &submission.event;
     if submission.approval_signatures.is_some()
         || submission.mls_join_admission_receipt.is_some()
-        || submission.membership_compensation_delegation.is_some()
+        || submission.mls_join_timeout_compensation.is_some()
         || submission.mls_group_state_material.is_some()
         || event.executed_by.is_some()
         || event.authorization_ref.is_some()
@@ -187,7 +187,7 @@ pub fn validate_account_profile_submission(submission: &EventAdmissionSubmission
         WireError::Protocol("account profile Event actor must be an account".into())
     })?;
     match event.kind {
-        EventKind::ProfileCreate => {
+        EventKind::ActorProfileCreate => {
             let payload: crate::events_payloads::actor_profile::ActorProfileCreatePayload =
                 crate::events_payloads::event_wire::decode_payload_after_kind_validation(event)?;
             let object = &payload.object;
@@ -212,7 +212,7 @@ pub fn validate_account_profile_submission(submission: &EventAdmissionSubmission
                 ));
             }
         }
-        EventKind::ProfileUpdate => {
+        EventKind::ActorProfileUpdate => {
             let payload: crate::events_payloads::actor_profile::ActorProfileUpdatePayload =
                 crate::events_payloads::event_wire::decode_payload_after_kind_validation(event)?;
             payload.validate_for_account_self_service()?;

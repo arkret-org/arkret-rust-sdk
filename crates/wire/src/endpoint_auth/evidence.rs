@@ -9,7 +9,7 @@ pub fn deserialize_endpoint_auth_bundles<'de, D: serde::Deserializer<'de>>(
     if rows.is_empty()
         || rows
             .windows(2)
-            .any(|w| w[0].endpoint_auth_bundle_id >= w[1].endpoint_auth_bundle_id)
+            .any(|w| w[0].endpoint_bundle_id >= w[1].endpoint_bundle_id)
     {
         return Err(serde::de::Error::custom(
             "endpoint_auth_bundles must be nonempty and strictly ordered",
@@ -24,7 +24,7 @@ pub fn deserialize_endpoint_auth_bundles<'de, D: serde::Deserializer<'de>>(
 
 impl EndpointAuthBundleEntry {
     pub fn validate_content_address(&self) -> Result<()> {
-        if self.endpoint_auth_bundle_id != self.bundle.content_id()? {
+        if self.endpoint_bundle_id != self.bundle.content_id()? {
             return Err(invalid("endpoint bundle digest mismatch"));
         }
         self.bundle.validate_shape()

@@ -83,14 +83,20 @@ pub struct EventKindDescriptor {
 /// Canonical wire strings for active standard Event kinds.
 pub mod event_kind_str {
     pub const ACCOUNT_DATA_SET: &'static str = "ak.account_data.set";
+    pub const ACTOR_PROFILE_CREATE: &'static str = "ak.actor_profile.create";
+    pub const ACTOR_PROFILE_REALM_OVERRIDE: &'static str = "ak.actor_profile.realm_override";
+    pub const ACTOR_PROFILE_UPDATE: &'static str = "ak.actor_profile.update";
     pub const AGENT_ACTION_APPROVE: &'static str = "ak.agent.action_approve";
     pub const AGENT_ACTION_REJECT: &'static str = "ak.agent.action_reject";
     pub const AGENT_ACTION_REQUEST: &'static str = "ak.agent.action_request";
+    pub const AGENT_DEACTIVATE: &'static str = "ak.agent.deactivate";
     pub const AGENT_INTERACTION_SET: &'static str = "ak.agent.interaction.set";
     pub const AGENT_KEY_AUTHORIZE: &'static str = "ak.agent.key.authorize";
     pub const AGENT_KEY_REVOKE: &'static str = "ak.agent.key.revoke";
     pub const AGENT_PARTICIPATION_SET: &'static str = "ak.agent.participation.set";
+    pub const AGENT_PAUSE: &'static str = "ak.agent.pause";
     pub const AGENT_PROVISION: &'static str = "ak.agent.provision";
+    pub const AGENT_RESUME: &'static str = "ak.agent.resume";
     pub const APPLET_BRIDGE_ERROR: &'static str = "ak.applet.bridge_error";
     pub const APPLET_REGISTRATION: &'static str = "ak.applet.registration";
     pub const AUDIT_ACCESSED: &'static str = "ak.audit.accessed";
@@ -139,9 +145,6 @@ pub mod event_kind_str {
     pub const POLICY_ACTION: &'static str = "ak.policy.action";
     pub const POLICY_SET: &'static str = "ak.policy.set";
     pub const POLL_CLOSE: &'static str = "ak.poll.close";
-    pub const PROFILE_CREATE: &'static str = "ak.profile.create";
-    pub const PROFILE_REALM_OVERRIDE: &'static str = "ak.profile.realm_override";
-    pub const PROFILE_UPDATE: &'static str = "ak.profile.update";
     pub const REACTION_ADD: &'static str = "ak.reaction.add";
     pub const REACTION_REMOVE: &'static str = "ak.reaction.remove";
     pub const READ_CURSOR_ADVANCE: &'static str = "ak.read_cursor.advance";
@@ -158,6 +161,7 @@ pub mod event_kind_str {
     pub const REALM_ASSET_PRIVACY_POLICY: &'static str = "ak.realm.asset_privacy_policy";
     pub const REALM_AUTHORITY_RESET: &'static str = "ak.realm.authority.reset";
     pub const REALM_CREATE: &'static str = "ak.realm.create";
+    pub const REALM_DEFAULT_STRAND_SET: &'static str = "ak.realm.default_strand.set";
     pub const REALM_DISCOVERY: &'static str = "ak.realm.discovery";
     pub const REALM_FREEZE: &'static str = "ak.realm.freeze";
     pub const REALM_GHOST_CREATE: &'static str = "ak.realm.ghost.create";
@@ -178,7 +182,6 @@ pub mod event_kind_str {
     pub const REALM_RESTORE: &'static str = "ak.realm.restore";
     pub const REALM_SCHEMA: &'static str = "ak.realm.schema";
     pub const REALM_SEARCH_POLICY: &'static str = "ak.realm.search_policy";
-    pub const REALM_SET_DEFAULT_STRAND: &'static str = "ak.realm.set_default_strand";
     pub const REALM_TOMBSTONE: &'static str = "ak.realm.tombstone";
     pub const REALM_UNFREEZE: &'static str = "ak.realm.unfreeze";
     pub const REALM_INVITE_LINK_ACCEPT: &'static str = "ak.realm_invite_link.accept";
@@ -192,9 +195,6 @@ pub mod event_kind_str {
     pub const RSVP_SET: &'static str = "ak.rsvp.set";
     pub const SCHEMA_DEFINE: &'static str = "ak.schema.define";
     pub const SCOPE_READ_RECEIPT_POLICY: &'static str = "ak.scope.read_receipt_policy";
-    pub const SELF_AGENT_DEACTIVATE: &'static str = "ak.self.agent.deactivate";
-    pub const SELF_AGENT_PAUSE: &'static str = "ak.self.agent.pause";
-    pub const SELF_AGENT_RESUME: &'static str = "ak.self.agent.resume";
     pub const SIDECAR_AUDIENCE_CONFIRM: &'static str = "ak.sidecar.audience.confirm";
     pub const SIDECAR_CONTEXT_ATTACH: &'static str = "ak.sidecar.context.attach";
     pub const SIDECAR_ENDPOINT_CONFIRM: &'static str = "ak.sidecar.endpoint.confirm";
@@ -225,12 +225,20 @@ pub mod event_kind_str {
 pub enum EventKind {
     /// `ak.account_data.set`
     AccountDataSet,
+    /// `ak.actor_profile.create`
+    ActorProfileCreate,
+    /// `ak.actor_profile.realm_override`
+    ActorProfileRealmOverride,
+    /// `ak.actor_profile.update`
+    ActorProfileUpdate,
     /// `ak.agent.action_approve`
     AgentActionApprove,
     /// `ak.agent.action_reject`
     AgentActionReject,
     /// `ak.agent.action_request`
     AgentActionRequest,
+    /// `ak.agent.deactivate`
+    AgentDeactivate,
     /// `ak.agent.interaction.set`
     AgentInteractionSet,
     /// `ak.agent.key.authorize`
@@ -239,8 +247,12 @@ pub enum EventKind {
     AgentKeyRevoke,
     /// `ak.agent.participation.set`
     AgentParticipationSet,
+    /// `ak.agent.pause`
+    AgentPause,
     /// `ak.agent.provision`
     AgentProvision,
+    /// `ak.agent.resume`
+    AgentResume,
     /// `ak.applet.bridge_error`
     AppletBridgeError,
     /// `ak.applet.registration`
@@ -337,12 +349,6 @@ pub enum EventKind {
     PolicySet,
     /// `ak.poll.close`
     PollClose,
-    /// `ak.profile.create`
-    ProfileCreate,
-    /// `ak.profile.realm_override`
-    ProfileRealmOverride,
-    /// `ak.profile.update`
-    ProfileUpdate,
     /// `ak.reaction.add`
     ReactionAdd,
     /// `ak.reaction.remove`
@@ -375,6 +381,8 @@ pub enum EventKind {
     RealmAuthorityReset,
     /// `ak.realm.create`
     RealmCreate,
+    /// `ak.realm.default_strand.set`
+    RealmDefaultStrandSet,
     /// `ak.realm.discovery`
     RealmDiscovery,
     /// `ak.realm.freeze`
@@ -413,8 +421,6 @@ pub enum EventKind {
     RealmSchema,
     /// `ak.realm.search_policy`
     RealmSearchPolicy,
-    /// `ak.realm.set_default_strand`
-    RealmSetDefaultStrand,
     /// `ak.realm.tombstone`
     RealmTombstone,
     /// `ak.realm.unfreeze`
@@ -441,12 +447,6 @@ pub enum EventKind {
     SchemaDefine,
     /// `ak.scope.read_receipt_policy`
     ScopeReadReceiptPolicy,
-    /// `ak.self.agent.deactivate`
-    SelfAgentDeactivate,
-    /// `ak.self.agent.pause`
-    SelfAgentPause,
-    /// `ak.self.agent.resume`
-    SelfAgentResume,
     /// `ak.sidecar.audience.confirm`
     SidecarAudienceConfirm,
     /// `ak.sidecar.context.attach`
@@ -497,14 +497,20 @@ pub enum EventKind {
 impl EventKind {
     pub const ALL: &'static [Self] = &[
         Self::AccountDataSet,
+        Self::ActorProfileCreate,
+        Self::ActorProfileRealmOverride,
+        Self::ActorProfileUpdate,
         Self::AgentActionApprove,
         Self::AgentActionReject,
         Self::AgentActionRequest,
+        Self::AgentDeactivate,
         Self::AgentInteractionSet,
         Self::AgentKeyAuthorize,
         Self::AgentKeyRevoke,
         Self::AgentParticipationSet,
+        Self::AgentPause,
         Self::AgentProvision,
+        Self::AgentResume,
         Self::AppletBridgeError,
         Self::AppletRegistration,
         Self::AuditAccessed,
@@ -553,9 +559,6 @@ impl EventKind {
         Self::PolicyAction,
         Self::PolicySet,
         Self::PollClose,
-        Self::ProfileCreate,
-        Self::ProfileRealmOverride,
-        Self::ProfileUpdate,
         Self::ReactionAdd,
         Self::ReactionRemove,
         Self::ReadCursorAdvance,
@@ -572,6 +575,7 @@ impl EventKind {
         Self::RealmAssetPrivacyPolicy,
         Self::RealmAuthorityReset,
         Self::RealmCreate,
+        Self::RealmDefaultStrandSet,
         Self::RealmDiscovery,
         Self::RealmFreeze,
         Self::RealmGhostCreate,
@@ -591,7 +595,6 @@ impl EventKind {
         Self::RealmRestore,
         Self::RealmSchema,
         Self::RealmSearchPolicy,
-        Self::RealmSetDefaultStrand,
         Self::RealmTombstone,
         Self::RealmUnfreeze,
         Self::RealmInviteLinkAccept,
@@ -605,9 +608,6 @@ impl EventKind {
         Self::RsvpSet,
         Self::SchemaDefine,
         Self::ScopeReadReceiptPolicy,
-        Self::SelfAgentDeactivate,
-        Self::SelfAgentPause,
-        Self::SelfAgentResume,
         Self::SidecarAudienceConfirm,
         Self::SidecarContextAttach,
         Self::SidecarEndpointConfirm,
@@ -635,14 +635,20 @@ impl EventKind {
     pub const fn as_str(&self) -> &str {
         match self {
             Self::AccountDataSet => event_kind_str::ACCOUNT_DATA_SET,
+            Self::ActorProfileCreate => event_kind_str::ACTOR_PROFILE_CREATE,
+            Self::ActorProfileRealmOverride => event_kind_str::ACTOR_PROFILE_REALM_OVERRIDE,
+            Self::ActorProfileUpdate => event_kind_str::ACTOR_PROFILE_UPDATE,
             Self::AgentActionApprove => event_kind_str::AGENT_ACTION_APPROVE,
             Self::AgentActionReject => event_kind_str::AGENT_ACTION_REJECT,
             Self::AgentActionRequest => event_kind_str::AGENT_ACTION_REQUEST,
+            Self::AgentDeactivate => event_kind_str::AGENT_DEACTIVATE,
             Self::AgentInteractionSet => event_kind_str::AGENT_INTERACTION_SET,
             Self::AgentKeyAuthorize => event_kind_str::AGENT_KEY_AUTHORIZE,
             Self::AgentKeyRevoke => event_kind_str::AGENT_KEY_REVOKE,
             Self::AgentParticipationSet => event_kind_str::AGENT_PARTICIPATION_SET,
+            Self::AgentPause => event_kind_str::AGENT_PAUSE,
             Self::AgentProvision => event_kind_str::AGENT_PROVISION,
+            Self::AgentResume => event_kind_str::AGENT_RESUME,
             Self::AppletBridgeError => event_kind_str::APPLET_BRIDGE_ERROR,
             Self::AppletRegistration => event_kind_str::APPLET_REGISTRATION,
             Self::AuditAccessed => event_kind_str::AUDIT_ACCESSED,
@@ -691,9 +697,6 @@ impl EventKind {
             Self::PolicyAction => event_kind_str::POLICY_ACTION,
             Self::PolicySet => event_kind_str::POLICY_SET,
             Self::PollClose => event_kind_str::POLL_CLOSE,
-            Self::ProfileCreate => event_kind_str::PROFILE_CREATE,
-            Self::ProfileRealmOverride => event_kind_str::PROFILE_REALM_OVERRIDE,
-            Self::ProfileUpdate => event_kind_str::PROFILE_UPDATE,
             Self::ReactionAdd => event_kind_str::REACTION_ADD,
             Self::ReactionRemove => event_kind_str::REACTION_REMOVE,
             Self::ReadCursorAdvance => event_kind_str::READ_CURSOR_ADVANCE,
@@ -710,6 +713,7 @@ impl EventKind {
             Self::RealmAssetPrivacyPolicy => event_kind_str::REALM_ASSET_PRIVACY_POLICY,
             Self::RealmAuthorityReset => event_kind_str::REALM_AUTHORITY_RESET,
             Self::RealmCreate => event_kind_str::REALM_CREATE,
+            Self::RealmDefaultStrandSet => event_kind_str::REALM_DEFAULT_STRAND_SET,
             Self::RealmDiscovery => event_kind_str::REALM_DISCOVERY,
             Self::RealmFreeze => event_kind_str::REALM_FREEZE,
             Self::RealmGhostCreate => event_kind_str::REALM_GHOST_CREATE,
@@ -729,7 +733,6 @@ impl EventKind {
             Self::RealmRestore => event_kind_str::REALM_RESTORE,
             Self::RealmSchema => event_kind_str::REALM_SCHEMA,
             Self::RealmSearchPolicy => event_kind_str::REALM_SEARCH_POLICY,
-            Self::RealmSetDefaultStrand => event_kind_str::REALM_SET_DEFAULT_STRAND,
             Self::RealmTombstone => event_kind_str::REALM_TOMBSTONE,
             Self::RealmUnfreeze => event_kind_str::REALM_UNFREEZE,
             Self::RealmInviteLinkAccept => event_kind_str::REALM_INVITE_LINK_ACCEPT,
@@ -743,9 +746,6 @@ impl EventKind {
             Self::RsvpSet => event_kind_str::RSVP_SET,
             Self::SchemaDefine => event_kind_str::SCHEMA_DEFINE,
             Self::ScopeReadReceiptPolicy => event_kind_str::SCOPE_READ_RECEIPT_POLICY,
-            Self::SelfAgentDeactivate => event_kind_str::SELF_AGENT_DEACTIVATE,
-            Self::SelfAgentPause => event_kind_str::SELF_AGENT_PAUSE,
-            Self::SelfAgentResume => event_kind_str::SELF_AGENT_RESUME,
             Self::SidecarAudienceConfirm => event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
             Self::SidecarContextAttach => event_kind_str::SIDECAR_CONTEXT_ATTACH,
             Self::SidecarEndpointConfirm => event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
@@ -775,14 +775,20 @@ impl EventKind {
     pub fn from_wire(value: &str) -> Self {
         match value {
             event_kind_str::ACCOUNT_DATA_SET => Self::AccountDataSet,
+            event_kind_str::ACTOR_PROFILE_CREATE => Self::ActorProfileCreate,
+            event_kind_str::ACTOR_PROFILE_REALM_OVERRIDE => Self::ActorProfileRealmOverride,
+            event_kind_str::ACTOR_PROFILE_UPDATE => Self::ActorProfileUpdate,
             event_kind_str::AGENT_ACTION_APPROVE => Self::AgentActionApprove,
             event_kind_str::AGENT_ACTION_REJECT => Self::AgentActionReject,
             event_kind_str::AGENT_ACTION_REQUEST => Self::AgentActionRequest,
+            event_kind_str::AGENT_DEACTIVATE => Self::AgentDeactivate,
             event_kind_str::AGENT_INTERACTION_SET => Self::AgentInteractionSet,
             event_kind_str::AGENT_KEY_AUTHORIZE => Self::AgentKeyAuthorize,
             event_kind_str::AGENT_KEY_REVOKE => Self::AgentKeyRevoke,
             event_kind_str::AGENT_PARTICIPATION_SET => Self::AgentParticipationSet,
+            event_kind_str::AGENT_PAUSE => Self::AgentPause,
             event_kind_str::AGENT_PROVISION => Self::AgentProvision,
+            event_kind_str::AGENT_RESUME => Self::AgentResume,
             event_kind_str::APPLET_BRIDGE_ERROR => Self::AppletBridgeError,
             event_kind_str::APPLET_REGISTRATION => Self::AppletRegistration,
             event_kind_str::AUDIT_ACCESSED => Self::AuditAccessed,
@@ -831,9 +837,6 @@ impl EventKind {
             event_kind_str::POLICY_ACTION => Self::PolicyAction,
             event_kind_str::POLICY_SET => Self::PolicySet,
             event_kind_str::POLL_CLOSE => Self::PollClose,
-            event_kind_str::PROFILE_CREATE => Self::ProfileCreate,
-            event_kind_str::PROFILE_REALM_OVERRIDE => Self::ProfileRealmOverride,
-            event_kind_str::PROFILE_UPDATE => Self::ProfileUpdate,
             event_kind_str::REACTION_ADD => Self::ReactionAdd,
             event_kind_str::REACTION_REMOVE => Self::ReactionRemove,
             event_kind_str::READ_CURSOR_ADVANCE => Self::ReadCursorAdvance,
@@ -850,6 +853,7 @@ impl EventKind {
             event_kind_str::REALM_ASSET_PRIVACY_POLICY => Self::RealmAssetPrivacyPolicy,
             event_kind_str::REALM_AUTHORITY_RESET => Self::RealmAuthorityReset,
             event_kind_str::REALM_CREATE => Self::RealmCreate,
+            event_kind_str::REALM_DEFAULT_STRAND_SET => Self::RealmDefaultStrandSet,
             event_kind_str::REALM_DISCOVERY => Self::RealmDiscovery,
             event_kind_str::REALM_FREEZE => Self::RealmFreeze,
             event_kind_str::REALM_GHOST_CREATE => Self::RealmGhostCreate,
@@ -869,7 +873,6 @@ impl EventKind {
             event_kind_str::REALM_RESTORE => Self::RealmRestore,
             event_kind_str::REALM_SCHEMA => Self::RealmSchema,
             event_kind_str::REALM_SEARCH_POLICY => Self::RealmSearchPolicy,
-            event_kind_str::REALM_SET_DEFAULT_STRAND => Self::RealmSetDefaultStrand,
             event_kind_str::REALM_TOMBSTONE => Self::RealmTombstone,
             event_kind_str::REALM_UNFREEZE => Self::RealmUnfreeze,
             event_kind_str::REALM_INVITE_LINK_ACCEPT => Self::RealmInviteLinkAccept,
@@ -883,9 +886,6 @@ impl EventKind {
             event_kind_str::RSVP_SET => Self::RsvpSet,
             event_kind_str::SCHEMA_DEFINE => Self::SchemaDefine,
             event_kind_str::SCOPE_READ_RECEIPT_POLICY => Self::ScopeReadReceiptPolicy,
-            event_kind_str::SELF_AGENT_DEACTIVATE => Self::SelfAgentDeactivate,
-            event_kind_str::SELF_AGENT_PAUSE => Self::SelfAgentPause,
-            event_kind_str::SELF_AGENT_RESUME => Self::SelfAgentResume,
             event_kind_str::SIDECAR_AUDIENCE_CONFIRM => Self::SidecarAudienceConfirm,
             event_kind_str::SIDECAR_CONTEXT_ATTACH => Self::SidecarContextAttach,
             event_kind_str::SIDECAR_ENDPOINT_CONFIRM => Self::SidecarEndpointConfirm,
@@ -921,6 +921,44 @@ impl EventKind {
 
     pub fn is_standard(&self) -> bool {
         self.descriptor().is_some()
+    }
+
+    /// Minimum signature requirement for an otherwise validated self read.
+    pub fn requires_authority_signature(
+        &self,
+        payload: &serde_json::Value,
+        previous_covered_revision: Option<u64>,
+    ) -> bool {
+        match self {
+            Self::AgentActionApprove => true,
+            Self::AgentInteractionSet => true,
+            Self::CallRecordingStart => true,
+            Self::CallState => {
+                payload.get("recording_transition").is_some()
+                    || payload.get("transcript_transition").is_some()
+                    || payload.get("moderation_delta").is_some()
+            }
+            Self::CapabilityGrant => true,
+            Self::CapabilityRelinquish => true,
+            Self::CapabilityRevoke => true,
+            Self::MemberState => true,
+            Self::MlsCommit => payload
+                .get("covers_key_access_revision")
+                .and_then(serde_json::Value::as_str)
+                .and_then(|s| s.parse::<u64>().ok())
+                .zip(previous_covered_revision)
+                .is_none_or(|(next, previous)| next > previous),
+            Self::MlsGenesis => true,
+            Self::PolicyAction => true,
+            Self::PolicySet => true,
+            Self::RealmAuthorityReset => true,
+            Self::RealmGovernanceStationChange => true,
+            Self::RealmMediaService => true,
+            Self::RealmOwnerTransfer => true,
+            Self::RealmPlaintextVisibleServices => true,
+            Self::RealmPolicyBundle => true,
+            _ => false,
+        }
     }
 
     pub fn descriptor(&self) -> Option<&'static EventKindDescriptor> {
@@ -1036,6 +1074,24 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::ACCOUNT_DATA_SET;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct ActorProfileCreate;
+    impl ActorProfileCreate {
+        pub const KIND: EventKind = EventKind::ActorProfileCreate;
+        pub const KIND_STR: &'static str = event_kind_str::ACTOR_PROFILE_CREATE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct ActorProfileRealmOverride;
+    impl ActorProfileRealmOverride {
+        pub const KIND: EventKind = EventKind::ActorProfileRealmOverride;
+        pub const KIND_STR: &'static str = event_kind_str::ACTOR_PROFILE_REALM_OVERRIDE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct ActorProfileUpdate;
+    impl ActorProfileUpdate {
+        pub const KIND: EventKind = EventKind::ActorProfileUpdate;
+        pub const KIND_STR: &'static str = event_kind_str::ACTOR_PROFILE_UPDATE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct AgentActionApprove;
     impl AgentActionApprove {
         pub const KIND: EventKind = EventKind::AgentActionApprove;
@@ -1052,6 +1108,12 @@ pub mod event_spec {
     impl AgentActionRequest {
         pub const KIND: EventKind = EventKind::AgentActionRequest;
         pub const KIND_STR: &'static str = event_kind_str::AGENT_ACTION_REQUEST;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct AgentDeactivate;
+    impl AgentDeactivate {
+        pub const KIND: EventKind = EventKind::AgentDeactivate;
+        pub const KIND_STR: &'static str = event_kind_str::AGENT_DEACTIVATE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct AgentInteractionSet;
@@ -1078,10 +1140,22 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::AGENT_PARTICIPATION_SET;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct AgentPause;
+    impl AgentPause {
+        pub const KIND: EventKind = EventKind::AgentPause;
+        pub const KIND_STR: &'static str = event_kind_str::AGENT_PAUSE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct AgentProvision;
     impl AgentProvision {
         pub const KIND: EventKind = EventKind::AgentProvision;
         pub const KIND_STR: &'static str = event_kind_str::AGENT_PROVISION;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct AgentResume;
+    impl AgentResume {
+        pub const KIND: EventKind = EventKind::AgentResume;
+        pub const KIND_STR: &'static str = event_kind_str::AGENT_RESUME;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct AppletBridgeError;
@@ -1372,24 +1446,6 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::POLL_CLOSE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct ProfileCreate;
-    impl ProfileCreate {
-        pub const KIND: EventKind = EventKind::ProfileCreate;
-        pub const KIND_STR: &'static str = event_kind_str::PROFILE_CREATE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct ProfileRealmOverride;
-    impl ProfileRealmOverride {
-        pub const KIND: EventKind = EventKind::ProfileRealmOverride;
-        pub const KIND_STR: &'static str = event_kind_str::PROFILE_REALM_OVERRIDE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct ProfileUpdate;
-    impl ProfileUpdate {
-        pub const KIND: EventKind = EventKind::ProfileUpdate;
-        pub const KIND_STR: &'static str = event_kind_str::PROFILE_UPDATE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct ReactionAdd;
     impl ReactionAdd {
         pub const KIND: EventKind = EventKind::ReactionAdd;
@@ -1484,6 +1540,12 @@ pub mod event_spec {
     impl RealmCreate {
         pub const KIND: EventKind = EventKind::RealmCreate;
         pub const KIND_STR: &'static str = event_kind_str::REALM_CREATE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct RealmDefaultStrandSet;
+    impl RealmDefaultStrandSet {
+        pub const KIND: EventKind = EventKind::RealmDefaultStrandSet;
+        pub const KIND_STR: &'static str = event_kind_str::REALM_DEFAULT_STRAND_SET;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmDiscovery;
@@ -1600,12 +1662,6 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::REALM_SEARCH_POLICY;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmSetDefaultStrand;
-    impl RealmSetDefaultStrand {
-        pub const KIND: EventKind = EventKind::RealmSetDefaultStrand;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_SET_DEFAULT_STRAND;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmTombstone;
     impl RealmTombstone {
         pub const KIND: EventKind = EventKind::RealmTombstone;
@@ -1682,24 +1738,6 @@ pub mod event_spec {
     impl ScopeReadReceiptPolicy {
         pub const KIND: EventKind = EventKind::ScopeReadReceiptPolicy;
         pub const KIND_STR: &'static str = event_kind_str::SCOPE_READ_RECEIPT_POLICY;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct SelfAgentDeactivate;
-    impl SelfAgentDeactivate {
-        pub const KIND: EventKind = EventKind::SelfAgentDeactivate;
-        pub const KIND_STR: &'static str = event_kind_str::SELF_AGENT_DEACTIVATE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct SelfAgentPause;
-    impl SelfAgentPause {
-        pub const KIND: EventKind = EventKind::SelfAgentPause;
-        pub const KIND_STR: &'static str = event_kind_str::SELF_AGENT_PAUSE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct SelfAgentResume;
-    impl SelfAgentResume {
-        pub const KIND: EventKind = EventKind::SelfAgentResume;
-        pub const KIND_STR: &'static str = event_kind_str::SELF_AGENT_RESUME;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct SidecarAudienceConfirm;
@@ -1837,14 +1875,20 @@ pub mod event_spec {
 
 pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::AccountDataSet,
+    EventKind::ActorProfileCreate,
+    EventKind::ActorProfileRealmOverride,
+    EventKind::ActorProfileUpdate,
     EventKind::AgentActionApprove,
     EventKind::AgentActionReject,
     EventKind::AgentActionRequest,
+    EventKind::AgentDeactivate,
     EventKind::AgentInteractionSet,
     EventKind::AgentKeyAuthorize,
     EventKind::AgentKeyRevoke,
     EventKind::AgentParticipationSet,
+    EventKind::AgentPause,
     EventKind::AgentProvision,
+    EventKind::AgentResume,
     EventKind::AppletBridgeError,
     EventKind::AppletRegistration,
     EventKind::AuditAccessed,
@@ -1893,9 +1937,6 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::PolicyAction,
     EventKind::PolicySet,
     EventKind::PollClose,
-    EventKind::ProfileCreate,
-    EventKind::ProfileRealmOverride,
-    EventKind::ProfileUpdate,
     EventKind::ReactionAdd,
     EventKind::ReactionRemove,
     EventKind::ReadCursorAdvance,
@@ -1912,6 +1953,7 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::RealmAssetPrivacyPolicy,
     EventKind::RealmAuthorityReset,
     EventKind::RealmCreate,
+    EventKind::RealmDefaultStrandSet,
     EventKind::RealmDiscovery,
     EventKind::RealmFreeze,
     EventKind::RealmGhostCreate,
@@ -1931,7 +1973,6 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::RealmRestore,
     EventKind::RealmSchema,
     EventKind::RealmSearchPolicy,
-    EventKind::RealmSetDefaultStrand,
     EventKind::RealmTombstone,
     EventKind::RealmUnfreeze,
     EventKind::RealmInviteLinkAccept,
@@ -1945,9 +1986,6 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::RsvpSet,
     EventKind::SchemaDefine,
     EventKind::ScopeReadReceiptPolicy,
-    EventKind::SelfAgentDeactivate,
-    EventKind::SelfAgentPause,
-    EventKind::SelfAgentResume,
     EventKind::SidecarAudienceConfirm,
     EventKind::SidecarContextAttach,
     EventKind::SidecarEndpointConfirm,
@@ -1974,14 +2012,20 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
 
 pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::ACCOUNT_DATA_SET,
+    event_kind_str::ACTOR_PROFILE_CREATE,
+    event_kind_str::ACTOR_PROFILE_REALM_OVERRIDE,
+    event_kind_str::ACTOR_PROFILE_UPDATE,
     event_kind_str::AGENT_ACTION_APPROVE,
     event_kind_str::AGENT_ACTION_REJECT,
     event_kind_str::AGENT_ACTION_REQUEST,
+    event_kind_str::AGENT_DEACTIVATE,
     event_kind_str::AGENT_INTERACTION_SET,
     event_kind_str::AGENT_KEY_AUTHORIZE,
     event_kind_str::AGENT_KEY_REVOKE,
     event_kind_str::AGENT_PARTICIPATION_SET,
+    event_kind_str::AGENT_PAUSE,
     event_kind_str::AGENT_PROVISION,
+    event_kind_str::AGENT_RESUME,
     event_kind_str::APPLET_BRIDGE_ERROR,
     event_kind_str::APPLET_REGISTRATION,
     event_kind_str::AUDIT_ACCESSED,
@@ -2030,9 +2074,6 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::POLICY_ACTION,
     event_kind_str::POLICY_SET,
     event_kind_str::POLL_CLOSE,
-    event_kind_str::PROFILE_CREATE,
-    event_kind_str::PROFILE_REALM_OVERRIDE,
-    event_kind_str::PROFILE_UPDATE,
     event_kind_str::REACTION_ADD,
     event_kind_str::REACTION_REMOVE,
     event_kind_str::READ_CURSOR_ADVANCE,
@@ -2049,6 +2090,7 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::REALM_ASSET_PRIVACY_POLICY,
     event_kind_str::REALM_AUTHORITY_RESET,
     event_kind_str::REALM_CREATE,
+    event_kind_str::REALM_DEFAULT_STRAND_SET,
     event_kind_str::REALM_DISCOVERY,
     event_kind_str::REALM_FREEZE,
     event_kind_str::REALM_GHOST_CREATE,
@@ -2068,7 +2110,6 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::REALM_RESTORE,
     event_kind_str::REALM_SCHEMA,
     event_kind_str::REALM_SEARCH_POLICY,
-    event_kind_str::REALM_SET_DEFAULT_STRAND,
     event_kind_str::REALM_TOMBSTONE,
     event_kind_str::REALM_UNFREEZE,
     event_kind_str::REALM_INVITE_LINK_ACCEPT,
@@ -2082,9 +2123,6 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::RSVP_SET,
     event_kind_str::SCHEMA_DEFINE,
     event_kind_str::SCOPE_READ_RECEIPT_POLICY,
-    event_kind_str::SELF_AGENT_DEACTIVATE,
-    event_kind_str::SELF_AGENT_PAUSE,
-    event_kind_str::SELF_AGENT_RESUME,
     event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
     event_kind_str::SIDECAR_CONTEXT_ATTACH,
     event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
@@ -2129,6 +2167,60 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
+        kind: event_kind_str::ACTOR_PROFILE_CREATE,
+        category: EventRegistryCategory::Profile,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("conditional"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/actor_profile_create_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["actor_profile", "actor_profile", "realm_actor_profile"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::ACTOR_PROFILE_REALM_OVERRIDE,
+        category: EventRegistryCategory::Profile,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("self_authored_proof"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/profile_realm_override_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["actor_profile_realm_override"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::ACTOR_PROFILE_UPDATE,
+        category: EventRegistryCategory::Profile,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("conditional"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/actor_profile_update_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["actor_profile", "actor_profile", "realm_actor_profile"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
         kind: event_kind_str::AGENT_ACTION_APPROVE,
         category: EventRegistryCategory::Agent,
         wire_scope: EventWireScope::DurableEvent,
@@ -2139,7 +2231,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["agent_action_approval"],
+            state_families: &["agent_action_approval", "agent_action_request_decision"],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,
@@ -2177,6 +2269,24 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ownership: EventEffectOwnership::PrivateServiceEffect,
             state_families: &[],
             service_contract_id: Some("ak.actor_private.effects.v1"),
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::AGENT_DEACTIVATE,
+        category: EventRegistryCategory::Agent,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("conditional"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/agent_deactivate_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["agent_status"],
+            service_contract_id: None,
             defined_in: None,
             owner_report: None,
             closure_condition: None,
@@ -2255,6 +2365,22 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
+        kind: event_kind_str::AGENT_PAUSE,
+        category: EventRegistryCategory::Agent,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("conditional"),
+        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/agent_pause_payload"),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["agent_status"],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
         kind: event_kind_str::AGENT_PROVISION,
         category: EventRegistryCategory::Agent,
         wire_scope: EventWireScope::DurableEvent,
@@ -2269,6 +2395,22 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
                 "agent_selector_claim",
                 "agent_pcr_genesis_declaration",
             ],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::AGENT_RESUME,
+        category: EventRegistryCategory::Agent,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("conditional"),
+        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/agent_resume_payload"),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["agent_status"],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,
@@ -3130,60 +3272,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
-        kind: event_kind_str::PROFILE_CREATE,
-        category: EventRegistryCategory::Profile,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("conditional"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/actor_profile_create_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["actor_profile", "actor_profile", "realm_actor_profile"],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::PROFILE_REALM_OVERRIDE,
-        category: EventRegistryCategory::Profile,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("self_authored_proof"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/profile_realm_override_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["actor_profile_realm_override"],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::PROFILE_UPDATE,
-        category: EventRegistryCategory::Profile,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("conditional"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/actor_profile_update_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["actor_profile", "actor_profile", "realm_actor_profile"],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
         kind: event_kind_str::REACTION_ADD,
         category: EventRegistryCategory::Message,
         wire_scope: EventWireScope::DurableEvent,
@@ -3481,6 +3569,24 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
                 "realm_history_access",
                 "sidecar",
             ],
+            service_contract_id: None,
+            defined_in: None,
+            owner_report: None,
+            closure_condition: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::REALM_DEFAULT_STRAND_SET,
+        category: EventRegistryCategory::Realm,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: None,
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/realm_set_default_strand_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["realm_set_default_strand"],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,
@@ -3814,24 +3920,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
-        kind: event_kind_str::REALM_SET_DEFAULT_STRAND,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_set_default_strand_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_set_default_strand"],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
         kind: event_kind_str::REALM_TOMBSTONE,
         category: EventRegistryCategory::Realm,
         wire_scope: EventWireScope::DurableEvent,
@@ -4052,56 +4140,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
             state_families: &["scope_read_receipt_policy"],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::SELF_AGENT_DEACTIVATE,
-        category: EventRegistryCategory::Agent,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("conditional"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/agent_deactivate_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["agent_status"],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::SELF_AGENT_PAUSE,
-        category: EventRegistryCategory::Agent,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("conditional"),
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/agent_pause_payload"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["agent_status"],
-            service_contract_id: None,
-            defined_in: None,
-            owner_report: None,
-            closure_condition: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::SELF_AGENT_RESUME,
-        category: EventRegistryCategory::Agent,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("conditional"),
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/agent_resume_payload"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["agent_status"],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,

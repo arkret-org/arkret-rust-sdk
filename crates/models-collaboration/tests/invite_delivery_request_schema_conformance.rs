@@ -353,7 +353,7 @@ fn delivery_body() -> Value {
     commit.event_ref = event.event_id.clone();
     let producer = event.account_device_producer().unwrap().unwrap();
     let fact = AccountDeviceHistoricalSignerFact {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "c".repeat(64)
         ))

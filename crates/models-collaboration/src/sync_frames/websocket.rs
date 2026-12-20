@@ -483,14 +483,14 @@ pub struct WebSocketAccountOpenParameters {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub filter: Option<AccountFilter>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wait_for: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realm_list_parameters: Option<RealmListParameters>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(rename = "filter_replaced")]
     pub replace_filter: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub include_authority_signatures: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub wait_for: Option<String>,
 }
 
 impl WebSocketAccountOpenParameters {

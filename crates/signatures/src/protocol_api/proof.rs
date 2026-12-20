@@ -615,14 +615,22 @@ pub fn build_proof_envelope(
     audience: Option<arkret_wire::Audience>,
     jws: impl Into<String>,
 ) -> ProducerEventProof {
+    let value = jws.into();
+    let (signature, jws) = if let Some(sig) = value.strip_prefix("eyJhbGciOiJFZDI1NTE5In0..") {
+        (Some(sig.to_owned()), None)
+    } else if arkret_wire::is_raw_ed25519_signature(&value) {
+        (Some(value), None)
+    } else {
+        (None, Some(value))
+    };
     ProducerEventProof {
         verification_method,
         created_at: arkret_canonical::Timestamp::now(),
         domain,
         audience,
         proof_purpose: None,
-        signature: None,
-        jws: Some(jws.into()),
+        signature,
+        jws,
     }
 }
 

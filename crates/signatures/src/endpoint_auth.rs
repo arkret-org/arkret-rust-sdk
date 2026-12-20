@@ -107,7 +107,14 @@ pub fn capability_candidate_pop_input(cert: &EndpointCapabilityCert) -> Result<V
     transcript(
         DomainSeparationId::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1,
         cert,
-        &["candidate_pop_signature", "issuer_signature"],
+        &[
+            "candidate_pop_signature",
+            "issuer_signature",
+            "delegation_depth",
+            "issuer_device_id",
+            "not_before",
+            "expires_at",
+        ],
         false,
     )
 }

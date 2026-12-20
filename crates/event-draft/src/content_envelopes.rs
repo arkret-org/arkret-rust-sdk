@@ -70,6 +70,10 @@ impl EventContentEnvelopesExt for Event {
                 | EventKind::SpaceUpdate
                 | EventKind::StrandUpdate
                 | EventKind::StrandTracksUpdate
+                | EventKind::RelationCreate
+                | EventKind::RelationUpdate
+                | EventKind::RelationReplace
+                | EventKind::RelationTombstone
         ) {
             return Ok(Vec::new());
         }
@@ -295,7 +299,7 @@ mod tests {
     fn private_profile_deletion_uses_the_holder_account_data_register() {
         let deletion = json!({
             "key":arkret_wire::AccountDataKey::PROFILE_PRIVATE_FIELDS,
-            "expected_server_revision":1,
+            "expected_server_revision":"1",
             "tombstone":true,
         });
         crate::validate_event_payload(&EventKind::AccountDataSet, &deletion).unwrap();

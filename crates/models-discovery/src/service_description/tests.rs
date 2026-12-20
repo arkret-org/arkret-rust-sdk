@@ -9,7 +9,7 @@ fn station_description() -> ServiceDescribe {
         Did::new("did:webvh:z6mkfixture:service.example").unwrap(),
         TrustDomainId::new("ak:trust_domain:example.net").unwrap(),
         ServiceKind::Station,
-        vec!["ak.operation_bundle.station.http_core_active.v1".to_owned()],
+        vec!["ak.operation_bundle.station.core_base.v1".to_owned()],
         vec![TransportBinding::HttpJson {
             base_url: "https://service.example".to_owned(),
             extension_profile_required: (),
@@ -24,7 +24,7 @@ fn station_account_authority_description() -> ServiceDescribe {
         ServiceKind::Station,
         vec![
             "ak.operation_bundle.station.account_authority_support.v1".to_owned(),
-            "ak.operation_bundle.station.http_core_active.v1".to_owned(),
+            "ak.operation_bundle.station.core_base.v1".to_owned(),
         ],
         vec![TransportBinding::HttpJson {
             base_url: "https://auth.example".to_owned(),

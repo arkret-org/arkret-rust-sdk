@@ -339,7 +339,7 @@ mod tests;
 
 mod producer_purpose {
     use super::PayloadProofPurpose;
-    fn check(value: &PayloadProofPurpose) -> std::result::Result<(), &'static str> {
+    fn check(value: &PayloadProofPurpose) -> Result<(), &'static str> {
         match value {
             PayloadProofPurpose::IssuerAttestation | PayloadProofPurpose::HolderAcceptance => {
                 Ok(())
@@ -350,7 +350,7 @@ mod producer_purpose {
     pub fn serialize<S: serde::Serializer>(
         value: &Option<PayloadProofPurpose>,
         s: S,
-    ) -> std::result::Result<S::Ok, S::Error> {
+    ) -> Result<S::Ok, S::Error> {
         if let Some(value) = value {
             check(value).map_err(serde::ser::Error::custom)?;
         }
@@ -358,7 +358,7 @@ mod producer_purpose {
     }
     pub fn deserialize<'de, D: serde::Deserializer<'de>>(
         d: D,
-    ) -> std::result::Result<Option<PayloadProofPurpose>, D::Error> {
+    ) -> Result<Option<PayloadProofPurpose>, D::Error> {
         let value = <PayloadProofPurpose as serde::Deserialize>::deserialize(d)?;
         check(&value).map_err(serde::de::Error::custom)?;
         Ok(Some(value))

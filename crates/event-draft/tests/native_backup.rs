@@ -12,7 +12,7 @@ fn native_series_typed_spec_rejects_programmatic_mixed_authority_and_zero_versio
         serde_json::from_value(fixture["active_series"].clone()).unwrap();
     <event_spec::KeyBackupActiveSeries as EventSpec>::validate_payload(&record).unwrap();
     let mut bad = record.clone();
-    bad.series_pointer_version = 0;
+    bad.series_pointer_revision = 0;
     assert!(<event_spec::KeyBackupActiveSeries as EventSpec>::validate_payload(&bad).is_err());
     let mut bad = record.clone();
     bad.manager_ref = None;

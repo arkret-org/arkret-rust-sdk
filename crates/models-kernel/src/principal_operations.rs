@@ -216,7 +216,7 @@ impl PcrGenesisAdmissionInput {
             || self.initial_session.device_id != descriptor.device_id
             || authorize_payload.authorized_device_generation != 1
             || authorize_payload
-                .account_generation_cert
+                .account_generation_certificate
                 .as_ref()
                 .is_none_or(|cert| {
                     cert.device_generation != 1

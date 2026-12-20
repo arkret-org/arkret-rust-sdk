@@ -59,9 +59,9 @@ fn peer_request_pins_one_destination_station() {
         ),
         1,
     ));
-    split.device_keys.sort_by_key(|entry| {
-        arkret_canonical::canonical_json_bytes(&entry.account_id).unwrap()
-    });
+    split
+        .device_keys
+        .sort_by_key(|entry| arkret_canonical::canonical_json_bytes(&entry.account_id).unwrap());
     assert!(split.destination_station_id().is_err());
 }
 
@@ -94,11 +94,8 @@ fn realm_peer_request_is_closed_and_only_for_same_realm_mls() {
     wrong.relationship_basis = PeerKeysRelationshipBasis::Contact {};
     assert!(wrong.validate().is_err());
     wrong = request.clone();
-    if let PeerKeysRelationshipBasis::RealmMembership { realm_id } =
-        &mut wrong.relationship_basis
-    {
-        *realm_id =
-            RealmId::new("ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj6").unwrap();
+    if let PeerKeysRelationshipBasis::RealmMembership { realm_id } = &mut wrong.relationship_basis {
+        *realm_id = RealmId::new("ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj6").unwrap();
     }
     assert!(wrong.validate().is_err());
     wrong = request.clone();
@@ -141,8 +138,7 @@ fn contact_basis_carries_no_realm_and_realm_basis_does() {
     let contact = serde_json::to_value(PeerKeysRelationshipBasis::Contact {}).unwrap();
     assert_eq!(contact, serde_json::json!({"kind": "contact"}));
     let realm = serde_json::to_value(PeerKeysRelationshipBasis::RealmMembership {
-        realm_id: RealmId::new("ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5")
-            .unwrap(),
+        realm_id: RealmId::new("ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5").unwrap(),
     })
     .unwrap();
     assert_eq!(realm["kind"], "realm_membership");
@@ -171,9 +167,9 @@ fn selector_bounds_fail_whole_rather_than_truncate() {
             )
         })
         .collect();
-    too_many_accounts.device_keys.sort_by_key(|entry| {
-        arkret_canonical::canonical_json_bytes(&entry.account_id).unwrap()
-    });
+    too_many_accounts
+        .device_keys
+        .sort_by_key(|entry| arkret_canonical::canonical_json_bytes(&entry.account_id).unwrap());
     assert!(too_many_accounts.validate().is_err());
 
     let mut empty = request();

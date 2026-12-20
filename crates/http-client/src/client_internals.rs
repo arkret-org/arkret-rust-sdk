@@ -239,7 +239,7 @@ impl Client {
         let include_auth = include_auth
             && !matches!(
                 operation,
-                ServiceOperationId::GateAccountDevicePairingCommandConfirmV1
+                ServiceOperationId::GateAccountErasureRequestCommandRecoverV1
                     | ServiceOperationId::SelfEndpointReconfirmationCommandExchangeV1
             );
         let builder = self.authenticated_builder(operation, method, url, include_auth)?;

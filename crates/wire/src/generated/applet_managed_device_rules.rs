@@ -113,15 +113,15 @@ pub const fn applet_managed_device_scope_rule(
                 ManagedDeviceControl::OwnExactDeviceAuthorizationOrNativeBackupCurrentMaterialRead,
             )
         }
-        ServiceOperationId::SelfKeysBackupsResourceReplaceV1 => {
+        ServiceOperationId::SelfKeysBackupResourceReplaceV1 => {
             ManagedDeviceScopeRule::AllActionsAndControl {
-                actions: &[CapabilityActionId::SelfKeysBackupsResourceReplaceV1],
+                actions: &[CapabilityActionId::SelfKeysBackupResourceReplaceV1],
                 control: ManagedDeviceControl::NativeRootBackup,
             }
         }
-        ServiceOperationId::SelfKeysBackupsReadListV1 => {
+        ServiceOperationId::SelfKeysBackupReadListV1 => {
             ManagedDeviceScopeRule::AllActionsAndControl {
-                actions: &[CapabilityActionId::SelfKeysBackupsReadListV1],
+                actions: &[CapabilityActionId::SelfKeysBackupReadListV1],
                 control: ManagedDeviceControl::NativeRootBackup,
             }
         }
@@ -131,9 +131,9 @@ pub const fn applet_managed_device_scope_rule(
                 control: ManagedDeviceControl::NativeRootBackup,
             }
         }
-        ServiceOperationId::SelfKeysBackupsCommandUnlockV1 => {
+        ServiceOperationId::SelfKeysBackupCommandUnlockV1 => {
             ManagedDeviceScopeRule::AllActionsAndControl {
-                actions: &[CapabilityActionId::SelfKeysBackupsCommandUnlockV1],
+                actions: &[CapabilityActionId::SelfKeysBackupCommandUnlockV1],
                 control: ManagedDeviceControl::NativeRootBackup,
             }
         }

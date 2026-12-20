@@ -227,7 +227,7 @@ fn native_series_writer_uses_current_v1_typed_record_validation() {
             "zero_version" => {
                 wrong
                     .payload
-                    .insert("series_pointer_version".into(), json!(0));
+                    .insert("series_pointer_revision".into(), json!("0"));
             }
             "scope" => {
                 wrong.payload.insert(

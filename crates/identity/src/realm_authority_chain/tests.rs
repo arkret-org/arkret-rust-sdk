@@ -1233,7 +1233,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     .unwrap();
     let event = authored.into_event();
     let fact = AccountDeviceHistoricalSignerFact {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "c".repeat(64)
         ))

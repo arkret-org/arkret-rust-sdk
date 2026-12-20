@@ -6,6 +6,9 @@
 //! retrying an upload. There is deliberately no API for resuming encryption with
 //! an old nonce prefix after a crash or an uncertain sink write.
 
+#[cfg(feature = "hpke")]
+pub mod handoff;
+
 use arkret_canonical::base64url_encode;
 use arkret_canonical::canonical::{ContentHasher, DigestSuite, canonical_json_bytes, digest_suite};
 use arkret_models_collaboration::events_payloads::call::{

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=24 features=10
+// Entries: operation_bundles=37 features=10
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -98,6 +98,32 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         }],
     },
     OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.blob_node.blob_presign.v1",
+        service_kind: ServiceKind::BlobNode,
+        members: &[OperationBindingPair {
+            operation_id: ServiceOperationId::SelfBlobCommandPresignV1,
+            binding_kind: BindingKind::HttpJson,
+        }],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.blob_node.blob_storage.v1",
+        service_kind: ServiceKind::BlobNode,
+        members: &[
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfBlobResourceGetV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfBlobResourceHeadV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+        ],
+    },
+    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.directory_service.public_read.v1",
         service_kind: ServiceKind::DirectoryService,
         members: &[
@@ -173,6 +199,14 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.media_service.token_issuer.v1",
+        service_kind: ServiceKind::MediaService,
+        members: &[OperationBindingPair {
+            operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        }],
+    },
+    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.push_gateway.http_notify.v1",
         service_kind: ServiceKind::PushGateway,
         members: &[OperationBindingPair {
@@ -190,24 +224,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::OpenServiceResolutionResourceGetV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-        ],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.account_authority_current.v1",
-        service_kind: ServiceKind::Station,
-        members: &[
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountErasureRequestCommandCreateV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountIdentityCreationCommandAbandonV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountReadOnboardingV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -259,7 +275,39 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.account_gate_pairing_current.v1",
+        operation_bundle_id: "ak.operation_bundle.station.account_gate_erasure.v1",
+        service_kind: ServiceKind::Station,
+        members: &[
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountErasureRequestCommandCreateV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountErasureRequestCommandRecoverV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountErasureRequestResourceGetV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+        ],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.account_gate_onboarding.v1",
+        service_kind: ServiceKind::Station,
+        members: &[
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountIdentityCreationCommandAbandonV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountReadOnboardingV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+        ],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.account_gate_pairing.v1",
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
@@ -267,15 +315,51 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountDevicePairingCommandConfirmV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::GateAccountDevicePairingCommandCreateV1,
                 binding_kind: BindingKind::HttpJson,
             },
+        ],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.account_gate_pairing_approval.v1",
+        service_kind: ServiceKind::Station,
+        members: &[OperationBindingPair {
+            operation_id: ServiceOperationId::GateAccountDevicePairingCommandApproveV1,
+            binding_kind: BindingKind::HttpJson,
+        }],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.account_gate_session_revocation.v1",
+        service_kind: ServiceKind::Station,
+        members: &[
             OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountDevicePairingCommandProposeV1,
+                operation_id: ServiceOperationId::GateAccountCommandLogoutV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountSessionGrantCommandRevokeV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+        ],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.agent_action_governance.v1",
+        service_kind: ServiceKind::Station,
+        members: &[OperationBindingPair {
+            operation_id: ServiceOperationId::PeerAgentActionRequestCommandSettleV1,
+            binding_kind: BindingKind::HttpJson,
+        }],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.agent_action_home.v1",
+        service_kind: ServiceKind::Station,
+        members: &[
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfAgentActionRequestCommandSettleV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfAgentActionRequestReadListV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -379,6 +463,40 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.blob_presign.v1",
+        service_kind: ServiceKind::Station,
+        members: &[OperationBindingPair {
+            operation_id: ServiceOperationId::SelfBlobCommandPresignV1,
+            binding_kind: BindingKind::HttpJson,
+        }],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.blob_storage.v1",
+        service_kind: ServiceKind::Station,
+        members: &[
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfBlobResourceGetV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfBlobResourceHeadV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+        ],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.call_ice.v1",
+        service_kind: ServiceKind::Station,
+        members: &[OperationBindingPair {
+            operation_id: ServiceOperationId::SelfCallIceConfigurationReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        }],
+    },
+    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.capture_blob.v1",
         service_kind: ServiceKind::Station,
         members: &[OperationBindingPair {
@@ -387,35 +505,9 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         }],
     },
     OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.device_pairing_handoff_read.v1",
+        operation_bundle_id: "ak.operation_bundle.station.core_base.v1",
         service_kind: ServiceKind::Station,
         members: &[
-            OperationBindingPair {
-                operation_id: ServiceOperationId::OpenDevicePairingReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::OpenDevicePairingReadStatusV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-        ],
-    },
-    OperationBundleDescriptor {
-        operation_bundle_id: "ak.operation_bundle.station.http_core_active.v1",
-        service_kind: ServiceKind::Station,
-        members: &[
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountCommandLogoutV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountDevicePairingCommandApproveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountSessionGrantCommandRevokeV1,
-                binding_kind: BindingKind::HttpJson,
-            },
             OperationBindingPair {
                 operation_id: ServiceOperationId::OpenInviteLocatorReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
@@ -438,18 +530,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::PeerAccountStatusReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::PeerCallInvitationCommandRelayV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::PeerCallInvitationAdmissionReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -573,30 +653,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfBlobCommandPresignV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfBlobResourceGetV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfBlobResourceHeadV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfCallInvitationCommandSendV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfCommittedEventDeliveryStatusResourceGetV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -705,27 +761,27 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
+                operation_id: ServiceOperationId::SelfKeysBackupCommandEraseV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfKeysBackupCommandUnlockV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
+                operation_id: ServiceOperationId::SelfKeysBackupReadListV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfKeysBackupResourceReplaceV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysBackupsCommandEraseV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysBackupsCommandUnlockV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysBackupsReadListV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfKeysBackupsResourceReplaceV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -746,10 +802,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfKeysReadLookupV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfMediaServiceBindingReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -805,10 +857,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfRtcIceConfigurationReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::SelfSecurityTransactionCommandContinueV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -843,6 +891,20 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         ],
     },
     OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.device_pairing_handoff_read.v1",
+        service_kind: ServiceKind::Station,
+        members: &[
+            OperationBindingPair {
+                operation_id: ServiceOperationId::OpenDevicePairingReadResolveV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::OpenDevicePairingReadStatusV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+        ],
+    },
+    OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.invite_delivery.v1",
         service_kind: ServiceKind::Station,
         members: &[OperationBindingPair {
@@ -860,6 +922,40 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+        ],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.media_issuer.v1",
+        service_kind: ServiceKind::Station,
+        members: &[OperationBindingPair {
+            operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        }],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.media_relay.v1",
+        service_kind: ServiceKind::Station,
+        members: &[
+            OperationBindingPair {
+                operation_id: ServiceOperationId::PeerCallInvitationCommandRelayV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::PeerCallInvitationAdmissionReadResolveV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfCallInvitationCommandSendV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
+                operation_id: ServiceOperationId::SelfMediaServiceBindingReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
         ],
@@ -1187,34 +1283,54 @@ impl OperationBundleDescriptor {
         "ak.operation_bundle.applet_service.applet_current.v1";
     pub const APPLET_SERVICE_SERVICE_RESOLUTION_V1: &'static str =
         "ak.operation_bundle.applet_service.service_resolution.v1";
+    pub const BLOB_NODE_BLOB_PRESIGN_V1: &'static str =
+        "ak.operation_bundle.blob_node.blob_presign.v1";
+    pub const BLOB_NODE_BLOB_STORAGE_V1: &'static str =
+        "ak.operation_bundle.blob_node.blob_storage.v1";
     pub const DIRECTORY_SERVICE_PUBLIC_READ_V1: &'static str =
         "ak.operation_bundle.directory_service.public_read.v1";
     pub const IDENTITY_REGISTRY_HTTP_CORE_V1: &'static str =
         "ak.operation_bundle.identity_registry.http_core.v1";
+    pub const MEDIA_SERVICE_TOKEN_ISSUER_V1: &'static str =
+        "ak.operation_bundle.media_service.token_issuer.v1";
     pub const PUSH_GATEWAY_HTTP_NOTIFY_V1: &'static str =
         "ak.operation_bundle.push_gateway.http_notify.v1";
     pub const PUSH_GATEWAY_REGISTRATION_HANDOFF_V1: &'static str =
         "ak.operation_bundle.push_gateway.registration_handoff.v1";
-    pub const STATION_ACCOUNT_AUTHORITY_CURRENT_V1: &'static str =
-        "ak.operation_bundle.station.account_authority_current.v1";
     pub const STATION_ACCOUNT_AUTHORITY_SUPPORT_CURRENT_V1: &'static str =
         "ak.operation_bundle.station.account_authority_support_current.v1";
-    pub const STATION_ACCOUNT_GATE_PAIRING_CURRENT_V1: &'static str =
-        "ak.operation_bundle.station.account_gate_pairing_current.v1";
+    pub const STATION_ACCOUNT_GATE_ERASURE_V1: &'static str =
+        "ak.operation_bundle.station.account_gate_erasure.v1";
+    pub const STATION_ACCOUNT_GATE_ONBOARDING_V1: &'static str =
+        "ak.operation_bundle.station.account_gate_onboarding.v1";
+    pub const STATION_ACCOUNT_GATE_PAIRING_V1: &'static str =
+        "ak.operation_bundle.station.account_gate_pairing.v1";
+    pub const STATION_ACCOUNT_GATE_PAIRING_APPROVAL_V1: &'static str =
+        "ak.operation_bundle.station.account_gate_pairing_approval.v1";
+    pub const STATION_ACCOUNT_GATE_SESSION_REVOCATION_V1: &'static str =
+        "ak.operation_bundle.station.account_gate_session_revocation.v1";
+    pub const STATION_AGENT_ACTION_GOVERNANCE_V1: &'static str =
+        "ak.operation_bundle.station.agent_action_governance.v1";
+    pub const STATION_AGENT_ACTION_HOME_V1: &'static str =
+        "ak.operation_bundle.station.agent_action_home.v1";
     pub const STATION_AGENT_RUNTIME_V1: &'static str =
         "ak.operation_bundle.station.agent_runtime.v1";
     pub const STATION_APPLET_V1: &'static str = "ak.operation_bundle.station.applet.v1";
     pub const STATION_APPLET_INSTALL_V1: &'static str =
         "ak.operation_bundle.station.applet_install.v1";
+    pub const STATION_BLOB_PRESIGN_V1: &'static str = "ak.operation_bundle.station.blob_presign.v1";
+    pub const STATION_BLOB_STORAGE_V1: &'static str = "ak.operation_bundle.station.blob_storage.v1";
+    pub const STATION_CALL_ICE_V1: &'static str = "ak.operation_bundle.station.call_ice.v1";
     pub const STATION_CAPTURE_BLOB_V1: &'static str = "ak.operation_bundle.station.capture_blob.v1";
+    pub const STATION_CORE_BASE_V1: &'static str = "ak.operation_bundle.station.core_base.v1";
     pub const STATION_DEVICE_PAIRING_HANDOFF_READ_V1: &'static str =
         "ak.operation_bundle.station.device_pairing_handoff_read.v1";
-    pub const STATION_HTTP_CORE_ACTIVE_V1: &'static str =
-        "ak.operation_bundle.station.http_core_active.v1";
     pub const STATION_INVITE_DELIVERY_V1: &'static str =
         "ak.operation_bundle.station.invite_delivery.v1";
     pub const STATION_KEYPACKAGE_CLAIM_READ_V1: &'static str =
         "ak.operation_bundle.station.keypackage_claim_read.v1";
+    pub const STATION_MEDIA_ISSUER_V1: &'static str = "ak.operation_bundle.station.media_issuer.v1";
+    pub const STATION_MEDIA_RELAY_V1: &'static str = "ak.operation_bundle.station.media_relay.v1";
     pub const STATION_MIMI_INTEROP_V1: &'static str = "ak.operation_bundle.station.mimi_interop.v1";
     pub const STATION_PUSH_V1: &'static str = "ak.operation_bundle.station.push.v1";
     pub const STATION_REALM_AUTHORITY_HANDOFF_V1: &'static str =

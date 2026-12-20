@@ -529,3 +529,22 @@ mod tests {
         assert!(invalid.validate_minimal().is_err());
     }
 }
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AccountErasureStatusResponseBody {
+    pub application: arkret_models_identity::ErasureApplication,
+    pub erasure_state: ErasureState,
+    pub receipts: Vec<ErasureReceipt>,
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ErasureState {
+    Accepted,
+    Withdrawn,
+    ErasurePending,
+    Completed,
+}

@@ -11,7 +11,7 @@ use serde_json::Value;
 use crate::{EventDraftError, Result};
 
 /// SDK request object for constructing the schema-legal Ghost Actor profile
-/// definition carried by `ak.profile.create`.
+/// definition carried by `ak.actor_profile.create`.
 ///
 /// Only author input is representable: the schema, Realm, creation time and
 /// update members are reducer derivations of the accepted create Event.
@@ -27,7 +27,7 @@ pub struct GhostActorProfileRequest {
 }
 
 impl GhostActorProfileRequest {
-    /// There is no `id` parameter: this builds the `ak.profile.create` payload,
+    /// There is no `id` parameter: this builds the `ak.actor_profile.create` payload,
     /// and the profile id is derived from that create Event (spec
     /// `zh/models/common-fields.md` section 6.0).
     pub fn new(

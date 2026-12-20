@@ -85,11 +85,11 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::AgentInteractionSet
         | EventKind::AgentParticipationSet
         | EventKind::AgentProvision
-        | EventKind::SelfAgentDeactivate
+        | EventKind::AgentDeactivate
         | EventKind::AgentKeyAuthorize
         | EventKind::AgentKeyRevoke
-        | EventKind::SelfAgentPause
-        | EventKind::SelfAgentResume => EventProductClass::Agent,
+        | EventKind::AgentPause
+        | EventKind::AgentResume => EventProductClass::Agent,
 
         EventKind::SidecarSoloBegin
         | EventKind::SidecarAudienceConfirm
@@ -169,9 +169,9 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::ModerationDecisionLift => EventProductClass::Moderation,
         EventKind::PinAdd | EventKind::PinRemove | EventKind::PinReorder => EventProductClass::Pin,
         EventKind::PolicyAction | EventKind::PolicySet => EventProductClass::Policy,
-        EventKind::ProfileCreate | EventKind::ProfileRealmOverride | EventKind::ProfileUpdate => {
-            EventProductClass::Profile
-        }
+        EventKind::ActorProfileCreate
+        | EventKind::ActorProfileRealmOverride
+        | EventKind::ActorProfileUpdate => EventProductClass::Profile,
         EventKind::ReadCursorAdvance | EventKind::ScopeReadReceiptPolicy => EventProductClass::Read,
         EventKind::RealmArchive
         | EventKind::RealmRestore
@@ -184,7 +184,7 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::RealmAlias
         | EventKind::RealmHistoryAccess
         | EventKind::RealmJoinRule
-        | EventKind::RealmSetDefaultStrand
+        | EventKind::RealmDefaultStrandSet
         | EventKind::RealmLink
         | EventKind::RealmMediaService
         | EventKind::RealmOrganization

@@ -525,7 +525,7 @@ impl PresencePlaintext {
             actor_id,
             state,
             status_message: None,
-            last_active_at: None,
+            last_active_window: None,
             ttl_ms,
         };
         validate_signal_plaintext(&payload)?;
@@ -538,8 +538,8 @@ impl PresencePlaintext {
         Ok(self)
     }
 
-    pub fn with_last_active_at(mut self, last_active_at: impl Into<String>) -> Self {
-        self.last_active_at = Some(last_active_at.into());
+    pub fn with_last_active_window(mut self, last_active_window: impl Into<String>) -> Self {
+        self.last_active_window = Some(last_active_window.into());
         self
     }
 }

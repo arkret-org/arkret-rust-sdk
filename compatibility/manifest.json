@@ -1455,11 +1455,11 @@
             "reason": "message metadata schema explicitly permits additional properties."
           },
           {
-            "rust_type": "arkret-rust-sdk/crates/models-crypto/src/key_backup.rs::KeyBackupRetention",
+            "rust_type": "arkret-rust-sdk/crates/models-crypto/src/key_backup/secret_storage.rs::KeyBackupRetention",
             "reason": "key-backup.schema.json#/properties/retention explicitly permits extra members."
           },
           {
-            "rust_type": "arkret-rust-sdk/crates/models-discovery/src/service_description.rs::VerifiedProfileEntry",
+            "rust_type": "arkret-rust-sdk/crates/models-discovery/src/service_description/profiles.rs::VerifiedProfileEntry",
             "reason": "service-describe verified profile entry explicitly permits additional properties."
           },
           {

@@ -22,12 +22,12 @@ pub fn pcr_public_blob_dependencies(event: &Event) -> Result<BTreeSet<BlobRef>> 
                 commit.ratchet_tree_ref().clone(),
             ]);
         }
-        EventKind::ProfileCreate => {
+        EventKind::ActorProfileCreate => {
             if let Some(avatar) = event.as_profile_create()?.object.avatar_blob_ref {
                 blobs.insert(BlobRef::new(avatar.to_string())?);
             }
         }
-        EventKind::ProfileUpdate => {
+        EventKind::ActorProfileUpdate => {
             for (path, op) in event.as_profile_update()?.patch.iter() {
                 if arkret_wire::patch::parse_object_path(path)?.as_slice() == ["avatar_blob_ref"]
                     && op.op() == arkret_wire::patch::PatchOpKind::Set

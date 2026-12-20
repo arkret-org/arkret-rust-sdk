@@ -44,8 +44,8 @@ fn alternate_carrier_membership_is_typed() {
 }
 
 #[test]
-fn station_http_core_current_advertises_service_resolution() {
-    let bundle = operation_bundle_descriptor("ak.operation_bundle.station.http_core_active.v1")
+fn station_core_base_advertises_service_resolution() {
+    let bundle = operation_bundle_descriptor("ak.operation_bundle.station.core_base.v1")
         .expect("Station HTTP core bundle must be registered");
 
     assert_eq!(bundle.service_kind, ServiceKind::Station);
@@ -92,18 +92,9 @@ fn current_station_bundles_have_exact_optional_members() {
         assert!(bundle.contains(member, BindingKind::HttpJson));
     }
     let pairing =
-        operation_bundle_descriptor("ak.operation_bundle.station.account_gate_pairing_current.v1")
-            .unwrap();
+        operation_bundle_descriptor("ak.operation_bundle.station.account_gate_pairing.v1").unwrap();
     assert_eq!(pairing.service_kind, ServiceKind::Station);
-    assert_eq!(pairing.members.len(), 4);
-    assert!(pairing.contains(
-        ServiceOperationId::GateAccountDevicePairingCommandConfirmV1,
-        BindingKind::HttpJson
-    ));
-    assert!(pairing.contains(
-        ServiceOperationId::GateAccountDevicePairingCommandProposeV1,
-        BindingKind::HttpJson
-    ));
+    assert_eq!(pairing.members.len(), 2);
     assert!(pairing.contains(
         ServiceOperationId::GateAccountDevicePairingCommandCreateV1,
         BindingKind::HttpJson,
@@ -112,4 +103,38 @@ fn current_station_bundles_have_exact_optional_members() {
         ServiceOperationId::GateAccountDevicePairingCommandClaimCodeV1,
         BindingKind::HttpJson,
     ));
+    let pairing_approval =
+        operation_bundle_descriptor("ak.operation_bundle.station.account_gate_pairing_approval.v1")
+            .unwrap();
+    assert_eq!(pairing_approval.service_kind, ServiceKind::Station);
+    assert_eq!(pairing_approval.members.len(), 1);
+    assert!(pairing_approval.contains(
+        ServiceOperationId::GateAccountDevicePairingCommandApproveV1,
+        BindingKind::HttpJson,
+    ));
+}
+
+#[test]
+fn sensitive_commit_projection_uses_registered_payload_fields() {
+    use arkret_wire::EventKind;
+    use serde_json::json;
+
+    for field in [
+        "recording_transition",
+        "transcript_transition",
+        "moderation_delta",
+    ] {
+        assert!(EventKind::CallState.requires_authority_signature(&json!({(field): {}}), None));
+    }
+    assert!(!EventKind::CallState.requires_authority_signature(&json!({"roster_delta": {}}), None));
+    let payload = json!({"covers_key_access_revision": "18446744073709551615"});
+    assert!(EventKind::MlsCommit.requires_authority_signature(&payload, None));
+    assert!(EventKind::MlsCommit.requires_authority_signature(&payload, Some(u64::MAX - 1)));
+    assert!(!EventKind::MlsCommit.requires_authority_signature(&payload, Some(u64::MAX)));
+    for mode in ["public", "private"] {
+        assert!(
+            EventKind::AgentInteractionSet
+                .requires_authority_signature(&json!({"interaction_mode": mode}), None)
+        );
+    }
 }

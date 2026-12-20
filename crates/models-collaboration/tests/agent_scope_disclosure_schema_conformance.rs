@@ -85,7 +85,7 @@ fn non_event_proof_matches_formal_schema_and_sdk() {
     for field in [
         "payload_digest",
         "audience",
-        "signature",
+        "jws",
         "domain",
         "purpose",
         "event_digest",
@@ -102,8 +102,9 @@ fn non_event_proof_matches_formal_schema_and_sdk() {
             "{field}"
         );
     }
-    let mut bare = value;
-    bare["proofs"][0]["jws"] = parsed.proofs[0].jws.split("..").nth(1).unwrap().into();
-    assert!(!schema_accepts(&bare));
-    assert!(serde_json::from_value::<AgentRequestedScopeDisclosure>(bare).is_err());
+    let mut legacy_jws = value;
+    legacy_jws["proofs"][0]["signature"] =
+        format!("eyJhbGciOiJFZDI1NTE5In0..{}", parsed.proofs[0].signature).into();
+    assert!(!schema_accepts(&legacy_jws));
+    assert!(serde_json::from_value::<AgentRequestedScopeDisclosure>(legacy_jws).is_err());
 }

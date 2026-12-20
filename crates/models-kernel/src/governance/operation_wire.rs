@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use arkret_canonical::Timestamp;
 use arkret_models_crypto::recovery_policy::RecoveryPolicy;
 use arkret_wire::{
-    AccountId, ActorId, GrantId, Hash, InviteId, InviteState, PolicyEffect, PolicyId, PolicyKind,
-    RealmId, Result, SchemaId, StreamCommitId, WireError, XExtensionMap,
+    AccountId, ActorId, Hash, InviteId, InviteState, PolicyEffect, PolicyId, PolicyKind, RealmId,
+    Result, SchemaId, StreamCommitId, WireError, XExtensionMap,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -462,12 +462,6 @@ pub struct Invite {
     /// Digest of the private invite delivery `introduction_evidence`. Raw
     /// locator tokens MUST NOT appear in durable Realm events.
     pub introduction_evidence_digest: Hash,
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
-    #[serde(rename = "capability_grant_ids")]
-    pub capability_grant_refs: arkret_canonical::OptionalField<Vec<GrantId>>,
     pub state: InviteState,
     /// Required by `invite.schema.json` — every invite carries a hard expiry.
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -590,10 +584,12 @@ impl PolicySetStatePayload {
                     .into(),
             ));
         }
-        if self.recovery_policy_cert.is_some() && !matches!(self.value, PolicySetValue::Recovery(_))
+        if self.recovery_policy_certificate.is_some()
+            && !matches!(self.value, PolicySetValue::Recovery(_))
         {
             return Err(WireError::Protocol(
-                "recovery_policy_cert is only valid for a recovery policy publication".into(),
+                "recovery_policy_certificate is only valid for a recovery policy publication"
+                    .into(),
             ));
         }
         self.value.validate()

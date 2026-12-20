@@ -65,6 +65,8 @@ pub struct EndpointCapabilityCert {
     pub issuer_device_id: DeviceId,
     pub endpoint_subject: EndpointSubject,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub candidate_issued_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
@@ -105,7 +107,7 @@ pub struct EndpointAuthorityProof {
     pub signatures: Vec<Base64UrlString>,
 }
 
-/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/recovery_policy_cert`.
+/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/recovery_policy_certificate`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -186,24 +188,20 @@ pub struct EndpointAuthBundle {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EndpointAuthBundleEntry {
-    pub endpoint_auth_bundle_id: EndpointAuthBundleId,
+    pub endpoint_bundle_id: EndpointAuthBundleId,
     pub bundle: EndpointAuthBundle,
 }
 
-/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_proposal`.
+/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_candidate_pop_input`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct EndpointCapabilityProposal {
+pub struct EndpointCapabilityCandidatePopInput {
     pub account_id: AccountId,
     pub device_generation: u64,
-    pub delegation_depth: u64,
-    pub issuer_device_id: DeviceId,
     pub endpoint_subject: EndpointSubject,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub not_before: Timestamp,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: Timestamp,
+    pub candidate_issued_at: Timestamp,
 }
 
 /// Counterpart:
@@ -212,7 +210,7 @@ pub struct EndpointCapabilityProposal {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EndpointReconfirmationRegisterRequestBody {
-    pub candidate: EndpointCapabilityProposal,
+    pub candidate: EndpointCapabilityCandidatePopInput,
 }
 
 /// Counterpart:
@@ -246,7 +244,7 @@ pub struct EndpointReconfirmationExchangeRequestBody {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EndpointReconfirmationResponseBody {
-    pub candidate: EndpointCapabilityProposal,
+    pub candidate: EndpointCapabilityCandidatePopInput,
     pub current_endpoint_auth_bundle: EndpointAuthBundle,
     pub candidate_digest: Hash,
     #[serde(

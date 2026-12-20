@@ -31,8 +31,11 @@ fn payload_proof(created_at: Timestamp, verification_method: &DidUrl) -> Payload
         domain: None,
         audience: None,
         proof_purpose: None,
-        signature: None,
-        jws: Some("eyJhbGciOiJFZDI1NTE5In0..fixture".to_owned()),
+        signature: Some(
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                .to_owned(),
+        ),
+        jws: None,
     }
 }
 

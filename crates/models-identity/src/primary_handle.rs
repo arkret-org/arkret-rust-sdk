@@ -480,8 +480,11 @@ mod tests {
             domain: Some(domain.to_owned()),
             audience: audience.map(|value| Audience::Single(value.to_owned())),
             proof_purpose: Some(purpose),
-            signature: None,
-            jws: Some("eyJhbGciOiJFZDI1NTE5In0..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA".to_owned()),
+            signature: Some(
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                    .to_owned(),
+            ),
+            jws: None,
         }
     }
 

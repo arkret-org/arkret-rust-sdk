@@ -249,7 +249,7 @@ impl AgentAuthorityStateEvidence {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AgentProducerEvidence {
-    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+    pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
     pub authenticated_signer_evidence: AuthenticatedSignerResolutionEvidence,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub agent_authority_state_evidence: AgentAuthorityStateEvidence,
@@ -446,21 +446,19 @@ impl AgentAuthorityState {
                 arkret_wire::EventKind::RealmCreate,
                 "active",
             ),
-            AgentLifecycleProvenance::Pause { pause_event_id } => (
-                pause_event_id,
-                arkret_wire::EventKind::SelfAgentPause,
-                "paused",
-            ),
+            AgentLifecycleProvenance::Pause { pause_event_id } => {
+                (pause_event_id, arkret_wire::EventKind::AgentPause, "paused")
+            }
             AgentLifecycleProvenance::Resume { resume_event_id } => (
                 resume_event_id,
-                arkret_wire::EventKind::SelfAgentResume,
+                arkret_wire::EventKind::AgentResume,
                 "active",
             ),
             AgentLifecycleProvenance::Deactivate {
                 deactivate_event_id,
             } => (
                 deactivate_event_id,
-                arkret_wire::EventKind::SelfAgentDeactivate,
+                arkret_wire::EventKind::AgentDeactivate,
                 "deactivated",
             ),
         };

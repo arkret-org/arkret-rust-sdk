@@ -34,6 +34,8 @@ pub struct InviteDirectedInviteeValue {
 #[serde(deny_unknown_fields)]
 pub struct InviteLiveTargetOccupant {
     pub create_event_id: EventId,
+    #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
+    pub expires_at: arkret_canonical::Timestamp,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/join_gate_proof`.
@@ -85,7 +87,7 @@ pub struct JoinGateProof {
 /// Member identity is one closed `ActorId`; delivery is projected from it and
 /// is not membership state.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self", deny_unknown_fields)]
+#[serde(deny_unknown_fields)]
 pub struct MembershipPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

@@ -212,93 +212,19 @@ impl<'de> Deserialize<'de> for ProtocolOperationId {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ProtocolSignature {
     pub verification_method: DidUrl,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
-    pub jws: String,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
+    pub signature: String,
 }
 
-impl<'de> Deserialize<'de> for ProtocolSignature {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct WireSignature {
-            verification_method: DidUrl,
-            #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-            created_at: Timestamp,
-            jws: String,
-        }
-
-        let value = WireSignature::deserialize(deserializer)?;
-        if !crate::is_compact_detached_jws(&value.jws) {
-            return Err(de::Error::custom(
-                "protocol signature jws must be protected..signature compact detached JWS",
-            ));
-        }
-        Ok(Self {
-            verification_method: value.verification_method,
-            created_at: value.created_at,
-            jws: value.jws,
-        })
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum MembershipCompensationAction {
-    #[serde(rename = "ak.member.compensate.leave")]
-    Leave,
-    #[serde(rename = "ak.member.compensate.remove")]
-    Remove,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct MembershipCompensationDelegationRef(String);
-
-impl MembershipCompensationDelegationRef {
-    pub const ID_KIND: &'static str = "membership_compensation_delegation";
-    pub fn new(value: impl Into<String>) -> Result<Self, &'static str> {
-        let value = value.into();
-        let suffix = value
-            .strip_prefix("ak:membership_compensation_delegation:sha256:")
-            .ok_or("invalid membership compensation delegation prefix")?;
-        if suffix.len() != 64
-            || !suffix
-                .bytes()
-                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-        {
-            return Err("membership compensation delegation requires 64 lowercase hex digits");
-        }
-        Ok(Self(value))
-    }
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl Serialize for MembershipCompensationDelegationRef {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for MembershipCompensationDelegationRef {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        Self::new(String::deserialize(deserializer)?).map_err(de::Error::custom)
+impl ProtocolSignature {
+    pub fn effective_detached_jws(&self) -> crate::Result<String> {
+        crate::reconstruct_effective_detached_jws(Some(&self.signature), None)
     }
 }

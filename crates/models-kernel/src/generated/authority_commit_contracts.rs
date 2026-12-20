@@ -29,7 +29,7 @@ pub struct AccountDeviceHistoricalSignerFact {
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
     #[serde(rename = "endpoint_bundle_id")]
-    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+    pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 
 /// Counterpart:
@@ -215,7 +215,7 @@ pub struct AgentRuntimeHistoricalSignerFact {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
     #[serde(rename = "endpoint_bundle_id")]
-    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+    pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 
 /// Counterpart: `authority-commit-operations.schema.json#/$defs/private_handoff_manifest`.

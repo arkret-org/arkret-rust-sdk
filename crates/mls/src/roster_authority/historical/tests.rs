@@ -544,7 +544,7 @@ fn later_reader_fixture() -> Fixture {
     let member = member.with_endpoint_auth_bundle(bundle.clone()).unwrap();
     let entries = &mut input.pages[0].roster.endpoint_auth_bundles;
     entries.push(bundle);
-    entries.sort_by(|a, b| a.endpoint_auth_bundle_id.cmp(&b.endpoint_auth_bundle_id));
+    entries.sort_by(|a, b| a.endpoint_bundle_id.cmp(&b.endpoint_bundle_id));
     let mut package = member.key_package_record().unwrap();
     package.state = MlsKeyPackageState::Claimed;
     package.claim_id = Some(attestation.claim_id.to_string());

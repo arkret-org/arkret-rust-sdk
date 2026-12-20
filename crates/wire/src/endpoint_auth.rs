@@ -320,7 +320,7 @@ impl EndpointAuthBundleId {
                         .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
             })
         {
-            return Err(invalid("invalid endpoint_auth_bundle_id"));
+            return Err(invalid("invalid endpoint_bundle_id"));
         }
         Ok(Self(value))
     }
@@ -452,6 +452,31 @@ impl EndpointSubject {
 }
 
 impl EndpointCapabilityCert {
+    /// Admission only. Historical verification uses the recorded acceptance cut.
+    pub fn validate_first_acceptance(
+        &self,
+        accepted_at: Timestamp,
+        parent_depth: usize,
+        parent_expiry: Option<Timestamp>,
+        request_expiry: Option<Timestamp>,
+    ) -> Result<()> {
+        self.validate_shape()?;
+        if parent_depth >= 2
+            || self.delegation_depth != parent_depth as u64 + 1
+            || accepted_at < self.not_before
+            || accepted_at >= self.expires_at
+            || self.candidate_issued_at - accepted_at > jiff::SignedDuration::from_secs(60)
+            || accepted_at - self.candidate_issued_at >= jiff::SignedDuration::from_secs(900)
+            || parent_expiry.is_some_and(|end| accepted_at >= end)
+            || request_expiry.is_some_and(|end| accepted_at >= end)
+        {
+            return Err(invalid(
+                "endpoint is outside its first acceptance window or path",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate_shape(&self) -> Result<()> {
         self.endpoint_subject.validate_shape()?;
         let max_days = if matches!(
@@ -547,7 +572,7 @@ pub fn validate_endpoint_auth_dictionary<'a>(
     let expected = required.into_iter().collect::<BTreeSet<_>>();
     if rows
         .iter()
-        .map(|entry| &entry.endpoint_auth_bundle_id)
+        .map(|entry| &entry.endpoint_bundle_id)
         .ne(expected)
     {
         return Err(invalid(

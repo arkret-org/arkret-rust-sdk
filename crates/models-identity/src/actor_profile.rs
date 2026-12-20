@@ -16,7 +16,7 @@ pub struct ActorProfile {
     /// The object id.
     ///
     /// Absent on a create payload, and absent on a view synthesised from an
-    /// account record that has no `ak.profile.create` behind it — an
+    /// account record that has no `ak.actor_profile.create` behind it — an
     /// `event_derived` id exists only where an Event made it (spec
     /// `zh/models/common-fields.md` section 6.0). Present on every projected
     /// snapshot of a real profile.
@@ -94,7 +94,7 @@ pub struct ActorProfile {
 impl ActorProfile {
     pub const SCHEMA: &'static str = SchemaId::ACTOR_PROFILE_V1;
 
-    /// The `ak.profile.create` result projection: the author's closed
+    /// The `ak.actor_profile.create` result projection: the author's closed
     /// definition plus the registered create-lock derivations
     /// (`object_schema_identifier`, `object_realm_binding`,
     /// `object_create_time`). A create has not been updated, so the update
@@ -275,7 +275,7 @@ fn validate_profile_text_fields(
     Ok(())
 }
 
-/// Actor Profile materialized from an accepted `ak.profile.create` lineage.
+/// Actor Profile materialized from an accepted `ak.actor_profile.create` lineage.
 ///
 /// Create authoring deliberately uses [`ActorProfile`] because `id` is absent
 /// until the Event ID is known. Account read/write outcomes use this wrapper so

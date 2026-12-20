@@ -9,7 +9,7 @@ use crate::strand_watch_operations::StrandWatchValue;
 // `models::operation_payloads::StrandReorderPayload` (single List-Space
 // re-rank; `additionalProperties:false`).
 
-/// Strong payload for `ak.realm.set_default_strand`.
+/// Strong payload for `ak.realm.default_strand.set`.
 ///
 /// `strand_id` is required on the wire and allows an explicit `null` (`None`)
 /// to actively clear the Realm default Strand pointer while rejecting omission.

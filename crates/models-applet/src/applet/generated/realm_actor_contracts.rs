@@ -17,7 +17,7 @@
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart: `realm-actor.schema.json#/$defs/control_scope/properties/kind`.
+/// Counterpart: `stream-commit.schema.json#/$defs/realm_control_stream_ref/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorControlScopeKind {
     #[serde(rename = "realm_control")]

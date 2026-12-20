@@ -174,7 +174,7 @@ fn actor_private_submit_outcome_is_closed_per_event_kind() {
     let push: ActorPrivateEventSubmitResponseBody = serde_json::from_value(json!({
         "event_kind": "ak.device.push_route",
         "accepted_event_id": event_id,
-        "revision": 3
+        "revision": "3"
     }))
     .unwrap();
     assert_eq!(push.event_kind(), EventKind::DevicePushRoute);
@@ -183,7 +183,7 @@ fn actor_private_submit_outcome_is_closed_per_event_kind() {
         json!({
             "event_kind": "ak.device.push_route",
             "accepted_event_id": event_id,
-            "revision": 3
+            "revision": "3"
         })
     );
     let request: ActorPrivateEventSubmitResponseBody = serde_json::from_value(json!({

@@ -48,7 +48,7 @@ pub struct AgentDetachedJws {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum ControllerAccountGateBasis {
     AccountBindingDefault {
-        binding_version: u64,
+        binding_revision: u64,
         #[serde(deserialize_with = "deserialize_sha256_gate_digest")]
         binding_receipt_digest: Hash,
     },
@@ -408,7 +408,7 @@ mod tests {
             "status": "active",
             "basis": {
                 "kind": "account_binding_default",
-                "binding_version": 7,
+                "binding_revision": 7,
                 "binding_receipt_digest": DIGEST
             },
             "basis_digest": BASIS_DIGEST,

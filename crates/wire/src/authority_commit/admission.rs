@@ -144,6 +144,152 @@ fn decode_public_group_blob(field: &str, encoded: &str) -> Result<Vec<u8>> {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct AgentRequestTarget {
+    pub kind: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub realm_id: Option<RealmId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub object_ref: Option<crate::ObjectRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub operation_id: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub account_data_key: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct HomeRequestDescriptorAttestation {
+    pub home_station_id: DidCoreId,
+    pub controller_account_id: AccountId,
+    pub agent_id: DidCoreId,
+    pub target_realm_id: RealmId,
+    pub request_id: String,
+    pub request_event_id: EventId,
+    pub request_canonical_digest: Hash,
+    pub proposed_action: String,
+    pub target_descriptor: AgentRequestTarget,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub request_expires_at: Timestamp,
+    pub verification_method: DidUrl,
+    pub signature: String,
+}
+
+impl HomeRequestDescriptorAttestation {
+    /// Signature verification must use the controller's independently resolved home key.
+    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
+        self.controller_account_id.validate()?;
+        if self.controller_account_id.station_id != self.home_station_id
+            || self.request_id.is_empty()
+            || self.request_id.starts_with("ak:")
+            || self.request_id.chars().count() > 256
+            || self.proposed_action.is_empty()
+        {
+            return Err(WireError::Protocol("invalid home request binding".into()));
+        }
+        let value = arkret_canonical::unsigned_value(self, &["signature"])?;
+        let mut bytes = b"ak.agent_action_request_attestation.v1\n".to_vec();
+        bytes.extend(arkret_canonical::canonical_json_bytes(&value)?);
+        Ok(bytes)
+    }
+
+    pub fn matches_approval(&self, event: &Event) -> Result<()> {
+        self.signing_bytes()?;
+        let payload = &event.payload;
+        if event.kind != crate::EventKind::AgentActionApprove
+            || !matches!(&event.actor_id, ActorId::Account { account_id } if account_id == &self.controller_account_id)
+            || payload.get("request_id").and_then(|v| v.as_str()) != Some(self.request_id.as_str())
+            || payload.get("agent_id").and_then(|v| v.as_str()) != Some(self.agent_id.as_str())
+            || payload.get("proposed_action").and_then(|v| v.as_str())
+                != Some(self.proposed_action.as_str())
+            || payload.get("target")
+                != Some(
+                    &serde_json::to_value(&self.target_descriptor)
+                        .map_err(|e| WireError::Protocol(e.to_string()))?,
+                )
+        {
+            return Err(WireError::Protocol(
+                "approval does not match home attestation".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct AgentActionRequestSettleRequestBody {
+    pub attestation: HomeRequestDescriptorAttestation,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(tag = "decision", rename_all = "snake_case")]
+pub enum AgentActionRequestDecision {
+    Approved {
+        request_event_id: EventId,
+        approve_event_id: EventId,
+        commit_id: StreamCommitId,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        committed_at: Timestamp,
+    },
+    ClosedExpired {
+        request_event_id: EventId,
+        commit_id: StreamCommitId,
+        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+        committed_at: Timestamp,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct AgentActionRequestItem {
+    pub attestation: HomeRequestDescriptorAttestation,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub terminal_decision: Option<AgentActionRequestDecision>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct AgentActionRequestPage {
+    pub requests: Vec<AgentActionRequestItem>,
+    pub subscribe_after_cursor: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[cfg_attr(
     feature = "openapi",
     salvo(schema(name = "arkret_wire.authority_commit.EventAdmissionSubmission"))
@@ -170,7 +316,7 @@ pub struct EventAdmissionSubmission {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
-    pub membership_compensation_delegation: Option<Box<crate::MembershipCompensationDelegation>>,
+    pub mls_join_timeout_compensation: Option<Box<crate::MlsJoinTimeoutCompensation>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -192,6 +338,12 @@ pub struct EventAdmissionSubmission {
         deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
     )]
     pub agent_runtime_key_claim: Option<Box<crate::agent_runtime_key_claim::AgentRuntimeKeyClaim>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub request_attestation: Option<Box<HomeRequestDescriptorAttestation>>,
 }
 
 // The registered carrier permits absence or an array, never explicit null.
@@ -210,12 +362,13 @@ impl EventAdmissionSubmission {
     pub fn new(event: Event) -> Self {
         Self {
             event,
-            recovery_policy_approval: None,
             approval_signatures: None,
             mls_join_admission_receipt: None,
-            membership_compensation_delegation: None,
+            mls_join_timeout_compensation: None,
             mls_group_state_material: None,
+            recovery_policy_approval: None,
             agent_runtime_key_claim: None,
+            request_attestation: None,
         }
     }
 
@@ -257,6 +410,16 @@ impl EventAdmissionSubmission {
             }
             material.validate()?;
         }
+        let requires_attestation = self.event.kind == crate::EventKind::AgentActionApprove
+            && self.event.payload.contains_key("request_id");
+        if self.request_attestation.is_some() != requires_attestation {
+            return Err(WireError::Protocol(
+                "only request-driven approvals require an attestation".into(),
+            ));
+        }
+        if let Some(attestation) = &self.request_attestation {
+            attestation.matches_approval(&self.event)?;
+        }
         if let Some(claim) = &self.agent_runtime_key_claim {
             if self.event.kind != crate::EventKind::AgentKeyAuthorize {
                 return Err(WireError::ProtocolCode {
@@ -276,10 +439,10 @@ impl EventAdmissionSubmission {
             .mls_join_admission_receipt
             .as_ref()
             .is_some_and(|r| r.reservation.post_join_claim_max_count.is_some())
-            != self.membership_compensation_delegation.is_some()
+            != self.mls_join_timeout_compensation.is_some()
         {
             return Err(WireError::Protocol(
-                "one-use membership reservation requires the original conditional delegation"
+                "one-use membership reservation requires G-escrowed mls_join_timeout_compensation"
                     .into(),
             ));
         }
@@ -287,31 +450,20 @@ impl EventAdmissionSubmission {
             receipt.validate_linkage()?;
             let r = &receipt.reservation;
             r.verify_member_event(&self.event)?;
-            if let Some(d) = &self.membership_compensation_delegation {
-                d.validate_content_address()?;
-                let expected_action = if r.target.actor_id == self.event.actor_id {
-                    crate::MembershipCompensationAction::Leave
-                } else {
-                    crate::MembershipCompensationAction::Remove
-                };
+            if let Some(comp) = &self.mls_join_timeout_compensation {
+                comp.validate_shape()?;
                 if self
                     .event
                     .producer_proof
                     .as_ref()
-                    .is_none_or(|proof| proof.verification_method != d.proof.verification_method)
+                    .is_none_or(|proof| proof.verification_method != comp.verification_method)
                     || receipt.commitment.claim_attestation.is_some()
                     || r.post_join_claim_max_count != Some(1)
-                    || d.core.action != expected_action
-                    || d.core.join_event_ref != self.event.event_id
-                    || d.core.subject_id != r.target.actor_id
-                    || d.core.resource_realm_id != r.realm_id
-                    || d.core.expires_at != r.expires_at
-                    || d.core.admission_id.to_string() != r.admission_id
-                    || d.core.reservation_digest.as_ref().map(Hash::as_str)
-                        != Some(arkret_canonical::canonical_sha256(r)?.as_str())
+                    || comp.realm_id != r.realm_id
+                    || comp.expires_at != r.expires_at
                 {
                     return Err(WireError::Protocol(
-                        "conditional delegation differs from the winning reservation".into(),
+                        "timeout compensation differs from the winning reservation".into(),
                     ));
                 }
             }
@@ -410,6 +562,7 @@ pub enum ActorPrivateEventSubmitResponseBody {
     #[serde(rename = "ak.account_data.set")]
     AccountDataSet {
         accepted_event_id: EventId,
+        #[serde(with = "arkret_canonical::serde_helpers::positive_int64_decimal")]
         revision: u64,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         updated_at: Timestamp,
@@ -430,7 +583,7 @@ pub enum ActorPrivateEventSubmitResponseBody {
     #[serde(rename = "ak.device.push_route")]
     DevicePushRoute {
         accepted_event_id: EventId,
-        #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
+        #[serde(with = "arkret_canonical::serde_helpers::positive_int64_decimal")]
         revision: u64,
     },
     #[serde(rename = "ak.read_cursor.advance")]
@@ -491,7 +644,10 @@ impl ActorPrivateEventSubmitResponseBody {
                 "actor-private submit outcome does not bind the submitted Event".to_owned(),
             ));
         }
-        if let Self::AgentParticipationSet { revision, .. } = self {
+        if let Self::AgentParticipationSet { revision, .. }
+        | Self::DevicePushRoute { revision, .. }
+        | Self::AccountDataSet { revision, .. } = self
+        {
             let expected = request
                 .event
                 .payload
@@ -502,7 +658,7 @@ impl ActorPrivateEventSubmitResponseBody {
                 });
             if expected.and_then(|n| n.checked_add(1)) != Some(*revision) {
                 return Err(WireError::Protocol(
-                    "participation revision must advance the submitted revision by one".to_owned(),
+                    "private CAS revision must advance the submitted revision by one".to_owned(),
                 ));
             }
         }

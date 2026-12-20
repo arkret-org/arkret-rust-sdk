@@ -174,7 +174,7 @@ impl ArkretMlsGroup {
                         .identity
                         .endpoint_auth_bundle
                         .as_ref()
-                        .map(|entry| &entry.endpoint_auth_bundle_id)
+                        .map(|entry| &entry.endpoint_bundle_id)
             {
                 return Err(Error::Protocol(
                     "MLS snapshot endpoint differs from local leaf".into(),

@@ -614,7 +614,7 @@ impl OwnStationDeviceClient {
             .client
             .send_operation_with_options(
                 bind(
-                    Operation::SelfKeysBackupsResourceReplaceV1,
+                    Operation::SelfKeysBackupResourceReplaceV1,
                     &packet.backup_id,
                 )?,
                 &upload,
@@ -706,7 +706,7 @@ impl OwnStationDeviceClient {
             .client
             .send_json(
                 self.client
-                    .operation_request(Operation::SelfKeysBackupsReadListV1)?
+                    .operation_request(Operation::SelfKeysBackupReadListV1)?
                     .query(&pairs),
             )
             .await?;
@@ -845,7 +845,7 @@ impl OwnStationDeviceClient {
         let value: arkret_models_crypto::RealmActorBackupUnlockResponseBody = self
             .client
             .send_operation(
-                bind(Operation::SelfKeysBackupsCommandUnlockV1, &proof.backup_id)?,
+                bind(Operation::SelfKeysBackupCommandUnlockV1, &proof.backup_id)?,
                 &request,
             )
             .await?;

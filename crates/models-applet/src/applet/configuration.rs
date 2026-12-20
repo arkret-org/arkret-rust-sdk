@@ -152,7 +152,6 @@ pub struct AppletConfigurationExecutionResponseBody {
     pub creation_refs: Option<Vec<CommittedEventRef>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub evaluated_at: Timestamp,
-    pub proof: AppletConfigurationSignature,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -160,6 +159,7 @@ pub struct AppletConfigurationExecutionResponseBody {
     )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<serde_json::Value>)))]
     pub create_event: Option<Box<Event>>,
+    pub proof: AppletConfigurationSignature,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

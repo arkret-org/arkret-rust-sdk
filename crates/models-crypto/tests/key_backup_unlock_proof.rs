@@ -66,12 +66,18 @@ fn delete_intent_transcript_includes_exact_challenge_and_null_reason() {
     let challenge: KeysBackupsDeleteChallenge = serde_json::from_value(json!({
         "challenge_id": "AAAAAAAAAAAAAAAAAAAAAA",
         "challenge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "operation": "ak.self.keys.backups.command.erase.v1",
+        "operation": "ak.self.keys.backup.command.erase.v1",
         "account_id": {
             "principal_id": "ak:did_core:web:alice.example",
             "station_id": "ak:did_core:web:station.example"
         },
         "backup_id": "ak:backup:01964137-1000-7000-8000-000000000001",
+        "tail_backup_id": "ak:backup:01964137-1000-7000-8000-000000000001",
+        "policy_authority_commit_ref": null,
+        "root_authority_commit_ref": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4",
+        "active_series_id": "ak:backup_series:01964137-1000-7000-8000-000000000000",
+        "series_pointer_revision": "1",
+        "series_tail_mutation_revision": "1",
         "audience": "https://station.example",
         "service_id": "ak:did_core:web:station.example",
         "request_id": "ak:request:01964137-0000-7000-8000-000000000003",
@@ -87,7 +93,7 @@ fn delete_intent_transcript_includes_exact_challenge_and_null_reason() {
     let expected = arkret_canonical::canonical_sha256(&transcript).unwrap();
     assert_eq!(
         challenge.delete_intent_digest(None).unwrap().as_str(),
-        "sha256:e6d6815f00278fb458952aacd77d670ff4d47b4fdc035276426f41182f4f2525"
+        "sha256:050593c51a57078ce920013dfe179876ebd28eb75f282854ed67fec96127a8ce"
     );
     assert_eq!(
         expected,

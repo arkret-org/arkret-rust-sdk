@@ -14,9 +14,9 @@ use arkret_wire::{
 use rand_core::SeedableRng;
 
 use super::{
-    DidCoreIdentityBundle, DidCoreIdentityKeyRef, DidCoreIdentityProviderRef,
-    DidCoreIdentityState, IdentityBundleBackend, KeyStoreIdentityBundleBackend,
-    LocalDidCoreIdentity, StoredDidCoreIdentity,
+    DidCoreIdentityBundle, DidCoreIdentityKeyRef, DidCoreIdentityProviderRef, DidCoreIdentityState,
+    IdentityBundleBackend, KeyStoreIdentityBundleBackend, LocalDidCoreIdentity,
+    StoredDidCoreIdentity,
 };
 
 #[derive(Default)]
@@ -100,9 +100,7 @@ fn native_version_time_preserves_signed_lexical_form() {
         "2026-07-15T00:00:00Z[UTC]",
     ] {
         entry["versionTime"] = serde_json::json!(invalid);
-        assert!(
-            serde_json::from_value::<ServiceWebvhInceptionOperation>(entry.clone()).is_err()
-        );
+        assert!(serde_json::from_value::<ServiceWebvhInceptionOperation>(entry.clone()).is_err());
     }
     assert!(
         serde_json::from_value::<arkret_canonical::Timestamp>(serde_json::json!(
@@ -315,8 +313,7 @@ fn bundle_retains_historical_did_locations_across_native_portability() {
     current_receipt.version_id = moved.version_id.clone();
     current_receipt.issued_at = "2026-07-15T00:00:03Z".parse().unwrap();
     current_receipt.proof.created_at = current_receipt.issued_at;
-    current_receipt.log_head_digest =
-        arkret_canonical::canonical_sha256(&moved.log_entry).unwrap();
+    current_receipt.log_head_digest = arkret_canonical::canonical_sha256(&moved.log_entry).unwrap();
     current_receipt.control_key_digest = arkret_canonical::sha256_digest(
         moved.log_entry["parameters"]["updateKeys"][0]
             .as_str()
@@ -325,14 +322,12 @@ fn bundle_retains_historical_did_locations_across_native_portability() {
     );
     current_receipt.registration_receipt_id =
         current_receipt.expected_registration_receipt_id().unwrap();
-    current_receipt.proof.payload_digest =
-        Some(current_receipt.expected_payload_digest().unwrap());
-    current_receipt.proof =
-        arkret_signatures::service_identity::sign_registration_receipt_proof(
-            &current_receipt,
-            &ed25519_dalek::SigningKey::from_bytes(&[11; 32]),
-        )
-        .unwrap();
+    current_receipt.proof.payload_digest = Some(current_receipt.expected_payload_digest().unwrap());
+    current_receipt.proof = arkret_signatures::service_identity::sign_registration_receipt_proof(
+        &current_receipt,
+        &ed25519_dalek::SigningKey::from_bytes(&[11; 32]),
+    )
+    .unwrap();
     stored.identity.did = Did::new(target).unwrap();
     stored.identity.version_id = moved.version_id;
     stored.did_document = serde_json::from_value(state).unwrap();
@@ -575,6 +570,7 @@ fn forged_provider_signature_is_rejected() {
         &[12_u8; 32],
         "2026-07-15T00:00:01Z".parse().unwrap(),
     );
+    receipt.proof.signature = forged.proof.signature;
     receipt.proof.jws = forged.proof.jws;
 
     assert!(

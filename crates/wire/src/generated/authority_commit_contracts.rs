@@ -83,7 +83,7 @@ pub struct RealmAuthorityHandoff {
     pub realm_id: RealmId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     pub from_generation: u64,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
     pub to_generation: u64,
     pub from_service_id: DidCoreId,
     pub to_service_id: DidCoreId,

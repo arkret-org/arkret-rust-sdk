@@ -8,9 +8,9 @@ impl ActorProfileCreatePayload {
     /// Realm is the carrying Event's Realm and the creation time is the
     /// envelope time.
     pub fn materialize(&self, event: &Event) -> Result<ActorProfile> {
-        if event.kind != EventKind::ProfileCreate {
+        if event.kind != EventKind::ActorProfileCreate {
             return Err(WireError::Protocol(
-                "actor profile create projection needs an ak.profile.create Event".to_owned(),
+                "actor profile create projection needs an ak.actor_profile.create Event".to_owned(),
             ));
         }
         ActorProfile::materialize_create(
@@ -22,7 +22,7 @@ impl ActorProfileCreatePayload {
     }
 }
 
-/// Root members the registered `ak.profile.update` `apply_patch` projection
+/// Root members the registered `ak.actor_profile.update` `apply_patch` projection
 /// may write; every other member is create-locked or reducer managed.
 const UPDATE_ALLOWED_ROOTS: [&str; 6] = [
     "display_name",
@@ -82,14 +82,15 @@ impl ActorProfileUpdatePayload {
     /// the create-locked members, and derive `updated_by`/`updated_at` from
     /// this Event's actor and time.
     pub fn apply(&self, event: &Event, current: &ActorProfile) -> Result<ActorProfile> {
-        if event.kind != EventKind::ProfileUpdate {
+        if event.kind != EventKind::ActorProfileUpdate {
             return Err(WireError::Protocol(
-                "actor profile update projection needs an ak.profile.update Event".to_owned(),
+                "actor profile update projection needs an ak.actor_profile.update Event".to_owned(),
             ));
         }
         if current.id.as_ref() != Some(&self.actor_profile_id) {
             return Err(WireError::Protocol(
-                "ak.profile.update actor_profile_id does not match the current profile".to_owned(),
+                "ak.actor_profile.update actor_profile_id does not match the current profile"
+                    .to_owned(),
             ));
         }
         self.validate_paths()?;
@@ -169,7 +170,7 @@ mod tests {
         .unwrap();
         payload
             .materialize(&event(
-                "ak.profile.create",
+                "ak.actor_profile.create",
                 serde_json::to_value(&payload).unwrap(),
                 "2026-04-26T00:00:00.000Z",
             ))
@@ -200,7 +201,7 @@ mod tests {
             current = payload
                 .apply(
                     &event(
-                        "ak.profile.update",
+                        "ak.actor_profile.update",
                         serde_json::to_value(&payload).unwrap(),
                         "2026-04-26T00:01:00.000Z",
                     ),
@@ -216,7 +217,7 @@ mod tests {
         let next = display
             .apply(
                 &event(
-                    "ak.profile.update",
+                    "ak.actor_profile.update",
                     serde_json::to_value(&display).unwrap(),
                     "2026-04-26T00:02:00.000Z",
                 ),
@@ -237,7 +238,7 @@ mod tests {
         }))
         .unwrap();
         let update = event(
-            "ak.profile.update",
+            "ak.actor_profile.update",
             serde_json::to_value(&payload).unwrap(),
             "2026-04-26T00:01:00.000Z",
         );
@@ -265,7 +266,7 @@ mod tests {
                 continue;
             };
             let update = event(
-                "ak.profile.update",
+                "ak.actor_profile.update",
                 serde_json::to_value(&payload).unwrap(),
                 "2026-04-26T00:01:00.000Z",
             );
@@ -278,7 +279,7 @@ mod tests {
         }))
         .unwrap();
         let update = event(
-            "ak.profile.update",
+            "ak.actor_profile.update",
             serde_json::to_value(&stale).unwrap(),
             "2026-04-26T00:01:00.000Z",
         );

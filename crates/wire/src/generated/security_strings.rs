@@ -8,20 +8,21 @@
 // Input: registry/mls-ciphersuite-registry.json
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
-// Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=80, aead_profiles=2
+// Entries: proof_contexts=32, exporter_labels=10, digest_suites=3, signature_algorithms=4,
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=83, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
 pub enum ProofContextId {
+    AccountErasureRecoverProofV1,
     AccountHandoffAuthenticationProofV1,
     AccountStatusRecordProofV1,
     AccountStatusReplicationReceiptProofV1,
     AccountabilityGrantProofV1,
+    AgentActionRequestAttestationV1,
     AgentRuntimeKeyClaimProofV1,
     AgentSessionRefreshProofV1,
     AppletPackageProofV1,
-    DeviceProjectionAttestationProofV1,
     EventProofV1,
     ExtensionManifestProofV1,
     HandleClaimProofV1,
@@ -49,14 +50,15 @@ pub enum ProofContextId {
 
 impl ProofContextId {
     pub const ALL: &'static [Self] = &[
+        Self::AccountErasureRecoverProofV1,
         Self::AccountHandoffAuthenticationProofV1,
         Self::AccountStatusRecordProofV1,
         Self::AccountStatusReplicationReceiptProofV1,
         Self::AccountabilityGrantProofV1,
+        Self::AgentActionRequestAttestationV1,
         Self::AgentRuntimeKeyClaimProofV1,
         Self::AgentSessionRefreshProofV1,
         Self::AppletPackageProofV1,
-        Self::DeviceProjectionAttestationProofV1,
         Self::EventProofV1,
         Self::ExtensionManifestProofV1,
         Self::HandleClaimProofV1,
@@ -82,18 +84,20 @@ impl ProofContextId {
         Self::SignalProofV1,
     ];
 
+    pub const ACCOUNT_ERASURE_RECOVER_PROOF_V1: &'static str =
+        "ak.account_erasure_recover_proof.v1";
     pub const ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_V1: &'static str =
         "ak.account_handoff_authentication_proof.v1";
     pub const ACCOUNT_STATUS_RECORD_PROOF_V1: &'static str = "ak.account_status_record_proof.v1";
     pub const ACCOUNT_STATUS_REPLICATION_RECEIPT_PROOF_V1: &'static str =
         "ak.account_status_replication_receipt_proof.v1";
     pub const ACCOUNTABILITY_GRANT_PROOF_V1: &'static str = "ak.accountability_grant_proof.v1";
+    pub const AGENT_ACTION_REQUEST_ATTESTATION_V1: &'static str =
+        "ak.agent_action_request_attestation.v1";
     pub const AGENT_RUNTIME_KEY_CLAIM_PROOF_V1: &'static str =
         "ak.agent_runtime_key_claim_proof.v1";
     pub const AGENT_SESSION_REFRESH_PROOF_V1: &'static str = "ak.agent_session_refresh_proof.v1";
     pub const APPLET_PACKAGE_PROOF_V1: &'static str = "ak.applet_package_proof.v1";
-    pub const DEVICE_PROJECTION_ATTESTATION_PROOF_V1: &'static str =
-        "ak.device_projection_attestation_proof.v1";
     pub const EVENT_PROOF_V1: &'static str = "ak.event_proof.v1";
     pub const EXTENSION_MANIFEST_PROOF_V1: &'static str = "ak.extension_manifest_proof.v1";
     pub const HANDLE_CLAIM_PROOF_V1: &'static str = "ak.handle_claim_proof.v1";
@@ -133,6 +137,7 @@ impl ProofContextId {
 
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::AccountErasureRecoverProofV1 => Self::ACCOUNT_ERASURE_RECOVER_PROOF_V1,
             Self::AccountHandoffAuthenticationProofV1 => {
                 Self::ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_V1
             }
@@ -141,12 +146,10 @@ impl ProofContextId {
                 Self::ACCOUNT_STATUS_REPLICATION_RECEIPT_PROOF_V1
             }
             Self::AccountabilityGrantProofV1 => Self::ACCOUNTABILITY_GRANT_PROOF_V1,
+            Self::AgentActionRequestAttestationV1 => Self::AGENT_ACTION_REQUEST_ATTESTATION_V1,
             Self::AgentRuntimeKeyClaimProofV1 => Self::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1,
             Self::AgentSessionRefreshProofV1 => Self::AGENT_SESSION_REFRESH_PROOF_V1,
             Self::AppletPackageProofV1 => Self::APPLET_PACKAGE_PROOF_V1,
-            Self::DeviceProjectionAttestationProofV1 => {
-                Self::DEVICE_PROJECTION_ATTESTATION_PROOF_V1
-            }
             Self::EventProofV1 => Self::EVENT_PROOF_V1,
             Self::ExtensionManifestProofV1 => Self::EXTENSION_MANIFEST_PROOF_V1,
             Self::HandleClaimProofV1 => Self::HANDLE_CLAIM_PROOF_V1,
@@ -187,6 +190,7 @@ impl ProofContextId {
 
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
+            Self::ACCOUNT_ERASURE_RECOVER_PROOF_V1 => Some(Self::AccountErasureRecoverProofV1),
             Self::ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_V1 => {
                 Some(Self::AccountHandoffAuthenticationProofV1)
             }
@@ -195,12 +199,12 @@ impl ProofContextId {
                 Some(Self::AccountStatusReplicationReceiptProofV1)
             }
             Self::ACCOUNTABILITY_GRANT_PROOF_V1 => Some(Self::AccountabilityGrantProofV1),
+            Self::AGENT_ACTION_REQUEST_ATTESTATION_V1 => {
+                Some(Self::AgentActionRequestAttestationV1)
+            }
             Self::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1 => Some(Self::AgentRuntimeKeyClaimProofV1),
             Self::AGENT_SESSION_REFRESH_PROOF_V1 => Some(Self::AgentSessionRefreshProofV1),
             Self::APPLET_PACKAGE_PROOF_V1 => Some(Self::AppletPackageProofV1),
-            Self::DEVICE_PROJECTION_ATTESTATION_PROOF_V1 => {
-                Some(Self::DeviceProjectionAttestationProofV1)
-            }
             Self::EVENT_PROOF_V1 => Some(Self::EventProofV1),
             Self::EXTENSION_MANIFEST_PROOF_V1 => Some(Self::ExtensionManifestProofV1),
             Self::HANDLE_CLAIM_PROOF_V1 => Some(Self::HandleClaimProofV1),
@@ -288,6 +292,7 @@ pub enum DomainSeparationId {
     EndpointAuthReconfirmationHolderV1,
     EndpointAuthRecoveryPolicyCertV1,
     EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1,
+    EndpointLivenessAttestationV1,
     HttpMessageSignatureV1,
     IdentityInlineRecoveryProofV1,
     IdentityRecoveryDevicePossessionV1,
@@ -305,9 +310,11 @@ pub enum DomainSeparationId {
     MlsRecipientDurableReceiptV1,
     MlsClaimFinalityV1,
     MlsJoinAdmissionReceiptV1,
+    MlsJoinClaimTerminalReceiptV1,
     MlsJoinCommitmentV1,
     MlsJoinDeviceCheckV1,
     MlsJoinReservationV1,
+    MlsJoinTimeoutCompensationV1,
     MlsLeafAllocationV1,
     MlsRosterAuthorityManifestV1,
     MlsRosterInstallationManifestV1,
@@ -372,6 +379,7 @@ impl DomainSeparationId {
         Self::EndpointAuthReconfirmationHolderV1,
         Self::EndpointAuthRecoveryPolicyCertV1,
         Self::EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1,
+        Self::EndpointLivenessAttestationV1,
         Self::HttpMessageSignatureV1,
         Self::IdentityInlineRecoveryProofV1,
         Self::IdentityRecoveryDevicePossessionV1,
@@ -389,9 +397,11 @@ impl DomainSeparationId {
         Self::MlsRecipientDurableReceiptV1,
         Self::MlsClaimFinalityV1,
         Self::MlsJoinAdmissionReceiptV1,
+        Self::MlsJoinClaimTerminalReceiptV1,
         Self::MlsJoinCommitmentV1,
         Self::MlsJoinDeviceCheckV1,
         Self::MlsJoinReservationV1,
+        Self::MlsJoinTimeoutCompensationV1,
         Self::MlsLeafAllocationV1,
         Self::MlsRosterAuthorityManifestV1,
         Self::MlsRosterInstallationManifestV1,
@@ -477,6 +487,8 @@ impl DomainSeparationId {
         "ak.endpoint_auth.recovery_policy_cert.v1";
     pub const ENDPOINT_AUTH_RECOVERY_POLICY_REPUBLICATION_DEVICE_APPROVAL_V1: &'static str =
         "ak.endpoint_auth.recovery_policy_republication_device_approval.v1";
+    pub const ENDPOINT_LIVENESS_ATTESTATION_V1: &'static str =
+        "ak.endpoint_liveness_attestation.v1";
     pub const HTTP_MESSAGE_SIGNATURE_V1: &'static str = "ak.http_message_signature.v1";
     pub const IDENTITY_INLINE_RECOVERY_PROOF_V1: &'static str =
         "ak.identity.inline_recovery_proof.v1";
@@ -503,9 +515,13 @@ impl DomainSeparationId {
         "ak.mls.recipient_durable_receipt.v1";
     pub const MLS_CLAIM_FINALITY_V1: &'static str = "ak.mls_claim_finality.v1";
     pub const MLS_JOIN_ADMISSION_RECEIPT_V1: &'static str = "ak.mls_join_admission_receipt.v1";
+    pub const MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1: &'static str =
+        "ak.mls_join_claim_terminal_receipt.v1";
     pub const MLS_JOIN_COMMITMENT_V1: &'static str = "ak.mls_join_commitment.v1";
     pub const MLS_JOIN_DEVICE_CHECK_V1: &'static str = "ak.mls_join_device_check.v1";
     pub const MLS_JOIN_RESERVATION_V1: &'static str = "ak.mls_join_reservation.v1";
+    pub const MLS_JOIN_TIMEOUT_COMPENSATION_V1: &'static str =
+        "ak.mls_join_timeout_compensation.v1";
     pub const MLS_LEAF_ALLOCATION_V1: &'static str = "ak.mls_leaf_allocation.v1";
     pub const MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static str =
         "ak.mls_roster_authority_manifest.v1";
@@ -611,6 +627,7 @@ impl DomainSeparationId {
             Self::EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1 => {
                 Self::ENDPOINT_AUTH_RECOVERY_POLICY_REPUBLICATION_DEVICE_APPROVAL_V1
             }
+            Self::EndpointLivenessAttestationV1 => Self::ENDPOINT_LIVENESS_ATTESTATION_V1,
             Self::HttpMessageSignatureV1 => Self::HTTP_MESSAGE_SIGNATURE_V1,
             Self::IdentityInlineRecoveryProofV1 => Self::IDENTITY_INLINE_RECOVERY_PROOF_V1,
             Self::IdentityRecoveryDevicePossessionV1 => {
@@ -634,9 +651,11 @@ impl DomainSeparationId {
             Self::MlsRecipientDurableReceiptV1 => Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1,
             Self::MlsClaimFinalityV1 => Self::MLS_CLAIM_FINALITY_V1,
             Self::MlsJoinAdmissionReceiptV1 => Self::MLS_JOIN_ADMISSION_RECEIPT_V1,
+            Self::MlsJoinClaimTerminalReceiptV1 => Self::MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1,
             Self::MlsJoinCommitmentV1 => Self::MLS_JOIN_COMMITMENT_V1,
             Self::MlsJoinDeviceCheckV1 => Self::MLS_JOIN_DEVICE_CHECK_V1,
             Self::MlsJoinReservationV1 => Self::MLS_JOIN_RESERVATION_V1,
+            Self::MlsJoinTimeoutCompensationV1 => Self::MLS_JOIN_TIMEOUT_COMPENSATION_V1,
             Self::MlsLeafAllocationV1 => Self::MLS_LEAF_ALLOCATION_V1,
             Self::MlsRosterAuthorityManifestV1 => Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1,
             Self::MlsRosterInstallationManifestV1 => Self::MLS_ROSTER_INSTALLATION_MANIFEST_V1,
@@ -758,6 +777,7 @@ impl DomainSeparationId {
             Self::ENDPOINT_AUTH_RECOVERY_POLICY_REPUBLICATION_DEVICE_APPROVAL_V1 => {
                 Some(Self::EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1)
             }
+            Self::ENDPOINT_LIVENESS_ATTESTATION_V1 => Some(Self::EndpointLivenessAttestationV1),
             Self::HTTP_MESSAGE_SIGNATURE_V1 => Some(Self::HttpMessageSignatureV1),
             Self::IDENTITY_INLINE_RECOVERY_PROOF_V1 => Some(Self::IdentityInlineRecoveryProofV1),
             Self::IDENTITY_RECOVERY_DEVICE_POSSESSION_V1 => {
@@ -785,9 +805,11 @@ impl DomainSeparationId {
             Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1 => Some(Self::MlsRecipientDurableReceiptV1),
             Self::MLS_CLAIM_FINALITY_V1 => Some(Self::MlsClaimFinalityV1),
             Self::MLS_JOIN_ADMISSION_RECEIPT_V1 => Some(Self::MlsJoinAdmissionReceiptV1),
+            Self::MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1 => Some(Self::MlsJoinClaimTerminalReceiptV1),
             Self::MLS_JOIN_COMMITMENT_V1 => Some(Self::MlsJoinCommitmentV1),
             Self::MLS_JOIN_DEVICE_CHECK_V1 => Some(Self::MlsJoinDeviceCheckV1),
             Self::MLS_JOIN_RESERVATION_V1 => Some(Self::MlsJoinReservationV1),
+            Self::MLS_JOIN_TIMEOUT_COMPENSATION_V1 => Some(Self::MlsJoinTimeoutCompensationV1),
             Self::MLS_LEAF_ALLOCATION_V1 => Some(Self::MlsLeafAllocationV1),
             Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1 => Some(Self::MlsRosterAuthorityManifestV1),
             Self::MLS_ROSTER_INSTALLATION_MANIFEST_V1 => {
@@ -1028,6 +1050,20 @@ pub struct MlsExtensionDescriptor {
 
 pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
     ProofContextDescriptor {
+        id: ProofContextId::AccountErasureRecoverProofV1,
+        context: "ak.account_erasure_recover_proof.v1",
+        object_family: "account_erasure_recover",
+        consumer_operation: None,
+        binding_fields: &[
+            "purpose",
+            "target_service_id",
+            "account_id",
+            "request_id",
+            "issued_at",
+        ],
+        schema_ref: "schemas/account-operations.schema.json#/$defs/account_erasure_recover_request_body",
+    },
+    ProofContextDescriptor {
         id: ProofContextId::AccountHandoffAuthenticationProofV1,
         context: "ak.account_handoff_authentication_proof.v1",
         object_family: "account_handoff_authentication",
@@ -1080,6 +1116,26 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         schema_ref: "schemas/accountability-grant.schema.json",
     },
     ProofContextDescriptor {
+        id: ProofContextId::AgentActionRequestAttestationV1,
+        context: "ak.agent_action_request_attestation.v1",
+        object_family: "home_request_descriptor_attestation",
+        consumer_operation: None,
+        binding_fields: &[
+            "home_station_id",
+            "controller_account_id",
+            "agent_id",
+            "target_realm_id",
+            "request_id",
+            "request_event_id",
+            "request_canonical_digest",
+            "proposed_action",
+            "target_descriptor",
+            "request_expires_at",
+            "verification_method",
+        ],
+        schema_ref: "schemas/agent-operations.schema.json#/$defs/home_request_descriptor_attestation",
+    },
+    ProofContextDescriptor {
         id: ProofContextId::AgentRuntimeKeyClaimProofV1,
         context: "ak.agent_runtime_key_claim_proof.v1",
         object_family: "agent_runtime_key_claim",
@@ -1125,28 +1181,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "audience?",
         ],
         schema_ref: "schemas/applet-package.schema.json",
-    },
-    ProofContextDescriptor {
-        id: ProofContextId::DeviceProjectionAttestationProofV1,
-        context: "ak.device_projection_attestation_proof.v1",
-        object_family: "device_projection_attestation",
-        consumer_operation: None,
-        binding_fields: &[
-            "payload_digest",
-            "account_id",
-            "device_id",
-            "device_signing_key_did",
-            "hpke_key",
-            "device_authorize_event_id",
-            "authorized_device_generation",
-            "device_status",
-            "attested_at",
-            "expires_at",
-            "owner_transfer_acceptance_intent_digest",
-            "verification_method",
-            "created_at",
-        ],
-        schema_ref: "schemas/keys-operations.schema.json#/$defs/device_projection_attestation",
     },
     ProofContextDescriptor {
         id: ProofContextId::EventProofV1,
@@ -1263,17 +1297,23 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         id: ProofContextId::KeyBackupDeleteProofV1,
         context: "ak.key_backup_delete_proof.v1",
         object_family: "key_backup_delete_authority",
-        consumer_operation: Some("ak.self.keys.backups.command.erase.v1"),
+        consumer_operation: Some("ak.self.keys.backup.command.erase.v1"),
         binding_fields: &[
             "payload_digest",
             "operation",
             "authority_branch",
-            "recovery_session_id?",
             "min_device_count?",
+            "recovery_service_id?",
             "request_id",
             "account_id",
             "backup_id",
-            "reason",
+            "tail_backup_id",
+            "policy_authority_commit_ref",
+            "root_authority_commit_ref",
+            "active_series_id",
+            "series_pointer_revision",
+            "series_tail_mutation_revision",
+            "reason?",
             "challenge_id",
             "challenge",
             "audience",
@@ -1431,7 +1471,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "payload_digest",
             "registration_id",
             "push_target_id",
-            "device_id",
             "state",
             "request_digest",
             "source_station_id",

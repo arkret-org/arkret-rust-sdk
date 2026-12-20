@@ -327,7 +327,7 @@ pub fn verify_realm_actor_content_backup_source(
                         .and_then(serde_json::Value::as_array)
                         .is_some_and(|actions| {
                             actions.iter().any(|action| {
-                                action.as_str() == Some("ak.self.keys.backups.resource.replace.v1")
+                                action.as_str() == Some("ak.self.keys.backup.resource.replace.v1")
                             })
                         })
             })

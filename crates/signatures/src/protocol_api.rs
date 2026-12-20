@@ -91,7 +91,8 @@ pub use proof::{
     sign_ed25519_detached_jws, verify_detached_ed25519_signature,
     verify_ed25519_detached_jws_payload_proof, verify_ed25519_event_binding,
     verify_ed25519_event_proof, verify_ed25519_event_proof_with_digest_suite,
-    verify_ed25519_signal_proof, verify_event_producer_proof,
+    verify_ed25519_raw_transcript_signature, verify_ed25519_signal_proof,
+    verify_event_producer_proof,
 };
 #[cfg(feature = "collaboration")]
 pub use realm_organization::realm_organization_statement_sign;

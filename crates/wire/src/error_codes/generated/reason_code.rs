@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=301, reserved_not_emitted=29
+// Entries: reason_codes=276, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -27,6 +27,8 @@ pub enum ReasonCode {
     AgentPcrGenesisDeclarationMissing,
     AgentProvisioningAlreadyDeclared,
     AgentReplyNotPermitted,
+    AgentRequestAlreadyApproved,
+    AgentRequestTerminalClosed,
     AgentRequestedScopeCommitmentInvalid,
     AgentSessionScopeRefreshRequired,
     AppletNamespaceMismatch,
@@ -34,10 +36,8 @@ pub enum ReasonCode {
     ApprovalCarrierUnregistered,
     ApprovalNonceReused,
     ApprovalRequired,
-    AudienceMismatch,
     AuthorityExpiryWidening,
     AuthorityRegrantDenied,
-    BackendUnavailable,
     BackupDeleteBreaksLiveKeyCoverage,
     BackupOmitsInUseSecret,
     BackupRevisionStale,
@@ -61,15 +61,8 @@ pub enum ReasonCode {
     ConsentWithdrawn,
     CrossDomainReplayRejected,
     CrossRealmStructuralRelation,
-    CursorExpired,
-    CursorIntegrityInvalid,
     DecryptionPending,
-    DependencyMissing,
-    DeviceDirectoryUnavailable,
-    DeviceGenerationFenced,
     DeviceMessageIdConflict,
-    DeviceReanchorAuthorizeMismatch,
-    DeviceResultUnavailable,
     DirectConversationBindingInvalid,
     DirectConversationFoundingUnitInvalid,
     DirectConversationInviteForbidden,
@@ -82,7 +75,6 @@ pub enum ReasonCode {
     DirectConversationTerminalForbidden,
     DirectConversationThirdPartyMemberForbidden,
     DirectDownloadDisallowedPresignForbidden,
-    DuplicateConflict,
     E2eeKeySourceUnauthorised,
     E2eeRequired,
     EffectiveScopeReducerManaged,
@@ -92,6 +84,7 @@ pub enum ReasonCode {
     ErasureReceiptAuthorityInvalid,
     ErasureReceiptProofInvalid,
     ErasureRequestAlreadyPending,
+    ErasureStatusTokenExpired,
     EventIdDigestMismatch,
     ExternalRateLimited,
     FocusMismatch,
@@ -111,11 +104,8 @@ pub enum ReasonCode {
     IdentityCreationLeaseFenced,
     IdentityMethodEvidenceInvalid,
     InitialSessionRequestMismatch,
-    IntegrityFailed,
-    InternalError,
     InvalidAckToken,
     InvalidCanonicalJson,
-    InvalidCursor,
     InvalidEncoding,
     InvalidMembershipTransition,
     InviteAlreadyTerminal,
@@ -137,7 +127,6 @@ pub enum ReasonCode {
     MediaPlaintextWarningRequired,
     MediaServiceBindingUncovered,
     MediaServiceFociRequired,
-    MediaSourceUnavailable,
     MemberIdentityProofInvalid,
     MemberIdentityReplacementDigestMismatch,
     MemberIdentityStateMismatch,
@@ -169,9 +158,7 @@ pub enum ReasonCode {
     PayloadDigestMismatch,
     PcrGenesisConflict,
     PcrGenesisUnitInvalid,
-    PermissionDenied,
     PinTargetNotPinned,
-    PolicyDenied,
     PolicyRevisionGap,
     PolicyRevoked,
     PollAlreadyClosed,
@@ -189,18 +176,16 @@ pub enum ReasonCode {
     ProjectionIncomplete,
     ProofFailed,
     ProofInvalid,
-    PushGatewayUnreachable,
     PushPayloadTooLarge,
+    PushRouteInlineRegistrationRequired,
     PushRouteLimitExceeded,
     PushRouteRegistrationRateLimited,
     PushTargetUnknown,
-    PushTokenInvalid,
     PushTokenUnknown,
     Quarantined,
     QueueFull,
     RankRebalanceNotNeeded,
     RankRebalanceStaleSnapshot,
-    RateLimited,
     RealmAliasAuthorityMismatch,
     RealmAliasHomographForbidden,
     RealmAliasTaken,
@@ -222,7 +207,6 @@ pub enum ReasonCode {
     RecordingStateTransitionInvalid,
     RecoveryEvidenceUnbound,
     RecoveryPolicyGenesisNotV1,
-    RecoveryPolicyMismatch,
     RecoveryPolicyRevisionNotMonotonic,
     RecoveryPolicySupersedesInvalid,
     RecoveryPrincipalIsolation,
@@ -240,7 +224,6 @@ pub enum ReasonCode {
     RoutingUnlinkabilityPresignForbidden,
     RsvpBasisMalformed,
     RsvpOccurrenceNotCanonical,
-    RuntimeKeyMissing,
     ScopeRefMismatch,
     SecretIdReusedForDifferentKey,
     SegmentAeadFailed,
@@ -258,7 +241,6 @@ pub enum ReasonCode {
     ServiceRouteFork,
     SessionFocusAlreadyCommitted,
     SessionFocusNoSplitBrain,
-    SessionMissing,
     SidecarCreateDenied,
     SignalPlaintextForbidden,
     SnapshotCapacityExceeded,
@@ -270,8 +252,6 @@ pub enum ReasonCode {
     SpaceParentMismatch,
     SpaceParentUnreadable,
     SpaceRealmMismatch,
-    StateMismatch,
-    StorageFailed,
     StrandAlreadyTerminal,
     StrandNotActive,
     StrandNotArchived,
@@ -290,12 +270,7 @@ pub enum ReasonCode {
     UnsupportedAttachmentScheme,
     UnsupportedCiphersuite,
     UnsupportedDigestAlgorithm,
-    UnsupportedEventKind,
-    UnsupportedFeature,
-    UnsupportedHpkeSuite,
-    UnsupportedProfile,
-    UnsupportedProtocolVersion,
-    UnsupportedSignatureAlg,
+    UnsupportedSignatureAlgorithm,
     UntrustedBackupSignature,
     VerificationMethodPrincipalMismatch,
     WatchMustBeSelf,
@@ -345,6 +320,8 @@ impl ReasonCode {
     pub const AGENT_PROVISIONING_ALREADY_DECLARED: &'static str =
         "agent_provisioning_already_declared";
     pub const AGENT_REPLY_NOT_PERMITTED: &'static str = "agent_reply_not_permitted";
+    pub const AGENT_REQUEST_ALREADY_APPROVED: &'static str = "agent_request_already_approved";
+    pub const AGENT_REQUEST_TERMINAL_CLOSED: &'static str = "agent_request_terminal_closed";
     pub const AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID: &'static str =
         "agent_requested_scope_commitment_invalid";
     pub const AGENT_SESSION_SCOPE_REFRESH_REQUIRED: &'static str =
@@ -354,10 +331,8 @@ impl ReasonCode {
     pub const APPROVAL_CARRIER_UNREGISTERED: &'static str = "approval_carrier_unregistered";
     pub const APPROVAL_NONCE_REUSED: &'static str = "approval_nonce_reused";
     pub const APPROVAL_REQUIRED: &'static str = "approval_required";
-    pub const AUDIENCE_MISMATCH: &'static str = "audience_mismatch";
     pub const AUTHORITY_EXPIRY_WIDENING: &'static str = "authority_expiry_widening";
     pub const AUTHORITY_REGRANT_DENIED: &'static str = "authority_regrant_denied";
-    pub const BACKEND_UNAVAILABLE: &'static str = "backend_unavailable";
     pub const BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE: &'static str =
         "backup_delete_breaks_live_key_coverage";
     pub const BACKUP_OMITS_IN_USE_SECRET: &'static str = "backup_omits_in_use_secret";
@@ -382,16 +357,8 @@ impl ReasonCode {
     pub const CONSENT_WITHDRAWN: &'static str = "consent_withdrawn";
     pub const CROSS_DOMAIN_REPLAY_REJECTED: &'static str = "cross_domain_replay_rejected";
     pub const CROSS_REALM_STRUCTURAL_RELATION: &'static str = "cross_realm_structural_relation";
-    pub const CURSOR_EXPIRED: &'static str = "cursor_expired";
-    pub const CURSOR_INTEGRITY_INVALID: &'static str = "cursor_integrity_invalid";
     pub const DECRYPTION_PENDING: &'static str = "decryption_pending";
-    pub const DEPENDENCY_MISSING: &'static str = "dependency_missing";
-    pub const DEVICE_DIRECTORY_UNAVAILABLE: &'static str = "device_directory_unavailable";
-    pub const DEVICE_GENERATION_FENCED: &'static str = "device_generation_fenced";
     pub const DEVICE_MESSAGE_ID_CONFLICT: &'static str = "device_message_id_conflict";
-    pub const DEVICE_REANCHOR_AUTHORIZE_MISMATCH: &'static str =
-        "device_reanchor_authorize_mismatch";
-    pub const DEVICE_RESULT_UNAVAILABLE: &'static str = "device_result_unavailable";
     pub const DIRECT_CONVERSATION_BINDING_INVALID: &'static str =
         "direct_conversation_binding_invalid";
     pub const DIRECT_CONVERSATION_FOUNDING_UNIT_INVALID: &'static str =
@@ -416,7 +383,6 @@ impl ReasonCode {
         "direct_conversation_third_party_member_forbidden";
     pub const DIRECT_DOWNLOAD_DISALLOWED_PRESIGN_FORBIDDEN: &'static str =
         "direct_download_disallowed_presign_forbidden";
-    pub const DUPLICATE_CONFLICT: &'static str = "duplicate_conflict";
     pub const E2EE_KEY_SOURCE_UNAUTHORISED: &'static str = "e2ee_key_source_unauthorised";
     pub const E2EE_REQUIRED: &'static str = "e2ee_required";
     pub const EFFECTIVE_SCOPE_REDUCER_MANAGED: &'static str = "effective_scope_reducer_managed";
@@ -426,6 +392,7 @@ impl ReasonCode {
     pub const ERASURE_RECEIPT_AUTHORITY_INVALID: &'static str = "erasure_receipt_authority_invalid";
     pub const ERASURE_RECEIPT_PROOF_INVALID: &'static str = "erasure_receipt_proof_invalid";
     pub const ERASURE_REQUEST_ALREADY_PENDING: &'static str = "erasure_request_already_pending";
+    pub const ERASURE_STATUS_TOKEN_EXPIRED: &'static str = "erasure_status_token_expired";
     pub const EVENT_ID_DIGEST_MISMATCH: &'static str = "event_id_digest_mismatch";
     pub const EXTERNAL_RATE_LIMITED: &'static str = "external_rate_limited";
     pub const FOCUS_MISMATCH: &'static str = "focus_mismatch";
@@ -447,11 +414,8 @@ impl ReasonCode {
     pub const IDENTITY_CREATION_LEASE_FENCED: &'static str = "identity_creation_lease_fenced";
     pub const IDENTITY_METHOD_EVIDENCE_INVALID: &'static str = "identity_method_evidence_invalid";
     pub const INITIAL_SESSION_REQUEST_MISMATCH: &'static str = "initial_session_request_mismatch";
-    pub const INTEGRITY_FAILED: &'static str = "integrity_failed";
-    pub const INTERNAL_ERROR: &'static str = "internal_error";
     pub const INVALID_ACK_TOKEN: &'static str = "invalid_ack_token";
     pub const INVALID_CANONICAL_JSON: &'static str = "invalid_canonical_json";
-    pub const INVALID_CURSOR: &'static str = "invalid_cursor";
     pub const INVALID_ENCODING: &'static str = "invalid_encoding";
     pub const INVALID_MEMBERSHIP_TRANSITION: &'static str = "invalid_membership_transition";
     pub const INVITE_ALREADY_TERMINAL: &'static str = "invite_already_terminal";
@@ -476,7 +440,6 @@ impl ReasonCode {
     pub const MEDIA_PLAINTEXT_WARNING_REQUIRED: &'static str = "media_plaintext_warning_required";
     pub const MEDIA_SERVICE_BINDING_UNCOVERED: &'static str = "media_service_binding_uncovered";
     pub const MEDIA_SERVICE_FOCI_REQUIRED: &'static str = "media_service_foci_required";
-    pub const MEDIA_SOURCE_UNAVAILABLE: &'static str = "media_source_unavailable";
     pub const MEMBER_IDENTITY_PROOF_INVALID: &'static str = "member_identity_proof_invalid";
     pub const MEMBER_IDENTITY_REPLACEMENT_DIGEST_MISMATCH: &'static str =
         "member_identity_replacement_digest_mismatch";
@@ -512,9 +475,7 @@ impl ReasonCode {
     pub const PAYLOAD_DIGEST_MISMATCH: &'static str = "payload_digest_mismatch";
     pub const PCR_GENESIS_CONFLICT: &'static str = "pcr_genesis_conflict";
     pub const PCR_GENESIS_UNIT_INVALID: &'static str = "pcr_genesis_unit_invalid";
-    pub const PERMISSION_DENIED: &'static str = "permission_denied";
     pub const PIN_TARGET_NOT_PINNED: &'static str = "pin_target_not_pinned";
-    pub const POLICY_DENIED: &'static str = "policy_denied";
     pub const POLICY_REVISION_GAP: &'static str = "policy_revision_gap";
     pub const POLICY_REVOKED: &'static str = "policy_revoked";
     pub const POLL_ALREADY_CLOSED: &'static str = "poll_already_closed";
@@ -533,19 +494,18 @@ impl ReasonCode {
     pub const PROJECTION_INCOMPLETE: &'static str = "projection_incomplete";
     pub const PROOF_FAILED: &'static str = "proof_failed";
     pub const PROOF_INVALID: &'static str = "proof_invalid";
-    pub const PUSH_GATEWAY_UNREACHABLE: &'static str = "push_gateway_unreachable";
     pub const PUSH_PAYLOAD_TOO_LARGE: &'static str = "push_payload_too_large";
+    pub const PUSH_ROUTE_INLINE_REGISTRATION_REQUIRED: &'static str =
+        "push_route_inline_registration_required";
     pub const PUSH_ROUTE_LIMIT_EXCEEDED: &'static str = "push_route_limit_exceeded";
     pub const PUSH_ROUTE_REGISTRATION_RATE_LIMITED: &'static str =
         "push_route_registration_rate_limited";
     pub const PUSH_TARGET_UNKNOWN: &'static str = "push_target_unknown";
-    pub const PUSH_TOKEN_INVALID: &'static str = "push_token_invalid";
     pub const PUSH_TOKEN_UNKNOWN: &'static str = "push_token_unknown";
     pub const QUARANTINED: &'static str = "quarantined";
     pub const QUEUE_FULL: &'static str = "queue_full";
     pub const RANK_REBALANCE_NOT_NEEDED: &'static str = "rank_rebalance_not_needed";
     pub const RANK_REBALANCE_STALE_SNAPSHOT: &'static str = "rank_rebalance_stale_snapshot";
-    pub const RATE_LIMITED: &'static str = "rate_limited";
     pub const REALM_ALIAS_AUTHORITY_MISMATCH: &'static str = "realm_alias_authority_mismatch";
     pub const REALM_ALIAS_HOMOGRAPH_FORBIDDEN: &'static str = "realm_alias_homograph_forbidden";
     pub const REALM_ALIAS_TAKEN: &'static str = "realm_alias_taken";
@@ -573,7 +533,6 @@ impl ReasonCode {
         "recording_state_transition_invalid";
     pub const RECOVERY_EVIDENCE_UNBOUND: &'static str = "recovery_evidence_unbound";
     pub const RECOVERY_POLICY_GENESIS_NOT_V1: &'static str = "recovery_policy_genesis_not_v1";
-    pub const RECOVERY_POLICY_MISMATCH: &'static str = "recovery_policy_mismatch";
     pub const RECOVERY_POLICY_REVISION_NOT_MONOTONIC: &'static str =
         "recovery_policy_revision_not_monotonic";
     pub const RECOVERY_POLICY_SUPERSEDES_INVALID: &'static str =
@@ -598,7 +557,6 @@ impl ReasonCode {
         "routing_unlinkability_presign_forbidden";
     pub const RSVP_BASIS_MALFORMED: &'static str = "rsvp_basis_malformed";
     pub const RSVP_OCCURRENCE_NOT_CANONICAL: &'static str = "rsvp_occurrence_not_canonical";
-    pub const RUNTIME_KEY_MISSING: &'static str = "runtime_key_missing";
     pub const SCOPE_REF_MISMATCH: &'static str = "scope_ref_mismatch";
     pub const SECRET_ID_REUSED_FOR_DIFFERENT_KEY: &'static str =
         "secret_id_reused_for_different_key";
@@ -617,7 +575,6 @@ impl ReasonCode {
     pub const SERVICE_ROUTE_FORK: &'static str = "service_route_fork";
     pub const SESSION_FOCUS_ALREADY_COMMITTED: &'static str = "session_focus_already_committed";
     pub const SESSION_FOCUS_NO_SPLIT_BRAIN: &'static str = "session_focus_no_split_brain";
-    pub const SESSION_MISSING: &'static str = "session_missing";
     pub const SIDECAR_CREATE_DENIED: &'static str = "sidecar_create_denied";
     pub const SIGNAL_PLAINTEXT_FORBIDDEN: &'static str = "signal_plaintext_forbidden";
     pub const SNAPSHOT_CAPACITY_EXCEEDED: &'static str = "snapshot_capacity_exceeded";
@@ -629,8 +586,6 @@ impl ReasonCode {
     pub const SPACE_PARENT_MISMATCH: &'static str = "space_parent_mismatch";
     pub const SPACE_PARENT_UNREADABLE: &'static str = "space_parent_unreadable";
     pub const SPACE_REALM_MISMATCH: &'static str = "space_realm_mismatch";
-    pub const STATE_MISMATCH: &'static str = "state_mismatch";
-    pub const STORAGE_FAILED: &'static str = "storage_failed";
     pub const STRAND_ALREADY_TERMINAL: &'static str = "strand_already_terminal";
     pub const STRAND_NOT_ACTIVE: &'static str = "strand_not_active";
     pub const STRAND_NOT_ARCHIVED: &'static str = "strand_not_archived";
@@ -650,12 +605,7 @@ impl ReasonCode {
     pub const UNSUPPORTED_ATTACHMENT_SCHEME: &'static str = "unsupported_attachment_scheme";
     pub const UNSUPPORTED_CIPHERSUITE: &'static str = "unsupported_ciphersuite";
     pub const UNSUPPORTED_DIGEST_ALGORITHM: &'static str = "unsupported_digest_algorithm";
-    pub const UNSUPPORTED_EVENT_KIND: &'static str = "unsupported_event_kind";
-    pub const UNSUPPORTED_FEATURE: &'static str = "unsupported_feature";
-    pub const UNSUPPORTED_HPKE_SUITE: &'static str = "unsupported_hpke_suite";
-    pub const UNSUPPORTED_PROFILE: &'static str = "unsupported_profile";
-    pub const UNSUPPORTED_PROTOCOL_VERSION: &'static str = "unsupported_protocol_version";
-    pub const UNSUPPORTED_SIGNATURE_ALG: &'static str = "unsupported_signature_alg";
+    pub const UNSUPPORTED_SIGNATURE_ALGORITHM: &'static str = "unsupported_signature_algorithm";
     pub const UNTRUSTED_BACKUP_SIGNATURE: &'static str = "untrusted_backup_signature";
     pub const VERIFICATION_METHOD_PRINCIPAL_MISMATCH: &'static str =
         "verification_method_principal_mismatch";
@@ -699,6 +649,8 @@ impl ReasonCode {
             Self::AgentPcrGenesisDeclarationMissing => Self::AGENT_PCR_GENESIS_DECLARATION_MISSING,
             Self::AgentProvisioningAlreadyDeclared => Self::AGENT_PROVISIONING_ALREADY_DECLARED,
             Self::AgentReplyNotPermitted => Self::AGENT_REPLY_NOT_PERMITTED,
+            Self::AgentRequestAlreadyApproved => Self::AGENT_REQUEST_ALREADY_APPROVED,
+            Self::AgentRequestTerminalClosed => Self::AGENT_REQUEST_TERMINAL_CLOSED,
             Self::AgentRequestedScopeCommitmentInvalid => {
                 Self::AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID
             }
@@ -708,10 +660,8 @@ impl ReasonCode {
             Self::ApprovalCarrierUnregistered => Self::APPROVAL_CARRIER_UNREGISTERED,
             Self::ApprovalNonceReused => Self::APPROVAL_NONCE_REUSED,
             Self::ApprovalRequired => Self::APPROVAL_REQUIRED,
-            Self::AudienceMismatch => Self::AUDIENCE_MISMATCH,
             Self::AuthorityExpiryWidening => Self::AUTHORITY_EXPIRY_WIDENING,
             Self::AuthorityRegrantDenied => Self::AUTHORITY_REGRANT_DENIED,
-            Self::BackendUnavailable => Self::BACKEND_UNAVAILABLE,
             Self::BackupDeleteBreaksLiveKeyCoverage => Self::BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE,
             Self::BackupOmitsInUseSecret => Self::BACKUP_OMITS_IN_USE_SECRET,
             Self::BackupRevisionStale => Self::BACKUP_REVISION_STALE,
@@ -735,15 +685,8 @@ impl ReasonCode {
             Self::ConsentWithdrawn => Self::CONSENT_WITHDRAWN,
             Self::CrossDomainReplayRejected => Self::CROSS_DOMAIN_REPLAY_REJECTED,
             Self::CrossRealmStructuralRelation => Self::CROSS_REALM_STRUCTURAL_RELATION,
-            Self::CursorExpired => Self::CURSOR_EXPIRED,
-            Self::CursorIntegrityInvalid => Self::CURSOR_INTEGRITY_INVALID,
             Self::DecryptionPending => Self::DECRYPTION_PENDING,
-            Self::DependencyMissing => Self::DEPENDENCY_MISSING,
-            Self::DeviceDirectoryUnavailable => Self::DEVICE_DIRECTORY_UNAVAILABLE,
-            Self::DeviceGenerationFenced => Self::DEVICE_GENERATION_FENCED,
             Self::DeviceMessageIdConflict => Self::DEVICE_MESSAGE_ID_CONFLICT,
-            Self::DeviceReanchorAuthorizeMismatch => Self::DEVICE_REANCHOR_AUTHORIZE_MISMATCH,
-            Self::DeviceResultUnavailable => Self::DEVICE_RESULT_UNAVAILABLE,
             Self::DirectConversationBindingInvalid => Self::DIRECT_CONVERSATION_BINDING_INVALID,
             Self::DirectConversationFoundingUnitInvalid => {
                 Self::DIRECT_CONVERSATION_FOUNDING_UNIT_INVALID
@@ -774,7 +717,6 @@ impl ReasonCode {
             Self::DirectDownloadDisallowedPresignForbidden => {
                 Self::DIRECT_DOWNLOAD_DISALLOWED_PRESIGN_FORBIDDEN
             }
-            Self::DuplicateConflict => Self::DUPLICATE_CONFLICT,
             Self::E2eeKeySourceUnauthorised => Self::E2EE_KEY_SOURCE_UNAUTHORISED,
             Self::E2eeRequired => Self::E2EE_REQUIRED,
             Self::EffectiveScopeReducerManaged => Self::EFFECTIVE_SCOPE_REDUCER_MANAGED,
@@ -784,6 +726,7 @@ impl ReasonCode {
             Self::ErasureReceiptAuthorityInvalid => Self::ERASURE_RECEIPT_AUTHORITY_INVALID,
             Self::ErasureReceiptProofInvalid => Self::ERASURE_RECEIPT_PROOF_INVALID,
             Self::ErasureRequestAlreadyPending => Self::ERASURE_REQUEST_ALREADY_PENDING,
+            Self::ErasureStatusTokenExpired => Self::ERASURE_STATUS_TOKEN_EXPIRED,
             Self::EventIdDigestMismatch => Self::EVENT_ID_DIGEST_MISMATCH,
             Self::ExternalRateLimited => Self::EXTERNAL_RATE_LIMITED,
             Self::FocusMismatch => Self::FOCUS_MISMATCH,
@@ -803,11 +746,8 @@ impl ReasonCode {
             Self::IdentityCreationLeaseFenced => Self::IDENTITY_CREATION_LEASE_FENCED,
             Self::IdentityMethodEvidenceInvalid => Self::IDENTITY_METHOD_EVIDENCE_INVALID,
             Self::InitialSessionRequestMismatch => Self::INITIAL_SESSION_REQUEST_MISMATCH,
-            Self::IntegrityFailed => Self::INTEGRITY_FAILED,
-            Self::InternalError => Self::INTERNAL_ERROR,
             Self::InvalidAckToken => Self::INVALID_ACK_TOKEN,
             Self::InvalidCanonicalJson => Self::INVALID_CANONICAL_JSON,
-            Self::InvalidCursor => Self::INVALID_CURSOR,
             Self::InvalidEncoding => Self::INVALID_ENCODING,
             Self::InvalidMembershipTransition => Self::INVALID_MEMBERSHIP_TRANSITION,
             Self::InviteAlreadyTerminal => Self::INVITE_ALREADY_TERMINAL,
@@ -831,7 +771,6 @@ impl ReasonCode {
             Self::MediaPlaintextWarningRequired => Self::MEDIA_PLAINTEXT_WARNING_REQUIRED,
             Self::MediaServiceBindingUncovered => Self::MEDIA_SERVICE_BINDING_UNCOVERED,
             Self::MediaServiceFociRequired => Self::MEDIA_SERVICE_FOCI_REQUIRED,
-            Self::MediaSourceUnavailable => Self::MEDIA_SOURCE_UNAVAILABLE,
             Self::MemberIdentityProofInvalid => Self::MEMBER_IDENTITY_PROOF_INVALID,
             Self::MemberIdentityReplacementDigestMismatch => {
                 Self::MEMBER_IDENTITY_REPLACEMENT_DIGEST_MISMATCH
@@ -869,9 +808,7 @@ impl ReasonCode {
             Self::PayloadDigestMismatch => Self::PAYLOAD_DIGEST_MISMATCH,
             Self::PcrGenesisConflict => Self::PCR_GENESIS_CONFLICT,
             Self::PcrGenesisUnitInvalid => Self::PCR_GENESIS_UNIT_INVALID,
-            Self::PermissionDenied => Self::PERMISSION_DENIED,
             Self::PinTargetNotPinned => Self::PIN_TARGET_NOT_PINNED,
-            Self::PolicyDenied => Self::POLICY_DENIED,
             Self::PolicyRevisionGap => Self::POLICY_REVISION_GAP,
             Self::PolicyRevoked => Self::POLICY_REVOKED,
             Self::PollAlreadyClosed => Self::POLL_ALREADY_CLOSED,
@@ -891,18 +828,18 @@ impl ReasonCode {
             Self::ProjectionIncomplete => Self::PROJECTION_INCOMPLETE,
             Self::ProofFailed => Self::PROOF_FAILED,
             Self::ProofInvalid => Self::PROOF_INVALID,
-            Self::PushGatewayUnreachable => Self::PUSH_GATEWAY_UNREACHABLE,
             Self::PushPayloadTooLarge => Self::PUSH_PAYLOAD_TOO_LARGE,
+            Self::PushRouteInlineRegistrationRequired => {
+                Self::PUSH_ROUTE_INLINE_REGISTRATION_REQUIRED
+            }
             Self::PushRouteLimitExceeded => Self::PUSH_ROUTE_LIMIT_EXCEEDED,
             Self::PushRouteRegistrationRateLimited => Self::PUSH_ROUTE_REGISTRATION_RATE_LIMITED,
             Self::PushTargetUnknown => Self::PUSH_TARGET_UNKNOWN,
-            Self::PushTokenInvalid => Self::PUSH_TOKEN_INVALID,
             Self::PushTokenUnknown => Self::PUSH_TOKEN_UNKNOWN,
             Self::Quarantined => Self::QUARANTINED,
             Self::QueueFull => Self::QUEUE_FULL,
             Self::RankRebalanceNotNeeded => Self::RANK_REBALANCE_NOT_NEEDED,
             Self::RankRebalanceStaleSnapshot => Self::RANK_REBALANCE_STALE_SNAPSHOT,
-            Self::RateLimited => Self::RATE_LIMITED,
             Self::RealmAliasAuthorityMismatch => Self::REALM_ALIAS_AUTHORITY_MISMATCH,
             Self::RealmAliasHomographForbidden => Self::REALM_ALIAS_HOMOGRAPH_FORBIDDEN,
             Self::RealmAliasTaken => Self::REALM_ALIAS_TAKEN,
@@ -928,7 +865,6 @@ impl ReasonCode {
             Self::RecordingStateTransitionInvalid => Self::RECORDING_STATE_TRANSITION_INVALID,
             Self::RecoveryEvidenceUnbound => Self::RECOVERY_EVIDENCE_UNBOUND,
             Self::RecoveryPolicyGenesisNotV1 => Self::RECOVERY_POLICY_GENESIS_NOT_V1,
-            Self::RecoveryPolicyMismatch => Self::RECOVERY_POLICY_MISMATCH,
             Self::RecoveryPolicyRevisionNotMonotonic => {
                 Self::RECOVERY_POLICY_REVISION_NOT_MONOTONIC
             }
@@ -954,7 +890,6 @@ impl ReasonCode {
             }
             Self::RsvpBasisMalformed => Self::RSVP_BASIS_MALFORMED,
             Self::RsvpOccurrenceNotCanonical => Self::RSVP_OCCURRENCE_NOT_CANONICAL,
-            Self::RuntimeKeyMissing => Self::RUNTIME_KEY_MISSING,
             Self::ScopeRefMismatch => Self::SCOPE_REF_MISMATCH,
             Self::SecretIdReusedForDifferentKey => Self::SECRET_ID_REUSED_FOR_DIFFERENT_KEY,
             Self::SegmentAeadFailed => Self::SEGMENT_AEAD_FAILED,
@@ -972,7 +907,6 @@ impl ReasonCode {
             Self::ServiceRouteFork => Self::SERVICE_ROUTE_FORK,
             Self::SessionFocusAlreadyCommitted => Self::SESSION_FOCUS_ALREADY_COMMITTED,
             Self::SessionFocusNoSplitBrain => Self::SESSION_FOCUS_NO_SPLIT_BRAIN,
-            Self::SessionMissing => Self::SESSION_MISSING,
             Self::SidecarCreateDenied => Self::SIDECAR_CREATE_DENIED,
             Self::SignalPlaintextForbidden => Self::SIGNAL_PLAINTEXT_FORBIDDEN,
             Self::SnapshotCapacityExceeded => Self::SNAPSHOT_CAPACITY_EXCEEDED,
@@ -984,8 +918,6 @@ impl ReasonCode {
             Self::SpaceParentMismatch => Self::SPACE_PARENT_MISMATCH,
             Self::SpaceParentUnreadable => Self::SPACE_PARENT_UNREADABLE,
             Self::SpaceRealmMismatch => Self::SPACE_REALM_MISMATCH,
-            Self::StateMismatch => Self::STATE_MISMATCH,
-            Self::StorageFailed => Self::STORAGE_FAILED,
             Self::StrandAlreadyTerminal => Self::STRAND_ALREADY_TERMINAL,
             Self::StrandNotActive => Self::STRAND_NOT_ACTIVE,
             Self::StrandNotArchived => Self::STRAND_NOT_ARCHIVED,
@@ -1006,12 +938,7 @@ impl ReasonCode {
             Self::UnsupportedAttachmentScheme => Self::UNSUPPORTED_ATTACHMENT_SCHEME,
             Self::UnsupportedCiphersuite => Self::UNSUPPORTED_CIPHERSUITE,
             Self::UnsupportedDigestAlgorithm => Self::UNSUPPORTED_DIGEST_ALGORITHM,
-            Self::UnsupportedEventKind => Self::UNSUPPORTED_EVENT_KIND,
-            Self::UnsupportedFeature => Self::UNSUPPORTED_FEATURE,
-            Self::UnsupportedHpkeSuite => Self::UNSUPPORTED_HPKE_SUITE,
-            Self::UnsupportedProfile => Self::UNSUPPORTED_PROFILE,
-            Self::UnsupportedProtocolVersion => Self::UNSUPPORTED_PROTOCOL_VERSION,
-            Self::UnsupportedSignatureAlg => Self::UNSUPPORTED_SIGNATURE_ALG,
+            Self::UnsupportedSignatureAlgorithm => Self::UNSUPPORTED_SIGNATURE_ALGORITHM,
             Self::UntrustedBackupSignature => Self::UNTRUSTED_BACKUP_SIGNATURE,
             Self::VerificationMethodPrincipalMismatch => {
                 Self::VERIFICATION_METHOD_PRINCIPAL_MISMATCH
@@ -1060,6 +987,8 @@ impl ReasonCode {
             Self::AGENT_PCR_GENESIS_DECLARATION_MISSING => Self::AgentPcrGenesisDeclarationMissing,
             Self::AGENT_PROVISIONING_ALREADY_DECLARED => Self::AgentProvisioningAlreadyDeclared,
             Self::AGENT_REPLY_NOT_PERMITTED => Self::AgentReplyNotPermitted,
+            Self::AGENT_REQUEST_ALREADY_APPROVED => Self::AgentRequestAlreadyApproved,
+            Self::AGENT_REQUEST_TERMINAL_CLOSED => Self::AgentRequestTerminalClosed,
             Self::AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID => {
                 Self::AgentRequestedScopeCommitmentInvalid
             }
@@ -1069,10 +998,8 @@ impl ReasonCode {
             Self::APPROVAL_CARRIER_UNREGISTERED => Self::ApprovalCarrierUnregistered,
             Self::APPROVAL_NONCE_REUSED => Self::ApprovalNonceReused,
             Self::APPROVAL_REQUIRED => Self::ApprovalRequired,
-            Self::AUDIENCE_MISMATCH => Self::AudienceMismatch,
             Self::AUTHORITY_EXPIRY_WIDENING => Self::AuthorityExpiryWidening,
             Self::AUTHORITY_REGRANT_DENIED => Self::AuthorityRegrantDenied,
-            Self::BACKEND_UNAVAILABLE => Self::BackendUnavailable,
             Self::BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE => Self::BackupDeleteBreaksLiveKeyCoverage,
             Self::BACKUP_OMITS_IN_USE_SECRET => Self::BackupOmitsInUseSecret,
             Self::BACKUP_REVISION_STALE => Self::BackupRevisionStale,
@@ -1096,15 +1023,8 @@ impl ReasonCode {
             Self::CONSENT_WITHDRAWN => Self::ConsentWithdrawn,
             Self::CROSS_DOMAIN_REPLAY_REJECTED => Self::CrossDomainReplayRejected,
             Self::CROSS_REALM_STRUCTURAL_RELATION => Self::CrossRealmStructuralRelation,
-            Self::CURSOR_EXPIRED => Self::CursorExpired,
-            Self::CURSOR_INTEGRITY_INVALID => Self::CursorIntegrityInvalid,
             Self::DECRYPTION_PENDING => Self::DecryptionPending,
-            Self::DEPENDENCY_MISSING => Self::DependencyMissing,
-            Self::DEVICE_DIRECTORY_UNAVAILABLE => Self::DeviceDirectoryUnavailable,
-            Self::DEVICE_GENERATION_FENCED => Self::DeviceGenerationFenced,
             Self::DEVICE_MESSAGE_ID_CONFLICT => Self::DeviceMessageIdConflict,
-            Self::DEVICE_REANCHOR_AUTHORIZE_MISMATCH => Self::DeviceReanchorAuthorizeMismatch,
-            Self::DEVICE_RESULT_UNAVAILABLE => Self::DeviceResultUnavailable,
             Self::DIRECT_CONVERSATION_BINDING_INVALID => Self::DirectConversationBindingInvalid,
             Self::DIRECT_CONVERSATION_FOUNDING_UNIT_INVALID => {
                 Self::DirectConversationFoundingUnitInvalid
@@ -1135,7 +1055,6 @@ impl ReasonCode {
             Self::DIRECT_DOWNLOAD_DISALLOWED_PRESIGN_FORBIDDEN => {
                 Self::DirectDownloadDisallowedPresignForbidden
             }
-            Self::DUPLICATE_CONFLICT => Self::DuplicateConflict,
             Self::E2EE_KEY_SOURCE_UNAUTHORISED => Self::E2eeKeySourceUnauthorised,
             Self::E2EE_REQUIRED => Self::E2eeRequired,
             Self::EFFECTIVE_SCOPE_REDUCER_MANAGED => Self::EffectiveScopeReducerManaged,
@@ -1145,6 +1064,7 @@ impl ReasonCode {
             Self::ERASURE_RECEIPT_AUTHORITY_INVALID => Self::ErasureReceiptAuthorityInvalid,
             Self::ERASURE_RECEIPT_PROOF_INVALID => Self::ErasureReceiptProofInvalid,
             Self::ERASURE_REQUEST_ALREADY_PENDING => Self::ErasureRequestAlreadyPending,
+            Self::ERASURE_STATUS_TOKEN_EXPIRED => Self::ErasureStatusTokenExpired,
             Self::EVENT_ID_DIGEST_MISMATCH => Self::EventIdDigestMismatch,
             Self::EXTERNAL_RATE_LIMITED => Self::ExternalRateLimited,
             Self::FOCUS_MISMATCH => Self::FocusMismatch,
@@ -1164,11 +1084,8 @@ impl ReasonCode {
             Self::IDENTITY_CREATION_LEASE_FENCED => Self::IdentityCreationLeaseFenced,
             Self::IDENTITY_METHOD_EVIDENCE_INVALID => Self::IdentityMethodEvidenceInvalid,
             Self::INITIAL_SESSION_REQUEST_MISMATCH => Self::InitialSessionRequestMismatch,
-            Self::INTEGRITY_FAILED => Self::IntegrityFailed,
-            Self::INTERNAL_ERROR => Self::InternalError,
             Self::INVALID_ACK_TOKEN => Self::InvalidAckToken,
             Self::INVALID_CANONICAL_JSON => Self::InvalidCanonicalJson,
-            Self::INVALID_CURSOR => Self::InvalidCursor,
             Self::INVALID_ENCODING => Self::InvalidEncoding,
             Self::INVALID_MEMBERSHIP_TRANSITION => Self::InvalidMembershipTransition,
             Self::INVITE_ALREADY_TERMINAL => Self::InviteAlreadyTerminal,
@@ -1192,7 +1109,6 @@ impl ReasonCode {
             Self::MEDIA_PLAINTEXT_WARNING_REQUIRED => Self::MediaPlaintextWarningRequired,
             Self::MEDIA_SERVICE_BINDING_UNCOVERED => Self::MediaServiceBindingUncovered,
             Self::MEDIA_SERVICE_FOCI_REQUIRED => Self::MediaServiceFociRequired,
-            Self::MEDIA_SOURCE_UNAVAILABLE => Self::MediaSourceUnavailable,
             Self::MEMBER_IDENTITY_PROOF_INVALID => Self::MemberIdentityProofInvalid,
             Self::MEMBER_IDENTITY_REPLACEMENT_DIGEST_MISMATCH => {
                 Self::MemberIdentityReplacementDigestMismatch
@@ -1230,9 +1146,7 @@ impl ReasonCode {
             Self::PAYLOAD_DIGEST_MISMATCH => Self::PayloadDigestMismatch,
             Self::PCR_GENESIS_CONFLICT => Self::PcrGenesisConflict,
             Self::PCR_GENESIS_UNIT_INVALID => Self::PcrGenesisUnitInvalid,
-            Self::PERMISSION_DENIED => Self::PermissionDenied,
             Self::PIN_TARGET_NOT_PINNED => Self::PinTargetNotPinned,
-            Self::POLICY_DENIED => Self::PolicyDenied,
             Self::POLICY_REVISION_GAP => Self::PolicyRevisionGap,
             Self::POLICY_REVOKED => Self::PolicyRevoked,
             Self::POLL_ALREADY_CLOSED => Self::PollAlreadyClosed,
@@ -1252,18 +1166,18 @@ impl ReasonCode {
             Self::PROJECTION_INCOMPLETE => Self::ProjectionIncomplete,
             Self::PROOF_FAILED => Self::ProofFailed,
             Self::PROOF_INVALID => Self::ProofInvalid,
-            Self::PUSH_GATEWAY_UNREACHABLE => Self::PushGatewayUnreachable,
             Self::PUSH_PAYLOAD_TOO_LARGE => Self::PushPayloadTooLarge,
+            Self::PUSH_ROUTE_INLINE_REGISTRATION_REQUIRED => {
+                Self::PushRouteInlineRegistrationRequired
+            }
             Self::PUSH_ROUTE_LIMIT_EXCEEDED => Self::PushRouteLimitExceeded,
             Self::PUSH_ROUTE_REGISTRATION_RATE_LIMITED => Self::PushRouteRegistrationRateLimited,
             Self::PUSH_TARGET_UNKNOWN => Self::PushTargetUnknown,
-            Self::PUSH_TOKEN_INVALID => Self::PushTokenInvalid,
             Self::PUSH_TOKEN_UNKNOWN => Self::PushTokenUnknown,
             Self::QUARANTINED => Self::Quarantined,
             Self::QUEUE_FULL => Self::QueueFull,
             Self::RANK_REBALANCE_NOT_NEEDED => Self::RankRebalanceNotNeeded,
             Self::RANK_REBALANCE_STALE_SNAPSHOT => Self::RankRebalanceStaleSnapshot,
-            Self::RATE_LIMITED => Self::RateLimited,
             Self::REALM_ALIAS_AUTHORITY_MISMATCH => Self::RealmAliasAuthorityMismatch,
             Self::REALM_ALIAS_HOMOGRAPH_FORBIDDEN => Self::RealmAliasHomographForbidden,
             Self::REALM_ALIAS_TAKEN => Self::RealmAliasTaken,
@@ -1289,7 +1203,6 @@ impl ReasonCode {
             Self::RECORDING_STATE_TRANSITION_INVALID => Self::RecordingStateTransitionInvalid,
             Self::RECOVERY_EVIDENCE_UNBOUND => Self::RecoveryEvidenceUnbound,
             Self::RECOVERY_POLICY_GENESIS_NOT_V1 => Self::RecoveryPolicyGenesisNotV1,
-            Self::RECOVERY_POLICY_MISMATCH => Self::RecoveryPolicyMismatch,
             Self::RECOVERY_POLICY_REVISION_NOT_MONOTONIC => {
                 Self::RecoveryPolicyRevisionNotMonotonic
             }
@@ -1315,7 +1228,6 @@ impl ReasonCode {
             }
             Self::RSVP_BASIS_MALFORMED => Self::RsvpBasisMalformed,
             Self::RSVP_OCCURRENCE_NOT_CANONICAL => Self::RsvpOccurrenceNotCanonical,
-            Self::RUNTIME_KEY_MISSING => Self::RuntimeKeyMissing,
             Self::SCOPE_REF_MISMATCH => Self::ScopeRefMismatch,
             Self::SECRET_ID_REUSED_FOR_DIFFERENT_KEY => Self::SecretIdReusedForDifferentKey,
             Self::SEGMENT_AEAD_FAILED => Self::SegmentAeadFailed,
@@ -1333,7 +1245,6 @@ impl ReasonCode {
             Self::SERVICE_ROUTE_FORK => Self::ServiceRouteFork,
             Self::SESSION_FOCUS_ALREADY_COMMITTED => Self::SessionFocusAlreadyCommitted,
             Self::SESSION_FOCUS_NO_SPLIT_BRAIN => Self::SessionFocusNoSplitBrain,
-            Self::SESSION_MISSING => Self::SessionMissing,
             Self::SIDECAR_CREATE_DENIED => Self::SidecarCreateDenied,
             Self::SIGNAL_PLAINTEXT_FORBIDDEN => Self::SignalPlaintextForbidden,
             Self::SNAPSHOT_CAPACITY_EXCEEDED => Self::SnapshotCapacityExceeded,
@@ -1345,8 +1256,6 @@ impl ReasonCode {
             Self::SPACE_PARENT_MISMATCH => Self::SpaceParentMismatch,
             Self::SPACE_PARENT_UNREADABLE => Self::SpaceParentUnreadable,
             Self::SPACE_REALM_MISMATCH => Self::SpaceRealmMismatch,
-            Self::STATE_MISMATCH => Self::StateMismatch,
-            Self::STORAGE_FAILED => Self::StorageFailed,
             Self::STRAND_ALREADY_TERMINAL => Self::StrandAlreadyTerminal,
             Self::STRAND_NOT_ACTIVE => Self::StrandNotActive,
             Self::STRAND_NOT_ARCHIVED => Self::StrandNotArchived,
@@ -1367,12 +1276,7 @@ impl ReasonCode {
             Self::UNSUPPORTED_ATTACHMENT_SCHEME => Self::UnsupportedAttachmentScheme,
             Self::UNSUPPORTED_CIPHERSUITE => Self::UnsupportedCiphersuite,
             Self::UNSUPPORTED_DIGEST_ALGORITHM => Self::UnsupportedDigestAlgorithm,
-            Self::UNSUPPORTED_EVENT_KIND => Self::UnsupportedEventKind,
-            Self::UNSUPPORTED_FEATURE => Self::UnsupportedFeature,
-            Self::UNSUPPORTED_HPKE_SUITE => Self::UnsupportedHpkeSuite,
-            Self::UNSUPPORTED_PROFILE => Self::UnsupportedProfile,
-            Self::UNSUPPORTED_PROTOCOL_VERSION => Self::UnsupportedProtocolVersion,
-            Self::UNSUPPORTED_SIGNATURE_ALG => Self::UnsupportedSignatureAlg,
+            Self::UNSUPPORTED_SIGNATURE_ALGORITHM => Self::UnsupportedSignatureAlgorithm,
             Self::UNTRUSTED_BACKUP_SIGNATURE => Self::UntrustedBackupSignature,
             Self::VERIFICATION_METHOD_PRINCIPAL_MISMATCH => {
                 Self::VerificationMethodPrincipalMismatch
@@ -1498,7 +1402,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNTABILITY_GRANT_MISSING,
         applies_to: &["event_envelope", "auth_decision", "service_call"],
-        description: "Returned in three surfaces. (1) `event_envelope` / `auth_decision`: an Actor Profile update declares an `accountable_principal_ids[]` entry without a corresponding active `ak.identity.accountability_grant` (issuer=that DID, subject=profile.principal_id, grant_status=active, within validity window). Reducer MUST reject the entire Event with this reason and MUST NOT accept a field-stripped projection. See zh/models/actor.md §3.3.1. (2) `service_call`: returned by orchestrator HTTP operations that fan-out an accountability grant â€” `ak.self.agent.command.provision.v1` rejects when the controller cannot present an issuable accountability grant for the new agent principal, and `ak.self.agent.resume` rejects when the controller's accountability grant over the agent has been revoked or has lapsed its freshness window since `ak.self.agent.pause`. HTTP callers MUST treat this as a precondition-class failure, not transient.",
+        description: "Returned in three surfaces. (1) `event_envelope` / `auth_decision`: an Actor Profile update declares an `accountable_principal_ids[]` entry without a corresponding active `ak.identity.accountability_grant` (issuer=that DID, subject=profile.principal_id, grant_status=active, within validity window). Reducer MUST reject the entire Event with this reason and MUST NOT accept a field-stripped projection. See zh/models/actor.md §3.3.1. (2) `service_call`: returned by orchestrator HTTP operations that fan-out an accountability grant â€” `ak.self.agent.command.provision.v1` rejects when the controller cannot present an issuable accountability grant for the new agent principal, and `ak.agent.resume` rejects when the controller's accountability grant over the agent has been revoked or has lapsed its freshness window since `ak.agent.pause`. HTTP callers MUST treat this as a precondition-class failure, not transient.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AEAD_NONCE_COUNTER_REPLAY,
@@ -1538,7 +1442,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_PAUSED,
         applies_to: &["auth_decision", "service_call", "event_envelope"],
-        description: "A request targeted an agent principal whose current `agent_status` current state is `paused`. Auth Server MUST reject new agent session grants, and any submit / sidecar / grant-management call by or for the paused agent MUST fail closed until `ak.self.agent.resume` lands. Distinct from `capability_denied` so callers can surface the recoverable lifecycle state. See zh/identity/key-management.md §3.6.1.",
+        description: "A request targeted an agent principal whose current `agent_status` current state is `paused`. Auth Server MUST reject new agent session grants, and any submit / sidecar / grant-management call by or for the paused agent MUST fail closed until `ak.agent.resume` lands. Distinct from `capability_denied` so callers can surface the recoverable lifecycle state. See zh/identity/key-management.md §3.6.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_PCR_GENESIS_DECLARATION_CONFLICT,
@@ -1559,6 +1463,16 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::AGENT_REPLY_NOT_PERMITTED,
         applies_to: &["state_resolution"],
         description: "An Agent attempted to author ak.message.create in a scope where current controller selection and current target policy do not both enable message_creation_allowed. See zh/authz/capabilities.md §5.4 and zh/models/private-objects.md §4.1.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::AGENT_REQUEST_ALREADY_APPROVED,
+        applies_to: &["auth_decision", "event_envelope", "service_call"],
+        description: "Sub-reason for duplicate_conflict when a competing distinct approval arrives for an Agent action request whose (controller_actor_id, realm_id, request_event_id) decision ledger is already approved.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::AGENT_REQUEST_TERMINAL_CLOSED,
+        applies_to: &["auth_decision", "event_envelope", "service_call"],
+        description: "Sub-reason for failed_precondition or duplicate_conflict when an approval or conflicting settlement targets an Agent action request that is already terminally rejected or expired.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID,
@@ -1596,11 +1510,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "An eligible execution was rejected because approval evidence is required and what was supplied through its registered carrier does not meet the requirement. Two independent layers can raise that requirement and both are evaluated: an approval constraint on a matched capability grant (zh/authz/capabilities.md §6 / §8, zh/authz/constraint-schema.md §9), and the Realm governance approval configuration registered as the policy_action current state (zh/models/governance-objects.md §3.5), which hangs off an (action token, scope) pair rather than off one grant. Either layer alone is enough to produce this reason code, and a layer writing approval_required=false only withdraws its own demand -- it never cancels the other's. The top-level error is claim_required. This is a require_review-class outcome, not a deny: supplying the missing approval signatures through the carrier named by capability-action-registry.json and retrying is the defined path. Requirements for actions without a registered carrier are instead rejected at configuration write time with approval_carrier_unregistered.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::AUDIENCE_MISMATCH,
-        applies_to: &["auth_decision", "event_envelope", "service_call"],
-        description: "A proof, token, Auth Server verification result, invite claim, KeyPackage claim, or signed handoff was presented to a Realm / service / audience different from the one bound into the signed material. Receivers MUST reject rather than reinterpret the audience. See zh/conformance/conformance-vectors.md.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::AUTHORITY_EXPIRY_WIDENING,
         applies_to: &["event_envelope", "auth_decision"],
         description: "For an exact action-resource pair this grant claims, its effective window exceeds the union of the real windows supplied by its covering issuer authority sources. Gaps cannot be filled by a convex hull or another action/resource. A new explicit finite root authorization uses its own accepting StreamCommit.committed_at plus effective L; finite upstream windows do not renew. See zh/authz/capabilities.md section 10.",
@@ -1609,11 +1518,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::AUTHORITY_REGRANT_DENIED,
         applies_to: &["event_envelope", "auth_decision"],
         description: "A grant was issued from a ref carrying authority_regrant_allowed=false, or declares a max_authority_depth above what its refs leave. With authority_regrant_allowed=false the child's max_authority_depth MUST be 0 and no further grant may name it. See zh/authz/capabilities.md §6 / §10.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::BACKEND_UNAVAILABLE,
-        applies_to: &["event_envelope", "service_call"],
-        description: "The selected recording or transcription backend was unavailable.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BACKUP_DELETE_BREAKS_LIVE_KEY_COVERAGE,
@@ -1731,49 +1635,14 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A structural `contains` Relation was submitted that would cross Realm boundaries. Structural containment (Board â†’ List â†’ Strand / Space hierarchy) MUST stay within a single Realm; cross-Realm links use the dedicated `ak.relation.*` non-structural kinds. See zh/models/relation.md §4.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::CURSOR_EXPIRED,
-        applies_to: &["client_sync"],
-        description: "Cursor's expires_at is in the past; caller MUST request a fresh cursor.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::CURSOR_INTEGRITY_INVALID,
-        applies_to: &["client_sync", "encoding"],
-        description: "Cursor failed the stateful handle integrity check: h is unknown, its stored binding has expired, or account/device/service/operation/filter/purpose/issuing-session binding does not match. A fresh foreign-service cursor and an unknown tampered handle MUST both use this code; the wire contains no public issuer proof. Syntax failures use invalid_cursor and wire expires_at expiry uses cursor_expired. Reject before any server-side advancement, discard only the affected surface cursor, rebuild its baseline, and preserve verified Commits, MLS private state and delivery ACKs.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::DECRYPTION_PENDING,
         applies_to: &["client_sync"],
         description: "Recipient cannot decrypt the targeted MLS epoch yet; client MUST surface a placeholder and continue retrying within the configured window.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::DEPENDENCY_MISSING,
-        applies_to: &["batch_item", "federation_transaction"],
-        description: "The item cannot yet be verified because an exact Event, StreamCommit, predecessor, proof, or other signed dependency is absent. Federation submit items MUST include at least one non-empty typed missing set; independent complete items remain eligible for acceptance. Dual-registered with the top-level service code.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::DEVICE_DIRECTORY_UNAVAILABLE,
-        applies_to: &["service_call"],
-        description: "The requester's own Station could not obtain or verify a current attested device projection for an exact (account_id, device_id) on this call. It reports only the fetching Station's result, never target state, and MUST NOT be rendered as an omitted row or an empty device list. See zh/crypto-media/device-lifecycle.md section 8.2.1.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::DEVICE_GENERATION_FENCED,
-        applies_to: &["event_envelope", "auth_decision"],
-        description: "The receiver knows an authenticated device-generation revocation or the security command fails the current generation revision check. New affected live submissions are fenced; ordinary historical eligibility is recomputed from the signed authority context and authenticated closures, not the receiver arrival time.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::DEVICE_MESSAGE_ID_CONFLICT,
         applies_to: &["event_envelope", "client_sync"],
         description: "A to-device retry reused the same device_message_id with different canonical target content. The queue service MUST return duplicate_conflict with this reason_code and MUST NOT enqueue a replacement message. Scheduled-send plan convergence is keyed independently by scheduled_send_id and account-data CAS; durable ak.message.create identity conflicts are keyed only by the content-bound Event.event_id.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::DEVICE_REANCHOR_AUTHORIZE_MISMATCH,
-        applies_to: &["event_envelope", "auth_decision", "service_call"],
-        description: "The atomic replacement ak.device.authorize payload digest, principal, device, session, or enrollment-authority proof does not exactly match the binding in ak.device.reanchor. Dual-registered as a reason_code and a top-level service code (see codes[]).",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::DEVICE_RESULT_UNAVAILABLE,
-        applies_to: &["service_call"],
-        description: "Single non-enumerating device directory failure. Absent, invisible, unrelated, revoked, fenced and policy-denied targets MUST all use this one value so a caller cannot probe device existence or revocation state. See zh/crypto-media/device-lifecycle.md section 8.2.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::DIRECT_CONVERSATION_BINDING_INVALID,
@@ -1836,11 +1705,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A presigned blob URL was requested for a Realm-owned blob whose current effective asset policy does not explicitly set direct_download_allowed=true. Missing, unverifiable, non-effective, omitted, or false policy state all fail closed. The service MUST deny presign and require authenticated fetch or an authorized proxy path.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::DUPLICATE_CONFLICT,
-        applies_to: &["client_sync"],
-        description: "An idempotency key or non-Event stable identifier was reused with different canonical content. For to-device device_message_id the send operation rejects the conflicting enqueue with reason device_message_id_conflict. Event Envelope carried-ID mismatches use event_id_digest_mismatch; confirmed full-hash collision evidence uses witness_disagreement and whole-group quarantine per zh/sync/operations-sync.md §12.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED,
         applies_to: &["service_call"],
         description: "A backend media SDK supplied an SFrame / frame encryption key from a source other than the Arkret MLS exporter (label `ak.rtc-frame-key/v1`). Clients MUST reject and refuse to publish / subscribe media. Closes the attack where backend cloud key escrow could intercept ostensibly-E2EE media. See zh/crypto-media/media-service-binding.md §8.1.",
@@ -1884,6 +1748,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::ERASURE_REQUEST_ALREADY_PENDING,
         applies_to: &["account_status"],
         description: "Sub-reason for failed_precondition on ak.gate.account.erasure_request.command.create.v1: the account already holds a live self-initiated erasure intent whose erasure_pending AccountStatusRecord has not yet been signed. The client MUST NOT submit a second distinct request; it either awaits the recorded intent or withdraws it inside the deployment-granted withdrawal window. Once the record is signed, requests fail at authentication with account_erased instead. See zh/identity/account-lifecycle.md section 8.1.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::ERASURE_STATUS_TOKEN_EXPIRED,
+        applies_to: &["account_status"],
+        description: "An authenticated erasure read grant expired. Recover once using the original holder key and request identity. Never submit a second application.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::EVENT_ID_DIGEST_MISMATCH,
@@ -1985,16 +1854,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "The InitialSessionGrantRequest digest, device id, audience, scope ceiling, or RFC 7638 thumbprint does not match the frozen registration and handoff holder binding.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::INTEGRITY_FAILED,
-        applies_to: &["event_envelope", "service_call"],
-        description: "A recording or transcription artifact failed digest, encryption-context, or integrity verification.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::INTERNAL_ERROR,
-        applies_to: &["batch_item"],
-        description: "Per-event rejection reason in an Applet edge transaction response (rejected[].reason_code) when the receiving applet hit an internal failure while processing that item; mirrors the top-level internal_error endpoint code at batch-item granularity. See zh/extensions/applet-integration.md §7.3.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::INVALID_ACK_TOKEN,
         applies_to: &["service_call"],
         description: "A to-device message ack carried an ack token that does not correspond to a delivered to-device cursor (unknown, malformed, or already-superseded). Carried under param_invalid. See zh/sync/client-sync.md §10.1 and zh/sync/service-http-binding.md device_messages/ack.",
@@ -2003,11 +1862,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::INVALID_CANONICAL_JSON,
         applies_to: &["encoding"],
         description: "Bytes are not valid Arkret canonical JSON (sorted keys, integer-only numbers, escape rules per encoding.md §1).",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::INVALID_CURSOR,
-        applies_to: &["client_sync", "encoding"],
-        description: "Cursor payload fails the cursor syntax or schema before integrity verification. HTTP endpoints surface this as top-level param_invalid with reason_code invalid_cursor. Wire expires_at expiry uses cursor_expired; unknown handles, including a fresh foreign-service handle, and cross-binding/cross-session failures use cursor_integrity_invalid.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::INVALID_ENCODING,
@@ -2115,11 +1969,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "`ak.realm.media_service` is missing the required non-empty `foci[]` list. Services MUST reject payloads that do not declare explicit media foci and MUST NOT infer a focus from unrelated endpoint fields. See zh/crypto-media/media-service-binding.md §2.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::MEDIA_SOURCE_UNAVAILABLE,
-        applies_to: &["event_envelope", "service_call"],
-        description: "The source media required for recording or transcription was unavailable.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::MEMBER_IDENTITY_PROOF_INVALID,
         applies_to: &["event_envelope", "state_resolution"],
         description: "The MemberIdentity object carried by ak.member.identity.update failed proof validation: proof.payload_digest does not equal the sha256 of the proof-less MemberIdentity RFC 8785 JCS canonical bytes, the signature does not verify under proof.verification_method, or the method is not controlled by the disclosed subject_actor_id. The event MUST NOT be promoted to a verified display identity. See zh/sync/client-sync.md §8.1.",
@@ -2137,7 +1986,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::MEMBER_IDENTITY_UNKNOWN_SEGMENT,
         applies_to: &["event_envelope", "schema_validation"],
-        description: "A ak.member.identity.update declared a segment value outside the v1 core enum (member_identity). Receivers MUST reject unknown segment values until a schema / profile revision extends the enum. See zh/sync/client-sync.md §8.1.",
+        description: "An ak.member.identity_update plaintext segment key or structure violates the closed member-identity.schema.json segment contract.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MIMI_DRAFT_UNSUPPORTED,
@@ -2275,19 +2124,9 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "The closed ordered pair is not exactly one root-signed ak.realm.create followed by one founding-device-signed ak.device.authorize, or atomic validation failed. No partial write is permitted.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::PERMISSION_DENIED,
-        applies_to: &["event_envelope", "service_call"],
-        description: "A recording or transcription backend could not obtain the required media permission.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::PIN_TARGET_NOT_PINNED,
         applies_to: &["event_envelope", "state_resolution"],
         description: "Sub-reason for failed_precondition when the target is absent from the pin_scope roster immediately before ak.pin.reorder in authority Commit order. The rejected reorder leaves the current roster and revision unchanged. See zh/models/pins.md section 4.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::POLICY_DENIED,
-        applies_to: &["auth_decision", "service_call"],
-        description: "A Realm, organization, account, holder-disclosure, agent, or deployment policy explicitly denied the requested operation after syntactic validation and authentication succeeded. Use a narrower code when a more specific registry entry applies. See zh/crypto-media/device-lifecycle.md and zh/identity/identity-handles.md.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::POLICY_REVISION_GAP,
@@ -2362,7 +2201,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::PROFILE_UNAVAILABLE,
         applies_to: &["service_call"],
-        description: "Per-actor outcome of ak.self.actor_profile.read.resolve.v1. Unknown actor, actor without an accepted global profile, actor that is not an effective joined member of the request realm_id, and a caller not authorized for that actor MUST all report this single value, so the only outward carrier for PCR-resident ak.profile.create / ak.profile.update cannot be used to probe membership or account existence. See zh/discovery/profiles-presence.md §2.3.",
+        description: "Per-actor outcome of ak.self.actor_profile.read.resolve.v1. Unknown actor, actor without an accepted global profile, actor that is not an effective joined member of the request realm_id, and a caller not authorized for that actor MUST all report this single value, so the only outward carrier for PCR-resident ak.actor_profile.create / ak.actor_profile.update cannot be used to probe membership or account existence. See zh/discovery/profiles-presence.md §2.3.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PROJECTION_INCOMPLETE,
@@ -2380,14 +2219,14 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A runtime key-pairing or session-grant proof (DID `assertionMethod` signature, agent_key_proof transcript, etc.) failed signature verification, transcript binding, or `proof_kind` check. Distinct from `signature_invalid` in that the wire shape was syntactically valid but the proof semantics did not bind to the expected principal / nonce / audience. See zh/identity/key-management.md §3.6.2. For issue_recovery_completion_grant only, paired with HTTP 401 reauthentication_required, it exclusively means the issuer has serialized against all first acceptances, found no accepted or unresolved operation and confirmed the exact frozen PoP expired; no old-body first acceptance may follow. It permits same-holder client CAS replacement of only the PoP and request digest, with fresh authentication still mandatory. Other proof or current-eligibility errors must not emit this combination. See zh/identity/security-transactions.md section 2.3. For registration, signature_invalid (401) with this reason identifies an invalid control proof or anchor binding.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::PUSH_GATEWAY_UNREACHABLE,
-        applies_to: &["push_notify_response_body"],
-        description: "Per-device rejection reason in ak.edge.push.command.notify.v1: the gateway could not durably take the route over. One of exactly two caller-retryable notify reasons; it MAY carry retry_after_ms, and its presence is the wire signal that the caller â€” not the gateway â€” owns the next attempt. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/discovery/push-notifications.md §5.2.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::PUSH_PAYLOAD_TOO_LARGE,
         applies_to: &["push_notify_response_body"],
-        description: "Per-device rejection reason in ak.edge.push.command.notify.v1: the notification exceeds the push profile, provider, or deployment size limit. Target-level, so the gateway MUST expand it into one same-reason rejected outcome per input device. Terminal until the caller shrinks the payload; MUST NOT carry retry_after_ms. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/discovery/push-notifications.md §5.2.",
+        description: "Per-device rejection reason in ak.edge.push.command.notify.v1: the notification exceeds the push profile, provider, or deployment size limit. Target-level, so the gateway MUST expand it into one same-reason rejected outcome per input device. Terminal until the caller shrinks the payload; MUST NOT carry retry_after_ms. See zh/discovery/push-notifications.md §5.2.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::PUSH_ROUTE_INLINE_REGISTRATION_REQUIRED,
+        applies_to: &["push"],
+        description: "A private push route Event cannot replace the authenticated registration or unregistration operation. Require explicit caller intent.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_ROUTE_LIMIT_EXCEEDED,
@@ -2402,17 +2241,12 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_TARGET_UNKNOWN,
         applies_to: &["push_notify_response_body"],
-        description: "Per-device rejection reason in ak.edge.push.command.notify.v1: the push target is unknown or no longer visible. Target-level, so the gateway MUST expand it into one same-reason rejected outcome per input device. Terminal; not caller-retryable and MUST NOT carry retry_after_ms. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/discovery/push-notifications.md §5.2.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::PUSH_TOKEN_INVALID,
-        applies_to: &["push_notify_response_body"],
-        description: "Per-device rejection reason in ak.edge.push.command.notify.v1: the registered route failed provider validation or is no longer bound to this device. Terminal; the caller SHOULD drop the device registration. Cleanup is addressed by the composite identity â€” the response never returns the raw push_key. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/discovery/push-notifications.md §5.2.",
+        description: "Per-device rejection reason in ak.edge.push.command.notify.v1: the push target is unknown or no longer visible. Target-level, so the gateway MUST expand it into one same-reason rejected outcome per input device. Terminal; not caller-retryable and MUST NOT carry retry_after_ms. See zh/discovery/push-notifications.md §5.2.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::PUSH_TOKEN_UNKNOWN,
         applies_to: &["push_notify_response_body"],
-        description: "Per-device rejection reason in ak.edge.push.command.notify.v1: no active push registration exists for this (push_target_id, device_id). Terminal; the caller SHOULD drop the device registration. Cleanup is addressed by the composite identity â€” the response never returns the raw push_key. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/discovery/push-notifications.md §5.2.",
+        description: "Per-installation rejection reason in ak.edge.push.command.notify.v1. No current registration matches (push_target_id, registration_id) for the authenticated source. The caller SHOULD remove only this exact installation and MUST preserve any successor. The response never returns push_key. See zh/discovery/push-notifications.md §5.2.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::QUARANTINED,
@@ -2433,11 +2267,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::RANK_REBALANCE_STALE_SNAPSHOT,
         applies_to: &["event_envelope", "auth_decision"],
         description: "Sub-reason for failed_precondition when ak.space.rebalance_ranks fails exact CAS against the ordered list snapshot (expected_card_count or expected_list_snapshot_digest mismatch). See zh/models/realm-and-space.md §3.6.1.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::RATE_LIMITED,
-        applies_to: &["push_notify_response_body"],
-        description: "Per-device rejection reason in ak.edge.push.command.notify.v1: gateway-side admission limiting refused durable takeover of this route. One of exactly two caller-retryable notify reasons; it MAY carry retry_after_ms. A route the gateway already accepted is retried by the gateway and never surfaces this reason. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/discovery/push-notifications.md §5.2.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REALM_ALIAS_AUTHORITY_MISMATCH,
@@ -2545,11 +2374,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "A recovery policy publish is the first accepted policy for the exact account_id but does not use `policy_revision=1`. Genesis recovery policies MUST start at policy_revision 1.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::RECOVERY_POLICY_MISMATCH,
-        applies_to: &["device_recovery", "state_resolution"],
-        description: "A key-backup envelope or recovery proof references a `recovery_policy.policy_id` / `policy_revision` that is not the currently accepted policy for the exact account_id. Recovery strands MUST surface this to the user as 'update recovery policy' rather than silently continuing. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/identity/key-management.md §7.5.4 / §7.7 / §8 and zh/identity/security-transactions.md §2.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_POLICY_REVISION_NOT_MONOTONIC,
         applies_to: &["schema_validation", "state_resolution"],
         description: "A recovery policy publish or rotation uses a `policy_revision` that is not strictly greater than the currently accepted policy_revision in the exact account_id's accepted recovery policy history (even when superseding with a new policy_id). Servers MUST reject with 409 Conflict.",
@@ -2633,11 +2457,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::RSVP_OCCURRENCE_NOT_CANONICAL,
         applies_to: &["event_envelope", "schema_validation"],
         description: "payload.occurrence is neither JSON null nor a canonical instance key (YYYY-MM-DD for all-day, YYYY-MM-DDTHH:MM:SS[Zone] for timed), including when its date component is not a real proleptic-Gregorian date. Receivers MUST reject instead of rewriting the key, since the current state subject derives from the signed value. See zh/models/calendar-event.md.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::RUNTIME_KEY_MISSING,
-        applies_to: &["agent_readiness"],
-        description: "Closed generic Agent readiness blocker: no active accepted runtime key exists. It is durable subject-level readiness state and MUST NOT be inferred from a missing session or target-Realm grant.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SCOPE_REF_MISMATCH,
@@ -2725,11 +2544,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "The committed `ak.call.state.session_focus` is authoritative and write-once: once it exists, a connect / token-exchange failure against that focus MUST be surfaced as focus-unavailable (`focus_unavailable_for_client`) and clients MUST NOT silently fall back to a different focus to keep the media path up. Naming the invariant explicitly closes the split-brain attack where two subsets of a conference converge on different SFUs. See zh/crypto-media/media-service-binding.md §5 and §2 (`foci[].health_url`).",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::SESSION_MISSING,
-        applies_to: &["direct_conversation_readiness"],
-        description: "Closed target-specific Direct Conversation readiness blocker: the otherwise authorized Agent has no current session for the requested send path. It MUST NOT appear in generic Agent readiness.",
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::SIDECAR_CREATE_DENIED,
         applies_to: &["auth_decision", "state_resolution", "service_call"],
         description: "Sidecar ensure was denied without revealing whether the controller's native Sidecar or requested source-context mapping already exists. Returned as a generic failed_precondition sub-reason to avoid existence side channels. See zh/models/sidecar.md §3 and §7.",
@@ -2783,16 +2597,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::SPACE_REALM_MISMATCH,
         applies_to: &["event_envelope", "auth_decision"],
         description: "A verified canonical Space parent or Board/List/Strand placement crosses actual Realm identities. Reject with failed_precondition after target readability and evidence checks; no profile exception or automatic Realm rewrite.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::STATE_MISMATCH,
-        applies_to: &["client_sync", "state_resolution"],
-        description: "Local state does not match the authoritative checkpoint; client SHOULD reconcile via backfill or snapshot before continuing.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::STORAGE_FAILED,
-        applies_to: &["event_envelope", "service_call"],
-        description: "Capture artifact persistence or deletion failed in the Arkret blob pipeline.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::STRAND_ALREADY_TERMINAL,
@@ -2890,32 +2694,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         description: "Per-item algorithm-agility failure: a critical digest prefix is not an active digest-suite registry row. Receiver MUST fail closed.",
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::UNSUPPORTED_EVENT_KIND,
-        applies_to: &["event_envelope"],
-        description: "Event kind is not active in the receiver's profile or registry; receiver MUST NOT silently drop, MUST report this code.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::UNSUPPORTED_FEATURE,
-        applies_to: &["service_call", "feature_discovery", "event_envelope"],
-        description: "Implementation does not advertise the feature requested; caller SHOULD downgrade or pick another peer. At event_envelope scope it is the per-item reason_code for a structurally valid Event whose wire feature or producer class has no admissible v1 form, including an MLS Commit carrying ProposalOrRef::Reference. Dual-registered with the top-level service code.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::UNSUPPORTED_HPKE_SUITE,
-        applies_to: &["service_call", "auth_decision"],
-        description: "HPKE suite id on an application-layer committed surface (key-backup recipient_kind=recovery_public_key, member-application encryption_envelope, file-transfer key_envelope) is not an active row in artifacts/registry/hpke-suite-registry.json (unknown, inactive, or reserved-but-not-activated). Receivers MUST fail closed rather than infer suite parameters from the AEAD name. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/identity/key-management.md §7.5.2.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::UNSUPPORTED_PROFILE,
-        applies_to: &["push_notify_response_body"],
-        description: "Per-device rejection reason in ak.edge.push.command.notify.v1: the device has not opted in to the requested notification profile (for example a visible notification sent to a device without visible_notification_opted_in). Terminal; the caller falls back to the blind_wakeup form and MUST NOT resend the same shape. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/discovery/push-notifications.md §5.2.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::UNSUPPORTED_PROTOCOL_VERSION,
-        applies_to: &["feature_discovery", "service_call"],
-        description: "The peer's protocol-family bootstrap discriminator is well formed but unsupported. The consumer rejects the complete service before reading version-specific capability claims or caching its route. Missing or non-string values remain schema_violation. Dual-registered as a reason_code and a top-level service code (see codes[]). See zh/overview/current-contract.md §1 and §4.",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::UNSUPPORTED_SIGNATURE_ALG,
+        code: ReasonCode::UNSUPPORTED_SIGNATURE_ALGORITHM,
         applies_to: &["event_envelope", "auth_decision"],
         description: "Proof / event signature `alg` is not in the conformance signature-algorithm allowlist. See zh/conformance/encoding.md.",
     },

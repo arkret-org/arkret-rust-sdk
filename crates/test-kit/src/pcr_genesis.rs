@@ -104,7 +104,7 @@ impl HumanPcrOriginalsFixture {
                 .as_bytes(),
         );
         let mut payload = DeviceAuthorizePayload {
-            account_generation_cert: Some(crate::endpoint_auth::generation_cert_with_hpke(
+            account_generation_certificate: Some(crate::endpoint_auth::generation_cert_with_hpke(
                 account.clone(),
                 input.device_id.clone(),
                 DidUrl::new(format!("did:key:{root}#{root}")).map_err(anyhow::Error::msg)?,
@@ -113,7 +113,7 @@ impl HumanPcrOriginalsFixture {
                 input.created_at,
                 hpke,
             )?),
-            endpoint_capability_cert: None,
+            endpoint_capability_certificate: None,
             device_id: input.device_id.clone(),
             device_public_key_did: arkret_wire::DidKey::new(format!("did:key:{public}"))
                 .map_err(anyhow::Error::msg)?,
@@ -143,7 +143,7 @@ impl HumanPcrOriginalsFixture {
             did_webvh_control_proof,
             generation_entries: vec![arkret_wire::EndpointGenerationEntry {
                 certificate: payload
-                    .account_generation_cert
+                    .account_generation_certificate
                     .clone()
                     .ok_or_else(|| anyhow::anyhow!("missing anchor certificate"))?,
                 policy_updates: Vec::new(),
@@ -151,7 +151,7 @@ impl HumanPcrOriginalsFixture {
             capability_certificates: Vec::new(),
         };
         let endpoint_auth_bundle = arkret_wire::EndpointAuthBundleEntry {
-            endpoint_auth_bundle_id: bundle.content_id()?,
+            endpoint_bundle_id: bundle.content_id()?,
             bundle,
         };
         payload.device_signature =

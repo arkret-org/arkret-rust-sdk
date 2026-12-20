@@ -350,28 +350,32 @@ fn registration_evidence_jws_matches_schema_and_rejects_raw_or_prefixed_signatur
         object["context"],
         "ak.registration_did_evidence_control_proof.v1"
     );
+    let mut legacy_json = serde_json::to_value(&draft).unwrap();
+    legacy_json["control_proof"]
+        .as_object_mut()
+        .unwrap()
+        .remove("signature");
+    legacy_json["control_proof"]["jws"] =
+        json!(crate::jws::sign_jws_ed25519(&binding, &SigningKey::from_bytes(&root_seed)).unwrap());
+    assert!(registry.validate_value(schema, &legacy_json).is_err());
+    assert!(serde_json::from_value::<RegistrationDidEvidenceDraft>(legacy_json).is_err());
+
     let mut legacy = draft;
-    legacy.control_proof.jws =
+    legacy.control_proof.signature =
         base64url_encode(SigningKey::from_bytes(&root_seed).sign(&binding).to_bytes());
-    assert!(
-        registry
-            .validate_value(schema, &serde_json::to_value(&legacy).unwrap())
-            .is_err()
-    );
-    assert!(
-        serde_json::from_value::<RegistrationDidEvidenceDraft>(
-            serde_json::to_value(&legacy).unwrap()
-        )
-        .is_err()
-    );
     assert!(verify_inception_evidence_draft(&prepared.submit_body, &legacy).is_err());
     let prefixed = [
         b"ak.registration_did_evidence_control_proof.v1\n".as_slice(),
         &binding,
     ]
     .concat();
-    legacy.control_proof.jws =
-        crate::jws::sign_jws_ed25519(&prefixed, &SigningKey::from_bytes(&root_seed)).unwrap();
+    legacy.control_proof.signature =
+        crate::jws::sign_jws_ed25519(&prefixed, &SigningKey::from_bytes(&root_seed))
+            .unwrap()
+            .split_once("..")
+            .unwrap()
+            .1
+            .to_owned();
     assert!(verify_inception_evidence_draft(&prepared.submit_body, &legacy).is_err());
 }
 
@@ -415,12 +419,12 @@ fn registration_control_jws_verifies_the_independent_spec_known_answer() {
     let key = crate::proof::PublicKeyMaterial::Ed25519Multibase {
         value: arkret_canonical::ed25519_pubkey_to_did_key_multibase(&key_bytes),
     };
-    crate::proof::verify_detached_jws_over(
-        evidence["control_proof"]["jws"].as_str().unwrap(),
-        &bytes,
-        &key,
+    let effective_jws = arkret_wire::reconstruct_effective_detached_jws(
+        evidence["control_proof"]["signature"].as_str(),
+        None,
     )
     .unwrap();
+    crate::proof::verify_detached_jws_over(&effective_jws, &bytes, &key).unwrap();
 }
 
 #[test]
@@ -436,7 +440,7 @@ fn frozen_registration_evidence_rejects_mutation_and_omission() {
     assert!(verify_inception_evidence_draft(&prepared.submit_body, &mutated).is_err());
 
     let mut signature_invalid = draft.clone();
-    signature_invalid.control_proof.jws = "AA".to_owned();
+    signature_invalid.control_proof.signature = "AA".to_owned();
     assert!(verify_inception_evidence_draft(&prepared.submit_body, &signature_invalid).is_err());
 
     let mut wrong_head_pin = draft.clone();

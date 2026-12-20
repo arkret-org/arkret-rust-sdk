@@ -38,13 +38,13 @@ fn authority() -> MimiDirectoryAuthority {
 }
 fn sign(mut directory: ProviderDirectory) -> ProviderDirectory {
     directory.proof.0.payload_digest = Some(directory.payload_digest().unwrap());
-    directory.proof.0.jws = Some(
-        arkret_signatures::sign_ed25519_detached_jws(
-            &key(),
-            &directory.proof_binding_bytes().unwrap(),
-        )
-        .unwrap(),
-    );
+    let jws = arkret_signatures::sign_ed25519_detached_jws(
+        &key(),
+        &directory.proof_binding_bytes().unwrap(),
+    )
+    .unwrap();
+    directory.proof.0.signature = Some(jws.split_once("..").unwrap().1.to_owned());
+    directory.proof.0.jws = None;
     directory
 }
 fn directory() -> ProviderDirectory {
@@ -61,7 +61,7 @@ fn directory() -> ProviderDirectory {
         },
         "proof":{"verification_method":"did:web:provider.example#assertion",
             "created_at":arkret_canonical::format_timestamp_canonical(now()),
-            "payload_digest":format!("sha256:{}","0".repeat(64)),"jws":"eyJhbGciOiJFZDI1NTE5In0..AA"}
+            "payload_digest":format!("sha256:{}","0".repeat(64)),"signature":"A".repeat(86)}
     })).unwrap())
 }
 fn accepts(value: ProviderDirectory) -> bool {
@@ -131,25 +131,23 @@ fn projection_digest_and_all_security_metadata_substitutions_fail() {
 #[test]
 fn projection_only_and_adjacent_context_signatures_are_not_directory_proofs() {
     let mut value = directory();
-    value.proof.0.jws = Some(
-        arkret_signatures::sign_ed25519_detached_jws(
-            &key(),
-            &value.unsigned_projection_bytes().unwrap(),
-        )
-        .unwrap(),
-    );
+    let jws = arkret_signatures::sign_ed25519_detached_jws(
+        &key(),
+        &value.unsigned_projection_bytes().unwrap(),
+    )
+    .unwrap();
+    value.proof.0.signature = Some(jws.split_once("..").unwrap().1.to_owned());
     assert!(!accepts(value));
     let mut value = directory();
     let mut binding: serde_json::Value =
         serde_json::from_slice(&value.proof_binding_bytes().unwrap()).unwrap();
     binding["context"] = json!(arkret_wire::ProofContextId::EVENT_PROOF_V1);
-    value.proof.0.jws = Some(
-        arkret_signatures::sign_ed25519_detached_jws(
-            &key(),
-            &arkret_canonical::canonical_json_bytes(&binding).unwrap(),
-        )
-        .unwrap(),
-    );
+    let jws = arkret_signatures::sign_ed25519_detached_jws(
+        &key(),
+        &arkret_canonical::canonical_json_bytes(&binding).unwrap(),
+    )
+    .unwrap();
+    value.proof.0.signature = Some(jws.split_once("..").unwrap().1.to_owned());
     assert!(!accepts(value));
 }
 

@@ -95,7 +95,7 @@ def conditional_closed_union(node: dict) -> dict | None:
 class Generator:
     def decimal_kind(self, node: dict, pointer: str) -> str | None:
         target = normalize(node.get("$ref", ""), pointer)
-        for kind in ("uint64_decimal", "nonnegative_int64_decimal"):
+        for kind in ("uint64_decimal", "positive_uint64_decimal", "nonnegative_int64_decimal"):
             if target == "decimal-integers.schema.json#/$defs/" + kind:
                 return kind
         return None

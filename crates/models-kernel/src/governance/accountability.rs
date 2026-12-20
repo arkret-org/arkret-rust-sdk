@@ -300,7 +300,7 @@ mod projection_tests {
                 "verification_method": "did:web:alice.example#key-1",
                 "payload_digest": format!("sha256:{}", "3".repeat(64)),
                 "created_at": "2026-01-01T00:00:00.000Z",
-                "jws": "eyJhbGciOiJFZERTQSJ9..c2lnbmF0dXJl"
+                "signature": "A".repeat(86)
             }
         });
         if let Some(expires_at) = expires_at {

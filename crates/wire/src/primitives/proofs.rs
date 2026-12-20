@@ -186,6 +186,13 @@ pub fn reconstruct_effective_detached_jws(
                     "proof JWS is not compact detached JWS".to_owned(),
                 ));
             }
+            if detached.starts_with("eyJhbGciOiJFZDI1NTE5")
+                || detached.starts_with("eyJhbGciOiJFZERTQ")
+            {
+                return Err(WireError::Protocol(
+                    "signature_carrier_mismatch: Ed25519 proofs must use bare signature and omit jws".to_owned(),
+                ));
+            }
             Ok(detached.to_owned())
         }
         (Some(_), Some(_)) => Err(WireError::Protocol(
@@ -279,8 +286,16 @@ impl UnsignedPayloadProof {
         Ok(())
     }
 
-    pub fn finalize(self, jws: impl Into<String>) -> Result<PayloadProof> {
+    pub fn finalize(self, jws_or_signature: impl Into<String>) -> Result<PayloadProof> {
         self.validate_production()?;
+        let value = jws_or_signature.into();
+        let (signature, jws) = if let Some(sig) = value.strip_prefix("eyJhbGciOiJFZDI1NTE5In0..") {
+            (Some(sig.to_owned()), None)
+        } else if is_raw_ed25519_signature(&value) {
+            (Some(value), None)
+        } else {
+            (None, Some(value))
+        };
         let proof = PayloadProof {
             verification_method: self.verification_method,
             payload_digest: Some(self.payload_digest),
@@ -288,8 +303,8 @@ impl UnsignedPayloadProof {
             domain: self.domain,
             audience: self.audience,
             proof_purpose: self.proof_purpose,
-            signature: None,
-            jws: Some(jws.into()),
+            signature,
+            jws,
         };
         proof.validate_production()?;
         Ok(proof)

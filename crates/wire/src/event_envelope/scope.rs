@@ -545,8 +545,8 @@ impl Event {
                         | EventKind::RealmActorManagerChange
                         | EventKind::DeviceAuthorize
                         | EventKind::DeviceRevoke
-                        | EventKind::ProfileCreate
-                        | EventKind::ProfileUpdate
+                        | EventKind::ActorProfileCreate
+                        | EventKind::ActorProfileUpdate
                 ))
                 || (matches!(self.actor_id, ActorId::Service { .. })
                     && (matches!(

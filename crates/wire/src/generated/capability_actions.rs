@@ -11,12 +11,15 @@ pub enum CapabilityActionId {
     AgentActionApprove,
     AgentActionReject,
     AgentActionRequest,
+    AgentDeactivate,
     AgentJoin,
     AgentKeyAuthorize,
     AgentKeyRevoke,
+    AgentPause,
     AgentProvisionIdentity,
     AgentPublish,
     AgentReplaceParticipation,
+    AgentResume,
     AppletBotProvision,
     AppletBridgeError,
     AppletConfigure,
@@ -85,6 +88,7 @@ pub enum CapabilityActionId {
     RealmArchive,
     RealmAuthorityReset,
     RealmCreate,
+    RealmDefaultStrandSet,
     RealmDiscover,
     RealmFreeze,
     RealmGhostAudit,
@@ -103,7 +107,6 @@ pub enum CapabilityActionId {
     RealmPreviewPolicy,
     RealmProfile,
     RealmSearchPolicy,
-    RealmSetDefaultStrand,
     RealmTombstone,
     RealmInviteLinkAccept,
     RealmInviteLinkCreate,
@@ -116,19 +119,16 @@ pub enum CapabilityActionId {
     RsvpSet,
     SchemaDefine,
     SelfAccountStreamSubscribeV1,
-    SelfAgentDeactivate,
-    SelfAgentPause,
-    SelfAgentResume,
     SelfBlobCommandPresignV1,
     SelfBlobCommandUploadV1,
     SelfBlobResourceGetV1,
     SelfBlobResourceHeadV1,
     SelfCommittedEventReadScanV1,
     SelfCommittedEventStreamSubscribeV1,
+    SelfKeysBackupCommandUnlockV1,
+    SelfKeysBackupReadListV1,
+    SelfKeysBackupResourceReplaceV1,
     SelfKeysBackupUnlockChallengeCommandIssueV1,
-    SelfKeysBackupsCommandUnlockV1,
-    SelfKeysBackupsReadListV1,
-    SelfKeysBackupsResourceReplaceV1,
     SelfRealmStateSnapshotHeadReadResolveV1,
     SelfRealmStateSnapshotResourceGetV1,
     SidecarEndpointConfirm,
@@ -160,12 +160,15 @@ impl CapabilityActionId {
         Self::AgentActionApprove,
         Self::AgentActionReject,
         Self::AgentActionRequest,
+        Self::AgentDeactivate,
         Self::AgentJoin,
         Self::AgentKeyAuthorize,
         Self::AgentKeyRevoke,
+        Self::AgentPause,
         Self::AgentProvisionIdentity,
         Self::AgentPublish,
         Self::AgentReplaceParticipation,
+        Self::AgentResume,
         Self::AppletBotProvision,
         Self::AppletBridgeError,
         Self::AppletConfigure,
@@ -234,6 +237,7 @@ impl CapabilityActionId {
         Self::RealmArchive,
         Self::RealmAuthorityReset,
         Self::RealmCreate,
+        Self::RealmDefaultStrandSet,
         Self::RealmDiscover,
         Self::RealmFreeze,
         Self::RealmGhostAudit,
@@ -252,7 +256,6 @@ impl CapabilityActionId {
         Self::RealmPreviewPolicy,
         Self::RealmProfile,
         Self::RealmSearchPolicy,
-        Self::RealmSetDefaultStrand,
         Self::RealmTombstone,
         Self::RealmInviteLinkAccept,
         Self::RealmInviteLinkCreate,
@@ -265,19 +268,16 @@ impl CapabilityActionId {
         Self::RsvpSet,
         Self::SchemaDefine,
         Self::SelfAccountStreamSubscribeV1,
-        Self::SelfAgentDeactivate,
-        Self::SelfAgentPause,
-        Self::SelfAgentResume,
         Self::SelfBlobCommandPresignV1,
         Self::SelfBlobCommandUploadV1,
         Self::SelfBlobResourceGetV1,
         Self::SelfBlobResourceHeadV1,
         Self::SelfCommittedEventReadScanV1,
         Self::SelfCommittedEventStreamSubscribeV1,
+        Self::SelfKeysBackupCommandUnlockV1,
+        Self::SelfKeysBackupReadListV1,
+        Self::SelfKeysBackupResourceReplaceV1,
         Self::SelfKeysBackupUnlockChallengeCommandIssueV1,
-        Self::SelfKeysBackupsCommandUnlockV1,
-        Self::SelfKeysBackupsReadListV1,
-        Self::SelfKeysBackupsResourceReplaceV1,
         Self::SelfRealmStateSnapshotHeadReadResolveV1,
         Self::SelfRealmStateSnapshotResourceGetV1,
         Self::SidecarEndpointConfirm,
@@ -307,12 +307,15 @@ impl CapabilityActionId {
     pub const AGENT_ACTION_APPROVE: &'static str = "ak.agent.action_approve";
     pub const AGENT_ACTION_REJECT: &'static str = "ak.agent.action_reject";
     pub const AGENT_ACTION_REQUEST: &'static str = "ak.agent.action_request";
+    pub const AGENT_DEACTIVATE: &'static str = "ak.agent.deactivate";
     pub const AGENT_JOIN: &'static str = "ak.agent.join";
     pub const AGENT_KEY_AUTHORIZE: &'static str = "ak.agent.key.authorize";
     pub const AGENT_KEY_REVOKE: &'static str = "ak.agent.key.revoke";
+    pub const AGENT_PAUSE: &'static str = "ak.agent.pause";
     pub const AGENT_PROVISION_IDENTITY: &'static str = "ak.agent.provision_identity";
     pub const AGENT_PUBLISH: &'static str = "ak.agent.publish";
     pub const AGENT_REPLACE_PARTICIPATION: &'static str = "ak.agent.replace_participation";
+    pub const AGENT_RESUME: &'static str = "ak.agent.resume";
     pub const APPLET_BOT_PROVISION: &'static str = "ak.applet.bot.provision";
     pub const APPLET_BRIDGE_ERROR: &'static str = "ak.applet.bridge_error";
     pub const APPLET_CONFIGURE: &'static str = "ak.applet.configure";
@@ -381,6 +384,7 @@ impl CapabilityActionId {
     pub const REALM_ARCHIVE: &'static str = "ak.realm.archive";
     pub const REALM_AUTHORITY_RESET: &'static str = "ak.realm.authority.reset";
     pub const REALM_CREATE: &'static str = "ak.realm.create";
+    pub const REALM_DEFAULT_STRAND_SET: &'static str = "ak.realm.default_strand.set";
     pub const REALM_DISCOVER: &'static str = "ak.realm.discover";
     pub const REALM_FREEZE: &'static str = "ak.realm.freeze";
     pub const REALM_GHOST_AUDIT: &'static str = "ak.realm.ghost.audit";
@@ -400,7 +404,6 @@ impl CapabilityActionId {
     pub const REALM_PREVIEW_POLICY: &'static str = "ak.realm.preview_policy";
     pub const REALM_PROFILE: &'static str = "ak.realm.profile";
     pub const REALM_SEARCH_POLICY: &'static str = "ak.realm.search_policy";
-    pub const REALM_SET_DEFAULT_STRAND: &'static str = "ak.realm.set_default_strand";
     pub const REALM_TOMBSTONE: &'static str = "ak.realm.tombstone";
     pub const REALM_INVITE_LINK_ACCEPT: &'static str = "ak.realm_invite_link.accept";
     pub const REALM_INVITE_LINK_CREATE: &'static str = "ak.realm_invite_link.create";
@@ -414,9 +417,6 @@ impl CapabilityActionId {
     pub const SCHEMA_DEFINE: &'static str = "ak.schema.define";
     pub const SELF_ACCOUNT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.account.stream.subscribe.v1";
-    pub const SELF_AGENT_DEACTIVATE: &'static str = "ak.self.agent.deactivate";
-    pub const SELF_AGENT_PAUSE: &'static str = "ak.self.agent.pause";
-    pub const SELF_AGENT_RESUME: &'static str = "ak.self.agent.resume";
     pub const SELF_BLOB_COMMAND_PRESIGN_V1: &'static str = "ak.self.blob.command.presign.v1";
     pub const SELF_BLOB_COMMAND_UPLOAD_V1: &'static str = "ak.self.blob.command.upload.v1";
     pub const SELF_BLOB_RESOURCE_GET_V1: &'static str = "ak.self.blob.resource.get.v1";
@@ -425,13 +425,13 @@ impl CapabilityActionId {
         "ak.self.committed_event.read.scan.v1";
     pub const SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.committed_event.stream.subscribe.v1";
+    pub const SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1: &'static str =
+        "ak.self.keys.backup.command.unlock.v1";
+    pub const SELF_KEYS_BACKUP_READ_LIST_V1: &'static str = "ak.self.keys.backup.read.list.v1";
+    pub const SELF_KEYS_BACKUP_RESOURCE_REPLACE_V1: &'static str =
+        "ak.self.keys.backup.resource.replace.v1";
     pub const SELF_KEYS_BACKUP_UNLOCK_CHALLENGE_COMMAND_ISSUE_V1: &'static str =
         "ak.self.keys.backup.unlock_challenge.command.issue.v1";
-    pub const SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1: &'static str =
-        "ak.self.keys.backups.command.unlock.v1";
-    pub const SELF_KEYS_BACKUPS_READ_LIST_V1: &'static str = "ak.self.keys.backups.read.list.v1";
-    pub const SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1: &'static str =
-        "ak.self.keys.backups.resource.replace.v1";
     pub const SELF_REALM_STATE_SNAPSHOT_HEAD_READ_RESOLVE_V1: &'static str =
         "ak.self.realm_state_snapshot.head.read.resolve.v1";
     pub const SELF_REALM_STATE_SNAPSHOT_RESOURCE_GET_V1: &'static str =
@@ -464,12 +464,15 @@ impl CapabilityActionId {
             Self::AgentActionApprove => Self::AGENT_ACTION_APPROVE,
             Self::AgentActionReject => Self::AGENT_ACTION_REJECT,
             Self::AgentActionRequest => Self::AGENT_ACTION_REQUEST,
+            Self::AgentDeactivate => Self::AGENT_DEACTIVATE,
             Self::AgentJoin => Self::AGENT_JOIN,
             Self::AgentKeyAuthorize => Self::AGENT_KEY_AUTHORIZE,
             Self::AgentKeyRevoke => Self::AGENT_KEY_REVOKE,
+            Self::AgentPause => Self::AGENT_PAUSE,
             Self::AgentProvisionIdentity => Self::AGENT_PROVISION_IDENTITY,
             Self::AgentPublish => Self::AGENT_PUBLISH,
             Self::AgentReplaceParticipation => Self::AGENT_REPLACE_PARTICIPATION,
+            Self::AgentResume => Self::AGENT_RESUME,
             Self::AppletBotProvision => Self::APPLET_BOT_PROVISION,
             Self::AppletBridgeError => Self::APPLET_BRIDGE_ERROR,
             Self::AppletConfigure => Self::APPLET_CONFIGURE,
@@ -538,6 +541,7 @@ impl CapabilityActionId {
             Self::RealmArchive => Self::REALM_ARCHIVE,
             Self::RealmAuthorityReset => Self::REALM_AUTHORITY_RESET,
             Self::RealmCreate => Self::REALM_CREATE,
+            Self::RealmDefaultStrandSet => Self::REALM_DEFAULT_STRAND_SET,
             Self::RealmDiscover => Self::REALM_DISCOVER,
             Self::RealmFreeze => Self::REALM_FREEZE,
             Self::RealmGhostAudit => Self::REALM_GHOST_AUDIT,
@@ -556,7 +560,6 @@ impl CapabilityActionId {
             Self::RealmPreviewPolicy => Self::REALM_PREVIEW_POLICY,
             Self::RealmProfile => Self::REALM_PROFILE,
             Self::RealmSearchPolicy => Self::REALM_SEARCH_POLICY,
-            Self::RealmSetDefaultStrand => Self::REALM_SET_DEFAULT_STRAND,
             Self::RealmTombstone => Self::REALM_TOMBSTONE,
             Self::RealmInviteLinkAccept => Self::REALM_INVITE_LINK_ACCEPT,
             Self::RealmInviteLinkCreate => Self::REALM_INVITE_LINK_CREATE,
@@ -569,9 +572,6 @@ impl CapabilityActionId {
             Self::RsvpSet => Self::RSVP_SET,
             Self::SchemaDefine => Self::SCHEMA_DEFINE,
             Self::SelfAccountStreamSubscribeV1 => Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
-            Self::SelfAgentDeactivate => Self::SELF_AGENT_DEACTIVATE,
-            Self::SelfAgentPause => Self::SELF_AGENT_PAUSE,
-            Self::SelfAgentResume => Self::SELF_AGENT_RESUME,
             Self::SelfBlobCommandPresignV1 => Self::SELF_BLOB_COMMAND_PRESIGN_V1,
             Self::SelfBlobCommandUploadV1 => Self::SELF_BLOB_COMMAND_UPLOAD_V1,
             Self::SelfBlobResourceGetV1 => Self::SELF_BLOB_RESOURCE_GET_V1,
@@ -580,12 +580,12 @@ impl CapabilityActionId {
             Self::SelfCommittedEventStreamSubscribeV1 => {
                 Self::SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1
             }
+            Self::SelfKeysBackupCommandUnlockV1 => Self::SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1,
+            Self::SelfKeysBackupReadListV1 => Self::SELF_KEYS_BACKUP_READ_LIST_V1,
+            Self::SelfKeysBackupResourceReplaceV1 => Self::SELF_KEYS_BACKUP_RESOURCE_REPLACE_V1,
             Self::SelfKeysBackupUnlockChallengeCommandIssueV1 => {
                 Self::SELF_KEYS_BACKUP_UNLOCK_CHALLENGE_COMMAND_ISSUE_V1
             }
-            Self::SelfKeysBackupsCommandUnlockV1 => Self::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1,
-            Self::SelfKeysBackupsReadListV1 => Self::SELF_KEYS_BACKUPS_READ_LIST_V1,
-            Self::SelfKeysBackupsResourceReplaceV1 => Self::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1,
             Self::SelfRealmStateSnapshotHeadReadResolveV1 => {
                 Self::SELF_REALM_STATE_SNAPSHOT_HEAD_READ_RESOLVE_V1
             }
@@ -622,12 +622,15 @@ impl CapabilityActionId {
             Self::AGENT_ACTION_APPROVE => Some(Self::AgentActionApprove),
             Self::AGENT_ACTION_REJECT => Some(Self::AgentActionReject),
             Self::AGENT_ACTION_REQUEST => Some(Self::AgentActionRequest),
+            Self::AGENT_DEACTIVATE => Some(Self::AgentDeactivate),
             Self::AGENT_JOIN => Some(Self::AgentJoin),
             Self::AGENT_KEY_AUTHORIZE => Some(Self::AgentKeyAuthorize),
             Self::AGENT_KEY_REVOKE => Some(Self::AgentKeyRevoke),
+            Self::AGENT_PAUSE => Some(Self::AgentPause),
             Self::AGENT_PROVISION_IDENTITY => Some(Self::AgentProvisionIdentity),
             Self::AGENT_PUBLISH => Some(Self::AgentPublish),
             Self::AGENT_REPLACE_PARTICIPATION => Some(Self::AgentReplaceParticipation),
+            Self::AGENT_RESUME => Some(Self::AgentResume),
             Self::APPLET_BOT_PROVISION => Some(Self::AppletBotProvision),
             Self::APPLET_BRIDGE_ERROR => Some(Self::AppletBridgeError),
             Self::APPLET_CONFIGURE => Some(Self::AppletConfigure),
@@ -696,6 +699,7 @@ impl CapabilityActionId {
             Self::REALM_ARCHIVE => Some(Self::RealmArchive),
             Self::REALM_AUTHORITY_RESET => Some(Self::RealmAuthorityReset),
             Self::REALM_CREATE => Some(Self::RealmCreate),
+            Self::REALM_DEFAULT_STRAND_SET => Some(Self::RealmDefaultStrandSet),
             Self::REALM_DISCOVER => Some(Self::RealmDiscover),
             Self::REALM_FREEZE => Some(Self::RealmFreeze),
             Self::REALM_GHOST_AUDIT => Some(Self::RealmGhostAudit),
@@ -714,7 +718,6 @@ impl CapabilityActionId {
             Self::REALM_PREVIEW_POLICY => Some(Self::RealmPreviewPolicy),
             Self::REALM_PROFILE => Some(Self::RealmProfile),
             Self::REALM_SEARCH_POLICY => Some(Self::RealmSearchPolicy),
-            Self::REALM_SET_DEFAULT_STRAND => Some(Self::RealmSetDefaultStrand),
             Self::REALM_TOMBSTONE => Some(Self::RealmTombstone),
             Self::REALM_INVITE_LINK_ACCEPT => Some(Self::RealmInviteLinkAccept),
             Self::REALM_INVITE_LINK_CREATE => Some(Self::RealmInviteLinkCreate),
@@ -727,9 +730,6 @@ impl CapabilityActionId {
             Self::RSVP_SET => Some(Self::RsvpSet),
             Self::SCHEMA_DEFINE => Some(Self::SchemaDefine),
             Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1 => Some(Self::SelfAccountStreamSubscribeV1),
-            Self::SELF_AGENT_DEACTIVATE => Some(Self::SelfAgentDeactivate),
-            Self::SELF_AGENT_PAUSE => Some(Self::SelfAgentPause),
-            Self::SELF_AGENT_RESUME => Some(Self::SelfAgentResume),
             Self::SELF_BLOB_COMMAND_PRESIGN_V1 => Some(Self::SelfBlobCommandPresignV1),
             Self::SELF_BLOB_COMMAND_UPLOAD_V1 => Some(Self::SelfBlobCommandUploadV1),
             Self::SELF_BLOB_RESOURCE_GET_V1 => Some(Self::SelfBlobResourceGetV1),
@@ -738,13 +738,13 @@ impl CapabilityActionId {
             Self::SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1 => {
                 Some(Self::SelfCommittedEventStreamSubscribeV1)
             }
+            Self::SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1 => Some(Self::SelfKeysBackupCommandUnlockV1),
+            Self::SELF_KEYS_BACKUP_READ_LIST_V1 => Some(Self::SelfKeysBackupReadListV1),
+            Self::SELF_KEYS_BACKUP_RESOURCE_REPLACE_V1 => {
+                Some(Self::SelfKeysBackupResourceReplaceV1)
+            }
             Self::SELF_KEYS_BACKUP_UNLOCK_CHALLENGE_COMMAND_ISSUE_V1 => {
                 Some(Self::SelfKeysBackupUnlockChallengeCommandIssueV1)
-            }
-            Self::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1 => Some(Self::SelfKeysBackupsCommandUnlockV1),
-            Self::SELF_KEYS_BACKUPS_READ_LIST_V1 => Some(Self::SelfKeysBackupsReadListV1),
-            Self::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1 => {
-                Some(Self::SelfKeysBackupsResourceReplaceV1)
             }
             Self::SELF_REALM_STATE_SNAPSHOT_HEAD_READ_RESOLVE_V1 => {
                 Some(Self::SelfRealmStateSnapshotHeadReadResolveV1)

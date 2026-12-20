@@ -117,6 +117,10 @@ enum RegisteredContent {
     Space {
         metadata: Slot,
     },
+    Relation {
+        fields: Slot,
+        reason: Slot,
+    },
     Strand {
         metadata: Slot,
         content: Slot,
@@ -130,6 +134,7 @@ enum RegisteredPatch {
     Space(Patch),
     Strand(Patch),
     Tracks(Patch),
+    Relation(Patch),
 }
 
 fn strand_slots(object: &Value) -> Result<RegisteredContent> {
@@ -194,10 +199,23 @@ impl TryFrom<&Event> for RegisteredContent {
             EventKind::SpaceCreate => Self::Space {
                 metadata: read_slot(body.get("object").and_then(|v| v.get("encrypted_metadata")))?,
             },
+            EventKind::RelationCreate => Self::Relation {
+                fields: read_slot(body.get("relation").and_then(|v| v.get("encrypted_fields")))?,
+                reason: Option::None,
+            },
+            EventKind::RelationReplace => Self::Relation {
+                fields: read_slot(body.get("relation").and_then(|v| v.get("encrypted_fields")))?,
+                reason: read_slot(body.get("encrypted_reason"))?,
+            },
+            EventKind::RelationTombstone => Self::Relation {
+                fields: Option::None,
+                reason: read_slot(body.get("encrypted_reason"))?,
+            },
             EventKind::StrandCreate => strand_slots(body.get("object").unwrap_or(&Value::Null))?,
             EventKind::SpaceUpdate => patch(RegisteredPatch::Space)?,
             EventKind::StrandUpdate => patch(RegisteredPatch::Strand)?,
             EventKind::StrandTracksUpdate => patch(RegisteredPatch::Tracks)?,
+            EventKind::RelationUpdate => patch(RegisteredPatch::Relation)?,
             _ => Self::None,
         })
     }
@@ -228,6 +246,10 @@ pub fn registered_content_slots(event: &Event) -> Result<Vec<EventContentEnvelop
         Rsvp(slot) => push("/payload/entry/encrypted_response", slot),
         MemberIdentity(slot) => push("/payload/identity_payload/encrypted_payload", slot),
         Space { metadata } => push("/payload/object/encrypted_metadata", metadata),
+        Relation { fields, reason } => {
+            push("/payload/relation/encrypted_fields", fields);
+            push("/payload/encrypted_reason", reason);
+        }
         Strand {
             metadata,
             content,
@@ -246,22 +268,26 @@ pub fn registered_content_slots(event: &Event) -> Result<Vec<EventContentEnvelop
 fn project_patch(update: &RegisteredPatch, out: &mut Vec<EventContentEnvelope>) -> Result<()> {
     use RegisteredPatch::*;
     let patch = match update {
-        Space(patch) | Strand(patch) | Tracks(patch) => patch,
+        Space(patch) | Strand(patch) | Tracks(patch) | Relation(patch) => patch,
     };
     for (path, operation) in patch.iter() {
         let segments = parse_object_path(path)?;
         let fields = segments.iter().map(String::as_str).collect::<Vec<_>>();
         let slot = match fields.as_slice() {
-            ["encrypted_metadata"] => true,
-            ["encrypted_content"] => !matches!(update, Space(_)),
+            ["encrypted_metadata"] => !matches!(update, Relation(_)),
+            ["encrypted_content"] => !matches!(update, Space(_) | Relation(_)),
             ["tracks", "synthesis", "encrypted_content"] => matches!(update, Strand(_)),
+            ["encrypted_fields"] => matches!(update, Relation(_)),
             _ => false,
         };
         // Patching inside an envelope is never a new complete content intent.
         let partial = matches!(
             fields.as_slice(),
-            ["encrypted_content" | "encrypted_metadata", _, ..]
-                | ["tracks", "synthesis", "encrypted_content", _, ..]
+            [
+                "encrypted_content" | "encrypted_metadata" | "encrypted_fields",
+                _,
+                ..
+            ] | ["tracks", "synthesis", "encrypted_content", _, ..]
         );
         if partial {
             return Err(invalid(

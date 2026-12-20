@@ -110,7 +110,7 @@ pub fn structural_only_detached_jws(payload_digest: &Hash) -> String {
         .rsplit(':')
         .next()
         .unwrap_or_default();
-    format!("eyJhbGciOiJFZDI1NTE5In0..{digest_hex}")
+    format!("eyJhbGciOiJFUzI1NiJ9..{digest_hex}")
 }
 
 /// Envelope metadata embedded in raw projection fixture payloads.

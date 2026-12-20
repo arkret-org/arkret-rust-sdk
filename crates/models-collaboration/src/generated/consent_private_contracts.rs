@@ -185,7 +185,7 @@ pub enum ConsentPrivateCommand {
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateHolderQuarantineCell {
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
     pub revision: u64,
     pub content: arkret_models_kernel::governance::holder_quarantine::HolderQuarantine,
 }
@@ -196,7 +196,7 @@ pub struct ConsentPrivateHolderQuarantineCell {
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateInviteDeliveryCell {
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
     pub revision: u64,
     pub content: arkret_models_kernel::governance::invite_addressing::InviteDelivery,
 }
@@ -207,7 +207,7 @@ pub struct ConsentPrivateInviteDeliveryCell {
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateInviteReceivePolicyCell {
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
     pub revision: u64,
     pub content: arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy,
 }

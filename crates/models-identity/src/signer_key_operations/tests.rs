@@ -282,7 +282,7 @@ fn historical_target_and_authorization_are_independent_complete_coordinates() {
     let target = committed_ref(12, 0x11);
     let authorization = committed_ref(7, 0x22);
     let result = SignerKeyResolution::HistoricalResolved {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "ac".repeat(32)
         ))
@@ -341,7 +341,7 @@ fn target_and_authorization_coordinates_are_validated_separately() {
         realm_id: foreign_realm,
     };
     SignerKeyResolution::HistoricalResolved {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "ac".repeat(32)
         ))

@@ -301,7 +301,7 @@ mod tests {
         };
         assert!(validate_realm_genesis_event(&carried_scope).is_err());
         let mut wrong_kind = event;
-        wrong_kind.kind = EventKind::ProfileCreate;
+        wrong_kind.kind = EventKind::ActorProfileCreate;
         assert!(validate_realm_genesis_event(&wrong_kind).is_err());
     }
 }

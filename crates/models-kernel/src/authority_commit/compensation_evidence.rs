@@ -134,7 +134,7 @@ pub struct RegisteredAtomicUnitRejection {
     pub reason_code: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub details: Option<DirectConversationFoundingMissingDependencyList>,
+    pub missing_dependencies: Option<Vec<DirectConversationFoundingMissingDependency>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -160,28 +160,15 @@ pub enum DirectConversationFoundingMissingDependency {
     ServiceVerificationMethod { verification_method: DidUrl },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DirectConversationFoundingMissingDependencyList {
-    pub missing_dependencies: Vec<DirectConversationFoundingMissingDependency>,
-}
-
-impl DirectConversationFoundingMissingDependencyList {
-    pub fn validate(&self) -> Result<()> {
-        if self.missing_dependencies.is_empty()
-            || self.missing_dependencies.len() > 16
-            || !self
-                .missing_dependencies
-                .windows(2)
-                .all(|pair| pair[0] < pair[1])
-        {
-            return Err(WireError::Protocol(
-                "missing_dependencies must contain 1..=16 canonical sorted unique entries"
-                    .to_owned(),
-            ));
-        }
-        Ok(())
+pub fn validate_missing_dependencies(
+    items: &[DirectConversationFoundingMissingDependency],
+) -> Result<()> {
+    if items.is_empty() || items.len() > 16 || !items.windows(2).all(|pair| pair[0] < pair[1]) {
+        return Err(WireError::Protocol(
+            "missing_dependencies must contain 1..=16 canonical sorted unique entries".to_owned(),
+        ));
     }
+    Ok(())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -195,7 +182,7 @@ pub struct DirectConversationFoundingDependencyMissingProblem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub instance: Option<String>,
-    pub details: DirectConversationFoundingMissingDependencyList,
+    pub missing_dependencies: Vec<DirectConversationFoundingMissingDependency>,
 }
 
 impl DirectConversationFoundingDependencyMissingProblem {
@@ -215,7 +202,7 @@ impl DirectConversationFoundingDependencyMissingProblem {
                 "dependency_missing problem instance is outside its bounds".to_owned(),
             ));
         }
-        self.details.validate()
+        validate_missing_dependencies(&self.missing_dependencies)
     }
 }
 

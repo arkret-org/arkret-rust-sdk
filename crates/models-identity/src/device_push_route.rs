@@ -24,6 +24,7 @@ pub struct DevicePushRouteActivePayload {
     pub account_id: AccountId,
     pub device_id: DeviceId,
     pub push_route: String,
+    #[serde(with = "arkret_canonical::serde_helpers::replace_expected_int64_decimal")]
     pub expected_server_revision: u64,
     pub registration_intent_digest: Hash,
     pub push_gateway_id: DidCoreId,
@@ -49,6 +50,7 @@ pub struct DevicePushRouteRevokedPayload {
     pub account_id: AccountId,
     pub device_id: DeviceId,
     pub push_route: String,
+    #[serde(with = "arkret_canonical::serde_helpers::replace_expected_int64_decimal")]
     pub expected_server_revision: u64,
     pub registration_intent_digest: Hash,
     pub revoked: PushRouteRevokedMarker,
@@ -126,8 +128,10 @@ pub fn decide_server_revision_cas(
         return ServerRevisionCasDecision::Conflict;
     }
     match expected_server_revision.checked_add(1) {
-        Some(next_revision) => ServerRevisionCasDecision::Accepted { next_revision },
-        None => ServerRevisionCasDecision::Overflow,
+        Some(next_revision) if next_revision <= i64::MAX as u64 => {
+            ServerRevisionCasDecision::Accepted { next_revision }
+        }
+        _ => ServerRevisionCasDecision::Overflow,
     }
 }
 
@@ -148,6 +152,10 @@ mod revision_cas_tests {
         assert_eq!(
             decide_server_revision_cas(Some(3), 0),
             ServerRevisionCasDecision::Conflict
+        );
+        assert_eq!(
+            decide_server_revision_cas(Some(i64::MAX as u64), i64::MAX as u64),
+            ServerRevisionCasDecision::Overflow
         );
         assert_eq!(
             decide_server_revision_cas(Some(u64::MAX), u64::MAX),

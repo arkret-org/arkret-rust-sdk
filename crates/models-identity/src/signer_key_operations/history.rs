@@ -122,7 +122,7 @@ pub enum SignerKeyResolution {
         compensation_basis_digest: arkret_wire::Hash,
     },
     CompensationDeviceResolved {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
         selector: SignerKeyQuerySelector,
         key: ResolvedSignerKey,
         accepted_at: Timestamp,
@@ -142,17 +142,17 @@ pub enum SignerKeyResolution {
         key: CurrentDeviceSigningKey,
     },
     CurrentDeviceResolved {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
         selector: SignerKeyQuerySelector,
         key: CurrentDeviceSigningKey,
     },
     CurrentResolved {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
         selector: SignerKeyQuerySelector,
         key: ResolvedSignerKey,
     },
     HistoricalResolved {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
         selector: SignerKeyQuerySelector,
         key: ResolvedSignerKey,
         accepted_at: Timestamp,
@@ -240,24 +240,20 @@ impl SignerKeyResolution {
         Ok(())
     }
 
-    pub fn endpoint_auth_bundle_id(&self) -> Option<&arkret_wire::EndpointAuthBundleId> {
+    pub fn endpoint_bundle_id(&self) -> Option<&arkret_wire::EndpointAuthBundleId> {
         match self {
             Self::CurrentDeviceResolved {
-                endpoint_auth_bundle_id,
-                ..
+                endpoint_bundle_id, ..
             }
             | Self::CurrentResolved {
-                endpoint_auth_bundle_id,
-                ..
+                endpoint_bundle_id, ..
             }
             | Self::HistoricalResolved {
-                endpoint_auth_bundle_id,
-                ..
+                endpoint_bundle_id, ..
             }
             | Self::CompensationDeviceResolved {
-                endpoint_auth_bundle_id,
-                ..
-            } => Some(endpoint_auth_bundle_id),
+                endpoint_bundle_id, ..
+            } => Some(endpoint_bundle_id),
             _ => None,
         }
     }
@@ -485,8 +481,7 @@ pub(super) struct SignerKeyQueryResultWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    #[serde(rename = "endpoint_bundle_id")]
-    pub(super) endpoint_auth_bundle_id: Option<arkret_wire::EndpointAuthBundleId>,
+    pub(super) endpoint_bundle_id: Option<arkret_wire::EndpointAuthBundleId>,
     pub(super) selector: SignerKeyQuerySelector,
     pub(super) status: SignerKeyQueryStatus,
     #[serde(default)]
@@ -535,8 +530,7 @@ pub(super) struct SignerKeyQueryResultWireRef<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) ghost_binding: Option<&'a arkret_wire::GhostBinding>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "endpoint_bundle_id")]
-    pub(super) endpoint_auth_bundle_id: Option<&'a arkret_wire::EndpointAuthBundleId>,
+    pub(super) endpoint_bundle_id: Option<&'a arkret_wire::EndpointAuthBundleId>,
     pub(super) selector: &'a SignerKeyQuerySelector,
     pub(super) status: SignerKeyQueryStatus,
     #[serde(skip_serializing_if = "Option::is_none")]

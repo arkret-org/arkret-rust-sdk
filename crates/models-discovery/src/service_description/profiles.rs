@@ -153,7 +153,7 @@ pub enum AuthGrantExchangeKind {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EgressNetworkPolicy {
-    pub version: u32,
+    pub policy_revision: u64,
     pub private_network_default: EgressPrivateNetworkDefault,
     #[serde(default)]
     pub protected_purposes: Vec<EgressProtectedPurpose>,
@@ -171,7 +171,7 @@ impl EgressNetworkPolicy {
     /// Fail-closed baseline recommended for public service descriptions.
     pub fn deny_private_defaults() -> Self {
         Self {
-            version: 1,
+            policy_revision: 1,
             private_network_default: EgressPrivateNetworkDefault::Deny,
             protected_purposes: EgressProtectedPurpose::ALL.to_vec(),
             denied_cidrs: Vec::new(),

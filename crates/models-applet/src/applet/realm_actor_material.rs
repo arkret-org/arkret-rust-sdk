@@ -502,7 +502,7 @@ impl RealmActorMaterialResponseBody {
         }
         let (recovery_ref, recovery) = recovery.ok_or_else(invalid)?;
         let series = series.ok_or_else(invalid)?;
-        if series.series_pointer_version == 0
+        if series.series_pointer_revision == 0
             || recovery.pending.is_some()
             || input.authorization_binding.recovery_ref != *recovery_ref
             || recovery.content_backup_recipient != input.content_backup_recipient
@@ -719,7 +719,7 @@ pub fn validate_realm_actor_current_writer(
                 && event.payload.get("device_id") == Some(&serde_json::json!(device_id))
         }
         CurrentSelector::RealmActorProfile { .. } => {
-            matches!(event.kind, K::ProfileCreate | K::ProfileUpdate)
+            matches!(event.kind, K::ActorProfileCreate | K::ActorProfileUpdate)
         }
         _ => false,
     };

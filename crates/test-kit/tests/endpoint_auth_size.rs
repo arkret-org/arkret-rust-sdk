@@ -61,6 +61,7 @@ fn delegate(
             hpke_key: Base64UrlString::new(base64url_encode(hpke)).unwrap(),
             algorithms: anchor.anchor_algorithms.clone(),
         },
+        candidate_issued_at: at,
         not_before: at,
         expires_at: at + SignedDuration::from_hours((90) * 24),
     };
@@ -76,7 +77,7 @@ fn delegate(
         .unwrap();
     bundle.capability_certificates.push(certificate);
     EndpointAuthBundleEntry {
-        endpoint_auth_bundle_id: bundle.content_id().unwrap(),
+        endpoint_bundle_id: bundle.content_id().unwrap(),
         bundle,
     }
 }
@@ -112,7 +113,7 @@ fn verified(
     let verification_method =
         DidUrl::new(format!("{}#{device_id}", fixture.resolution.did)).unwrap();
     SignerKeyResolution::CurrentDeviceResolved {
-        endpoint_auth_bundle_id: entry.endpoint_auth_bundle_id.clone(),
+        endpoint_bundle_id: entry.endpoint_bundle_id.clone(),
         selector: SignerKeyQuerySelector::CurrentAdmission {
             sender: CurrentSignerKeyQuerySender::AccountDevice {
                 actor: ActorId::account(fixture.account.clone()),
@@ -173,7 +174,7 @@ fn verified_webvh_path_sizes_and_cache_savings() {
     let anchor = &fixture.endpoint_auth_bundle;
     let first = delegate(anchor, 95, 96, at);
     let second = delegate(&first, 96, 97, at);
-    for (entry, expected) in [(anchor, 3350), (&first, 4191), (&second, 5033)] {
+    for (entry, expected) in [(anchor, 3350), (&first, 4240), (&second, 5131)] {
         assert_eq!(bytes(&entry.bundle), expected);
         let row = verified(&fixture, entry, at);
         request.queries = vec![row.selector().clone()];
@@ -187,16 +188,16 @@ fn verified_webvh_path_sizes_and_cache_savings() {
             bytes(entry),
             bytes(&response.endpoint_auth_bundles),
             bytes(&response),
-            entry.endpoint_auth_bundle_id
+            entry.endpoint_bundle_id
         );
         response.endpoint_auth_bundles.clear();
         assert!(response.validate_for_request(&request).is_err());
         request
             .known_endpoint_bundle_ids
-            .push(entry.endpoint_auth_bundle_id.clone());
+            .push(entry.endpoint_bundle_id.clone());
         response.validate_for_request(&request).unwrap();
         println!("cached_response={}", bytes(&response));
-        assert_eq!(bytes(&response), 429);
+        assert_eq!(bytes(&response), 424);
         request.known_endpoint_bundle_ids.clear();
     }
 }
@@ -236,7 +237,7 @@ fn two_hop_batch(rotations: u8) -> (SignerKeysQueryRequestBody, SignerKeyQueryRe
                 vec![],
             )
             .unwrap();
-        entry.endpoint_auth_bundle_id = entry.bundle.content_id().unwrap();
+        entry.endpoint_bundle_id = entry.bundle.content_id().unwrap();
     }
     let first = delegate(&fixture.endpoint_auth_bundle, 95, 96, at);
     let (mut request, mut response) = messages(&fixture);
@@ -257,7 +258,7 @@ fn measure(
 ) -> usize {
     response
         .endpoint_auth_bundles
-        .sort_by(|a, b| a.endpoint_auth_bundle_id.cmp(&b.endpoint_auth_bundle_id));
+        .sort_by(|a, b| a.endpoint_bundle_id.cmp(&b.endpoint_bundle_id));
     let size = bytes(response);
     println!(
         "selectors={} request={} dictionary={} response={} limit={}",
@@ -274,7 +275,7 @@ fn measure(
 #[test]
 fn full_batch_at_inception_is_within_budget() {
     let (request, mut response) = two_hop_batch(0);
-    assert_eq!(measure(&request, &mut response), 346827);
+    assert_eq!(measure(&request, &mut response), 352_459);
     response.validate_for_request(&request).unwrap();
 }
 
@@ -290,7 +291,7 @@ fn rotated_history_response_limit_is_enforced_without_truncation() {
         64 * 1024
     );
     let (request, mut response) = two_hop_batch(3);
-    assert_eq!(measure(&request, &mut response), 548_747);
+    assert_eq!(measure(&request, &mut response), 554_379);
     response.validate_for_request(&request).unwrap();
 
     let (mut request, mut response) = two_hop_batch(11);
@@ -308,7 +309,7 @@ fn rotated_history_response_limit_is_enforced_without_truncation() {
         request.queries.pop().unwrap();
         response
             .endpoint_auth_bundles
-            .retain(|entry| Some(&entry.endpoint_auth_bundle_id) != row.endpoint_auth_bundle_id());
+            .retain(|entry| Some(&entry.endpoint_bundle_id) != row.endpoint_bundle_id());
     }
     assert!(rejected > 0);
     response.validate_for_request(&request).unwrap();
@@ -335,7 +336,7 @@ fn frozen_signer_slots_reject_swapped_device_originals_and_preserve_unavailable(
     }
     response
         .endpoint_auth_bundles
-        .sort_by(|a, b| a.endpoint_auth_bundle_id.cmp(&b.endpoint_auth_bundle_id));
+        .sort_by(|a, b| a.endpoint_bundle_id.cmp(&b.endpoint_bundle_id));
     let wire: SignerKeyQueryResponseWire =
         serde_json::from_value(serde_json::to_value(&response).unwrap()).unwrap();
     assert_eq!(wire.clone().bind(&request).unwrap(), response);

@@ -215,7 +215,7 @@ mod tests {
         let admission = &fixture["native_put_response"]["admission"];
         let mut value = serde_json::json!({
             "challenge_id":"AAAAAAAAAAAAAAAAAAAAAA", "challenge":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-            "operation":"ak.self.keys.backups.command.unlock.v1", "backup_id":admission["backup_id"],
+            "operation":"ak.self.keys.backup.command.unlock.v1", "backup_id":admission["backup_id"],
             "audience":"https://station.example", "service_id":admission["service_id"],"request_id":"ak:request:01964137-0000-7000-8000-000000000002",
             "issued_at":"2026-11-14T12:00:00.000Z", "expires_at":"2026-11-14T12:05:00.000Z",
             "series_id":fixture["native_packet"]["series_id"],"ciphertext_digest":admission["ciphertext_digest"],
@@ -372,7 +372,7 @@ mod tests {
         );
         object.insert(
             "operation".into(),
-            serde_json::json!("ak.self.keys.backups.command.unlock.v1"),
+            serde_json::json!("ak.self.keys.backup.command.unlock.v1"),
         );
         let challenge: arkret_models_crypto::KeysBackupsUnlockChallenge =
             serde_json::from_value(value).unwrap();
@@ -488,7 +488,7 @@ mod tests {
         );
         object.insert(
             "operation".into(),
-            serde_json::json!("ak.self.keys.backups.command.unlock.v1"),
+            serde_json::json!("ak.self.keys.backup.command.unlock.v1"),
         );
         assert!(
             serde_json::from_value::<arkret_models_crypto::KeysBackupsUnlockChallenge>(ordinary)

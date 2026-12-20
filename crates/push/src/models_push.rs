@@ -357,7 +357,7 @@ fn signed_push_payload(
     payload
         .expected_server_revision()
         .checked_add(1)
-        .filter(|v| *v <= 9_007_199_254_740_991)
+        .filter(|v| *v <= i64::MAX as u64)
         .ok_or_else(rejected)
 }
 impl PushRegisterDeviceRequestBody {
@@ -447,7 +447,7 @@ pub struct PushRegisterDeviceResponseBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub expires_at: Option<Timestamp>,
-    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
+    #[serde(with = "arkret_canonical::serde_helpers::positive_int64_decimal")]
     pub revision: u64,
     pub accepted_event_id: EventId,
 }
@@ -509,7 +509,6 @@ pub enum PushRegistrationHandoffRequestBody {
     Active {
         registration_id: PushRegistrationId,
         push_target_id: PushTargetId,
-        device_id: DeviceId,
         push_key: PushKey,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         platform: Option<String>,
@@ -529,7 +528,6 @@ pub enum PushRegistrationHandoffRequestBody {
     Revoked {
         registration_id: PushRegistrationId,
         push_target_id: PushTargetId,
-        device_id: DeviceId,
     },
 }
 
@@ -567,12 +565,6 @@ impl PushRegistrationHandoffRequestBody {
             Self::Active { push_target_id, .. } | Self::Revoked { push_target_id, .. } => {
                 push_target_id
             }
-        }
-    }
-
-    pub fn device_id(&self) -> &DeviceId {
-        match self {
-            Self::Active { device_id, .. } | Self::Revoked { device_id, .. } => device_id,
         }
     }
 
@@ -629,7 +621,6 @@ impl PushRegistrationHandoffRequestBody {
 pub struct PushRegistrationInstallationReceipt {
     pub registration_id: PushRegistrationId,
     pub push_target_id: PushTargetId,
-    pub device_id: DeviceId,
     pub state: PushRegistrationHandoffState,
     pub request_digest: Hash,
     pub source_station_id: DidCoreId,
@@ -651,7 +642,6 @@ impl PushRegistrationInstallationReceipt {
             "payload_digest": self.proof.payload_digest,
             "registration_id": self.registration_id,
             "push_target_id": self.push_target_id,
-            "device_id": self.device_id,
             "state": self.state,
             "request_digest": self.request_digest,
             "source_station_id": self.source_station_id,
@@ -712,7 +702,6 @@ impl PushRegistrationInstallationReceipt {
         self.validate_proof_binding()?;
         if self.registration_id != *request.registration_id()
             || self.push_target_id != *request.push_target_id()
-            || self.device_id != *request.device_id()
             || self.state != request.state()
             || self.request_digest != request.request_digest()?
             || self.source_station_id != *source_station_id

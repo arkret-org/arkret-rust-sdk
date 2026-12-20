@@ -94,9 +94,9 @@ impl MlsCreatorBootstrapAgentAuthority {
         Ok(())
     }
 
-    pub fn endpoint_auth_bundle_id(&self) -> &arkret_wire::EndpointAuthBundleId {
+    pub fn endpoint_bundle_id(&self) -> &arkret_wire::EndpointAuthBundleId {
         self.outcome
-            .endpoint_auth_bundle_id()
+            .endpoint_bundle_id()
             .expect("validated Agent authority has endpoint evidence")
     }
 

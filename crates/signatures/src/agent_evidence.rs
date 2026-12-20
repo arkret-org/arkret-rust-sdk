@@ -131,7 +131,7 @@ mod tests {
             eligibility: ControllerAccountEligibility::Active,
             status: ControllerAccountStatus::Active,
             basis: ControllerAccountGateBasis::AccountBindingDefault {
-                binding_version: 7,
+                binding_revision: 7,
                 binding_receipt_digest: digest(0x11),
             },
             basis_digest: digest(0x22),
@@ -369,12 +369,13 @@ mod tests {
                 "created_at":record["proof"]["created_at"],
             }))
             .unwrap();
+            let effective_jws = arkret_wire::reconstruct_effective_detached_jws(
+                record["proof"]["signature"].as_str(),
+                record["proof"]["jws"].as_str(),
+            )
+            .unwrap();
             Ed25519DetachedJwsVerifier::new()
-                .verify_detached_jws(
-                    record["proof"]["jws"].as_str().unwrap(),
-                    &record_proof_bytes,
-                    &public_key,
-                )
+                .verify_detached_jws(&effective_jws, &record_proof_bytes, &public_key)
                 .unwrap();
 
             let expected_principal: DidCoreId = serde_json::from_value(

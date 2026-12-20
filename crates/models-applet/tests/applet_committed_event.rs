@@ -19,46 +19,37 @@ fn original_device_pair() -> AppletCommittedEvent {
     )
     .unwrap();
     let transcript = &fixture["foreign_human_historical_signer_delivery"]["crypto_transcript"];
-    let source: arkret_models_crypto::ForwardDeviceProjectionAttestation =
+    let source: arkret_models_crypto::EndpointLivenessAttestation =
         serde_json::from_value(transcript["origin_attestation"].clone()).unwrap();
-    let core = source.attestation;
-    // Sign a distinct regular root from typed source coordinates. Never delete
-    // event_authorization from a signed forward sibling and reuse its signature.
+    let event: arkret_wire::Event = serde_json::from_value(transcript["event"].clone()).unwrap();
+    let producer = event.account_device_producer().unwrap().unwrap();
     let key = ed25519_dalek::SigningKey::from_bytes(&[0x71; 32]);
-    let attestation = arkret_signatures::device_projection::sign_device_projection_attestation(
-        arkret_models_crypto::DeviceProjectionAttestationCore {
-            endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
-                "ak:endpoint_bundle:sha256:{}",
-                "c".repeat(64)
-            ))
-            .unwrap(),
-            account_id: core.account_id,
-            device_id: core.device_id,
-            device_signing_key_did: core.device_signing_key_did,
-            hpke_key: core.hpke_key,
-            device_authorize_event_id: core.device_authorize_event_id,
-            authorized_device_generation: core.authorized_device_generation,
-            device_status: core.device_status,
-            authorization_window: core.authorization_window,
-            attested_at: core.attested_at,
-            expires_at: core.expires_at,
-
-            owner_transfer_acceptance_intent_digest: None,
-        },
-        source.proof.verification_method,
+    let attestation = arkret_signatures::device_projection::sign_endpoint_liveness_attestation(
+        arkret_wire::EndpointAuthBundleId::new(format!(
+            "ak:endpoint_bundle:sha256:{}",
+            "c".repeat(64)
+        ))
+        .unwrap(),
+        source.device_authorize_event_id,
+        source.attested_at,
+        source.expires_at,
+        None,
+        None,
+        source.verification_method,
         &key,
     )
     .unwrap();
     let commit: arkret_wire::StreamCommit =
         serde_json::from_value(transcript["commit"].clone()).unwrap();
-    arkret_signatures::device_projection::verify_device_projection_attestation(
+    arkret_signatures::device_projection::verify_endpoint_liveness_attestation(
         &attestation,
+        &producer.account_id.station_id,
+        None,
         &key.verifying_key(),
-        commit.committed_at,
+        source.attested_at,
     )
     .unwrap();
     let controller = attestation
-        .proof
         .verification_method
         .as_str()
         .split_once('#')
@@ -74,7 +65,7 @@ fn original_device_pair() -> AppletCommittedEvent {
     // Metadata shape for the codec's Station binding only. A receiver must
     // supply and authenticate the real method-native log/history separately.
     let resolution = AuthenticatedServiceResolution {
-        service_id: attestation.attestation.account_id.station_id.clone(),
+        service_id: producer.account_id.station_id,
         service_kind: "station".into(),
         method_history_evidence: ResolutionMethodHistoryEvidence::WebvhLog {
             boundary: ResolutionMethodEvidenceBoundary {
@@ -89,7 +80,16 @@ fn original_device_pair() -> AppletCommittedEvent {
                 document_digest: normalized_did_document_digest(&document).unwrap(),
                 method_proofs: vec![],
             },
-            log_entries: vec![],
+            log_entries: vec![
+                serde_json::from_value(json!({
+                    "versionId": "1-fixture",
+                    "versionTime": "2026-08-01T00:00:00.000Z",
+                    "parameters": {"method": "did:webvh:1.0"},
+                    "state": {"id": controller},
+                    "proof": [{"type": "DataIntegrityProof"}]
+                }))
+                .unwrap(),
+            ],
             witness_records: vec![],
         },
         normalized_did_document: document.try_into().unwrap(),
@@ -98,10 +98,10 @@ fn original_device_pair() -> AppletCommittedEvent {
     // its signer-fact digest. The regular root is independently signed above;
     // this component fixture never claims an actual admission outcome.
     AppletCommittedEvent {
-        event: serde_json::from_value(transcript["event"].clone()).unwrap(),
+        event,
         commit,
         producer_device_evidence: Some(AccountDeviceSignerEvidence {
-            device_projection_attestation: attestation,
+            endpoint_liveness_attestation: attestation,
             service_resolution: resolution,
         }),
 
@@ -119,7 +119,7 @@ fn original_device_delivery_roundtrips_without_dropping_the_regular_root() {
         2
     );
     assert!(
-        value["producer_device_evidence"]["device_projection_attestation"]["attestation"]
+        value["producer_device_evidence"]
             .get("event_authorization")
             .is_none()
     );
@@ -142,8 +142,7 @@ fn missing_surplus_null_and_forward_sibling_evidence_fail_closed() {
     null["producer_device_evidence"] = Value::Null;
     assert!(serde_json::from_value::<AppletCommittedEvent>(null).is_err());
     let mut forward = value.clone();
-    forward["producer_device_evidence"]["device_projection_attestation"]["attestation"]["event_authorization"] =
-        json!({});
+    forward["producer_device_evidence"]["event_authorization"] = json!({});
     assert!(serde_json::from_value::<AppletCommittedEvent>(forward).is_err());
     let mut extra = value;
     extra["producer_device_evidence"]["pcr_log"] = json!([]);
@@ -172,19 +171,17 @@ fn another_account_device_or_origin_station_is_not_a_matching_root() {
         .producer_device_evidence
         .as_mut()
         .unwrap()
-        .device_projection_attestation
-        .attestation
-        .account_id
-        .principal_id = DidCoreId::new("ak:did_core:web:another.example").unwrap();
+        .endpoint_liveness_attestation
+        .verification_method =
+        arkret_wire::DidUrl::new("did:web:another-station.example#assertion-1").unwrap();
     assert!(changed.validate_shape().is_err());
     changed = pair.clone();
     changed
         .producer_device_evidence
         .as_mut()
         .unwrap()
-        .device_projection_attestation
-        .attestation
-        .device_id = DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000099").unwrap();
+        .endpoint_liveness_attestation
+        .expires_at += jiff::SignedDuration::from_secs(1);
     assert!(changed.validate_shape().is_err());
     changed = pair.clone();
     changed

@@ -27,11 +27,10 @@ use arkret_models_kernel::account_operations::{
     AccountRegisterRequestBody, AccountRegisterResponseBody, AccountView,
 };
 use arkret_models_kernel::device_pairing::{
-    AccountDevicePairRequestBody, AccountDevicePairResponseBody, DevicePairingBootstrap,
-    DevicePairingCodeClaimRequestBody, DevicePairingCodeClaimResponseBody,
-    DevicePairingConfirmRequestBody, DevicePairingCreateRequestBody,
-    DevicePairingCreateResponseBody, DevicePairingProposeRequestBody,
-    DevicePairingResolveRequestBody, DevicePairingStatusRequestBody,
+    AccountDevicePairRequestBody, AccountDevicePairResponseBody, DevicePairingCodeClaimRequestBody,
+    DevicePairingCodeClaimResponseBody, DevicePairingCreateRequestBody,
+    DevicePairingCreateResponseBody, DevicePairingResolveRequestBody,
+    DevicePairingResolveResponseBody, DevicePairingStatusRequestBody,
     DevicePairingStatusResponseBody,
 };
 use arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy;
@@ -59,6 +58,191 @@ type BoxAccountSubscribeFrameStream =
     std::pin::Pin<Box<dyn futures_util::Stream<Item = Result<AccountSubscribeFrame>>>>;
 
 impl Client {
+    /// A transport timeout leaves this same request id unresolved. Recover with the original key.
+    pub async fn request_account_erasure(
+        &self,
+        request: &arkret_models_identity::AccountRequestErasureRequestBody,
+    ) -> Result<arkret_models_identity::AccountRequestErasureResponseBody> {
+        if !matches!(&self.auth,Some(crate::Auth::Dpop(auth)) if auth.access_token().is_some()) {
+            return Err(Error::Protocol("erasure requires a DPoP grant".into()));
+        }
+        let response: arkret_models_identity::AccountRequestErasureResponseBody = self
+            .send_operation(Operation::GateAccountErasureRequestCommandCreateV1, request)
+            .await?;
+        response.validate()?;
+        if response.application.request_id != request.request_id {
+            return Err(Error::Protocol("erasure request id mismatch".into()));
+        }
+        Ok(response)
+    }
+
+    /// Send only the signed recovery object, even if the former session is still configured.
+    pub async fn recover_account_erasure(
+        &self,
+        request: &arkret_models_identity::AccountErasureRecoverRequestBody,
+    ) -> Result<arkret_models_identity::AccountRequestErasureResponseBody> {
+        let mut client = self.clone();
+        client.auth = None;
+        let response: arkret_models_identity::AccountRequestErasureResponseBody = client
+            .send_operation(
+                Operation::GateAccountErasureRequestCommandRecoverV1,
+                request,
+            )
+            .await?;
+        response.validate()?;
+        if response.application.request_id != request.request_id
+            || response.application.account_id != request.account_id
+        {
+            return Err(Error::Protocol(
+                "recovered a different erasure application".into(),
+            ));
+        }
+        Ok(response)
+    }
+
+    /// Reuse the original holder's proof callback with only the scoped read token.
+    pub async fn account_erasure_status(
+        &self,
+        accepted: &arkret_models_identity::AccountRequestErasureResponseBody,
+    ) -> Result<arkret_models_kernel::governance::erasure::AccountErasureStatusResponseBody> {
+        accepted.validate()?;
+        let mut client = self.clone();
+        let Some(crate::Auth::Dpop(holder)) = &mut client.auth else {
+            return Err(Error::Protocol("erasure holder key unavailable".into()));
+        };
+        holder.access_token = Some(accepted.read_grant.erasure_status_token.clone());
+        let target = crate::request::bind(
+            Operation::GateAccountErasureRequestResourceGetV1,
+            &accepted.application.request_id,
+        )?;
+        let response: arkret_models_kernel::governance::erasure::AccountErasureStatusResponseBody =
+            client.send_json(client.operation_request(target)?).await?;
+        if response.application != accepted.application {
+            return Err(Error::Protocol("erasure application changed".into()));
+        }
+        Ok(response)
+    }
+
+    /// A read can renew once on the exact expiry signal. Neither a missing application
+    /// nor a transport failure permits a second create or a background polling loop.
+    pub async fn account_erasure_status_with_recovery<F, Fut>(
+        &self,
+        accepted: &mut arkret_models_identity::AccountRequestErasureResponseBody,
+        sign: F,
+    ) -> Result<arkret_models_kernel::governance::erasure::AccountErasureStatusResponseBody>
+    where
+        F: FnOnce(arkret_models_identity::ErasureApplication) -> Fut,
+        Fut: std::future::Future<
+                Output = Result<arkret_models_identity::AccountErasureRecoverRequestBody>,
+            >,
+    {
+        use arkret_wire::recovery::{Recovery, select};
+        let failure = match self.account_erasure_status(accepted).await {
+            Ok(status) => return Ok(status),
+            Err(error) => error,
+        };
+        let Error::Api { status, error, .. } = &failure else {
+            return Err(failure);
+        };
+        let input = std::collections::BTreeMap::from([(
+            "request_id".into(),
+            serde_json::Value::String(accepted.application.request_id.to_string()),
+        )]);
+        if select(
+            Operation::GateAccountErasureRequestResourceGetV1,
+            "erasure_status_token",
+            *status,
+            error,
+            &input,
+            0,
+        ) != Some(Recovery::Once("recover_erasure_read_grant_once"))
+        {
+            return Err(failure);
+        }
+        let proof = sign(accepted.application.clone()).await?;
+        if proof.account_id != accepted.application.account_id
+            || proof.request_id != accepted.application.request_id
+        {
+            return Err(Error::Protocol(
+                "erasure recovery proof changed application".into(),
+            ));
+        }
+        let renewed = self.recover_account_erasure(&proof).await?;
+        if renewed.application != accepted.application {
+            return Err(Error::Protocol(
+                "erasure recovery changed application".into(),
+            ));
+        }
+        accepted.read_grant = renewed.read_grant;
+        self.account_erasure_status(accepted).await
+    }
+
+    pub async fn agent_action_requests(
+        &self,
+        cursor: Option<&str>,
+        limit: Option<u32>,
+    ) -> Result<arkret_wire::AgentActionRequestPage> {
+        let mut builder = self.operation_request(Operation::SelfAgentActionRequestReadListV1)?;
+        if let Some(cursor) = cursor {
+            builder = builder.query(&[("cursor", cursor)]);
+        }
+        if let Some(limit) = limit {
+            if !(1..=200).contains(&limit) {
+                return Err(Error::Protocol("invalid request page limit".into()));
+            }
+            builder = builder.query(&[("limit", limit)]);
+        }
+        let page: arkret_wire::AgentActionRequestPage = self.send_json(builder).await?;
+        if page.has_more != page.next_cursor.is_some() || page.subscribe_after_cursor.is_empty() {
+            return Err(Error::Protocol("invalid request page cursors".into()));
+        }
+        Ok(page)
+    }
+
+    pub async fn settle_agent_action_request(
+        &self,
+        request: &arkret_wire::AgentActionRequestSettleRequestBody,
+    ) -> Result<arkret_wire::AgentActionRequestDecision> {
+        request.attestation.signing_bytes()?;
+        let decision: arkret_wire::AgentActionRequestDecision = self
+            .send_operation(Operation::SelfAgentActionRequestCommandSettleV1, request)
+            .await?;
+        let id = match &decision {
+            arkret_wire::AgentActionRequestDecision::Approved {
+                request_event_id, ..
+            }
+            | arkret_wire::AgentActionRequestDecision::ClosedExpired {
+                request_event_id, ..
+            } => request_event_id,
+        };
+        if id != &request.attestation.request_event_id {
+            return Err(Error::Protocol("decision request mismatch".into()));
+        }
+        Ok(decision)
+    }
+
+    pub async fn peer_settle_agent_action_request(
+        &self,
+        request: &arkret_wire::AgentActionRequestSettleRequestBody,
+    ) -> Result<arkret_wire::AgentActionRequestDecision> {
+        request.attestation.signing_bytes()?;
+        let decision: arkret_wire::AgentActionRequestDecision = self
+            .send_operation(Operation::PeerAgentActionRequestCommandSettleV1, request)
+            .await?;
+        let id = match &decision {
+            arkret_wire::AgentActionRequestDecision::Approved {
+                request_event_id, ..
+            }
+            | arkret_wire::AgentActionRequestDecision::ClosedExpired {
+                request_event_id, ..
+            } => request_event_id,
+        };
+        if id != &request.attestation.request_event_id {
+            return Err(Error::Protocol("decision request mismatch".into()));
+        }
+        Ok(decision)
+    }
+
     pub async fn contact_prestate(
         &self,
         request: &ContactPrestateRequestBody,
@@ -316,13 +500,14 @@ impl Client {
     }
 
     /// `POST /_arkret/open/device-pairing/resolve`
-    /// (`ak.open.device_pairing.read.resolve.v1`). Unauthenticated, body-only: an
-    /// already-authorized device exchanges a scanned/pasted pairing token for the
-    /// staged `DevicePairingBootstrap`, then drives `account_device_pair`.
+    /// (`ak.open.device_pairing.read.resolve.v1`). Anonymous callers receive
+    /// only the public `DevicePairingBootstrap`; an authenticated current active
+    /// device of the exact same account receives the `{bootstrap, target_proof, candidate_pop}`
+    /// preview triple without claiming or mutating the request.
     pub async fn device_pairing_resolve(
         &self,
         request: &DevicePairingResolveRequestBody,
-    ) -> Result<DevicePairingBootstrap> {
+    ) -> Result<DevicePairingResolveResponseBody> {
         self.send_operation(Operation::OpenDevicePairingReadResolveV1, request)
             .await
     }
@@ -337,57 +522,8 @@ impl Client {
         let outcome: DevicePairingStatusResponseBody = self
             .send_operation(Operation::OpenDevicePairingReadStatusV1, request)
             .await?;
-        // The conditional members are the §5.4.1 pre-assembly entry point, so a
-        // shape the schema rejects must not reach the caller as a usable state.
         outcome.validate()?;
         Ok(outcome)
-    }
-
-    pub async fn device_pairing_propose(
-        &self,
-        request: &DevicePairingProposeRequestBody,
-        idempotency_key: &arkret_wire::IdempotencyKey,
-    ) -> Result<DevicePairingStatusResponseBody> {
-        let options = ClientRequestOptions::new().idempotency_key(idempotency_key.as_str());
-        let response: DevicePairingStatusResponseBody = self
-            .send_operation_with_options(
-                Operation::GateAccountDevicePairingCommandProposeV1,
-                request,
-                &options,
-            )
-            .await?;
-        response.validate()?;
-        if response.candidate.as_ref() != Some(&request.candidate) {
-            return Err(arkret_wire::WireError::Protocol(
-                "Station replaced pairing candidate".into(),
-            )
-            .into());
-        }
-        Ok(response)
-    }
-    pub async fn device_pairing_confirm(
-        &self,
-        request: &DevicePairingConfirmRequestBody,
-        idempotency_key: &arkret_wire::IdempotencyKey,
-    ) -> Result<DevicePairingStatusResponseBody> {
-        let options = ClientRequestOptions::new().idempotency_key(idempotency_key.as_str());
-        let response: DevicePairingStatusResponseBody = self
-            .send_operation_with_options(
-                Operation::GateAccountDevicePairingCommandConfirmV1,
-                request,
-                &options,
-            )
-            .await?;
-        response.validate()?;
-        if response.candidate_digest.as_ref() != Some(&request.candidate_digest)
-            || response.candidate_pop_signature.as_ref() != Some(&request.candidate_pop_signature)
-        {
-            return Err(arkret_wire::WireError::Protocol(
-                "Station replaced pairing confirmation".into(),
-            )
-            .into());
-        }
-        Ok(response)
     }
     fn account_subscribe_parameters(
         &self,

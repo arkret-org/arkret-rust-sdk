@@ -223,7 +223,7 @@ pub struct AccountHandoffResponseBody {
     pub account_handoff_grant: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    pub allowed_operations: [AccountHandoffAllowedOperation; 6],
+    pub allowed_operations: [AccountHandoffAllowedOperation; 7],
     pub binding: AccountHandoffBinding,
 }
 
@@ -258,6 +258,12 @@ pub struct AccountOnboardingState {
     pub observed_at: Timestamp,
     pub binding: AccountHandoffBinding,
     pub goal: AccountOnboardingGoal,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_endpoint_auth_bundle: Option<arkret_wire::EndpointAuthBundle>,
 }
 
 impl AccountOnboardingState {
@@ -266,6 +272,12 @@ impl AccountOnboardingState {
             AccountHandoffBinding::IdentityCreationActive {
                 identity_creation_lease,
             } => {
+                if self.current_endpoint_auth_bundle.is_some() {
+                    return Err(WireError::Protocol(
+                        "unbound account onboarding must omit current_endpoint_auth_bundle"
+                            .to_owned(),
+                    ));
+                }
                 identity_creation_lease.validate()?;
                 if !identity_creation_lease
                     .allowed_goals()
@@ -283,8 +295,27 @@ impl AccountOnboardingState {
                         "bound account onboarding did does not project to principal_id".to_owned(),
                     ));
                 }
+                let Some(bundle) = &self.current_endpoint_auth_bundle else {
+                    return Err(WireError::Protocol(
+                        "bound account onboarding requires current_endpoint_auth_bundle".to_owned(),
+                    ));
+                };
+                bundle.validate_shape()?;
+                if &bundle.account_id.principal_id != principal_id
+                    || !bundle.capability_certificates.is_empty()
+                {
+                    return Err(WireError::Protocol(
+                        "bound account onboarding current_endpoint_auth_bundle must bind principal_id with empty capability_certificates".to_owned(),
+                    ));
+                }
             }
-            AccountHandoffBinding::IdentityCreationBusy { .. } => {}
+            AccountHandoffBinding::IdentityCreationBusy { .. } => {
+                if self.current_endpoint_auth_bundle.is_some() {
+                    return Err(WireError::Protocol(
+                        "busy account onboarding must omit current_endpoint_auth_bundle".to_owned(),
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -360,16 +391,12 @@ impl AccountRequestErasureRequestBody {
     }
 }
 
-/// Acceptance confirmation of a self-initiated account erasure request. It
-/// proves only that the intent is durably recorded; completion is observed
-/// through the existing account-status read surface and physical completion
-/// through the erasure receipt rail (account-lifecycle.md section 8).
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AccountRequestErasureResponseBody {
+pub struct ErasureApplication {
+    pub account_id: arkret_wire::AccountId,
     pub request_id: RequestId,
-    pub principal_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub recorded_at: Timestamp,
     /// Present only when the deployment grants a withdrawal window; the
@@ -380,19 +407,141 @@ pub struct AccountRequestErasureResponseBody {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub withdrawal_window_ends_at: Option<Timestamp>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub retention_expires_at: Timestamp,
 }
 
-impl AccountRequestErasureResponseBody {
+impl ErasureApplication {
     pub fn validate(&self) -> Result<()> {
-        if self
-            .withdrawal_window_ends_at
-            .is_some_and(|ends_at| ends_at <= self.recorded_at)
+        self.account_id.validate()?;
+        if self.retention_expires_at <= self.recorded_at
+            || self.withdrawal_window_ends_at.is_some_and(|ends_at| {
+                ends_at <= self.recorded_at || ends_at > self.retention_expires_at
+            })
         {
             return Err(WireError::Protocol(
                 "erasure acceptance withdrawal window must end after recorded_at".to_owned(),
             ));
         }
         Ok(())
+    }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ErasureReadGrant {
+    pub erasure_status_token: String,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: Timestamp,
+}
+
+impl std::fmt::Debug for ErasureReadGrant {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ErasureReadGrant")
+            .field("expires_at", &self.expires_at)
+            .finish_non_exhaustive()
+    }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AccountRequestErasureResponseBody {
+    pub application: ErasureApplication,
+    pub read_grant: ErasureReadGrant,
+}
+
+impl AccountRequestErasureResponseBody {
+    pub fn validate(&self) -> Result<()> {
+        self.application.validate()?;
+        let token = &self.read_grant.erasure_status_token;
+        if !(43..=256).contains(&token.len())
+            || !token
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+            || self.read_grant.expires_at <= self.application.recorded_at
+            || self.read_grant.expires_at > self.application.retention_expires_at
+        {
+            return Err(WireError::Protocol("invalid erasure read grant".into()));
+        }
+        Ok(())
+    }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(try_from = "String")]
+pub enum ErasureRecoveryPurpose {
+    #[serde(rename = "erasure_request_recover")]
+    Recover,
+}
+
+impl TryFrom<String> for ErasureRecoveryPurpose {
+    type Error = &'static str;
+
+    fn try_from(value: String) -> std::result::Result<Self, Self::Error> {
+        match value.as_str() {
+            "erasure_request_recover" => Ok(Self::Recover),
+            _ => Err("invalid erasure recovery purpose"),
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn erasure_purpose_is_one_literal_string() {
+    let parse = serde_json::from_value::<ErasureRecoveryPurpose>;
+    let purpose = parse(serde_json::json!("erasure_request_recover")).unwrap();
+    assert_eq!(serde_json::json!(purpose), "erasure_request_recover");
+    for value in [
+        serde_json::json!({"erasure_request_recover": null}),
+        serde_json::json!("recover"),
+        serde_json::Value::Null,
+    ] {
+        assert!(parse(value).is_err());
+    }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AccountErasureRecoverRequestBody {
+    pub purpose: ErasureRecoveryPurpose,
+    pub target_service_id: DidCoreId,
+    pub account_id: arkret_wire::AccountId,
+    pub request_id: RequestId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub issued_at: Timestamp,
+    pub holder_public_key: String,
+    pub signature: String,
+}
+
+impl AccountErasureRecoverRequestBody {
+    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
+        self.account_id.validate()?;
+        #[derive(Serialize)]
+        struct Binding<'a> {
+            purpose: &'a ErasureRecoveryPurpose,
+            target_service_id: &'a DidCoreId,
+            account_id: &'a arkret_wire::AccountId,
+            request_id: &'a RequestId,
+            #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+            issued_at: Timestamp,
+        }
+        let mut bytes = b"ak.account_erasure_recover_proof.v1\n".to_vec();
+        bytes.extend(arkret_canonical::canonical_json_bytes(&Binding {
+            purpose: &self.purpose,
+            target_service_id: &self.target_service_id,
+            account_id: &self.account_id,
+            request_id: &self.request_id,
+            issued_at: self.issued_at,
+        })?);
+        Ok(bytes)
+    }
+
+    pub fn is_fresh(&self, now: Timestamp) -> bool {
+        (-30_000..60_000).contains(&(now.as_millisecond() - self.issued_at.as_millisecond()))
     }
 }
 

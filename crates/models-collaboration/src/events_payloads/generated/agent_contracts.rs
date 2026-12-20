@@ -177,7 +177,7 @@ pub struct AgentKeyAuthorizePayload {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub endpoint_capability_cert: Option<EndpointCapabilityCert>,
+    pub endpoint_capability_certificate: Option<EndpointCapabilityCert>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_key_revoke_payload`.

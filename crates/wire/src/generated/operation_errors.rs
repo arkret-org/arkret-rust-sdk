@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=189
+// Entries: operations=192
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -54,6 +54,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::QueueFull),
         OperationSpecificError::Reason(ReasonCode::InvalidMembershipTransition),
         OperationSpecificError::Code(ErrorCode::AppletRevoked),
+        OperationSpecificError::Reason(ReasonCode::ExternalRateLimited),
     ],
     // ak.edge.capture_blob.command.upload.v1
     &[
@@ -62,14 +63,19 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::BlobQuotaExceeded),
         OperationSpecificError::Code(ErrorCode::BlobDigestMismatch),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Reason(ReasonCode::RecordingArtifactPipelineBypassed),
+        OperationSpecificError::Reason(ReasonCode::TranscriptionArtifactPipelineBypassed),
+        OperationSpecificError::Reason(ReasonCode::RecordingConsentRequired),
+        OperationSpecificError::Reason(ReasonCode::TranscriptionDenied),
+        OperationSpecificError::Reason(ReasonCode::ServiceNotPlaintextVisible),
     ],
     // ak.edge.push.command.notify.v1
     &[
         OperationSpecificError::Code(ErrorCode::PushGatewayUnreachable),
-        OperationSpecificError::Code(ErrorCode::PushTargetUnknown),
-        OperationSpecificError::Code(ErrorCode::PushPayloadTooLarge),
+        OperationSpecificError::Reason(ReasonCode::PushTargetUnknown),
+        OperationSpecificError::Reason(ReasonCode::PushPayloadTooLarge),
         OperationSpecificError::Code(ErrorCode::UnsupportedProfile),
-        OperationSpecificError::Code(ErrorCode::PushTokenUnknown),
+        OperationSpecificError::Reason(ReasonCode::PushTokenUnknown),
         OperationSpecificError::Code(ErrorCode::PushTokenInvalid),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
@@ -77,14 +83,20 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::PushGatewayUnreachable),
         OperationSpecificError::Code(ErrorCode::PushTokenInvalid),
+        OperationSpecificError::Code(ErrorCode::CasConflict),
+        OperationSpecificError::Reason(ReasonCode::PushRouteLimitExceeded),
     ],
     // ak.edge.push.device_registration.command.unregister.v1
-    &[OperationSpecificError::Code(ErrorCode::PushTokenUnknown)],
+    &[
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::CasConflict),
+    ],
     // ak.edge.push.registration.command.apply.v1
     &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::PushTokenInvalid),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Reason(ReasonCode::Superseded),
     ],
     // ak.find.directory.read.describe.v1
     &[],
@@ -92,7 +104,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.find.directory.realm.read.search.v1
     &[
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
     ],
@@ -124,23 +136,36 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     // ak.gate.account.device_pairing.command.claim_code.v1
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    // ak.gate.account.device_pairing.command.confirm.v1
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+    ],
     // ak.gate.account.device_pairing.command.create.v1
     &[
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
-    // ak.gate.account.device_pairing.command.propose.v1
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.gate.account.erasure_request.command.create.v1
     &[
         OperationSpecificError::Code(ErrorCode::ReauthenticationRequired),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Reason(ReasonCode::ErasureRequestAlreadyPending),
+        OperationSpecificError::Reason(ReasonCode::ErasureStatusTokenExpired),
+    ],
+    // ak.gate.account.erasure_request.command.recover.v1
+    &[
+        OperationSpecificError::Code(ErrorCode::Unauthenticated),
+        OperationSpecificError::Code(ErrorCode::NotFound),
+    ],
+    // ak.gate.account.erasure_request.resource.get.v1
+    &[
+        OperationSpecificError::Code(ErrorCode::AuthExpired),
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Reason(ReasonCode::ErasureStatusTokenExpired),
     ],
     // ak.gate.account.identity_creation.command.abandon.v1
     &[
@@ -161,6 +186,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DeviceReanchorAuthorizeMismatch),
         OperationSpecificError::Code(ErrorCode::DeviceRevocationPending),
         OperationSpecificError::Code(ErrorCode::DeviceRevoked),
+        OperationSpecificError::Code(ErrorCode::ReauthenticationRequired),
     ],
     // ak.gate.account.recovery_policy_approval.command.issue.v1
     &[
@@ -195,6 +221,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DeviceRevoked),
         OperationSpecificError::Code(ErrorCode::DeviceGenerationFenced),
         OperationSpecificError::Code(ErrorCode::PolicyDenied),
+        OperationSpecificError::Reason(ReasonCode::Superseded),
+        OperationSpecificError::Reason(ReasonCode::PrincipalDeactivated),
     ],
     // ak.gate.account.session_grant.command.refresh.v1
     &[
@@ -255,6 +283,19 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     // ak.peer.account_status.read.resolve.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    // ak.peer.agent.action_request.command.settle.v1
+    &[
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
+        OperationSpecificError::Code(ErrorCode::HttpSignatureRequired),
+        OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
+        OperationSpecificError::Code(ErrorCode::CasConflict),
+        OperationSpecificError::Code(ErrorCode::DependencyMissing),
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Reason(ReasonCode::AgentRequestAlreadyApproved),
+        OperationSpecificError::Reason(ReasonCode::AgentRequestTerminalClosed),
+    ],
     // ak.peer.applet.configuration.command.submit.v1
     &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
@@ -276,6 +317,14 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::MlsGovernanceBindingStale),
         OperationSpecificError::Reason(ReasonCode::MediaPlaintextServiceNotAuthorised),
         OperationSpecificError::Reason(ReasonCode::MediaServiceFociRequired),
+        OperationSpecificError::Reason(ReasonCode::FocusUnavailableForClient),
+        OperationSpecificError::Reason(ReasonCode::SessionFocusNoSplitBrain),
+        OperationSpecificError::Reason(ReasonCode::E2eeKeySourceUnauthorised),
+        OperationSpecificError::Reason(ReasonCode::ParticipantIdUnrecognised),
+        OperationSpecificError::Reason(ReasonCode::ParticipantBindingInvalid),
+        OperationSpecificError::Reason(ReasonCode::CallParticipantRemoved),
+        OperationSpecificError::Reason(ReasonCode::RecordingConsentRequired),
+        OperationSpecificError::Reason(ReasonCode::TranscriptionDenied),
     ],
     // ak.peer.committed_event.read.scan.v1
     &[],
@@ -355,6 +404,16 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::RealmAuthorityRootMissing),
         OperationSpecificError::Reason(ReasonCode::WatchMustBeSelf),
         OperationSpecificError::Reason(ReasonCode::PollCloseNotCreator),
+        OperationSpecificError::Reason(ReasonCode::AgentGrantExceedsKeyScope),
+        OperationSpecificError::Reason(ReasonCode::AgentParticipationCeilingUnresolved),
+        OperationSpecificError::Reason(ReasonCode::CalendarTzdbMismatch),
+        OperationSpecificError::Reason(ReasonCode::ChallengeProofInvalid),
+        OperationSpecificError::Reason(ReasonCode::DirectConversationParticipantAuthorityDenied),
+        OperationSpecificError::Reason(ReasonCode::RealmAliasAuthorityMismatch),
+        OperationSpecificError::Reason(ReasonCode::SelectorTooComplex),
+        OperationSpecificError::Reason(ReasonCode::UnsupportedSignatureAlgorithm),
+        OperationSpecificError::Reason(ReasonCode::AgentRequestAlreadyApproved),
+        OperationSpecificError::Reason(ReasonCode::AgentRequestTerminalClosed),
     ],
     // ak.peer.invites.command.submit.v1
     &[
@@ -374,6 +433,12 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::ClaimFailed),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Reason(ReasonCode::KeypackageClaimRateLimited),
+        OperationSpecificError::Reason(ReasonCode::LastResortNotSupported),
+        OperationSpecificError::Reason(ReasonCode::LastResortRealmAffinityViolation),
+        OperationSpecificError::Reason(ReasonCode::LastResortRotationRequired),
+        OperationSpecificError::Reason(ReasonCode::PrincipalDeactivated),
+        OperationSpecificError::Reason(ReasonCode::UnsupportedCiphersuite),
     ],
     // ak.peer.keys.read.lookup.v1
     &[OperationSpecificError::Code(
@@ -418,6 +483,11 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::HttpSignatureInvalid),
         OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
         OperationSpecificError::Code(ErrorCode::MimiE2eeBoundaryUnmarked),
+        OperationSpecificError::Code(ErrorCode::DependencyMissing),
+        OperationSpecificError::Reason(ReasonCode::MimiGovernanceBindingMismatch),
+        OperationSpecificError::Reason(ReasonCode::MimiGovernanceBindingMissing),
+        OperationSpecificError::Reason(ReasonCode::MimiObserverWriteForbidden),
+        OperationSpecificError::Reason(ReasonCode::MimiPolicyRevisionMismatch),
     ],
     // ak.peer.mimi.strand.command.notify.v1
     &[
@@ -433,6 +503,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::MimiRoomBindingEventInvalid),
         OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::MimiGovernanceBindingMismatch),
+        OperationSpecificError::Reason(ReasonCode::MimiGovernanceBindingMissing),
+        OperationSpecificError::Reason(ReasonCode::MimiPolicyRevisionMismatch),
+        OperationSpecificError::Reason(ReasonCode::MimiRoomStateIncompatible),
     ],
     // ak.peer.mls.claim_finality.read.resolve.v1
     &[],
@@ -444,6 +518,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::LimitExceeded),
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
         OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Reason(ReasonCode::EpochUpdateRequired),
     ],
     // ak.peer.mls.recovery_scope.command.reconcile.v1
     &[
@@ -460,7 +535,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     // ak.peer.mls.roster_authority.read.resolve.v1
     &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
         OperationSpecificError::Code(ErrorCode::NotFound),
@@ -500,6 +575,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::UnsupportedDidMethod),
         OperationSpecificError::Code(ErrorCode::DidAlreadyExists),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Reason(ReasonCode::HandleHolderAcceptanceMissing),
+        OperationSpecificError::Reason(ReasonCode::HandleHomographForbidden),
+        OperationSpecificError::Reason(ReasonCode::ServicePrerotationInvalid),
+        OperationSpecificError::Reason(ReasonCode::WebvhCacheTooStale),
     ],
     // ak.root.identity.document.read.resolve.v1
     &[
@@ -513,7 +592,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
         OperationSpecificError::Code(ErrorCode::DidNotFound),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::UnsupportedDidMethod),
     ],
     // ak.root.identity.organization_registration.command.ensure.v1
@@ -545,12 +624,13 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DidRevoked),
         OperationSpecificError::Code(ErrorCode::KeyTransparencyProofMissing),
         OperationSpecificError::Code(ErrorCode::UnsupportedDidMethod),
+        OperationSpecificError::Reason(ReasonCode::WebvhCacheTooStale),
     ],
     // ak.root.identity.receipt.read.list.v1
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
     ],
     // ak.root.identity.service_registration.command.ensure.v1
     &[
@@ -580,7 +660,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::RevisionStale),
         OperationSpecificError::Code(ErrorCode::StreamDropped),
         OperationSpecificError::Code(ErrorCode::StreamResyncRequired),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
     ],
     // ak.self.account_data.read.list.v1
     &[
@@ -597,9 +677,32 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::PolicyViolation),
         OperationSpecificError::Code(ErrorCode::RateLimited),
         OperationSpecificError::Reason(ReasonCode::PushRouteRegistrationRateLimited),
+        OperationSpecificError::Reason(ReasonCode::AccountDataKeyNotBackedUp),
+        OperationSpecificError::Reason(ReasonCode::PushRouteLimitExceeded),
+        OperationSpecificError::Reason(ReasonCode::PushRouteInlineRegistrationRequired),
     ],
     // ak.self.actor_profile.read.resolve.v1
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Reason(ReasonCode::ProfileUnavailable),
+    ],
+    // ak.self.agent.action_request.command.settle.v1
+    &[
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Code(ErrorCode::CasConflict),
+        OperationSpecificError::Code(ErrorCode::DependencyMissing),
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Reason(ReasonCode::AgentRequestAlreadyApproved),
+        OperationSpecificError::Reason(ReasonCode::AgentRequestTerminalClosed),
+    ],
+    // ak.self.agent.action_request.read.list.v1
+    &[
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::NotFound),
+    ],
     // ak.self.agent.command.provision.v1
     &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
@@ -607,6 +710,9 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::AgentRequestedScopeCommitmentInvalid),
         OperationSpecificError::Reason(ReasonCode::AgentKeyScopeReauthorizationRequired),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::AgentPcrGenesisDeclarationConflict),
+        OperationSpecificError::Reason(ReasonCode::AgentProvisioningAlreadyDeclared),
+        OperationSpecificError::Reason(ReasonCode::AgentGrantExceedsKeyScope),
     ],
     // ak.self.agent.participation.resource.get.v1
     &[],
@@ -614,7 +720,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
     ],
     // ak.self.agent.resource.get.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
@@ -680,13 +786,18 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::UnsupportedMediaPolicy),
         OperationSpecificError::Code(ErrorCode::BlobDigestMismatch),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Reason(ReasonCode::SegmentBoundsInvalid),
+        OperationSpecificError::Reason(ReasonCode::SegmentReplay),
+        OperationSpecificError::Reason(ReasonCode::SegmentSequenceInvalid),
+        OperationSpecificError::Reason(ReasonCode::SegmentStreamTruncated),
+        OperationSpecificError::Reason(ReasonCode::UnsupportedAttachmentScheme),
     ],
     // ak.self.blob.resource.get.v1
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::BlobExpired),
         OperationSpecificError::Code(ErrorCode::BlobPresignInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
         OperationSpecificError::Code(ErrorCode::RevisionStale),
@@ -696,13 +807,22 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::BlobExpired),
         OperationSpecificError::Code(ErrorCode::BlobPresignInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
         OperationSpecificError::Code(ErrorCode::RevisionStale),
     ],
+    // ak.self.call.ice_configuration.read.resolve.v1
+    &[
+        OperationSpecificError::Code(ErrorCode::IceConfigDenied),
+        OperationSpecificError::Code(ErrorCode::TurnCredentialExpired),
+        OperationSpecificError::Reason(ReasonCode::MediaServiceBindingUncovered),
+    ],
     // ak.self.call.invitation.command.send.v1
-    &[],
+    &[
+        OperationSpecificError::Reason(ReasonCode::CallModerationUnauthorised),
+        OperationSpecificError::Reason(ReasonCode::CallParticipantRemoved),
+    ],
     // ak.self.call.media_token.exchange.issue.v1
     &[
         OperationSpecificError::Code(ErrorCode::CallExpired),
@@ -715,6 +835,14 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::SfuNotAllowed),
         OperationSpecificError::Reason(ReasonCode::TokenIssuerUnauthorised),
         OperationSpecificError::Reason(ReasonCode::UnknownFocusType),
+        OperationSpecificError::Reason(ReasonCode::FocusUnavailableForClient),
+        OperationSpecificError::Reason(ReasonCode::SessionFocusNoSplitBrain),
+        OperationSpecificError::Reason(ReasonCode::E2eeKeySourceUnauthorised),
+        OperationSpecificError::Reason(ReasonCode::ParticipantIdUnrecognised),
+        OperationSpecificError::Reason(ReasonCode::ParticipantBindingInvalid),
+        OperationSpecificError::Reason(ReasonCode::CallParticipantRemoved),
+        OperationSpecificError::Reason(ReasonCode::RecordingConsentRequired),
+        OperationSpecificError::Reason(ReasonCode::TranscriptionDenied),
     ],
     // ak.self.committed_event.delivery_status.resource.get.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
@@ -726,7 +854,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::StreamDropped),
         OperationSpecificError::Code(ErrorCode::StreamResyncRequired),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
     ],
@@ -787,17 +915,18 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
     ],
     // ak.self.device_messages.command.ack.v1
-    &[],
+    &[OperationSpecificError::Reason(ReasonCode::InvalidAckToken)],
     // ak.self.device_messages.command.send.v1
     &[
         OperationSpecificError::Code(ErrorCode::DeviceRevocationPending),
         OperationSpecificError::Code(ErrorCode::DeviceRevoked),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::QuotaExceeded),
+        OperationSpecificError::Reason(ReasonCode::DeviceMessageIdConflict),
     ],
     // ak.self.device_messages.read.list.v1
     &[
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
     ],
@@ -869,11 +998,23 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::EndpointDelegationParentRevoked),
         OperationSpecificError::Code(ErrorCode::RecoveryPolicyEquivocation),
         OperationSpecificError::Code(ErrorCode::EndpointAuthorizationInvalid),
+        OperationSpecificError::Reason(ReasonCode::AgentGrantExceedsKeyScope),
+        OperationSpecificError::Reason(ReasonCode::AgentParticipationCeilingUnresolved),
+        OperationSpecificError::Reason(ReasonCode::CalendarTzdbMismatch),
+        OperationSpecificError::Reason(ReasonCode::ChallengeProofInvalid),
+        OperationSpecificError::Reason(ReasonCode::DirectConversationParticipantAuthorityDenied),
+        OperationSpecificError::Reason(ReasonCode::RealmAliasAuthorityMismatch),
+        OperationSpecificError::Reason(ReasonCode::SelectorTooComplex),
+        OperationSpecificError::Reason(ReasonCode::ServiceNotPlaintextVisible),
+        OperationSpecificError::Reason(ReasonCode::UnsupportedSignatureAlgorithm),
+        OperationSpecificError::Reason(ReasonCode::AgentRequestAlreadyApproved),
+        OperationSpecificError::Reason(ReasonCode::AgentRequestTerminalClosed),
     ],
     // ak.self.identity.resolution_audit.read.list.v1
     &[
         OperationSpecificError::Code(ErrorCode::ParamInvalid),
         OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Reason(ReasonCode::ResolutionHistoryAncestorUnknown),
     ],
     // ak.self.invite_locator.command.issue.v1
     &[
@@ -891,18 +1032,14 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
-    // ak.self.keys.backup.delete_challenge.command.issue.v1
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    // ak.self.keys.backup.unlock_challenge.command.issue.v1
-    &[],
-    // ak.self.keys.backups.command.erase.v1
+    // ak.self.keys.backup.command.erase.v1
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::ChallengeExpired),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
-    // ak.self.keys.backups.command.unlock.v1
+    // ak.self.keys.backup.command.unlock.v1
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Reason(ReasonCode::RecoveryEvidenceUnbound),
@@ -911,15 +1048,17 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::SignatureInvalid),
         OperationSpecificError::Reason(ReasonCode::UntrustedBackupSignature),
     ],
-    // ak.self.keys.backups.read.list.v1
+    // ak.self.keys.backup.delete_challenge.command.issue.v1
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    // ak.self.keys.backup.read.list.v1
     &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
         OperationSpecificError::Code(ErrorCode::LimitExceeded),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
     ],
-    // ak.self.keys.backups.resource.replace.v1
+    // ak.self.keys.backup.resource.replace.v1
     &[
         OperationSpecificError::Reason(ReasonCode::KeyBackupWireSchemaRequired),
         OperationSpecificError::Reason(ReasonCode::SeriesChainBroken),
@@ -928,6 +1067,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::UnsupportedAeadProfile),
         OperationSpecificError::Code(ErrorCode::UnsupportedHpkeSuite),
     ],
+    // ak.self.keys.backup.unlock_challenge.command.issue.v1
+    &[],
     // ak.self.keys.keypackage_claim.read.resolve.v1
     &[OperationSpecificError::Code(ErrorCode::KeypackageUnknown)],
     // ak.self.keys.keypackage_disposal.read.resolve.v1
@@ -936,6 +1077,12 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::ClaimFailed),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Reason(ReasonCode::KeypackageClaimRateLimited),
+        OperationSpecificError::Reason(ReasonCode::LastResortNotSupported),
+        OperationSpecificError::Reason(ReasonCode::LastResortRealmAffinityViolation),
+        OperationSpecificError::Reason(ReasonCode::LastResortRotationRequired),
+        OperationSpecificError::Reason(ReasonCode::PrincipalDeactivated),
+        OperationSpecificError::Reason(ReasonCode::UnsupportedCiphersuite),
     ],
     // ak.self.keys.keypackages.command.consume.v1
     &[
@@ -949,7 +1096,9 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::KeypackageUnknown),
     ],
     // ak.self.keys.keypackages.command.upload.v1
-    &[],
+    &[OperationSpecificError::Reason(
+        ReasonCode::UnsupportedCiphersuite,
+    )],
     // ak.self.keys.read.lookup.v1
     &[OperationSpecificError::Code(
         ErrorCode::KeyTransparencyProofMissing,
@@ -969,6 +1118,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
         OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Reason(ReasonCode::EpochUpdateRequired),
     ],
     // ak.self.mls.join_receipt.command.issue.v1
     &[
@@ -991,7 +1141,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     // ak.self.mls.roster_authority.read.resolve.v1
     &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
         OperationSpecificError::Code(ErrorCode::NotFound),
@@ -1026,13 +1176,13 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
     ],
     // ak.self.realm_organization.read.list.v1
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
     ],
     // ak.self.realm_state_snapshot.head.read.resolve.v1
     &[
@@ -1046,7 +1196,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     // ak.self.realm_stream.read.list.v1
     &[
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
         OperationSpecificError::Code(ErrorCode::NotFound),
@@ -1068,15 +1218,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::RecoveryProofKindUnimplemented),
         OperationSpecificError::Reason(ReasonCode::RecoverySessionChallengeMismatch),
         OperationSpecificError::Code(ErrorCode::RecoverySessionNotPending),
+        OperationSpecificError::Reason(ReasonCode::Superseded),
     ],
     // ak.self.recovery_session.resource.get.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
-    // ak.self.rtc.ice_configuration.read.resolve.v1
-    &[
-        OperationSpecificError::Code(ErrorCode::IceConfigDenied),
-        OperationSpecificError::Code(ErrorCode::TurnCredentialExpired),
-        OperationSpecificError::Reason(ReasonCode::MediaServiceBindingUncovered),
-    ],
     // ak.self.security_transaction.command.continue.v1
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
@@ -1105,7 +1250,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
     ],
     // ak.self.sidecar.resource.get.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
@@ -1130,13 +1275,13 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
     ],
     // ak.self.strand.read.list.v1
     &[
         OperationSpecificError::Code(ErrorCode::CursorExpired),
         OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
-        OperationSpecificError::Reason(ReasonCode::InvalidCursor),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
     ],
     // ak.server.read.describe.v1
     &[],
@@ -1167,3 +1312,331 @@ mod tests {
         }
     }
 }
+
+pub(crate) const RECOVERY_RULES: &[crate::recovery::Rule] = &[
+    crate::recovery::Rule {
+        operation: "ak.edge.push.device_registration.command.register.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "cas_conflict",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["request_id", "event"],
+        response: &["current_revision"],
+        action: "recheck_registration_target_and_resign",
+        automatic: true,
+    },
+    crate::recovery::Rule {
+        operation: "ak.edge.push.device_registration.command.unregister.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "cas_conflict",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["registration_id", "event"],
+        response: &["current_revision"],
+        action: "resign_original_registration_revocation",
+        automatic: true,
+    },
+    crate::recovery::Rule {
+        operation: "ak.peer.mimi.message.command.submit.v1",
+        mode: "service_signature",
+        status: 409,
+        code: "dependency_missing",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["event_submission"],
+        response: &[],
+        action: "retry_same_idempotency_key_with_signer_evidence",
+        automatic: true,
+    },
+    crate::recovery::Rule {
+        operation: "ak.self.actor_private_events.command.submit.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "cas_conflict",
+        reason: None,
+        kind: Some("ak.account_data.set"),
+        entry: Some(true),
+        request: &["kind", "payload"],
+        response: &["account_data_key", "current_revision", "current_entry"],
+        action: "merge_account_data_with_inline_current_entry",
+        automatic: true,
+    },
+    crate::recovery::Rule {
+        operation: "ak.self.actor_private_events.command.submit.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "cas_conflict",
+        reason: None,
+        kind: Some("ak.account_data.set"),
+        entry: Some(false),
+        request: &["kind", "payload"],
+        response: &["account_data_key", "current_revision"],
+        action: "fetch_account_data_via_resource_get_then_recompute",
+        automatic: true,
+    },
+    crate::recovery::Rule {
+        operation: "ak.self.actor_private_events.command.submit.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "cas_conflict",
+        reason: None,
+        kind: Some("ak.agent.participation.set"),
+        entry: None,
+        request: &["kind", "payload"],
+        response: &["current_revision", "current_selection"],
+        action: "rebase_agent_participation_from_current_selection",
+        automatic: true,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.erasure_request.resource.get.v1",
+        mode: "erasure_status_token",
+        status: 401,
+        code: "auth_expired",
+        reason: Some("erasure_status_token_expired"),
+        kind: None,
+        entry: None,
+        request: &["request_id"],
+        response: &[],
+        action: "recover_erasure_read_grant_once",
+        automatic: true,
+    },
+    crate::recovery::Rule {
+        operation: "ak.self.actor_private_events.command.submit.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "failed_precondition",
+        reason: Some("push_route_inline_registration_required"),
+        kind: Some("ak.device.push_route"),
+        entry: None,
+        request: &["kind", "payload"],
+        response: &[],
+        action: "require_caller_explicit_push_route_operation",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.peer.mimi.message.command.submit.v1",
+        mode: "http_signature",
+        status: 409,
+        code: "dependency_missing",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["event_submission"],
+        response: &[],
+        action: "retry_same_idempotency_key_with_signer_evidence",
+        automatic: true,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.erasure_request.command.create.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "failed_precondition",
+        reason: Some("erasure_request_already_pending"),
+        kind: None,
+        entry: None,
+        request: &["request_id"],
+        response: &[],
+        action: "wait_for_original_erasure_application",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.erasure_request.command.create.v1",
+        mode: "account_handoff",
+        status: 409,
+        code: "failed_precondition",
+        reason: Some("erasure_request_already_pending"),
+        kind: None,
+        entry: None,
+        request: &["request_id"],
+        response: &[],
+        action: "wait_for_original_erasure_application",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.self.agent.action_request.command.settle.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "duplicate_conflict",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["attestation"],
+        response: &[],
+        action: "read_authoritative_request_decision_before_retry",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.peer.agent.action_request.command.settle.v1",
+        mode: "http_signature",
+        status: 409,
+        code: "duplicate_conflict",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["attestation"],
+        response: &[],
+        action: "read_authoritative_request_decision_before_retry",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.self.agent.action_request.command.settle.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "duplicate_conflict",
+        reason: Some("agent_request_already_approved"),
+        kind: None,
+        entry: None,
+        request: &["attestation"],
+        response: &[],
+        action: "read_authoritative_request_decision_before_retry",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.peer.agent.action_request.command.settle.v1",
+        mode: "http_signature",
+        status: 409,
+        code: "duplicate_conflict",
+        reason: Some("agent_request_already_approved"),
+        kind: None,
+        entry: None,
+        request: &["attestation"],
+        response: &[],
+        action: "read_authoritative_request_decision_before_retry",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.erasure_request.command.recover.v1",
+        mode: "none",
+        status: 404,
+        code: "not_found",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["request_id"],
+        response: &[],
+        action: "stop_polling_with_outcome_unconfirmed",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.erasure_request.resource.get.v1",
+        mode: "erasure_status_grant",
+        status: 404,
+        code: "not_found",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["request_id"],
+        response: &[],
+        action: "stop_polling_with_outcome_unconfirmed",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.device_pairing.command.claim_code.v1",
+        mode: "session_grant",
+        status: 404,
+        code: "not_found",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["pairing_code"],
+        response: &[],
+        action: "abort_pairing_claim_without_resubmission",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.device_pairing.command.approve.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "duplicate_conflict",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["device_pairing_request_id", "authorize_event"],
+        response: &[],
+        action: "reconcile_existing_pairing_approval_without_resigning",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.recovery_completion_grant.command.issue.v1",
+        mode: "account_handoff",
+        status: 401,
+        code: "reauthentication_required",
+        reason: Some("proof_invalid"),
+        kind: None,
+        entry: None,
+        request: &["transaction_id", "accepted_device_possession_proof"],
+        response: &[],
+        action: "cas_replace_expired_recovery_pop_only",
+        automatic: true,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.recovery_completion_grant.command.issue.v1",
+        mode: "account_handoff",
+        status: 401,
+        code: "reauthentication_required",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["transaction_id", "accepted_device_possession_proof"],
+        response: &[],
+        action: "require_fresh_interactive_reauthentication",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.self.account.read.viewer.v1",
+        mode: "session_grant",
+        status: 401,
+        code: "account_locked",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &[],
+        response: &[],
+        action: "halt_automatic_requests_until_account_unlocked",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.session_grant.command.issue.v1",
+        mode: "account_handoff",
+        status: 403,
+        code: "account_locked",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &[],
+        response: &[],
+        action: "halt_session_issuance_until_account_unlocked",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.self.account.read.viewer.v1",
+        mode: "session_grant",
+        status: 401,
+        code: "account_deactivated",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &[],
+        response: &[],
+        action: "prompt_explicit_account_reactivation_or_erasure",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.gate.account.session_grant.command.issue.v1",
+        mode: "account_handoff",
+        status: 403,
+        code: "account_deactivated",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &[],
+        response: &[],
+        action: "prompt_explicit_account_reactivation_or_erasure",
+        automatic: false,
+    },
+];

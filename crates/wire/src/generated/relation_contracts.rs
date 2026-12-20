@@ -1,6 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
 // Input: schemas/common-ids.schema.json
+// Input: schemas/encrypted-envelope.schema.json
 // Input: schemas/event-envelope.schema.json
 // Input: schemas/relation.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -26,4 +27,7 @@ pub struct RelationDefinition {
         skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
     )]
     pub fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub encrypted_fields: Option<crate::EncryptedEnvelope>,
 }

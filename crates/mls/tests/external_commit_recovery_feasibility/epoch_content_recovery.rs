@@ -233,7 +233,9 @@ fn fact_and_root(endpoint: &Endpoint, group: &MlsGroup, binding: &Binding) -> (E
                 &bytes(&coordinate),
                 32,
             )
-            .unwrap().as_slice().to_vec(),
+            .unwrap()
+            .as_slice()
+            .to_vec(),
     );
     (
         EpochFact {
@@ -468,7 +470,8 @@ fn setup(kind: &str, recipient: [u8; 32], recovery_public: [u8; 32]) -> Fixture 
                         &bytes(&root.coordinate),
                         32
                     )
-                    .unwrap().as_slice(),
+                    .unwrap()
+                    .as_slice(),
                 root.secret.as_slice()
             );
         }
@@ -1192,7 +1195,9 @@ fn late_reader_selective_grant_source_tampering_and_derivation_boundaries() {
                     &bytes(&root.coordinate),
                     32,
                 )
-                .unwrap().as_slice().to_vec(),
+                .unwrap()
+                .as_slice()
+                .to_vec(),
         ),
     };
     assert!(
@@ -1392,7 +1397,9 @@ fn backup_strategy_is_mandatory_closed_and_bound_to_root_key_signature_and_hpke(
                     &bytes(&changed_basis),
                     32,
                 )
-                .unwrap().as_slice().to_vec(),
+                .unwrap()
+                .as_slice()
+                .to_vec(),
         ),
     };
     assert_ne!(*changed_root.secret, *fixture.roots[1].secret);

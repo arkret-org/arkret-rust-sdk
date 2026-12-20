@@ -6,14 +6,12 @@ use std::path::PathBuf;
 use arkret_models_collaboration::authority_commit::{
     PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,
 };
-use arkret_models_crypto::{
-    DeviceAuthorizationWindow, DeviceStatus, ForwardDeviceProjectionAttestation,
-    ForwardDeviceProjectionAttestationCore,
-};
+use arkret_models_crypto::EndpointLivenessAttestation;
 use arkret_models_identity::{
-    AuthenticatedServiceResolution, DidBindingEvidenceKind, DidBindingEvidenceReceipt,
-    ForwardAccountDeviceSignerEvidence, ResolutionMethodEvidenceBoundary,
-    ResolutionMethodHistoryEvidence, W3cDidDocument, normalized_did_document_digest,
+    AccountDeviceEventAuthorization, AuthenticatedServiceResolution, DidBindingEvidenceKind,
+    DidBindingEvidenceReceipt, ForwardAccountDeviceSignerEvidence,
+    ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence, W3cDidDocument,
+    normalized_did_document_digest,
 };
 use arkret_models_kernel::authority_commit::{
     CommittedEventSubmission, DirectConversationFoundingDependencyMissingProblem,
@@ -23,9 +21,8 @@ use arkret_models_kernel::authority_commit::{
 use arkret_schema::ProtocolSchemaRegistry;
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use arkret_wire::{
-    AccountId, ApprovalSignature, DeviceId, Did, DidCoreId, DidKey, DidUrl, ErrorCode,
-    EventAdmissionSubmission, EventId, MlsCommitSubmission, NonEmptyString, ProtocolSignature,
-    WireError,
+    AccountId, ApprovalSignature, Did, DidCoreId, DidUrl, ErrorCode, EventAdmissionSubmission,
+    EventId, MlsCommitSubmission, WireError,
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -121,9 +118,9 @@ fn direct_conversation_dependency_problem_is_closed() {
         "title": "Dependency missing",
         "status": 409,
         "detail": "exact founding dependency is not locally available",
-        "details": {"missing_dependencies": [
+        "missing_dependencies": [
             {"kind": "committed_event", "event_id": "ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB"}
-        ]}
+        ]
     });
     assert_schema_and_serde::<DirectConversationFoundingDependencyMissingProblem>(
         "authority-commit-operations.schema.json",
@@ -140,9 +137,9 @@ fn peer_registered_unit_rejection_has_no_open_or_cross_branch_form() {
             "unit_kind": "direct_conversation_founding",
             "status": "rejected",
             "reason_code": "dependency_missing",
-            "details": {"missing_dependencies": [
+            "missing_dependencies": [
                 {"kind": "service_verification_method", "verification_method": "did:web:station.example#authority"}
-            ]}
+            ]
         }
     });
     assert_schema_and_serde::<PeerAuthoritySubmitResponseBody>(
@@ -473,83 +470,53 @@ fn evidence_and_resolution() -> (
     let at = arkret_canonical::Timestamp::from_utc_calendar(2026, 9, 24, 0, 0, 0).unwrap();
     (
         ForwardAccountDeviceSignerEvidence {
-            device_projection_attestation: ForwardDeviceProjectionAttestation {
-                attestation: ForwardDeviceProjectionAttestationCore {
-                    endpoint_auth_bundle_id: Some(
-                        arkret_wire::EndpointAuthBundleId::new(format!(
-                            "ak:endpoint_bundle:sha256:{}",
-                            "c".repeat(64)
-                        ))
-                        .unwrap(),
-                    ),
-                    account_id: AccountId::new(
-                        DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
-                        arkret_wire::project_did_to_core_id(&did).unwrap(),
-                    ),
-                    device_id: DeviceId::new(DEVICE_FRAGMENT).unwrap(),
-                    device_signing_key_did: DidKey::new(
-                        "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuVkhY7g94pVQyG98x",
-                    )
-                    .unwrap(),
-                    hpke_key: NonEmptyString::new("hpke-1").unwrap(),
-                    device_authorize_event_id: EventId::new(
-                        "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
-                    )
-                    .unwrap(),
-                    event_authorization: arkret_models_crypto::AccountDeviceEventAuthorization {
-                        event_id: EventId::from_digest(
-                            arkret_canonical::DigestSuite::Sha256,
-                            [41; 32],
-                        ),
-                        verification_method: DidUrl::new(format!(
-                            "did:webvh:z6mkfixture:alice.example#{DEVICE_FRAGMENT}"
-                        ))
-                        .unwrap(),
-                        destination_service_id: DidCoreId::new("ak:did_core:web:governor.example")
-                            .unwrap(),
-                        forward_body_digest: arkret_wire::Hash::new(
-                            arkret_canonical::canonical_sha256(&json!({"fixture":true})).unwrap(),
-                        )
-                        .unwrap(),
-                        authorization_ref: arkret_wire::CommittedEventRef {
-                            event_id: EventId::new(
-                                "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
-                            )
-                            .unwrap(),
-                            commit_id: arkret_wire::StreamCommitId::from_digest([42; 32]),
-                            stream_ref: arkret_wire::StreamRef::Realm {
-                                realm_id: arkret_wire::RealmId::from_event_id(
-                                    &EventId::from_digest(
-                                        arkret_canonical::DigestSuite::Sha256,
-                                        [43; 32],
-                                    ),
-                                ),
-                            },
-                            stream_position: 2,
-                        },
-                        revision: arkret_wire::CurrentRevision {
-                            commit_id: arkret_wire::StreamCommitId::from_digest([44; 32]),
-                            stream_position: 3,
-                        },
-                        governance_generation: 0,
-                        accepted_at: at,
-                    },
-                    authorized_device_generation: 1,
-                    device_status: DeviceStatus::Active,
-                    authorization_window: DeviceAuthorizationWindow {
-                        not_before: at,
-                        expires_at: None,
-                    },
-                    attested_at: at,
-                    expires_at: at + jiff::SignedDuration::from_mins(5),
-                },
-                proof: ProtocolSignature {
-                    verification_method: DidUrl::new("did:web:station.example#signing-1").unwrap(),
-                    created_at: at,
-                    jws: "eyJhbGciOiJFZDI1NTE5In0..AA".to_owned(),
-                },
+            endpoint_liveness_attestation: EndpointLivenessAttestation {
+                endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+                    "ak:endpoint_bundle:sha256:{}",
+                    "c".repeat(64)
+                ))
+                .unwrap(),
+                device_authorize_event_id: EventId::new(
+                    "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
+                )
+                .unwrap(),
+                attested_at: at,
+                expires_at: at + jiff::SignedDuration::from_secs(30),
+                owner_transfer_acceptance_intent_digest: None,
+                verification_method: DidUrl::new("did:web:station.example#signing-1").unwrap(),
+                signature: arkret_wire::Base64UrlString::new("A".repeat(86)).unwrap(),
             },
             service_resolution_index: 0,
+            event_authorization: AccountDeviceEventAuthorization {
+                event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [41; 32]),
+                verification_method: DidUrl::new(format!(
+                    "did:webvh:z6mkfixture:alice.example#{DEVICE_FRAGMENT}"
+                ))
+                .unwrap(),
+                destination_service_id: DidCoreId::new("ak:did_core:web:governor.example").unwrap(),
+                forward_body_digest: arkret_wire::Hash::new(
+                    arkret_canonical::canonical_sha256(&json!({"fixture":true})).unwrap(),
+                )
+                .unwrap(),
+                authorization_ref: arkret_wire::CommittedEventRef {
+                    event_id: EventId::new("ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e")
+                        .unwrap(),
+                    commit_id: arkret_wire::StreamCommitId::from_digest([42; 32]),
+                    stream_ref: arkret_wire::StreamRef::Realm {
+                        realm_id: arkret_wire::RealmId::from_event_id(&EventId::from_digest(
+                            arkret_canonical::DigestSuite::Sha256,
+                            [43; 32],
+                        )),
+                    },
+                    stream_position: 2,
+                },
+                revision: arkret_wire::CurrentRevision {
+                    commit_id: arkret_wire::StreamCommitId::from_digest([44; 32]),
+                    stream_position: 3,
+                },
+                governance_generation: 0,
+                accepted_at: at,
+            },
         },
         AuthenticatedServiceResolution {
             service_id: arkret_wire::project_did_to_core_id(&did).unwrap(),
@@ -1066,7 +1033,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     let mut authorization = pending.pcr_cut;
     authorization.event_id = replacement.authorization_event_ref.clone();
     let fact = AccountDeviceHistoricalSignerFact {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "c".repeat(64)
         ))
@@ -1362,47 +1329,35 @@ fn private_compensation_opening_matches_governor_commitment() {
             .unwrap(),
     )
     .unwrap();
-    let delegation = &mut opening
-        .compensation_submission
-        .membership_compensation_evidence
-        .delegation;
     opening
         .mls_join_admission_receipt
         .commitment
-        .reservation_digest = res_digest.clone();
+        .reservation_digest = res_digest;
     opening.mls_join_admission_receipt.receipt.commitment_digest = arkret_wire::Hash::new(
         arkret_canonical::canonical_sha256(&opening.mls_join_admission_receipt.commitment).unwrap(),
     )
     .unwrap();
-    delegation.core.reservation_digest = Some(res_digest);
-    delegation.delegation_id = arkret_wire::MembershipCompensationDelegationRef::new(format!(
-        "ak:membership_compensation_delegation:{}",
-        arkret_canonical::canonical_sha256(&delegation.core).unwrap()
-    ))
-    .unwrap();
-    let new_delegation_ref = delegation.delegation_id.clone();
-    let new_delegation_id = new_delegation_ref.as_str().to_owned();
-    opening
-        .compensation_submission
-        .membership_compensation_evidence
-        .terminal_certificate
-        .delegation_id = new_delegation_ref.clone();
-    opening
-        .compensation_submission
-        .membership_compensation_evidence
-        .single_use_binding
-        .delegation_id = new_delegation_ref;
     opening
         .compensation_submission
         .event_submission
         .event
-        .authorization_ref = Some(arkret_wire::AuthorizationRef::new(new_delegation_id).unwrap());
-    assert!(opening.basis_digest().is_ok());
+        .authorization_ref = Some(
+        arkret_wire::AuthorizationRef::new(
+            arkret_wire::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1.to_owned(),
+        )
+        .unwrap(),
+    );
+    assert_eq!(
+        opening.basis_digest().unwrap().as_str(),
+        case["replica"]["committed_event"]["producer_signer_fact"]["compensation_basis_digest"]
+            .as_str()
+            .unwrap()
+    );
     opening
         .compensation_submission
         .membership_compensation_evidence
-        .terminal_certificate
-        .certified_at = opening.mls_join_admission_receipt.receipt.issued_at;
+        .mls_join_timeout_compensation
+        .expires_at = opening.mls_join_admission_receipt.receipt.issued_at;
     assert!(opening.basis_digest().is_err());
 }
 

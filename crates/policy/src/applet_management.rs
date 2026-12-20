@@ -93,8 +93,7 @@ fn content_action(action: &str) -> bool {
 #[derive(Clone, Debug, PartialEq)]
 pub struct AppletManagementDecision {
     pub effect: PolicyEffect,
-    /// Preserve the selecting Policy even when separate rosters happen to match.
-    pub review_requirements: Vec<(arkret_wire::PolicyId, ManagementReviewRequirement)>,
+    pub review_requirements: Vec<ManagementReviewRequirement>,
 }
 
 pub fn evaluate_applet_management(
@@ -304,18 +303,14 @@ pub fn select_applet_management(
             (policy.default_effect.clone(), Vec::new())
         };
         if effect == PolicyEffect::RequireReview {
-            review_requirements.extend(
-                requirements
-                    .into_iter()
-                    .map(|rule| (policy.id.clone(), rule)),
-            );
+            review_requirements.extend(requirements);
         }
         result = stricter(result, effect);
     }
     if result != PolicyEffect::RequireReview {
         review_requirements.clear();
     }
-    for (_, requirement) in &review_requirements {
+    for requirement in &review_requirements {
         requirement
             .validate()
             .map_err(|_| AppletManagementError::InvalidPolicy)?;
@@ -383,10 +378,7 @@ mod tests {
             select_applet_management(Some(std::slice::from_ref(&policy)), &context).unwrap(),
             AppletManagementDecision {
                 effect: PolicyEffect::RequireReview,
-                review_requirements: vec![
-                    (policy.id.clone(), requirement(60_000)),
-                    (policy.id.clone(), requirement(20_000))
-                ]
+                review_requirements: vec![requirement(60_000), requirement(20_000)]
             }
         );
         let mut parent_value = serde_json::to_value(&policy).unwrap();
@@ -402,9 +394,9 @@ mod tests {
             AppletManagementDecision {
                 effect: PolicyEffect::RequireReview,
                 review_requirements: vec![
-                    (policy.id.clone(), requirement(60_000)),
-                    (policy.id.clone(), requirement(20_000)),
-                    (parent.id.clone(), requirement(5_000))
+                    requirement(60_000),
+                    requirement(20_000),
+                    requirement(5_000)
                 ]
             }
         );

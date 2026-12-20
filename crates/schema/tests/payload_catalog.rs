@@ -87,7 +87,7 @@ fn patch_event_family_maps_to_canonical_payloads() {
             }),
         ),
         (
-            "ak.profile.update",
+            "ak.actor_profile.update",
             "actor_profile_update_payload",
             json!({
                 "actor_profile_id": "ak:actor_profile:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
@@ -110,23 +110,23 @@ fn patch_event_family_maps_to_canonical_payloads() {
     }
 
     assert_eq!(
-        catalog.rules["ak.profile.realm_override"].payload_schema_id,
+        catalog.rules["ak.actor_profile.realm_override"].payload_schema_id,
         format!(
             "{schemaid_event_payload_v1}#/$defs/profile_realm_override_payload",
             schemaid_event_payload_v1 = SchemaId::EVENT_PAYLOAD_V1
         ),
-        "ak.profile.realm_override must use the dedicated profile_realm_override_payload schema"
+        "ak.actor_profile.realm_override must use the dedicated profile_realm_override_payload schema"
     );
     catalog
         .validate_payload(
-            "ak.profile.realm_override",
+            "ak.actor_profile.realm_override",
             &json!({
                 "actor_profile_id": "ak:actor_profile:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
                 "patch": { "title": { "$op": "set", "value": "Roadmap" } }
             }),
         )
         .unwrap_or_else(|err| {
-            panic!("ak.profile.realm_override should accept profile_realm_override_payload: {err}")
+            panic!("ak.actor_profile.realm_override should accept profile_realm_override_payload: {err}")
         });
     assert_eq!(
         catalog.rules["ak.strand.tracks.update"].payload_schema_id,

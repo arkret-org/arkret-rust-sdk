@@ -108,14 +108,17 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
     );
     let device_did = Did::new(format!("did:key:{multibase}")).unwrap();
     let method = DidUrl::new(format!("{device_did}#{multibase}")).unwrap();
-    let actor = ActorId::realm(RealmActorId::new(
-        attestation
-            .intended_scope
-            .require_realm_id()
-            .unwrap()
-            .clone(),
-        DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap(),
-    ).unwrap());
+    let actor = ActorId::realm(
+        RealmActorId::new(
+            attestation
+                .intended_scope
+                .require_realm_id()
+                .unwrap()
+                .clone(),
+            DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap(),
+        )
+        .unwrap(),
+    );
     let signature = arkret_signatures::keypackages::sign_keypackage_signing_input(
         &[43; 32],
         method.as_str(),
@@ -446,6 +449,7 @@ fn agent_package(
             )
             .unwrap(),
         },
+        candidate_issued_at: at - jiff::SignedDuration::from_mins(2),
         not_before: at - jiff::SignedDuration::from_mins(2),
         expires_at: at + jiff::SignedDuration::from_hours(2),
     };
@@ -466,7 +470,7 @@ fn agent_package(
         .unwrap();
     bundle.capability_certificates.push(cert);
     let entry = arkret_wire::EndpointAuthBundleEntry {
-        endpoint_auth_bundle_id: bundle.content_id().unwrap(),
+        endpoint_bundle_id: bundle.content_id().unwrap(),
         bundle,
     };
     let identity = crate::ArkretMlsIdentity::new_agent(
@@ -552,7 +556,7 @@ pub(super) fn signed_two_page_roster() -> (
     let authorization = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [14; 32]);
     let (wire, package_ref, leaf_key, entry) = agent_package(at, &actor, &method, &authorization);
     let mut attestation = arkret_wire::KeyPackageClaimAttestation {
-        endpoint_auth_bundle_id: Some(entry.endpoint_auth_bundle_id.clone()),
+        endpoint_bundle_id: Some(entry.endpoint_bundle_id.clone()),
         issuer_station_id: station.clone(),
         source_station_id: station,
         claim_request_id: Base64UrlString::new("0123456789012345678901").unwrap(),
@@ -925,7 +929,7 @@ fn self_roster_station_uses_native_webvh_history_at_each_original_signature_time
         *proposal_wire_base64url = wire;
         proof.keypackage_ref = reference;
         proof.leaf_signature_key_base64url = key;
-        proof.endpoint_auth_bundle_id = Some(entry.endpoint_auth_bundle_id.clone());
+        proof.endpoint_bundle_id = Some(entry.endpoint_bundle_id.clone());
         proof.endpoint = EndpointId::AgentRuntime {
             verification_method: DidUrl::new(&method).unwrap(),
         };
@@ -1113,13 +1117,12 @@ fn roster_pages_measure_byte_bounded_short_page_and_verify_native_add_signature(
     combined_page
         .endpoint_auth_bundles
         .extend_from_slice(&pages[1].endpoint_auth_bundles);
-    combined_page.endpoint_auth_bundles.sort_by(|left, right| {
-        left.endpoint_auth_bundle_id
-            .cmp(&right.endpoint_auth_bundle_id)
-    });
     combined_page
         .endpoint_auth_bundles
-        .dedup_by(|left, right| left.endpoint_auth_bundle_id == right.endpoint_auth_bundle_id);
+        .sort_by(|left, right| left.endpoint_bundle_id.cmp(&right.endpoint_bundle_id));
+    combined_page
+        .endpoint_auth_bundles
+        .dedup_by(|left, right| left.endpoint_bundle_id == right.endpoint_bundle_id);
     combined_page.next_cursor = None;
     assert!(
         arkret_canonical::canonical_json_bytes(&pages[1])

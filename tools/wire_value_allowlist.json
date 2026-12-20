@@ -90,7 +90,7 @@
       "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
     },
     {
-      "finding": "closed_dispatch:coland/crates/http/src/routing/events/operations/semantics.rs::validate_typed_payload_shapes:9b494af9f6c312f7",
+      "finding": "closed_dispatch:coland/crates/http/src/routing/events/operations/semantics.rs::validate_typed_payload_shapes:e36ae1b9b580eb99",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -1891,14 +1891,15 @@
     },
     {
       "finding": "crates/models-applet/src/artifacts_applet.rs::PlannedEventWire.payload",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "BTreeMap<String,Value>",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "adjudication": "manual",
+      "authority": "applet-install-plan.schema.json#/$defs/planned_event/properties/payload plus PlannedEvent::validate_payload",
       "owner_repository": "arkret-rust-sdk",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
+      "action": "Retain only as the private serde TryFrom adapter for PlannedEvent, which validates the payload against AppletRegistrationPayload or CapabilityGrantPayload before construction.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
+      "reason": "PlannedEventWire is the private serde TryFrom carrier for generated PlannedEvent (whose schema leaf is open JSON) and immediately validates event_kind and payload in TryFrom before exposing PlannedEvent."
     },
     {
       "finding": "crates/models-applet/src/generated/applet_audit_payload_contracts.rs::AppletBridgeErrorPayload.external_ref",
@@ -2272,7 +2273,7 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/models-crypto/src/encrypted_envelope.rs::EventContentMaterial.outer_event",
+      "finding": "crates/wire/src/encrypted_envelope.rs::EventContentMaterial.outer_event",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -2952,14 +2953,15 @@
     },
     {
       "finding": "crates/wire/src/event_envelope.rs::EventWire.payload",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret_wire::event_spec::EventSpec associated Payload",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "adjudication": "manual",
+      "authority": "EventKind plus arkret_wire::event_spec::EventSpec associated Payload",
       "owner_repository": "arkret-rust-sdk",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
+      "action": "Retain only as the private serde TryFrom adapter for canonical heterogeneous Event deserialization; author standard Events with TypedEventDraft<K> and decode business payloads with EventPayloadExt::typed_payload<K>.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
+      "reason": "EventWire is the private serde TryFrom carrier for Event, validating provenance, scope and genesis invariants on heterogeneous Event envelopes before constructing Event."
     },
     {
       "finding": "crates/wire/src/event_envelope.rs::ProjectedEventInput.payload",
@@ -4304,22 +4306,11 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:crates/models-kernel/src/events_payloads/key_backup.rs::unsigned:532d0626c410a948",
+      "finding": "json_authoring:crates/models-kernel/src/events_payloads/key_backup.rs::unsigned:33bf4bf170d08598",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
       "authority": "arkret_models_crypto::KeyBackupActiveSeries signing typestate",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:crates/push/src/models_push.rs::proof_binding_bytes:0e780c7933c65535",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by state",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
@@ -4382,7 +4373,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:inkson/src/views/chat/composer/commands/encrypted_message.rs::send_encrypted_message:9236fc067a2ae26e",
+      "finding": "json_authoring:inkson/src/views/chat/composer/commands.rs::send_encrypted_message:9236fc067a2ae26e",
       "classification": "internal_or_fixture",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4394,7 +4385,7 @@
       "adjudication": "manual"
     },
     {
-      "finding": "json_authoring:inkson/src/views/chat/controller/poll_and_strand.rs::create_strand:ca5fe36ef323b007",
+      "finding": "json_authoring:inkson/src/views/chat/controller.rs::create_strand:ca5fe36ef323b007",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4405,7 +4396,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:inkson/src/views/chat/controller/retry_message.rs::retry_message:e745b7e31c6d70ef",
+      "finding": "json_authoring:inkson/src/views/chat/controller.rs::retry_message:e745b7e31c6d70ef",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4416,7 +4407,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:inkson/src/views/chat/mod.rs::submit_source_routed_sidecar_message:cf3d0bbfe2f0ea84",
+      "finding": "json_authoring:inkson/src/views/chat/mod.rs::submit_private_sidecar_message:cf3d0bbfe2f0ea84",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -5443,7 +5434,7 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:inkson/src/views/chat/model/events/presence.rs::chat_messages_from_local_state_for_realm_with_sidecar:f17ee28b1ec7ad64",
+      "finding": "json_path_mutation:inkson/src/views/chat/model/events.rs::chat_messages_from_local_state_for_realm_with_sidecar:f17ee28b1ec7ad64",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -5544,17 +5535,6 @@
       "action": "Retain payload erasure only at the extension authoring gate; accept only EventKind::Unknown inside the manifest namespace, resolve the declared content reference and validate the payload before an extension Event can be authored.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "Extension schemas are intentionally runtime-polymorphic and cannot be represented by the standard EventSpec catalog. ValidatedExtensionPayload::validate fails closed on registered kinds, namespace drift, manifest/schema mismatch and validator failure; typed_event_draft tests cover each rejection."
-    },
-    {
-      "finding": "paired_api:crates/models-collaboration/src/objects/productivity/pins.rs::from_payload",
-      "classification": "closed_discriminated",
-      "lifecycle": "pending_migration",
-      "decision": "closed",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
     },
     {
       "finding": "paired_api:crates/schema-conformance/src/payloads.rs::validate_payload",

@@ -4,6 +4,7 @@
 // Input: schemas/authority-commit-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
+// Input: schemas/decimal-integers.schema.json
 // Input: schemas/keys-operations.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -49,7 +50,8 @@ pub struct RealmActorKeyBackupActiveSeriesSelector {
 #[serde(deny_unknown_fields)]
 pub struct RealmActorKeyBackupActiveSeriesValue {
     pub active_series_id: arkret_wire::BackupSeriesId,
-    pub series_pointer_version: u64,
+    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
+    pub series_pointer_revision: u64,
     pub manager_ref: arkret_wire::CommittedEventRef,
     pub recovery_ref: arkret_wire::CommittedEventRef,
     pub recipient_ref: arkret_wire::CommittedEventRef,

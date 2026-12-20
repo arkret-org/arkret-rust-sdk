@@ -15,6 +15,7 @@ pub const PUBLISHED_TEST_KEY_FINGERPRINTS: &[&str] = &[
     "sha256:7dc6f48006fb83016824a718645146e3c9653afe9c63e1c5ff255f9e78717ebd",
     "sha256:21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9",
     "sha256:16b4a7db96cbd16cf798936c25fe48a1e0a665df0947f2211efcb3b76a2c4446",
+    "sha256:f3bd547159d76050c3dbffd57fb788724079d5876110653aff54b0036ad0acb4",
 ];
 
 const RESERVED_WEBVH_SCID_PREFIXES: &[&str] = &["z6mkfixture", "z6mkagent"];

@@ -400,7 +400,7 @@ fn independently_signed_recovery_source() -> (
         stream_position: 2,
     };
     let fact = HistoricalProducerSignerFact::AccountDevice(AccountDeviceHistoricalSignerFact {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "c".repeat(64)
         ))
@@ -604,7 +604,7 @@ fn origin_station_source_and_original_agent_runtime_also_keep_independent_method
     )
     .unwrap();
     let fact = HistoricalProducerSignerFact::AgentRuntime(AgentRuntimeHistoricalSignerFact {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "c".repeat(64)
         ))

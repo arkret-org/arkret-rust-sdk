@@ -321,8 +321,8 @@ impl CommittedEventView {
     salvo(schema(name = "arkret_wire.authority_commit.AppletAdmission"))
 )]
 pub struct AppletAdmission {
-    pub applet_id: crate::AppletId,
-    pub service_id: crate::DidCoreId,
+    pub applet_id: AppletId,
+    pub service_id: DidCoreId,
     pub registration_instance_event_ref: EventId,
     pub registration_commit_ref: CommittedEventRef,
     pub parent_grant_commit_ref: CommittedEventRef,

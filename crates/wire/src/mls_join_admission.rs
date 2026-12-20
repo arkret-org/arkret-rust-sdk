@@ -79,7 +79,7 @@ pub struct KeyPackageClaimAttestation {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
     )]
-    pub endpoint_auth_bundle_id: Option<crate::EndpointAuthBundleId>,
+    pub endpoint_bundle_id: Option<crate::EndpointAuthBundleId>,
     pub signature: KeyOperationSignature,
 }
 
@@ -144,7 +144,7 @@ pub enum KeyPackageDisposalResponseBody {
             serialize_with = "serialize_disposable"
         )]
         disposable: bool,
-        keypackage_ref: NonEmptyString,
+        keypackage_ref: Hash,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         closed_at: Timestamp,
     },
@@ -587,73 +587,96 @@ impl MlsJoinAdmissionReceipt {
 
 use uuid::Uuid;
 
-use crate::{MembershipCompensationAction, MembershipCompensationDelegationRef};
-
+/// G-escrowed pre-signed MLS join timeout compensation (`ak.mls_join_timeout_compensation.v1`).
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct MembershipCompensationDelegationCore {
-    pub admission_id: Uuid,
-    #[serde(rename = "join_event_id")]
-    pub join_event_ref: EventId,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub reservation_digest: Option<Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[serde(rename = "join_commit_id")]
-    pub join_commit_ref: Option<StreamCommitId>,
-    #[serde(rename = "subject_actor_id")]
-    pub subject_id: ActorId,
-    #[serde(rename = "executor_actor_id")]
-    pub executor_id: ActorId,
-    pub executor_service_id: DidCoreId,
-    pub verification_method: DidUrl,
-    pub resource_realm_id: RealmId,
+pub struct MlsJoinTimeoutCompensation {
+    pub realm_id: RealmId,
+    pub join_commit_id: StreamCommitId,
+    pub allocated_leaf_index: u64,
+    pub keypackage_ref: Hash,
+    pub claim_id: KeypackageClaimId,
+    pub remove_proposal_or_commit_digest: Hash,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    pub action: MembershipCompensationAction,
+    pub verification_method: DidUrl,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
+    pub signature: Base64UrlString,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MembershipCompensationDelegation {
-    pub delegation_id: MembershipCompensationDelegationRef,
-    pub core: MembershipCompensationDelegationCore,
-    pub proof: crate::ProtocolSignature,
-}
-
-impl MembershipCompensationDelegation {
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        let proof = serde_json::to_value(&self.proof)?;
-        Ok(arkret_canonical::canonical_json_bytes(
-            &serde_json::json!({
-                "core":self.core, "delegation_id":self.delegation_id,
-                "verification_method":self.proof.verification_method, "created_at":proof["created_at"]
-            }),
-        )?)
-    }
-    pub fn validate_content_address(&self) -> Result<()> {
-        if self.core.join_commit_ref.is_some() == self.core.reservation_digest.is_some() {
-            return Err(WireError::Protocol(
-                "delegation must bind either the signed reservation or the accepted join".into(),
-            ));
-        }
-        let bytes = crate::canonical::canonical_json_bytes(&self.core)?;
-        let digest = crate::canonical::sha256_digest(bytes);
-        let suffix = digest.strip_prefix("sha256:").unwrap_or_default();
-        if self.delegation_id.as_str()
-            != format!("ak:membership_compensation_delegation:sha256:{suffix}")
+impl MlsJoinTimeoutCompensation {
+    pub fn validate_shape(&self) -> Result<()> {
+        if self.allocated_leaf_index > 9_007_199_254_740_991
+            || !self.keypackage_ref.as_str().starts_with("sha256:")
+            || !self
+                .remove_proposal_or_commit_digest
+                .as_str()
+                .starts_with("sha256:")
+            || !arkret_canonical::serde_helpers::signature_64::valid(self.signature.as_str())
         {
             return Err(WireError::Protocol(
-                "membership compensation delegation_id does not address core".to_owned(),
+                "invalid MlsJoinTimeoutCompensation shape".into(),
             ));
         }
         Ok(())
+    }
+
+    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
+        self.validate_shape()?;
+        signing_bytes(self, DomainPrefix::AK_MLS_JOIN_TIMEOUT_COMPENSATION_V1)
+    }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MlsJoinClaimTerminalOutcome {
+    AdmittedAdd,
+    CompensatedTimeoutRemove,
+}
+
+/// G-signed verifiable join-claim terminal outcome (`ak.mls_join_claim_terminal_receipt.v1`).
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MlsJoinClaimTerminalReceipt {
+    pub realm_id: RealmId,
+    pub join_commit_id: StreamCommitId,
+    pub keypackage_ref: Hash,
+    pub claim_id: KeypackageClaimId,
+    pub terminal_outcome: MlsJoinClaimTerminalOutcome,
+    pub winning_terminal_commit_id: StreamCommitId,
+    pub governor_service_id: DidCoreId,
+    pub verification_method: DidUrl,
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+    pub created_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
+    pub signature: Base64UrlString,
+}
+
+impl MlsJoinClaimTerminalReceipt {
+    pub fn validate_shape(&self) -> Result<()> {
+        let controller = self
+            .verification_method
+            .as_str()
+            .rsplit_once('#')
+            .and_then(|(did, fragment)| (!fragment.is_empty()).then_some(did))
+            .and_then(|did| crate::Did::new(did.to_owned()).ok())
+            .and_then(|did| crate::project_did_to_core_id(&did).ok());
+        if controller.as_ref() != Some(&self.governor_service_id)
+            || !self.keypackage_ref.as_str().starts_with("sha256:")
+            || !arkret_canonical::serde_helpers::signature_64::valid(self.signature.as_str())
+        {
+            return Err(WireError::Protocol(
+                "invalid MlsJoinClaimTerminalReceipt shape or governor method binding".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
+        self.validate_shape()?;
+        signing_bytes(self, DomainPrefix::AK_MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1)
     }
 }

@@ -295,10 +295,10 @@ pub struct PrincipalResolutionAuditEvidence {
     pub predecessor_resolution_commits: Vec<StreamCommit>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub accepted_commit: StreamCommit,
-    pub has_more: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub next_audit_cursor: Option<EventId>,
+    pub has_more: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub method_history_evidence: Option<ResolutionMethodHistoryEvidence>,

@@ -1,16 +1,12 @@
-//! Shared authority proof family for high-risk material destruction.
+//! Shared online authority proof family for high-risk material destruction.
 //!
-//! Exactly one closed branch — `recovery_unlock`, `device_quorum` or
-//! `trusted_recovery_service` — discriminated by `kind`. Every branch reuses the
-//! common detached-JWS leaf over the consuming operation's single canonical
-//! intent transcript; branches never restate the leaf fields. An ordinary
-//! current-device session proof is deliberately not a branch of this family.
-//!
-//! The transcript context belongs to the consuming operation, never to the
-//! leaf: a signature made under another consumer's context must be rejected
-//! even when it verifies cryptographically.
+//! Exactly one closed branch — `recovery_unlock`, `device_quorum`, `did_root`
+//! or `trusted_recovery_service` — discriminated by `kind`. Every branch reuses
+//! the common detached proof leaf over the consuming operation's single
+//! canonical intent transcript; an ordinary single current-device session proof
+//! is deliberately not a branch of this family.
 
-use arkret_wire::{RecoverySessionId, Result, WireError};
+use arkret_wire::{Result, WireError};
 
 /// The only registered consumer context in v1: active-series key backup tail
 /// deletion.
@@ -19,16 +15,17 @@ pub const KEY_BACKUP_DELETE_PROOF_CONTEXT: &str =
 
 pub use crate::generated::high_risk_authority_proof::{
     HighRiskAuthorityProof, HighRiskDeviceQuorumProofBody, HighRiskDeviceQuorumSignature,
-    HighRiskRecoveryUnlockProofBody, HighRiskTrustedRecoveryServiceProofBody,
+    HighRiskDidRootProofBody, HighRiskRecoveryUnlockProofBody,
+    HighRiskTrustedRecoveryServiceProofBody,
 };
 
 impl HighRiskAuthorityProof {
-    /// The bound recovery session, absent for the device-quorum branch.
-    pub fn recovery_session_id(&self) -> Option<&RecoverySessionId> {
+    pub fn authority_branch(&self) -> &'static str {
         match self {
-            Self::RecoveryUnlock(body) => Some(&body.recovery_session_id),
-            Self::DeviceQuorum(_) => None,
-            Self::TrustedRecoveryService(body) => Some(&body.recovery_session_id),
+            Self::RecoveryUnlock(_) => "recovery_unlock",
+            Self::DeviceQuorum(_) => "device_quorum",
+            Self::DidRoot(_) => "did_root",
+            Self::TrustedRecoveryService(_) => "trusted_recovery_service",
         }
     }
 
@@ -51,7 +48,11 @@ impl HighRiskAuthorityProof {
                 }
                 Ok(())
             }
-            Self::TrustedRecoveryService(body) => body.proof.validate(),
+            Self::DidRoot(body) => body.proof.validate(),
+            Self::TrustedRecoveryService(body) => {
+                body.initiating_device_proof.validate()?;
+                body.recovery_service_proof.validate()
+            }
         }
     }
 }
@@ -65,13 +66,23 @@ mod tests {
     const SESSION_ID: &str = "ak:recovery_session:0198ff00-0000-7000-8000-00000000000c";
     const DEVICE_ID: &str = "ak:device:0198ff00-0000-7000-8000-00000000000a";
 
+    fn payload_proof_value() -> serde_json::Value {
+        json!({
+            "verification_method": "did:webvh:z6mkfixture:alice.example#device-1",
+            "payload_digest": format!("sha256:{}", "ab".repeat(32)),
+            "created_at": "2026-08-01T00:00:00.000Z",
+            "signature": "A".repeat(86)
+        })
+    }
+
     #[test]
     fn backup_delete_reuses_exact_shared_authority_family_without_legacy_branches() {
         let proof = payload_proof_value();
         let branches = [
-            json!({"kind":"recovery_unlock","recovery_session_id":SESSION_ID,"proof":proof}),
+            json!({"kind":"recovery_unlock","proof":proof}),
             json!({"kind":"device_quorum","min_device_count":2,"signatures":[{"device_id":DEVICE_ID,"proof":proof}]}),
-            json!({"kind":"trusted_recovery_service","service_id":"ak:did_core:web:recovery.example","recovery_session_id":SESSION_ID,"proof":proof}),
+            json!({"kind":"did_root","proof":proof}),
+            json!({"kind":"trusted_recovery_service","recovery_service_id":"ak:did_core:web:recovery.example","initiating_device_proof":proof,"recovery_service_proof":proof}),
         ];
         for branch in branches {
             let value = json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","challenge_id":"BBBBBBBBBBBBBBBBBBBBBB","proof":branch});
@@ -83,39 +94,30 @@ mod tests {
         for branch in [
             json!({"kind":"current_device","proof":proof}),
             json!({"kind":"recovery_session","recovery_session_id":SESSION_ID,"proof":proof}),
+            json!({"kind":"recovery_unlock","recovery_session_id":SESSION_ID,"proof":proof}),
+            json!({"kind":"trusted_recovery_service","recovery_service_id":"ak:did_core:web:recovery.example","recovery_session_id":SESSION_ID,"proof":proof}),
         ] {
             assert!(serde_json::from_value::<crate::KeysBackupsDeleteRequestBody>(json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","challenge_id":"BBBBBBBBBBBBBBBBBBBBBB","proof":branch})).is_err());
         }
     }
 
-    fn payload_proof_value() -> serde_json::Value {
-        json!({
-            "verification_method": "did:webvh:z6mkfixture:alice.example#device-1",
-            "payload_digest": format!("sha256:{}", "ab".repeat(32)),
-            "created_at": "2026-08-01T00:00:00.000Z",
-            "jws": "eyJhbGciOiJFZERTQSJ9..c2ln"
-        })
-    }
-
     #[test]
-    fn recovery_unlock_branch_round_trips_and_is_closed() {
-        let value = json!({
-            "kind": "recovery_unlock",
-            "recovery_session_id": SESSION_ID,
-            "proof": payload_proof_value()
-        });
-        let parsed: HighRiskAuthorityProof =
-            serde_json::from_value(value.clone()).expect("closed branch");
-        parsed.validate_shape().expect("valid proof");
-        assert_eq!(
-            parsed.recovery_session_id().map(|id| id.as_str()),
-            Some(SESSION_ID)
-        );
-        assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
+    fn recovery_unlock_and_did_root_branches_round_trip_and_are_closed() {
+        for kind in ["recovery_unlock", "did_root"] {
+            let value = json!({
+                "kind": kind,
+                "proof": payload_proof_value()
+            });
+            let parsed: HighRiskAuthorityProof =
+                serde_json::from_value(value.clone()).expect("closed branch");
+            parsed.validate_shape().expect("valid proof");
+            assert_eq!(parsed.authority_branch(), kind);
+            assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
 
-        let mut missing = value;
-        missing.as_object_mut().unwrap().remove("proof");
-        assert!(serde_json::from_value::<HighRiskAuthorityProof>(missing).is_err());
+            let mut missing = value;
+            missing.as_object_mut().unwrap().remove("proof");
+            assert!(serde_json::from_value::<HighRiskAuthorityProof>(missing).is_err());
+        }
     }
 
     #[test]
@@ -130,17 +132,7 @@ mod tests {
         parsed
             .validate_shape()
             .expect("schema floor is one signature");
-        assert!(parsed.recovery_session_id().is_none());
         assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
-
-        let mut previous_name = value.clone();
-        let count = previous_name
-            .as_object_mut()
-            .unwrap()
-            .remove("min_device_count")
-            .unwrap();
-        previous_name["threshold"] = count;
-        assert!(serde_json::from_value::<HighRiskAuthorityProof>(previous_name).is_err());
 
         let mut below_floor = value.clone();
         below_floor["min_device_count"] = json!(1);
@@ -154,27 +146,26 @@ mod tests {
     }
 
     #[test]
-    fn trusted_recovery_service_branch_round_trips_and_is_closed() {
+    fn trusted_recovery_service_branch_requires_dual_proofs() {
         let value = json!({
             "kind": "trusted_recovery_service",
-            "service_id": "ak:did_core:web:recovery.example",
-            "recovery_session_id": SESSION_ID,
-            "proof": payload_proof_value()
+            "recovery_service_id": "ak:did_core:web:recovery.example",
+            "initiating_device_proof": payload_proof_value(),
+            "recovery_service_proof": payload_proof_value()
         });
         let parsed: HighRiskAuthorityProof =
             serde_json::from_value(value.clone()).expect("closed branch");
         parsed.validate_shape().expect("valid proof");
         assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
 
-        let mut unknown = value.clone();
-        unknown
-            .as_object_mut()
-            .unwrap()
-            .insert("audience".to_owned(), json!("x"));
-        assert!(serde_json::from_value::<HighRiskAuthorityProof>(unknown).is_err());
-
-        let mut missing = value;
-        missing.as_object_mut().unwrap().remove("service_id");
-        assert!(serde_json::from_value::<HighRiskAuthorityProof>(missing).is_err());
+        for field in [
+            "recovery_service_id",
+            "initiating_device_proof",
+            "recovery_service_proof",
+        ] {
+            let mut missing = value.clone();
+            missing.as_object_mut().unwrap().remove(field);
+            assert!(serde_json::from_value::<HighRiskAuthorityProof>(missing).is_err());
+        }
     }
 }

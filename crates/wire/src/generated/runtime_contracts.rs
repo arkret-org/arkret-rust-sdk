@@ -31,7 +31,7 @@ pub struct AgentRuntimeCapabilityDescriptor {
 pub const AGENT_RUNTIME_CAPABILITIES: &[AgentRuntimeCapabilityDescriptor] = &[
     AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::E2ee, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfKeysKeypackagesCommandUploadV1, ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1, ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1], mandatory_operations: &[ServiceOperationId::SelfKeysKeypackagesCommandUploadV1, ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1, ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1] },
     AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::InteractiveChat, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1], mandatory_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1] },
-    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::RealtimeCall, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfRtcIceConfigurationReadResolveV1, ServiceOperationId::SelfCallInvitationCommandSendV1, ServiceOperationId::SelfCallMediaTokenExchangeIssueV1], mandatory_operations: &[ServiceOperationId::SelfRtcIceConfigurationReadResolveV1, ServiceOperationId::SelfCallInvitationCommandSendV1, ServiceOperationId::SelfSignalCommandSendV1, ServiceOperationId::SelfSignalStreamSubscribeV1] },
+    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::RealtimeCall, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfCallIceConfigurationReadResolveV1, ServiceOperationId::SelfCallInvitationCommandSendV1, ServiceOperationId::SelfCallMediaTokenExchangeIssueV1], mandatory_operations: &[ServiceOperationId::SelfCallIceConfigurationReadResolveV1, ServiceOperationId::SelfCallInvitationCommandSendV1, ServiceOperationId::SelfSignalCommandSendV1, ServiceOperationId::SelfSignalStreamSubscribeV1] },
 ];
 
 pub const fn agent_runtime_capability_descriptor(
@@ -500,7 +500,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         surface_class: "extension",
         profile: None,
         operations: &[
-            ServiceOperationId::SelfRtcIceConfigurationReadResolveV1,
+            ServiceOperationId::SelfCallIceConfigurationReadResolveV1,
             ServiceOperationId::SelfSignalCommandSendV1,
             ServiceOperationId::SelfSignalStreamSubscribeV1,
             ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
@@ -530,12 +530,12 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
             ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
             ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
-            ServiceOperationId::SelfKeysBackupsResourceReplaceV1,
-            ServiceOperationId::SelfKeysBackupsReadListV1,
-            ServiceOperationId::SelfKeysBackupsCommandUnlockV1,
+            ServiceOperationId::SelfKeysBackupResourceReplaceV1,
+            ServiceOperationId::SelfKeysBackupReadListV1,
+            ServiceOperationId::SelfKeysBackupCommandUnlockV1,
             ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
             ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
-            ServiceOperationId::SelfKeysBackupsCommandEraseV1,
+            ServiceOperationId::SelfKeysBackupCommandEraseV1,
             ServiceOperationId::SelfMlsContentRecoveryResourceGetV1,
             ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
             ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1,
@@ -647,7 +647,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::GateAccountDevicePairingCommandCreateV1,
             ServiceOperationId::GateAccountDevicePairingCommandApproveV1,
             ServiceOperationId::GateAccountDevicePairingCommandClaimCodeV1,
-            ServiceOperationId::GateAccountDevicePairingCommandProposeV1,
             ServiceOperationId::GateAccountSessionGrantCommandIssueV1,
             ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
             ServiceOperationId::GateAccountSecurityRotationApprovalCommandIssueV1,
@@ -656,7 +655,8 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::GateAccountCommandLogoutV1,
             ServiceOperationId::GateAccountErasureRequestCommandCreateV1,
             ServiceOperationId::GateAccountSessionGrantCommandRevokeV1,
-            ServiceOperationId::GateAccountDevicePairingCommandConfirmV1,
+            ServiceOperationId::GateAccountErasureRequestCommandRecoverV1,
+            ServiceOperationId::GateAccountErasureRequestResourceGetV1,
         ],
     },
     OperationSurfaceGroupDescriptor {
@@ -671,6 +671,9 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfSidecarResourceGetV1,
             ServiceOperationId::SelfSidecarReadListV1,
             ServiceOperationId::SelfAgentParticipationResourceGetV1,
+            ServiceOperationId::SelfAgentActionRequestReadListV1,
+            ServiceOperationId::SelfAgentActionRequestCommandSettleV1,
+            ServiceOperationId::PeerAgentActionRequestCommandSettleV1,
         ],
     },
     OperationSurfaceGroupDescriptor {

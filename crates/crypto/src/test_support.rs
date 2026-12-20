@@ -255,7 +255,7 @@ fn codec_anchor(
         capability_certificates: Vec::new(),
     };
     Ok(arkret_wire::EndpointAuthBundleEntry {
-        endpoint_auth_bundle_id: bundle.content_id()?,
+        endpoint_bundle_id: bundle.content_id()?,
         bundle,
     })
 }

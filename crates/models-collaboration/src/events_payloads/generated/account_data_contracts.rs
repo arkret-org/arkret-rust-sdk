@@ -2,6 +2,7 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-data-encrypted-value.schema.json
 // Input: schemas/account-operations.schema.json
+// Input: schemas/decimal-integers.schema.json
 // Input: schemas/event-payload.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -23,5 +24,6 @@ pub struct AccountDataSetPayload {
     pub encrypted_payload: Option<arkret_models_crypto::AccountDataEncryptedValue>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tombstone: bool,
+    #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
     pub expected_server_revision: u64,
 }

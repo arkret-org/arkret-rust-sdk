@@ -90,7 +90,7 @@ mod tests {
                 "ak:realm:ARQRpvtCGBgQfVQzTK4_Hgbg0D0HSnc3gPCvXOQUICir",
             )
             .unwrap(),
-            binding_version: 7,
+            binding_revision: 7,
             status_sequence: 1,
             previous_account_status_record_id: None,
             status: AccountStatus::Active,
@@ -122,7 +122,7 @@ mod tests {
     fn signature_does_not_survive_binding_version_mutation() {
         let key = SigningKey::from_bytes(&[29; 32]);
         let mut record = sign_account_status_record(unsigned(), authority_method(), &key).unwrap();
-        record.binding_version += 1;
+        record.binding_revision += 1;
         assert!(
             verify_account_status_record(
                 &record,

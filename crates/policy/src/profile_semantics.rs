@@ -129,6 +129,55 @@ pub fn collect_profile_semantic_requirements(
     Ok(acc.finish())
 }
 
+/// Compare the exact operations of one role. Callers pass only the bindings
+/// claimed by this role, including both inbound and outbound requirements.
+pub fn check_profile_role_operations(
+    profile_id: &str,
+    conditions: &[&str],
+    actual: &[ProfileOperationRequirement],
+) -> Result<(), String> {
+    let profile =
+        requirements_for(profile_id).ok_or_else(|| format!("unknown profile {profile_id}"))?;
+    let mut expected = BTreeSet::new();
+    let base = collect_profile_semantic_requirements(&[profile_id]).map_err(|e| e.to_string())?;
+    expected.extend(base.operation_requirements);
+    for condition in conditions {
+        let mut matched = false;
+        for entry in profile
+            .conditional_operations
+            .iter()
+            .filter(|c| c.condition == *condition)
+        {
+            matched = true;
+            if !expected.insert(entry.requirement) {
+                return Err(format!("duplicate {profile_id} {condition} {:?}", entry));
+            }
+        }
+        if !matched {
+            return Err(format!("unknown {profile_id} condition {condition}"));
+        }
+    }
+    let mut supplied = BTreeSet::new();
+    for requirement in actual {
+        if !supplied.insert(*requirement) {
+            return Err(format!("duplicate {profile_id} binding {requirement:?}"));
+        }
+    }
+    if expected != supplied {
+        let missing = expected.difference(&supplied).collect::<Vec<_>>();
+        let extra = supplied.difference(&expected).collect::<Vec<_>>();
+        let sources = profile
+            .conditional_operations
+            .iter()
+            .filter(|entry| missing.contains(&&entry.requirement))
+            .collect::<Vec<_>>();
+        return Err(format!(
+            "{profile_id} missing {missing:?}, sources {sources:?}, extra {extra:?}"
+        ));
+    }
+    Ok(())
+}
+
 pub fn profile_semantic_coverage_report(
     profile_ids: &[&str],
     surface: &ProfileSemanticSurface,
@@ -297,4 +346,46 @@ fn present(forbidden: &[String], implemented: &BTreeSet<&str>) -> Vec<String> {
 
 fn into_vec(values: BTreeSet<String>) -> Vec<String> {
     values.into_iter().collect()
+}
+
+#[cfg(test)]
+mod deployment_tests {
+    use super::*;
+
+    #[test]
+    fn minimal_and_full_role_bindings_are_exact() {
+        for id in [
+            "ak.profile.station.v1",
+            "ak.profile.media_service_binding.v1",
+            "ak.profile.mimi_interop.v1",
+            "ak.profile.agent_runtime.v1",
+        ] {
+            let profile = requirements_for(id).unwrap();
+            let mut ops = collect_profile_semantic_requirements(&[id])
+                .unwrap()
+                .operation_requirements;
+            check_profile_role_operations(id, &[], &ops).unwrap();
+            let mut repeated = ops.clone();
+            repeated.push(ops[0]);
+            assert!(check_profile_role_operations(id, &[], &repeated).is_err());
+            let conditions = profile
+                .conditional_operations
+                .iter()
+                .map(|entry| entry.condition)
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect::<Vec<_>>();
+            if !conditions.is_empty() {
+                assert!(check_profile_role_operations(id, &conditions, &ops).is_err());
+                ops.extend(
+                    profile
+                        .conditional_operations
+                        .iter()
+                        .map(|item| item.requirement),
+                );
+                check_profile_role_operations(id, &conditions, &ops).unwrap();
+                assert!(check_profile_role_operations(id, &[], &ops).is_err());
+            }
+        }
+    }
 }

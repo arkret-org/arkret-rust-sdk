@@ -43,20 +43,12 @@ impl Client {
             applicable_conditionals.push("x-arkret-wait-for");
         }
         if scenario == HttpSignatureScenario::ServiceToServiceV1 {
-            if let Some((source, destination)) = &self.service_trust_domains
-                && source != destination
-            {
-                for (name, domain) in [
-                    ("source-trust-domain", source),
-                    ("destination-trust-domain", destination),
-                ] {
-                    let value = HeaderValue::from_str(domain.as_str())
-                        .map_err(|error| Error::Protocol(format!("{name} header: {error}")))?;
-                    request.headers_mut().insert(name, value);
-                    applicable_conditionals.push(name);
-                }
-            }
-            for component in ["provider-id", "mimi-room-uri"] {
+            for component in [
+                "source-trust-domain",
+                "destination-trust-domain",
+                "provider-id",
+                "mimi-room-uri",
+            ] {
                 if request.headers().contains_key(component) {
                     applicable_conditionals.push(component);
                 }

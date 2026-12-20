@@ -1,7 +1,6 @@
 //! Independent RFC ancestry replay shared by native Stations and devices.
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{MlsGovernanceBindingPublicState, MlsPublicGroupTracker, MlsPublicHandshakeTransition};
 use arkret_event_draft::EventPayloadExt as _;
 use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
@@ -12,6 +11,8 @@ use arkret_models_kernel::mls_roster_authority::{
     MlsRosterRecord,
 };
 use arkret_wire::{CommittedEventFullView, MlsReplacedLeaf};
+
+use crate::{MlsGovernanceBindingPublicState, MlsPublicGroupTracker, MlsPublicHandshakeTransition};
 
 #[derive(Clone, Debug)]
 pub struct MlsRosterInstallationProjection {
@@ -340,7 +341,7 @@ pub fn replay_mls_roster_installation(
                     || proposal.sender_leaf.actor_id != *sender_actor_id
                     || after.actor_id != claim_attestation.actor_id
                     || after.signature_key != claim_attestation.leaf_signature_key_base64url
-                    || after.endpoint_auth_bundle_id != claim_attestation.endpoint_auth_bundle_id
+                    || after.endpoint_bundle_id != claim_attestation.endpoint_bundle_id
                     || arkret_canonical::base64url_encode(&proposal.proposal_wire)
                         != proposal_wire_base64url.as_str()
                     || commit.committed_at != *committed_at

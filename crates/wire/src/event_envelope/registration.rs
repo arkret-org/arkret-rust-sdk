@@ -294,7 +294,7 @@ pub(super) fn validate_registration_did_evidence_fields(
         || version_id.trim().is_empty()
         || project_did_to_core_id(did)? != *principal_id
         || controller != did.as_str()
-        || !crate::is_compact_detached_jws(&control_proof.jws)
+        || !crate::is_raw_ed25519_signature(&control_proof.signature)
         || method_evidence.method != did.method()
         || method_evidence.method_proofs.iter().any(|proof| {
             proof.history_head.is_empty()

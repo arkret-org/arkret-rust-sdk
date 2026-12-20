@@ -448,7 +448,7 @@ fn device_query_fixture(
     serde_json::from_value(json!({
         "device_keys": [{"account_id": intent.owner_actor_id().as_account_id().unwrap(), "device_keys": {
             intent.creator_device_id().as_str(): {
-                "endpoint_auth_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
+                "endpoint_bundle_id": format!("ak:endpoint_bundle:sha256:{}", "a".repeat(64)),
                 "signer_evidence_id": "ak:signer_evidence:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 "trust_algorithms": [],
                 "device_projection": {
@@ -523,7 +523,7 @@ fn agent_creator_fixture() -> (
     .unwrap();
     create.validate_binding(&intent).unwrap();
     let outcome = SignerKeyResolution::CurrentResolved {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "ca".repeat(32)
         ))

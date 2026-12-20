@@ -447,8 +447,8 @@ fn realm_control_authority_does_not_become_a_business_grant_bypass() {
     for kind in [
         EventKind::DeviceAuthorize,
         EventKind::DeviceRevoke,
-        EventKind::ProfileCreate,
-        EventKind::ProfileUpdate,
+        EventKind::ActorProfileCreate,
+        EventKind::ActorProfileUpdate,
         EventKind::RealmActorControlUpdate,
         EventKind::RealmActorStatusSet,
         EventKind::RealmActorDevicesReset,

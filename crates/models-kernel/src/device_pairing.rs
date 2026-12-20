@@ -277,6 +277,64 @@ pub(crate) fn device_pairing_target_proof_signing_input(
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DevicePairingCandidatePop {
+    pub account_id: AccountId,
+    pub device_generation: u64,
+    pub endpoint_subject: arkret_wire::EndpointSubject,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub candidate_issued_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
+    pub candidate_pop_signature: Base64UrlString,
+}
+
+impl DevicePairingCandidatePop {
+    /// Canonical signing bytes over `UTF8("ak.endpoint_auth.capability_candidate_pop.v1\n") ||
+    /// JCS(unsigned)` without re-sorting or rewriting `endpoint_subject.algorithms`.
+    pub fn signing_input(&self) -> Result<Vec<u8>> {
+        self.account_id.validate()?;
+        self.endpoint_subject.validate_shape()?;
+        if !(1..=9_007_199_254_740_991).contains(&self.device_generation)
+            || !matches!(
+                self.endpoint_subject,
+                arkret_wire::EndpointSubject::HumanDevice { .. }
+            )
+        {
+            return Err(WireError::Protocol(
+                "pairing candidate_pop requires a HumanDevice subject and valid device_generation"
+                    .into(),
+            ));
+        }
+        #[derive(Serialize)]
+        struct Unsigned<'a> {
+            account_id: &'a AccountId,
+            device_generation: u64,
+            endpoint_subject: &'a arkret_wire::EndpointSubject,
+            #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+            candidate_issued_at: Timestamp,
+        }
+        let mut bytes = b"ak.endpoint_auth.capability_candidate_pop.v1\n".to_vec();
+        bytes.extend(canonical::canonical_json_bytes(&Unsigned {
+            account_id: &self.account_id,
+            device_generation: self.device_generation,
+            endpoint_subject: &self.endpoint_subject,
+            candidate_issued_at: self.candidate_issued_at,
+        })?);
+        Ok(bytes)
+    }
+
+    pub fn into_input(self) -> arkret_wire::EndpointCapabilityCandidatePopInput {
+        arkret_wire::EndpointCapabilityCandidatePopInput {
+            account_id: self.account_id,
+            device_generation: self.device_generation,
+            endpoint_subject: self.endpoint_subject,
+            candidate_issued_at: self.candidate_issued_at,
+        }
+    }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DevicePairingCreateRequestBody {
@@ -292,6 +350,7 @@ pub struct DevicePairingCreateRequestBody {
     pub hpke_key: NonEmptyString,
     pub algorithms: Vec<NonEmptyString>,
     pub target_proof: DevicePairingTargetProof,
+    pub candidate_pop: DevicePairingCandidatePop,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -334,8 +393,6 @@ pub struct DevicePairingBootstrap {
 #[serde(rename_all = "snake_case")]
 pub enum DevicePairingState {
     ReadyForClaim,
-    CandidatePending,
-    CandidateSigned,
     Authorized,
     Expired,
 }
@@ -344,6 +401,26 @@ pub enum DevicePairingState {
 #[serde(deny_unknown_fields)]
 pub struct DevicePairingResolveRequestBody {
     pub pairing_token: NonEmptyString,
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum DevicePairingResolveResponseBody {
+    Preview {
+        bootstrap: DevicePairingBootstrap,
+        target_proof: DevicePairingTargetProof,
+        candidate_pop: DevicePairingCandidatePop,
+    },
+    Bootstrap(DevicePairingBootstrap),
+}
+
+impl DevicePairingResolveResponseBody {
+    pub fn bootstrap(&self) -> &DevicePairingBootstrap {
+        match self {
+            Self::Preview { bootstrap, .. } | Self::Bootstrap(bootstrap) => bootstrap,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -357,6 +434,7 @@ pub struct DevicePairingCodeClaimRequestBody {
 pub struct DevicePairingCodeClaimResponseBody {
     pub bootstrap: DevicePairingBootstrap,
     pub target_proof: DevicePairingTargetProof,
+    pub candidate_pop: DevicePairingCandidatePop,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -378,65 +456,10 @@ pub struct DevicePairingStatusResponseBody {
     #[serde(rename = "authorized_event_id")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub authorized_event_ref: Option<EventId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub candidate: Option<arkret_wire::EndpointCapabilityProposal>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub candidate_digest: Option<arkret_wire::Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub candidate_pop_signature: Option<Base64UrlString>,
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DevicePairingProposeRequestBody {
-    pub device_pairing_request_id: DevicePairingRequestId,
-    pub pairing_code: DevicePairingCode,
-    pub candidate: arkret_wire::EndpointCapabilityProposal,
-}
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DevicePairingConfirmRequestBody {
-    pub device_pairing_request_id: DevicePairingRequestId,
-    pub pairing_code: DevicePairingCode,
-    pub candidate_digest: arkret_wire::Hash,
-    pub candidate_pop_signature: Base64UrlString,
-}
 impl DevicePairingStatusResponseBody {
     pub fn validate(&self) -> Result<()> {
-        let signed = self.state == DevicePairingState::CandidateSigned;
-        let exchange = signed || self.state == DevicePairingState::CandidatePending;
-        if self.candidate.is_some() != exchange
-            || self.candidate_digest.is_some() != exchange
-            || self.candidate_pop_signature.is_some() != signed
-        {
-            return Err(WireError::Protocol(
-                "unexpected candidate fields for pairing state".into(),
-            ));
-        }
-        if let (Some(candidate), Some(digest)) = (&self.candidate, &self.candidate_digest)
-            && (!matches!(
-                candidate.endpoint_subject,
-                arkret_wire::EndpointSubject::HumanDevice { .. }
-            ) || digest.as_str() != arkret_canonical::canonical_sha256(candidate)?)
-        {
-            return Err(WireError::Protocol(
-                "pairing candidate subject or digest mismatch".into(),
-            ));
-        }
         let authorized = self.state == DevicePairingState::Authorized;
         if authorized != self.device_id.is_some()
             || authorized != self.authorized_event_ref.is_some()
@@ -464,6 +487,9 @@ pub struct AccountDevicePairRequestBody {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_metadata: Option<DeviceMetadata>,
     pub device_pairing_request_id: DevicePairingRequestId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub claim_request_id: Option<arkret_wire::RequestId>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

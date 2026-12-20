@@ -278,19 +278,8 @@ impl Client {
         self.realm_actor_control_signature_identity = None;
         self.mimi_provider_identity = None;
         self.http_message_signer = Some(signer);
-        self.service_trust_domains = None;
         self.service_signature_identity = Some((source, destination));
         self.managed_device_signature_identity = None;
-        self
-    }
-    /// Bind verified source and destination trust domains to the current Service signer.
-    /// Configure this after selecting the signer. Changing signers clears the binding.
-    pub fn with_service_trust_domains(
-        mut self,
-        source: arkret_wire::TrustDomainId,
-        destination: arkret_wire::TrustDomainId,
-    ) -> Self {
-        self.service_trust_domains = Some((source, destination));
         self
     }
     /// Configure accepted Device transport. Every HTTP attempt, including an
@@ -307,7 +296,6 @@ impl Client {
         self.realm_actor_control_signature_identity = None;
         self.mimi_provider_identity = None;
         self.http_message_signer = Some(signer);
-        self.service_trust_domains = None;
         self.service_signature_identity = None;
         self.managed_device_signature_identity = Some((metadata, destination));
         Ok(self)
@@ -324,7 +312,6 @@ impl Client {
         self.auth = None;
         self.own_station_context = None;
         self.http_message_signer = Some(signer);
-        self.service_trust_domains = None;
         self.service_signature_identity = None;
         self.managed_device_signature_identity = None;
         self.mimi_provider_identity = None;

@@ -11,7 +11,6 @@
 #[serde(deny_unknown_fields)]
 pub struct HighRiskRecoveryUnlockProofBody {
     pub kind: crate::recovery_session::RecoveryUnlockProofKind,
-    pub recovery_session_id: arkret_wire::RecoverySessionId,
     pub proof: arkret_wire::PayloadProof,
 }
 
@@ -34,15 +33,24 @@ pub struct HighRiskDeviceQuorumProofBody {
     pub signatures: Vec<HighRiskDeviceQuorumSignature>,
 }
 
+/// Counterpart: `high-risk-authority-proof.schema.json#/$defs/did_root_proof`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HighRiskDidRootProofBody {
+    pub kind: crate::recovery_session::DidRootProofKind,
+    pub proof: arkret_wire::PayloadProof,
+}
+
 /// Counterpart: `high-risk-authority-proof.schema.json#/$defs/trusted_recovery_service_proof`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HighRiskTrustedRecoveryServiceProofBody {
     pub kind: crate::recovery_session::TrustedRecoveryServiceProofKind,
-    pub service_id: arkret_wire::DidCoreId,
-    pub recovery_session_id: arkret_wire::RecoverySessionId,
-    pub proof: arkret_wire::PayloadProof,
+    pub recovery_service_id: arkret_wire::DidCoreId,
+    pub initiating_device_proof: arkret_wire::PayloadProof,
+    pub recovery_service_proof: arkret_wire::PayloadProof,
 }
 
 /// Counterpart: `high-risk-authority-proof.schema.json`.
@@ -51,5 +59,6 @@ pub struct HighRiskTrustedRecoveryServiceProofBody {
 pub enum HighRiskAuthorityProof {
     RecoveryUnlock(HighRiskRecoveryUnlockProofBody),
     DeviceQuorum(HighRiskDeviceQuorumProofBody),
+    DidRoot(HighRiskDidRootProofBody),
     TrustedRecoveryService(HighRiskTrustedRecoveryServiceProofBody),
 }

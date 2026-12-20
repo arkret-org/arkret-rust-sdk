@@ -437,16 +437,11 @@ impl MimiSubmitMessageRequestBody {
             let required = self
                 .producer_device_evidence
                 .as_ref()
-                .and_then(|e| {
-                    e.device_projection_attestation
-                        .attestation
-                        .endpoint_auth_bundle_id
-                        .as_ref()
-                })
+                .map(|e| &e.endpoint_liveness_attestation.endpoint_bundle_id)
                 .or_else(|| {
                     self.producer_agent_evidence
                         .as_ref()
-                        .map(|e| &e.endpoint_auth_bundle_id)
+                        .map(|e| &e.endpoint_bundle_id)
                 })
                 .ok_or_else(|| invalid("missing user endpoint reference"))?;
             if !self.endpoint_auth_bundles.is_empty() {
@@ -463,11 +458,24 @@ impl MimiSubmitMessageRequestBody {
             if let (Some(device), Some(evidence)) =
                 (producer, self.producer_device_evidence.as_ref())
             {
-                evidence.validate_binding(
-                    &device.account_id,
-                    &device.device_id,
-                    &self.service_resolutions,
-                )?;
+                if let Some(entry) = self
+                    .endpoint_auth_bundles
+                    .iter()
+                    .find(|entry| &entry.endpoint_bundle_id == required)
+                {
+                    evidence.validate_bundle_binding(
+                        entry,
+                        &device.account_id,
+                        &device.device_id,
+                        &self.service_resolutions,
+                    )?;
+                } else {
+                    evidence.validate_binding(
+                        &device.account_id,
+                        &device.device_id,
+                        &self.service_resolutions,
+                    )?;
+                }
             }
         }
         if self.service_resolutions.iter().any(|r| {
@@ -570,10 +578,12 @@ pub fn mimi_content_mapping_receipt_signature_bytes(receipt: &Value) -> Result<V
             WireError::Protocol("MIMI content mapping receipt must be an object".into())
         })?
         .remove("proof");
-    Ok(canonical::canonical_json_bytes(&serde_json::json!({
-        "context": ProofContextId::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1,
-        "receipt": receipt,
-    }))?)
+    if receipt.get("context").is_some() {
+        return Err(WireError::Protocol("reserved MIMI receipt context".into()));
+    }
+    receipt["context"] =
+        Value::String(ProofContextId::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1.into());
+    Ok(canonical::canonical_json_bytes(&receipt)?)
 }
 
 /// Hash the exact decoded request as received or prepared by the origin Station.

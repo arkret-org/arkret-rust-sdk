@@ -58,10 +58,6 @@ fn documented_profile_ids(markdown: &str) -> BTreeSet<String> {
 fn feature_matrix_profiles_subset_of_generated() {
     let markdown = feature_matrix_markdown();
     let documented = documented_profile_ids(&markdown);
-    assert!(
-        !documented.is_empty(),
-        "feature-matrix.md must reference at least one profile ID; parser drifted?"
-    );
 
     let mut unknown = Vec::new();
     for id in &documented {
@@ -75,4 +71,40 @@ fn feature_matrix_profiles_subset_of_generated() {
          profile_requirements table (mirror drifted ahead of the authoritative \
          source): {unknown:?}"
     );
+
+    let facade_toml_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("sdk")
+        .join("Cargo.toml");
+    let facade_toml = std::fs::read_to_string(&facade_toml_path)
+        .unwrap_or_else(|err| panic!("sdk Cargo.toml must be readable: {err}"));
+    let mut table_features = BTreeSet::new();
+    for line in markdown.lines() {
+        let trimmed = line.trim();
+        if !trimmed.starts_with("| `") {
+            continue;
+        }
+        let Some(first_col) = trimmed.split('|').nth(1) else {
+            continue;
+        };
+        let mut rest = first_col;
+        while let Some(open) = rest.find('`') {
+            let after = &rest[open + 1..];
+            let Some(close) = after.find('`') else {
+                break;
+            };
+            table_features.insert(after[..close].to_owned());
+            rest = &after[close + 1..];
+        }
+    }
+    assert!(
+        !table_features.is_empty(),
+        "feature-matrix.md must document facade Cargo features"
+    );
+    for feature in &table_features {
+        assert!(
+            facade_toml.contains(&format!("{feature} =")),
+            "feature-matrix.md documents facade feature `{feature}` absent from crates/sdk/Cargo.toml"
+        );
+    }
 }

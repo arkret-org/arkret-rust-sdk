@@ -231,10 +231,10 @@ pub struct AccountStatusResolveResponseBody {
     pub account_authority_id: DidCoreId,
     pub account_id: AccountId,
     pub records: Vec<AccountStatusRecord>,
-    pub has_more: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub next_status_sequence: Option<u64>,
+    pub has_more: bool,
 }
 
 impl AccountStatusResolveResponseBody {

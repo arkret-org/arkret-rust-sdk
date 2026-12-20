@@ -39,14 +39,14 @@ pub(super) fn validate_recording_deletion_audit(
 pub(super) fn call_capture_failure_reason_code_is_valid(value: &str) -> bool {
     matches!(
         value,
-        ReasonCode::MEDIA_NEGOTIATION_TIMEOUT
-            | ReasonCode::PERMISSION_DENIED
-            | ReasonCode::BACKEND_UNAVAILABLE
-            | ReasonCode::MEDIA_SOURCE_UNAVAILABLE
-            | ReasonCode::STORAGE_FAILED
-            | ReasonCode::POLICY_REVOKED
-            | ReasonCode::CONSENT_WITHDRAWN
-            | ReasonCode::INTEGRITY_FAILED
+        CallCaptureFailureReasonCode::MEDIA_NEGOTIATION_TIMEOUT
+            | CallCaptureFailureReasonCode::PERMISSION_DENIED
+            | CallCaptureFailureReasonCode::BACKEND_UNAVAILABLE
+            | CallCaptureFailureReasonCode::MEDIA_SOURCE_UNAVAILABLE
+            | CallCaptureFailureReasonCode::STORAGE_FAILED
+            | CallCaptureFailureReasonCode::POLICY_REVOKED
+            | CallCaptureFailureReasonCode::CONSENT_WITHDRAWN
+            | CallCaptureFailureReasonCode::INTEGRITY_FAILED
     ) || value.strip_prefix("x_").is_some_and(|extension| {
         (1..=62).contains(&extension.len())
             && extension

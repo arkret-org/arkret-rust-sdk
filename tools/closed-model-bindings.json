@@ -5,7 +5,6 @@
     "common-ids.schema.json#/$defs/realm_id": "arkret_wire::RealmId",
     "common-ids.schema.json#/$defs/blob_ref": "arkret_wire::BlobRef",
     "common-ids.schema.json#/$defs/cursor": "String",
-    "high-risk-authority-proof.schema.json#/$defs/recovery_session_id": "arkret_wire::RecoverySessionId",
     "high-risk-authority-proof.schema.json#/$defs/device_id": "arkret_wire::DeviceId",
     "high-risk-authority-proof.schema.json#/$defs/detached_proof": "arkret_wire::PayloadProof",
     "common-ids.schema.json#/$defs/did_core_id": "arkret_wire::DidCoreId",
@@ -93,7 +92,6 @@
     "realm-actor.schema.json#/$defs/recovery_set_payload": "crate::RealmActorRecoverySetPayload",
     "realm-actor.schema.json#/$defs/recovery_intent": "crate::RealmActorRecoveryIntent",
     "realm-actor.schema.json#/$defs/webvh_recovery_plan": "crate::RealmActorWebvhRecoveryPlan",
-    "realm-actor.schema.json#/$defs/control_scope/properties/kind": "crate::RealmActorControlScopeKind",
     "realm-actor.schema.json#/$defs/create_payload/properties/schema": "crate::RealmActorCreatePayloadSchema",
     "realm-actor.schema.json#/$defs/create_payload/properties/actor_role": "crate::RealmActorCreatePayloadActorRole",
     "realm-actor.schema.json#/$defs/create_payload/properties/recovery/properties/kind": "crate::RealmActorCreatePayloadRecoveryKind",
@@ -120,11 +118,11 @@
     "common-ids.schema.json#/$defs/account_id": "arkret_wire::AccountId",
     "common-ids.schema.json#/$defs/actor_id": "arkret_wire::ActorId",
     "common-ids.schema.json#/$defs/event_id": "arkret_wire::EventId",
-    "content-encryption.schema.json#/$defs/root_context": "crate::content_history::ContentRootContext",
-    "content-encryption.schema.json#/$defs/endpoint": "crate::content_history::ContentEndpoint",
-    "content-encryption.schema.json#/$defs/content_context/properties/purpose": "crate::content_history::ContentPurpose",
-    "content-encryption.schema.json#/$defs/content_context/properties/encryption_algorithm": "crate::content_history::ContentEncryptionAlgorithm",
-    "content-encryption.schema.json#/$defs/content_context": "crate::content_history::ContentKdfContext",
+    "content-encryption.schema.json#/$defs/root_context": "arkret_wire::ContentRootContext",
+    "content-encryption.schema.json#/$defs/endpoint": "arkret_wire::ContentEndpoint",
+    "content-encryption.schema.json#/$defs/content_context/properties/purpose": "arkret_wire::ContentPurpose",
+    "content-encryption.schema.json#/$defs/content_context/properties/encryption_algorithm": "arkret_wire::ContentEncryptionAlgorithm",
+    "content-encryption.schema.json#/$defs/content_context": "arkret_wire::ContentKdfContext",
     "content-encryption.schema.json#/$defs/content_epoch_root/properties/item_kind": "crate::content_history::ContentRootItemKind",
     "content-encryption.schema.json#/$defs/content_epoch_root": "crate::content_history::ContentRootBackupEntry",
     "content-encryption.schema.json#/$defs/key_selector": "crate::content_history::HistoryKeySelector",
@@ -135,7 +133,7 @@
     "content-encryption.schema.json#/$defs/history_recovery": "crate::content_history::ContentRecoveryCheckpoint",
     "content-encryption.schema.json#/$defs/recovery_preparation/properties/state": "crate::content_history::ContentRecoveryPreparationState",
     "content-encryption.schema.json#/$defs/recovery_preparation": "crate::content_history::ContentRecoveryPreparation",
-    "content-encryption.schema.json#/$defs/protection": "crate::content_history::ContentProtection",
+    "content-encryption.schema.json#/$defs/protection": "arkret_wire::ContentProtection",
     "content-encryption.schema.json#/$defs/history_request": "crate::content_history::HistoryRequest",
     "content-encryption.schema.json#/$defs/history_backup_access": "crate::content_history::ContentHistoryBackupAccess",
     "content-encryption.schema.json#/$defs/recovery_inventory_entry": "crate::content_history::ContentRecoveryInventoryEntry",
@@ -330,7 +328,10 @@
     "content-encryption.schema.json#/$defs/recovery_chat_commit_ref": "arkret_wire::CommittedEventRef",
     "keys-operations.schema.json#/$defs/sidecar_capture_series_context_response_body": "arkret_models_crypto::realm_actor_content_backup::SidecarCaptureSeriesContextResponseBody",
     "content-encryption.schema.json#/$defs/encryption_profile": "arkret_wire::EncryptedPayloadScheme",
-    "content-encryption.schema.json#/$defs/encryption_backup_policy": "arkret_wire::EncryptionBackupStrategy"
+    "content-encryption.schema.json#/$defs/encryption_backup_policy": "arkret_wire::EncryptionBackupStrategy",
+    "high-risk-authority-proof.schema.json#/$defs/did_root_proof/properties/kind": "crate::recovery_session::DidRootProofKind",
+    "high-risk-authority-proof.schema.json#/$defs/trusted_recovery_service_proof/properties/recovery_service_id": "arkret_wire::DidCoreId",
+    "stream-commit.schema.json#/$defs/realm_control_stream_ref/properties/kind": "crate::RealmActorControlScopeKind"
   },
   "families": [
     {
@@ -400,6 +401,10 @@
         {
           "name": "HighRiskDeviceQuorumProofBody",
           "schema": "high-risk-authority-proof.schema.json#/$defs/device_quorum_proof"
+        },
+        {
+          "name": "HighRiskDidRootProofBody",
+          "schema": "high-risk-authority-proof.schema.json#/$defs/did_root_proof"
         },
         {
           "name": "HighRiskTrustedRecoveryServiceProofBody",
@@ -1437,7 +1442,7 @@
                 "attributes": []
               },
               "endpoint_capability_certificate": {
-                "name": "endpoint_capability_cert",
+                "name": "endpoint_capability_certificate",
                 "type": "Option<EndpointCapabilityCert>",
                 "visibility": "pub",
                 "attributes": [
@@ -3405,6 +3410,14 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "encrypted_reason": {
+                "name": "encrypted_reason",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::EncryptedEnvelope>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }
@@ -3464,6 +3477,14 @@
                 "type": "arkret_canonical::OptionalField<BTreeMap<String, Value>>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"arkret_canonical::OptionalField::is_absent\")]"
+                ]
+              },
+              "encrypted_fields": {
+                "name": "encrypted_fields",
+                "visibility": "pub",
+                "type": "Option<crate::EncryptedEnvelope>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               }
             }
@@ -4526,8 +4547,8 @@
                 "type": "PolicySetValue",
                 "attributes": []
               },
-              "recovery_policy_cert": {
-                "name": "recovery_policy_cert",
+              "recovery_policy_certificate": {
+                "name": "recovery_policy_certificate",
                 "visibility": "pub",
                 "type": "Option<arkret_wire::RecoveryPolicyCert>",
                 "attributes": [
@@ -5284,8 +5305,8 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "last_active_at": {
-                "name": "last_active_at",
+              "last_active_window": {
+                "name": "last_active_window",
                 "visibility": "pub",
                 "type": "Option<String>",
                 "attributes": [
@@ -5414,9 +5435,48 @@
       ]
     },
     {
-      "output": "crates/models-crypto/src/generated/encrypted_envelope_contracts.rs",
+      "output": "crates/wire/src/generated/encrypted_envelope_contracts.rs",
       "inline": true,
       "types": [
+        {
+          "name": "ContentRootContext",
+          "schema": "content-encryption.schema.json#/$defs/root_context",
+          "rust_field_names": {
+            "genesis_event_id": "genesis_event_ref",
+            "group_state_event_id": "group_state_ref",
+            "encryption_backup_policy": "encryption_backup_strategy",
+            "backup_strategy_event_id": "backup_strategy_ref"
+          }
+        },
+        {
+          "name": "ContentEndpoint",
+          "schema": "content-encryption.schema.json#/$defs/endpoint",
+          "rust_field_names": {
+            "authorization_event_id": "authorization_event_ref"
+          }
+        },
+        {
+          "name": "ContentPurpose",
+          "schema": "content-encryption.schema.json#/$defs/content_context/properties/purpose"
+        },
+        {
+          "name": "ContentEncryptionAlgorithm",
+          "schema": "content-encryption.schema.json#/$defs/content_context/properties/encryption_algorithm"
+        },
+        {
+          "name": "ContentKdfContext",
+          "schema": "content-encryption.schema.json#/$defs/content_context",
+          "rust_field_names": {
+            "encryption_profile": "encryption_scheme"
+          }
+        },
+        {
+          "name": "ContentProtection",
+          "schema": "content-encryption.schema.json#/$defs/protection",
+          "rust_field_names": {
+            "backup_ids": "backup_refs"
+          }
+        },
         {
           "name": "EncryptedEnvelope",
           "schema": "encrypted-envelope.schema.json",
@@ -5472,12 +5532,12 @@
       "types": [
         {
           "name": "DeviceAuthorizationWindow",
-          "schema": "keys-operations.schema.json#/$defs/device_projection_attestation_core/properties/authorization_window",
+          "schema": "keys-operations.schema.json#/$defs/verified_device_projection/properties/authorization_window",
           "rust": {
             "signature": "pub struct DeviceAuthorizationWindow",
             "attributes": [
               "/// Exact original device grant window, independent of current-query cache TTL.",
-              "/// `keys-operations.schema.json#/$defs/device_projection_attestation_core/properties/",
+              "/// `keys-operations.schema.json#/$defs/verified_device_projection/properties/",
               "/// authorization_window`.",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
@@ -5504,70 +5564,27 @@
           }
         },
         {
-          "name": "DeviceProjectionAttestationCore",
-          "schema": "keys-operations.schema.json#/$defs/device_projection_attestation_core",
+          "name": "EndpointLivenessAttestation",
+          "schema": "keys-operations.schema.json#/$defs/endpoint_liveness_attestation",
           "rust": {
-            "signature": "pub struct DeviceProjectionAttestationCore",
+            "signature": "pub struct EndpointLivenessAttestation",
             "attributes": [
-              "/// Origin Station assertion that one exact device projection is the",
-              "/// account's current accepted one.",
-              "///",
-              "/// This is the whole verification closure of the cross-principal `keys/query`",
-              "/// surface. It replaces replaying the PCR genesis and authorization history:",
-              "/// that material is account-internal governance,",
-              "/// a relationship-gated third party has no business holding it, and the schema",
-              "/// never carried it in the first place, so the old closure was unexecutable on",
-              "/// the wire. Mirrors",
-              "/// `keys-operations.schema.json#/$defs/device_projection_attestation_core`.",
+              "/// Closed 6+1 field origin-Station endpoint liveness attestation (`ak.endpoint_liveness_attestation.v1`).",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "account_id": {
-                "name": "account_id",
+              "endpoint_bundle_id": {
+                "name": "endpoint_bundle_id",
                 "visibility": "pub",
-                "type": "AccountId",
-                "attributes": []
-              },
-              "device_id": {
-                "name": "device_id",
-                "visibility": "pub",
-                "type": "DeviceId",
-                "attributes": []
-              },
-              "device_signing_key_did": {
-                "name": "device_signing_key_did",
-                "visibility": "pub",
-                "type": "DidKey",
-                "attributes": [
-                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = String)))]"
-                ]
-              },
-              "hpke_key": {
-                "name": "hpke_key",
-                "visibility": "pub",
-                "type": "NonEmptyString",
+                "type": "arkret_wire::EndpointAuthBundleId",
                 "attributes": []
               },
               "device_authorize_event_id": {
                 "name": "device_authorize_event_id",
                 "visibility": "pub",
                 "type": "EventId",
-                "attributes": []
-              },
-              "device_status": {
-                "name": "device_status",
-                "visibility": "pub",
-                "type": "DeviceStatus",
-                "attributes": [
-                  "#[serde(with = \"active_device\")]"
-                ]
-              },
-              "authorization_window": {
-                "name": "authorization_window",
-                "visibility": "pub",
-                "type": "DeviceAuthorizationWindow",
                 "attributes": []
               },
               "attested_at": {
@@ -5591,20 +5608,22 @@
                 "visibility": "pub",
                 "type": "Option<Hash>",
                 "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
                 ]
               },
-              "authorized_device_generation": {
-                "name": "authorized_device_generation",
+              "verification_method": {
+                "name": "verification_method",
                 "visibility": "pub",
-                "type": "u64",
+                "type": "DidUrl",
                 "attributes": []
               },
-              "endpoint_auth_bundle_id": {
-                "name": "endpoint_auth_bundle_id",
-                "type": "arkret_wire::EndpointAuthBundleId",
+              "signature": {
+                "name": "signature",
                 "visibility": "pub",
-                "attributes": []
+                "type": "arkret_wire::Base64UrlString",
+                "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::signature_64\")]"
+                ]
               }
             }
           }
@@ -5734,8 +5753,8 @@
                   "#[serde(rename = \"signer_evidence_id\")]"
                 ]
               },
-              "endpoint_auth_bundle_id": {
-                "name": "endpoint_auth_bundle_id",
+              "endpoint_bundle_id": {
+                "name": "endpoint_bundle_id",
                 "type": "arkret_wire::EndpointAuthBundleId",
                 "visibility": "pub",
                 "attributes": []
@@ -5768,10 +5787,10 @@
                 "type": "Vec<NonEmptyString>",
                 "attributes": []
               },
-              "device_projection_attestation": {
-                "name": "device_projection_attestation",
+              "endpoint_liveness_attestation": {
+                "name": "endpoint_liveness_attestation",
                 "visibility": "pub",
-                "type": "DeviceProjectionAttestation",
+                "type": "EndpointLivenessAttestation",
                 "attributes": []
               },
               "signer_evidence_id": {
@@ -5782,8 +5801,8 @@
                   "#[serde(rename = \"signer_evidence_id\")]"
                 ]
               },
-              "endpoint_auth_bundle_id": {
-                "name": "endpoint_auth_bundle_id",
+              "endpoint_bundle_id": {
+                "name": "endpoint_bundle_id",
                 "type": "arkret_wire::EndpointAuthBundleId",
                 "visibility": "pub",
                 "attributes": []
@@ -5842,194 +5861,6 @@
                 "name": "device_keys",
                 "visibility": "pub",
                 "type": "PeerDeviceKeyViews",
-                "attributes": []
-              }
-            }
-          }
-        },
-        {
-          "name": "AccountDeviceEventAuthorization",
-          "schema": "keys-operations.schema.json#/$defs/account_device_event_authorization",
-          "rust": {
-            "signature": "pub struct AccountDeviceEventAuthorization",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "event_id": {
-                "name": "event_id",
-                "visibility": "pub",
-                "type": "EventId",
-                "attributes": []
-              },
-              "verification_method": {
-                "name": "verification_method",
-                "visibility": "pub",
-                "type": "arkret_wire::DidUrl",
-                "attributes": []
-              },
-              "destination_service_id": {
-                "name": "destination_service_id",
-                "visibility": "pub",
-                "type": "arkret_wire::DidCoreId",
-                "attributes": []
-              },
-              "forward_body_digest": {
-                "name": "forward_body_digest",
-                "visibility": "pub",
-                "type": "Hash",
-                "attributes": []
-              },
-              "authorization_ref": {
-                "name": "authorization_ref",
-                "visibility": "pub",
-                "type": "arkret_wire::CommittedEventRef",
-                "attributes": []
-              },
-              "revision": {
-                "name": "revision",
-                "visibility": "pub",
-                "type": "arkret_wire::CurrentRevision",
-                "attributes": [
-                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = serde_json::Value)))]"
-                ]
-              },
-              "governance_generation": {
-                "name": "governance_generation",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": []
-              },
-              "accepted_at": {
-                "name": "accepted_at",
-                "visibility": "pub",
-                "type": "Timestamp",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "name": "ForwardDeviceProjectionAttestationCore",
-          "schema": "keys-operations.schema.json#/$defs/forward_device_projection_attestation_core",
-          "rust": {
-            "signature": "pub struct ForwardDeviceProjectionAttestationCore",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "account_id": {
-                "name": "account_id",
-                "visibility": "pub",
-                "type": "AccountId",
-                "attributes": []
-              },
-              "device_id": {
-                "name": "device_id",
-                "visibility": "pub",
-                "type": "DeviceId",
-                "attributes": []
-              },
-              "device_signing_key_did": {
-                "name": "device_signing_key_did",
-                "visibility": "pub",
-                "type": "DidKey",
-                "attributes": [
-                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = String)))]"
-                ]
-              },
-              "hpke_key": {
-                "name": "hpke_key",
-                "visibility": "pub",
-                "type": "NonEmptyString",
-                "attributes": []
-              },
-              "device_authorize_event_id": {
-                "name": "device_authorize_event_id",
-                "visibility": "pub",
-                "type": "EventId",
-                "attributes": []
-              },
-              "device_status": {
-                "name": "device_status",
-                "visibility": "pub",
-                "type": "DeviceStatus",
-                "attributes": [
-                  "#[serde(with = \"active_device\")]"
-                ]
-              },
-              "authorization_window": {
-                "name": "authorization_window",
-                "visibility": "pub",
-                "type": "DeviceAuthorizationWindow",
-                "attributes": []
-              },
-              "attested_at": {
-                "name": "attested_at",
-                "visibility": "pub",
-                "type": "Timestamp",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              },
-              "expires_at": {
-                "name": "expires_at",
-                "visibility": "pub",
-                "type": "Timestamp",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              },
-              "event_authorization": {
-                "name": "event_authorization",
-                "visibility": "pub",
-                "type": "AccountDeviceEventAuthorization",
-                "attributes": []
-              },
-              "authorized_device_generation": {
-                "name": "authorized_device_generation",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": []
-              },
-              "endpoint_auth_bundle_id": {
-                "name": "endpoint_auth_bundle_id",
-                "type": "Option<arkret_wire::EndpointAuthBundleId>",
-                "visibility": "pub",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\",deserialize_with=\"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "name": "ForwardDeviceProjectionAttestation",
-          "schema": "keys-operations.schema.json#/$defs/forward_device_projection_attestation",
-          "rust": {
-            "signature": "pub struct ForwardDeviceProjectionAttestation",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "attestation": {
-                "name": "attestation",
-                "visibility": "pub",
-                "type": "ForwardDeviceProjectionAttestationCore",
-                "attributes": []
-              },
-              "proof": {
-                "name": "proof",
-                "visibility": "pub",
-                "type": "ProtocolSignature",
                 "attributes": []
               }
             }
@@ -6894,8 +6725,8 @@
                 "type": "RecoveryPolicy",
                 "attributes": []
               },
-              "recovery_policy_cert": {
-                "name": "recovery_policy_cert",
+              "recovery_policy_certificate": {
+                "name": "recovery_policy_certificate",
                 "type": "Option<arkret_wire::RecoveryPolicyCert>",
                 "visibility": "pub",
                 "attributes": [
@@ -10864,10 +10695,10 @@
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
-              "device_projection_attestation": {
-                "name": "device_projection_attestation",
+              "endpoint_liveness_attestation": {
+                "name": "endpoint_liveness_attestation",
                 "visibility": "pub",
-                "type": "DeviceProjectionAttestation",
+                "type": "arkret_models_crypto::EndpointLivenessAttestation",
                 "attributes": []
               },
               "service_resolution": {
@@ -10875,6 +10706,72 @@
                 "visibility": "pub",
                 "type": "AuthenticatedServiceResolution",
                 "attributes": []
+              }
+            }
+          }
+        },
+        {
+          "name": "AccountDeviceEventAuthorization",
+          "schema": "account-device-signer-evidence.schema.json#/$defs/account_device_event_authorization",
+          "rust": {
+            "signature": "pub struct AccountDeviceEventAuthorization",
+            "attributes": [
+              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]",
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
+            ],
+            "members": {
+              "event_id": {
+                "name": "event_id",
+                "visibility": "pub",
+                "type": "arkret_wire::EventId",
+                "attributes": []
+              },
+              "verification_method": {
+                "name": "verification_method",
+                "visibility": "pub",
+                "type": "arkret_wire::DidUrl",
+                "attributes": []
+              },
+              "destination_service_id": {
+                "name": "destination_service_id",
+                "visibility": "pub",
+                "type": "arkret_wire::DidCoreId",
+                "attributes": []
+              },
+              "forward_body_digest": {
+                "name": "forward_body_digest",
+                "visibility": "pub",
+                "type": "arkret_wire::Hash",
+                "attributes": []
+              },
+              "authorization_ref": {
+                "name": "authorization_ref",
+                "visibility": "pub",
+                "type": "arkret_wire::CommittedEventRef",
+                "attributes": []
+              },
+              "revision": {
+                "name": "revision",
+                "visibility": "pub",
+                "type": "arkret_wire::CurrentRevision",
+                "attributes": []
+              },
+              "governance_generation": {
+                "name": "governance_generation",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::uint64_decimal\")]"
+                ]
+              },
+              "accepted_at": {
+                "name": "accepted_at",
+                "visibility": "pub",
+                "type": "arkret_canonical::Timestamp",
+                "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
+                ]
               }
             }
           }
@@ -10891,10 +10788,10 @@
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
             ],
             "members": {
-              "device_projection_attestation": {
-                "name": "device_projection_attestation",
+              "endpoint_liveness_attestation": {
+                "name": "endpoint_liveness_attestation",
                 "visibility": "pub",
-                "type": "arkret_models_crypto::ForwardDeviceProjectionAttestation",
+                "type": "arkret_models_crypto::EndpointLivenessAttestation",
                 "attributes": []
               },
               "service_resolution_index": {
@@ -10902,6 +10799,12 @@
                 "type": "u32",
                 "attributes": [],
                 "visibility": "pub"
+              },
+              "event_authorization": {
+                "name": "event_authorization",
+                "visibility": "pub",
+                "type": "AccountDeviceEventAuthorization",
+                "attributes": []
               }
             }
           }
@@ -11670,6 +11573,14 @@
                 "visibility": "pub",
                 "type": "EventId",
                 "attributes": []
+              },
+              "expires_at": {
+                "name": "expires_at",
+                "visibility": "pub",
+                "type": "arkret_canonical::Timestamp",
+                "attributes": [
+                  "#[serde(with = \"arkret_wire::serde_helpers::canonical_timestamp\")]"
+                ]
               }
             }
           }
@@ -11791,7 +11702,7 @@
               "/// Member identity is one closed `ActorId`; delivery is projected from it and",
               "/// is not membership state.",
               "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
-              "#[serde(remote = \"Self\", deny_unknown_fields)]"
+              "#[serde(deny_unknown_fields)]"
             ],
             "members": {
               "strand_id": {
@@ -12068,7 +11979,7 @@
                 ]
               },
               "endpoint_bundle_id": {
-                "name": "endpoint_auth_bundle_id",
+                "name": "endpoint_bundle_id",
                 "type": "arkret_wire::EndpointAuthBundleId",
                 "visibility": "pub",
                 "attributes": [
@@ -12580,7 +12491,7 @@
                 ]
               },
               "endpoint_bundle_id": {
-                "name": "endpoint_auth_bundle_id",
+                "name": "endpoint_bundle_id",
                 "type": "arkret_wire::EndpointAuthBundleId",
                 "visibility": "pub",
                 "attributes": [
@@ -13574,10 +13485,10 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "device_id": {
-                "name": "device_id",
+              "registration_id": {
+                "name": "registration_id",
                 "visibility": "pub",
-                "type": "DeviceId",
+                "type": "PushRegistrationId",
                 "attributes": []
               },
               "gateway_status": {
@@ -13716,7 +13627,7 @@
           "rust": {
             "signature": "pub struct ActorProfileDefinition",
             "attributes": [
-              "/// The closed author region of `ak.profile.create`",
+              "/// The closed author region of `ak.actor_profile.create`",
               "/// (`actor-profile.schema.json#/$defs/actor_profile_definition`).",
               "///",
               "/// `schema`, `realm_id`, `created_at`, `updated_by` and `updated_at` are",
@@ -15540,7 +15451,7 @@
       "types": [
         {
           "name": "RealmActorControlScopeKind",
-          "schema": "realm-actor.schema.json#/$defs/control_scope/properties/kind",
+          "schema": "stream-commit.schema.json#/$defs/realm_control_stream_ref/properties/kind",
           "openapi": false,
           "copy": true
         },
@@ -16928,7 +16839,7 @@
         },
         {
           "name": "AppletAuthorityMaterialResponseBody",
-          "schema": "applet-authority-material.schema.json#/$defs/response_body",
+          "schema": "applet-authority-material.schema.json#/$defs/applet_authority_material_response_body",
           "rust": {
             "signature": "pub struct AppletAuthorityMaterialResponseBody",
             "attributes": [
@@ -17057,38 +16968,6 @@
       "output": "crates/models-crypto/src/generated/content_history_contracts.rs",
       "inline": true,
       "types": [
-        {
-          "name": "ContentRootContext",
-          "schema": "content-encryption.schema.json#/$defs/root_context",
-          "rust_field_names": {
-            "genesis_event_id": "genesis_event_ref",
-            "group_state_event_id": "group_state_ref",
-            "encryption_backup_policy": "encryption_backup_strategy",
-            "backup_strategy_event_id": "backup_strategy_ref"
-          }
-        },
-        {
-          "name": "ContentEndpoint",
-          "schema": "content-encryption.schema.json#/$defs/endpoint",
-          "rust_field_names": {
-            "authorization_event_id": "authorization_event_ref"
-          }
-        },
-        {
-          "name": "ContentPurpose",
-          "schema": "content-encryption.schema.json#/$defs/content_context/properties/purpose"
-        },
-        {
-          "name": "ContentEncryptionAlgorithm",
-          "schema": "content-encryption.schema.json#/$defs/content_context/properties/encryption_algorithm"
-        },
-        {
-          "name": "ContentKdfContext",
-          "schema": "content-encryption.schema.json#/$defs/content_context",
-          "rust_field_names": {
-            "encryption_profile": "encryption_scheme"
-          }
-        },
         {
           "name": "ContentRootItemKind",
           "schema": "content-encryption.schema.json#/$defs/content_epoch_root/properties/item_kind"
@@ -17225,13 +17104,6 @@
                 "attributes": []
               }
             }
-          }
-        },
-        {
-          "name": "ContentProtection",
-          "schema": "content-encryption.schema.json#/$defs/protection",
-          "rust_field_names": {
-            "backup_ids": "backup_refs"
           }
         },
         {
@@ -18054,7 +17926,7 @@
           "schema": "keys-operations.schema.json#/$defs/realm_actor_backup_unlock_challenge/properties/operation",
           "openapi": true,
           "variant_names": {
-            "ak.self.keys.backups.command.unlock.v1": "Value"
+            "ak.self.keys.backup.command.unlock.v1": "Value"
           }
         },
         {
@@ -18961,7 +18833,7 @@
               "root_context": {
                 "name": "root_context",
                 "visibility": "pub",
-                "type": "crate::content_history::ContentRootContext",
+                "type": "arkret_wire::ContentRootContext",
                 "attributes": []
               },
               "series_id": {
@@ -19237,11 +19109,13 @@
                 "type": "arkret_wire::BackupSeriesId",
                 "attributes": []
               },
-              "series_pointer_version": {
-                "name": "series_pointer_version",
+              "series_pointer_revision": {
+                "name": "series_pointer_revision",
                 "visibility": "pub",
                 "type": "u64",
-                "attributes": []
+                "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::positive_uint64_decimal\")]"
+                ]
               },
               "manager_ref": {
                 "name": "manager_ref",
@@ -20806,6 +20680,14 @@
                 "type": "EndpointSubject",
                 "attributes": []
               },
+              "candidate_issued_at": {
+                "name": "candidate_issued_at",
+                "visibility": "pub",
+                "type": "Timestamp",
+                "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
+                ]
+              },
               "not_before": {
                 "name": "not_before",
                 "visibility": "pub",
@@ -20945,7 +20827,7 @@
         },
         {
           "name": "RecoveryPolicyCert",
-          "schema": "endpoint-auth-bundle.schema.json#/$defs/recovery_policy_cert",
+          "schema": "endpoint-auth-bundle.schema.json#/$defs/recovery_policy_certificate",
           "rust": {
             "signature": "pub struct RecoveryPolicyCert",
             "attributes": [
@@ -21198,8 +21080,8 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "endpoint_auth_bundle_id": {
-                "name": "endpoint_auth_bundle_id",
+              "endpoint_bundle_id": {
+                "name": "endpoint_bundle_id",
                 "visibility": "pub",
                 "type": "EndpointAuthBundleId",
                 "attributes": []
@@ -21214,10 +21096,10 @@
           }
         },
         {
-          "name": "EndpointCapabilityProposal",
-          "schema": "endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_proposal",
+          "name": "EndpointCapabilityCandidatePopInput",
+          "schema": "endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_candidate_pop_input",
           "rust": {
-            "signature": "pub struct EndpointCapabilityProposal",
+            "signature": "pub struct EndpointCapabilityCandidatePopInput",
             "attributes": [
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
@@ -21236,34 +21118,14 @@
                 "type": "u64",
                 "attributes": []
               },
-              "delegation_depth": {
-                "name": "delegation_depth",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": []
-              },
-              "issuer_device_id": {
-                "name": "issuer_device_id",
-                "visibility": "pub",
-                "type": "DeviceId",
-                "attributes": []
-              },
               "endpoint_subject": {
                 "name": "endpoint_subject",
                 "visibility": "pub",
                 "type": "EndpointSubject",
                 "attributes": []
               },
-              "not_before": {
-                "name": "not_before",
-                "visibility": "pub",
-                "type": "Timestamp",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::canonical_timestamp\")]"
-                ]
-              },
-              "expires_at": {
-                "name": "expires_at",
+              "candidate_issued_at": {
+                "name": "candidate_issued_at",
                 "visibility": "pub",
                 "type": "Timestamp",
                 "attributes": [
@@ -21286,7 +21148,7 @@
             "members": {
               "candidate": {
                 "name": "candidate",
-                "type": "EndpointCapabilityProposal",
+                "type": "EndpointCapabilityCandidatePopInput",
                 "attributes": [],
                 "visibility": "pub"
               }
@@ -21368,7 +21230,7 @@
             "members": {
               "candidate": {
                 "name": "candidate",
-                "type": "EndpointCapabilityProposal",
+                "type": "EndpointCapabilityCandidatePopInput",
                 "attributes": [],
                 "visibility": "pub"
               },
@@ -21651,7 +21513,7 @@
     },
     {
       "rust_type": "crates/models-collaboration/src/sync_frames/websocket.rs::WebSocketAccountOpenParameters",
-      "schema": "websocket-frame.schema.json#/$defs/account_open_parameters",
+      "schema": "websocket-frame.schema.json#/$defs/account_open_parameters/oneOf/1",
       "category": "domain_semantics",
       "reason": "The established hand-written carrier owns transport validation or domain semantics; the exact member set and decimal coordinate serializers remain checked against this canonical schema."
     },
@@ -21854,24 +21716,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MembershipCompensationDelegation",
-      "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_delegation",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-kernel/src/authority_commit/committed.rs::MembershipCompensationTerminalCertificate",
-      "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_terminal_certificate",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-kernel/src/authority_commit/committed.rs::MembershipCompensationSingleUseBinding",
-      "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_single_use_binding",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-kernel/src/authority_commit/committed.rs::MembershipCompensationEvidence",
       "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_evidence",
       "category": "domain_semantics",
@@ -21928,12 +21772,6 @@
     {
       "rust_type": "crates/models-collaboration/src/authority_commit.rs::PeerRegisteredAtomicUnitResponseBody",
       "schema": "authority-commit-operations.schema.json#/$defs/peer_registered_atomic_unit_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-kernel/src/authority_commit/compensation_evidence.rs::DirectConversationFoundingMissingDependencyList",
-      "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_missing_dependency_list",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -23161,12 +22999,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-crypto/src/keys.rs::DeviceProjectionAttestation",
-      "schema": "keys-operations.schema.json#/$defs/device_projection_attestation",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-crypto/src/keys.rs::QueryFailure",
       "schema": "keys-operations.schema.json#/$defs/query_failure",
       "category": "domain_semantics",
@@ -23695,6 +23527,18 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
+      "rust_type": "crates/models-applet/src/applet/configuration.rs::AppletConfigurationExecutionResponseBody",
+      "schema": "applet-configuration-operations.schema.json#/$defs/applet_configuration_execution_response_body",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/configuration.rs::AppletConfigurationResponseBody",
+      "schema": "applet-configuration-operations.schema.json#/$defs/applet_configuration_response_body",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
       "rust_type": "crates/models-applet/src/applet/realm_actor_material.rs::PeerRealmActorMaterialRequestBody",
       "schema": "realm-actor-material.schema.json#/$defs/peer_realm_actor_material_request_body",
       "category": "domain_semantics",
@@ -24165,12 +24009,6 @@
     {
       "rust_type": "crates/models-crypto/src/account_data.rs::AccountDataEncryptedValue",
       "schema": "account-data-encrypted-value.schema.json",
-      "category": "domain_semantics",
-      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MembershipCompensationDelegationCore",
-      "schema": "authority-commit-operations.schema.json#/$defs/membership_compensation_delegation_core",
       "category": "domain_semantics",
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
     },
@@ -25325,24 +25163,6 @@
       "reason": "The MLS reservation, claim and issue envelopes enforce strict digest linkage in their type-local validation methods."
     },
     {
-      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingProposeRequestBody",
-      "schema": "device-pairing.schema.json#/$defs/device_pairing_propose_request_body",
-      "category": "domain_semantics",
-      "reason": "Pairing handlers validate candidate possession and interaction bindings prior to pairing state transitions."
-    },
-    {
-      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingConfirmRequestBody",
-      "schema": "device-pairing.schema.json#/$defs/device_pairing_confirm_request_body",
-      "category": "domain_semantics",
-      "reason": "Pairing handlers validate candidate possession and interaction bindings prior to pairing state transitions."
-    },
-    {
-      "rust_type": "crates/signatures/src/endpoint_auth/candidate.rs::EndpointCapabilityProposal",
-      "schema": "endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_proposal",
-      "category": "domain_semantics",
-      "reason": "The signer validates generation, subject, lifetime, candidate digest and proof before countersigning the exact seven-field proposal. Its explicit wire conversion is checked against the same closed schema."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/signal_delivery.rs::SignalDeliveryAuthority",
       "schema": "signal-stream-frame.schema.json#/$defs/delivery_authority",
       "category": "domain_semantics",
@@ -25401,6 +25221,66 @@
       "schema": "service-identity-bundle.schema.json#/properties/identity/properties/identity/properties/provider",
       "category": "domain_semantics",
       "reason": "Uses the registered public base URL type and provider name while keeping storage migration at the local boundary."
+    },
+    {
+      "rust_type": "crates/models-identity/src/account/creation.rs::ErasureApplication",
+      "schema": "account-operations.schema.json#/$defs/erasure_application",
+      "category": "domain_semantics",
+      "reason": "Keep erasure application identity separate from the independently expiring authorization to read its status."
+    },
+    {
+      "rust_type": "crates/models-identity/src/account/creation.rs::ErasureReadGrant",
+      "schema": "account-operations.schema.json#/$defs/erasure_read_grant",
+      "category": "domain_semantics",
+      "reason": "Keep erasure application identity separate from the independently expiring authorization to read its status."
+    },
+    {
+      "rust_type": "crates/models-identity/src/account/creation.rs::AccountErasureRecoverRequestBody",
+      "schema": "account-operations.schema.json#/$defs/account_erasure_recover_request_body",
+      "category": "domain_semantics",
+      "reason": "Keep erasure application identity separate from the independently expiring authorization to read its status."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/erasure.rs::AccountErasureStatusResponseBody",
+      "schema": "account-operations.schema.json#/$defs/account_erasure_status_response_body",
+      "category": "domain_semantics",
+      "reason": "Keep erasure application identity separate from the independently expiring authorization to read its status."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::HomeRequestDescriptorAttestation",
+      "schema": "agent-operations.schema.json#/$defs/home_request_descriptor_attestation",
+      "category": "domain_semantics",
+      "reason": "Preserve the signed descriptor and its original authority and request identity across approval settlement."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestSettleRequestBody",
+      "schema": "agent-operations.schema.json#/$defs/agent_action_request_settle_request_body",
+      "category": "domain_semantics",
+      "reason": "Preserve the signed descriptor and its original authority and request identity across approval settlement."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestPage",
+      "schema": "agent-operations.schema.json#/$defs/agent_action_request_page",
+      "category": "domain_semantics",
+      "reason": "Preserve the signed descriptor and its original authority and request identity across approval settlement."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinTimeoutCompensation",
+      "schema": "authority-commit-operations.schema.json#/$defs/mls_join_timeout_compensation",
+      "reason": "Hand-authored signed protocol carrier with domain-separated RFC 8785 JCS transcript and signature verification helpers.",
+      "category": "domain_semantics"
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinClaimTerminalReceipt",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_join_claim_terminal_receipt",
+      "reason": "Hand-authored signed protocol carrier with domain-separated RFC 8785 JCS transcript and signature verification helpers.",
+      "category": "domain_semantics"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingCandidatePop",
+      "schema": "device-pairing.schema.json#/$defs/device_pairing_candidate_pop",
+      "reason": "Hand-authored signed protocol carrier with domain-separated RFC 8785 JCS transcript and signature verification helpers.",
+      "category": "domain_semantics"
     }
   ],
   "retained_exemptions": [

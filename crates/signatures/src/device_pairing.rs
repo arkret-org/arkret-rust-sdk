@@ -2,15 +2,15 @@
 
 use arkret_canonical::Timestamp;
 use arkret_models_kernel::device_pairing::{
-    DevicePairingBootstrap, DevicePairingCode, DevicePairingCreateRequestBody,
-    DevicePairingCreateResponseBody, DevicePairingNonce, DevicePairingRequestId,
-    DevicePairingTargetProof, UnsignedDevicePairingTargetProof,
+    DevicePairingBootstrap, DevicePairingCandidatePop, DevicePairingCode,
+    DevicePairingCreateRequestBody, DevicePairingCreateResponseBody, DevicePairingNonce,
+    DevicePairingRequestId, DevicePairingTargetProof, UnsignedDevicePairingTargetProof,
 };
 use arkret_models_kernel::events_payloads::signature::SignatureMaterial;
 use arkret_models_kernel::governance::agent_artifacts::{DeviceMetadata, PublicKey};
-use arkret_wire::{AccountId, Hash, NonEmptyString};
 #[cfg(test)]
-use arkret_wire::{Base64UrlString, DeviceId};
+use arkret_wire::DeviceId;
+use arkret_wire::{AccountId, Base64UrlString, EndpointSubject, Hash, NonEmptyString};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ed25519_dalek::Signer as _;
@@ -172,8 +172,83 @@ pub fn server_device_pairing_transcript(
     Ok((bytes, digest))
 }
 
-/// Verify first admission of a new pairing. Exact retries use the stored
-/// result and must not restart this freshness window.
+/// Sign the candidate endpoint PoP (`ak.endpoint_auth.capability_candidate_pop.v1`)
+/// for device pairing (`0810` §2.1). `endpoint_subject.algorithms` MUST already be
+/// canonically sorted and deduplicated by the candidate device before signing.
+pub fn sign_device_pairing_candidate_pop(
+    account_id: AccountId,
+    device_generation: u64,
+    endpoint_subject: EndpointSubject,
+    candidate_issued_at: Timestamp,
+    signing_key: &ed25519_dalek::SigningKey,
+) -> Result<DevicePairingCandidatePop, DevicePairingProofError> {
+    let mut pop = DevicePairingCandidatePop {
+        account_id,
+        device_generation,
+        endpoint_subject,
+        candidate_issued_at,
+        candidate_pop_signature: Base64UrlString::new("A".repeat(86))
+            .map_err(|e| arkret_wire::WireError::Protocol(e.to_owned()))?,
+    };
+    let input = pop.signing_input()?;
+    let sig = signing_key.sign(&input);
+    pop.candidate_pop_signature = Base64UrlString::new(URL_SAFE_NO_PAD.encode(sig.to_bytes()))
+        .map_err(|e| arkret_wire::WireError::Protocol(e.to_owned()))?;
+    verify_device_pairing_candidate_pop(&pop)?;
+    Ok(pop)
+}
+
+/// Verify the candidate endpoint PoP (`ak.endpoint_auth.capability_candidate_pop.v1`)
+/// directly over the received wire fields without re-sorting `algorithms`.
+pub fn verify_device_pairing_candidate_pop(
+    pop: &DevicePairingCandidatePop,
+) -> Result<(), DevicePairingProofError> {
+    let EndpointSubject::HumanDevice { signing_key, .. } = &pop.endpoint_subject else {
+        return Err(DevicePairingProofError::UnsupportedKey);
+    };
+    let raw_key = URL_SAFE_NO_PAD
+        .decode(signing_key.as_str())
+        .map_err(|_| DevicePairingProofError::UnsupportedKey)?;
+    let key_bytes: [u8; 32] = raw_key
+        .try_into()
+        .map_err(|_| DevicePairingProofError::UnsupportedKey)?;
+    let verifying_key = ed25519_dalek::VerifyingKey::from_bytes(&key_bytes)
+        .map_err(|_| DevicePairingProofError::UnsupportedKey)?;
+    let raw_sig = URL_SAFE_NO_PAD
+        .decode(pop.candidate_pop_signature.as_str())
+        .map_err(|_| DevicePairingProofError::MalformedSignature)?;
+    if URL_SAFE_NO_PAD.encode(&raw_sig) != pop.candidate_pop_signature.as_str() {
+        return Err(DevicePairingProofError::MalformedSignature);
+    }
+    let sig = ed25519_dalek::Signature::from_slice(&raw_sig)
+        .map_err(|_| DevicePairingProofError::MalformedSignature)?;
+    let input = pop.signing_input()?;
+    verifying_key
+        .verify_strict(&input, &sig)
+        .map_err(|_| DevicePairingProofError::SignatureInvalid)
+}
+
+/// Decode a multibase base58btc X25519 HPKE public key (`[0xec, 0x01, ...32B...]`)
+/// into its canonical 32-byte raw unpadded base64url representation.
+pub fn multibase_hpke_key_to_base64url(
+    multibase_hpke_key: &str,
+) -> Result<Base64UrlString, DevicePairingProofError> {
+    let decoded = arkret_canonical::decode_multibase_base58btc(multibase_hpke_key)
+        .map_err(|_| DevicePairingProofError::DigestMismatch)?;
+    let Some(raw) = decoded.strip_prefix(&[0xec, 0x01]) else {
+        return Err(DevicePairingProofError::DigestMismatch);
+    };
+    if raw.len() != 32 {
+        return Err(DevicePairingProofError::DigestMismatch);
+    }
+    Base64UrlString::new(URL_SAFE_NO_PAD.encode(raw))
+        .map_err(|e| arkret_wire::WireError::Protocol(e.to_owned()).into())
+}
+
+/// Verify first admission of a new pairing (`0810` §2.1). Independently verifies
+/// both `target_proof` (no `device_generation`) and `candidate_pop` (without
+/// rewriting `algorithms`), then cross-checks all shared fields. Exact retries
+/// use the stored result and must not restart this freshness window.
 pub fn verify_device_pairing_create(
     request: &DevicePairingCreateRequestBody,
     expected_account_id: &AccountId,
@@ -181,7 +256,13 @@ pub fn verify_device_pairing_create(
     now: Timestamp,
 ) -> Result<(), DevicePairingProofError> {
     let proof = &request.target_proof;
+    let pop = &request.candidate_pop;
     if now < proof.issued_at || now - proof.issued_at >= jiff::SignedDuration::from_secs(300) {
+        return Err(DevicePairingProofError::Expired);
+    }
+    if pop.candidate_issued_at > now + jiff::SignedDuration::from_secs(60)
+        || now - pop.candidate_issued_at >= jiff::SignedDuration::from_secs(300)
+    {
         return Err(DevicePairingProofError::Expired);
     }
     if request.device_id != proof.device_id
@@ -192,7 +273,34 @@ pub fn verify_device_pairing_create(
     {
         return Err(DevicePairingProofError::DigestMismatch);
     }
-    verify_bound_target_key(&request.new_device_public_key, expected_account_id, proof)
+    verify_bound_target_key(&request.new_device_public_key, expected_account_id, proof)?;
+    verify_device_pairing_candidate_pop(pop)?;
+    if &pop.account_id != expected_account_id {
+        return Err(DevicePairingProofError::AccountMismatch);
+    }
+    let EndpointSubject::HumanDevice {
+        device_id,
+        signing_key,
+        hpke_key,
+        algorithms,
+    } = &pop.endpoint_subject
+    else {
+        return Err(DevicePairingProofError::UnsupportedKey);
+    };
+    let expected_hpke_b64 = multibase_hpke_key_to_base64url(request.hpke_key.as_str())?;
+    let expected_algorithms: Vec<String> = request
+        .algorithms
+        .iter()
+        .map(|item| item.as_str().to_owned())
+        .collect();
+    if device_id != &request.device_id
+        || signing_key != &request.new_device_public_key.key
+        || hpke_key != &expected_hpke_b64
+        || algorithms != &expected_algorithms
+    {
+        return Err(DevicePairingProofError::DigestMismatch);
+    }
+    Ok(())
 }
 
 /// Verify a stored pairing against the server challenge and expected account.
@@ -302,6 +410,15 @@ mod tests {
     fn server_transcript_round_trip_and_tamper_rejection() {
         let (public_key, challenge, signing_key) = fixture();
         let (_, digest) = server_device_pairing_transcript(&public_key, &challenge).unwrap();
+        let raw_hpke = [11_u8; 32];
+        let mut multibase_hpke_bytes = vec![0xec, 0x01];
+        multibase_hpke_bytes.extend_from_slice(&raw_hpke);
+        let multibase_hpke = NonEmptyString::new(arkret_canonical::encode_multibase_base58btc(
+            &multibase_hpke_bytes,
+        ))
+        .unwrap();
+        let hpke_suite = arkret_wire::generated::HPKE_SUITES[2].canonical_id;
+        let issued_at = challenge.expires_at - jiff::SignedDuration::from_mins(1);
         let unsigned = UnsignedDevicePairingTargetProof::new(
             account_fixture(),
             DeviceId::new(public_key.device_id.as_str()).unwrap(),
@@ -312,17 +429,33 @@ mod tests {
                 )
             ))
             .unwrap(),
-            NonEmptyString::new("hpke-public-key-fixture").unwrap(),
-            vec![NonEmptyString::new("Ed25519").unwrap()],
+            multibase_hpke.clone(),
+            vec![
+                NonEmptyString::new("Ed25519").unwrap(),
+                NonEmptyString::new(hpke_suite).unwrap(),
+            ],
             arkret_models_kernel::device_pairing::PairingProofContext {
                 gate_audience_uri: challenge.gate_audience_uri.clone(),
                 client_nonce: challenge.client_nonce.clone(),
-                issued_at: challenge.expires_at - jiff::SignedDuration::from_mins(1),
+                issued_at,
             },
         )
         .unwrap();
         let proof = sign_device_pairing_target_proof(unsigned, &signing_key).unwrap();
-        let verification_time = challenge.expires_at - jiff::SignedDuration::from_mins(1);
+        let candidate_pop = sign_device_pairing_candidate_pop(
+            account_fixture(),
+            1,
+            EndpointSubject::HumanDevice {
+                device_id: proof.device_id.clone(),
+                signing_key: public_key.key.clone(),
+                hpke_key: Base64UrlString::new(URL_SAFE_NO_PAD.encode(raw_hpke)).unwrap(),
+                algorithms: vec!["Ed25519".to_owned(), hpke_suite.to_owned()],
+            },
+            issued_at,
+            &signing_key,
+        )
+        .unwrap();
+        let verification_time = issued_at;
         verify_server_device_pairing_target_proof(
             &public_key,
             &challenge,
@@ -356,12 +489,19 @@ mod tests {
             hpke_key: proof.hpke_key.clone(),
             algorithms: proof.algorithms.clone(),
             target_proof: proof.clone(),
+            candidate_pop,
             new_device_public_key: public_key.clone(),
             client_nonce: proof.client_nonce.clone(),
             display_name: None,
             device_metadata: None,
         };
-        for (elapsed_ms, ok) in [(-1, false), (0, true), (299999, true), (300000, false)] {
+        for (elapsed_ms, ok) in [
+            (-60001, false),
+            (-1, false),
+            (0, true),
+            (299999, true),
+            (300000, false),
+        ] {
             assert_eq!(
                 verify_device_pairing_create(
                     &request,

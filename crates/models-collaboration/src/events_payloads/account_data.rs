@@ -80,6 +80,7 @@ impl<'de> Deserialize<'de> for AccountDataBody {
 #[serde(deny_unknown_fields)]
 struct AccountDataSetPayloadWire {
     key: NonEmptyString,
+    #[serde(with = "arkret_canonical::serde_helpers::replace_expected_int64_decimal")]
     expected_server_revision: u64,
     #[serde(default)]
     body: AccountDataBody,
@@ -110,7 +111,10 @@ impl Serialize for AccountDataSetPayload {
         } else {
             fields.serialize_field("tombstone", &true)?;
         }
-        fields.serialize_field("expected_server_revision", &self.expected_server_revision)?;
+        fields.serialize_field(
+            "expected_server_revision",
+            &self.expected_server_revision.to_string(),
+        )?;
         fields.end()
     }
 }
@@ -139,6 +143,11 @@ impl AccountDataSetPayload {
     /// Enforce the schema's `body | encrypted_payload | tombstone=true`
     /// any-of requirement for values constructed directly in Rust.
     pub fn validate(&self) -> Result<()> {
+        if self.expected_server_revision >= i64::MAX as u64 {
+            return Err(WireError::Protocol(
+                "account data revision exhausted".into(),
+            ));
+        }
         let branches = usize::from(!self.body.is_absent())
             + usize::from(self.encrypted_payload.is_some())
             + usize::from(self.tombstone);

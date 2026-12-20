@@ -625,7 +625,6 @@ pub const SUPPORTED_SPECIAL_FORM_ID_KINDS: &[&str] = &[
     "cursor",
     "did_core",
     "endpoint_bundle",
-    "membership_compensation_delegation",
     "organization_registration_challenge",
     "organization_registration_receipt",
     "plan",

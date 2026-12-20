@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: error_codes=146, reserved_not_emitted=62
+// Entries: error_codes=143, reserved_not_emitted=0
 
 use serde::{Deserialize, Serialize};
 
@@ -120,10 +120,7 @@ pub enum ErrorCode {
     PolicyViolation,
     PrincipalUnknown,
     PushGatewayUnreachable,
-    PushPayloadTooLarge,
-    PushTargetUnknown,
     PushTokenInvalid,
-    PushTokenUnknown,
     Quarantine,
     QueryInvalid,
     QuotaExceeded,
@@ -282,10 +279,7 @@ impl ErrorCode {
         Self::PolicyViolation,
         Self::PrincipalUnknown,
         Self::PushGatewayUnreachable,
-        Self::PushPayloadTooLarge,
-        Self::PushTargetUnknown,
         Self::PushTokenInvalid,
-        Self::PushTokenUnknown,
         Self::Quarantine,
         Self::QueryInvalid,
         Self::QuotaExceeded,
@@ -437,10 +431,7 @@ impl ErrorCode {
     pub const POLICY_VIOLATION: &'static str = "policy_violation";
     pub const PRINCIPAL_UNKNOWN: &'static str = "principal_unknown";
     pub const PUSH_GATEWAY_UNREACHABLE: &'static str = "push_gateway_unreachable";
-    pub const PUSH_PAYLOAD_TOO_LARGE: &'static str = "push_payload_too_large";
-    pub const PUSH_TARGET_UNKNOWN: &'static str = "push_target_unknown";
     pub const PUSH_TOKEN_INVALID: &'static str = "push_token_invalid";
-    pub const PUSH_TOKEN_UNKNOWN: &'static str = "push_token_unknown";
     pub const QUARANTINE: &'static str = "quarantine";
     pub const QUERY_INVALID: &'static str = "query_invalid";
     pub const QUOTA_EXCEEDED: &'static str = "quota_exceeded";
@@ -599,10 +590,7 @@ impl ErrorCode {
             Self::PolicyViolation => "policy_violation",
             Self::PrincipalUnknown => "principal_unknown",
             Self::PushGatewayUnreachable => "push_gateway_unreachable",
-            Self::PushPayloadTooLarge => "push_payload_too_large",
-            Self::PushTargetUnknown => "push_target_unknown",
             Self::PushTokenInvalid => "push_token_invalid",
-            Self::PushTokenUnknown => "push_token_unknown",
             Self::Quarantine => "quarantine",
             Self::QueryInvalid => "query_invalid",
             Self::QuotaExceeded => "quota_exceeded",
@@ -762,10 +750,7 @@ impl ErrorCode {
             "policy_violation" => Some(Self::PolicyViolation),
             "principal_unknown" => Some(Self::PrincipalUnknown),
             "push_gateway_unreachable" => Some(Self::PushGatewayUnreachable),
-            "push_payload_too_large" => Some(Self::PushPayloadTooLarge),
-            "push_target_unknown" => Some(Self::PushTargetUnknown),
             "push_token_invalid" => Some(Self::PushTokenInvalid),
-            "push_token_unknown" => Some(Self::PushTokenUnknown),
             "quarantine" => Some(Self::Quarantine),
             "query_invalid" => Some(Self::QueryInvalid),
             "quota_exceeded" => Some(Self::QuotaExceeded),
@@ -1212,7 +1197,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "Cursor integrity check failed for the v1 stateful opaque handle (client-sync §12.1, canonical body `{v, purpose, issued_at, expires_at, h}`): the h handle is unknown, its stored binding has expired, or the binding (including the private issuing-session identity for standard SessionGrant self continuation/pagination) does not match the authenticated account/device/service/operation/filter/purpose. A fresh cursor issued by another service and an unknown tampered handle are indistinguishable at this service and MUST both fail with this code. Syntax failures use param_invalid with invalid_cursor; wire expires_at expiry uses cursor_expired. Before any server-side advancement, reject and rebuild only the affected surface baseline without deleting verified Commits, MLS private state or delivery ACKs.",
+        description: "Cursor integrity check failed for the v1 stateful opaque handle (client-sync §12.1, canonical body `{v, purpose, issued_at, expires_at, h}`): the h handle is unknown, its stored binding has expired, or the binding (including the private issuing-session identity for standard SessionGrant self continuation/pagination) does not match the authenticated account/device/service/operation/filter/purpose. A fresh cursor issued by another service and an unknown tampered handle are indistinguishable at this service and MUST both fail with this code. Syntax failures use param_invalid with cursor_invalid; wire expires_at expiry uses cursor_expired. Before any server-side advancement, reject and rebuild only the affected surface baseline without deleting verified Commits, MLS private state or delivery ACKs.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CursorInvalid,
@@ -1232,7 +1217,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "One or more exact Event, StreamCommit, predecessor, proof, or other signed dependencies are absent. The response MUST identify the bounded missing set in the operation's closed details/item shape. This is recoverable only through bounded canonical backfill/resolve followed by a new evaluation; it is not authorization denial or service unavailability. Dual-registered with the per-item/federation-transaction reason code.",
+        description: "One or more exact Event, StreamCommit, predecessor, proof, or other signed dependencies are absent. The response MUST identify the bounded missing set in the operation's closed details/item shape. This is recoverable only through bounded canonical backfill/resolve followed by a new evaluation; it is not authorization denial or service unavailability.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DeviceGenerationFenced,
@@ -1262,7 +1247,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A device re-anchor completion authorization does not match the expected re-anchor authorization. Dual-registered as a service code and a reason_code (see reason_codes[]).",
+        description: "A device re-anchor completion authorization does not match the expected re-anchor authorization.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DeviceRevocationPending,
@@ -1742,27 +1727,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The push gateway or downstream push provider could not be reached or is unavailable for this route. Dual-registered as a per-device reason_code for ak.edge.push.command.notify.v1 (see reason_codes[]).",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::PushPayloadTooLarge,
-        type_uri: "https://arkret.org/problems/push_payload_too_large",
-        title: "Push payload too large",
-        http_status: 413,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "The notification payload exceeds the push profile, provider, or deployment size limit. Dual-registered as a per-device reason_code for ak.edge.push.command.notify.v1 (see reason_codes[]).",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::PushTargetUnknown,
-        type_uri: "https://arkret.org/problems/push_target_unknown",
-        title: "Push target unknown",
-        http_status: 404,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "The requested push target, device route, or notification subscription is unknown or no longer visible. Dual-registered as a per-device reason_code for ak.edge.push.command.notify.v1 (see reason_codes[]).",
+        description: "The push gateway or downstream push provider could not be reached or is unavailable for this route.edge.push.command.notify.v1 (see reason_codes[]).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PushTokenInvalid,
@@ -1772,17 +1737,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The supplied push token is malformed, fails provider validation, or is not bound to the authenticated principal/device. Dual-registered as a per-device reason_code for ak.edge.push.command.notify.v1 (see reason_codes[]).",
-    },
-    ErrorCodeDescriptor {
-        code: ErrorCode::PushTokenUnknown,
-        type_uri: "https://arkret.org/problems/push_token_unknown",
-        title: "Push token unknown",
-        http_status: 404,
-        http_status_by_context: &[],
-        scope: "endpoint",
-        applies_to: &[],
-        description: "The push token or registration id is unknown, revoked, expired, or already unregistered. Dual-registered as a per-device reason_code for ak.edge.push.command.notify.v1 (see reason_codes[]).",
+        description: "The supplied push token is malformed, fails provider validation, or is not bound to the authenticated principal/device.edge.push.command.notify.v1 (see reason_codes[]).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::Quarantine,
@@ -1822,7 +1777,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The caller exceeded the current rate limit policy. Dual-registered as a per-device reason_code for ak.edge.push.command.notify.v1 (see reason_codes[]).",
+        description: "The caller exceeded the current rate limit policy.edge.push.command.notify.v1 (see reason_codes[]).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RealmFrozen,
@@ -1892,7 +1847,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A recovery session or proof does not satisfy the principal's declared recovery policy. Dual-registered as a service code and a reason_code (see reason_codes[]). See zh/identity/key-management.md §8.",
+        description: "A recovery session or proof does not satisfy the principal's declared recovery policy. See zh/identity/key-management.md §8.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoveryPolicyRevoked,
@@ -2262,7 +2217,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A required protocol feature is not supported. It also carries the per-item rejection for a structurally valid Event whose producer class or wire feature has no admissible v1 form, such as a referenced rather than inline Proposal in an MLS Commit; that case MUST NOT be reported as schema_violation. Dual-registered as a reason_code for the event_envelope scope (see reason_codes[]).",
+        description: "A required protocol feature is not supported. It also carries the per-item rejection for a structurally valid Event whose producer class or wire feature has no admissible v1 form, such as a referenced rather than inline Proposal in an MLS Commit; that case MUST NOT be reported as schema_violation.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedHpkeSuite,
@@ -2272,7 +2227,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "HPKE suite id on an application-layer committed surface is not an active row of artifacts/registry/hpke-suite-registry.json (unknown, inactive, or reserved-but-not-activated). One of the four algorithm-agility fail-closed errors; dual-registered as a service code and a reason_code (see unsupported_digest_algorithm). Receivers MUST fail closed rather than infer suite parameters from the AEAD name. See zh/identity/key-management.md §7.5.2.",
+        description: "HPKE suite id on an application-layer committed surface is not an active row of artifacts/registry/hpke-suite-registry.json (unknown, inactive, or reserved-but-not-activated). One of the four algorithm-agility fail-closed errors; Receivers MUST fail closed rather than infer suite parameters from the AEAD name. See zh/identity/key-management.md §7.5.2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedMediaPolicy,
@@ -2312,7 +2267,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The selected operation or portable artifact requires a profile or feature the service does not implement. Capabilities use supported_features / supported_profiles. The server MUST fail closed and MUST NOT substitute a local default or permissive interpretation. Dual-registered as a per-device reason_code for ak.edge.push.command.notify.v1 (see reason_codes[]).",
+        description: "The selected operation or portable artifact requires a profile or feature the service does not implement. Capabilities use supported_features / supported_profiles. The server MUST fail closed and MUST NOT substitute a local default or permissive interpretation.edge.push.command.notify.v1 (see reason_codes[]).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedProfilePatchPath,
@@ -2332,7 +2287,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A syntactically well-formed protocol-family bootstrap discriminator is not supported by the receiver. For v1 ServiceDescribe and equivalent ping surfaces, a protocol_version string other than the canonical value 1.0 makes the complete service unusable before capability intersection or route caching. Missing or non-string values remain schema_violation. A binding that implements Arkret-Protocol-Version header or equivalent media-type negotiation returns this code for an unsupported requested version. Dual-registered as a top-level service code and a reason_code. See zh/overview/current-contract.md §1 and §4.",
+        description: "A syntactically well-formed protocol-family bootstrap discriminator is not supported by the receiver. For v1 ServiceDescribe and equivalent ping surfaces, a protocol_version string other than the canonical value 1.0 makes the complete service unusable before capability intersection or route caching. Missing or non-string values remain schema_violation. A binding that implements Arkret-Protocol-Version header or equivalent media-type negotiation returns this code for an unsupported requested version. See zh/overview/current-contract.md §1 and §4.",
     },
 ];
 

@@ -110,7 +110,7 @@ pub(super) fn is_valid_push_count_bucket(value: &str) -> bool {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushDeviceRoute {
-    pub device_id: DeviceId,
+    pub registration_id: PushRegistrationId,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -275,19 +275,45 @@ pub struct PushNotifyResponseBody {
     pub outcomes: Vec<PushGatewaySubmissionOutcome>,
 }
 
+impl PushNotifyResponseBody {
+    /// Match each installation exactly once, independent of response order.
+    pub fn validate_for_request(&self, request: &PushNotifyRequestBody) -> Result<(), String> {
+        validate_push_notify_contract_shape(request)?;
+        if Some(&self.push_target_id) != request.notification.push_target_id.as_ref() {
+            return Err("push target does not match request".into());
+        }
+        let mut pending: HashSet<_> = request
+            .notification
+            .devices
+            .iter()
+            .map(|route| &route.registration_id)
+            .collect();
+        for outcome in &self.outcomes {
+            outcome.validate()?;
+            if !pending.remove(&outcome.registration_id) {
+                return Err("unrequested or duplicate installation outcome".into());
+            }
+        }
+        if !pending.is_empty() {
+            return Err("missing installation outcome".into());
+        }
+        Ok(())
+    }
+}
+
 impl PushGatewaySubmissionOutcome {
-    pub fn accepted(device_id: DeviceId) -> Self {
+    pub fn accepted(registration_id: PushRegistrationId) -> Self {
         Self {
-            device_id,
+            registration_id,
             gateway_status: PushNotifyGatewayStatus::Accepted,
             reason_code: None,
             retry_after_ms: None,
         }
     }
 
-    pub fn duplicate(device_id: DeviceId) -> Self {
+    pub fn duplicate(registration_id: PushRegistrationId) -> Self {
         Self {
-            device_id,
+            registration_id,
             gateway_status: PushNotifyGatewayStatus::Duplicate,
             reason_code: None,
             retry_after_ms: None,
@@ -295,12 +321,12 @@ impl PushGatewaySubmissionOutcome {
     }
 
     pub fn rejected(
-        device_id: DeviceId,
+        registration_id: PushRegistrationId,
         reason_code: PushNotifyReasonCode,
         retry_after_ms: Option<u64>,
     ) -> Self {
         Self {
-            device_id,
+            registration_id,
             gateway_status: PushNotifyGatewayStatus::Rejected,
             reason_code: Some(reason_code),
             retry_after_ms,
@@ -382,9 +408,9 @@ pub(super) const FORBIDDEN_PLAINTEXT_PARENT_LEAF: &[(&str, &str)] = &[
 ];
 
 pub const AGENT_LIFECYCLE_SILENT_KINDS: &[&str] = &[
-    arkret_wire::event_kind_str::SELF_AGENT_PAUSE,
-    arkret_wire::event_kind_str::SELF_AGENT_RESUME,
-    arkret_wire::event_kind_str::SELF_AGENT_DEACTIVATE,
+    arkret_wire::event_kind_str::AGENT_PAUSE,
+    arkret_wire::event_kind_str::AGENT_RESUME,
+    arkret_wire::event_kind_str::AGENT_DEACTIVATE,
 ];
 
 pub const AGENT_ACTOR_PRIVATE_KINDS: &[&str] = &[
@@ -448,12 +474,12 @@ pub fn validate_push_notify_contract_shape(request: &PushNotifyRequestBody) -> R
     if notification.devices.is_empty() {
         return Err("notification.devices must contain at least one device".to_owned());
     }
-    let mut device_ids = HashSet::with_capacity(notification.devices.len());
+    let mut registration_ids = HashSet::with_capacity(notification.devices.len());
     for device in &notification.devices {
-        if !device_ids.insert(device.device_id.as_str()) {
+        if !registration_ids.insert(device.registration_id.as_str()) {
             return Err(format!(
-                "notification.devices contains duplicate device_id `{}`",
-                device.device_id.as_str()
+                "notification.devices contains duplicate registration_id `{}`",
+                device.registration_id.as_str()
             ));
         }
     }

@@ -7,7 +7,7 @@ use serde_json::json;
 
 #[tokio::test]
 async fn list_uses_authenticated_registered_get_and_rejects_incomplete_or_ambiguous_results() {
-    let row = json!({"account_data_key":"ak.account.holder_quarantine","revision":7,
+    let row = json!({"account_data_key":"ak.account.holder_quarantine","revision":"7",
         "content":{"opaque":"service-owned"},"updated_at":"2026-10-20T00:00:00.000Z"});
     let mut invalid_key = row.clone();
     invalid_key["account_data_key"] = json!("bad/key");

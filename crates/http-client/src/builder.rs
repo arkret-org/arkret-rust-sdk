@@ -526,7 +526,6 @@ impl ClientBuilder {
             own_station_context: None,
             http_message_signer: self.http_message_signer,
             service_signature_identity: None,
-            service_trust_domains: None,
             mimi_provider_identity: None,
             managed_device_signature_identity: None,
             realm_actor_control_signature_identity: None,

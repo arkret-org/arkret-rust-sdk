@@ -156,22 +156,14 @@ impl Error {
 
     #[must_use]
     pub fn is_invalid_cursor(&self) -> bool {
-        match self.error_code() {
+        matches!(
+            self.error_code(),
             Some(
                 ErrorCode::CursorExpired
-                | ErrorCode::CursorIntegrityInvalid
-                | ErrorCode::CursorInvalid,
-            ) => true,
-            Some(ErrorCode::ParamInvalid) => matches!(
-                self.reason_code(),
-                Some(
-                    ReasonCode::CursorExpired
-                        | ReasonCode::CursorIntegrityInvalid
-                        | ReasonCode::InvalidCursor
-                )
-            ),
-            _ => false,
-        }
+                    | ErrorCode::CursorIntegrityInvalid
+                    | ErrorCode::CursorInvalid
+            )
+        )
     }
 }
 

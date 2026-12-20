@@ -491,7 +491,7 @@ impl CallStatePayload {
                     .as_ref()
                     .and_then(|metadata| metadata.failure_reason_code.as_ref())
                     .map(CallCaptureFailureReasonCode::as_str)
-                    != Some(ReasonCode::MEDIA_SOURCE_UNAVAILABLE))
+                    != Some(CallCaptureFailureReasonCode::MEDIA_SOURCE_UNAVAILABLE))
         {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }
@@ -538,7 +538,7 @@ impl CallStatePayload {
                     .as_ref()
                     .and_then(|metadata| metadata.failure_reason_code.as_ref())
                     .map(CallCaptureFailureReasonCode::as_str)
-                    != Some(ReasonCode::MEDIA_SOURCE_UNAVAILABLE))
+                    != Some(CallCaptureFailureReasonCode::MEDIA_SOURCE_UNAVAILABLE))
         {
             return Err(ErrorCode::SCHEMA_VIOLATION);
         }

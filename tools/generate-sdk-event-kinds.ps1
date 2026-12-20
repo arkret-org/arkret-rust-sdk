@@ -239,6 +239,41 @@ Add-Line '    }'
 Add-Line
 Add-Line '    pub fn is_standard(&self) -> bool { self.descriptor().is_some() }'
 Add-Line
+Add-Line '    /// Minimum signature requirement for an otherwise validated self read.'
+Add-Line '    pub fn requires_authority_signature(&self, payload: &serde_json::Value, previous_covered_revision: Option<u64>) -> bool {'
+Add-Line '        match self {'
+$payloads = Get-Content -LiteralPath (Join-Path $ArtifactsDir 'schemas/event-payload.schema.json') -Raw | ConvertFrom-Json -AsHashtable
+$rules = $registry.authority_signature_rules
+if (!$rules) { throw 'missing authority signature rules' }
+foreach ($rule in $rules.PSObject.Properties) {
+    $kind = $rule.Name
+    $row = $rowsByKind[$kind]
+    if (!$row -or $row.wire_scope -ne 'durable_event') { throw "unknown durable event: $kind" }
+    $variant = ConvertTo-Variant -Value $kind -Prefix 'ak.'
+    $definition = ([string]$row.payload_schema_ref).Split('/')[-1]
+    foreach ($field in $rule.Value.fields) {
+        if (!$payloads['$defs'][$definition]['properties'].Contains($field)) {
+            throw "unknown signature selector: $kind.$field"
+        }
+    }
+    $expr = switch ($rule.Value.match) {
+        'always' { 'true' }
+        'any_present' {
+            if (!$rule.Value.fields.Count) { throw "empty selector: $kind" }
+            ($rule.Value.fields | ForEach-Object { 'payload.get("' + $_ + '").is_some()' }) -join ' || '
+        }
+        'revision_advanced' {
+            if ($rule.Value.fields.Count -ne 1) { throw "invalid revision selector: $kind" }
+            'payload.get("' + $rule.Value.fields[0] + '").and_then(serde_json::Value::as_str).and_then(|s| s.parse::<u64>().ok()).zip(previous_covered_revision).is_none_or(|(next, previous)| next > previous)'
+        }
+        default { throw "unsupported signature selector: $kind" }
+    }
+    Add-Line "            Self::$variant => $expr,"
+}
+Add-Line '            _ => false,'
+Add-Line '        }'
+Add-Line '    }'
+Add-Line
 Add-Line "    pub fn descriptor(&self) -> Option<&'static EventKindDescriptor> {"
 Add-Line '        EVENT_KIND_DESCRIPTORS'
 Add-Line '            .binary_search_by_key(&self.as_str(), |descriptor| descriptor.kind)'

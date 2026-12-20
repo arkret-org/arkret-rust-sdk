@@ -1,22 +1,81 @@
 //! Current Agent canonical authorization and claim helpers.
 
 use arkret_canonical::{Timestamp, base64url_decode, canonical};
+use arkret_models_collaboration::agent_scope::AgentRequestedScopeDisclosure;
 /// The immutable provision ceiling commitment digest is defined with the
 /// agent lifecycle models and surfaced by the signature owner.
 pub use arkret_models_collaboration::agent_scope::agent_requested_scope_digest;
-use arkret_models_collaboration::agent_scope::AgentRequestedScopeDisclosure;
 use arkret_models_identity::AgentRuntimePublicKey as PublicKey;
 use arkret_wire::{
     AGENT_RUNTIME_KEY_CLAIM_MAX_CLOCK_SKEW, AccountId, ActorId, AgentRuntimeAttestation,
     AgentRuntimeClaimPublicKey, AgentRuntimeKeyClaim, AgentRuntimeKeyClaimProof, Base64UrlString,
-    Did, DidCoreId, DidUrl, Event, EventKind, Hash, ProofContextId,
-    RealmId, project_did_to_core_id,
+    Did, DidCoreId, DidUrl, Event, EventKind, Hash, ProofContextId, RealmId,
+    project_did_to_core_id,
 };
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::error::{Error, Result};
+
+/// Verify H's original request evidence at G. The caller resolves the exact
+/// method against the authorized home station, independently of the carrier.
+/// Terminal decisions and deadline checks belong to the locked commit path.
+pub fn verify_home_request_attestation(
+    evidence: &arkret_wire::HomeRequestDescriptorAttestation,
+    controller: &AccountId,
+    realm: &RealmId,
+    authorized_method: &DidUrl,
+    key: &crate::PublicKeyMaterial,
+) -> std::result::Result<(), crate::VerifierError> {
+    if &evidence.controller_account_id != controller
+        || evidence.home_station_id != controller.station_id
+        || &evidence.target_realm_id != realm
+        || evidence.target_descriptor.realm_id.as_ref() != Some(realm)
+        || &evidence.verification_method != authorized_method
+    {
+        return Err(crate::VerifierError::Binding(
+            "home request authority mismatch".into(),
+        ));
+    }
+    let bytes = evidence
+        .signing_bytes()
+        .map_err(|e| crate::VerifierError::Binding(e.to_string()))?;
+    crate::protocol_api::proof::verify_ed25519_raw_transcript_signature(
+        &bytes,
+        &evidence.signature,
+        key,
+    )
+}
+
+#[test]
+fn home_request_signature_cannot_move_between_requests() {
+    let key = SigningKey::from_bytes(&[31; 32]);
+    let public = crate::PublicKeyMaterial::Ed25519Raw {
+        bytes: key.verifying_key().to_bytes().to_vec(),
+    };
+    let realm = "ak:realm:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB";
+    let mut evidence: arkret_wire::HomeRequestDescriptorAttestation = serde_json::from_value(serde_json::json!({
+        "home_station_id":"ak:did_core:web:home.example",
+        "controller_account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:home.example"},
+        "agent_id":"ak:did_core:web:agent.example","target_realm_id":realm,
+        "request_id":"request-a","request_event_id":"ak:event:AU62qUQ83H-Du4C96vrpNb09ZTyqFclQyyJYLYbS5tU_",
+        "request_canonical_digest":format!("sha256:{}", "c".repeat(64)),
+        "proposed_action":"publish","target_descriptor":{"kind":"realm","realm_id":realm},
+        "request_expires_at":"2026-01-01T00:00:00.000Z",
+        "verification_method":"did:web:home.example#sign","signature":""
+    })).unwrap();
+    let method = evidence.verification_method.clone();
+    let controller = evidence.controller_account_id.clone();
+    let target = evidence.target_realm_id.clone();
+    evidence.signature =
+        arkret_canonical::base64url_encode(key.sign(&evidence.signing_bytes().unwrap()).to_bytes());
+    verify_home_request_attestation(&evidence, &controller, &target, &method, &public).unwrap();
+    evidence.request_id = "request-b".into();
+    assert!(
+        verify_home_request_attestation(&evidence, &controller, &target, &method, &public).is_err()
+    );
+}
 
 /// Verify the single detached JWS using an independently authorized controller
 /// key. Admission additionally requires the current challenge, window, birth
@@ -32,7 +91,11 @@ pub fn verify_requested_scope_disclosure_proof(
     let bytes = disclosure
         .canonical_proof_binding_bytes(proof)
         .map_err(|e| crate::VerifierError::Binding(e.to_string()))?;
-    crate::protocol_api::proof::verify_detached_jws_over(&proof.jws, &bytes, key)
+    crate::protocol_api::proof::verify_ed25519_raw_transcript_signature(
+        &bytes,
+        &proof.signature,
+        key,
+    )
 }
 
 /// Verify that an exact Agent signing method belongs to the stable Agent id.

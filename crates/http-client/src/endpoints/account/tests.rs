@@ -733,3 +733,83 @@ async fn account_subscribe_batch_returns_buffered_deltas_when_dropped_follows() 
     ));
     assert_eq!(server.await.unwrap(), 2);
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[tokio::test]
+async fn erasure_expiry_renews_once_without_forwarding_the_session() {
+    use arkret_models_identity::{
+        AccountErasureRecoverRequestBody, AccountRequestErasureResponseBody, ErasureRecoveryPurpose,
+    };
+    use tokio::io::AsyncWriteExt;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client = Client::builder(
+        Url::parse(&format!("http://{}/", listener.local_addr().unwrap())).unwrap(),
+    )
+    .allow_insecure_localhost()
+    .auth(crate::Auth::Dpop(crate::DpopAuth::with_dpop_token(
+        "unrelated-session",
+        |_| Ok("proof.jwt".into()),
+    )))
+    .build()
+    .unwrap();
+    let application = serde_json::json!({
+        "account_id":{"station_id":"ak:did_core:web:home.example","principal_id":"ak:did_core:web:alice.example"},
+        "request_id":"ak:request:0196419b-0000-7000-8000-00000000000a",
+        "recorded_at":"2026-01-01T00:00:00.000Z","retention_expires_at":"2026-01-30T00:00:00.000Z"
+    });
+    let grant = |token: &str| serde_json::json!({"application":application,"read_grant":{"erasure_status_token":token,"expires_at":"2026-01-01T00:05:00.000Z"}});
+    let mut accepted: AccountRequestErasureResponseBody =
+        serde_json::from_value(grant(&"A".repeat(43))).unwrap();
+    let replacement = grant(&"B".repeat(43));
+    let terminal = serde_json::json!({"application":application,"erasure_state":"erasure_pending","receipts":[]});
+    let expired = arkret_wire::Problem::from_code("auth_expired", "read grant expired")
+        .with_extension("reason_code", "erasure_status_token_expired".into());
+    let server = tokio::spawn(async move {
+        for (index, (status, kind, body)) in [
+            (
+                "401 Unauthorized",
+                "application/problem+json",
+                serde_json::to_string(&expired).unwrap(),
+            ),
+            ("200 OK", "application/json", replacement.to_string()),
+            ("200 OK", "application/json", terminal.to_string()),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let (line, headers, _) = split_request(&read_http_request(&mut socket).await);
+            assert!(!headers.contains("unrelated-session"));
+            if index == 1 {
+                assert!(line.starts_with("POST /_arkret/gate/account/erasure-requests/recover "));
+                assert!(!headers.to_ascii_lowercase().contains("authorization:"));
+            } else {
+                assert!(line.starts_with("GET /_arkret/gate/account/erasure-requests/"));
+                let token = if index == 0 { "A" } else { "B" }.repeat(43);
+                assert!(headers.contains(&format!("authorization: DPoP {token}")));
+            }
+            let wire = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(wire.as_bytes()).await.unwrap();
+        }
+    });
+    let result = client
+        .account_erasure_status_with_recovery(&mut accepted, |original| async move {
+            Ok(AccountErasureRecoverRequestBody {
+                purpose: ErasureRecoveryPurpose::Recover,
+                target_service_id: "ak:did_core:web:issuer.example".parse().unwrap(),
+                account_id: original.account_id,
+                request_id: original.request_id,
+                issued_at: original.recorded_at,
+                holder_public_key: "A".repeat(43),
+                signature: "A".repeat(86),
+            })
+        })
+        .await
+        .unwrap();
+    server.await.unwrap();
+    assert_eq!(result.application, accepted.application);
+    assert_eq!(accepted.read_grant.erasure_status_token, "B".repeat(43));
+}

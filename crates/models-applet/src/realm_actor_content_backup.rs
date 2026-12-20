@@ -56,7 +56,7 @@ impl RealmActorArchiveInventoryEntry {
                 "series",
                 entry.effective_scope,
                 entry.record.active_series_id,
-                entry.record.series_pointer_version
+                entry.record.series_pointer_revision
             ]),
             Self::Recipient(entry) => serde_json::json!(["recipient", entry.recipient_ref]),
         };

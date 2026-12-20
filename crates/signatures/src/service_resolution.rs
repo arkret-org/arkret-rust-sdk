@@ -26,9 +26,12 @@ pub fn sign_principal_resolution_projection_attestation(
         proof: placeholder_proof(verification_method, core.issued_at)?,
         attestation: core,
     };
-    attestation.proof.jws =
-        sign_ed25519_detached_jws(signing_key, &attestation.proof_signing_bytes()?)
-            .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
+    let jws = sign_ed25519_detached_jws(signing_key, &attestation.proof_signing_bytes()?)
+        .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
+    attestation.proof.signature = jws
+        .split_once("..")
+        .map(|(_, sig)| sig.to_owned())
+        .ok_or_else(|| arkret_wire::WireError::Protocol("expected detached JWS".into()))?;
     Ok(attestation)
 }
 
@@ -106,13 +109,10 @@ pub fn verify_service_payload_proof(
         ));
     }
     let effective_jws = proof.effective_detached_jws()?;
-    verify_document_signature(
+    verify_document_detached_jws(
         document,
-        &ProtocolSignature {
-            verification_method: proof.verification_method.clone(),
-            created_at: proof.created_at,
-            jws: effective_jws,
-        },
+        &proof.verification_method,
+        &effective_jws,
         binding_bytes,
         "invalid service payload proof",
     )
@@ -125,7 +125,7 @@ fn placeholder_proof(
     Ok(ProtocolSignature {
         verification_method,
         created_at,
-        jws: "eyJhbGciOiJFZDI1NTE5In0..AA".to_owned(),
+        signature: "A".repeat(86),
     })
 }
 
@@ -135,8 +135,25 @@ fn verify_document_signature(
     signing_bytes: &[u8],
     invalid_message: &str,
 ) -> arkret_wire::Result<VerifyingKey> {
-    require_assertion_method(document, &proof.verification_method)?;
-    let material = lookup_key_material(document, &proof.verification_method)?;
+    let effective_jws = proof.effective_detached_jws()?;
+    verify_document_detached_jws(
+        document,
+        &proof.verification_method,
+        &effective_jws,
+        signing_bytes,
+        invalid_message,
+    )
+}
+
+fn verify_document_detached_jws(
+    document: &W3cDidDocument,
+    verification_method: &DidUrl,
+    detached_jws: &str,
+    signing_bytes: &[u8],
+    invalid_message: &str,
+) -> arkret_wire::Result<VerifyingKey> {
+    require_assertion_method(document, verification_method)?;
+    let material = lookup_key_material(document, verification_method)?;
     let bytes = PublicKeyMaterial::Ed25519Multibase { value: material }
         .ed25519_bytes()
         .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
@@ -144,7 +161,7 @@ fn verify_document_signature(
         .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
     Ed25519DetachedJwsVerifier::new()
         .verify_detached_jws(
-            &proof.jws,
+            detached_jws,
             signing_bytes,
             &PublicKeyMaterial::Ed25519Raw {
                 bytes: key.to_bytes().to_vec(),

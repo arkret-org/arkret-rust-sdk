@@ -100,12 +100,17 @@ pub fn verify_registration_did_evidence_draft(
     let signing_bytes = draft
         .canonical_control_proof_signing_bytes()
         .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
-    crate::proof::verify_detached_jws_over(&draft.control_proof.jws, &signing_bytes, &key)
-        .map_err(|error| {
+    let effective_jws = draft
+        .control_proof
+        .effective_detached_jws()
+        .map_err(|error| WebvhInceptionError::InvalidProof(error.to_string()))?;
+    crate::proof::verify_detached_jws_over(&effective_jws, &signing_bytes, &key).map_err(
+        |error| {
             WebvhInceptionError::InvalidProof(format!(
                 "registration DID evidence control JWS is invalid: {error}"
             ))
-        })?;
+        },
+    )?;
     Ok(())
 }
 
@@ -160,12 +165,17 @@ pub(super) fn verify_inception_evidence_draft(
     let signing_bytes = draft
         .canonical_control_proof_signing_bytes()
         .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
-    crate::proof::verify_detached_jws_over(&draft.control_proof.jws, &signing_bytes, &key)
-        .map_err(|error| {
+    let effective_jws = draft
+        .control_proof
+        .effective_detached_jws()
+        .map_err(|error| WebvhInceptionError::InvalidProof(error.to_string()))?;
+    crate::proof::verify_detached_jws_over(&effective_jws, &signing_bytes, &key).map_err(
+        |error| {
             WebvhInceptionError::InvalidProof(format!(
                 "registration DID evidence control JWS is invalid: {error}"
             ))
-        })?;
+        },
+    )?;
     Ok(validated)
 }
 
@@ -188,15 +198,18 @@ pub fn sign_verified_registration_did_evidence_draft(
             verification_method: DidUrl::new(format!("{}#registration-root", anchor.did))
                 .map_err(|error| WebvhInceptionError::InvalidDid(error.to_owned()))?,
             created_at,
-            jws: "AA..AA".to_owned(),
+            signature: "A".repeat(86),
         },
     };
     let signing_bytes = draft
         .canonical_control_proof_signing_bytes()
         .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
-    draft.control_proof.jws =
-        crate::jws::sign_jws_ed25519(&signing_bytes, &SigningKey::from_bytes(root_seed))
-            .map_err(WebvhInceptionError::InvalidProof)?;
+    let jws = crate::jws::sign_jws_ed25519(&signing_bytes, &SigningKey::from_bytes(root_seed))
+        .map_err(WebvhInceptionError::InvalidProof)?;
+    draft.control_proof.signature = jws
+        .split_once("..")
+        .map(|(_, sig)| sig.to_owned())
+        .ok_or_else(|| WebvhInceptionError::InvalidProof("expected detached JWS".into()))?;
     verify_registration_did_evidence_draft(anchor, &draft)?;
     Ok(draft)
 }
@@ -256,15 +269,19 @@ pub fn sign_registration_did_evidence_draft(
         control_proof: ProtocolSignature {
             verification_method,
             created_at,
-            jws: "AA..AA".to_owned(),
+            signature: "A".repeat(86),
         },
     };
     let signing_bytes = draft
         .canonical_control_proof_signing_bytes()
         .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
     let signing_key = SigningKey::from_bytes(root_seed);
-    draft.control_proof.jws = crate::jws::sign_jws_ed25519(&signing_bytes, &signing_key)
+    let jws = crate::jws::sign_jws_ed25519(&signing_bytes, &signing_key)
         .map_err(WebvhInceptionError::InvalidProof)?;
+    draft.control_proof.signature = jws
+        .split_once("..")
+        .map(|(_, sig)| sig.to_owned())
+        .ok_or_else(|| WebvhInceptionError::InvalidProof("expected detached JWS".into()))?;
     verify_inception_evidence_draft(request, &draft)?;
     Ok(draft)
 }

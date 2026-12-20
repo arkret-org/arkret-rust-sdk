@@ -37,7 +37,7 @@ impl Client {
             .to_query_pairs()?;
         let value: arkret_models_applet::RealmActorArchiveInventoryPage = self
             .send_json(
-                self.operation_request(Operation::SelfKeysBackupsReadListV1)?
+                self.operation_request(Operation::SelfKeysBackupReadListV1)?
                     .query(&pairs),
             )
             .await?;
@@ -96,7 +96,7 @@ impl Client {
         };
         let value: arkret_models_applet::RealmActorArchiveUnlockResponseBody = self
             .send_operation(
-                bind(Operation::SelfKeysBackupsCommandUnlockV1, &proof.backup_id)?,
+                bind(Operation::SelfKeysBackupCommandUnlockV1, &proof.backup_id)?,
                 &request,
             )
             .await?;
@@ -198,7 +198,7 @@ impl Client {
         let upload = record.upload_for_path(backup_id)?;
         self.send_operation_with_options(
             bind(
-                Operation::SelfKeysBackupsResourceReplaceV1,
+                Operation::SelfKeysBackupResourceReplaceV1,
                 backup_id.as_str(),
             )?,
             &upload,
@@ -261,10 +261,7 @@ impl Client {
         }
         let response: KeysBackupsUnlockResponseBody = self
             .send_operation(
-                bind(
-                    Operation::SelfKeysBackupsCommandUnlockV1,
-                    backup_id.as_str(),
-                )?,
+                bind(Operation::SelfKeysBackupCommandUnlockV1, backup_id.as_str())?,
                 request,
             )
             .await?;
@@ -303,7 +300,7 @@ impl Client {
 
     pub async fn list_key_backups(&self, query: &KeyBackupsListQuery) -> Result<KeysBackupsPage> {
         let builder = self
-            .operation_request(Operation::SelfKeysBackupsReadListV1)?
+            .operation_request(Operation::SelfKeysBackupReadListV1)?
             .query(query);
         self.send_json(builder).await
     }
@@ -343,15 +340,15 @@ impl Client {
         request.validate()?;
         let builder = self.canonical_json_body(
             self.operation_request(bind(
-                Operation::SelfKeysBackupsCommandEraseV1,
+                Operation::SelfKeysBackupCommandEraseV1,
                 backup_id.as_str(),
             )?)?,
             request,
         )?;
         let response = self.send_response(builder).await?;
-        if response.status() != reqwest::StatusCode::OK {
+        if response.status() != reqwest::StatusCode::NO_CONTENT {
             return Err(crate::Error::Protocol(
-                "backup delete success must use its registered HTTP 200 status".into(),
+                "backup delete success must use its registered HTTP 204 status".into(),
             ));
         }
         if !crate::client_internals::read_body_limited(response, 1024)

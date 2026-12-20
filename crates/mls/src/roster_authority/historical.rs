@@ -277,7 +277,8 @@ pub fn verify_mls_self_historical_content_roster_with_verified(
     input: MlsHistoricalContentRosterMaterials<'_>,
     verified: VerifiedMlsMemberRoster<'_>,
 ) -> Result<VerifiedMlsHistoricalContentRoster, String> {
-    if !std::ptr::eq(input.pages, verified.pages) || !std::ptr::eq(input.request, verified.request) {
+    if !std::ptr::eq(input.pages, verified.pages) || !std::ptr::eq(input.request, verified.request)
+    {
         return Err("historical material does not use the verified roster cut".into());
     }
     let peer = verified.peer_request;

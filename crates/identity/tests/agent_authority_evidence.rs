@@ -3,10 +3,7 @@
 use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_identity::build_authenticated_webvh_service_resolution;
 use arkret_models_collaboration::events_payloads::agent::AgentKeyScope;
-use arkret_models_crypto::{
-    DeviceAuthorizationWindow, DeviceProjectionAttestation, DeviceProjectionAttestationCore,
-    DeviceStatus,
-};
+use arkret_models_crypto::EndpointLivenessAttestation;
 use arkret_models_identity::AccountDeviceSignerEvidence;
 use arkret_models_identity::service_identity::{CanonicalServiceUrl, ServiceRegistrationKey};
 use arkret_signatures::webvh::{
@@ -16,10 +13,10 @@ use arkret_signatures::{
     Ed25519DetachedJwsSigner, SignEventOptions, sign_ed25519_detached_jws, sign_event,
 };
 use arkret_wire::{
-    AccountId, ActorId, AuthoredEvent, DeviceId, Did, DidCoreId, DidKey, DidUrl, ErrorCode, Event,
-    EventId, NonEmptyString, ProtocolSignature, RealmId, ScopeRef, ServiceKind,
+    AccountId, ActorId, AuthoredEvent, Base64UrlString, Did, DidCoreId, DidKey, DidUrl, ErrorCode,
+    Event, EventId, NonEmptyString, RealmId, ScopeRef, ServiceKind,
 };
-use ed25519_dalek::SigningKey;
+use ed25519_dalek::{Signer as _, SigningKey};
 use jiff::SignedDuration;
 use rand_chacha::ChaCha20Rng;
 use rand_core::SeedableRng;
@@ -96,63 +93,48 @@ fn account(station: &Station) -> AccountId {
     )
 }
 
-fn core(station: &Station) -> DeviceProjectionAttestationCore {
+fn liveness_template(station: &Station) -> EndpointLivenessAttestation {
     let attested_at = station.registered_at + SignedDuration::from_secs(10);
-    DeviceProjectionAttestationCore {
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+    EndpointLivenessAttestation {
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "c".repeat(64)
         ))
         .unwrap(),
-        account_id: account(station),
-        device_id: DeviceId::new(DEVICE).unwrap(),
-        device_signing_key_did: device_key_did(),
-        hpke_key: NonEmptyString::new("hpke-1").unwrap(),
         device_authorize_event_id: EventId::new(
             "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e",
         )
         .unwrap(),
-        authorized_device_generation: 1,
-        device_status: DeviceStatus::Active,
-        authorization_window: DeviceAuthorizationWindow {
-            not_before: station.registered_at,
-            expires_at: None,
-        },
         attested_at,
-        expires_at: attested_at + SignedDuration::from_mins(5),
-
+        expires_at: attested_at + SignedDuration::from_secs(30),
         owner_transfer_acceptance_intent_digest: None,
+        verification_method: station.method.clone(),
+        signature: Base64UrlString::new("A".repeat(86)).unwrap(),
     }
 }
 
-/// Sign any attestation core with the Station key, bypassing the producer-side
+/// Sign any liveness attestation with the Station key, bypassing producer-side
 /// guards so a verifier can be fed what a compromised or buggy origin emits.
 fn sign_raw(
-    core: DeviceProjectionAttestationCore,
+    mut attestation: EndpointLivenessAttestation,
     method: &DidUrl,
     key: &SigningKey,
-) -> DeviceProjectionAttestation {
-    let mut attestation = DeviceProjectionAttestation {
-        proof: ProtocolSignature {
-            verification_method: method.clone(),
-            created_at: core.attested_at,
-            jws: "eyJhbGciOiJFZDI1NTE5In0..AA".to_owned(),
-        },
-        attestation: core,
-    };
-    attestation.proof.jws =
-        sign_ed25519_detached_jws(key, &attestation.proof_signing_bytes().unwrap()).unwrap();
+) -> EndpointLivenessAttestation {
+    attestation.verification_method = method.clone();
+    let sig = key.sign(&attestation.signing_bytes().unwrap());
+    attestation.signature =
+        Base64UrlString::new(arkret_canonical::base64url_encode(sig.to_bytes())).unwrap();
     attestation
 }
 
 fn evidence_with(
     station: &Station,
-    edit: impl FnOnce(&mut DeviceProjectionAttestationCore),
+    edit: impl FnOnce(&mut EndpointLivenessAttestation),
 ) -> AccountDeviceSignerEvidence {
-    let mut core = core(station);
-    edit(&mut core);
+    let mut attestation = liveness_template(station);
+    edit(&mut attestation);
     AccountDeviceSignerEvidence {
-        device_projection_attestation: sign_raw(core, &station.method, &station.signing_key),
+        endpoint_liveness_attestation: sign_raw(attestation, &station.method, &station.signing_key),
         service_resolution: station.service_resolution.clone(),
     }
 }
@@ -408,7 +390,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
             .unwrap(),
     )
     .unwrap();
-    let mut gate:ControllerAccountGateAttestation=serde_json::from_value(json!({"schema":ControllerAccountGateAttestation::SCHEMA_ID,"principal_id":controller.principal_id,"eligibility":"active","status":"active","basis":{"kind":"account_binding_default","binding_version":1,"binding_receipt_digest":digest},"basis_digest":digest,"authority_id":station.service_id,"verification_method":station.method,"issued_at":arkret_canonical::format_timestamp_canonical(at),"expires_at":arkret_canonical::format_timestamp_canonical(expires),"proof":{"jws":"placeholder"}})).unwrap();
+    let mut gate:ControllerAccountGateAttestation=serde_json::from_value(json!({"schema":ControllerAccountGateAttestation::SCHEMA_ID,"principal_id":controller.principal_id,"eligibility":"active","status":"active","basis":{"kind":"account_binding_default","binding_revision":1,"binding_receipt_digest":digest},"basis_digest":digest,"authority_id":station.service_id,"verification_method":station.method,"issued_at":arkret_canonical::format_timestamp_canonical(at),"expires_at":arkret_canonical::format_timestamp_canonical(expires),"proof":{"jws":"placeholder"}})).unwrap();
     gate.basis_digest = gate.expected_basis_digest().unwrap();
     arkret_signatures::agent_evidence::sign_controller_account_gate_attestation(
         &mut gate,
@@ -418,7 +400,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let leaf = AgentProducerEvidence {
         // This fixture exercises the Station proof in isolation. Its unknown
         // user reference must never satisfy bind_endpoint_authority.
-        endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
+        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",
             "0".repeat(64)
         ))

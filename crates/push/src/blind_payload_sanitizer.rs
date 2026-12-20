@@ -490,6 +490,10 @@ pub const FORBIDDEN_BLIND_PAYLOAD_KEYS: &[&str] = &[
 /// before constructing an external provider payload. They are routing,
 /// audit, preference, or encrypted-protocol state rather than provider data.
 pub const PROVIDER_EGRESS_STRIP_KEYS: &[&str] = &[
+    // Strip Station installation handles from notification data. Provider
+    // adapters build their native addressing fields from provider tokens.
+    "registration_id",
+    "supersedes_registration_id",
     "route_tokens",
     "realm_route_token",
     "scope_route_token",

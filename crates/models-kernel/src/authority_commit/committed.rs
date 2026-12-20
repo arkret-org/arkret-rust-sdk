@@ -48,7 +48,7 @@ impl CommittedEventSubmission {
             || self.event_submission.mls_join_admission_receipt.is_some()
             || self
                 .event_submission
-                .membership_compensation_delegation
+                .mls_join_timeout_compensation
                 .is_some()
         {
             return Err(WireError::ProtocolCode {
@@ -339,70 +339,15 @@ pub fn validate_direct_conversation_event_order(
     Ok(())
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum MembershipCompensationTerminalStatus {
-    #[serde(rename = "join_terminal_failed")]
-    JoinTerminalFailed,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MembershipCompensationTerminalCertificate {
-    pub admission_id: Uuid,
-    pub delegation_id: MembershipCompensationDelegationRef,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[serde(rename = "join_commit_id")]
-    pub join_commit_ref: Option<StreamCommitId>,
-    pub status: MembershipCompensationTerminalStatus,
-    #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub certified_at: Timestamp,
-    pub issuer_id: DidCoreId,
-    pub proof: ProtocolSignature,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MembershipCompensationSingleUseBinding {
-    pub admission_id: Uuid,
-    pub delegation_id: MembershipCompensationDelegationRef,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MembershipCompensationEvidence {
-    pub delegation: MembershipCompensationDelegation,
-    pub terminal_certificate: MembershipCompensationTerminalCertificate,
-    pub single_use_binding: MembershipCompensationSingleUseBinding,
+    pub mls_join_timeout_compensation: arkret_wire::MlsJoinTimeoutCompensation,
 }
 
 impl MembershipCompensationEvidence {
     pub fn validate(&self) -> Result<()> {
-        self.delegation.validate_content_address()?;
-        let admission_id = self.delegation.core.admission_id;
-        let delegation_id = &self.delegation.delegation_id;
-        if self.delegation.core.reservation_digest.is_some()
-            && self.terminal_certificate.join_commit_ref.is_none()
-            || self
-                .delegation
-                .core
-                .join_commit_ref
-                .as_ref()
-                .zip(self.terminal_certificate.join_commit_ref.as_ref())
-                .is_some_and(|(a, b)| a != b)
-            || self.terminal_certificate.admission_id != admission_id
-            || &self.terminal_certificate.delegation_id != delegation_id
-            || self.single_use_binding.admission_id != admission_id
-            || &self.single_use_binding.delegation_id != delegation_id
-        {
-            return Err(WireError::Protocol(
-                "membership compensation evidence bindings disagree".to_owned(),
-            ));
-        }
-        Ok(())
+        self.mls_join_timeout_compensation.validate_shape()
     }
 }
 
@@ -476,27 +421,19 @@ impl PeerAuthorityForwardCompensationRequestBody {
             self.producer_device_evidence.as_ref(),
             &self.service_resolutions,
         )?;
-        let evidence = &self.atomic_submission.membership_compensation_evidence;
-        let core = &evidence.delegation.core;
+        let comp = &self
+            .atomic_submission
+            .membership_compensation_evidence
+            .mls_join_timeout_compensation;
         let event = &self.atomic_submission.event_submission.event;
-        let expected_action = if event.actor_id == core.subject_id {
-            arkret_wire::MembershipCompensationAction::Leave
-        } else {
-            arkret_wire::MembershipCompensationAction::Remove
-        };
-        if expected_action != core.action
-            || core.reservation_digest.is_none()
-            || event.kind != EventKind::MemberState
-            || event.executed_by.as_ref() != Some(&core.executor_id)
+        if event.kind != EventKind::MemberState
+            || event.executed_by.is_none()
             || event.authorization_ref.as_ref().map(|r| r.as_str())
-                != Some(evidence.delegation.delegation_id.as_str())
-            || event
-                .producer_proof
-                .as_ref()
-                .is_none_or(|p| p.verification_method != core.verification_method)
-            || event.scope_ref.as_realm_scope() != Some(&core.resource_realm_id)
-            || event.payload.get("member_actor_id")
-                != Some(&serde_json::to_value(&core.subject_id)?)
+                != Some(arkret_wire::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1)
+            || event.producer_proof.is_none()
+            || comp.remove_proposal_or_commit_digest.as_str()
+                != arkret_canonical::canonical_sha256(event)?
+            || event.scope_ref.as_realm_scope() != Some(&comp.realm_id)
             || event
                 .payload
                 .get("membership")
@@ -504,7 +441,7 @@ impl PeerAuthorityForwardCompensationRequestBody {
                 != Some("leave")
         {
             return Err(WireError::Protocol(
-                "compensation must execute the activated author delegation".into(),
+                "compensation must execute the G-escrowed mls_join_timeout_compensation".into(),
             ));
         }
         let actual_device = validate_producer_device_evidence_presence(
@@ -513,37 +450,22 @@ impl PeerAuthorityForwardCompensationRequestBody {
         )?;
         arkret_wire::validate_endpoint_auth_dictionary(
             &self.endpoint_auth_bundles,
-            self.producer_device_evidence.iter().filter_map(|source| {
-                source
-                    .device_projection_attestation
-                    .attestation
-                    .endpoint_auth_bundle_id
-                    .as_ref()
-            }),
+            self.producer_device_evidence
+                .iter()
+                .map(|source| &source.endpoint_liveness_attestation.endpoint_bundle_id),
         )?;
-        match &core.executor_id {
-            ActorId::Account { account_id }
-                if actual_device.is_some() && account_id.station_id == core.executor_service_id => {
-            }
-            ActorId::Service { service_id } if service_id == &core.executor_service_id => {}
-            _ => {
-                return Err(WireError::Protocol(
-                    "compensation requires its designated native executor".into(),
-                ));
-            }
-        }
-        if let Some(device) = &self.producer_device_evidence {
-            let source = &device
-                .device_projection_attestation
-                .attestation
-                .event_authorization;
-            if source.event_id != event.event_id
-                || source.forward_body_digest != authority_forward_body_digest(self)?
-            {
-                return Err(WireError::Protocol(
-                    "executor evidence differs from the signed unit".into(),
-                ));
-            }
+        if !event
+            .executed_by
+            .as_ref()
+            .is_some_and(|executor| match executor {
+                ActorId::Account { .. } => actual_device.is_some(),
+                ActorId::Service { .. } => actual_device.is_none(),
+                ActorId::Realm { .. } | ActorId::Ghost { .. } => false,
+            })
+        {
+            return Err(WireError::Protocol(
+                "compensation requires its designated native executor".into(),
+            ));
         }
         Ok(())
     }

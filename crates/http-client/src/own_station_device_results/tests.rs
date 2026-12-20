@@ -18,10 +18,13 @@ fn native(base: &str) -> (Client, Arc<Source>) {
     let station = arkret_wire::DidCoreId::new("ak:did_core:web:station.example").unwrap();
     let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [124; 32]);
     let metadata = AppletManagedDeviceMetadata {
-        actor_id: ActorId::realm(arkret_wire::RealmActorId::new(
-            RealmId::from_event_id(&event),
-            arkret_wire::DidCoreId::new("ak:did_core:webvh:zbot").unwrap(),
-        ).unwrap()),
+        actor_id: ActorId::realm(
+            arkret_wire::RealmActorId::new(
+                RealmId::from_event_id(&event),
+                arkret_wire::DidCoreId::new("ak:did_core:webvh:zbot").unwrap(),
+            )
+            .unwrap(),
+        ),
         device_id: DeviceId::new_v7_at(Timestamp::now().as_millisecond().try_into().unwrap()),
         authorization_event_id: event.clone(),
         applet_id: AppletId::new("ak:applet:01964137-0000-7000-8000-000000000123").unwrap(),

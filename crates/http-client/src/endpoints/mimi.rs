@@ -180,20 +180,13 @@ impl Client {
             .header(
                 crate::HEADER_IDEMPOTENCY_KEY,
                 request.claim_request_id.as_str(),
-            );
-        if let Some((source, destination)) = &self.service_trust_domains
-            && (source != source_trust_domain || destination != destination_trust_domain)
-        {
-            return Err(Error::Protocol(
-                "MIMI claim trust domains differ from the configured Service binding".into(),
-            ));
-        }
-        let outcome: PeerKeyPackagesClaimQueryResponseBody = self
-            .clone()
-            .with_service_trust_domains(
-                source_trust_domain.clone(),
-                destination_trust_domain.clone(),
             )
+            .header("Source-Trust-Domain", source_trust_domain.as_str())
+            .header(
+                "Destination-Trust-Domain",
+                destination_trust_domain.as_str(),
+            );
+        let outcome: PeerKeyPackagesClaimQueryResponseBody = self
             .send_json_protocol_replay_safe_for_scenario(
                 builder,
                 HttpSignatureScenario::ServiceToServiceV1,
@@ -345,7 +338,9 @@ impl Client {
         }
         if let Some(receipt) = &outcome.content_mapping_receipt {
             let original_digest = arkret_canonical::canonical_sha256(request)?;
-            if receipt.mimi_room_uri.as_str() != room.as_str()
+            if receipt.proof.jws.is_some()
+                || receipt.proof.signature.is_none()
+                || receipt.mimi_room_uri.as_str() != room.as_str()
                 || receipt.original_envelope_digest.as_str() != original_digest
                 || receipt.arkret_event_id != request.event_submission.event.event_id
             {

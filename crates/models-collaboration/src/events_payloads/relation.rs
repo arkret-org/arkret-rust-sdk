@@ -11,9 +11,10 @@ fn schema_violation<T>(message: impl Into<String>) -> Result<T> {
 }
 
 fn relation_update_path_allowed(path: &str) -> bool {
-    ["rank", "fields"]
-        .iter()
-        .any(|root| path == *root || path.starts_with(&format!("{root}.")))
+    path == "encrypted_fields"
+        || ["rank", "fields"]
+            .iter()
+            .any(|root| path == *root || path.starts_with(&format!("{root}.")))
 }
 
 fn deserialize_required_nullable_commit_id<'de, D>(
@@ -90,15 +91,28 @@ impl RelationUpdatePayload {
     pub fn validate(&self) -> Result<()> {
         self.primary_conflict_domain.validate()?;
         self.patch.validate()?;
-        if let Some(path) = self
-            .patch
-            .iter()
-            .map(|(path, _)| path.as_str())
-            .find(|path| !relation_update_path_allowed(path))
-        {
-            return schema_violation(format!(
-                "Relation identity is create-locked; update path '{path}' is not one of rank, or fields"
-            ));
+        let mut sets_fields = false;
+        let mut sets_encrypted_fields = false;
+        for (path, op) in self.patch.iter() {
+            let path = path.as_str();
+            if !relation_update_path_allowed(path) {
+                return schema_violation(format!(
+                    "Relation identity is create-locked; update path '{path}' is not one of rank, fields, or encrypted_fields"
+                ));
+            }
+            if (path == "fields" || path.starts_with("fields."))
+                && op.op() != arkret_wire::patch::PatchOpKind::Unset
+            {
+                sets_fields = true;
+            }
+            if path == "encrypted_fields" && op.op() != arkret_wire::patch::PatchOpKind::Unset {
+                sets_encrypted_fields = true;
+            }
+        }
+        if sets_fields && sets_encrypted_fields {
+            return schema_violation(
+                "Relation update cannot simultaneously set plaintext fields and encrypted_fields",
+            );
         }
         Ok(())
     }
@@ -127,12 +141,26 @@ struct RelationTombstonePayloadWire {
     primary_conflict_domain: RelationPrimaryConflictDomain,
     expected_commit_id: StreamCommitId,
     relation_id: RelationId,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     reason: Option<NonEmptyString>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    encrypted_reason: Option<arkret_wire::EncryptedEnvelope>,
 }
 
 impl RelationTombstonePayload {
     pub fn validate(&self) -> Result<()> {
         self.primary_conflict_domain.validate()?;
+        if self.reason.is_some() && self.encrypted_reason.is_some() {
+            return schema_violation(
+                "relation tombstone reason and encrypted_reason are mutually exclusive",
+            );
+        }
         if self
             .reason
             .as_ref()
@@ -155,6 +183,7 @@ impl<'de> Deserialize<'de> for RelationTombstonePayload {
             expected_commit_id: wire.expected_commit_id,
             relation_id: wire.relation_id,
             reason: wire.reason,
+            encrypted_reason: wire.encrypted_reason,
         };
         payload.validate().map_err(serde::de::Error::custom)?;
         Ok(payload)
@@ -333,6 +362,9 @@ pub struct RelationReplacePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub encrypted_reason: Option<arkret_wire::EncryptedEnvelope>,
 }
 
 impl RelationReplacePayload {
@@ -341,6 +373,9 @@ impl RelationReplacePayload {
         let new = &self.new_primary_conflict_domain;
         old.validate()?;
         new.validate_for_definition(&self.relation)?;
+        if self.reason.is_some() && self.encrypted_reason.is_some() {
+            return schema_violation("reason and encrypted_reason are mutually exclusive");
+        }
         if old.domain_kind != new.domain_kind
             || old.relation_kind != new.relation_kind
             || old.from_ref != new.from_ref

@@ -787,6 +787,67 @@ fn generate_operation_errors(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         output.push_str("    ],\n");
     }
     output.push_str("];\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn every_operation_has_a_typed_error_mapping() {\n        assert_eq!(ServiceOperationId::ALL.len(), OPERATION_SPECIFIC_ERRORS.len());\n        for (index, operation) in ServiceOperationId::ALL.iter().copied().enumerate() {\n            assert_eq!(operation as usize, index);\n            for error in operation.operation_specific_errors() {\n                match error {\n                    OperationSpecificError::Code(code) => assert!(ErrorCode::is_registered(code.as_str())),\n                    OperationSpecificError::Reason(reason) => assert!(ReasonCode::is_registered(reason.as_str())),\n                }\n            }\n        }\n    }\n}\n");
+    output.push_str("\npub(crate) const RECOVERY_RULES: &[crate::recovery::Rule] = &[\n");
+    let codes = errors.array("codes")?;
+    let mut emitted_rules = std::collections::BTreeMap::<String, (String, bool)>::new();
+    for row in mapping.array("error_outcomes")? {
+        let code = string(row, "error_code")?;
+        let code_entry = codes
+            .iter()
+            .find(|v| v["code"] == code)
+            .context("missing error code entry")?;
+        let status_ctx = row["status_context"].as_str().unwrap_or("default");
+        let status = if status_ctx != "default" {
+            code_entry["http_status_by_context"][status_ctx]
+                .as_u64()
+                .or_else(|| code_entry["http_status"].as_u64())
+        } else {
+            code_entry["http_status"].as_u64()
+        }
+        .context("missing error status")?;
+        let facts = &row["visible_discriminator_fields"];
+        let budget = row["max_automatic_resubmissions"]
+            .as_u64()
+            .context("missing retry budget")?;
+        if budget > 1 {
+            bail!("unbounded recovery rule")
+        }
+        let required = |name: &str| -> Result<Vec<&str>> {
+            row[name]
+                .as_array()
+                .context("missing input array")?
+                .iter()
+                .map(|v| v.as_str().context("invalid input"))
+                .collect()
+        };
+        let action = row["client_recovery_action"]
+            .as_str()
+            .or_else(|| row["recovery_action"].as_str())
+            .context("missing client_recovery_action")?;
+        let automatic = budget == 1;
+        let req_inputs = required("request_inputs")?;
+        let resp_required = required("response_required")?;
+        let op_id = string(row, "operation_id")?;
+        let mode = string(row, "client_selected_auth_mode")?;
+        let reason = option_string(row["reason_code"].as_str());
+        let req_kind = option_string(facts["request.kind"].as_str());
+        let curr_entry = facts["response.current_entry.present"].as_bool();
+        let visible_key = format!(
+            "{op_id:?}|{mode:?}|{status}|{code:?}|{reason}|{req_kind}|{curr_entry:?}|{req_inputs:?}|{resp_required:?}"
+        );
+        if let Some((prev_action, prev_auto)) = emitted_rules.get(&visible_key) {
+            if prev_action != action || *prev_auto != automatic {
+                bail!("ambiguous client-visible recovery rule for {visible_key}");
+            }
+            continue;
+        }
+        emitted_rules.insert(visible_key, (action.to_owned(), automatic));
+        writeln!(
+            output,
+            "crate::recovery::Rule {{ operation: {op_id:?}, mode: {mode:?}, status: {status}, code: {code:?}, reason: {reason}, kind: {req_kind}, entry: {curr_entry:?}, request: &{req_inputs:?}, response: &{resp_required:?}, action: {action:?}, automatic: {automatic} }},",
+        )?;
+    }
+    output.push_str("];\n");
     Ok(GeneratedOutput {
         relative_path: "crates/wire/src/generated/operation_errors.rs".into(),
         contents: output,
@@ -3086,10 +3147,10 @@ fn generate_applet_managed_device_rules(artifacts_dir: &Path) -> Result<Generate
                         != "exact_self_native_root_scope_and_current_epoch_for_PUT_same_scope_predecessor_ciphertext_for_reads_no_archive_private_key_or_manager_role"
                         || !matches!(
                             rule.operation_id.as_str(),
-                            "ak.self.keys.backups.resource.replace.v1"
-                                | "ak.self.keys.backups.read.list.v1"
+                            "ak.self.keys.backup.resource.replace.v1"
+                                | "ak.self.keys.backup.read.list.v1"
                                 | "ak.self.keys.backup.unlock_challenge.command.issue.v1"
-                                | "ak.self.keys.backups.command.unlock.v1"
+                                | "ak.self.keys.backup.command.unlock.v1"
                         )
                         || rule.actions != [rule.operation_id.clone()]
                         || rule.binding.as_deref().is_none_or(str::is_empty)

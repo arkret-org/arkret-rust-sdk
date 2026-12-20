@@ -16,14 +16,22 @@ fn challenge(delete: bool) -> Value {
     let now = arkret_canonical::Timestamp::now();
     let mut value = json!({
         "challenge_id":"AAAAAAAAAAAAAAAAAAAAAA", "challenge":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "operation": if delete {"ak.self.keys.backups.command.erase.v1"} else {"ak.self.keys.backups.command.unlock.v1"},
+        "operation": if delete {"ak.self.keys.backup.command.erase.v1"} else {"ak.self.keys.backup.command.unlock.v1"},
         "account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"},
         "backup_id":BACKUP, "audience":null, "service_id":"ak:did_core:web:station.example",
         "request_id":"ak:request:01964137-0000-7000-8000-000000000002",
         "issued_at":arkret_canonical::canonical::format_timestamp_canonical(now),
         "expires_at":arkret_canonical::canonical::format_timestamp_canonical(now+jiff::SignedDuration::from_secs(300)),
     });
-    if !delete {
+    if delete {
+        value["tail_backup_id"] = json!(BACKUP);
+        value["policy_authority_commit_ref"] = Value::Null;
+        value["root_authority_commit_ref"] =
+            json!("ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4");
+        value["active_series_id"] = json!("ak:backup_series:01964137-1000-7000-8000-000000000000");
+        value["series_pointer_revision"] = json!("1");
+        value["series_tail_mutation_revision"] = json!("1");
+    } else {
         value["requesting_device_id"] = json!("ak:device:01964139-0000-7000-8000-000000000000");
         value["series_id"] = json!("ak:backup_series:01964137-1000-7000-8000-000000000000");
         value["ciphertext_digest"] = json!(format!("sha256:{}", "55".repeat(32)));

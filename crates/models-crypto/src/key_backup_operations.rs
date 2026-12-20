@@ -41,23 +41,11 @@ pub enum BackupActiveSeriesPointer {
     Absent {},
     Active {
         active_series_id: BackupSeriesId,
-        /// Schema `minimum: 1`; version 0 never names an accepted pointer.
-        #[serde(deserialize_with = "deserialize_series_pointer_version")]
-        series_pointer_version: u64,
+        #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
+        series_pointer_revision: u64,
+        #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
+        series_tail_mutation_revision: u64,
     },
-}
-
-fn deserialize_series_pointer_version<'de, D>(deserializer: D) -> Result<u64, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    let version = u64::deserialize(deserializer)?;
-    if version == 0 {
-        return Err(serde::de::Error::custom(
-            "series_pointer_version must be at least 1",
-        ));
-    }
-    Ok(version)
 }
 
 impl BackupActiveSeriesPointer {
@@ -133,7 +121,8 @@ mod active_series_state_tests {
         let active = json!({
             "state": "active",
             "active_series_id": "ak:backup_series:01964137-1000-7000-8000-000000000000",
-            "series_pointer_version": 1
+            "series_pointer_revision": "1",
+            "series_tail_mutation_revision": "0"
         });
         for pointer in [&absent, &active] {
             let mut accepted = state();
@@ -173,7 +162,10 @@ mod active_series_state_tests {
         assert!(parse(json!({"state": "absent"})).is_ok());
         assert!(
             parse(json!({
-                "state": "active", "active_series_id": series, "series_pointer_version": 1
+                "state": "active",
+                "active_series_id": series,
+                "series_pointer_revision": "1",
+                "series_tail_mutation_revision": "0"
             }))
             .is_ok()
         );
@@ -182,11 +174,12 @@ mod active_series_state_tests {
             json!({"state": "unknown"}),
             json!({"state": "absent", "active_series_id": series}),
             json!({"state": "active", "active_series_id": series}),
-            json!({"state": "active", "series_pointer_version": 1}),
-            json!({"state": "active", "active_series_id": series, "series_pointer_version": 0}),
-            json!({"state": "active", "active_series_id": series, "series_pointer_version": -1}),
+            json!({"state": "active", "series_pointer_revision": "1", "series_tail_mutation_revision": "0"}),
+            json!({"state": "active", "active_series_id": series, "series_pointer_revision": "0", "series_tail_mutation_revision": "0"}),
+            json!({"state": "active", "active_series_id": series, "series_pointer_revision": 1, "series_tail_mutation_revision": 0}),
             json!({
-                "state": "active", "active_series_id": series, "series_pointer_version": 1,
+                "state": "active", "active_series_id": series, "series_pointer_revision": "1",
+                "series_tail_mutation_revision": "0",
                 "backup_kind": "secret_storage"
             }),
         ] {
@@ -309,8 +302,7 @@ impl KeysBackupsUnlockChallenge {
         if self.request_id != request.request_id
             || &self.backup_id != backup_id
             || self.content_history != request.content_history
-            || self.operation
-                != arkret_wire::ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1
+            || self.operation != arkret_wire::ServiceOperationId::SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1
             || self.service_id != self.account_id.station_id
             || !is_canonical_backup_challenge(&self.challenge)
             || !(22..=128).contains(&self.challenge_id.as_str().len())
@@ -586,6 +578,15 @@ pub struct KeysBackupsDeleteChallenge {
     pub operation: String,
     pub account_id: AccountId,
     pub backup_id: BackupId,
+    pub tail_backup_id: BackupId,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub policy_authority_commit_ref: Option<StreamCommitId>,
+    pub root_authority_commit_ref: StreamCommitId,
+    pub active_series_id: BackupSeriesId,
+    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
+    pub series_pointer_revision: u64,
+    #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
+    pub series_tail_mutation_revision: u64,
     pub audience: NonEmptyString,
     pub service_id: DidCoreId,
     pub request_id: RequestId,
@@ -622,8 +623,11 @@ impl KeysBackupsDeleteChallenge {
     }
 
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        if self.operation != arkret_wire::ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_ERASE_V1
+        if self.operation != arkret_wire::ServiceOperationId::SELF_KEYS_BACKUP_COMMAND_ERASE_V1
             || self.service_id != self.account_id.station_id
+            || self.tail_backup_id != self.backup_id
+            || self.series_pointer_revision == 0
+            || self.series_tail_mutation_revision > i64::MAX as u64
             || !is_canonical_backup_challenge(&self.challenge)
             || !(22..=128).contains(&self.challenge_id.as_str().len())
             || self.expires_at <= self.issued_at
@@ -640,7 +644,6 @@ impl KeysBackupsDeleteChallenge {
     pub fn delete_intent_transcript_for_recovery_unlock(
         &self,
         reason: Option<&str>,
-        recovery_session_id: &RecoverySessionId,
     ) -> serde_json::Value {
         let mut transcript = self.delete_intent_transcript(reason);
         let map = transcript
@@ -650,9 +653,18 @@ impl KeysBackupsDeleteChallenge {
             "authority_branch".to_owned(),
             serde_json::Value::String("recovery_unlock".to_owned()),
         );
+        transcript
+    }
+
+    /// Branch-bound delete-intent transcript for `did_root`.
+    pub fn delete_intent_transcript_for_did_root(&self, reason: Option<&str>) -> serde_json::Value {
+        let mut transcript = self.delete_intent_transcript(reason);
+        let map = transcript
+            .as_object_mut()
+            .expect("delete intent transcript is an object");
         map.insert(
-            "recovery_session_id".to_owned(),
-            serde_json::Value::String(recovery_session_id.to_string()),
+            "authority_branch".to_owned(),
+            serde_json::Value::String("did_root".to_owned()),
         );
         transcript
     }
@@ -661,7 +673,7 @@ impl KeysBackupsDeleteChallenge {
     pub fn delete_intent_transcript_for_trusted_recovery_service(
         &self,
         reason: Option<&str>,
-        recovery_session_id: &RecoverySessionId,
+        recovery_service_id: &DidCoreId,
     ) -> serde_json::Value {
         let mut transcript = self.delete_intent_transcript(reason);
         let map = transcript
@@ -672,8 +684,8 @@ impl KeysBackupsDeleteChallenge {
             serde_json::Value::String("trusted_recovery_service".to_owned()),
         );
         map.insert(
-            "recovery_session_id".to_owned(),
-            serde_json::Value::String(recovery_session_id.to_string()),
+            "recovery_service_id".to_owned(),
+            serde_json::Value::String(recovery_service_id.to_string()),
         );
         transcript
     }
@@ -700,22 +712,25 @@ impl KeysBackupsDeleteChallenge {
     }
 
     /// The single signed transcript for every high-risk backup-delete proof
-    /// branch (key-management.md §7.8.1). Binds `authority_branch` and the
-    /// branch-specific session/quorum anchor so proofs cannot be replayed across
-    /// high-risk branches. A missing reason is an explicit null.
+    /// branch (key-management.md §7.8.1). Binds `authority_branch` and any
+    /// branch-specific quorum/service anchor so proofs cannot be replayed
+    /// across high-risk branches. A missing reason is an explicit null.
     pub fn delete_intent_transcript_for_proof(
         &self,
         reason: Option<&str>,
         proof: &crate::HighRiskAuthorityProof,
     ) -> serde_json::Value {
         match proof {
-            crate::HighRiskAuthorityProof::RecoveryUnlock(body) => {
-                self.delete_intent_transcript_for_recovery_unlock(reason, &body.recovery_session_id)
+            crate::HighRiskAuthorityProof::RecoveryUnlock(_) => {
+                self.delete_intent_transcript_for_recovery_unlock(reason)
+            }
+            crate::HighRiskAuthorityProof::DidRoot(_) => {
+                self.delete_intent_transcript_for_did_root(reason)
             }
             crate::HighRiskAuthorityProof::TrustedRecoveryService(body) => self
                 .delete_intent_transcript_for_trusted_recovery_service(
                     reason,
-                    &body.recovery_session_id,
+                    &body.recovery_service_id,
                 ),
             crate::HighRiskAuthorityProof::DeviceQuorum(body) => {
                 self.delete_intent_transcript_for_device_quorum(reason, body.min_device_count)
@@ -732,6 +747,36 @@ impl KeysBackupsDeleteChallenge {
         Ok(Hash::new(arkret_canonical::canonical_sha256(
             &self.delete_intent_transcript_for_proof(reason, proof),
         )?)?)
+    }
+
+    /// Canonical JCS binding bytes signed by one detached leaf of a 4-branch
+    /// `HighRiskAuthorityProof` (`{...transcript, payload_digest, verification_method,
+    /// created_at}`).
+    pub fn delete_proof_binding_bytes(
+        &self,
+        transcript: &serde_json::Value,
+        verification_method: &DidUrl,
+        created_at: Timestamp,
+    ) -> arkret_wire::Result<(Hash, Vec<u8>)> {
+        self.validate()?;
+        let payload_digest = Hash::new(arkret_canonical::canonical_sha256(transcript)?)?;
+        let mut binding = transcript.as_object().cloned().ok_or_else(|| {
+            arkret_wire::WireError::Protocol("transcript must be an object".into())
+        })?;
+        binding.insert(
+            "payload_digest".to_owned(),
+            serde_json::Value::String(payload_digest.as_str().to_owned()),
+        );
+        binding.insert(
+            "verification_method".to_owned(),
+            serde_json::Value::String(verification_method.as_str().to_owned()),
+        );
+        binding.insert(
+            "created_at".to_owned(),
+            serde_json::Value::String(arkret_canonical::format_timestamp_canonical(created_at)),
+        );
+        let bytes = arkret_canonical::canonical_json_bytes(&serde_json::Value::Object(binding))?;
+        Ok((payload_digest, bytes))
     }
 
     /// Base backup-delete challenge transcript without branch binding.

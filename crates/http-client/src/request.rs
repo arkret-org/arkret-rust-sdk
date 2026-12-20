@@ -243,8 +243,8 @@ mod tests {
         client.auth = Some(crate::Auth::Bearer("current-session".into()));
         for (op, path) in [
             (
-                Operation::GateAccountDevicePairingCommandConfirmV1,
-                "/deploy/_arkret/gate/account/device-pairings/confirm",
+                Operation::GateAccountErasureRequestCommandRecoverV1,
+                "/deploy/_arkret/gate/account/erasure-requests/recover",
             ),
             (
                 Operation::SelfEndpointReconfirmationCommandExchangeV1,

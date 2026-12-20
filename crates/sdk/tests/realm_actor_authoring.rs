@@ -466,11 +466,24 @@ fn creation_rejects_changed_actor_scope_proof_and_native_history() {
         )
         .is_err()
     );
-    let mut value = serde_json::to_value(candidate).unwrap();
-    value["method_history_evidence"]["log_entries"][0]["state"]["id"] =
+    let mut non_webvh = serde_json::to_value(candidate.clone()).unwrap();
+    non_webvh["method_history_evidence"]["log_entries"][0]["state"]["id"] =
         json!("did:web:other.example");
-    let altered = serde_json::from_value(value).unwrap();
-    assert!(arkret::author_realm_actor_create(altered, DigestSuite::Sha256, at, &signer).is_err());
+    assert!(
+        serde_json::from_value::<RealmActorCreatePayload>(non_webvh).is_err(),
+        "non-webvh DID inside WebvhLog entry must fail closed at wire deserialization"
+    );
+
+    let mut other_webvh = serde_json::to_value(candidate).unwrap();
+    other_webvh["method_history_evidence"]["log_entries"][0]["state"]["id"] =
+        json!("did:webvh:z6mkother:other.example");
+    let other_outcome = serde_json::from_value(other_webvh)
+        .map_err(|e| e.to_string())
+        .and_then(|altered| {
+            arkret::author_realm_actor_create(altered, DigestSuite::Sha256, at, &signer)
+                .map_err(|e| e.to_string())
+        });
+    assert!(other_outcome.is_err());
 }
 
 #[test]
@@ -780,7 +793,7 @@ fn private_current_writer_rejects_another_subject_selector_and_gate() {
     };
     validate_realm_actor_current_writer(&selector, &event).unwrap();
     let mut wrong = event.clone();
-    wrong.kind = EventKind::ProfileCreate;
+    wrong.kind = EventKind::ActorProfileCreate;
     assert!(validate_realm_actor_current_writer(&selector, &wrong).is_err());
     let mut wrong = event.clone();
     wrong.payload.insert(

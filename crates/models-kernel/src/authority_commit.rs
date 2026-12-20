@@ -17,10 +17,9 @@ use arkret_wire::runtime_contracts::{
 };
 use arkret_wire::{
     AccountDeviceProducer, ActorId, CommitStreamHead, DidCoreId, DidUrl, ErrorCode, Event,
-    EventAdmissionSubmission, EventId, EventKind, Hash, MembershipCompensationDelegationRef,
-    MlsCommitSubmission, MlsWelcomeDelivery, RealmAuthorityBundle, RealmAuthorityHandoff, RealmId,
-    RealmStateSnapshot, Result, StreamCommit, StreamCommitId, StreamRef, UuidV7, WireError,
-    detached_signature_service_id,
+    EventAdmissionSubmission, EventId, EventKind, Hash, MlsCommitSubmission, MlsWelcomeDelivery,
+    RealmAuthorityBundle, RealmAuthorityHandoff, RealmId, RealmStateSnapshot, Result, StreamCommit,
+    StreamCommitId, StreamRef, UuidV7, WireError, detached_signature_service_id,
 };
 pub use organization_genesis::*;
 use serde::{Deserialize, Serialize};
@@ -99,7 +98,8 @@ arkret_canonical::string_marker!(
 );
 
 pub use arkret_wire::{
-    MembershipCompensationDelegation, MembershipCompensationDelegationCore, ProtocolSignature,
+    MlsJoinClaimTerminalOutcome, MlsJoinClaimTerminalReceipt, MlsJoinTimeoutCompensation,
+    ProtocolSignature,
 };
 
 fn deserialize_signing_account_actor<'de, D: serde::Deserializer<'de>>(
@@ -818,11 +818,11 @@ impl ProjectHeadFreshnessUnsigned {
 impl HistoricalProducerSignerFact {
     pub fn user_bundle_id(&self) -> Option<&arkret_wire::EndpointAuthBundleId> {
         match self {
-            Self::AccountDevice(f) => Some(&f.endpoint_auth_bundle_id),
-            Self::AgentRuntime(f) => Some(&f.endpoint_auth_bundle_id),
+            Self::AccountDevice(f) => Some(&f.endpoint_bundle_id),
+            Self::AgentRuntime(f) => Some(&f.endpoint_bundle_id),
             Self::MembershipCompensation(f) => match &f.executor_signer_fact {
                 CompensationExecutorSignerFact::AccountDevice(device) => {
-                    Some(&device.endpoint_auth_bundle_id)
+                    Some(&device.endpoint_bundle_id)
                 }
                 CompensationExecutorSignerFact::Station(_) => None,
             },

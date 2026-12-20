@@ -340,7 +340,7 @@ impl OwnStationStateClient {
             .client
             .send_json(
                 self.client
-                    .operation_request(Operation::SelfKeysBackupsReadListV1)?
+                    .operation_request(Operation::SelfKeysBackupReadListV1)?
                     .query(&pairs),
             )
             .await?;
@@ -366,7 +366,7 @@ impl OwnStationStateClient {
             .client
             .send_json(
                 self.client
-                    .operation_request(Operation::SelfKeysBackupsReadListV1)?
+                    .operation_request(Operation::SelfKeysBackupReadListV1)?
                     .query(&pairs),
             )
             .await?;

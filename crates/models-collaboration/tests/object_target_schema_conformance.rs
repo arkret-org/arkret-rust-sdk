@@ -68,7 +68,7 @@ fn strand_update_and_tracks_update_use_strand_id() {
 #[test]
 fn profile_update_uses_actor_profile_id() {
     assert_closed_target::<ActorProfileUpdatePayload>(
-        "ak.profile.update",
+        "ak.actor_profile.update",
         "actor_profile_id",
         "actor_profile",
         json!({"actor_profile_id": format!("ak:actor_profile:{TOKEN}"), "patch": {"display_name": {"$op": "set", "value": "Name"}}}),
@@ -78,7 +78,7 @@ fn profile_update_uses_actor_profile_id() {
 #[test]
 fn realm_override_uses_typed_actor_profile_id_and_envelope_realm() {
     assert_closed_target::<ProfileRealmOverridePayload>(
-        "ak.profile.realm_override",
+        "ak.actor_profile.realm_override",
         "actor_profile_id",
         "actor_profile",
         json!({

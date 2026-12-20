@@ -234,6 +234,30 @@ pub mod optional_uint64_decimal {
     }
 }
 
+pub mod optional_nonnegative_int64_decimal {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    struct Decimal(u64);
+    impl Serialize for Decimal {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            super::nonnegative_int64_decimal::serialize(&self.0, serializer)
+        }
+    }
+    impl<'de> Deserialize<'de> for Decimal {
+        fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+            super::nonnegative_int64_decimal::deserialize(deserializer).map(Self)
+        }
+    }
+    pub fn serialize<S: Serializer>(value: &Option<u64>, serializer: S) -> Result<S::Ok, S::Error> {
+        value.map(Decimal).serialize(serializer)
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<u64>, D::Error> {
+        Decimal::deserialize(deserializer).map(|value| Some(value.0))
+    }
+}
+
 /// Read a full-width integer at a dynamic JSON boundary without accepting a
 /// rounded number or a second spelling of the wire terminal.
 pub fn parse_uint64_decimal_value(value: &Value) -> Option<u64> {

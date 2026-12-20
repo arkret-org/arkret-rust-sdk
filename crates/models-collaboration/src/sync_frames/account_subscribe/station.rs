@@ -72,6 +72,19 @@ impl StationCasAccountDataContainer {
 #[serde(deny_unknown_fields)]
 pub struct StationCasAccountDataRemoval {
     pub account_data_key: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub entry_id: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::optional_nonnegative_int64_decimal"
+    )]
+    pub expected_entry_revision: Option<u64>,
+    #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
     pub revision: u64,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub updated_at: Timestamp,

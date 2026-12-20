@@ -3,6 +3,34 @@ use serde_json::json;
 
 use super::*;
 
+#[test]
+fn mapping_receipt_signs_flat_complete_object_without_proof() {
+    let receipt = json!({
+        "receipt_kind": "content_mapping_receipt",
+        "profile": "ak.profile.mimi_interop.v1",
+        "mimi_room_uri": "mimi://example.com/rooms/example",
+        "source_format": "application/vnd.arkret.content+json",
+        "target_format": "ak.message.create",
+        "original_envelope_digest": DIGEST,
+        "mapped_operation_id": "example",
+        "mapped_event_id": EVENT,
+        "x_provider": "example",
+        "proof": {}
+    });
+    let bytes = mimi_content_mapping_receipt_signature_bytes(&receipt).unwrap();
+    let mut expected = receipt.clone();
+    expected.as_object_mut().unwrap().remove("proof");
+    expected["context"] = json!("ak.mimi_content_mapping_receipt_proof.v1");
+    assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), expected);
+    assert!(mimi_content_mapping_receipt_signature_bytes(&expected).is_err());
+    let mut changed = receipt;
+    changed.as_object_mut().unwrap().remove("x_provider");
+    assert_ne!(
+        bytes,
+        mimi_content_mapping_receipt_signature_bytes(&changed).unwrap()
+    );
+}
+
 const EVENT: &str = "ak:event:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const DIGEST: &str = "sha256:1111111111111111111111111111111111111111111111111111111111111111";
 
@@ -99,7 +127,7 @@ fn submit_outcome_value() -> Value {
                 "verification_method": "did:web:provider.example#notary-key",
                 "payload_digest": DIGEST,
                 "created_at": "2026-07-11T00:00:00.000Z",
-                "jws": "eyJhbGciOiJFZDI1NTE5In0..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
             }
         }
     })

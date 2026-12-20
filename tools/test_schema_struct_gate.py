@@ -195,6 +195,7 @@ impl From<Payload> for PayloadWire { fn from(value: Payload) -> Self { Self { me
         rust_field: str = "recovery_keys",
         registered: bool = True,
         flattened: bool = False,
+        reverse_order: bool = False,
     ) -> list[str]:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -210,10 +211,10 @@ impl From<Payload> for PayloadWire { fn from(value: Payload) -> Self { Self { me
                 f'''/// Counterpart for `example.schema.json#/$defs/payload`.
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct Payload {{
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub {rust_field}: Vec<String>,
     #[serde(rename = "created_at")]
     pub created: String,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
+    pub {rust_field}: Vec<String>,
 {flatten_field}
 }}
 ''',
@@ -271,7 +272,16 @@ pub struct Payload {{
                 ),
                 encoding="utf-8",
             )
+            if reverse_order:
+                text = source.read_text(encoding="utf-8")
+                start = text.index('    #[serde(rename = "created_at")]')
+                middle = text.index("    #[cfg_attr", start)
+                end = text.index("\n", text.index("Vec<String>,", middle)) + 1
+                source.write_text(text[:start] + text[middle:end] + text[start:middle] + text[end:], encoding="utf-8")
             return validate(registry, schemas, root)
+
+    def test_composed_order_mutation_fails(self):
+        self.assertTrue(any("field order mismatch" in error for error in self.fixture(reverse_order=True)))
 
     def test_matching_composed_schema_passes(self) -> None:
         self.assertEqual(self.fixture(), [])

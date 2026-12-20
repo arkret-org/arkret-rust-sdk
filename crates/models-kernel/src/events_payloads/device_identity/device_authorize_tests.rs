@@ -239,6 +239,8 @@ fn only_the_accepted_device_target_proof_omits_the_generation_ref() {
         value["device_public_key_did"] =
             json!("did:key:z6MkvRXNYcE7MMduynWTgeKbDaT1iijDSC8pZqXZc8rHPrf2");
         value["authorized_by"] = cert["issuer_device_id"].clone();
+        value["not_before"] = cert["not_before"].clone();
+        value["expires_at"] = cert["expires_at"].clone();
         value["endpoint_capability_certificate"] = cert;
         value["authorization_binding_kind"] = json!("accepted_device");
         value["pairing_challenge_transcript_digest"] = json!(format!("sha256:{}", "a".repeat(64)));

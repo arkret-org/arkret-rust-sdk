@@ -10,27 +10,6 @@ impl ArkretMlsGroup {
         delivery: &MlsWelcomeDelivery,
         accepted_commit: &CommittedEventFullView,
     ) -> Result<Self> {
-        Self::install_verified_welcome(identity, delivery, accepted_commit, None)
-    }
-
-    /// Replace the previous local snapshot only after the caller verified the
-    /// contiguous accepted removal and re-add of this exact endpoint. The
-    /// caller must persist the new snapshot and consume record atomically.
-    pub fn rejoin_after_verified_removal(
-        &self,
-        identity: ArkretMlsIdentity,
-        delivery: &MlsWelcomeDelivery,
-        accepted_commit: &CommittedEventFullView,
-    ) -> Result<Self> {
-        Self::install_verified_welcome(identity, delivery, accepted_commit, Some(self))
-    }
-
-    fn install_verified_welcome(
-        identity: ArkretMlsIdentity,
-        delivery: &MlsWelcomeDelivery,
-        accepted_commit: &CommittedEventFullView,
-        prior: Option<&Self>,
-    ) -> Result<Self> {
         delivery.validate_shape()?;
         accepted_commit.validate_shape()?;
         if accepted_commit.event.kind != EventKind::MlsCommit
@@ -90,19 +69,6 @@ impl ArkretMlsGroup {
             ));
         }
 
-        if let Some(previous) = prior
-            && (previous.identity().actor_id != identity.actor_id
-                || previous.identity().endpoint != identity.endpoint
-                || previous.identity().credential.signature_key
-                    != identity.credential.signature_key
-                || previous.group_id().as_str() != commit_payload.mls_group_id()?.as_str()
-                || previous.epoch().checked_add(2) != Some(commit_payload.next_epoch()))
-        {
-            return Err(Error::Protocol(
-                "Welcome reentry differs from the previous endpoint, group or epoch".into(),
-            ));
-        }
-
         let welcome_bytes = decode(delivery.ciphertext_base64url.as_str())?;
         let message =
             MlsMessageIn::tls_deserialize_exact(welcome_bytes.as_slice()).map_err(mls_error)?;
@@ -117,11 +83,6 @@ impl ArkretMlsGroup {
             welcome,
         )
         .map_err(mls_error)?;
-        let builder = if prior.is_some() {
-            builder.replace_old_group()
-        } else {
-            builder
-        };
         let package = builder
             .processed_welcome()
             .own_key_package()

@@ -60,7 +60,6 @@ mod tests {
         let request: PushRegistrationHandoffRequestBody = serde_json::from_value(json!({
             "registration_id": "registration_0123456789abcdef",
             "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
-            "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
             "state": "active",
             "push_key": "provider-secret",
             "platform": "apns",
@@ -77,7 +76,6 @@ mod tests {
         let mut receipt = PushRegistrationInstallationReceipt {
             registration_id: request.registration_id().clone(),
             push_target_id: request.push_target_id().clone(),
-            device_id: request.device_id().clone(),
             state: PushRegistrationHandoffState::Active,
             request_digest: request.request_digest().unwrap(),
             source_station_id: source_station_id.clone(),
@@ -91,15 +89,19 @@ mod tests {
                 domain: None,
                 audience: Some(Audience::Single(source_station_id.as_str().to_owned())),
                 proof_purpose: None,
-                signature: None,
-                jws: Some("pending..signature".to_owned()),
+                signature: Some("A".repeat(86)),
+                jws: None,
             },
         };
         receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         let signing_key = SigningKey::from_bytes(&[61; 32]);
-        receipt.proof.jws = Some(
+        receipt.proof.signature = Some(
             sign_ed25519_detached_jws(&signing_key, &receipt.proof_binding_bytes().unwrap())
-                .unwrap(),
+                .unwrap()
+                .split_once("..")
+                .unwrap()
+                .1
+                .to_owned(),
         );
         (
             request,
@@ -127,9 +129,9 @@ mod tests {
     fn rejects_binding_tampering_before_detached_jws_verification() {
         let (request, mut receipt, source, destination, signing_key) = fixture();
         receipt.registration_id = PushRegistrationId::new("other_registration_0123456789").unwrap();
-        let jws = receipt.proof.jws.as_mut().unwrap();
-        let last = jws.pop().unwrap();
-        jws.push(if last == 'A' { 'B' } else { 'A' });
+        let sig = receipt.proof.signature.as_mut().unwrap();
+        let first = sig.remove(0);
+        sig.insert(0, if first == 'A' { 'B' } else { 'A' });
         receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         let error = verify_push_registration_installation_receipt(
             &receipt,
@@ -150,9 +152,9 @@ mod tests {
     #[test]
     fn rejects_signature_tampering_and_wrong_gateway_key() {
         let (request, mut receipt, source, destination, signing_key) = fixture();
-        let jws = receipt.proof.jws.as_mut().unwrap();
-        let last = jws.pop().unwrap();
-        jws.push(if last == 'A' { 'B' } else { 'A' });
+        let sig = receipt.proof.signature.as_mut().unwrap();
+        let first = sig.remove(0);
+        sig.insert(0, if first == 'A' { 'B' } else { 'A' });
         assert!(
             verify_push_registration_installation_receipt(
                 &receipt,

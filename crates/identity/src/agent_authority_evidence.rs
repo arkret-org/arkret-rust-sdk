@@ -55,12 +55,15 @@ impl VerifiedAgentProducer {
             state.authorization.controller_principal_id.clone(),
             self.account.station_id.clone(),
         );
-        let cert = payload.endpoint_capability_cert.as_ref().ok_or_else(|| {
-            rejected(
-                ErrorCode::DependencyMissing,
-                "missing controller-signed runtime certificate",
-            )
-        })?;
+        let cert = payload
+            .endpoint_capability_certificate
+            .as_ref()
+            .ok_or_else(|| {
+                rejected(
+                    ErrorCode::DependencyMissing,
+                    "missing controller-signed runtime certificate",
+                )
+            })?;
         let arkret_wire::EndpointSubject::OwnedAgentRuntime {
             agent_id,
             key_id,
@@ -74,7 +77,7 @@ impl VerifiedAgentProducer {
                 "wrong Agent capability type",
             ));
         };
-        if self.evidence.endpoint_auth_bundle_id != entry.endpoint_auth_bundle_id
+        if self.evidence.endpoint_bundle_id != entry.endpoint_bundle_id
             || entry.bundle.capability_certificates.last() != Some(cert)
             || agent_id != &self.account.principal_id
             || key_id.as_str() != payload.key_id.as_str()
@@ -100,8 +103,156 @@ impl VerifiedAgentProducer {
             at,
             &verifier,
         )?;
+        self.verify_controller_control_events(&entry, false)?;
         self.endpoint_authority = Some(entry);
         Ok(self)
+    }
+
+    /// Authenticate the controller's own endpoint bundle and every historical
+    /// Account-Device control Event (`pcr_genesis_event`, `key_authorization_event`,
+    /// and `accepted_status_event`) referenced by `producer_bindings`.
+    pub fn verify_controller_originals(
+        &self,
+        entry: &arkret_wire::EndpointAuthBundleEntry,
+        at: Timestamp,
+    ) -> Result<()> {
+        let state = self
+            .evidence
+            .agent_authority_state_evidence
+            .state
+            .as_ref()
+            .ok_or_else(|| {
+                rejected(
+                    ErrorCode::DependencyMissing,
+                    "missing Agent authority state",
+                )
+            })?;
+        let controller = AccountId::new(
+            state.authorization.controller_principal_id.clone(),
+            self.account.station_id.clone(),
+        );
+        let anchor = &entry
+            .bundle
+            .generation_entries
+            .last()
+            .ok_or_else(|| rejected(ErrorCode::SignatureInvalid, "empty generation chain"))?
+            .certificate;
+        let expected_subject = match entry.bundle.capability_certificates.last() {
+            Some(leaf) => leaf.endpoint_subject.clone(),
+            None => arkret_wire::EndpointSubject::HumanDevice {
+                device_id: anchor.anchor_device_id.clone(),
+                signing_key: anchor.anchor_signing_key.clone(),
+                hpke_key: anchor.anchor_hpke_key.clone(),
+                algorithms: anchor.anchor_algorithms.clone(),
+            },
+        };
+        let pins = arkret_wire::EndpointAuthPins::default();
+        let verifier = crate::WebvhEndpointVerifier::new(entry, &controller, at, &pins)?;
+        arkret_signatures::endpoint_auth::verify_endpoint_auth_bundle(
+            entry,
+            &controller,
+            &expected_subject,
+            at,
+            &verifier,
+        )?;
+        self.verify_controller_control_events(entry, true)
+    }
+
+    fn verify_controller_control_events(
+        &self,
+        entry: &arkret_wire::EndpointAuthBundleEntry,
+        require_exact_bundle_id: bool,
+    ) -> Result<()> {
+        let state = self
+            .evidence
+            .agent_authority_state_evidence
+            .state
+            .as_ref()
+            .ok_or_else(|| {
+                rejected(
+                    ErrorCode::DependencyMissing,
+                    "missing Agent authority state",
+                )
+            })?;
+        let anchor = &entry
+            .bundle
+            .generation_entries
+            .last()
+            .ok_or_else(|| rejected(ErrorCode::SignatureInvalid, "empty generation chain"))?
+            .certificate;
+        let status_event = state
+            .agent_lifecycle_witness
+            .accepted_status_event
+            .as_ref()
+            .unwrap_or(&state.pcr_genesis_event);
+        let control_events = [
+            &state.pcr_genesis_event,
+            &state.key_authorization_event,
+            status_event,
+        ];
+        for binding in &state.producer_bindings {
+            let Some(AgentSignerDependency::AccountDevice {
+                account_device_signer_evidence,
+                ..
+            }) = state
+                .signer_dependencies
+                .iter()
+                .find(|d| d.reference() == &binding.signer_resolution_evidence_ref)
+            else {
+                continue;
+            };
+            let Some(control_event) = control_events
+                .iter()
+                .find(|e| e.event_id == binding.event_ref)
+            else {
+                continue;
+            };
+            let accepted = state
+                .commits
+                .iter()
+                .find(|c| c.commit_id == binding.accepted_commit_id)
+                .ok_or_else(|| rejected(ErrorCode::SignatureInvalid, "missing control commit"))?;
+            let producer = control_event
+                .account_device_producer()?
+                .ok_or_else(|| rejected(ErrorCode::SignatureInvalid, "missing control device"))?;
+            let (signing_key, window_start, window_end) =
+                if producer.device_id == anchor.anchor_device_id {
+                    (&anchor.anchor_signing_key, anchor.issued_at, None)
+                } else if let Some(parent) = entry.bundle.capability_certificates.iter().find(|c| {
+                    matches!(&c.endpoint_subject, arkret_wire::EndpointSubject::HumanDevice { device_id, .. } if device_id == &producer.device_id)
+                }) {
+                    (
+                        parent.endpoint_subject.signing_key(),
+                        parent.not_before,
+                        Some(parent.expires_at),
+                    )
+                } else {
+                    return Err(rejected(
+                        ErrorCode::SignatureInvalid,
+                        "controller device is not in the resolved EndpointAuthBundle",
+                    ));
+                };
+            let liveness = &account_device_signer_evidence.endpoint_liveness_attestation;
+            if require_exact_bundle_id && liveness.endpoint_bundle_id != entry.endpoint_bundle_id {
+                return Err(rejected(
+                    ErrorCode::SignatureInvalid,
+                    "controller liveness endpoint_bundle_id differs from resolved EndpointAuthBundle",
+                ));
+            }
+            let covers = |t: Timestamp| t >= window_start && window_end.is_none_or(|end| t < end);
+            if !covers(control_event.created_at)
+                || !covers(accepted.committed_at)
+                || window_end.is_some_and(|cap| liveness.expires_at > cap)
+            {
+                return Err(rejected(
+                    ErrorCode::SignatureInvalid,
+                    "controller device certificate window does not cover control Event acceptance",
+                ));
+            }
+            let raw = arkret_canonical::base64url_decode(signing_key.as_str())?;
+            verify_event(control_event, &PublicKeyMaterial::Ed25519Raw { bytes: raw })?;
+        }
+        Ok(())
     }
 
     pub fn endpoint_authority(&self) -> Option<&arkret_wire::EndpointAuthBundleEntry> {
@@ -483,41 +634,34 @@ fn verify_dependency(
                     "historical signer is not a human device",
                 )
             })?;
-            crate::account_device_signer_evidence::verify_historical_account_device_signer_evidence(account_device_signer_evidence, &producer.account_id, &producer.device_id)?;
-            let core = &account_device_signer_evidence
-                .device_projection_attestation
-                .attestation;
-            let covers = |time| {
-                time >= core.authorization_window.not_before
-                    && core
-                        .authorization_window
-                        .expires_at
-                        .is_none_or(|end| time < end)
-            };
-            if !core.device_status.is_active()
-                || !covers(event.created_at)
-                || !covers(accepted_at)
-                || core.attested_at > accepted_at
-                || accepted_at >= core.expires_at
+            crate::account_device_signer_evidence::verify_historical_account_device_signer_evidence(
+                account_device_signer_evidence,
+                &producer.account_id,
+                &producer.device_id,
+            )?;
+            let liveness = &account_device_signer_evidence.endpoint_liveness_attestation;
+            if liveness.owner_transfer_acceptance_intent_digest.is_some()
+                || liveness.attested_at > accepted_at
+                || accepted_at >= liveness.expires_at
             {
                 return Err(rejected(
                     ErrorCode::SignatureInvalid,
-                    "historical device authorization does not cover original acceptance",
+                    "historical device liveness attestation does not cover original acceptance",
                 ));
             }
-            PublicKeyMaterial::Ed25519Multibase {
-                value: core
-                    .device_signing_key_did
-                    .as_str()
-                    .strip_prefix("did:key:")
-                    .ok_or_else(|| {
-                        rejected(
-                            ErrorCode::SignatureInvalid,
-                            "historical device key is not did:key",
-                        )
-                    })?
-                    .to_owned(),
-            }
+            let station_key = service_key(
+                &account_device_signer_evidence.service_resolution,
+                &producer.account_id.station_id,
+                &liveness.verification_method,
+                liveness.attested_at,
+            )?;
+            check_key(&station_key, &liveness.verification_method)?;
+            let suite = arkret_canonical::canonical::digest_suite(
+                event.event_id.digest_suite_code().as_str(),
+            )?;
+            event.verify_event_id_matches_content_with_digest_suite(suite)?;
+            event.verify_producer_proof_self_consistency(suite)?;
+            return Ok(());
         }
         AgentSignerDependency::Service {
             authenticated_signer_evidence,
@@ -779,17 +923,17 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
         validate_controller_authority(status, &state.pcr_genesis_event)?;
         let value = serde_json::to_value(&status.payload)?;
         let (transition, previous, changed) = match status.kind {
-            arkret_wire::EventKind::SelfAgentPause => {
+            arkret_wire::EventKind::AgentPause => {
                 let p: arkret_models_collaboration::events_payloads::agent::AgentPausePayload =
                     serde_json::from_value(value)?;
                 (p.transition, p.expected_status, p.status_changed_at)
             }
-            arkret_wire::EventKind::SelfAgentResume => {
+            arkret_wire::EventKind::AgentResume => {
                 let p: arkret_models_collaboration::events_payloads::agent::AgentResumePayload =
                     serde_json::from_value(value)?;
                 (p.transition, p.expected_status, p.status_changed_at)
             }
-            arkret_wire::EventKind::SelfAgentDeactivate => {
+            arkret_wire::EventKind::AgentDeactivate => {
                 let p: arkret_models_collaboration::events_payloads::agent::AgentDeactivatePayload =
                     serde_json::from_value(value)?;
                 (p.transition, p.expected_status, p.status_changed_at)
@@ -802,10 +946,8 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
             }
         };
         let valid = match status.kind {
-            arkret_wire::EventKind::SelfAgentPause => transition == "pause" && previous == "active",
-            arkret_wire::EventKind::SelfAgentResume => {
-                transition == "resume" && previous == "paused"
-            }
+            arkret_wire::EventKind::AgentPause => transition == "pause" && previous == "active",
+            arkret_wire::EventKind::AgentResume => transition == "resume" && previous == "paused",
             _ => transition == "deactivate" && matches!(previous.as_str(), "active" | "paused"),
         };
         if !valid

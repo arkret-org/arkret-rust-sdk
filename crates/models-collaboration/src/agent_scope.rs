@@ -4,8 +4,8 @@ use arkret_canonical::Timestamp;
 pub use arkret_models_identity::AgentRuntimePublicKey;
 use arkret_wire::serde_helpers::canonical_timestamp;
 use arkret_wire::{
-    DidCoreId, DidUrl, DomainSeparationId, Hash, NonEmptyString, RequestId, Result,
-    SchemaId, WireError, canonical,
+    DidCoreId, DidUrl, DomainSeparationId, Hash, NonEmptyString, RequestId, Result, SchemaId,
+    WireError, canonical,
 };
 use serde::{Deserialize, Serialize};
 
@@ -190,29 +190,8 @@ pub struct AgentRequestedScopeDisclosureProof {
     pub verification_method: DidUrl,
     #[serde(with = "canonical_timestamp")]
     pub created_at: Timestamp,
-    #[serde(deserialize_with = "deserialize_disclosure_jws")]
-    pub jws: String,
-}
-
-fn is_disclosure_jws(jws: &str) -> bool {
-    jws.strip_prefix("eyJhbGciOiJFZDI1NTE5In0..")
-        .is_some_and(|signature| {
-            signature.len() == 86
-                && arkret_canonical::base64url_decode(signature)
-                    .is_ok_and(|bytes| bytes.len() == 64)
-        })
-}
-
-fn deserialize_disclosure_jws<'de, D: serde::Deserializer<'de>>(
-    d: D,
-) -> std::result::Result<String, D::Error> {
-    let jws = String::deserialize(d)?;
-    if !is_disclosure_jws(&jws) {
-        return Err(serde::de::Error::custom(
-            "expected a detached Ed25519 controller JWS",
-        ));
-    }
-    Ok(jws)
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
+    pub signature: String,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -293,9 +272,9 @@ impl AgentRequestedScopeDisclosure {
                 "controller proof is outside the presentation window".into(),
             ));
         }
-        if !is_disclosure_jws(&proof.jws) {
+        if !arkret_canonical::serde_helpers::signature_64::valid(&proof.signature) {
             return Err(WireError::Protocol(
-                "expected a detached Ed25519 controller JWS".into(),
+                "expected a canonical 64-octet Ed25519 controller signature".into(),
             ));
         }
         Ok(())

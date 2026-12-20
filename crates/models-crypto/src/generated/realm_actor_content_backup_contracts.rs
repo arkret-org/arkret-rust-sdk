@@ -252,7 +252,7 @@ pub struct RealmActorBackupSeriesHeadResponseBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmActorBackupUnlockChallengeOperation {
-    #[serde(rename = "ak.self.keys.backups.command.unlock.v1")]
+    #[serde(rename = "ak.self.keys.backup.command.unlock.v1")]
     Value,
 }
 
@@ -514,7 +514,7 @@ pub enum KeysBackupsIssueUnlockChallengeBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SidecarBackupSeriesContextResponseBody {
     pub realm_id: arkret_wire::RealmId,
-    pub root_context: crate::content_history::ContentRootContext,
+    pub root_context: arkret_wire::ContentRootContext,
     pub series_id: arkret_wire::BackupSeriesId,
     pub series_sequence: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]

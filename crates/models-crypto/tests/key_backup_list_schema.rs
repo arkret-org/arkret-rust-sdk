@@ -59,8 +59,13 @@ fn absent() -> Value {
     json!({"state": "absent"})
 }
 
-fn active(version: Value) -> Value {
-    json!({"state": "active", "active_series_id": SERIES, "series_pointer_version": version})
+fn active(revision: Value, tail_revision: Value) -> Value {
+    json!({
+        "state": "active",
+        "active_series_id": SERIES,
+        "series_pointer_revision": revision,
+        "series_tail_mutation_revision": tail_revision,
+    })
 }
 
 fn decide(registry: &ProtocolSchemaRegistry, value: &Value) -> (bool, bool) {
@@ -74,20 +79,22 @@ fn schema_and_dto_accept_only_the_secret_storage_pointer_branches() {
     let registry = registry();
     for accepted in [
         list(absent()),
-        list(active(json!(1))),
-        list(active(json!(7))),
+        list(active(json!("1"), json!("0"))),
+        list(active(json!("7"), json!("2"))),
     ] {
         assert_eq!(decide(&registry, &accepted), (true, true), "{accepted}");
         let parsed: KeysBackupsPage = serde_json::from_value(accepted.clone()).unwrap();
         assert_eq!(serde_json::to_value(&parsed).unwrap(), accepted);
     }
 
-    let parsed: KeysBackupsPage = serde_json::from_value(list(active(json!(3)))).unwrap();
+    let parsed: KeysBackupsPage =
+        serde_json::from_value(list(active(json!("3"), json!("5")))).unwrap();
     assert_eq!(
         parsed.active_series.secret_storage,
         BackupActiveSeriesPointer::Active {
             active_series_id: arkret_wire::BackupSeriesId::new(SERIES).unwrap(),
-            series_pointer_version: 3,
+            series_pointer_revision: 3,
+            series_tail_mutation_revision: 5,
         }
     );
 }
@@ -98,7 +105,7 @@ fn schema_and_dto_reject_every_other_backup_class_and_open_pointer() {
     let mut rejected = Vec::new();
 
     for class in ["mls_history", "org_example_private", "x-private"] {
-        for pointer in [absent(), active(json!(1))] {
+        for pointer in [absent(), active(json!("1"), json!("0"))] {
             let mut extra = list(absent());
             extra["active_series"][class] = pointer;
             rejected.push((format!("extra class {class}"), extra));
@@ -137,13 +144,18 @@ fn schema_and_dto_reject_every_other_backup_class_and_open_pointer() {
             "active without version",
             json!({"state": "active", "active_series_id": SERIES}),
         ),
-        ("active version zero", active(json!(0))),
-        ("active version negative", active(json!(-1))),
-        ("active version string", active(json!("1"))),
+        ("active version zero", active(json!("0"), json!("0"))),
+        ("active version negative", active(json!("-1"), json!("0"))),
+        ("active version integer", active(json!(1), json!("0"))),
+        ("active tail negative", active(json!("1"), json!("-1"))),
+        ("active tail integer", active(json!("1"), json!(0))),
         (
             "pointer names its class",
             json!({
-                "state": "active", "active_series_id": SERIES, "series_pointer_version": 1,
+                "state": "active",
+                "active_series_id": SERIES,
+                "series_pointer_revision": "1",
+                "series_tail_mutation_revision": "0",
                 "backup_kind": "mls_history"
             }),
         ),

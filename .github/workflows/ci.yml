@@ -257,7 +257,7 @@ jobs:
     # direction, including active spec entries missing from ARTIFACT_BACKED_*.
     # R3 sync (spec @ b47ff6ec): coverage extended to the new agent event
     # kinds (ak.agent.draft.propose, ak.agent.action_request,
-    # ak.agent.action_{approve,reject}), the ak.self.call.media.exchange.issue_token.v1
+    # ak.agent.action_{approve,reject}), the ak.self.call.media_token.exchange.issue.v1
     # operation, and the new media-service-binding / accountable_to.strict_reject
     # profiles. See CONTRIBUTING.md ("Coverage gates layered on top") for the
     # list of coverage gates and how to run them locally.

@@ -23,7 +23,7 @@ pub struct UnsignedAccountStatusRecord {
     pub account_authority_id: DidCoreId,
     pub account_id: AccountId,
     pub principal_control_realm_id: RealmId,
-    pub binding_version: u64,
+    pub binding_revision: u64,
     pub status_sequence: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub previous_account_status_record_id: Option<AccountStatusRecordId>,
@@ -50,7 +50,7 @@ impl UnsignedAccountStatusRecord {
             ));
         }
         self.account_id.validate()?;
-        if self.binding_version == 0 || self.status_sequence == 0 {
+        if self.binding_revision == 0 || self.status_sequence == 0 {
             return Err(WireError::Protocol(
                 "account status record bounds are invalid".into(),
             ));
@@ -145,13 +145,14 @@ impl UnsignedAccountStatusRecord {
 
     pub fn attach_proof(self, proof: PayloadProof) -> Result<AccountStatusRecord> {
         self.canonical_proof_binding_bytes(&proof.unsigned())?;
+        let account_status_record_id = self.record_id()?;
         let record = AccountStatusRecord {
-            account_status_record_id: self.record_id()?,
             schema: self.schema,
+            account_status_record_id,
             account_authority_id: self.account_authority_id,
             account_id: self.account_id,
             principal_control_realm_id: self.principal_control_realm_id,
-            binding_version: self.binding_version,
+            binding_revision: self.binding_revision,
             status_sequence: self.status_sequence,
             previous_account_status_record_id: self.previous_account_status_record_id,
             status: self.status,
@@ -175,7 +176,7 @@ pub struct AccountStatusRecord {
     pub account_authority_id: DidCoreId,
     pub account_id: AccountId,
     pub principal_control_realm_id: RealmId,
-    pub binding_version: u64,
+    pub binding_revision: u64,
     pub status_sequence: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -210,7 +211,7 @@ impl AccountStatusRecord {
             account_authority_id: self.account_authority_id.clone(),
             account_id: self.account_id.clone(),
             principal_control_realm_id: self.principal_control_realm_id.clone(),
-            binding_version: self.binding_version,
+            binding_revision: self.binding_revision,
             status_sequence: self.status_sequence,
             previous_account_status_record_id: self.previous_account_status_record_id.clone(),
             status: self.status,
@@ -376,8 +377,8 @@ impl AccountStatusReceipt {
         self.proof.validate_production()?;
         let expected_digest = self.payload_digest()?;
         if self.proof.payload_digest.as_ref() != Some(&expected_digest)
-            || self.proof.jws.is_none()
-            || self.proof.signature.is_some()
+            || self.proof.signature.is_none()
+            || self.proof.jws.is_some()
             || self.proof.created_at != self.accepted_at
             || self.proof.domain.is_some()
             || self.proof.audience.is_some()

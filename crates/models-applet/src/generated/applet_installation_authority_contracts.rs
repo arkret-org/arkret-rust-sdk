@@ -16,7 +16,8 @@ pub struct AppletAuthorityMaterialRequestBody {
     pub grant_ids: Vec<arkret_wire::GrantId>,
 }
 
-/// Counterpart: `applet-authority-material.schema.json#/$defs/response_body`.
+/// Counterpart:
+/// `applet-authority-material.schema.json#/$defs/applet_authority_material_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

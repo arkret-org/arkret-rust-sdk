@@ -284,7 +284,7 @@ struct OpenMlsIdentityStateSnapshot {
 /// GroupContext extension codes belong to a different registry context.
 pub const ENDPOINT_AUTH_BUNDLE_EXTENSION_TYPE: u16 = 0xF1C2;
 
-pub fn endpoint_auth_bundle_id_from_key_package_bytes(
+pub fn endpoint_bundle_id_from_key_package_bytes(
     bytes: &[u8],
 ) -> Result<Option<arkret_wire::EndpointAuthBundleId>> {
     let package = parse_active_key_package(&OpenMlsRustCrypto::default(), bytes)?;
@@ -500,7 +500,7 @@ impl ArkretMlsIdentity {
             .add(openmls::prelude::Extension::Unknown(
                 ENDPOINT_AUTH_BUNDLE_EXTENSION_TYPE,
                 openmls::prelude::UnknownExtension(
-                    entry.endpoint_auth_bundle_id.as_str().as_bytes().to_vec(),
+                    entry.endpoint_bundle_id.as_str().as_bytes().to_vec(),
                 ),
             ))
             .map_err(mls_error)?;
@@ -611,6 +611,7 @@ impl ArkretMlsIdentity {
                 agent_key_scope_digest: Hash::new(arkret_canonical::sha256_digest(b"codec-only"))
                     .map_err(mls_error)?,
             },
+            candidate_issued_at: at,
             not_before: at,
             expires_at: at + jiff::SignedDuration::from_hours((30) * 24),
             candidate_pop_signature: bytes(&[0; 64])?,
@@ -624,7 +625,7 @@ impl ArkretMlsIdentity {
         )?;
         countersign_endpoint_capability(&mut cert, &anchor_seed)?;
         entry.bundle.capability_certificates.push(cert);
-        entry.endpoint_auth_bundle_id = entry.bundle.content_id()?;
+        entry.endpoint_bundle_id = entry.bundle.content_id()?;
         Self::new_agent(
             actor_id,
             verification_method,

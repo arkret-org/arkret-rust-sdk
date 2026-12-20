@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=189
+// Entries: registered=192
 
 use serde::{Deserialize, Serialize};
 
@@ -31,10 +31,10 @@ pub enum ServiceOperationId {
     GateAccountCommandRegisterV1,
     GateAccountDevicePairingCommandApproveV1,
     GateAccountDevicePairingCommandClaimCodeV1,
-    GateAccountDevicePairingCommandConfirmV1,
     GateAccountDevicePairingCommandCreateV1,
-    GateAccountDevicePairingCommandProposeV1,
     GateAccountErasureRequestCommandCreateV1,
+    GateAccountErasureRequestCommandRecoverV1,
+    GateAccountErasureRequestResourceGetV1,
     GateAccountIdentityCreationCommandAbandonV1,
     GateAccountReadOnboardingV1,
     GateAccountRecoveryCompletionGrantCommandIssueV1,
@@ -53,6 +53,7 @@ pub enum ServiceOperationId {
     OpenServiceResolutionResourceGetV1,
     PeerAccountStatusCommandSubmitV1,
     PeerAccountStatusReadResolveV1,
+    PeerAgentActionRequestCommandSettleV1,
     PeerAppletConfigurationCommandSubmitV1,
     PeerCallInvitationCommandRelayV1,
     PeerCallInvitationAdmissionReadResolveV1,
@@ -107,6 +108,8 @@ pub enum ServiceOperationId {
     SelfAccountDataResourceGetV1,
     SelfActorPrivateEventsCommandSubmitV1,
     SelfActorProfileReadResolveV1,
+    SelfAgentActionRequestCommandSettleV1,
+    SelfAgentActionRequestReadListV1,
     SelfAgentCommandProvisionV1,
     SelfAgentParticipationResourceGetV1,
     SelfAgentReadListV1,
@@ -121,6 +124,7 @@ pub enum ServiceOperationId {
     SelfBlobCommandUploadV1,
     SelfBlobResourceGetV1,
     SelfBlobResourceHeadV1,
+    SelfCallIceConfigurationReadResolveV1,
     SelfCallInvitationCommandSendV1,
     SelfCallMediaTokenExchangeIssueV1,
     SelfCommittedEventDeliveryStatusResourceGetV1,
@@ -151,12 +155,12 @@ pub enum ServiceOperationId {
     SelfInviteReceivePolicyResourceGetV1,
     SelfInviteReceivePolicyResourceReplaceV1,
     SelfInvitesCommandDispatchV1,
+    SelfKeysBackupCommandEraseV1,
+    SelfKeysBackupCommandUnlockV1,
     SelfKeysBackupDeleteChallengeCommandIssueV1,
+    SelfKeysBackupReadListV1,
+    SelfKeysBackupResourceReplaceV1,
     SelfKeysBackupUnlockChallengeCommandIssueV1,
-    SelfKeysBackupsCommandEraseV1,
-    SelfKeysBackupsCommandUnlockV1,
-    SelfKeysBackupsReadListV1,
-    SelfKeysBackupsResourceReplaceV1,
     SelfKeysKeypackageClaimReadResolveV1,
     SelfKeysKeypackageDisposalReadResolveV1,
     SelfKeysKeypackagesCommandClaimV1,
@@ -184,7 +188,6 @@ pub enum ServiceOperationId {
     SelfRecoverySessionCommandCreateV1,
     SelfRecoverySessionProofCommandSubmitV1,
     SelfRecoverySessionResourceGetV1,
-    SelfRtcIceConfigurationReadResolveV1,
     SelfSecurityTransactionCommandContinueV1,
     SelfSecurityTransactionCommandCreateV1,
     SelfSecurityTransactionResourceGetV1,
@@ -223,10 +226,10 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::GATE_ACCOUNT_COMMAND_REGISTER_V1,
     ServiceOperationId::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_APPROVE_V1,
     ServiceOperationId::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CLAIM_CODE_V1,
-    ServiceOperationId::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CONFIRM_V1,
     ServiceOperationId::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CREATE_V1,
-    ServiceOperationId::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_PROPOSE_V1,
     ServiceOperationId::GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_CREATE_V1,
+    ServiceOperationId::GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_RECOVER_V1,
+    ServiceOperationId::GATE_ACCOUNT_ERASURE_REQUEST_RESOURCE_GET_V1,
     ServiceOperationId::GATE_ACCOUNT_IDENTITY_CREATION_COMMAND_ABANDON_V1,
     ServiceOperationId::GATE_ACCOUNT_READ_ONBOARDING_V1,
     ServiceOperationId::GATE_ACCOUNT_RECOVERY_COMPLETION_GRANT_COMMAND_ISSUE_V1,
@@ -245,6 +248,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::OPEN_SERVICE_RESOLUTION_RESOURCE_GET_V1,
     ServiceOperationId::PEER_ACCOUNT_STATUS_COMMAND_SUBMIT_V1,
     ServiceOperationId::PEER_ACCOUNT_STATUS_READ_RESOLVE_V1,
+    ServiceOperationId::PEER_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1,
     ServiceOperationId::PEER_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1,
     ServiceOperationId::PEER_CALL_INVITATION_COMMAND_RELAY_V1,
     ServiceOperationId::PEER_CALL_INVITATION_ADMISSION_READ_RESOLVE_V1,
@@ -299,6 +303,8 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_ACCOUNT_DATA_RESOURCE_GET_V1,
     ServiceOperationId::SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1,
     ServiceOperationId::SELF_ACTOR_PROFILE_READ_RESOLVE_V1,
+    ServiceOperationId::SELF_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1,
+    ServiceOperationId::SELF_AGENT_ACTION_REQUEST_READ_LIST_V1,
     ServiceOperationId::SELF_AGENT_COMMAND_PROVISION_V1,
     ServiceOperationId::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1,
     ServiceOperationId::SELF_AGENT_READ_LIST_V1,
@@ -313,6 +319,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_BLOB_COMMAND_UPLOAD_V1,
     ServiceOperationId::SELF_BLOB_RESOURCE_GET_V1,
     ServiceOperationId::SELF_BLOB_RESOURCE_HEAD_V1,
+    ServiceOperationId::SELF_CALL_ICE_CONFIGURATION_READ_RESOLVE_V1,
     ServiceOperationId::SELF_CALL_INVITATION_COMMAND_SEND_V1,
     ServiceOperationId::SELF_CALL_MEDIA_TOKEN_EXCHANGE_ISSUE_V1,
     ServiceOperationId::SELF_COMMITTED_EVENT_DELIVERY_STATUS_RESOURCE_GET_V1,
@@ -343,12 +350,12 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_INVITE_RECEIVE_POLICY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_INVITE_RECEIVE_POLICY_RESOURCE_REPLACE_V1,
     ServiceOperationId::SELF_INVITES_COMMAND_DISPATCH_V1,
+    ServiceOperationId::SELF_KEYS_BACKUP_COMMAND_ERASE_V1,
+    ServiceOperationId::SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1,
     ServiceOperationId::SELF_KEYS_BACKUP_DELETE_CHALLENGE_COMMAND_ISSUE_V1,
+    ServiceOperationId::SELF_KEYS_BACKUP_READ_LIST_V1,
+    ServiceOperationId::SELF_KEYS_BACKUP_RESOURCE_REPLACE_V1,
     ServiceOperationId::SELF_KEYS_BACKUP_UNLOCK_CHALLENGE_COMMAND_ISSUE_V1,
-    ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_ERASE_V1,
-    ServiceOperationId::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1,
-    ServiceOperationId::SELF_KEYS_BACKUPS_READ_LIST_V1,
-    ServiceOperationId::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGE_CLAIM_READ_RESOLVE_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGE_DISPOSAL_READ_RESOLVE_V1,
     ServiceOperationId::SELF_KEYS_KEYPACKAGES_COMMAND_CLAIM_V1,
@@ -376,7 +383,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_RECOVERY_SESSION_COMMAND_CREATE_V1,
     ServiceOperationId::SELF_RECOVERY_SESSION_PROOF_COMMAND_SUBMIT_V1,
     ServiceOperationId::SELF_RECOVERY_SESSION_RESOURCE_GET_V1,
-    ServiceOperationId::SELF_RTC_ICE_CONFIGURATION_READ_RESOLVE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_COMMAND_CREATE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_RESOURCE_GET_V1,
@@ -455,10 +461,10 @@ impl ServiceOperationId {
         Self::GateAccountCommandRegisterV1,
         Self::GateAccountDevicePairingCommandApproveV1,
         Self::GateAccountDevicePairingCommandClaimCodeV1,
-        Self::GateAccountDevicePairingCommandConfirmV1,
         Self::GateAccountDevicePairingCommandCreateV1,
-        Self::GateAccountDevicePairingCommandProposeV1,
         Self::GateAccountErasureRequestCommandCreateV1,
+        Self::GateAccountErasureRequestCommandRecoverV1,
+        Self::GateAccountErasureRequestResourceGetV1,
         Self::GateAccountIdentityCreationCommandAbandonV1,
         Self::GateAccountReadOnboardingV1,
         Self::GateAccountRecoveryCompletionGrantCommandIssueV1,
@@ -477,6 +483,7 @@ impl ServiceOperationId {
         Self::OpenServiceResolutionResourceGetV1,
         Self::PeerAccountStatusCommandSubmitV1,
         Self::PeerAccountStatusReadResolveV1,
+        Self::PeerAgentActionRequestCommandSettleV1,
         Self::PeerAppletConfigurationCommandSubmitV1,
         Self::PeerCallInvitationCommandRelayV1,
         Self::PeerCallInvitationAdmissionReadResolveV1,
@@ -531,6 +538,8 @@ impl ServiceOperationId {
         Self::SelfAccountDataResourceGetV1,
         Self::SelfActorPrivateEventsCommandSubmitV1,
         Self::SelfActorProfileReadResolveV1,
+        Self::SelfAgentActionRequestCommandSettleV1,
+        Self::SelfAgentActionRequestReadListV1,
         Self::SelfAgentCommandProvisionV1,
         Self::SelfAgentParticipationResourceGetV1,
         Self::SelfAgentReadListV1,
@@ -545,6 +554,7 @@ impl ServiceOperationId {
         Self::SelfBlobCommandUploadV1,
         Self::SelfBlobResourceGetV1,
         Self::SelfBlobResourceHeadV1,
+        Self::SelfCallIceConfigurationReadResolveV1,
         Self::SelfCallInvitationCommandSendV1,
         Self::SelfCallMediaTokenExchangeIssueV1,
         Self::SelfCommittedEventDeliveryStatusResourceGetV1,
@@ -575,12 +585,12 @@ impl ServiceOperationId {
         Self::SelfInviteReceivePolicyResourceGetV1,
         Self::SelfInviteReceivePolicyResourceReplaceV1,
         Self::SelfInvitesCommandDispatchV1,
+        Self::SelfKeysBackupCommandEraseV1,
+        Self::SelfKeysBackupCommandUnlockV1,
         Self::SelfKeysBackupDeleteChallengeCommandIssueV1,
+        Self::SelfKeysBackupReadListV1,
+        Self::SelfKeysBackupResourceReplaceV1,
         Self::SelfKeysBackupUnlockChallengeCommandIssueV1,
-        Self::SelfKeysBackupsCommandEraseV1,
-        Self::SelfKeysBackupsCommandUnlockV1,
-        Self::SelfKeysBackupsReadListV1,
-        Self::SelfKeysBackupsResourceReplaceV1,
         Self::SelfKeysKeypackageClaimReadResolveV1,
         Self::SelfKeysKeypackageDisposalReadResolveV1,
         Self::SelfKeysKeypackagesCommandClaimV1,
@@ -608,7 +618,6 @@ impl ServiceOperationId {
         Self::SelfRecoverySessionCommandCreateV1,
         Self::SelfRecoverySessionProofCommandSubmitV1,
         Self::SelfRecoverySessionResourceGetV1,
-        Self::SelfRtcIceConfigurationReadResolveV1,
         Self::SelfSecurityTransactionCommandContinueV1,
         Self::SelfSecurityTransactionCommandCreateV1,
         Self::SelfSecurityTransactionResourceGetV1,
@@ -664,14 +673,14 @@ impl ServiceOperationId {
         "ak.gate.account.device_pairing.command.approve.v1";
     pub const GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CLAIM_CODE_V1: &'static str =
         "ak.gate.account.device_pairing.command.claim_code.v1";
-    pub const GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CONFIRM_V1: &'static str =
-        "ak.gate.account.device_pairing.command.confirm.v1";
     pub const GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CREATE_V1: &'static str =
         "ak.gate.account.device_pairing.command.create.v1";
-    pub const GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_PROPOSE_V1: &'static str =
-        "ak.gate.account.device_pairing.command.propose.v1";
     pub const GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_CREATE_V1: &'static str =
         "ak.gate.account.erasure_request.command.create.v1";
+    pub const GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_RECOVER_V1: &'static str =
+        "ak.gate.account.erasure_request.command.recover.v1";
+    pub const GATE_ACCOUNT_ERASURE_REQUEST_RESOURCE_GET_V1: &'static str =
+        "ak.gate.account.erasure_request.resource.get.v1";
     pub const GATE_ACCOUNT_IDENTITY_CREATION_COMMAND_ABANDON_V1: &'static str =
         "ak.gate.account.identity_creation.command.abandon.v1";
     pub const GATE_ACCOUNT_READ_ONBOARDING_V1: &'static str = "ak.gate.account.read.onboarding.v1";
@@ -707,6 +716,8 @@ impl ServiceOperationId {
         "ak.peer.account_status.command.submit.v1";
     pub const PEER_ACCOUNT_STATUS_READ_RESOLVE_V1: &'static str =
         "ak.peer.account_status.read.resolve.v1";
+    pub const PEER_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1: &'static str =
+        "ak.peer.agent.action_request.command.settle.v1";
     pub const PEER_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1: &'static str =
         "ak.peer.applet.configuration.command.submit.v1";
     pub const PEER_CALL_INVITATION_COMMAND_RELAY_V1: &'static str =
@@ -801,6 +812,10 @@ impl ServiceOperationId {
         "ak.self.actor_private_events.command.submit.v1";
     pub const SELF_ACTOR_PROFILE_READ_RESOLVE_V1: &'static str =
         "ak.self.actor_profile.read.resolve.v1";
+    pub const SELF_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1: &'static str =
+        "ak.self.agent.action_request.command.settle.v1";
+    pub const SELF_AGENT_ACTION_REQUEST_READ_LIST_V1: &'static str =
+        "ak.self.agent.action_request.read.list.v1";
     pub const SELF_AGENT_COMMAND_PROVISION_V1: &'static str = "ak.self.agent.command.provision.v1";
     pub const SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1: &'static str =
         "ak.self.agent.participation.resource.get.v1";
@@ -820,6 +835,8 @@ impl ServiceOperationId {
     pub const SELF_BLOB_COMMAND_UPLOAD_V1: &'static str = "ak.self.blob.command.upload.v1";
     pub const SELF_BLOB_RESOURCE_GET_V1: &'static str = "ak.self.blob.resource.get.v1";
     pub const SELF_BLOB_RESOURCE_HEAD_V1: &'static str = "ak.self.blob.resource.head.v1";
+    pub const SELF_CALL_ICE_CONFIGURATION_READ_RESOLVE_V1: &'static str =
+        "ak.self.call.ice_configuration.read.resolve.v1";
     pub const SELF_CALL_INVITATION_COMMAND_SEND_V1: &'static str =
         "ak.self.call.invitation.command.send.v1";
     pub const SELF_CALL_MEDIA_TOKEN_EXCHANGE_ISSUE_V1: &'static str =
@@ -872,17 +889,17 @@ impl ServiceOperationId {
         "ak.self.invite_receive_policy.resource.replace.v1";
     pub const SELF_INVITES_COMMAND_DISPATCH_V1: &'static str =
         "ak.self.invites.command.dispatch.v1";
+    pub const SELF_KEYS_BACKUP_COMMAND_ERASE_V1: &'static str =
+        "ak.self.keys.backup.command.erase.v1";
+    pub const SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1: &'static str =
+        "ak.self.keys.backup.command.unlock.v1";
     pub const SELF_KEYS_BACKUP_DELETE_CHALLENGE_COMMAND_ISSUE_V1: &'static str =
         "ak.self.keys.backup.delete_challenge.command.issue.v1";
+    pub const SELF_KEYS_BACKUP_READ_LIST_V1: &'static str = "ak.self.keys.backup.read.list.v1";
+    pub const SELF_KEYS_BACKUP_RESOURCE_REPLACE_V1: &'static str =
+        "ak.self.keys.backup.resource.replace.v1";
     pub const SELF_KEYS_BACKUP_UNLOCK_CHALLENGE_COMMAND_ISSUE_V1: &'static str =
         "ak.self.keys.backup.unlock_challenge.command.issue.v1";
-    pub const SELF_KEYS_BACKUPS_COMMAND_ERASE_V1: &'static str =
-        "ak.self.keys.backups.command.erase.v1";
-    pub const SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1: &'static str =
-        "ak.self.keys.backups.command.unlock.v1";
-    pub const SELF_KEYS_BACKUPS_READ_LIST_V1: &'static str = "ak.self.keys.backups.read.list.v1";
-    pub const SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1: &'static str =
-        "ak.self.keys.backups.resource.replace.v1";
     pub const SELF_KEYS_KEYPACKAGE_CLAIM_READ_RESOLVE_V1: &'static str =
         "ak.self.keys.keypackage_claim.read.resolve.v1";
     pub const SELF_KEYS_KEYPACKAGE_DISPOSAL_READ_RESOLVE_V1: &'static str =
@@ -932,8 +949,6 @@ impl ServiceOperationId {
         "ak.self.recovery_session.proof.command.submit.v1";
     pub const SELF_RECOVERY_SESSION_RESOURCE_GET_V1: &'static str =
         "ak.self.recovery_session.resource.get.v1";
-    pub const SELF_RTC_ICE_CONFIGURATION_READ_RESOLVE_V1: &'static str =
-        "ak.self.rtc.ice_configuration.read.resolve.v1";
     pub const SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1: &'static str =
         "ak.self.security_transaction.command.continue.v1";
     pub const SELF_SECURITY_TRANSACTION_COMMAND_CREATE_V1: &'static str =
@@ -996,17 +1011,17 @@ impl ServiceOperationId {
             Self::GateAccountDevicePairingCommandClaimCodeV1 => {
                 Self::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CLAIM_CODE_V1
             }
-            Self::GateAccountDevicePairingCommandConfirmV1 => {
-                Self::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CONFIRM_V1
-            }
             Self::GateAccountDevicePairingCommandCreateV1 => {
                 Self::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CREATE_V1
             }
-            Self::GateAccountDevicePairingCommandProposeV1 => {
-                Self::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_PROPOSE_V1
-            }
             Self::GateAccountErasureRequestCommandCreateV1 => {
                 Self::GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_CREATE_V1
+            }
+            Self::GateAccountErasureRequestCommandRecoverV1 => {
+                Self::GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_RECOVER_V1
+            }
+            Self::GateAccountErasureRequestResourceGetV1 => {
+                Self::GATE_ACCOUNT_ERASURE_REQUEST_RESOURCE_GET_V1
             }
             Self::GateAccountIdentityCreationCommandAbandonV1 => {
                 Self::GATE_ACCOUNT_IDENTITY_CREATION_COMMAND_ABANDON_V1
@@ -1048,6 +1063,9 @@ impl ServiceOperationId {
             }
             Self::PeerAccountStatusCommandSubmitV1 => Self::PEER_ACCOUNT_STATUS_COMMAND_SUBMIT_V1,
             Self::PeerAccountStatusReadResolveV1 => Self::PEER_ACCOUNT_STATUS_READ_RESOLVE_V1,
+            Self::PeerAgentActionRequestCommandSettleV1 => {
+                Self::PEER_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1
+            }
             Self::PeerAppletConfigurationCommandSubmitV1 => {
                 Self::PEER_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1
             }
@@ -1146,6 +1164,10 @@ impl ServiceOperationId {
                 Self::SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1
             }
             Self::SelfActorProfileReadResolveV1 => Self::SELF_ACTOR_PROFILE_READ_RESOLVE_V1,
+            Self::SelfAgentActionRequestCommandSettleV1 => {
+                Self::SELF_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1
+            }
+            Self::SelfAgentActionRequestReadListV1 => Self::SELF_AGENT_ACTION_REQUEST_READ_LIST_V1,
             Self::SelfAgentCommandProvisionV1 => Self::SELF_AGENT_COMMAND_PROVISION_V1,
             Self::SelfAgentParticipationResourceGetV1 => {
                 Self::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1
@@ -1166,6 +1188,9 @@ impl ServiceOperationId {
             Self::SelfBlobCommandUploadV1 => Self::SELF_BLOB_COMMAND_UPLOAD_V1,
             Self::SelfBlobResourceGetV1 => Self::SELF_BLOB_RESOURCE_GET_V1,
             Self::SelfBlobResourceHeadV1 => Self::SELF_BLOB_RESOURCE_HEAD_V1,
+            Self::SelfCallIceConfigurationReadResolveV1 => {
+                Self::SELF_CALL_ICE_CONFIGURATION_READ_RESOLVE_V1
+            }
             Self::SelfCallInvitationCommandSendV1 => Self::SELF_CALL_INVITATION_COMMAND_SEND_V1,
             Self::SelfCallMediaTokenExchangeIssueV1 => {
                 Self::SELF_CALL_MEDIA_TOKEN_EXCHANGE_ISSUE_V1
@@ -1214,16 +1239,16 @@ impl ServiceOperationId {
                 Self::SELF_INVITE_RECEIVE_POLICY_RESOURCE_REPLACE_V1
             }
             Self::SelfInvitesCommandDispatchV1 => Self::SELF_INVITES_COMMAND_DISPATCH_V1,
+            Self::SelfKeysBackupCommandEraseV1 => Self::SELF_KEYS_BACKUP_COMMAND_ERASE_V1,
+            Self::SelfKeysBackupCommandUnlockV1 => Self::SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1,
             Self::SelfKeysBackupDeleteChallengeCommandIssueV1 => {
                 Self::SELF_KEYS_BACKUP_DELETE_CHALLENGE_COMMAND_ISSUE_V1
             }
+            Self::SelfKeysBackupReadListV1 => Self::SELF_KEYS_BACKUP_READ_LIST_V1,
+            Self::SelfKeysBackupResourceReplaceV1 => Self::SELF_KEYS_BACKUP_RESOURCE_REPLACE_V1,
             Self::SelfKeysBackupUnlockChallengeCommandIssueV1 => {
                 Self::SELF_KEYS_BACKUP_UNLOCK_CHALLENGE_COMMAND_ISSUE_V1
             }
-            Self::SelfKeysBackupsCommandEraseV1 => Self::SELF_KEYS_BACKUPS_COMMAND_ERASE_V1,
-            Self::SelfKeysBackupsCommandUnlockV1 => Self::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1,
-            Self::SelfKeysBackupsReadListV1 => Self::SELF_KEYS_BACKUPS_READ_LIST_V1,
-            Self::SelfKeysBackupsResourceReplaceV1 => Self::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1,
             Self::SelfKeysKeypackageClaimReadResolveV1 => {
                 Self::SELF_KEYS_KEYPACKAGE_CLAIM_READ_RESOLVE_V1
             }
@@ -1283,9 +1308,6 @@ impl ServiceOperationId {
                 Self::SELF_RECOVERY_SESSION_PROOF_COMMAND_SUBMIT_V1
             }
             Self::SelfRecoverySessionResourceGetV1 => Self::SELF_RECOVERY_SESSION_RESOURCE_GET_V1,
-            Self::SelfRtcIceConfigurationReadResolveV1 => {
-                Self::SELF_RTC_ICE_CONFIGURATION_READ_RESOLVE_V1
-            }
             Self::SelfSecurityTransactionCommandContinueV1 => {
                 Self::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1
             }
@@ -1356,17 +1378,17 @@ impl ServiceOperationId {
             Self::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CLAIM_CODE_V1 => {
                 Some(Self::GateAccountDevicePairingCommandClaimCodeV1)
             }
-            Self::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CONFIRM_V1 => {
-                Some(Self::GateAccountDevicePairingCommandConfirmV1)
-            }
             Self::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CREATE_V1 => {
                 Some(Self::GateAccountDevicePairingCommandCreateV1)
             }
-            Self::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_PROPOSE_V1 => {
-                Some(Self::GateAccountDevicePairingCommandProposeV1)
-            }
             Self::GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_CREATE_V1 => {
                 Some(Self::GateAccountErasureRequestCommandCreateV1)
+            }
+            Self::GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_RECOVER_V1 => {
+                Some(Self::GateAccountErasureRequestCommandRecoverV1)
+            }
+            Self::GATE_ACCOUNT_ERASURE_REQUEST_RESOURCE_GET_V1 => {
+                Some(Self::GateAccountErasureRequestResourceGetV1)
             }
             Self::GATE_ACCOUNT_IDENTITY_CREATION_COMMAND_ABANDON_V1 => {
                 Some(Self::GateAccountIdentityCreationCommandAbandonV1)
@@ -1410,6 +1432,9 @@ impl ServiceOperationId {
                 Some(Self::PeerAccountStatusCommandSubmitV1)
             }
             Self::PEER_ACCOUNT_STATUS_READ_RESOLVE_V1 => Some(Self::PeerAccountStatusReadResolveV1),
+            Self::PEER_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1 => {
+                Some(Self::PeerAgentActionRequestCommandSettleV1)
+            }
             Self::PEER_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1 => {
                 Some(Self::PeerAppletConfigurationCommandSubmitV1)
             }
@@ -1522,6 +1547,12 @@ impl ServiceOperationId {
                 Some(Self::SelfActorPrivateEventsCommandSubmitV1)
             }
             Self::SELF_ACTOR_PROFILE_READ_RESOLVE_V1 => Some(Self::SelfActorProfileReadResolveV1),
+            Self::SELF_AGENT_ACTION_REQUEST_COMMAND_SETTLE_V1 => {
+                Some(Self::SelfAgentActionRequestCommandSettleV1)
+            }
+            Self::SELF_AGENT_ACTION_REQUEST_READ_LIST_V1 => {
+                Some(Self::SelfAgentActionRequestReadListV1)
+            }
             Self::SELF_AGENT_COMMAND_PROVISION_V1 => Some(Self::SelfAgentCommandProvisionV1),
             Self::SELF_AGENT_PARTICIPATION_RESOURCE_GET_V1 => {
                 Some(Self::SelfAgentParticipationResourceGetV1)
@@ -1542,6 +1573,9 @@ impl ServiceOperationId {
             Self::SELF_BLOB_COMMAND_UPLOAD_V1 => Some(Self::SelfBlobCommandUploadV1),
             Self::SELF_BLOB_RESOURCE_GET_V1 => Some(Self::SelfBlobResourceGetV1),
             Self::SELF_BLOB_RESOURCE_HEAD_V1 => Some(Self::SelfBlobResourceHeadV1),
+            Self::SELF_CALL_ICE_CONFIGURATION_READ_RESOLVE_V1 => {
+                Some(Self::SelfCallIceConfigurationReadResolveV1)
+            }
             Self::SELF_CALL_INVITATION_COMMAND_SEND_V1 => {
                 Some(Self::SelfCallInvitationCommandSendV1)
             }
@@ -1604,17 +1638,17 @@ impl ServiceOperationId {
                 Some(Self::SelfInviteReceivePolicyResourceReplaceV1)
             }
             Self::SELF_INVITES_COMMAND_DISPATCH_V1 => Some(Self::SelfInvitesCommandDispatchV1),
+            Self::SELF_KEYS_BACKUP_COMMAND_ERASE_V1 => Some(Self::SelfKeysBackupCommandEraseV1),
+            Self::SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1 => Some(Self::SelfKeysBackupCommandUnlockV1),
             Self::SELF_KEYS_BACKUP_DELETE_CHALLENGE_COMMAND_ISSUE_V1 => {
                 Some(Self::SelfKeysBackupDeleteChallengeCommandIssueV1)
             }
+            Self::SELF_KEYS_BACKUP_READ_LIST_V1 => Some(Self::SelfKeysBackupReadListV1),
+            Self::SELF_KEYS_BACKUP_RESOURCE_REPLACE_V1 => {
+                Some(Self::SelfKeysBackupResourceReplaceV1)
+            }
             Self::SELF_KEYS_BACKUP_UNLOCK_CHALLENGE_COMMAND_ISSUE_V1 => {
                 Some(Self::SelfKeysBackupUnlockChallengeCommandIssueV1)
-            }
-            Self::SELF_KEYS_BACKUPS_COMMAND_ERASE_V1 => Some(Self::SelfKeysBackupsCommandEraseV1),
-            Self::SELF_KEYS_BACKUPS_COMMAND_UNLOCK_V1 => Some(Self::SelfKeysBackupsCommandUnlockV1),
-            Self::SELF_KEYS_BACKUPS_READ_LIST_V1 => Some(Self::SelfKeysBackupsReadListV1),
-            Self::SELF_KEYS_BACKUPS_RESOURCE_REPLACE_V1 => {
-                Some(Self::SelfKeysBackupsResourceReplaceV1)
             }
             Self::SELF_KEYS_KEYPACKAGE_CLAIM_READ_RESOLVE_V1 => {
                 Some(Self::SelfKeysKeypackageClaimReadResolveV1)
@@ -1684,9 +1718,6 @@ impl ServiceOperationId {
             }
             Self::SELF_RECOVERY_SESSION_RESOURCE_GET_V1 => {
                 Some(Self::SelfRecoverySessionResourceGetV1)
-            }
-            Self::SELF_RTC_ICE_CONFIGURATION_READ_RESOLVE_V1 => {
-                Some(Self::SelfRtcIceConfigurationReadResolveV1)
             }
             Self::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1 => {
                 Some(Self::SelfSecurityTransactionCommandContinueV1)
@@ -1814,14 +1845,14 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         http_path: "/_arkret/edge/applets/{applet_id}/authority-material/resolve",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
+        success_shape_kind: "typed_response",
         idempotency_mechanism: None,
         retry_safe: None,
         request_schema_ref: Some(
             "schemas/applet-authority-material.schema.json#/$defs/applet_authority_material_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/applet-authority-material.schema.json#/$defs/response_body",
+            "schemas/applet-authority-material.schema.json#/$defs/applet_authority_material_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
@@ -1837,14 +1868,14 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         http_path: "/_arkret/edge/applets/configurations/execute",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
+        success_shape_kind: "typed_response",
         idempotency_mechanism: Some("canonical_hash"),
         retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/applet-configuration-operations.schema.json#/$defs/applet_configuration_execution_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/applet-configuration-operations.schema.json#/$defs/execution_response_body",
+            "schemas/applet-configuration-operations.schema.json#/$defs/applet_configuration_execution_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
@@ -2271,31 +2302,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::GateAccountDevicePairingCommandConfirmV1,
-        http_method: "POST",
-        http_path: "/_arkret/gate/account/device-pairings/confirm",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("idempotency_key"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/device-pairing.schema.json#/$defs/device_pairing_confirm_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/device-pairing.schema.json#/$defs/device_pairing_status_response_body",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.device_pairing.command.confirm.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_pairing_candidate_exchange_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::GateAccountDevicePairingCommandCreateV1,
         http_method: "POST",
         http_path: "/_arkret/gate/account/device-pairings",
@@ -2321,31 +2327,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::GateAccountDevicePairingCommandProposeV1,
-        http_method: "POST",
-        http_path: "/_arkret/gate/account/device-pairings/propose",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("idempotency_key"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/device-pairing.schema.json#/$defs/device_pairing_propose_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/device-pairing.schema.json#/$defs/device_pairing_status_response_body",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.device_pairing.command.propose.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_pairing_candidate_exchange_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::GateAccountErasureRequestCommandCreateV1,
         http_method: "POST",
         http_path: "/_arkret/gate/account/erasure-requests",
@@ -2365,6 +2346,50 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("records_only_a_service_local_erasure_intent_no_event_is_authored"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::GateAccountErasureRequestCommandRecoverV1,
+        http_method: "POST",
+        http_path: "/_arkret/gate/account/erasure-requests/recover",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("none"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/account-operations.schema.json#/$defs/account_erasure_recover_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/account-operations.schema.json#/$defs/account_request_erasure_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("reads_only_the_existing_account_erasure_application_and_its_receipts"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::GateAccountErasureRequestResourceGetV1,
+        http_method: "GET",
+        http_path: "/_arkret/gate/account/erasure-requests/{request_id}",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: None,
+        response_schema_ref: Some(
+            "schemas/account-operations.schema.json#/$defs/account_erasure_status_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("reads_only_the_existing_account_erasure_application_and_its_receipts"),
             branch_contract_json: None,
         }),
     },
@@ -2575,7 +2600,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/device-pairing.schema.json#/$defs/device_pairing_resolve_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/device-pairing.schema.json#/$defs/device_pairing_bootstrap",
+            "schemas/device-pairing.schema.json#/$defs/device_pairing_resolve_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: None,
@@ -2738,19 +2763,44 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::PeerAgentActionRequestCommandSettleV1,
+        http_method: "POST",
+        http_path: "/_arkret/peer/agent-action-requests/settle",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: Some(131072),
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("object_id"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/agent-operations.schema.json#/$defs/agent_action_request_settle_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/agent-operations.schema.json#/$defs/agent_action_request_decision",
+        ),
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some(
+                "service_local_terminal_decision_under_the_original_request_event_lock_no_client_event",
+            ),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::PeerAppletConfigurationCommandSubmitV1,
         http_method: "POST",
-        http_path: "/_arkret/peer/applets/{applet_id}/configuration",
+        http_path: "/_arkret/peer/applets/{applet_id}/configurations",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: Some(262144),
-        success_shape_kind: "schema_resource",
+        success_shape_kind: "typed_response",
         idempotency_mechanism: Some("canonical_hash"),
         retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/applet-configuration-operations.schema.json#/$defs/peer_applet_configuration_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/applet-configuration-operations.schema.json#/$defs/response_body",
+            "schemas/applet-configuration-operations.schema.json#/$defs/applet_configuration_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
@@ -2765,7 +2815,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::PeerCallInvitationCommandRelayV1,
         http_method: "POST",
-        http_path: "/_arkret/peer/rtc/invitations/relay",
+        http_path: "/_arkret/peer/calls/invitations/relay",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: Some(131072),
         success_shape_kind: "schema_resource",
@@ -2788,7 +2838,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::PeerCallInvitationAdmissionReadResolveV1,
         http_method: "POST",
-        http_path: "/_arkret/peer/rtc/invitations/admission/resolve",
+        http_path: "/_arkret/peer/calls/invitations/admission/resolve",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: Some(131072),
         success_shape_kind: "schema_resource",
@@ -2811,7 +2861,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
         http_method: "POST",
-        http_path: "/_arkret/peer/rtc/media-tokens/issue",
+        http_path: "/_arkret/peer/calls/media-tokens/issue",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "schema_resource",
@@ -3868,6 +3918,47 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfAgentActionRequestCommandSettleV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/agent-action-requests/settle",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("object_id"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/agent-operations.schema.json#/$defs/agent_action_request_settle_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/agent-operations.schema.json#/$defs/agent_action_request_decision",
+        ),
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some(
+                "service_local_terminal_decision_under_the_original_request_event_lock_no_client_event",
+            ),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfAgentActionRequestReadListV1,
+        http_method: "GET",
+        http_path: "/_arkret/self/agent-action-requests",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: None,
+        response_schema_ref: Some(
+            "schemas/agent-operations.schema.json#/$defs/agent_action_request_page",
+        ),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAgentCommandProvisionV1,
         http_method: "POST",
         http_path: "/_arkret/self/agents",
@@ -3996,17 +4087,17 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAppletConfigurationCommandSubmitV1,
         http_method: "POST",
-        http_path: "/_arkret/self/applets/{applet_id}/configuration",
+        http_path: "/_arkret/self/applets/{applet_id}/configurations",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
+        success_shape_kind: "typed_response",
         idempotency_mechanism: Some("canonical_hash"),
         retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/applet-configuration-operations.schema.json#/$defs/applet_configuration_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/applet-configuration-operations.schema.json#/$defs/response_body",
+            "schemas/applet-configuration-operations.schema.json#/$defs/applet_configuration_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
@@ -4161,9 +4252,25 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfCallIceConfigurationReadResolveV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/calls/ice-configurations/resolve",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: Some(
+            "schemas/media-operations.schema.json#/$defs/media_ice_configuration_request_body",
+        ),
+        response_schema_ref: Some("schemas/media-ice-configuration-response-body.schema.json"),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfCallInvitationCommandSendV1,
         http_method: "POST",
-        http_path: "/_arkret/self/rtc/invitations",
+        http_path: "/_arkret/self/calls/invitations",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: Some(131072),
         success_shape_kind: "schema_resource",
@@ -4186,7 +4293,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
         http_method: "POST",
-        http_path: "/_arkret/self/rtc/media-tokens/issue",
+        http_path: "/_arkret/self/calls/media-tokens/issue",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "schema_resource",
@@ -4801,6 +4908,50 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfKeysBackupCommandEraseV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/keys/backups/{backup_id}/erase",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "empty_response",
+        idempotency_mechanism: Some("canonical_hash"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/keys-operations.schema.json#/$defs/keys_backups_delete_request_body",
+        ),
+        response_schema_ref: None,
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfKeysBackupCommandUnlockV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/keys/backups/{backup_id}/unlock",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: Some("canonical_hash"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/keys-operations.schema.json#/$defs/keys_backups_unlock_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/keys-operations.schema.json#/$defs/keys_backups_unlock_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
         http_method: "POST",
         http_path: "/_arkret/self/keys/backups/{backup_id}/delete-challenges",
@@ -4824,74 +4975,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/keys/backups/{backup_id}/unlock-challenges",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfKeysBackupsCommandEraseV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/keys/backups/{backup_id}/erase",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "empty_response",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_backups_delete_request_body",
-        ),
-        response_schema_ref: None,
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfKeysBackupsCommandUnlockV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/keys/backups/{backup_id}/unlock",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_backups_unlock_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_backups_unlock_response_body",
-        ),
-        uncertain_outcome: None,
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfKeysBackupsReadListV1,
+        id: ServiceOperationId::SelfKeysBackupReadListV1,
         http_method: "GET",
         http_path: "/_arkret/self/keys/backups",
         body_class: Some("non_streaming_json"),
@@ -4907,7 +4991,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfKeysBackupsResourceReplaceV1,
+        id: ServiceOperationId::SelfKeysBackupResourceReplaceV1,
         http_method: "PUT",
         http_path: "/_arkret/self/keys/backups/{backup_id}",
         body_class: Some("non_streaming_json"),
@@ -4918,6 +5002,29 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         request_schema_ref: Some("schemas/key-backup.schema.json#/$defs/upload"),
         response_schema_ref: Some(
             "schemas/keys-operations.schema.json#/$defs/keys_backups_replace_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/keys/backups/{backup_id}/unlock-challenges",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: Some("canonical_hash"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
@@ -5462,22 +5569,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/recovery-session.schema.json#/$defs/recovery_session_state",
         ),
-        uncertain_outcome: None,
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfRtcIceConfigurationReadResolveV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/rtc/ice-configurations/resolve",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/media-operations.schema.json#/$defs/media_ice_configuration_request_body",
-        ),
-        response_schema_ref: Some("schemas/media-ice-configuration-response-body.schema.json"),
         uncertain_outcome: None,
         durable_effect: None,
     },

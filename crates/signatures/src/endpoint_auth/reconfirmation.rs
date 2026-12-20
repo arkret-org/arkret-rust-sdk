@@ -1,11 +1,11 @@
 //! Holder-only reconfirmation after generation change. A valid request never grants a session.
 use arkret_canonical::Timestamp;
 use arkret_wire::{
-    DomainSeparationId, EndpointReconfirmationExchangeRequestBody as Exchange,
-    EndpointReconfirmationResponseBody as Response, EndpointSubject, Result,
+    DomainSeparationId, EndpointCapabilityCandidatePopInput,
+    EndpointReconfirmationExchangeRequestBody as Exchange,
+    EndpointReconfirmationResponseBody as Response, EndpointSubject, Hash, Result,
 };
 
-use super::candidate::EndpointCapabilityProposal;
 use super::{invalid, key_material, require_signature, transcript};
 
 pub fn verify_exchange(request: &Exchange, now: Timestamp) -> Result<()> {
@@ -93,18 +93,44 @@ pub fn sign_exchange(
     Ok(request)
 }
 
+pub fn candidate_pop_digest(candidate: &EndpointCapabilityCandidatePopInput) -> Result<Hash> {
+    Ok(Hash::new(arkret_canonical::canonical_sha256(candidate)?)?)
+}
+
+pub fn candidate_pop_signing_input(
+    candidate: &EndpointCapabilityCandidatePopInput,
+) -> Result<Vec<u8>> {
+    candidate.account_id.validate()?;
+    candidate.endpoint_subject.validate_shape()?;
+    if !(1..=9_007_199_254_740_991).contains(&candidate.device_generation) {
+        return Err(invalid("invalid endpoint candidate generation"));
+    }
+    transcript(
+        DomainSeparationId::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1,
+        candidate,
+        &[],
+        false,
+    )
+}
+
 /// Checks message bindings only. The consumer must verify the prefix against its own pins.
 pub fn verify_response_binding(response: &Response, now: Timestamp) -> Result<()> {
-    let proposal: EndpointCapabilityProposal = response.candidate.clone().into();
-    proposal.validate_exchange(now, 2)?;
+    let candidate = &response.candidate;
+    let signing_input = candidate_pop_signing_input(candidate)?;
+    if candidate.device_generation < 2
+        || candidate.candidate_issued_at > now + jiff::SignedDuration::from_secs(60)
+        || now - candidate.candidate_issued_at >= jiff::SignedDuration::from_secs(900)
+    {
+        return Err(invalid("stale or future candidate or rejected generation"));
+    }
     let prefix = &response.current_endpoint_auth_bundle;
     prefix.validate_shape()?;
     if matches!(
-        proposal.endpoint_subject,
+        candidate.endpoint_subject,
         EndpointSubject::EphemeralSession { .. }
-    ) || proposal.account_id != prefix.account_id
-        || proposal.digest()? != response.candidate_digest
-        || prefix.generation_entries.len() as u64 != proposal.device_generation
+    ) || candidate.account_id != prefix.account_id
+        || candidate_pop_digest(candidate)? != response.candidate_digest
+        || prefix.generation_entries.len() as u64 != candidate.device_generation
         || !prefix.capability_certificates.is_empty()
     {
         return Err(invalid(
@@ -112,7 +138,11 @@ pub fn verify_response_binding(response: &Response, now: Timestamp) -> Result<()
         ));
     }
     if let Some(signature) = &response.candidate_pop_signature {
-        proposal.with_candidate_pop(signature.clone())?.verify()?;
+        require_signature(
+            &signing_input,
+            signature,
+            &key_material(candidate.endpoint_subject.signing_key())?,
+        )?;
     }
     Ok(())
 }

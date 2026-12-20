@@ -77,12 +77,8 @@ impl PinAddPayload {
 
 impl PinOperation {
     pub fn from_event(event: &arkret_wire::Event) -> Result<Self> {
-        Self::from_payload(&event.kind, serde_json::to_value(&event.payload)?)
-    }
-
-    /// Decode an accepted projection using the original signed kind.
-    pub fn from_payload(kind: &arkret_wire::EventKind, value: Value) -> Result<Self> {
-        Ok(match kind {
+        let value = serde_json::to_value(&event.payload)?;
+        Ok(match &event.kind {
             arkret_wire::EventKind::PinAdd => Self::Add(serde_json::from_value(value)?),
             arkret_wire::EventKind::PinRemove => Self::Remove(serde_json::from_value(value)?),
             arkret_wire::EventKind::PinReorder => Self::Reorder(serde_json::from_value(value)?),

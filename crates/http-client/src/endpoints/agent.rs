@@ -368,7 +368,7 @@ fn verify_runtime_authorization(
     let issuer = event
         .account_device_producer()?
         .ok_or_else(|| runtime_invalid("controller device proof required"))?;
-    if entry.endpoint_auth_bundle_id != view.endpoint_auth_bundle_id
+    if entry.endpoint_bundle_id != view.endpoint_bundle_id
         || event.event_id != view.authorized_event_ref
         || commit.event_ref != event.event_id
         || commit.commit_id != connection.authority_commit_id
@@ -397,7 +397,7 @@ fn verify_runtime_authorization(
             != Some(payload.key_id.as_str())
         || payload.public_key.verification_method != payload.verification_method
         || payload.public_key.key.as_str() != arkret_canonical::base64url_encode(local_key)
-        || payload.endpoint_capability_cert.as_ref() != Some(leaf)
+        || payload.endpoint_capability_certificate.as_ref() != Some(leaf)
         || !payload
             .audience
             .iter()
@@ -579,6 +579,7 @@ mod tests {
             delegation_depth: 1,
             issuer_device_id: f.device_id.clone(),
             endpoint_subject: subject.clone(),
+            candidate_issued_at: now,
             not_before: now,
             expires_at: now + jiff::SignedDuration::from_hours(1),
         };
@@ -593,7 +594,7 @@ mod tests {
             .finish(&proposal, now, &anchor.anchor_signing_key, issuer)
             .unwrap();
         entry.bundle.capability_certificates.push(certificate);
-        entry.endpoint_auth_bundle_id = entry.bundle.content_id().unwrap();
+        entry.endpoint_bundle_id = entry.bundle.content_id().unwrap();
         let verify = |subject: &EndpointSubject, at, pins: &EndpointAuthPins| {
             let Ok(verifier) =
                 arkret_identity::WebvhEndpointVerifier::new(&entry, &f.account, at, pins)

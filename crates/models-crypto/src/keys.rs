@@ -4,7 +4,10 @@ use std::collections::BTreeMap;
 use std::num::NonZeroU64;
 
 use arkret_canonical::Timestamp;
-use arkret_wire::{AccountId, DeviceId, DidKey, EventId, Hash, NonEmptyString, ProtocolSignature};
+use arkret_wire::{
+    AccountId, Base64UrlString, DeviceId, Did, DidCoreId, DidKey, DidUrl, EndpointSubject, EventId,
+    Hash, NonEmptyString,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::artifacts_keys::QueryAccountDeviceSelector;
@@ -75,7 +78,7 @@ impl KeysQueryRequestBody {
 /// non-active devices from the rows of [`KeysQueryResponseBody::device_keys`].
 /// Shared device lifecycle status. Individual wire surfaces narrow the allowed
 /// variants in their own schema; for example, a keys-query attestation pins
-/// `keys-operations.schema.json#/$defs/device_projection_attestation_core/properties/device_status`
+/// `keys-operations.schema.json#/$defs/verified_device_projection/properties/device_status`
 /// to `active`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -99,72 +102,232 @@ pub struct DeviceGenerationState {
     pub current_device_generation: u64,
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DeviceProjectionAttestation {
-    pub attestation: DeviceProjectionAttestationCore,
-    pub proof: ProtocolSignature,
+/// Domain-separation prefix bytes of [`EndpointLivenessAttestation`]
+/// (`ak.endpoint_liveness_attestation.v1\n`).
+pub const ENDPOINT_LIVENESS_ATTESTATION_DOMAIN: &[u8] =
+    arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_ENDPOINT_LIVENESS_ATTESTATION_V1;
+
+/// Full 7-field endpoint projection deterministically recovered from a verified
+/// [`arkret_wire::EndpointAuthBundleEntry`] and [`EndpointLivenessAttestation`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecoveredEndpointDeviceProjection {
+    pub account_id: AccountId,
+    pub device_id: DeviceId,
+    pub signing_key_base64url: Base64UrlString,
+    pub trust_algorithms: Vec<NonEmptyString>,
+    pub min_chain_cert_expires_at: Option<Timestamp>,
+    pub projection: VerifiedDeviceProjection,
 }
 
-/// Proof context of [`DeviceProjectionAttestation`]. It is its own registered
-/// context and deliberately not the resolution attestation's: a signature made
-/// about an account's public resolution projection must never be
-/// reinterpretable as a statement about one of its devices.
-pub const DEVICE_PROJECTION_ATTESTATION_CONTEXT: &str =
-    arkret_wire::ProofContextId::DEVICE_PROJECTION_ATTESTATION_PROOF_V1;
-
-impl DeviceProjectionAttestation {
-    pub fn proof_signing_bytes(&self) -> arkret_wire::Result<Vec<u8>> {
-        let core = &self.attestation;
-        let payload_digest = Hash::new(arkret_canonical::canonical_sha256(
-            &serde_json::json!({"attestation": serde_json::to_value(core)?}),
-        )?)?;
-        let mut binding = serde_json::json!({
-            "context": DEVICE_PROJECTION_ATTESTATION_CONTEXT,
-            "payload_digest": payload_digest,
-            "account_id": core.account_id,
-            "device_id": core.device_id,
-            "device_signing_key_did": core.device_signing_key_did,
-            "hpke_key": core.hpke_key,
-            "device_authorize_event_id": core.device_authorize_event_id,
-            "authorized_device_generation": core.authorized_device_generation,
-            "device_status": core.device_status,
-            "attested_at": arkret_canonical::format_timestamp_canonical(core.attested_at),
-            "expires_at": arkret_canonical::format_timestamp_canonical(core.expires_at),
-            "verification_method": self.proof.verification_method,
-            "created_at": arkret_canonical::format_timestamp_canonical(self.proof.created_at),
-        });
-        if let Some(digest) = &core.owner_transfer_acceptance_intent_digest {
-            binding["owner_transfer_acceptance_intent_digest"] = serde_json::to_value(digest)?;
-        }
-        arkret_canonical::canonical_json_bytes(&binding)
-            .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))
+fn liveness_verifier_station(verification_method: &DidUrl) -> arkret_wire::Result<DidCoreId> {
+    let (bare, fragment) = verification_method
+        .as_str()
+        .rsplit_once('#')
+        .ok_or_else(|| {
+            arkret_wire::WireError::Protocol(
+                "endpoint liveness attestation verification method has no fragment".to_owned(),
+            )
+        })?;
+    if fragment.is_empty() {
+        return Err(arkret_wire::WireError::Protocol(
+            "endpoint liveness attestation verification method has an empty fragment".to_owned(),
+        ));
     }
+    let did = Did::new(bare.to_owned())?;
+    Ok(arkret_wire::project_did_to_core_id(&did)?)
 }
 
-impl ForwardDeviceProjectionAttestation {
-    pub fn proof_signing_bytes(&self) -> arkret_wire::Result<Vec<u8>> {
-        let core = &self.attestation;
-        let payload_digest = Hash::new(arkret_canonical::canonical_sha256(
-            &serde_json::json!({"attestation": serde_json::to_value(core)?}),
-        )?)?;
-        arkret_canonical::canonical_json_bytes(&serde_json::json!({
-            "context": DEVICE_PROJECTION_ATTESTATION_CONTEXT,
-            "payload_digest": payload_digest,
-            "account_id": core.account_id,
-            "device_id": core.device_id,
-            "device_signing_key_did": core.device_signing_key_did,
-            "hpke_key": core.hpke_key,
-            "device_authorize_event_id": core.device_authorize_event_id,
-            "authorized_device_generation": core.authorized_device_generation,
-            "device_status": core.device_status,
-            "attested_at": arkret_canonical::format_timestamp_canonical(core.attested_at),
-            "expires_at": arkret_canonical::format_timestamp_canonical(core.expires_at),
-            "verification_method": self.proof.verification_method,
-            "created_at": arkret_canonical::format_timestamp_canonical(self.proof.created_at),
-        }))
-        .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))
+impl EndpointLivenessAttestation {
+    pub fn signing_bytes(&self) -> arkret_wire::Result<Vec<u8>> {
+        #[derive(Serialize)]
+        struct Unsigned<'a> {
+            endpoint_bundle_id: &'a arkret_wire::EndpointAuthBundleId,
+            device_authorize_event_id: &'a EventId,
+            #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+            attested_at: Timestamp,
+            #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+            expires_at: Timestamp,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            owner_transfer_acceptance_intent_digest: &'a Option<Hash>,
+            verification_method: &'a DidUrl,
+        }
+        let jcs = arkret_canonical::canonical_json_bytes(&Unsigned {
+            endpoint_bundle_id: &self.endpoint_bundle_id,
+            device_authorize_event_id: &self.device_authorize_event_id,
+            attested_at: self.attested_at,
+            expires_at: self.expires_at,
+            owner_transfer_acceptance_intent_digest: &self.owner_transfer_acceptance_intent_digest,
+            verification_method: &self.verification_method,
+        })?;
+        let prefix = ENDPOINT_LIVENESS_ATTESTATION_DOMAIN;
+        let mut out = Vec::with_capacity(prefix.len() + jcs.len());
+        out.extend_from_slice(prefix);
+        out.extend_from_slice(&jcs);
+        Ok(out)
+    }
+
+    pub fn validate_liveness_window(
+        &self,
+        min_chain_cert_expires_at: Option<Timestamp>,
+    ) -> arkret_wire::Result<()> {
+        let span = self.expires_at - self.attested_at;
+        if self.attested_at >= self.expires_at || span > jiff::SignedDuration::from_secs(30) {
+            return Err(arkret_wire::WireError::Protocol(
+                "endpoint liveness attestation must satisfy 0 < expires_at - attested_at <= 30000ms"
+                    .to_owned(),
+            ));
+        }
+        if let Some(cap) = min_chain_cert_expires_at
+            && self.expires_at > cap
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "endpoint liveness attestation expires_at exceeds min_chain_cert_expires_at"
+                    .to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn validate_admission_clock(
+        &self,
+        min_chain_cert_expires_at: Option<Timestamp>,
+        now: Timestamp,
+    ) -> arkret_wire::Result<()> {
+        self.validate_liveness_window(min_chain_cert_expires_at)?;
+        if self.attested_at > now + jiff::SignedDuration::from_secs(60) {
+            return Err(arkret_wire::WireError::Protocol(
+                "endpoint liveness attestation attested_at exceeds 60000ms clock skew".to_owned(),
+            ));
+        }
+        if now >= self.expires_at {
+            return Err(arkret_wire::WireError::Protocol(
+                "endpoint liveness attestation is expired".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn recover_device_projection(
+        &self,
+        entry: &arkret_wire::EndpointAuthBundleEntry,
+    ) -> arkret_wire::Result<RecoveredEndpointDeviceProjection> {
+        if entry.endpoint_bundle_id != self.endpoint_bundle_id {
+            return Err(arkret_wire::WireError::Protocol(
+                "endpoint auth bundle entry ID differs from signed endpoint_bundle_id".to_owned(),
+            ));
+        }
+        entry.validate_content_address()?;
+        let bundle = &entry.bundle;
+        let station = liveness_verifier_station(&self.verification_method)?;
+        if station != bundle.account_id.station_id {
+            return Err(arkret_wire::WireError::Protocol(
+                "endpoint liveness attestation signer does not project onto account_id.station_id"
+                    .to_owned(),
+            ));
+        }
+        let anchor = &bundle
+            .generation_entries
+            .last()
+            .ok_or_else(|| {
+                arkret_wire::WireError::Protocol("endpoint auth bundle has no generation".into())
+            })?
+            .certificate;
+        let (device_id, signing_key, hpke_raw, algorithms, min_chain_cert_expires_at, window) =
+            if let Some(leaf) = bundle.capability_certificates.last() {
+                let EndpointSubject::HumanDevice {
+                    device_id,
+                    signing_key,
+                    hpke_key,
+                    algorithms,
+                } = &leaf.endpoint_subject
+                else {
+                    return Err(arkret_wire::WireError::Protocol(
+                        "endpoint liveness attestation requires a HumanDevice capability subject"
+                            .to_owned(),
+                    ));
+                };
+                let min_cap = bundle
+                    .capability_certificates
+                    .iter()
+                    .map(|cert| cert.expires_at)
+                    .min();
+                (
+                    device_id.clone(),
+                    signing_key.clone(),
+                    hpke_key.clone(),
+                    algorithms.as_slice(),
+                    min_cap,
+                    DeviceAuthorizationWindow {
+                        not_before: leaf.not_before,
+                        expires_at: min_cap,
+                    },
+                )
+            } else {
+                (
+                    anchor.anchor_device_id.clone(),
+                    anchor.anchor_signing_key.clone(),
+                    anchor.anchor_hpke_key.clone(),
+                    anchor.anchor_algorithms.as_slice(),
+                    None,
+                    DeviceAuthorizationWindow {
+                        not_before: anchor.issued_at,
+                        expires_at: None,
+                    },
+                )
+            };
+        self.validate_liveness_window(min_chain_cert_expires_at)?;
+        if self.attested_at < window.not_before {
+            return Err(arkret_wire::WireError::Protocol(
+                "endpoint liveness attestation predates the authorization window".to_owned(),
+            ));
+        }
+        let raw_ed = arkret_canonical::base64url_decode(signing_key.as_str())?;
+        let raw_ed: [u8; 32] = raw_ed.try_into().map_err(|_| {
+            arkret_wire::WireError::Protocol("device signing key must be 32 bytes".to_owned())
+        })?;
+        let device_signing_key_did = DidKey::new(format!(
+            "did:key:{}",
+            arkret_canonical::ed25519_pubkey_to_did_key_multibase(&raw_ed)
+        ))
+        .map_err(|reason| arkret_wire::WireError::Protocol(reason.to_owned()))?;
+        let raw_hpke = arkret_canonical::base64url_decode(hpke_raw.as_str())?;
+        if raw_hpke.len() != 32 {
+            return Err(arkret_wire::WireError::Protocol(
+                "device HPKE key must be 32 bytes".to_owned(),
+            ));
+        }
+        let mut x25519_multicodec = Vec::with_capacity(34);
+        x25519_multicodec.extend_from_slice(&[0xec, 0x01]);
+        x25519_multicodec.extend_from_slice(&raw_hpke);
+        let hpke_key = NonEmptyString::new(arkret_canonical::encode_multibase_base58btc(
+            &x25519_multicodec,
+        ))
+        .map_err(|reason| arkret_wire::WireError::Protocol(reason.to_owned()))?;
+        let trust_algorithms = algorithms
+            .iter()
+            .cloned()
+            .map(|alg| {
+                NonEmptyString::new(alg)
+                    .map_err(|reason| arkret_wire::WireError::Protocol(reason.to_owned()))
+            })
+            .collect::<arkret_wire::Result<Vec<_>>>()?;
+        Ok(RecoveredEndpointDeviceProjection {
+            account_id: bundle.account_id.clone(),
+            device_id,
+            signing_key_base64url: signing_key,
+            trust_algorithms,
+            min_chain_cert_expires_at,
+            projection: VerifiedDeviceProjection {
+                device_signing_key_did,
+                hpke_key,
+                device_authorize_event_id: self.device_authorize_event_id.clone(),
+                authorized_device_generation: anchor.device_generation,
+                device_status: DeviceStatus::Active,
+                attested_at: self.attested_at,
+                expires_at: self.expires_at,
+                authorization_window: window,
+            },
+        })
     }
 }
 
@@ -212,85 +375,98 @@ impl DeviceKeyView {
 
 impl PeerDeviceKeyView {
     /// Return whether this device is usable in the reducer's current accepted
-    /// generation.
-    ///
-    /// This is the generation half of the §8.2 gate only. A caller MUST also
-    /// verify the attestation proof before treating the attested keys as usable;
-    /// `arkret-signatures` owns that half because it needs the serving Station's DID Document.
-    pub fn is_usable_in_generation(&self, generation: Option<&DeviceGenerationState>) -> bool {
-        let attested = &self.device_projection_attestation.attestation;
-        if attested.device_status != DeviceStatus::Active {
+    /// generation after recovering its projection from the bundle entry.
+    pub fn is_usable_in_generation(
+        &self,
+        entry: &arkret_wire::EndpointAuthBundleEntry,
+        generation: Option<&DeviceGenerationState>,
+    ) -> bool {
+        let Ok(recovered) = self
+            .endpoint_liveness_attestation
+            .recover_device_projection(entry)
+        else {
+            return false;
+        };
+        if recovered.projection.device_status != DeviceStatus::Active {
             return false;
         }
         match generation {
-            Some(state) => attested.authorized_device_generation == state.current_device_generation,
+            Some(state) => {
+                recovered.projection.authorized_device_generation == state.current_device_generation
+            }
             None => false,
         }
     }
 
-    /// Bind the attestation to the `(account_id, device_id)` map keys it travels under.
-    ///
-    /// This does not verify the detached proof; it rejects a swapped or edited
-    /// row before a caller spends a signature check on it.
+    /// Bind the row's outer bundle coordinate and origin-Station proof DID to
+    /// the enclosing `account_id` before consulting bundle dictionaries.
     pub fn validate_attestation_binding(
         &self,
         account_id: &AccountId,
-        device_id: &DeviceId,
+        _device_id: &DeviceId,
     ) -> arkret_wire::Result<()> {
         self.signer_evidence_ref.content_digest()?;
-        let core = &self.device_projection_attestation.attestation;
-        if self.endpoint_auth_bundle_id != core.endpoint_auth_bundle_id
-            || &core.account_id != account_id
-            || &core.device_id != device_id
+        let attestation = &self.endpoint_liveness_attestation;
+        if self.endpoint_bundle_id != attestation.endpoint_bundle_id {
+            return Err(arkret_wire::WireError::Protocol(
+                "peer device key row endpoint_bundle_id differs from signed attestation".to_owned(),
+            ));
+        }
+        if liveness_verifier_station(&attestation.verification_method)? != account_id.station_id {
+            return Err(arkret_wire::WireError::Protocol(
+                "endpoint liveness attestation signer does not project onto account_id.station_id"
+                    .to_owned(),
+            ));
+        }
+        attestation.validate_liveness_window(None)
+    }
+
+    /// Recover and verify all 7 endpoint projection fields against `(account_id, device_id)`.
+    pub fn validate_bundle_binding(
+        &self,
+        entry: &arkret_wire::EndpointAuthBundleEntry,
+        account_id: &AccountId,
+        device_id: &DeviceId,
+    ) -> arkret_wire::Result<RecoveredEndpointDeviceProjection> {
+        self.validate_attestation_binding(account_id, device_id)?;
+        let recovered = self
+            .endpoint_liveness_attestation
+            .recover_device_projection(entry)?;
+        if &recovered.account_id != account_id
+            || &recovered.device_id != device_id
+            || recovered.trust_algorithms != self.trust_algorithms
         {
             return Err(arkret_wire::WireError::Protocol(
-                "device projection attestation addresses a different (account, device)".to_owned(),
+                "recovered endpoint bundle projection differs from enclosing (account, device, algorithms)"
+                    .to_owned(),
             ));
         }
-        if core.device_status != DeviceStatus::Active {
-            return Err(arkret_wire::WireError::Protocol(
-                "device projection attestation does not attest a usable device".to_owned(),
-            ));
-        }
-        if core.attested_at >= core.expires_at {
-            return Err(arkret_wire::WireError::Protocol(
-                "device projection attestation is not a positive validity window".to_owned(),
-            ));
-        }
-        Ok(())
+        Ok(recovered)
     }
 
     /// Project the verified peer row onto the restricted client-facing shape.
-    ///
-    /// The caller MUST have verified `device_projection_attestation` against
-    /// the origin Station's DID Document first; this only prunes what the
-    /// client is allowed to see.
     pub fn project_verified_row(
         &self,
+        entry: &arkret_wire::EndpointAuthBundleEntry,
         account_id: &AccountId,
         device_id: &DeviceId,
     ) -> arkret_wire::Result<DeviceKeyView> {
-        self.validate_attestation_binding(account_id, device_id)?;
-        let core = &self.device_projection_attestation.attestation;
-        if core.owner_transfer_acceptance_intent_digest.is_some() {
+        let recovered = self.validate_bundle_binding(entry, account_id, device_id)?;
+        if self
+            .endpoint_liveness_attestation
+            .owner_transfer_acceptance_intent_digest
+            .is_some()
+        {
             return Err(arkret_wire::WireError::Protocol(
-                "finite owner transfer source cannot be projected as an ordinary client directory row".into(),
+                "finite owner transfer source cannot be projected as an ordinary client directory row"
+                    .into(),
             ));
         }
         Ok(DeviceKeyView {
-            endpoint_auth_bundle_id: core.endpoint_auth_bundle_id.clone(),
+            endpoint_bundle_id: self.endpoint_bundle_id.clone(),
             signer_evidence_ref: self.signer_evidence_ref.clone(),
             trust_algorithms: self.trust_algorithms.clone(),
-            device_projection: VerifiedDeviceProjection {
-                device_signing_key_did: core.device_signing_key_did.clone(),
-                hpke_key: core.hpke_key.clone(),
-                device_authorize_event_id: core.device_authorize_event_id.clone(),
-                authorized_device_generation: core.authorized_device_generation,
-                device_status: core.device_status,
-                attested_at: core.attested_at,
-                expires_at: core.expires_at,
-                authorization_window: core.authorization_window.clone(),
-            },
+            device_projection: recovered.projection,
         })
     }
 }
@@ -598,7 +774,7 @@ impl PeerKeysQueryRequestBody {
 
     /// Every selected target belongs to one destination Station, which the
     /// caller MUST have authenticated as `Destination-Service-ID`.
-    pub fn destination_station_id(&self) -> arkret_wire::Result<&arkret_wire::DidCoreId> {
+    pub fn destination_station_id(&self) -> arkret_wire::Result<&DidCoreId> {
         let first = self
             .device_keys
             .first()
@@ -624,7 +800,7 @@ impl PeerKeysQueryRequestBody {
 /// Success body of `ak.peer.keys.read.lookup.v1`.
 ///
 /// The destination adds no response signature layer: every row carries the
-/// origin's own `device_projection_attestation`, which the requesting Station
+/// origin's own `endpoint_liveness_attestation`, which the requesting Station
 /// verifies before handing the client a restricted typed result.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -746,19 +922,32 @@ impl PeerKeysQueryResponseBody {
             .transpose()?;
         for account in &self.device_keys {
             for (device_id, row) in &account.device_keys {
-                let core = &row.device_projection_attestation.attestation;
-                if core.owner_transfer_acceptance_intent_digest != expected_intent_digest {
+                let attestation = &row.endpoint_liveness_attestation;
+                if attestation.owner_transfer_acceptance_intent_digest != expected_intent_digest {
                     return Err(arkret_wire::WireError::Protocol(
                         "peer key row does not bind its requested finite purpose".into(),
                     ));
                 }
+                if !self.endpoint_auth_bundles.is_empty() {
+                    let entry = self
+                        .endpoint_auth_bundles
+                        .iter()
+                        .find(|entry| entry.endpoint_bundle_id == row.endpoint_bundle_id)
+                        .ok_or_else(|| {
+                            arkret_wire::WireError::Protocol(
+                                "peer keys query response omits required endpoint_auth_bundle"
+                                    .into(),
+                            )
+                        })?;
+                    row.validate_bundle_binding(entry, &account.account_id, device_id)?;
+                } else {
+                    row.validate_attestation_binding(&account.account_id, device_id)?;
+                }
                 if expected_intent_digest.is_some()
-                    && (core.account_id != account.account_id
-                        || &core.device_id != device_id
-                        || !request.device_keys.iter().any(|selection| {
-                            selection.account_id == account.account_id
-                                && selection.device_ids.contains(device_id)
-                        }))
+                    && !request.device_keys.iter().any(|selection| {
+                        selection.account_id == account.account_id
+                            && selection.device_ids.contains(device_id)
+                    })
                 {
                     return Err(arkret_wire::WireError::Protocol(
                         "owner transfer peer row is not the exact selected Account/Device".into(),
@@ -794,25 +983,6 @@ mod device_generation_tests;
 
 #[cfg(test)]
 mod peer_keys_query_tests;
-
-impl ForwardDeviceProjectionAttestationCore {
-    pub fn validate_event_authorization(&self) -> arkret_wire::Result<()> {
-        let source = &self.event_authorization;
-        if !source.forward_body_digest.as_str().starts_with("sha256:")
-            || source.authorization_ref.event_id != self.device_authorize_event_id
-            || !matches!(
-                &source.authorization_ref.stream_ref,
-                arkret_wire::StreamRef::Realm { .. }
-            )
-            || source.authorization_ref.stream_position > source.revision.stream_position
-            || (source.authorization_ref.commit_id == source.revision.commit_id
-                && source.authorization_ref.stream_position != source.revision.stream_position)
-        {
-            return Err(arkret_wire::WireError::Protocol("forward device attestation does not bind an exact covering original authorization source".into()));
-        }
-        Ok(())
-    }
-}
 
 include!("generated/keys_contracts.rs");
 

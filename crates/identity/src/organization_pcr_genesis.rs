@@ -396,13 +396,14 @@ pub fn verify_organization_genesis_signer_fact(
     // Finite root approvals establish G independently; delegation establishes S.
     // Neither branch may use G's own Commit to invent Org intent or an S key.
     let submission = EventAdmissionSubmission {
-        recovery_policy_approval: None,
-        mls_group_state_material: None,
-        mls_join_admission_receipt: None,
-        membership_compensation_delegation: None,
         event: full.event.clone(),
         approval_signatures: fact.approval_signatures.clone(),
+        mls_join_admission_receipt: None,
+        mls_join_timeout_compensation: None,
+        mls_group_state_material: None,
+        recovery_policy_approval: None,
         agent_runtime_key_claim: None,
+        request_attestation: None,
     };
     let original = verify_organization_pcr_genesis_authority(
         &submission,
@@ -525,7 +526,11 @@ pub fn verify_organization_pcr_genesis_source(
                     .ok_or_else(|| signature("original Org executor Device evidence is absent"))?;
                 let original =
                 crate::account_device_signer_evidence::verify_forwarded_account_device_signer_fact(
-                    (evidence, &request.service_resolutions),
+                    (
+                        evidence,
+                        &request.service_resolutions,
+                        &request.endpoint_auth_bundles,
+                    ),
                     event,
                     source,
                     governor,

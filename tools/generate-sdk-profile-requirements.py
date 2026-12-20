@@ -137,6 +137,8 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
     }
     if not registered_event_kinds:
         raise ValueError("event-kind registry has no active event kinds")
+    bundles = {b["operation_bundle_id"]: b["members"]
+               for b in contract_registry.get("operation_registry", {}).get("operation_bundles", [])}
     requirements = artifact.get("profile_requirements")
     if not isinstance(requirements, dict):
         raise ValueError("conformance profile artifact lacks profile_requirements")
@@ -182,12 +184,20 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
         "}",
         "",
         "#[derive(Clone, Copy, Debug, PartialEq, Eq)]",
+        "pub struct ConditionalOperationRequirement {",
+        "    pub condition: &'static str,",
+        "    pub bundle_id: Option<&'static str>,",
+        "    pub requirement: ProfileOperationRequirement,",
+        "}",
+        "",
+        "#[derive(Clone, Copy, Debug, PartialEq, Eq)]",
         "pub struct ProfileRequirements {",
         "    pub pcr_governance_policy_json: Option<&'static str>,",
         "    pub profile_id: &'static str,",
         "    pub inherits: &'static [&'static str],",
         "    pub enforcement_phases: &'static [ProfileEnforcementPhase],",
         "    pub operation_requirements: &'static [ProfileOperationRequirement],",
+        "    pub conditional_operations: &'static [ConditionalOperationRequirement],",
         "    pub required_event_kinds: &'static [&'static str],",
         "    pub realm_event_kind_allowlist: Option<&'static [&'static str]>,",
         "    pub required_schemas: &'static [&'static str],",
@@ -219,6 +229,17 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
         constraints = list(row.get("required_constraint_kinds", []))
         constraints.extend(row.get("required_constraint_subkinds", []))
         ops = ", ".join(operation_requirement(item) for item in row["operation_requirements"])
+        conditional = []
+        for condition, group in row.get("conditional_operation_requirements", {}).items():
+            entries = [(None, req) for req in group["operations"]]
+            for direction in ("provide", "consume"):
+                for bundle in group[direction]:
+                    entries.extend((bundle, dict(direction=direction, **m)) for m in bundles[bundle])
+            for bundle, req in entries:
+                source = "None" if bundle is None else f"Some({json.dumps(bundle)})"
+                conditional.append("ConditionalOperationRequirement { "
+                                   f"condition: {json.dumps(condition)}, bundle_id: {source}, "
+                                   f"requirement: {operation_requirement(req)} }}")
         phases = ", ".join(phase(item) for item in row["enforcement_phases"])
         rules = ", ".join(
             non_event_rule(item, registered_event_kinds)
@@ -242,6 +263,7 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
                 f"            inherits: {rust_slice(row.get('inherits', []))},",
                 f"            enforcement_phases: &[{phases}],",
                 f"            operation_requirements: &[{ops}],",
+                f"            conditional_operations: &[{', '.join(conditional)}],",
                 "            required_event_kinds: "
                 f"{event_kind_slice(row.get('required_event_kinds', []), registered_event_kinds)},",
                 f"            realm_event_kind_allowlist: {allowlist},",

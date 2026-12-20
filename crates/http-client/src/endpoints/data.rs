@@ -816,12 +816,12 @@ impl Client {
 
     pub async fn receive_device_messages(
         &self,
-        after: Option<&str>,
+        cursor: Option<&str>,
         limit: Option<u32>,
     ) -> Result<DeviceMessagesGetResponseBody> {
         let mut builder = self.operation_request(Operation::SelfDeviceMessagesReadListV1)?;
-        if let Some(after) = after {
-            builder = builder.query(&[("after", after)]);
+        if let Some(cursor) = cursor {
+            builder = builder.query(&[("cursor", cursor)]);
         }
         if let Some(limit) = limit {
             builder = builder.query(&[("limit", limit)]);

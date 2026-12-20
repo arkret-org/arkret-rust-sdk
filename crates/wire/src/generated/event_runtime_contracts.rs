@@ -24,6 +24,21 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::ACTOR_PROFILE_CREATE,
+        id_source: Some(EventIdSource::EventDerived),
+        derived_id_kinds: &["actor_profile"],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::ACTOR_PROFILE_REALM_OVERRIDE,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::ACTOR_PROFILE_UPDATE,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::AGENT_ACTION_APPROVE,
         id_source: None,
         derived_id_kinds: &[],
@@ -35,6 +50,11 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::AGENT_ACTION_REQUEST,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::AGENT_DEACTIVATE,
         id_source: None,
         derived_id_kinds: &[],
     },
@@ -59,7 +79,17 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::AGENT_PAUSE,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::AGENT_PROVISION,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::AGENT_RESUME,
         id_source: None,
         derived_id_kinds: &[],
     },
@@ -304,21 +334,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::PROFILE_CREATE,
-        id_source: Some(EventIdSource::EventDerived),
-        derived_id_kinds: &["actor_profile"],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::PROFILE_REALM_OVERRIDE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::PROFILE_UPDATE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REACTION_ADD,
         id_source: None,
         derived_id_kinds: &[],
@@ -397,6 +412,11 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         event_kind: event_kind_str::REALM_CREATE,
         id_source: Some(EventIdSource::EventDerived),
         derived_id_kinds: &["realm"],
+    },
+    EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::REALM_DEFAULT_STRAND_SET,
+        id_source: None,
+        derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_DISCOVERY,
@@ -494,11 +514,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_SET_DEFAULT_STRAND,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_TOMBSTONE,
         id_source: None,
         derived_id_kinds: &[],
@@ -560,21 +575,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SCOPE_READ_RECEIPT_POLICY,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::SELF_AGENT_DEACTIVATE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::SELF_AGENT_PAUSE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::SELF_AGENT_RESUME,
         id_source: None,
         derived_id_kinds: &[],
     },

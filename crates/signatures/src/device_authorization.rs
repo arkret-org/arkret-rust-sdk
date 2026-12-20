@@ -104,10 +104,21 @@ mod tests {
                 hpke_key: key([4; 32]),
                 algorithms: vec!["Ed25519".to_owned()],
             },
+            candidate_issued_at: now,
             not_before: now,
             expires_at: now + SignedDuration::from_hours((10) * 24),
         };
         let input = frozen.signing_input().unwrap();
+        let mut different_path = frozen.clone();
+        different_path.delegation_depth = 2;
+        different_path.not_before = now - SignedDuration::from_secs(30);
+        assert_eq!(input, different_path.signing_input().unwrap());
+        assert_ne!(frozen.digest().unwrap(), different_path.digest().unwrap());
+        assert!(
+            frozen
+                .validate_exchange(now + SignedDuration::from_secs(900), 2)
+                .is_err()
+        );
         let pop = sign_endpoint_input(&input, &[3; 32]).unwrap();
         let proof = frozen.clone().with_candidate_pop(pop.clone()).unwrap();
         let mut replaced = frozen.clone();
@@ -131,6 +142,21 @@ mod tests {
             "authorization_binding_kind":"reconfirmation","device_signature":pop,"endpoint_capability_certificate":cert,
         });
         let payload: DeviceAuthorizePayload = serde_json::from_value(value.clone()).unwrap();
+        let capability = payload.endpoint_capability_certificate.as_ref().unwrap();
+        let admit = |seconds, depth, parent, request| {
+            capability.validate_first_acceptance(
+                now + SignedDuration::from_secs(seconds),
+                depth,
+                parent,
+                request,
+            )
+        };
+        assert!(admit(899, 0, None, None).is_ok());
+        assert!(admit(900, 0, None, None).is_err());
+        assert!(admit(-1, 0, None, None).is_err());
+        assert!(admit(0, 1, None, None).is_err());
+        assert!(admit(0, 0, Some(now), None).is_err());
+        assert!(admit(0, 0, None, Some(now)).is_err());
         assert_eq!(
             payload.device_possession_signature_input(&account).unwrap(),
             input

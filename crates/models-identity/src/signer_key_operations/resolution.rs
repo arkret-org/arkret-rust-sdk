@@ -28,7 +28,7 @@ impl Serialize for SignerKeyResolution {
                     authorized_device_generation: Some(*authorized_device_generation),
                     applet_admission: applet_admission.as_deref(),
                     ghost_binding: ghost_binding.as_deref(),
-                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
+                    endpoint_bundle_id: self.endpoint_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
@@ -48,7 +48,7 @@ impl Serialize for SignerKeyResolution {
                     authorized_device_generation: None,
                     applet_admission: None,
                     ghost_binding: None,
-                    endpoint_auth_bundle_id: None,
+                    endpoint_bundle_id: None,
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
@@ -72,7 +72,7 @@ impl Serialize for SignerKeyResolution {
                     authorized_device_generation: None,
                     applet_admission: None,
                     ghost_binding: None,
-                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
+                    endpoint_bundle_id: self.endpoint_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
@@ -96,7 +96,7 @@ impl Serialize for SignerKeyResolution {
                     authorized_device_generation: None,
                     applet_admission: None,
                     ghost_binding: None,
-                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
+                    endpoint_bundle_id: self.endpoint_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Committed(key)),
@@ -131,7 +131,7 @@ impl Serialize for SignerKeyResolution {
                     authorized_device_generation: None,
                     applet_admission: None,
                     ghost_binding: None,
-                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
+                    endpoint_bundle_id: self.endpoint_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Committed(key)),
@@ -159,7 +159,7 @@ impl Serialize for SignerKeyResolution {
                     authorized_device_generation: None,
                     applet_admission: None,
                     ghost_binding: None,
-                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
+                    endpoint_bundle_id: self.endpoint_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Service(key)),
@@ -187,7 +187,7 @@ impl Serialize for SignerKeyResolution {
                     authorized_device_generation: None,
                     applet_admission: None,
                     ghost_binding: None,
-                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
+                    endpoint_bundle_id: self.endpoint_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::CallService(key)),
@@ -216,7 +216,7 @@ impl Serialize for SignerKeyResolution {
                     authorized_device_generation: None,
                     applet_admission: None,
                     ghost_binding: None,
-                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
+                    endpoint_bundle_id: self.endpoint_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
@@ -246,7 +246,7 @@ impl Serialize for SignerKeyResolution {
                     authorized_device_generation: None,
                     applet_admission: None,
                     ghost_binding: None,
-                    endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
+                    endpoint_bundle_id: self.endpoint_bundle_id(),
                     selector,
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Committed(key)),
@@ -259,7 +259,7 @@ impl Serialize for SignerKeyResolution {
                 authorized_device_generation: None,
                 applet_admission: None,
                 ghost_binding: None,
-                endpoint_auth_bundle_id: self.endpoint_auth_bundle_id(),
+                endpoint_bundle_id: self.endpoint_bundle_id(),
                 selector,
                 status: SignerKeyQueryStatus::Unavailable,
                 key: None,
@@ -291,7 +291,7 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
                 "unexpected historical Applet evidence",
             ));
         }
-        if wire.endpoint_auth_bundle_id.is_some()
+        if wire.endpoint_bundle_id.is_some()
             && (matches!(wire.status, SignerKeyQueryStatus::Unavailable)
                 || !matches!(
                     wire.selector,
@@ -320,7 +320,7 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
                         sender: HistoricalSignerKeyQuerySender::AccountDevice { .. },
                     },
                 ) => Ok(Self::CompensationDeviceResolved {
-                    endpoint_auth_bundle_id: wire.endpoint_auth_bundle_id.ok_or_else(|| {
+                    endpoint_bundle_id: wire.endpoint_bundle_id.ok_or_else(|| {
                         serde::de::Error::custom(
                             "user signer lacks an endpoint authorization bundle ID",
                         )
@@ -398,7 +398,7 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
             ) =>
             {
                 Ok(Self::CurrentDeviceResolved {
-                    endpoint_auth_bundle_id: wire.endpoint_auth_bundle_id.ok_or_else(|| {
+                    endpoint_bundle_id: wire.endpoint_bundle_id.ok_or_else(|| {
                         serde::de::Error::custom(
                             "user signer lacks an endpoint authorization bundle ID",
                         )
@@ -419,7 +419,7 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
             ) =>
             {
                 Ok(Self::CurrentResolved {
-                    endpoint_auth_bundle_id: wire.endpoint_auth_bundle_id.ok_or_else(|| {
+                    endpoint_bundle_id: wire.endpoint_bundle_id.ok_or_else(|| {
                         serde::de::Error::custom(
                             "user signer lacks an endpoint authorization bundle ID",
                         )
@@ -445,7 +445,7 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
                 ) =>
             {
                 Ok(Self::HistoricalResolved {
-                    endpoint_auth_bundle_id: wire.endpoint_auth_bundle_id.ok_or_else(|| {
+                    endpoint_bundle_id: wire.endpoint_bundle_id.ok_or_else(|| {
                         serde::de::Error::custom(
                             "user signer lacks an endpoint authorization bundle ID",
                         )

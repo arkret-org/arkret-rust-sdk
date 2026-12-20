@@ -119,11 +119,11 @@ fn agent_participation_cas_revision_roundtrips_as_decimal_strings() {
     });
     assert!(serde_json::from_value::<ActorPrivateEventSubmitResponseBody>(bad_zero).is_err());
 
-    // Push route keeps integer safe revision.
+    // Push route uses canonical decimal positive uint64 revision.
     let push_outcome = json!({
         "event_kind": "ak.device.push_route",
         "accepted_event_id": event_id,
-        "revision": 9_007_199_254_740_991_u64
+        "revision": "9007199254740991"
     });
     assert!(serde_json::from_value::<ActorPrivateEventSubmitResponseBody>(push_outcome).is_ok());
 }

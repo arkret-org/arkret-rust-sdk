@@ -131,11 +131,6 @@
       "rationale": "SDK author input request omits the schema, Realm and timestamps derived by the reducer from the accepted create Event; the resulting profile has a separate normative wire type."
     },
     {
-      "rust_type": "crates/identity/src/mls_join_delegation.rs::JoinDelegationAcknowledgement",
-      "classification": "sdk_local_contract",
-      "rationale": "Local custody acknowledgment on the original authenticated channel; constructed from the admission id and digest of the actual signed delegation."
-    },
-    {
       "rust_type": "crates/identity/src/realm_actor_backup_handover.rs::PrivateHandoverCheckpoint",
       "classification": "sdk_local_contract",
       "rationale": "Private checkpoint serialized in the handover implementation and loaded at the exact checkpoint decoder before restoring secret local recovery state."
@@ -608,7 +603,7 @@
       "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
     },
     {
-      "rust_type": "crates/models-crypto/src/encrypted_envelope.rs::EncryptedEnvelopeRoutingContext",
+      "rust_type": "crates/wire/src/encrypted_envelope.rs::EncryptedEnvelopeRoutingContext",
       "schema_owners": [
         "encrypted-envelope.schema.json#/$defs/routing_context"
       ],
@@ -906,22 +901,22 @@
       "rationale": "Private serialized recurrence cursor binds version, TZDB, schedule revision heads and range for verification by the matching local decoder."
     },
     {
-      "rust_type": "crates/models-crypto/src/content_history.rs::ResolvedContentContext",
+      "rust_type": "crates/wire/src/encrypted_envelope.rs::ResolvedContentContext",
       "classification": "sdk_local_contract",
       "rationale": "Source explicitly defines local storage material after independently resolving the epoch root; the signed compact context cannot supply its own authority root."
     },
     {
-      "rust_type": "crates/models-crypto/src/encrypted_envelope.rs::EventContentMaterial",
+      "rust_type": "crates/wire/src/encrypted_envelope.rs::EventContentMaterial",
       "classification": "sdk_local_contract",
       "rationale": "Source explicitly defines required pre-frozen local staging inputs resolved from original accepted authority; carrier is never accepted as independent source evidence."
     },
     {
-      "rust_type": "crates/models-crypto/src/encrypted_envelope.rs::EventContentRoutingContext",
+      "rust_type": "crates/wire/src/encrypted_envelope.rs::EventContentRoutingContext",
       "classification": "sdk_local_contract",
       "rationale": "Reconstructed routing branch included in the authenticated pre-encryption header rather than a separately advertised operation."
     },
     {
-      "rust_type": "crates/models-crypto/src/encrypted_envelope.rs::EventContentPreEncryptionHeader",
+      "rust_type": "crates/wire/src/encrypted_envelope.rs::EventContentPreEncryptionHeader",
       "classification": "sdk_local_contract",
       "rationale": "Closed authenticated-data object reconstructed before seal/open, distinct from the encrypted-envelope wire object as documented on the type."
     },
@@ -968,14 +963,14 @@
     {
       "rust_type": "crates/models-applet/src/applet/configuration.rs::AppletConfigurationExecutionResponseBody",
       "schema_owners": [
-        "applet-configuration-operations.schema.json#/$defs/execution_response_body"
+        "applet-configuration-operations.schema.json#/$defs/applet_configuration_execution_response_body"
       ],
       "rationale": "The named normative carrier or inline member has been matched to the source declaration by module context and every serialized property; audit verifies all listed closed branches on subsequent runs."
     },
     {
       "rust_type": "crates/models-applet/src/applet/configuration.rs::AppletConfigurationResponseBody",
       "schema_owners": [
-        "applet-configuration-operations.schema.json#/$defs/response_body"
+        "applet-configuration-operations.schema.json#/$defs/applet_configuration_response_body"
       ],
       "rationale": "The named normative carrier or inline member has been matched to the source declaration by module context and every serialized property; audit verifies all listed closed branches on subsequent runs."
     },
@@ -1312,14 +1307,6 @@
       "rationale": "Private validating Event decoder with all registered shared envelope fields."
     },
     {
-      "rust_type": "crates/wire/src/operation_types.rs::WireSignature",
-      "schema_owners": [
-        "principal-operations.schema.json#/$defs/signature",
-        "agent-requested-scope-disclosure.schema.json#/$defs/disclosure_proof"
-      ],
-      "rationale": "ProtocolSignature decoder with exact verification_method, created_at, jws and compact detached JWS validation."
-    },
-    {
       "rust_type": "crates/wire/src/primitives/proofs.rs::PayloadProof",
       "schema_owners": [
         "event-envelope.schema.json#/$defs/proof"
@@ -1554,6 +1541,11 @@
       "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::NotificationEventSource",
       "classification": "composed_wire_contract",
       "rationale": "Local factored source member flattened into Notification. NotificationWire is the validating complete wire deserializer; no nested source object is transmitted."
+    },
+    {
+      "rust_type": "crates/signatures/src/endpoint_auth/candidate.rs::EndpointCapabilityProposal",
+      "classification": "sdk_local_contract",
+      "rationale": "Local in-memory builder input used to derive candidate PoP and assemble an EndpointCapabilityCert; wire pairing and reconfirmation exchange EndpointCapabilityCandidatePopInput instead."
     },
     {
       "rust_type": "crates/signatures/src/endpoint_auth/candidate.rs::EndpointCapabilityCandidateProof",
@@ -2005,7 +1997,7 @@
       "rationale": "Private factored Error body chooses connection/channel by presence of channel_id after outer frame discriminator has been consumed."
     },
     {
-      "rust_type": "crates/models-crypto/src/encrypted_envelope.rs::EncryptedPayload",
+      "rust_type": "crates/wire/src/encrypted_envelope.rs::EncryptedPayload",
       "classification": "sdk_local_contract",
       "rationale": "Local prepared encryption result contains pre-encryption header and digest for reconstructing complete EncryptedEnvelope. Its envelope_from_parts method emits the registered encrypted object."
     },

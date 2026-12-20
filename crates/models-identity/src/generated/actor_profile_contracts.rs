@@ -7,7 +7,7 @@
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `actor-profile.schema.json#/$defs/actor_profile_definition`.
-/// The closed author region of `ak.profile.create`
+/// The closed author region of `ak.actor_profile.create`
 /// (`actor-profile.schema.json#/$defs/actor_profile_definition`).
 ///
 /// `schema`, `realm_id`, `created_at`, `updated_by` and `updated_at` are

@@ -94,6 +94,12 @@ fn deserialize_relation_object_ref<'de, D: serde::Deserializer<'de>>(
 impl RelationDefinition {
     pub fn validate(&self) -> Result<()> {
         validate_relation_endpoints(&self.relation_kind, &self.from_ref, &self.to_ref)?;
+        if !self.fields.is_absent() && self.encrypted_fields.is_some() {
+            return Err(WireError::Protocol(
+                "schema_violation: Relation fields and encrypted_fields are mutually exclusive"
+                    .to_owned(),
+            ));
+        }
         if self.fields.contains_key("rank") {
             return Err(WireError::Protocol(
                 "schema_violation: Relation fields must not contain rank; use relation.rank"
@@ -145,6 +151,12 @@ pub struct Relation {
         skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
     )]
     pub fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub encrypted_fields: Option<crate::EncryptedEnvelope>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(
         default,
@@ -424,6 +436,12 @@ pub struct RelationStateValue {
         skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
     )]
     pub fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub encrypted_fields: Option<crate::EncryptedEnvelope>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub state: Option<RelationState>,
@@ -531,7 +549,8 @@ impl Relation {
             from_ref: self.from_ref.clone(),
             to_ref: self.to_ref.clone(),
             rank: self.rank.clone(),
-            fields: self.fields.clone().into(),
+            fields: self.fields.clone(),
+            encrypted_fields: self.encrypted_fields.clone(),
         })?;
         let scope = ScopeRef::realm(realm_id.clone());
         if self.schema != Self::SCHEMA

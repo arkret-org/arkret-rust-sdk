@@ -187,38 +187,131 @@ fn pcr_acceptance_removes_the_provisional_abandonment_goal() {
     );
 }
 
+fn sample_current_endpoint_auth_bundle(
+    principal_id: &DidCoreId,
+) -> arkret_wire::EndpointAuthBundle {
+    let station_id = DidCoreId::new("ak:did_core:webvh:z6mkfixtureps").unwrap();
+    let account_id = arkret_wire::AccountId::new(principal_id.clone(), station_id);
+    let device_id =
+        arkret_wire::DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000001").unwrap();
+    let issued_at: Timestamp = "2026-08-01T00:00:00.000Z".parse().unwrap();
+    let zero_digest = Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap();
+    let sig = arkret_wire::Base64UrlString::new("A".repeat(86)).unwrap();
+    let key32 =
+        arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode([7u8; 32])).unwrap();
+    let hpke32 =
+        arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode([11u8; 32])).unwrap();
+    let trust_algorithm = arkret_wire::generated::HPKE_SUITES[2].canonical_id;
+    arkret_wire::EndpointAuthBundle {
+        account_id: account_id.clone(),
+        did_webvh_control_proof: arkret_wire::ResolutionMethodHistoryEvidence::WebvhLog {
+            boundary: arkret_wire::ResolutionMethodEvidenceBoundary {
+                from_method_history_head: "fixture-head".into(),
+                to_method_history_head: "fixture-head".into(),
+                from_version_id: "1-fixture".into(),
+                to_version_id: "1-fixture".into(),
+            },
+            evidence: arkret_wire::DidBindingEvidenceReceipt {
+                kind: arkret_wire::DidBindingEvidenceKind::AkDidBindingEvidenceV1,
+                method: "webvh".into(),
+                document_digest: zero_digest.clone(),
+                method_proofs: vec![arkret_wire::DidBindingMethodProof {
+                    kind: arkret_wire::DidBindingMethodProofKind::WebvhLog,
+                    history_head: "fixture-head".into(),
+                    witnesses: vec![],
+                    witness_proofs_digest: zero_digest.clone(),
+                }],
+            },
+            log_entries: vec![
+                serde_json::from_value(serde_json::json!({
+                    "versionId": "1-fixture",
+                    "versionTime": "2026-08-01T00:00:00.000Z",
+                    "parameters": {"method": "did:webvh:1.0"},
+                    "state": {"id": "did:webvh:z6mkfixture:example.com"},
+                    "proof": [{"type": "DataIntegrityProof"}]
+                }))
+                .unwrap(),
+            ],
+            witness_records: vec![],
+        },
+        generation_entries: vec![arkret_wire::EndpointGenerationEntry {
+            certificate: arkret_wire::AccountGenerationCert {
+                account_id,
+                device_generation: 1,
+                anchor_device_id: device_id,
+                anchor_signing_key: key32,
+                anchor_hpke_key: hpke32,
+                anchor_algorithms: vec!["Ed25519".to_owned(), trust_algorithm.to_owned()],
+                initial_recovery_policy: arkret_wire::EndpointRecoveryPolicyCore {
+                    policy_revision: 1,
+                    policy_digest: zero_digest,
+                    custody_mode: arkret_wire::EndpointCustodyMode::SelfCustodial,
+                    methods: vec![],
+                    cooldown_ms: 0,
+                    not_before: issued_at,
+                    expires_at: None,
+                },
+                previous_generation_cert_digest: None,
+                previous_policy_digest: None,
+                issued_at,
+                anchor_device_pop_signature: sig.clone(),
+                authority_proof: arkret_wire::EndpointAuthorityProof {
+                    method: arkret_wire::EndpointAuthorityMethod::DidRoot,
+                    signer_kids: vec![
+                        arkret_wire::DidUrl::new("did:webvh:z6mkfixture:example.com#root-1")
+                            .unwrap(),
+                    ],
+                    device_witnesses: vec![],
+                    recovery_service_audience: None,
+                    signatures: vec![sig],
+                },
+            },
+            policy_updates: vec![],
+        }],
+        capability_certificates: vec![],
+        service_resolutions: vec![],
+    }
+}
+
 #[test]
 fn onboarding_state_is_a_closed_server_goal_projection() {
     let did = Did::new("did:webvh:z6mkfixture:example.com").unwrap();
+    let principal_id = project_did_to_core_id(&did).unwrap();
+    let bundle = sample_current_endpoint_auth_bundle(&principal_id);
     let snapshot = AccountOnboardingState {
         handoff_request_id: realm_authority_handoff_request_body().request_id,
         account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
         observed_at: Timestamp::now(),
-        binding: AccountHandoffBinding::Bound {
-            principal_id: project_did_to_core_id(&did).unwrap(),
-            did,
-        },
+        binding: AccountHandoffBinding::Bound { principal_id, did },
         goal: AccountOnboardingGoal::CompleteIdentity,
+        current_endpoint_auth_bundle: Some(bundle),
     };
 
     snapshot.validate().unwrap();
+    let mut missing_bundle = snapshot.clone();
+    missing_bundle.current_endpoint_auth_bundle = None;
+    assert!(missing_bundle.validate().is_err());
+
     let wire = serde_json::to_value(snapshot).unwrap();
     assert_eq!(wire["goal"]["goal"], "complete_identity");
     assert!(wire["binding"]["did"].is_string());
+    assert!(wire["current_endpoint_auth_bundle"].is_object());
 }
 
 #[test]
 fn bound_onboarding_rejects_a_core_and_did_mismatch() {
     let alice = Did::new("did:webvh:z6mkalice:alice.example").unwrap();
+    let alice_id = project_did_to_core_id(&alice).unwrap();
     let snapshot = AccountOnboardingState {
         handoff_request_id: realm_authority_handoff_request_body().request_id,
         account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
         observed_at: Timestamp::now(),
         binding: AccountHandoffBinding::Bound {
-            principal_id: project_did_to_core_id(&alice).unwrap(),
+            principal_id: alice_id.clone(),
             did: Did::new("did:webvh:z6mkbob:bob.example").unwrap(),
         },
         goal: AccountOnboardingGoal::CompleteIdentity,
+        current_endpoint_auth_bundle: Some(sample_current_endpoint_auth_bundle(&alice_id)),
     };
 
     let error = snapshot.validate().unwrap_err();
@@ -231,9 +324,13 @@ fn bound_onboarding_rejects_a_core_and_did_mismatch() {
 /// therefore round-trip a response that leaves the field out.
 #[test]
 fn acceptance_outcome_round_trips_without_a_withdrawal_window() {
-    let outcome = AccountRequestErasureResponseBody {
+    let outcome = ErasureApplication {
         request_id: RequestId::new("ak:request:0196419b-0000-7000-8000-00000000000a").unwrap(),
-        principal_id: DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
+        account_id: arkret_wire::AccountId::new(
+            DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
+            DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+        ),
+        retention_expires_at: Timestamp::from_millisecond(1_775_000_100_000).unwrap(),
         // Canonical timestamps carry millisecond precision, so the
         // fixture is pinned to a whole millisecond: a `now()` with
         // sub-millisecond digits would fail the round-trip on the
@@ -244,7 +341,7 @@ fn acceptance_outcome_round_trips_without_a_withdrawal_window() {
     outcome.validate().unwrap();
     let wire = serde_json::to_value(&outcome).unwrap();
     assert!(wire.get("withdrawal_window_ends_at").is_none());
-    let parsed: AccountRequestErasureResponseBody = serde_json::from_value(wire).unwrap();
+    let parsed: ErasureApplication = serde_json::from_value(wire).unwrap();
     assert_eq!(parsed, outcome);
 }
 
@@ -253,9 +350,13 @@ fn acceptance_outcome_round_trips_without_a_withdrawal_window() {
 #[test]
 fn acceptance_outcome_rejects_a_window_that_does_not_outlast_recording() {
     let recorded_at = Timestamp::from_millisecond(1_775_000_000_000).ok().unwrap();
-    let outcome = AccountRequestErasureResponseBody {
+    let outcome = ErasureApplication {
         request_id: RequestId::new("ak:request:0196419b-0000-7000-8000-00000000000b").unwrap(),
-        principal_id: DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
+        account_id: arkret_wire::AccountId::new(
+            DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
+            DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+        ),
+        retention_expires_at: Timestamp::from_millisecond(1_775_000_100_000).unwrap(),
         recorded_at,
         withdrawal_window_ends_at: Some(recorded_at),
     };

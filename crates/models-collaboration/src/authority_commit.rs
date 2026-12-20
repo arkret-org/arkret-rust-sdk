@@ -168,18 +168,14 @@ impl DirectConversationFoundingForward {
             )?;
             let producer = validate_producer_device_evidence_presence(event, device)?;
             match (device, &self.producer_agent_evidence, producer) {
-                (Some(device), None, Some(signer)) => {
-                    let attestation = &device.device_projection_attestation.attestation;
-                    let source = &attestation.event_authorization;
-                    attestation.validate_event_authorization()?;
+                (Some(device), None, Some(_signer)) => {
+                    let attestation = &device.endpoint_liveness_attestation;
+                    let source = &device.event_authorization;
+                    source.validate_for_attestation(attestation)?;
                     if source.event_id != event.event_id
                         || source.accepted_at > attestation.attested_at
-                        || signer.account_id != attestation.account_id
-                        || signer.device_id != attestation.device_id
-                        || proof.verification_method
-                            != attestation.event_authorization.verification_method
-                        || owner.station_id
-                            != attestation.event_authorization.destination_service_id
+                        || proof.verification_method != source.verification_method
+                        || owner.station_id != source.destination_service_id
                     {
                         return Err(invalid());
                     }
@@ -216,28 +212,37 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
             )?;
             let digest = authority_forward_body_digest(&self.http_body())?;
             for (index, device) in devices.iter().enumerate() {
-                let core = &device.device_projection_attestation.attestation;
-                device.validate_binding(
-                    &core.account_id,
-                    &core.device_id,
+                let signer = forward.unit.events[index]
+                    .event
+                    .account_device_producer()?
+                    .ok_or_else(|| {
+                        WireError::Protocol("missing direct founding device signer".into())
+                    })?;
+                let bundle_id = &device.endpoint_liveness_attestation.endpoint_bundle_id;
+                let entry = self
+                    .endpoint_auth_bundles
+                    .iter()
+                    .find(|entry| &entry.endpoint_bundle_id == bundle_id)
+                    .ok_or_else(|| {
+                        WireError::Protocol("missing direct founding device endpoint bundle".into())
+                    })?;
+                device.validate_bundle_binding(
+                    entry,
+                    &signer.account_id,
+                    &signer.device_id,
                     &self.service_resolutions,
                 )?;
-                let source = &core.event_authorization;
+                let source = &device.event_authorization;
                 if source.forward_body_digest != digest
                     || devices[..index].iter().any(|prior| {
-                        let other = &prior
-                            .device_projection_attestation
-                            .attestation
-                            .event_authorization;
+                        let other = &prior.event_authorization;
                         other.authorization_ref == source.authorization_ref
                             && other.accepted_at != source.accepted_at
                     })
                 {
                     return Err(WireError::Protocol("direct founding evidence does not bind its original authorization and complete forwarding request".into()));
                 }
-                ids.push(core.endpoint_auth_bundle_id.as_ref().ok_or_else(|| {
-                    WireError::Protocol("missing direct founding device endpoint".into())
-                })?);
+                ids.push(bundle_id);
             }
         } else if let Some(agent) = &forward.producer_agent_evidence {
             if !self.service_resolutions.is_empty() {
@@ -245,7 +250,7 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
                     "Agent direct founding forbids service resolutions".into(),
                 ));
             }
-            ids.push(&agent.endpoint_auth_bundle_id);
+            ids.push(&agent.endpoint_bundle_id);
         }
         arkret_wire::validate_endpoint_auth_dictionary(&self.endpoint_auth_bundles, ids)
     }
@@ -546,8 +551,10 @@ impl PeerAuthoritySubmitResponseBody {
 
                 RegisteredAtomicUnitAdmissionOutcome::Rejected(value) => {
                     validate_reason_code(&value.reason_code)?;
-                    if let Some(details) = &value.details {
-                        details.validate()?;
+                    if let Some(missing_dependencies) = &value.missing_dependencies {
+                        arkret_models_kernel::authority_commit::validate_missing_dependencies(
+                            missing_dependencies,
+                        )?;
                     }
                     Ok(())
                 }

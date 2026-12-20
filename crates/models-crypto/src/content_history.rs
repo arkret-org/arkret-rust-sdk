@@ -4,6 +4,10 @@
 use std::collections::BTreeSet;
 
 use arkret_canonical::{base64url_decode, base64url_encode};
+pub use arkret_wire::encrypted_envelope::{
+    ContentContext, ContentEncryptionAlgorithm, ContentEndpoint, ContentKdfContext,
+    ContentProtection, ContentPurpose, ContentRootContext, ResolvedContentContext,
+};
 use arkret_wire::{Result, WireError};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use zeroize::Zeroizing;
@@ -369,30 +373,6 @@ pub(crate) fn sha256_ref(value: &arkret_wire::Hash) -> Result<()> {
     Ok(())
 }
 
-impl ContentRootContext {
-    pub fn validate(&self) -> Result<()> {
-        if self.cipher_suite != "MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519" {
-            return protocol("unsupported content-root MLS ciphersuite");
-        }
-        self.effective_scope.validate_chat()?;
-        Ok(())
-    }
-}
-
-impl ContentEndpoint {
-    pub fn validate(&self) -> Result<()> {
-        bytes32(&self.signature_key_base64url)?;
-        if let arkret_wire::EndpointId::AgentRuntime {
-            verification_method,
-        } = &self.endpoint
-            && verification_method.as_str().is_empty()
-        {
-            return protocol("Agent content endpoint requires its native method");
-        }
-        Ok(())
-    }
-}
-
 impl CurrentListTitle {
     pub fn validate_batch(rows: &[Self], request: &HistoryRequest) -> Result<()> {
         let requested = request
@@ -551,126 +531,8 @@ impl HistoryGrant {
     }
 }
 
-/// Local storage material after independently resolving the epoch root.
-/// The signed compact context cannot supply its own authority root.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ResolvedContentContext {
-    pub root_context: ContentRootContext,
-    compact: ContentKdfContext,
-}
-
-/// Resolved local material for the crypto provider. The wire contract is
-/// [ContentKdfContext], whose fields enter the KDF. The AAD binds the outer Event and envelope.
-pub type ContentContext = ResolvedContentContext;
-
-impl std::ops::Deref for ResolvedContentContext {
-    type Target = ContentKdfContext;
-    fn deref(&self) -> &Self::Target {
-        &self.compact
-    }
-}
-
-impl std::ops::DerefMut for ResolvedContentContext {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.compact
-    }
-}
-
-impl ContentKdfContext {
-    /// Bind compact inputs to the independent authority-verified epoch root.
-    pub fn resolve(self, root_context: ContentRootContext) -> Result<ResolvedContentContext> {
-        let context = ResolvedContentContext {
-            root_context,
-            compact: self,
-        };
-        context.validate()?;
-        Ok(context)
-    }
-}
-
-impl ResolvedContentContext {
-    pub fn kdf_context(&self) -> ContentKdfContext {
-        self.compact.clone()
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        self.root_context.validate()?;
-        self.producer.validate()?;
-        sha256_ref(&self.root_ref)?;
-        bytes32(&self.content_key_salt)?;
-        Ok(())
-    }
-}
-
 fn unique<T: Ord>(values: &[T]) -> bool {
     values.iter().collect::<BTreeSet<_>>().len() == values.len()
-}
-
-impl ContentProtection {
-    /// Verify the producer's backup obligation after authenticating the Event and its effective
-    /// scope. When `is_sidecar` is `None` (no accepted Realm genesis purpose is bound in this
-    /// context), non-agent producers must still carry `backup_refs`, while `AgentRuntime`
-    /// producers in a `Realm` scope defer the Sidecar vs ordinary/Direct distinction to the
-    /// verified admission caller.
-    pub fn validate_for_content(&self, content: &ContentContext) -> Result<()> {
-        self.validate_for_producer_with_scope_kind(
-            &content.producer,
-            &content.root_context.effective_scope,
-            None,
-        )
-    }
-
-    pub fn validate_for_producer(
-        &self,
-        producer: &ContentEndpoint,
-        scope: &arkret_wire::ScopeRef,
-    ) -> Result<()> {
-        self.validate_for_producer_with_scope_kind(producer, scope, Some(false))
-    }
-
-    pub fn validate_for_producer_with_scope_kind(
-        &self,
-        producer: &ContentEndpoint,
-        scope: &arkret_wire::ScopeRef,
-        is_sidecar: Option<bool>,
-    ) -> Result<()> {
-        self.validate()?;
-        scope.validate_chat()?;
-        let agent = matches!(
-            producer.endpoint,
-            arkret_wire::EndpointId::AgentRuntime { .. }
-        );
-        if (!agent && self.backup_refs.is_empty())
-            || (agent
-                && is_sidecar == Some(false)
-                && scope.as_realm_scope().is_some()
-                && !self.backup_refs.is_empty())
-        {
-            return protocol(
-                "backup dependencies disagree with the verified content producer and scope",
-            );
-        }
-        Ok(())
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        if self.root_refs.is_empty()
-            || self.root_refs.len() > 256
-            || self.blob_refs.len() > 256
-            || self.backup_refs.len() > 256
-            || !unique(&self.root_refs)
-            || !unique(&self.blob_refs)
-            || !unique(&self.backup_refs)
-        {
-            return protocol("content protection dependencies must be bounded and unique");
-        }
-        for root in &self.root_refs {
-            sha256_ref(root)?;
-        }
-        Ok(())
-    }
 }
 
 impl ContentRecoveryBinding {

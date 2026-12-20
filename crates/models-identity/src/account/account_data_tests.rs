@@ -52,7 +52,7 @@ fn identity_creation_control_signature_covers_algorithm_and_excludes_signature()
 fn account_data_revision_extensions_preserve_revision_without_live_entry() {
     let details: AccountDataRevisionProblemExtensions = serde_json::from_value(json!({
         "account_data_key": "ak.client.ui_state",
-        "current_revision": 7
+        "current_revision": "7"
     }))
     .unwrap();
 
@@ -63,8 +63,8 @@ fn account_data_revision_extensions_preserve_revision_without_live_entry() {
 #[test]
 fn account_data_revision_extensions_reject_null_entries_and_error_wrappers() {
     for value in [
-        json!({"account_data_key":"ak.client.ui_state","current_revision":7,"current_entry":null}),
-        json!({"details":{"account_data_key":"ak.client.ui_state","current_revision":7}}),
+        json!({"account_data_key":"ak.client.ui_state","current_revision":"7","current_entry":null}),
+        json!({"details":{"account_data_key":"ak.client.ui_state","current_revision":"7"}}),
     ] {
         assert!(serde_json::from_value::<AccountDataRevisionProblemExtensions>(value).is_err());
     }
@@ -75,7 +75,7 @@ fn account_data_revision_extensions_reject_unknown_fields() {
     assert!(
         serde_json::from_value::<AccountDataRevisionProblemExtensions>(json!({
             "account_data_key": "ak.client.ui_state",
-            "current_revision": 7,
+            "current_revision": "7",
             "expected_revision": 6
         }))
         .is_err()
@@ -119,4 +119,26 @@ fn verified_device_summary_requires_exact_authorization_provenance() {
     assert!(serde_json::from_value::<AccountDeviceSummary>(retired).is_err());
     value["authorization_ref"] = json!("retired");
     assert!(serde_json::from_value::<AccountDeviceSummary>(value).is_err());
+}
+
+#[test]
+fn account_cas_revision_preserves_full_width_and_rejects_noncanonical_spellings() {
+    let decode = |value| {
+        serde_json::from_value::<AccountDataRevisionProblemExtensions>(
+            json!({"account_data_key":"ak.client.ui_state", "current_revision":value}),
+        )
+    };
+    for n in [0, 9_007_199_254_740_992, i64::MAX as u64] {
+        let decoded = decode(json!(n.to_string())).unwrap();
+        assert_eq!(decoded.current_revision, n);
+        assert_eq!(json!(decoded)["current_revision"], n.to_string());
+    }
+    for bad in [
+        json!(1),
+        json!("01"),
+        json!("+1"),
+        json!("9223372036854775808"),
+    ] {
+        assert!(decode(bad).is_err());
+    }
 }

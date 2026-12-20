@@ -18,6 +18,8 @@ pub struct EndpointCapabilityProposal {
     pub issuer_device_id: DeviceId,
     pub endpoint_subject: EndpointSubject,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub candidate_issued_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
@@ -32,6 +34,14 @@ pub struct EndpointCapabilityCandidateProof {
 }
 
 impl EndpointCapabilityProposal {
+    pub fn pop_input(&self) -> arkret_wire::EndpointCapabilityCandidatePopInput {
+        arkret_wire::EndpointCapabilityCandidatePopInput {
+            account_id: self.account_id.clone(),
+            device_generation: self.device_generation,
+            endpoint_subject: self.endpoint_subject.clone(),
+            candidate_issued_at: self.candidate_issued_at,
+        }
+    }
     pub fn digest(&self) -> Result<arkret_wire::Hash> {
         Ok(arkret_wire::Hash::new(arkret_canonical::canonical_sha256(
             self,
@@ -40,8 +50,8 @@ impl EndpointCapabilityProposal {
     pub fn validate_exchange(&self, now: Timestamp, min_generation: u64) -> Result<()> {
         self.signing_input()?;
         if self.device_generation < min_generation
-            || self.not_before > now + jiff::SignedDuration::from_secs(60)
-            || now - self.not_before > jiff::SignedDuration::from_secs(900)
+            || self.candidate_issued_at > now + jiff::SignedDuration::from_secs(60)
+            || now - self.candidate_issued_at >= jiff::SignedDuration::from_secs(900)
             || now >= self.expires_at
         {
             return Err(invalid("stale or future candidate or rejected generation"));
@@ -72,7 +82,12 @@ impl EndpointCapabilityProposal {
         transcript(
             DomainSeparationId::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1,
             self,
-            &[],
+            &[
+                "delegation_depth",
+                "issuer_device_id",
+                "not_before",
+                "expires_at",
+            ],
             false,
         )
     }
@@ -146,6 +161,7 @@ impl EndpointCapabilityCandidateProof {
             delegation_depth,
             issuer_device_id,
             endpoint_subject,
+            candidate_issued_at,
             not_before,
             expires_at,
         } = self.proposal;
@@ -155,6 +171,7 @@ impl EndpointCapabilityCandidateProof {
             delegation_depth,
             issuer_device_id,
             endpoint_subject,
+            candidate_issued_at,
             not_before,
             expires_at,
             candidate_pop_signature: self.candidate_pop_signature,
@@ -162,34 +179,6 @@ impl EndpointCapabilityCandidateProof {
         };
         cert.validate_shape()?;
         Ok(cert)
-    }
-}
-
-impl From<EndpointCapabilityProposal> for arkret_wire::EndpointCapabilityProposal {
-    fn from(input: EndpointCapabilityProposal) -> Self {
-        Self {
-            account_id: input.account_id,
-            device_generation: input.device_generation,
-            delegation_depth: input.delegation_depth,
-            issuer_device_id: input.issuer_device_id,
-            endpoint_subject: input.endpoint_subject,
-            not_before: input.not_before,
-            expires_at: input.expires_at,
-        }
-    }
-}
-
-impl From<arkret_wire::EndpointCapabilityProposal> for EndpointCapabilityProposal {
-    fn from(input: arkret_wire::EndpointCapabilityProposal) -> Self {
-        Self {
-            account_id: input.account_id,
-            device_generation: input.device_generation,
-            delegation_depth: input.delegation_depth,
-            issuer_device_id: input.issuer_device_id,
-            endpoint_subject: input.endpoint_subject,
-            not_before: input.not_before,
-            expires_at: input.expires_at,
-        }
     }
 }
 

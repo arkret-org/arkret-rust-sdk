@@ -501,7 +501,7 @@ pub struct MlsCommitPayload {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     previous_epoch: u64,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
     next_epoch: u64,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
@@ -525,7 +525,7 @@ struct MlsCommitPayloadWire {
     base_group_state_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     previous_epoch: u64,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
     next_epoch: u64,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     covers_key_access_revision: u64,

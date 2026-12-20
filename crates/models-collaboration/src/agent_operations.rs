@@ -701,7 +701,7 @@ pub struct AgentRuntimeSelfView {
     pub authorized_event_ref: EventId,
     pub current_signer_evidence: KeyStateCurrentSignerEvidence,
     pub current_key_authorization: Box<arkret_wire::CommittedEventView>,
-    pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
+    pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
     pub endpoint_auth_bundles: [arkret_wire::EndpointAuthBundleEntry; 1],
 }
 

@@ -10,7 +10,7 @@ pub enum AuthoritySourceId {
     DirectConversationBootstrapParticipantV1,
     DirectConversationParticipantV1,
     DirectConversationRepairV1,
-    MembershipCompensationV1,
+    MlsJoinTimeoutCompensationV1,
     SidecarHomeBootstrapV1,
 }
 
@@ -19,7 +19,7 @@ impl AuthoritySourceId {
         Self::DirectConversationBootstrapParticipantV1,
         Self::DirectConversationParticipantV1,
         Self::DirectConversationRepairV1,
-        Self::MembershipCompensationV1,
+        Self::MlsJoinTimeoutCompensationV1,
         Self::SidecarHomeBootstrapV1,
     ];
 
@@ -29,7 +29,8 @@ impl AuthoritySourceId {
         "ak.authority.direct_conversation_participant.v1";
     pub const DIRECT_CONVERSATION_REPAIR_V1: &'static str =
         "ak.authority.direct_conversation_repair.v1";
-    pub const MEMBERSHIP_COMPENSATION_V1: &'static str = "ak.authority.membership_compensation.v1";
+    pub const MLS_JOIN_TIMEOUT_COMPENSATION_V1: &'static str =
+        "ak.authority.mls_join_timeout_compensation.v1";
     pub const SIDECAR_HOME_BOOTSTRAP_V1: &'static str = "ak.authority.sidecar_home_bootstrap.v1";
 
     pub const fn as_str(self) -> &'static str {
@@ -39,7 +40,7 @@ impl AuthoritySourceId {
             }
             Self::DirectConversationParticipantV1 => Self::DIRECT_CONVERSATION_PARTICIPANT_V1,
             Self::DirectConversationRepairV1 => Self::DIRECT_CONVERSATION_REPAIR_V1,
-            Self::MembershipCompensationV1 => Self::MEMBERSHIP_COMPENSATION_V1,
+            Self::MlsJoinTimeoutCompensationV1 => Self::MLS_JOIN_TIMEOUT_COMPENSATION_V1,
             Self::SidecarHomeBootstrapV1 => Self::SIDECAR_HOME_BOOTSTRAP_V1,
         }
     }
@@ -51,7 +52,7 @@ impl AuthoritySourceId {
             }
             Self::DIRECT_CONVERSATION_PARTICIPANT_V1 => Some(Self::DirectConversationParticipantV1),
             Self::DIRECT_CONVERSATION_REPAIR_V1 => Some(Self::DirectConversationRepairV1),
-            Self::MEMBERSHIP_COMPENSATION_V1 => Some(Self::MembershipCompensationV1),
+            Self::MLS_JOIN_TIMEOUT_COMPENSATION_V1 => Some(Self::MlsJoinTimeoutCompensationV1),
             Self::SIDECAR_HOME_BOOTSTRAP_V1 => Some(Self::SidecarHomeBootstrapV1),
             _ => None,
         }

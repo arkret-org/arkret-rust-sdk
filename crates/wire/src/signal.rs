@@ -472,8 +472,11 @@ impl SignalEnvelope {
             return Err(invalid());
         }
         match (&self.proof.signature, &self.proof.jws) {
-            (Some(sig), None) if sig.len() == 86 && b64_chars(sig) => (),
-            (None, Some(jws)) if crate::is_compact_detached_jws(jws) => (),
+            (Some(sig), None) if crate::is_raw_ed25519_signature(sig) => (),
+            (None, Some(jws))
+                if crate::is_compact_detached_jws(jws)
+                    && !jws.starts_with("eyJhbGciOiJFZDI1NTE5")
+                    && !jws.starts_with("eyJhbGciOiJFZERTQ") => {}
             _ => return Err(invalid()),
         }
         if canonical::canonical_json_bytes(self)?.len() > MAX_SIGNAL_ENVELOPE_BYTES {

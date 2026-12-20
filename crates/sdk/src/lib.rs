@@ -53,8 +53,8 @@ pub use arkret_identity::contact_authorization;
 #[cfg(feature = "extension-realm-actor")]
 pub use arkret_identity::managed_actor_authoring;
 pub use arkret_identity::mls_join_delegation::{
-    JoinDelegationAcknowledgement, JoinDelegationExecutor, confirm_join_delegation_custody,
-    verify_mls_join_delegation_author,
+    verify_mls_join_claim_terminal_receipt, verify_mls_join_delegation_author,
+    verify_mls_join_timeout_compensation_signature,
 };
 #[cfg(all(feature = "extension-call", feature = "client"))]
 pub mod call_recording;
@@ -305,7 +305,8 @@ pub use arkret_models_discovery::websocket_binding::*;
 pub use arkret_models_discovery::{integration, ops};
 pub use arkret_models_identity::account::*;
 pub use arkret_models_identity::account_device_signer_evidence::{
-    AccountDeviceSignerEvidence, ForwardAccountDeviceSignerEvidence,
+    AccountDeviceEventAuthorization, AccountDeviceSignerEvidence,
+    ForwardAccountDeviceSignerEvidence,
 };
 pub use arkret_models_identity::actor_profile::*;
 pub use arkret_models_identity::actor_profile_operations::*;
@@ -452,7 +453,9 @@ pub use arkret_signatures::detached_object::{
     sign_detached_object, verify_detached_object_signature,
 };
 pub use arkret_signatures::device_pairing::{
-    sign_device_pairing_target_proof, verify_device_pairing_target_proof,
+    multibase_hpke_key_to_base64url, sign_device_pairing_candidate_pop,
+    sign_device_pairing_target_proof, verify_device_pairing_candidate_pop,
+    verify_device_pairing_create, verify_device_pairing_target_proof,
 };
 pub use arkret_signatures::keypackages::{
     KeyPackageSignatureError, KeyPackageSignatureResult, keypackage_signature_from_bytes,

@@ -377,9 +377,7 @@ impl Client {
             }
             for row in page.endpoint_auth_bundles {
                 match collected.endpoint_auth_bundles.binary_search_by(|cached| {
-                    cached
-                        .endpoint_auth_bundle_id
-                        .cmp(&row.endpoint_auth_bundle_id)
+                    cached.endpoint_bundle_id.cmp(&row.endpoint_bundle_id)
                 }) {
                     Ok(at) if collected.endpoint_auth_bundles[at] != row => {
                         return Err(Error::Protocol(

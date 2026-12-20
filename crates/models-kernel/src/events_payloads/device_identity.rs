@@ -35,12 +35,8 @@ pub struct DeviceReanchorPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did_root_evidence_digest: Option<Hash>,
     pub replacement_authorize_payload_digest: Hash,
-    #[serde(
-        rename = "account_generation_certificate",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_generation_certificate: Option<arkret_wire::AccountGenerationCert>,
 }
 
 #[derive(Deserialize)]
@@ -51,7 +47,7 @@ struct DeviceReanchorPayloadWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
+    account_generation_certificate: Option<arkret_wire::AccountGenerationCert>,
     recovery_authority_kind: RecoveryAuthorityKind,
     recovery_policy_id: PolicyId,
     recovery_policy_revision: u64,
@@ -73,7 +69,7 @@ impl<'de> Deserialize<'de> for DeviceReanchorPayload {
     {
         let wire = DeviceReanchorPayloadWire::deserialize(deserializer)?;
         let payload = Self {
-            account_generation_cert: wire.account_generation_cert,
+            account_generation_certificate: wire.account_generation_certificate,
             recovery_authority_kind: wire.recovery_authority_kind,
             recovery_policy_id: wire.recovery_policy_id,
             recovery_policy_revision: wire.recovery_policy_revision,
@@ -91,7 +87,7 @@ impl<'de> Deserialize<'de> for DeviceReanchorPayload {
 impl DeviceReanchorPayload {
     pub fn validate(&self) -> Result<()> {
         if !self
-            .account_generation_cert
+            .account_generation_certificate
             .as_ref()
             .is_some_and(|c| c.device_generation == self.new_device_generation)
         {
@@ -267,18 +263,10 @@ pub struct DeviceAuthorizePayload {
     pub expected_device_commit_id: Option<Option<arkret_wire::StreamCommitId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pairing_proof_context: Option<crate::device_pairing::PairingProofContext>,
-    #[serde(
-        rename = "account_generation_certificate",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
-    #[serde(
-        rename = "endpoint_capability_certificate",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub endpoint_capability_cert: Option<arkret_wire::EndpointCapabilityCert>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_generation_certificate: Option<arkret_wire::AccountGenerationCert>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub endpoint_capability_certificate: Option<arkret_wire::EndpointCapabilityCert>,
 }
 
 #[derive(Deserialize)]
@@ -289,13 +277,13 @@ struct DeviceAuthorizePayloadWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
+    account_generation_certificate: Option<arkret_wire::AccountGenerationCert>,
     #[serde(
         rename = "endpoint_capability_certificate",
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    endpoint_capability_cert: Option<arkret_wire::EndpointCapabilityCert>,
+    endpoint_capability_certificate: Option<arkret_wire::EndpointCapabilityCert>,
     device_id: DeviceId,
     device_public_key_did: arkret_wire::DidKey,
     hpke_key: NonEmptyString,
@@ -356,8 +344,8 @@ impl<'de> Deserialize<'de> for DeviceAuthorizePayload {
     {
         let wire = DeviceAuthorizePayloadWire::deserialize(deserializer)?;
         let payload = Self {
-            account_generation_cert: wire.account_generation_cert,
-            endpoint_capability_cert: wire.endpoint_capability_cert,
+            account_generation_certificate: wire.account_generation_certificate,
+            endpoint_capability_certificate: wire.endpoint_capability_certificate,
             device_id: wire.device_id,
             device_public_key_did: wire.device_public_key_did,
             hpke_key: wire.hpke_key,
@@ -398,8 +386,8 @@ impl DeviceAuthorizePayload {
         };
         match (
             &self.authorization_binding_kind,
-            &self.account_generation_cert,
-            &self.endpoint_capability_cert,
+            &self.account_generation_certificate,
+            &self.endpoint_capability_certificate,
         ) {
             (
                 DeviceAuthorizationBindingKind::RegistrationAnchor
@@ -426,9 +414,9 @@ impl DeviceAuthorizePayload {
         }
         // Signed endpoint material must match the exact device keys in the
         // original Event, even when both credentials are independently valid.
-        let keys = if let Some(cert) = &self.account_generation_cert {
+        let keys = if let Some(cert) = &self.account_generation_certificate {
             Some((&cert.anchor_signing_key, &cert.anchor_hpke_key))
-        } else if let Some(cert) = &self.endpoint_capability_cert {
+        } else if let Some(cert) = &self.endpoint_capability_certificate {
             let arkret_wire::EndpointSubject::HumanDevice {
                 signing_key,
                 hpke_key,
@@ -437,10 +425,11 @@ impl DeviceAuthorizePayload {
             else {
                 return Err("expected_human_device_endpoint");
             };
+            if cert.not_before != self.not_before || self.expires_at != Some(cert.expires_at) {
+                return Err("device_authorize_certificate_window_mismatch");
+            }
             if self.authorization_binding_kind == DeviceAuthorizationBindingKind::Reconfirmation
                 && (cert.device_generation < 2
-                    || cert.not_before != self.not_before
-                    || self.expires_at != Some(cert.expires_at)
                     || !matches!(&self.device_signature,SignatureMaterial::NonEmptyString(sig) if sig.as_str()==cert.candidate_pop_signature.as_str()))
             {
                 return Err("device_reconfirmation_authority_mismatch");
@@ -606,7 +595,7 @@ impl DeviceAuthorizePayload {
         }
         if self.authorization_binding_kind == DeviceAuthorizationBindingKind::Reconfirmation {
             let cert = self
-                .endpoint_capability_cert
+                .endpoint_capability_certificate
                 .as_ref()
                 .ok_or_else(|| WireError::Protocol("missing reconfirmation certificate".into()))?;
             if &cert.account_id != subject_account_id {
@@ -623,7 +612,14 @@ impl DeviceAuthorizePayload {
             bytes.extend(arkret_canonical::canonical_json_bytes(
                 &arkret_canonical::unsigned_value(
                     cert,
-                    &["candidate_pop_signature", "issuer_signature"],
+                    &[
+                        "candidate_pop_signature",
+                        "issuer_signature",
+                        "delegation_depth",
+                        "issuer_device_id",
+                        "not_before",
+                        "expires_at",
+                    ],
                 )?,
             )?);
             return Ok(bytes);

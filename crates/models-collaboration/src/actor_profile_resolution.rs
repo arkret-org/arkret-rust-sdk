@@ -71,24 +71,25 @@ pub fn validate_resolved_actor_profile(row: &ResolvedActorProfile) -> Result<Act
         ));
     }
     let profile_id = match &event.kind {
-        EventKind::ProfileCreate => {
+        EventKind::ActorProfileCreate => {
             let payload: arkret_models_kernel::events_payloads::actor_profile::ActorProfileCreatePayload =
                 crate::events_payloads::event_wire::decode_payload_after_kind_validation(event)?;
             if payload.object.principal_id != row.actor_profile.principal_id {
                 return Err(WireError::Protocol(
-                    "resolved ak.profile.create payload belongs to another principal".to_owned(),
+                    "resolved ak.actor_profile.create payload belongs to another principal"
+                        .to_owned(),
                 ));
             }
             ActorProfileId::from_event_id(&event.event_id)
         }
-        EventKind::ProfileUpdate => {
+        EventKind::ActorProfileUpdate => {
             let payload: arkret_models_kernel::events_payloads::actor_profile::ActorProfileUpdatePayload =
                 crate::events_payloads::event_wire::decode_payload_after_kind_validation(event)?;
             payload.actor_profile_id
         }
         _ => {
             return Err(WireError::Protocol(
-                "resolved profile evidence is not ak.profile.create or ak.profile.update"
+                "resolved profile evidence is not ak.actor_profile.create or ak.actor_profile.update"
                     .to_owned(),
             ));
         }

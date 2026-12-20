@@ -42,12 +42,16 @@ fn valid_request() -> PushNotifyRequestBody {
 
             devices: vec![
                 PushDeviceRoute {
-                    device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001")
-                        .unwrap(),
+                    registration_id: PushRegistrationId::new(
+                        "registration_01904100000070008000000000000001",
+                    )
+                    .unwrap(),
                 },
                 PushDeviceRoute {
-                    device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000002")
-                        .unwrap(),
+                    registration_id: PushRegistrationId::new(
+                        "registration_01904100000070008000000000000002",
+                    )
+                    .unwrap(),
                 },
             ],
             ..PushNotificationEnvelope::default()
@@ -108,7 +112,7 @@ fn push_notify_request_reason_code_is_open_and_wire_validated() {
 #[test]
 fn classifies_agent_event_kinds() {
     assert_eq!(
-        classify_agent_event_kind("ak.self.agent.pause"),
+        classify_agent_event_kind("ak.agent.pause"),
         Some(AgentEventRouting::DurableLifecycle)
     );
     assert_eq!(
@@ -125,12 +129,13 @@ fn validates_push_notify_shape() {
 }
 
 #[test]
-fn rejects_duplicate_push_notify_request_device_ids() {
+fn rejects_duplicate_push_notify_request_registration_ids() {
     let mut request = valid_request();
-    request.notification.devices[1].device_id = request.notification.devices[0].device_id.clone();
+    request.notification.devices[1].registration_id =
+        request.notification.devices[0].registration_id.clone();
 
     let error = validate_push_notify_contract_shape(&request).unwrap_err();
-    assert!(error.contains("duplicate device_id"));
+    assert!(error.contains("duplicate registration_id"));
 }
 
 #[test]
@@ -140,10 +145,10 @@ fn push_notify_outcome_serializes_gateway_status_and_reason_code() {
         push_target_id: request.notification.push_target_id.clone().unwrap(),
         outcomes: vec![
             PushGatewaySubmissionOutcome::accepted(
-                request.notification.devices[0].device_id.clone(),
+                request.notification.devices[0].registration_id.clone(),
             ),
             PushGatewaySubmissionOutcome::rejected(
-                request.notification.devices[1].device_id.clone(),
+                request.notification.devices[1].registration_id.clone(),
                 PushNotifyReasonCode::RateLimited,
                 Some(500),
             ),
@@ -157,10 +162,44 @@ fn push_notify_outcome_serializes_gateway_status_and_reason_code() {
 }
 
 #[test]
+fn push_notify_matches_the_exact_installations_without_trusting_order() {
+    let request = valid_request();
+    let mut response = PushNotifyResponseBody {
+        push_target_id: request.notification.push_target_id.clone().unwrap(),
+        outcomes: request
+            .notification
+            .devices
+            .iter()
+            .rev()
+            .map(|d| PushGatewaySubmissionOutcome::accepted(d.registration_id.clone()))
+            .collect(),
+    };
+    response.validate_for_request(&request).unwrap();
+    let mut wire = serde_json::to_value(&response).unwrap();
+    wire["outcomes"][0]["device_id"] = json!("ak:device:01964137-0000-7000-8000-000000000000");
+    assert!(serde_json::from_value::<PushNotifyResponseBody>(wire).is_err());
+    let mut wire = serde_json::to_value(&request).unwrap();
+    wire["devices"][0]["device_id"] = json!("ak:device:01964137-0000-7000-8000-000000000000");
+    assert!(serde_json::from_value::<PushNotifyRequestBody>(wire).is_err());
+    let mut other = response.clone();
+    other.push_target_id =
+        PushTargetId::new("ak:pseudonym:push:-iPd89kiumtd_UVMuoD3ago5lW2D2BC1wB8zWLjqdHY").unwrap();
+    assert!(other.validate_for_request(&request).is_err());
+    response.outcomes.pop();
+    assert!(response.validate_for_request(&request).is_err());
+    response.outcomes.push(response.outcomes[0].clone());
+    assert!(response.validate_for_request(&request).is_err());
+    response.outcomes[1].registration_id =
+        PushRegistrationId::new("registration_other_00000000").unwrap();
+    assert!(response.validate_for_request(&request).is_err());
+}
+
+#[test]
 fn rejects_invalid_push_notify_device_outcome_fields() {
-    let device_id = DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001").unwrap();
+    let registration_id =
+        PushRegistrationId::new("registration_01904100000070008000000000000001").unwrap();
     let accepted_with_reason = PushGatewaySubmissionOutcome {
-        device_id: device_id.clone(),
+        registration_id: registration_id.clone(),
         gateway_status: PushNotifyGatewayStatus::Accepted,
         reason_code: Some(PushNotifyReasonCode::PushTokenInvalid),
         retry_after_ms: None,
@@ -168,7 +207,7 @@ fn rejects_invalid_push_notify_device_outcome_fields() {
     assert!(accepted_with_reason.validate().is_err());
 
     let rejected_without_reason = PushGatewaySubmissionOutcome {
-        device_id: device_id.clone(),
+        registration_id: registration_id.clone(),
         gateway_status: PushNotifyGatewayStatus::Rejected,
         reason_code: None,
         retry_after_ms: None,
@@ -176,7 +215,7 @@ fn rejects_invalid_push_notify_device_outcome_fields() {
     assert!(rejected_without_reason.validate().is_err());
 
     let non_retryable_backoff = PushGatewaySubmissionOutcome::rejected(
-        device_id,
+        registration_id,
         PushNotifyReasonCode::PushTokenInvalid,
         Some(500),
     );
@@ -263,7 +302,6 @@ fn active_handoff() -> PushRegistrationHandoffRequestBody {
     serde_json::from_value(json!({
         "registration_id": "registration_0123456789abcdef",
         "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
-        "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
         "state": "active",
         "push_key": "provider-secret",
         "platform": "apns",
@@ -282,17 +320,20 @@ fn handoff_request_is_a_closed_active_or_revoked_union() {
     let revoked: PushRegistrationHandoffRequestBody = serde_json::from_value(json!({
         "registration_id": "registration_0123456789abcdef",
         "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
-        "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
         "state": "revoked"
     }))
     .unwrap();
     revoked.validate().unwrap();
+    for body in [&active, &revoked] {
+        let mut legacy = serde_json::to_value(body).unwrap();
+        legacy["device_id"] = json!("ak:device:01964137-0000-7000-8000-000000000000");
+        assert!(serde_json::from_value::<PushRegistrationHandoffRequestBody>(legacy).is_err());
+    }
     assert_eq!(revoked.state(), PushRegistrationHandoffState::Revoked);
 
     let surplus = json!({
         "registration_id": "registration_0123456789abcdef",
         "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
-        "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
         "state": "revoked",
         "push_key": "must-not-survive-a-tombstone"
     });
@@ -301,7 +342,6 @@ fn handoff_request_is_a_closed_active_or_revoked_union() {
     let reserved_app_id: PushRegistrationHandoffRequestBody = serde_json::from_value(json!({
         "registration_id": "registration_0123456789abcdef",
         "push_target_id": "ak:pseudonym:push:kosc9iQ4gVct1OB-b6X364WIFIsJFVbVzn7BMBs1sm8",
-        "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
         "state": "active",
         "push_key": "provider-secret",
         "app_id": "ak:not-an-external-app-id",
@@ -322,7 +362,6 @@ fn installation_receipt_binds_exact_handoff_and_gateway_signer() {
     let mut receipt = PushRegistrationInstallationReceipt {
         registration_id: request.registration_id().clone(),
         push_target_id: request.push_target_id().clone(),
-        device_id: request.device_id().clone(),
         state: request.state(),
         request_digest: request.request_digest().unwrap(),
         source_station_id: source_station_id.clone(),
@@ -339,6 +378,9 @@ fn installation_receipt_binds_exact_handoff_and_gateway_signer() {
             jws: Some("a..b".to_owned()),
         },
     };
+    let mut legacy = serde_json::to_value(&receipt).unwrap();
+    legacy["device_id"] = json!("ak:device:01964137-0000-7000-8000-000000000000");
+    assert!(serde_json::from_value::<PushRegistrationInstallationReceipt>(legacy).is_err());
     receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
     receipt
         .validate_for_handoff(&request, &source_station_id, &destination_gateway_id)
