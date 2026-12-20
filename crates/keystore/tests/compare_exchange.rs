@@ -44,7 +44,13 @@ fn scratch(kind: &str) -> (String, Scratch) {
             SEQUENCE.fetch_add(1, Ordering::Relaxed)
         );
         let path = std::env::temp_dir().join(&app);
-        match fs::create_dir(&path) {
+        let mut directory = fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            directory.mode(0o700);
+        }
+        match directory.create(&path) {
             Ok(()) => return (app, Scratch(path)),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(error) => panic!("cannot allocate CAS-test scratch: {error}"),

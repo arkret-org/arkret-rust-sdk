@@ -63,7 +63,13 @@ fn cross_process(kind: &str) {
             std::process::id()
         );
         let path = std::env::temp_dir().join(&app);
-        match fs::create_dir(&path) {
+        let mut directory = fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            directory.mode(0o700);
+        }
+        match directory.create(&path) {
             Ok(()) => break (app, Scratch(path)),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(error) => panic!("cannot allocate creation-test scratch directory: {error}"),

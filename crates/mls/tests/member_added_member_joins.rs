@@ -702,6 +702,11 @@ fn a_member_that_joined_from_a_welcome_adds_the_next_member() {
         &first_view,
     )
     .unwrap();
+    // A duplicate Welcome is not an accepted removal followed by a new Add.
+    // Rejection must leave the installed group usable for the next commit.
+    assert!(bob_group
+        .rejoin_after_verified_removal(identity(&bob, 2), &queued, &first_view)
+        .is_err());
     assert_eq!(bob_group.epoch(), 1);
     #[cfg(feature = "test-utils")]
     let alice_epoch_one = {

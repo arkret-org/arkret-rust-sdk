@@ -267,3 +267,38 @@ fn directed_acceptance_binds_the_complete_envelope_account_without_a_payload_mir
     reservation.target.actor_id = reservation.committer.actor_id.clone();
     assert!(reservation.verify_member_event(&event).is_err());
 }
+
+#[test]
+fn post_join_escrow_binds_real_claim_and_winning_join() {
+    let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
+    let a = &fixture["post_join_allocation"];
+    let receipt: arkret_wire::MlsJoinAdmissionReceipt =
+        serde_json::from_value(a["claim"]["mls_join_admission_receipt"].clone()).unwrap();
+    let mut claim: arkret_wire::KeyPackageClaimAttestation =
+        serde_json::from_value(a["claim_outcome"]["claims"][0]["claim_attestation"].clone())
+            .unwrap();
+    let mut escrow:arkret_wire::MlsJoinTimeoutCompensation=serde_json::from_value(a["compensation_forward"]["atomic_submission"]["membership_compensation_evidence"]["mls_join_timeout_compensation"].clone()).unwrap();
+    let join = claim.target_membership_commit_id.clone().unwrap();
+    escrow
+        .verify_post_join_claim(&receipt, &join, &claim, claim.claimed_at)
+        .unwrap();
+    assert!(
+        escrow
+            .verify_post_join_claim(&receipt, &join, &claim, escrow.expires_at)
+            .is_err()
+    );
+    claim.target_membership_commit_id = None;
+    assert!(
+        escrow
+            .verify_post_join_claim(&receipt, &join, &claim, claim.claimed_at)
+            .is_err()
+    );
+    claim.target_membership_commit_id = Some(join.clone());
+    escrow.keypackage_ref =
+        arkret_wire::MlsJoinTimeoutCompensation::remove_proposal_digest(0).unwrap();
+    assert!(
+        escrow
+            .verify_post_join_claim(&receipt, &join, &claim, claim.claimed_at)
+            .is_err()
+    );
+}

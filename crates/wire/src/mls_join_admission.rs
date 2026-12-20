@@ -607,8 +607,53 @@ pub struct MlsJoinTimeoutCompensation {
 }
 
 impl MlsJoinTimeoutCompensation {
+    /// RFC 9420 Proposal with type remove (3), followed by the uint32 leaf index.
+    pub fn remove_proposal_digest(index: u32) -> Result<Hash> {
+        let mut proposal = [0u8; 6];
+        proposal[1] = 3;
+        proposal[2..].copy_from_slice(&index.to_be_bytes());
+        Ok(Hash::new(arkret_canonical::sha256_digest(proposal))?)
+    }
+
+    pub fn verify_post_join_claim(
+        &self,
+        receipt: &MlsJoinAdmissionReceipt,
+        join: &StreamCommitId,
+        claim: &KeyPackageClaimAttestation,
+        now: Timestamp,
+    ) -> Result<()> {
+        receipt.validate_linkage()?;
+        self.validate_shape()?;
+        let r = &receipt.reservation;
+        if r.post_join_claim_max_count != Some(1)
+            || self.realm_id != r.realm_id
+            || self.expires_at != r.expires_at
+            || &self.join_commit_id != join
+            || claim.leaf_allocation_digest.is_some()
+            || claim.target_membership_commit_id.as_ref() != Some(join)
+            || claim.actor_id != r.target.actor_id
+            || claim.endpoint != r.target.endpoint
+            || claim.authorization_event_ref != r.target.authorization_event_ref
+            || claim.requester_actor_id != r.committer.actor_id
+            || claim.source_station_id != r.issuer_station_id
+            || claim.mls_group_id != r.effective_scope.canonical_mls_group_id()?
+            || claim.intended_scope != r.effective_scope
+            || self.claim_id != claim.claim_id
+            || self.keypackage_ref.as_str() != claim.keypackage_ref.as_str()
+            || claim.claimed_at < receipt.receipt.issued_at
+            || claim.claimed_at > now
+            || now >= claim.expires_at
+            || now >= self.expires_at
+        {
+            return Err(WireError::Protocol(
+                "escrow differs from the live post-join claim".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate_shape(&self) -> Result<()> {
-        if self.allocated_leaf_index > 9_007_199_254_740_991
+        if self.allocated_leaf_index > u64::from(u32::MAX)
             || !self.keypackage_ref.as_str().starts_with("sha256:")
             || !self
                 .remove_proposal_or_commit_digest
