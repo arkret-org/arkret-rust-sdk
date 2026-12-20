@@ -225,12 +225,13 @@ fn event_proof_verifier_requires_the_explicit_realm_digest_suite() {
         "",
     );
     let binding = proof.canonical_binding_bytes(&digest, &actor).unwrap();
-    proof.jws = Some(signer.sign_detached_jws(&binding));
+    proof.jws = None;
+    proof.signature = Some(signer.sign_raw_base64url(&binding));
     let public_key = PublicKeyMaterial::Ed25519Raw {
         bytes: signer.verifying_key().to_bytes().to_vec(),
     };
 
-    verify_ed25519_detached_jws_proof_with_digest_suite(
+    verify_ed25519_event_proof_with_digest_suite(
         &proof,
         &canonical_bytes,
         &actor,
@@ -238,7 +239,13 @@ fn event_proof_verifier_requires_the_explicit_realm_digest_suite() {
         arkret_canonical::DigestSuite::Blake3,
     )
     .unwrap();
-    assert!(
-        verify_ed25519_detached_jws_proof(&proof, &canonical_bytes, &actor, &public_key).is_err()
-    );
+    let jws = signer.sign_detached_jws(&binding);
+    let mut invalid = proof.clone();
+    invalid.signature = Some(jws.rsplit('.').next().unwrap().to_owned());
+    assert!(verify_ed25519_event_binding(&invalid, &digest, &actor, &public_key).is_err());
+    invalid.jws = Some(jws);
+    assert!(verify_ed25519_event_binding(&invalid, &digest, &actor, &public_key).is_err());
+    invalid.signature = None;
+    assert!(verify_ed25519_event_binding(&invalid, &digest, &actor, &public_key).is_err());
+    assert!(verify_ed25519_event_proof(&proof, &canonical_bytes, &actor, &public_key).is_err());
 }

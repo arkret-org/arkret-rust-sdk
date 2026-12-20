@@ -439,7 +439,7 @@ pub fn registration_authorization_example() -> Result<Value> {
         "not_before": cert["issued_at"],
         "authorization_binding_kind": "registration_anchor",
         "authorized_device_generation": cert["device_generation"],
-        "account_generation_cert": cert,
+        "account_generation_certificate": cert,
         "device_signature": "c2lnbmF0dXJl"
     }))
 }

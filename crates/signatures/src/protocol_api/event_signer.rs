@@ -50,9 +50,10 @@ pub fn sign_event<S: EventSigner + ?Sized>(
     }
     let (mut proof, binding) = prepare_proof(event, signer.verification_method(), options)?;
     let signature = signer
-        .sign(&binding)
+        .sign_event_binding(&binding)
         .map_err(|error| Error::Protocol(error.to_string()))?;
     proof.signature = Some(base64url_encode(signature));
+    proof.validate()?;
     event.attach_proof(proof);
     Ok(())
 }
@@ -64,9 +65,9 @@ pub async fn sign_event_with_provider<S: crate::TranscriptSigner + ?Sized>(
     options: SignEventOptions,
 ) -> Result<()> {
     let (mut proof, binding) = prepare_proof(event, signer.key_id(), options)?;
-    let input = crate::proof::ed25519_jws::detached_signing_input(&binding);
-    let signature = crate::sign_checked(signer, input.as_bytes()).await?;
+    let signature = crate::sign_checked(signer, &binding).await?;
     proof.signature = Some(base64url_encode(signature));
+    proof.validate()?;
     event.attach_proof(proof);
     Ok(())
 }
@@ -145,8 +146,40 @@ mod tests {
             SigningKey::from_bytes(&[9; 32]),
             "did:web:alice.example#key-1",
         );
-        sign_event(&mut authored, &signer, SignEventOptions::new()).unwrap();
-        assert!(authored.producer_proof.is_some());
+        let options = SignEventOptions::new().with_created_at(authored.created_at);
+        let mut asynchronous = authored.clone();
+        sign_event(&mut authored, &signer, options.clone()).unwrap();
+        let proof = authored.producer_proof.as_ref().unwrap();
+        let digest = arkret_wire::Hash::new(
+            canonical::canonical_sha256(&authored.digest_payload().unwrap()).unwrap(),
+        )
+        .unwrap();
+        let binding = proof
+            .canonical_binding_bytes(&digest, &authored.actor_id)
+            .unwrap();
+        assert_eq!(
+            proof.ed25519_signature().unwrap(),
+            signer.sign_raw_base64url(&binding)
+        );
+        let public_key = crate::PublicKeyMaterial::Ed25519Raw {
+            bytes: signer.verifying_key().to_bytes().to_vec(),
+        };
+        crate::verify_event_producer_proof(authored.event(), &public_key, authored.digest_suite())
+            .unwrap();
+        {
+            // The in-memory provider completes immediately.
+            let mut task = std::pin::pin!(sign_event_with_provider(
+                &mut asynchronous,
+                &signer,
+                options
+            ));
+            let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+            assert!(matches!(
+                task.as_mut().poll(&mut context),
+                std::task::Poll::Ready(Ok(()))
+            ));
+        }
+        assert_eq!(authored.producer_proof, asynchronous.producer_proof);
         authored
             .validate_proof_bindings_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
             .unwrap();

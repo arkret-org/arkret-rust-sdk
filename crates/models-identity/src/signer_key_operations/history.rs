@@ -485,6 +485,7 @@ pub(super) struct SignerKeyQueryResultWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    #[serde(rename = "endpoint_bundle_id")]
     pub(super) endpoint_auth_bundle_id: Option<arkret_wire::EndpointAuthBundleId>,
     pub(super) selector: SignerKeyQuerySelector,
     pub(super) status: SignerKeyQueryStatus,
@@ -534,6 +535,7 @@ pub(super) struct SignerKeyQueryResultWireRef<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) ghost_binding: Option<&'a arkret_wire::GhostBinding>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "endpoint_bundle_id")]
     pub(super) endpoint_auth_bundle_id: Option<&'a arkret_wire::EndpointAuthBundleId>,
     pub(super) selector: &'a SignerKeyQuerySelector,
     pub(super) status: SignerKeyQueryStatus,

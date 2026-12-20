@@ -342,17 +342,12 @@ fn delivery_body() -> Value {
     let binding = proof
         .canonical_binding_bytes(&event_digest, &authored.event().actor_id)
         .unwrap();
-    let header = arkret_canonical::base64url_encode(br#"{"alg":"Ed25519"}"#);
-    let input = format!("{header}.{}", arkret_canonical::base64url_encode(&binding));
-    let signature = signing.sign(input.as_bytes());
+    let signature = signing.sign(&binding);
     signing
         .verifying_key()
-        .verify_strict(input.as_bytes(), &signature)
+        .verify_strict(&binding, &signature)
         .unwrap();
-    proof.jws = Some(format!(
-        "{header}..{}",
-        arkret_canonical::base64url_encode(signature.to_bytes())
-    ));
+    proof.signature = Some(arkret_canonical::base64url_encode(signature.to_bytes()));
     authored.attach_proof(proof);
     event = authored.into_event();
     commit.event_ref = event.event_id.clone();

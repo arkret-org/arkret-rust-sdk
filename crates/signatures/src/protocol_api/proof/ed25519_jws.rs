@@ -5,7 +5,7 @@ use ed25519_dalek::{Signer as _, SigningKey, VerifyingKey};
 /// SDK-canonical detached-JWS protected header (`{"alg":"Ed25519"}`).
 ///
 /// This is the single header byte string shared by fixtures and services
-/// for canonical payload and Event-proof signatures. It intentionally omits
+/// for canonical payload signatures. It intentionally omits
 /// `typ`; the default v1 proof profile does not declare one.
 pub(super) const PROTECTED_HEADER_ED25519: &str = r#"{"alg":"Ed25519"}"#;
 
@@ -14,12 +14,10 @@ use super::{
     VerifierError,
 };
 
-/// Production Ed25519 [`EventSigner`] producing RFC 7797 detached
-/// JWS bytes (header.payload-stripped.signature).
+/// Ed25519 signer for detached JWS payloads and raw Event bindings.
 ///
-/// The signature is computed over `b64u(header) "." b64u(canonical_bytes)`
-/// so receivers re-derive the caller-supplied payload rather than trusting
-/// the JWS payload segment. This is not the Event-proof assembly API.
+/// [EventSigner::sign] signs the JOSE input for a generic payload.
+/// [EventSigner::sign_event_binding] signs canonical binding bytes directly.
 pub struct Ed25519DetachedJwsSigner {
     signing_key: SigningKey,
     verification_method: String,
@@ -78,6 +76,10 @@ impl EventSigner for Ed25519DetachedJwsSigner {
             .to_vec())
     }
 
+    fn sign_event_binding(&self, bytes: &[u8]) -> std::result::Result<Vec<u8>, SignerError> {
+        Ok(self.signing_key.sign(bytes).to_bytes().to_vec())
+    }
+
     fn algorithm(&self) -> &str {
         "Ed25519"
     }
@@ -118,7 +120,7 @@ impl Ed25519DetachedJwsVerifier {
     /// caller decides what `canonical_bytes` are. For Arkret **Event
     /// proofs**, the signed bytes are the canonical proof *binding
     /// object* (not the raw event bytes) — use the top-level
-    /// [`super::verify_ed25519_detached_jws_proof`], which constructs that
+    /// [`super::verify_ed25519_event_proof`], which constructs that
     /// binding object from `proof` + `actor_id` per `encoding.md` §6.
     pub fn verify_detached_jws(
         &self,

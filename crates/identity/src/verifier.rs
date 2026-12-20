@@ -558,28 +558,8 @@ pub fn public_key_material_from_document(
 
 /// Verify an Event [`ProducerEventProof`] against an accepted binding's pinned document.
 ///
-/// # Why this is not `verify_jws_with_binding`
-///
-/// An Event proof's JWS does **not** sign the envelope bytes. Per
-/// `encoding.md` §6 it signs the canonical **proof binding object**
-/// (`{event_digest, actor_id, verification_method, created_at, domain?,
-/// audience?, context}`), and the Event profile's protected header is stricter
-/// than the generic one:
-///
-/// | check | Event profile (used here) | generic detached-JWS profile |
-/// | --- | --- | --- |
-/// | `kid` header member | **rejected** (`deny_unknown_fields`) | accepted and returned |
-/// | `header.alg` | **must be `Ed25519`** | **must be `Ed25519`** |
-/// | `event_digest` vs canonical bytes | **constant-time compared** | not applicable |
-///
-/// Routing an Event proof through [`verify_jws_with_binding`] would therefore
-/// verify the wrong bytes *and* relax the `kid` header check. This function keeps the
-/// Event-specific path
-/// ([`arkret_signatures::verify_ed25519_detached_jws_proof`]) and only replaces
-/// where the key comes from: the binding's pinned document instead of a live
-/// resolver. Zero network calls by construction — there is no
-/// [`DidResolver`] parameter.
-///
+/// Ed25519 signs the canonical Event proof binding directly. The binding
+/// selects the pinned document without a new resolver request.
 /// Checks, in order:
 ///
 /// 1. the binding's [`DidBindingStatus`] still permits ordinary verification;
@@ -660,13 +640,8 @@ pub fn verify_event_proof_with_binding(
         Some(presented),
         Some(binding.trust_domain()),
     )?;
-    arkret_signatures::verify_ed25519_detached_jws_proof(
-        proof,
-        envelope_bytes,
-        actor_id,
-        &public_key,
-    )
-    .map_err(|source| BindingVerifyError::Proof { source })
+    arkret_signatures::verify_ed25519_event_proof(proof, envelope_bytes, actor_id, &public_key)
+        .map_err(|source| BindingVerifyError::Proof { source })
 }
 
 /// Look up a verification method's key material inside a DID document.

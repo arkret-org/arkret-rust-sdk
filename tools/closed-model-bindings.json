@@ -1436,12 +1436,12 @@
                 "type": "StreamCommitId",
                 "attributes": []
               },
-              "endpoint_capability_cert": {
+              "endpoint_capability_certificate": {
                 "name": "endpoint_capability_cert",
                 "type": "Option<EndpointCapabilityCert>",
                 "visibility": "pub",
                 "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                  "#[serde(rename = \"endpoint_capability_certificate\", default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
                 ]
               }
             }
@@ -12067,11 +12067,13 @@
                   "#[serde(with = \"arkret_wire::serde_helpers::canonical_timestamp\")]"
                 ]
               },
-              "endpoint_auth_bundle_id": {
+              "endpoint_bundle_id": {
                 "name": "endpoint_auth_bundle_id",
                 "type": "arkret_wire::EndpointAuthBundleId",
                 "visibility": "pub",
-                "attributes": []
+                "attributes": [
+                  "#[serde(rename = \"endpoint_bundle_id\")]"
+                ]
               }
             }
           }
@@ -12577,11 +12579,13 @@
                   "#[serde(rename = \"event_id\")]"
                 ]
               },
-              "endpoint_auth_bundle_id": {
+              "endpoint_bundle_id": {
                 "name": "endpoint_auth_bundle_id",
                 "type": "arkret_wire::EndpointAuthBundleId",
                 "visibility": "pub",
-                "attributes": []
+                "attributes": [
+                  "#[serde(rename = \"endpoint_bundle_id\")]"
+                ]
               }
             }
           }
@@ -17197,7 +17201,7 @@
                 "visibility": "pub",
                 "type": "u64",
                 "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::uint64_decimal\")]"
+                  "#[serde(with = \"arkret_canonical::serde_helpers::json_safe_u64\")]"
                 ]
               },
               "inventory_blob_ref": {
@@ -20345,12 +20349,6 @@
                 "visibility": "pub",
                 "type": "arkret_wire::AcceptedDeviceIssuePossessionProof",
                 "attributes": []
-              },
-              "canonical_request_digest": {
-                "name": "canonical_request_digest",
-                "visibility": "pub",
-                "type": "Hash",
-                "attributes": []
               }
             }
           }
@@ -20769,7 +20767,7 @@
         },
         {
           "name": "EndpointCapabilityCert",
-          "schema": "endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_cert",
+          "schema": "endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_certificate",
           "rust": {
             "signature": "pub struct EndpointCapabilityCert",
             "attributes": [
@@ -21031,7 +21029,7 @@
         },
         {
           "name": "AccountGenerationCert",
-          "schema": "endpoint-auth-bundle.schema.json#/$defs/account_generation_cert",
+          "schema": "endpoint-auth-bundle.schema.json#/$defs/account_generation_certificate",
           "rust": {
             "signature": "pub struct AccountGenerationCert",
             "attributes": [

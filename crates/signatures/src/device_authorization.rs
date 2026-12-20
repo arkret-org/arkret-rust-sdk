@@ -128,7 +128,7 @@ mod tests {
             "hpke_key":encode_multibase_base58btc([&[0xec,1][..],&[4;32]].concat()),
             "authorized_by":issuer,"authorized_device_generation":2,
             "not_before":"2026-12-16T08:00:00.000Z","expires_at":"2026-12-26T08:00:00.000Z",
-            "authorization_binding_kind":"reconfirmation","device_signature":pop,"endpoint_capability_cert":cert,
+            "authorization_binding_kind":"reconfirmation","device_signature":pop,"endpoint_capability_certificate":cert,
         });
         let payload: DeviceAuthorizePayload = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(
@@ -161,10 +161,10 @@ mod tests {
                 "{name}"
             );
         }
-        value["endpoint_capability_cert"]["candidate_pop_signature"] =
+        value["endpoint_capability_certificate"]["candidate_pop_signature"] =
             serde_json::json!(base64url_encode([7; 64]));
         value["device_signature"] =
-            value["endpoint_capability_cert"]["candidate_pop_signature"].clone();
+            value["endpoint_capability_certificate"]["candidate_pop_signature"].clone();
         let substituted: DeviceAuthorizePayload = serde_json::from_value(value).unwrap();
         assert!(verify_device_authorize_possession(&substituted, &account).is_err());
     }

@@ -27,6 +27,17 @@ fn default_space_schema_accepts_a_folder() {
 }
 
 #[test]
+fn embedded_schema_accepts_signed_timeout_and_rejects_noncanonical_signature() {
+    let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
+    let mut event = fixture["compensation_replica"]["client_results"]["device_committed_event"]
+        ["event_submission"]["event"].clone();
+    let registry = ProtocolSchemaRegistry::default();
+    registry.validate_value(SchemaId::EVENT_V1, &event).unwrap();
+    event["producer_proof"]["signature"] = json!(format!("{}B", "A".repeat(85)));
+    assert!(registry.validate_value(SchemaId::EVENT_V1, &event).is_err());
+}
+
+#[test]
 fn protocol_schema_registry_publishes_core_json_schemas() {
     let registry = ProtocolSchemaRegistry::default();
     for schema_id in [
@@ -158,10 +169,10 @@ fn event_value() -> serde_json::Value {
         domain: None,
         audience: None,
         proof_purpose: None,
-        signature: None,
-        jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+        signature: Some(arkret_wire::test_support::structural_only_event_signature(
             &event_digest,
         )),
+        jws: None,
     });
     serde_json::to_value(authored.into_event()).unwrap()
 }

@@ -31,8 +31,8 @@ fn producer_proof() -> ProducerEventProof {
         domain: None,
         audience: None,
         proof_purpose: None,
-        signature: None,
-        jws: Some("a..b".to_owned()),
+        signature: Some("A".repeat(86)),
+        jws: None,
     }
 }
 

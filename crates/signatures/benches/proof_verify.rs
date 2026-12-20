@@ -1,15 +1,14 @@
-//! Criterion microbenchmark for detached-JWS proof verification (SDK-SOTA-03).
+//! Criterion microbenchmark for Event proof verification (SDK-SOTA-03).
 //!
 //! Run on demand with `cargo bench -p arkret-signatures`; never run in CI.
-//! Benches the Ed25519 detached-JWS proof verifier — the per-event signature
+//! Benches the Ed25519 Event proof verifier — the per-event signature
 //! check on every ingest / federation path — over a fully valid proof so the
 //! crypto cost (binding-object canonicalization + Ed25519 verify) is measured,
 //! not an early rejection.
 
 use arkret_canonical::canonical;
 use arkret_signatures::proof::{
-    PublicKeyMaterial, build_proof_envelope, sign_ed25519_detached_jws,
-    verify_ed25519_detached_jws_proof,
+    PublicKeyMaterial, build_proof_envelope, verify_ed25519_event_proof,
 };
 use arkret_wire::{ActorId, DidCoreId, DidUrl, Hash};
 use criterion::{Criterion, criterion_group, criterion_main};
@@ -49,16 +48,18 @@ fn bench_proof_verify(c: &mut Criterion) {
         .canonical_binding_bytes(&event_digest, &actor_id)
         .expect("binding bytes");
     let signing_key = ed25519_dalek::SigningKey::from_bytes(&seed);
-    proof.jws =
-        Some(sign_ed25519_detached_jws(&signing_key, &binding_bytes).expect("sign binding"));
+    proof.jws = None;
+    proof.signature = Some(arkret_canonical::base64url_encode(
+        ed25519_dalek::Signer::sign(&signing_key, &binding_bytes).to_bytes(),
+    ));
 
     // Sanity: the constructed proof must verify before we benchmark it.
-    verify_ed25519_detached_jws_proof(&proof, &canonical_bytes, &actor_id, &public_key)
+    verify_ed25519_event_proof(&proof, &canonical_bytes, &actor_id, &public_key)
         .expect("constructed proof must verify");
 
-    c.bench_function("verify_ed25519_detached_jws_proof", |b| {
+    c.bench_function("verify_ed25519_event_proof", |b| {
         b.iter(|| {
-            verify_ed25519_detached_jws_proof(
+            verify_ed25519_event_proof(
                 std::hint::black_box(&proof),
                 std::hint::black_box(&canonical_bytes),
                 std::hint::black_box(&actor_id),

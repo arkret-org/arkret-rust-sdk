@@ -80,6 +80,10 @@ impl EventSigner for Ed25519PayloadSigner {
             .to_vec())
     }
 
+    fn sign_event_binding(&self, bytes: &[u8]) -> std::result::Result<Vec<u8>, SignerError> {
+        Ok(self.signing_key.sign(bytes).to_bytes().to_vec())
+    }
+
     fn algorithm(&self) -> &str {
         "Ed25519"
     }

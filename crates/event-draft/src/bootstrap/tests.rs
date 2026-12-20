@@ -79,8 +79,8 @@ fn attach_test_proof(event: &mut arkret_wire::AuthoredEvent, verification_method
         domain: None,
         audience: None,
         proof_purpose: None,
-        signature: None,
-        jws: Some("eyJhbGciOiJFZERTQSJ9..AA".to_owned()),
+        signature: Some("A".repeat(86)),
+        jws: None,
     });
 }
 

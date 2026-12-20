@@ -7,20 +7,24 @@ pub enum ResolvedKeyWire {
         key: CurrentDeviceSigningKey,
     },
     CurrentAgent {
+        #[serde(rename = "endpoint_bundle_id")]
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         key: ResolvedSignerKey,
     },
     CurrentDevice {
+        #[serde(rename = "endpoint_bundle_id")]
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         key: CurrentDeviceSigningKey,
     },
     Account {
+        #[serde(rename = "endpoint_bundle_id")]
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         key: ResolvedSignerKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         accepted_at: Timestamp,
     },
     Agent {
+        #[serde(rename = "endpoint_bundle_id")]
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         key: ResolvedSignerKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -56,6 +60,7 @@ pub enum ResolvedKeyWire {
         accepted_at: Timestamp,
     },
     CompensationAccountDevice {
+        #[serde(rename = "endpoint_bundle_id")]
         endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
         key: ResolvedSignerKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]

@@ -8,7 +8,7 @@ This crate is the single source of truth for:
 - The `EventSigner` / `EventVerifier` traits each backend implements.
 - Generic Ed25519 detached-JWS primitives (`Ed25519DetachedJwsSigner` /
   `Ed25519DetachedJwsVerifier`) for protocol binding objects supplied by callers.
-- The `sign_event` / `verify_ed25519_detached_jws_proof` event-proof pipeline,
+- The `sign_event` / `verify_ed25519_event_proof` event-proof pipeline,
   which constructs and signs the mandatory `ak.event_proof.v1` binding object.
 - Wire-level proof-kind validation that refuses dev/test proof kinds.
 - HTTP message signature input construction and binding validators.
@@ -21,7 +21,7 @@ pipeline. Migration steps:
 
 1. Replace local `canonical_*` helpers with `EventProofBuilder::canonical_bytes`.
 2. Replace local Event proof signers with `sign_event` and verification with
-   `verify_ed25519_detached_jws_proof`. Do not sign raw Event-envelope bytes.
+   `verify_ed25519_event_proof`. Do not sign raw Event-envelope bytes.
 3. Validate incoming `ProducerEventProof` values with
    `ProducerEventProof::validate_production` before cryptographic verification,
    so dev kinds (`dev`, `test`, `mock`, `stub`, `dummy`) are rejected at the edge.

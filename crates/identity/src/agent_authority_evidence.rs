@@ -596,7 +596,7 @@ fn verify_event(event: &Event, key: &PublicKeyMaterial) -> Result<()> {
     let envelope = EventProofBuilder::new()
         .envelope_bytes(event)
         .map_err(signature)?;
-    arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+    arkret_signatures::verify_ed25519_event_proof_with_digest_suite(
         proof,
         &envelope,
         &event.actor_id,

@@ -198,18 +198,23 @@ fn historical_resolved_result_requires_bundle_id_and_registered_timestamp() {
     let value = json!({
         "selector": selector,
         "status": "resolved",
-        "endpoint_auth_bundle_id": bundle_id,
+        "endpoint_bundle_id": bundle_id,
         "key": key,
         "accepted_at": "2026-09-20T00:00:00.000Z",
     });
     let result: SignerKeyResolution = serde_json::from_value(value.clone()).unwrap();
     assert_eq!(serde_json::to_value(result).unwrap(), value);
 
+    let mut legacy = value.clone();
+    legacy.as_object_mut().unwrap().remove("endpoint_bundle_id");
+    legacy["endpoint_auth_bundle_id"] = json!(bundle_id);
+    assert!(serde_json::from_value::<SignerKeyResolution>(legacy).is_err());
+
     let mut unbound = value.clone();
     unbound
         .as_object_mut()
         .unwrap()
-        .remove("endpoint_auth_bundle_id");
+        .remove("endpoint_bundle_id");
     assert!(serde_json::from_value::<SignerKeyResolution>(unbound).is_err());
 
     let mut missing = value.clone();
@@ -223,7 +228,7 @@ fn historical_resolved_result_requires_bundle_id_and_registered_timestamp() {
     let explicit_null = json!({
         "selector": historical_agent_selector(committed_ref(12, 0x11)),
         "status": "resolved",
-        "endpoint_auth_bundle_id": bundle_id,
+        "endpoint_bundle_id": bundle_id,
         "key": resolved_key(committed_ref(7, 0x22), 15),
         "accepted_at": null,
     });
@@ -232,7 +237,7 @@ fn historical_resolved_result_requires_bundle_id_and_registered_timestamp() {
     let current_with_timestamp = json!({
         "selector": device_selector(),
         "status": "resolved",
-        "endpoint_auth_bundle_id": bundle_id,
+        "endpoint_bundle_id": bundle_id,
         "key": resolved_key(committed_ref(7, 0x22), 15),
         "accepted_at": "2026-09-20T00:00:00.000Z",
     });

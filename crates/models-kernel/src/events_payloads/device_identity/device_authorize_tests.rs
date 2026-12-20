@@ -7,6 +7,15 @@ fn registration_payload_value() -> Value {
 }
 
 #[test]
+fn authorization_rejects_abbreviated_certificate_members() {
+    for name in ["account_generation_cert", "endpoint_capability_cert"] {
+        let mut value = registration_payload_value();
+        value[name] = value["account_generation_certificate"].clone();
+        assert!(serde_json::from_value::<DeviceAuthorizePayload>(value).is_err());
+    }
+}
+
+#[test]
 fn generation_ref_round_trips_and_enters_the_possession_transcript() {
     let payload: DeviceAuthorizePayload =
         serde_json::from_value(registration_payload_value()).unwrap();
@@ -96,7 +105,7 @@ fn possession_transcripts_bind_canonical_milliseconds_after_wire_roundtrip() {
                 value
                     .as_object_mut()
                     .unwrap()
-                    .remove("account_generation_cert");
+                    .remove("account_generation_certificate");
                 value["authorization_binding_kind"] = json!("realm_managed_delegation");
                 value["applet_id"] = json!("ak:applet:01964137-0000-7000-8000-000000000002");
                 value["scopes"] = json!([scopes["cases"][0]["scopes"][0]]);
@@ -225,12 +234,12 @@ fn only_the_accepted_device_target_proof_omits_the_generation_ref() {
         value
             .as_object_mut()
             .unwrap()
-            .remove("account_generation_cert");
+            .remove("account_generation_certificate");
         value["device_id"] = cert["endpoint_subject"]["device_id"].clone();
         value["device_public_key_did"] =
             json!("did:key:z6MkvRXNYcE7MMduynWTgeKbDaT1iijDSC8pZqXZc8rHPrf2");
         value["authorized_by"] = cert["issuer_device_id"].clone();
-        value["endpoint_capability_cert"] = cert;
+        value["endpoint_capability_certificate"] = cert;
         value["authorization_binding_kind"] = json!("accepted_device");
         value["pairing_challenge_transcript_digest"] = json!(format!("sha256:{}", "a".repeat(64)));
         value["pairing_proof_context"] = json!({
@@ -258,7 +267,7 @@ fn only_the_accepted_device_target_proof_omits_the_generation_ref() {
     );
     let recovery_transcript = |generation: u64| {
         let mut value = recovery.clone();
-        value["account_generation_cert"]["device_generation"] = json!(generation);
+        value["account_generation_certificate"]["device_generation"] = json!(generation);
         value
             .as_object_mut()
             .unwrap()

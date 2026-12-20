@@ -16,7 +16,7 @@ fn payload_value(authority_kind: &str) -> Value {
     certificate["previous_policy_digest"] = json!(format!("sha256:{}", "d".repeat(64)));
 
     let mut value = json!({
-        "account_generation_cert":certificate,
+        "account_generation_certificate":certificate,
     "recovery_authority_kind": authority_kind,
         "recovery_policy_id": "ak:policy:0198ff00-0000-7000-8000-000000000001",
         "recovery_policy_revision": 3,
@@ -49,14 +49,26 @@ fn payload_round_trips_and_matches_the_registered_schema() {
 }
 
 #[test]
+fn reanchor_rejects_abbreviated_certificate_member() {
+    let mut value = payload_value("pcr_policy");
+    let certificate = value
+        .as_object_mut()
+        .unwrap()
+        .remove("account_generation_certificate")
+        .unwrap();
+    value["account_generation_cert"] = certificate;
+    assert!(serde_json::from_value::<DeviceReanchorPayload>(value).is_err());
+}
+
+#[test]
 fn reanchor_requires_a_matching_generation_certificate() {
     let mut value = payload_value("pcr_policy");
-    value["account_generation_cert"]["device_generation"] = json!(9);
+    value["account_generation_certificate"]["device_generation"] = json!(9);
     assert!(serde_json::from_value::<DeviceReanchorPayload>(value.clone()).is_err());
     value
         .as_object_mut()
         .unwrap()
-        .remove("account_generation_cert");
+        .remove("account_generation_certificate");
     assert!(serde_json::from_value::<DeviceReanchorPayload>(value).is_err());
 }
 
@@ -66,7 +78,7 @@ fn payload_requires_exactly_one_monotonic_generation_step() {
         let mut value = payload_value("pcr_policy");
         value["previous_device_generation"] = json!(previous);
         value["new_device_generation"] = json!(next);
-        value["account_generation_cert"]["device_generation"] = json!(next);
+        value["account_generation_certificate"]["device_generation"] = json!(next);
         assert!(serde_json::from_value::<DeviceReanchorPayload>(value).is_err());
     }
 }

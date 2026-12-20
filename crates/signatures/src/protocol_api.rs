@@ -89,9 +89,9 @@ pub use proof::{
     EventVerifier, PublicKeyMaterial, SignedPayload, SignerError, VerifierError,
     build_proof_envelope, ed25519_detached_jws_from_signature, ed25519_detached_jws_signing_input,
     sign_ed25519_detached_jws, verify_detached_ed25519_signature,
-    verify_ed25519_detached_jws_payload_proof, verify_ed25519_detached_jws_proof,
-    verify_ed25519_detached_jws_proof_with_digest_suite, verify_ed25519_signal_proof,
-    verify_event_producer_proof,
+    verify_ed25519_detached_jws_payload_proof, verify_ed25519_event_binding,
+    verify_ed25519_event_proof, verify_ed25519_event_proof_with_digest_suite,
+    verify_ed25519_signal_proof, verify_event_producer_proof,
 };
 #[cfg(feature = "collaboration")]
 pub use realm_organization::realm_organization_statement_sign;
@@ -161,7 +161,7 @@ pub fn verify_proof_with_resolver<R, F>(
     proof: &ProducerEventProof,
     context: &ProofVerificationContext,
     resolver: &R,
-    verify_jws: F,
+    verify_signature: F,
 ) -> Result<SignatureVerification>
 where
     R: DidVerificationMethodResolver + ?Sized,
@@ -202,10 +202,10 @@ where
             "proof verification method controller mismatch".to_owned(),
         ));
     }
-    // Fail closed: an invalid JWS is an `Err`, never `Ok(valid: false)`.
+    // Fail closed: an invalid signature is an `Err`, never `Ok(valid: false)`.
     // A `verify_proof_with_resolver(...)?` call site therefore cannot
     // silently accept a proof whose signature did not verify.
-    if !verify_jws(&method, proof)? {
+    if !verify_signature(&method, proof)? {
         return Err(Error::Protocol(
             "proof signature verification failed".to_owned(),
         ));
@@ -226,7 +226,7 @@ fn audience_contains_service(audience: Option<&Audience>, service_id: &DidCoreId
 
 /// Success-shaped verification outcome. [`verify_proof_with_resolver`]
 /// only ever returns this with `valid == true` — every failed check
-/// (binding, replay window, resolver, JWS) surfaces as `Err` so callers
+/// (binding, replay window, resolver, signature) surfaces as `Err` so callers
 /// cannot fail open by ignoring the `valid` field.
 #[must_use = "check `valid` (and `warnings`) — dropping the result silently accepts the proof"]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -312,12 +312,12 @@ mod tests {
             domain: Some("api.example".to_owned()),
             audience: Some(Audience::Single(actor("service").to_string())),
             proof_purpose: None,
-            signature: None,
-            jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+            signature: Some(arkret_wire::test_support::structural_only_event_signature(
                 &payload_digest,
             )),
+            jws: None,
         };
-        let placeholder_jws = proof.jws.clone();
+        let placeholder_signature = proof.signature.clone();
         let mut context =
             ProofVerificationContext::new(ActorId::service(actor("alice")), payload_digest);
         context.domain = proof.domain.clone();
@@ -325,12 +325,12 @@ mod tests {
         context.service_id = Some(DidCoreId::new("ak:did_core:webvh:z6mkfixtureservice").unwrap());
 
         let verified = verify_proof_with_resolver(&proof, &context, &resolver, |method, proof| {
-            Ok(method.public_key_multibase == "zKey" && proof.jws == placeholder_jws)
+            Ok(method.public_key_multibase == "zKey" && proof.signature == placeholder_signature)
         })
         .unwrap();
         assert!(verified.valid);
 
-        // Fail closed: an invalid JWS surfaces as Err, never Ok(valid: false).
+        // Fail closed: an invalid signature surfaces as Err, never Ok(valid: false).
         assert!(matches!(
             verify_proof_with_resolver(&proof, &context, &resolver, |_, _| Ok(false)),
             Err(Error::Protocol(_))
@@ -365,10 +365,10 @@ mod tests {
                 "did:webvh:z6mkfixture:service.example".to_owned(),
             )),
             proof_purpose: None,
-            signature: None,
-            jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+            signature: Some(arkret_wire::test_support::structural_only_event_signature(
                 &payload_digest,
             )),
+            jws: None,
         };
         let context =
             ProofVerificationContext::new(ActorId::service(actor("alice")), payload_digest)

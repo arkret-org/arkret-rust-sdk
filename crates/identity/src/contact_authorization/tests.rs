@@ -219,15 +219,12 @@ impl CarrierFixture {
             signature: None,
             jws: None,
         };
-        proof.jws = Some(
-            arkret_signatures::jws::sign_jws_ed25519(
-                &proof
-                    .canonical_binding_bytes(&digest, &event.actor_id)
-                    .unwrap(),
-                &self.device_key,
-            )
-            .unwrap(),
-        );
+        let binding = proof
+            .canonical_binding_bytes(&digest, &event.actor_id)
+            .unwrap();
+        proof.signature = Some(arkret_canonical::base64url_encode(
+            ed25519_dalek::Signer::sign(&self.device_key, &binding).to_bytes(),
+        ));
         event.producer_proof = Some(proof);
         event
     }
@@ -373,9 +370,9 @@ fn carrier_requires_independent_source_and_exact_device_producer() {
             .producer_proof
             .as_mut()
             .expect("producer proof");
-        proof.signature = None;
-        proof.jws =
-            Some(arkret_signatures::jws::sign_jws_ed25519(&binding, &fixture.source.key).unwrap());
+        proof.signature = Some(arkret_canonical::base64url_encode(
+            ed25519_dalek::Signer::sign(&fixture.source.key, &binding).to_bytes(),
+        ));
     }
     assert!(
         fixture.authenticate(&bad_holder).is_err(),
@@ -427,16 +424,12 @@ fn ordinary_contact_proof_can_be_signed_after_its_event_authoring_checkpoint() {
     .unwrap();
     let proof = signed_event.producer_proof.as_mut().unwrap();
     proof.created_at += SignedDuration::from_secs(1);
-    proof.signature = None;
-    proof.jws = Some(
-        arkret_signatures::jws::sign_jws_ed25519(
-            &proof
-                .canonical_binding_bytes(&digest, &signed_event.actor_id)
-                .unwrap(),
-            &fixture.device_key,
-        )
-        .unwrap(),
-    );
+    let binding = proof
+        .canonical_binding_bytes(&digest, &signed_event.actor_id)
+        .unwrap();
+    proof.signature = Some(arkret_canonical::base64url_encode(
+        ed25519_dalek::Signer::sign(&fixture.device_key, &binding).to_bytes(),
+    ));
     let confirmed_at = signed_event.created_at + SignedDuration::from_secs(2);
     request_receipt.core.accepted_at = confirmed_at;
     request_receipt.signature.created_at = confirmed_at;
@@ -535,9 +528,9 @@ fn carrier_projection_binds_exact_method_and_key_without_changing_original_event
         .producer_proof
         .as_mut()
         .expect("producer proof");
-    proof.signature = None;
-    proof.jws =
-        Some(arkret_signatures::jws::sign_jws_ed25519(&binding, &fixture.device_key).unwrap());
+    proof.signature = Some(arkret_canonical::base64url_encode(
+        ed25519_dalek::Signer::sign(&fixture.device_key, &binding).to_bytes(),
+    ));
     assert_eq!(
         signed_event.event_id, event_id,
         "proof metadata is outside the Event content ID"

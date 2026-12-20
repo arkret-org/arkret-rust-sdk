@@ -4462,7 +4462,7 @@
     },
     {
       "rust_type": "crates/wire/src/generated/endpoint_auth_contracts.rs::EndpointCapabilityCert",
-      "schema": "endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_cert"
+      "schema": "endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_certificate"
     },
     {
       "rust_type": "crates/wire/src/generated/endpoint_auth_contracts.rs::EndpointRecoveryPolicyCore",
@@ -4482,7 +4482,7 @@
     },
     {
       "rust_type": "crates/wire/src/generated/endpoint_auth_contracts.rs::AccountGenerationCert",
-      "schema": "endpoint-auth-bundle.schema.json#/$defs/account_generation_cert"
+      "schema": "endpoint-auth-bundle.schema.json#/$defs/account_generation_certificate"
     },
     {
       "rust_type": "crates/wire/src/generated/endpoint_auth_contracts.rs::EndpointGenerationEntry",

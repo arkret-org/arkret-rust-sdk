@@ -19,6 +19,37 @@ fn zero_digest() -> Hash {
     Hash::new("sha256:0000000000000000000000000000000000000000000000000000000000000000").unwrap()
 }
 
+fn event_jws(header: &[u8]) -> String {
+    format!(
+        "{}..{}",
+        arkret_canonical::base64url_encode(header),
+        "A".repeat(86)
+    )
+}
+
+#[test]
+fn event_proof_requires_es256_unencoded_payload_header_for_jws() {
+    let mut proof = valid_proof();
+    proof.validate().unwrap();
+    assert!(proof.ed25519_signature().is_err());
+    for invalid in [
+        r#"{"alg":"ES256"}"#,
+        r#"{"alg":"ES256","b64":true,"crit":["b64"]}"#,
+        r#"{"alg":"ES256","b64":false,"crit":["b64","unknown"]}"#,
+        r#"{"alg":"ES256","alg":"Ed25519","b64":false,"crit":["b64"]}"#,
+        r#"{"kid":"key","alg":"Ed25519","b64":false,"crit":["b64"]}"#,
+        r#"{"alg":"EdDSA","b64":false,"crit":["b64"]}"#,
+        r#"{"alg":"none","b64":false,"crit":["b64"]}"#,
+        "not-json",
+    ] {
+        proof.jws = Some(event_jws(invalid.as_bytes()));
+        assert!(proof.validate().is_err(), "{invalid}");
+    }
+    let mut truncated = valid_proof();
+    truncated.jws.as_mut().unwrap().pop();
+    assert!(truncated.validate().is_err());
+}
+
 fn valid_proof() -> ProducerEventProof {
     ProducerEventProof {
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
@@ -27,12 +58,12 @@ fn valid_proof() -> ProducerEventProof {
         audience: None,
         proof_purpose: None,
         signature: None,
-        jws: Some("header..signature".to_owned()),
+        jws: Some(event_jws(br#"{"alg":"ES256","b64":false,"crit":["b64"]}"#)),
     }
 }
 
 #[test]
-fn payload_proof_uses_the_same_compact_jws_syntax_as_event_proof() {
+fn payload_proof_uses_compact_jws_syntax() {
     let event = valid_proof();
     let mut proof = arkret_wire::PayloadProof {
         verification_method: event.verification_method,
@@ -57,6 +88,16 @@ fn payload_proof_uses_the_same_compact_jws_syntax_as_event_proof() {
         assert_eq!(proof.validate().is_ok(), accepted, "{jws}");
         assert_eq!(proof.validate_production().is_ok(), accepted, "{jws}");
     }
+}
+
+#[test]
+fn event_proof_rejects_an_ed25519_jws_carrier() {
+    let mut proof = valid_proof();
+    proof.jws = Some(arkret_wire::test_support::structural_only_detached_jws(
+        &zero_digest(),
+    ));
+    assert!(proof.validate().is_err());
+    assert!(proof.ed25519_signature().is_err());
 }
 
 #[test]
@@ -204,19 +245,21 @@ fn event_validate_proof_bindings_accepts_valid_proof() {
     )
     .unwrap();
 
-    let digest = event
-        .event_digest_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
-        .unwrap();
-    let event_digest = Hash::new(digest).unwrap();
-    let jws = arkret_wire::test_support::structural_only_detached_jws(&event_digest);
     let proof = ProducerEventProof {
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
         created_at: arkret_canonical::Timestamp::now(),
         domain: None,
         audience: None,
         proof_purpose: None,
-        signature: None,
-        jws: Some(jws),
+        signature: Some(arkret_wire::test_support::structural_only_event_signature(
+            &Hash::new(
+                event
+                    .event_digest_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
+                    .unwrap(),
+            )
+            .unwrap(),
+        )),
+        jws: None,
     };
 
     let mut signed_event = event;
@@ -241,11 +284,6 @@ fn event_validate_proof_bindings_with_context_requires_cross_domain_binding() {
     )
     .unwrap();
 
-    let digest = event
-        .event_digest_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
-        .unwrap();
-    let event_digest = Hash::new(digest).unwrap();
-    let jws = arkret_wire::test_support::structural_only_detached_jws(&event_digest);
     let proof = ProducerEventProof {
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
         created_at: arkret_canonical::Timestamp::now(),
@@ -254,8 +292,15 @@ fn event_validate_proof_bindings_with_context_requires_cross_domain_binding() {
             "did:webvh:z6mkfixture:service.example".to_owned(),
         )),
         proof_purpose: None,
-        signature: None,
-        jws: Some(jws),
+        signature: Some(arkret_wire::test_support::structural_only_event_signature(
+            &Hash::new(
+                event
+                    .event_digest_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
+                    .unwrap(),
+            )
+            .unwrap(),
+        )),
+        jws: None,
     };
     let mut signed_event = event;
     signed_event.producer_proof = Some(proof);

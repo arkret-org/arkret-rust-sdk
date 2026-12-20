@@ -52,7 +52,7 @@ pub fn verify_recovery_receipt(
             ));
         }
         let transcript = EventProofBuilder::new().envelope_bytes(event)?;
-        crate::verify_ed25519_detached_jws_proof_with_digest_suite(
+        crate::verify_ed25519_event_proof_with_digest_suite(
             proof,
             &transcript,
             &event.actor_id,
@@ -87,7 +87,7 @@ pub fn verify_recovery_receipt(
             Error::Protocol("Recovery authorize payload lacks device possession proof".into())
         })?;
     // Candidate possession precedes issuance of the generation certificate.
-    possession.remove("account_generation_cert");
+    possession.remove("account_generation_certificate");
     possession.insert(
         "account_id".into(),
         serde_json::to_value(&receipt.account_id)?,

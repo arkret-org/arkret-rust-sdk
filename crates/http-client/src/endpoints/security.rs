@@ -140,7 +140,7 @@ impl Client {
             ));
         }
         let proof = auth.proof.clone();
-        let digest = request.canonical_request_digest.clone();
+        let digest = request.canonical_request_digest()?;
         auth.proof = std::sync::Arc::new(move |attempt| {
             proof(attempt.canonical_request_digest(digest.clone()))
         });

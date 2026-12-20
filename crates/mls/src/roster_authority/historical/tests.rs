@@ -374,7 +374,8 @@ fn public_epoch_opens_the_original_without_any_private_mls_state() {
     let substituted = fixture();
     let verified = VerifiedMlsMemberRoster::verify(&input.pages, &input.request).unwrap();
     assert!(
-        verify_mls_self_historical_content_roster_with_verified(substituted.input(), verified).is_err()
+        verify_mls_self_historical_content_roster_with_verified(substituted.input(), verified)
+            .is_err()
     );
     let verified = VerifiedMlsMemberRoster::verify(&input.pages, &input.request).unwrap();
     let roster =
@@ -389,7 +390,7 @@ fn public_epoch_opens_the_original_without_any_private_mls_state() {
     let bytes = arkret_signatures::EventProofBuilder::new()
         .envelope_bytes(&input.original)
         .unwrap();
-    arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+    arkret_signatures::verify_ed25519_event_proof_with_digest_suite(
         input.original.producer_proof.as_ref().unwrap(),
         &bytes,
         &input.original.actor_id,

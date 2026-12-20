@@ -283,7 +283,8 @@ pub fn verify_forwarded_account_device_producer(
         attestation.proof.verification_method.as_str(),
     )
     .map_err(|error| signature_invalid(error.to_string()))?;
-    // The signed wire payload accepts only active devices. Reject invalid in-memory inputs before serialization.
+    // The signed wire payload accepts only active devices. Reject invalid in-memory inputs before
+    // serialization.
     if !core.device_status.is_active() {
         return Err(rejected(
             ErrorCode::DeviceRevoked,
@@ -335,7 +336,7 @@ pub fn verify_forwarded_account_device_producer(
     let envelope = EventProofBuilder::new()
         .envelope_bytes(event)
         .map_err(|error| rejected(ErrorCode::SchemaViolation, error.to_string()))?;
-    arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+    arkret_signatures::verify_ed25519_event_proof_with_digest_suite(
         proof,
         &envelope,
         &event.actor_id,
@@ -453,7 +454,7 @@ pub fn verify_historical_account_device_event_signature(
     let envelope = EventProofBuilder::new()
         .envelope_bytes(event)
         .map_err(|error| signature_invalid(error.to_string()))?;
-    arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+    arkret_signatures::verify_ed25519_event_proof_with_digest_suite(
         event
             .producer_proof
             .as_ref()
@@ -565,7 +566,7 @@ pub fn verify_historical_producer_event_signature(
                     let raw =
                         arkret_canonical::base64url_decode(station.public_key_base64url.as_str())
                             .map_err(|e| signature_invalid(e.to_string()))?;
-                    arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+                    arkret_signatures::verify_ed25519_event_proof_with_digest_suite(
                         event.producer_proof.as_ref().ok_or_else(|| {
                             signature_invalid("compensation lacks executor proof")
                         })?,
@@ -596,7 +597,7 @@ pub fn verify_historical_producer_event_signature(
             };
             let raw = arkret_canonical::base64url_decode(key)
                 .map_err(|e| signature_invalid(e.to_string()))?;
-            arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+            arkret_signatures::verify_ed25519_event_proof_with_digest_suite(
                 event
                     .producer_proof
                     .as_ref()
@@ -622,7 +623,7 @@ pub fn verify_historical_producer_event_signature(
             let bytes = EventProofBuilder::new()
                 .envelope_bytes(event)
                 .map_err(|e| signature_invalid(e.to_string()))?;
-            arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+            arkret_signatures::verify_ed25519_event_proof_with_digest_suite(
                 event
                     .producer_proof
                     .as_ref()
@@ -641,7 +642,7 @@ pub fn verify_historical_producer_event_signature(
             let bytes = EventProofBuilder::new()
                 .envelope_bytes(event)
                 .map_err(|e| signature_invalid(e.to_string()))?;
-            arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+            arkret_signatures::verify_ed25519_event_proof_with_digest_suite(
                 event
                     .producer_proof
                     .as_ref()

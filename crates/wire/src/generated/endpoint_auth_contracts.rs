@@ -54,7 +54,7 @@ pub struct RecoveryKeyAgreementEntry {
     pub revoked_at: Option<Timestamp>,
 }
 
-/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_cert`.
+/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/endpoint_capability_certificate`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -133,7 +133,7 @@ pub struct RepublicationDeviceApproval {
     pub signature: Base64UrlString,
 }
 
-/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/account_generation_cert`.
+/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/account_generation_certificate`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

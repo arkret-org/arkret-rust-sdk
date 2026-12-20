@@ -1,14 +1,14 @@
 #![no_main]
 
 //! Fuzz the detached-JWS proof verifier
-//! (`arkret_signatures::proof::verify_ed25519_detached_jws_proof`) and the
+//! (`arkret_signatures::proof::verify_ed25519_event_proof`) and the
 //! public-key material decoder. Both consume attacker-controlled bytes (a
 //! wire `ProducerEventProof` plus resolver-supplied key material) and MUST fail closed
 //! without panicking: a malformed proof or key is a rejection, never a crash
 //! and never a spurious "valid".
 
 use arkret_canonical::base64url_encode;
-use arkret_signatures::proof::{PublicKeyMaterial, verify_ed25519_detached_jws_proof};
+use arkret_signatures::proof::{PublicKeyMaterial, verify_ed25519_event_proof};
 use arkret_wire::{ActorId, DidCoreId, ProducerEventProof};
 use libfuzzer_sys::fuzz_target;
 
@@ -44,20 +44,11 @@ fuzz_target!(|data: &[u8]| {
             base64url_encode(signature))
     }))
     .expect("static proof shape with fuzzed signature");
-    let _ = verify_ed25519_detached_jws_proof(
-        &structured,
-        b"fuzz-canonical-bytes",
-        &actor_id,
-        &public_key,
-    );
+    let _ =
+        verify_ed25519_event_proof(&structured, b"fuzz-canonical-bytes", &actor_id, &public_key);
 
     // Independently retain unrestricted JSON ingestion coverage.
     if let Ok(proof) = serde_json::from_slice::<ProducerEventProof>(rest) {
-        let _ = verify_ed25519_detached_jws_proof(
-            &proof,
-            b"fuzz-canonical-bytes",
-            &actor_id,
-            &public_key,
-        );
+        let _ = verify_ed25519_event_proof(&proof, b"fuzz-canonical-bytes", &actor_id, &public_key);
     }
 });

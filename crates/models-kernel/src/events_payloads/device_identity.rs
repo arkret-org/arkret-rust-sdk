@@ -35,7 +35,11 @@ pub struct DeviceReanchorPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did_root_evidence_digest: Option<Hash>,
     pub replacement_authorize_payload_digest: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "account_generation_certificate",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
 }
 
@@ -43,6 +47,7 @@ pub struct DeviceReanchorPayload {
 #[serde(deny_unknown_fields)]
 struct DeviceReanchorPayloadWire {
     #[serde(
+        rename = "account_generation_certificate",
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
@@ -262,9 +267,17 @@ pub struct DeviceAuthorizePayload {
     pub expected_device_commit_id: Option<Option<arkret_wire::StreamCommitId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pairing_proof_context: Option<crate::device_pairing::PairingProofContext>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "account_generation_certificate",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "endpoint_capability_certificate",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub endpoint_capability_cert: Option<arkret_wire::EndpointCapabilityCert>,
 }
 
@@ -272,11 +285,13 @@ pub struct DeviceAuthorizePayload {
 #[serde(deny_unknown_fields)]
 struct DeviceAuthorizePayloadWire {
     #[serde(
+        rename = "account_generation_certificate",
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     account_generation_cert: Option<arkret_wire::AccountGenerationCert>,
     #[serde(
+        rename = "endpoint_capability_certificate",
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]

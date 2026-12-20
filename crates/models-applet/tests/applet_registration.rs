@@ -91,15 +91,15 @@ fn with_caller_proof(mut event: Event, verification_method: &DidUrl) -> Event {
             .unwrap(),
     )
     .unwrap();
-    let jws = arkret_wire::test_support::structural_only_detached_jws(&event_digest);
+    let signature = arkret_wire::test_support::structural_only_event_signature(&event_digest);
     event.producer_proof = Some(ProducerEventProof {
         verification_method: verification_method.clone(),
         created_at: event.created_at,
         domain: None,
         audience: None,
         proof_purpose: None,
-        signature: None,
-        jws: Some(jws),
+        signature: Some(signature),
+        jws: None,
     });
     event
 }

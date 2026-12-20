@@ -35,7 +35,7 @@ fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
                 value
                     .as_object_mut()
                     .unwrap()
-                    .remove("account_generation_cert");
+                    .remove("account_generation_certificate");
                 value["applet_id"] = json!("ak:applet:01964137-0000-7000-8000-000000000002");
                 value["scopes"] = json!([scopes["cases"][0]["scopes"][0]]);
                 value["expected_control_commit_id"] =
@@ -53,9 +53,10 @@ fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
                     .find(|case| case["name"] == "single_submit_recovery_receipt")
                     .unwrap();
                 value = case["instance"]["recovery_unit"]["events"][1]["event"]["payload"].clone();
-                account =
-                    serde_json::from_value(value["account_generation_cert"]["account_id"].clone())
-                        .unwrap();
+                account = serde_json::from_value(
+                    value["account_generation_certificate"]["account_id"].clone(),
+                )
+                .unwrap();
                 key = SigningKey::from_bytes(&std::array::from_fn(|i| (i + 1) as u8));
             }
             value["not_before"] = json!("2026-12-16T00:00:00.000Z");

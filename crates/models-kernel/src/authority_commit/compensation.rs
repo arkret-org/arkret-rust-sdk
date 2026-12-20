@@ -30,7 +30,10 @@ pub struct MembershipCompensationSignerFact {
 
 pub fn uses_compensation_delegation(event: &Event) -> bool {
     event.authorization_ref.as_ref().is_some_and(|reference| {
-        MembershipCompensationDelegationRef::new(reference.as_str()).is_ok()
+        // A committed timeout must resolve the original executor and the
+        // signed compensation basis. Never fall back to an ordinary signer.
+        reference.as_str() == arkret_wire::MLS_JOIN_TIMEOUT_COMPENSATION_AUTHORITY_REF
+            || MembershipCompensationDelegationRef::new(reference.as_str()).is_ok()
     })
 }
 

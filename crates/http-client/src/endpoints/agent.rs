@@ -455,7 +455,7 @@ fn verify_runtime_authorization(
     let bytes = arkret_signatures::EventProofBuilder::new()
         .envelope_bytes(event)
         .map_err(runtime_invalid)?;
-    arkret_signatures::verify_ed25519_detached_jws_proof_with_digest_suite(
+    arkret_signatures::verify_ed25519_event_proof_with_digest_suite(
         proof,
         &bytes,
         &event.actor_id,
@@ -776,7 +776,7 @@ mod tests {
             "request_id": "ak:request:01904100-0000-7000-8000-000000000001",
             "stream_ref": {"kind":"realm","realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"},
             "resolutions": [{
-                "principal_kind":"agent","endpoint_auth_bundle_id":bundle,
+                "principal_kind":"agent","endpoint_bundle_id":bundle,
                 "status": "resolved",
                 "key": {
                     "public_key_base64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",

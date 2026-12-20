@@ -483,8 +483,8 @@ impl RecoveryReceipt {
         let r = serde_json::to_value(&reanchor.payload)?;
         let a = serde_json::to_value(&authorize.payload)?;
         // Account identity is authenticated by both event actors above.
-        if r["account_generation_cert"].is_null()
-            || r["account_generation_cert"] != a["account_generation_cert"]
+        if r["account_generation_certificate"].is_null()
+            || r["account_generation_certificate"] != a["account_generation_certificate"]
             || r["recovery_authority_kind"] != "pcr_policy"
             || r["recovery_policy_id"] != serde_json::to_value(&self.policy_id)?
             || r["recovery_policy_revision"] != self.policy_revision

@@ -28,6 +28,27 @@ fn validate(f: &Value, result: &Value) -> arkret_wire::Result<()> {
 }
 
 #[test]
+fn recovery_checkpoint_uses_safe_json_counts_and_retirement_uses_decimal_generations() {
+    use arkret_models_crypto::ContentRecoveryCheckpoint;
+    let f = fixture();
+    let mut checkpoint = f["recovery_checkpoint"].clone();
+    let mut typed: ContentRecoveryCheckpoint = serde_json::from_value(checkpoint.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&typed).unwrap(), checkpoint);
+    for invalid in [json!("1"), json!(9_007_199_254_740_992_u64)] {
+        checkpoint["restored_event_count"] = invalid;
+        assert!(serde_json::from_value::<ContentRecoveryCheckpoint>(checkpoint.clone()).is_err());
+    }
+    typed.restored_event_count = 9_007_199_254_740_992;
+    assert!(serde_json::to_value(&typed).is_err());
+    for state in ["removed", "terminated"] {
+        let mut retired = f["scope_retirement"]["results"][state].clone();
+        assert!(retired["retirement_proof"]["governance_generation"].is_string());
+        retired["retirement_proof"]["governance_generation"] = json!(0);
+        assert!(serde_json::from_value::<ContentScopeCleanup>(retired).is_err());
+    }
+}
+
+#[test]
 fn formal_retirement_codec_preserves_the_original_bytes_and_closed_states() {
     let f = fixture();
     for state in ["removed", "terminated"] {

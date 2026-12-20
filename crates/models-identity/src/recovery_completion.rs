@@ -38,30 +38,20 @@ impl RecoveryCompletionGrantRequestBody {
         initial_session: InitialSessionGrantIntent,
         accepted_device_possession_proof: arkret_wire::AcceptedDeviceIssuePossessionProof,
     ) -> Result<Self> {
-        let canonical_request_digest = sha256(&serde_json::json!({
-            "transaction_id": transaction_id,
-            "receipt_digest": receipt_digest,
-            "initial_session": initial_session,
-            "accepted_device_possession_proof": accepted_device_possession_proof,
-        }))?;
         let request = Self {
             transaction_id,
             receipt_digest,
             initial_session,
             accepted_device_possession_proof,
-            canonical_request_digest,
         };
         request.validate_structural()?;
         Ok(request)
     }
 
-    pub fn expected_canonical_request_digest(&self) -> Result<Hash> {
-        let mut value = serde_json::to_value(self)?;
-        value
-            .as_object_mut()
-            .ok_or_else(|| WireError::Protocol("completion request must be an object".into()))?
-            .remove("canonical_request_digest");
-        sha256(&value)
+    /// Derived independently by holder and issuer. Only the outer DPoP
+    /// carries this digest, never the frozen four-field request itself.
+    pub fn canonical_request_digest(&self) -> Result<Hash> {
+        sha256(self)
     }
 
     pub fn validate_structural(&self) -> Result<()> {
@@ -83,7 +73,6 @@ impl RecoveryCompletionGrantRequestBody {
                     &self.receipt_digest,
                     &self.initial_session,
                 )?
-            || self.canonical_request_digest != self.expected_canonical_request_digest()?
         {
             return Err(WireError::Protocol(
                 "completion request changed its receipt/new holder/accepted-device intent".into(),

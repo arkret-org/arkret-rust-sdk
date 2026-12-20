@@ -92,6 +92,10 @@ impl EventSigner for StructuralOnlyPayloadSigner {
         Ok(digest.into_iter().chain(digest).collect())
     }
 
+    fn sign_event_binding(&self, bytes: &[u8]) -> std::result::Result<Vec<u8>, SignerError> {
+        self.sign(bytes)
+    }
+
     fn algorithm(&self) -> &str {
         "Ed25519"
     }

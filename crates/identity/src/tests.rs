@@ -903,13 +903,13 @@ fn did_resolver_verifies_event_proof_from_did_document_key() {
         signature: None,
         jws: None,
     };
-    // Spec §6: the detached JWS signs the canonical proof binding object,
-    // not the raw event bytes. `actor_id` is the Event envelope actor.
+    // The Event binding uses the envelope actor.
     let binding_bytes = proof
         .canonical_binding_bytes(&event_digest, &event.actor_id)
         .unwrap();
-    proof.jws =
-        Some(arkret_signatures::jws::sign_jws_ed25519(&binding_bytes, &signing_key).unwrap());
+    proof.signature = Some(arkret_canonical::base64url_encode(
+        Signer::sign(&signing_key, &binding_bytes).to_bytes(),
+    ));
 
     let verified = verify_event_proof_with_did_resolver(
         &event,
@@ -968,8 +968,9 @@ fn did_resolver_binds_event_proof_to_executed_by_when_present() {
     let binding_bytes = proof
         .canonical_binding_bytes(&event_digest, &event.actor_id)
         .unwrap();
-    proof.jws =
-        Some(arkret_signatures::jws::sign_jws_ed25519(&binding_bytes, &signing_key).unwrap());
+    proof.signature = Some(arkret_canonical::base64url_encode(
+        Signer::sign(&signing_key, &binding_bytes).to_bytes(),
+    ));
 
     let verified = verify_event_proof_with_did_resolver(
         &event,

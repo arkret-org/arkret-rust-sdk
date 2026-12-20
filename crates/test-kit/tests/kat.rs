@@ -7,7 +7,7 @@
 //! change to any of them has to be a deliberate edit here.
 
 use arkret_canonical::Timestamp;
-use arkret_signatures::proof::{PublicKeyMaterial, verify_ed25519_detached_jws_proof};
+use arkret_signatures::proof::{PublicKeyMaterial, verify_ed25519_event_proof};
 use arkret_test_kit::hlc::{pinned_hlc, wall_hlc};
 use arkret_test_kit::keys::{
     development_signing_key_seed, development_verifying_key, seeded_signer,
@@ -154,7 +154,7 @@ fn a_verifiable_proof_really_verifies_and_one_changed_byte_breaks_it() {
     )
     .expect("the fixture canonical bytes");
 
-    verify_ed25519_detached_jws_proof(&proof, &canonical_bytes, &event.actor_id, &public_key)
+    verify_ed25519_event_proof(&proof, &canonical_bytes, &event.actor_id, &public_key)
         .expect("a Verifiable fixture proof verifies against its own transcript");
 
     // One changed byte of the covered transcript must break it. If this ever
@@ -163,7 +163,7 @@ fn a_verifiable_proof_really_verifies_and_one_changed_byte_breaks_it() {
     let last = tampered.len() - 2;
     tampered[last] ^= 0x01;
     assert!(
-        verify_ed25519_detached_jws_proof(&proof, &tampered, &event.actor_id, &public_key).is_err(),
+        verify_ed25519_event_proof(&proof, &tampered, &event.actor_id, &public_key).is_err(),
         "a Verifiable fixture proof must reject a mutated transcript"
     );
 }
@@ -198,8 +198,7 @@ fn a_placeholder_proof_never_verifies() {
     .expect("the fixture canonical bytes");
 
     assert!(
-        verify_ed25519_detached_jws_proof(&proof, &canonical_bytes, &event.actor_id, &public_key)
-            .is_err(),
+        verify_ed25519_event_proof(&proof, &canonical_bytes, &event.actor_id, &public_key).is_err(),
         "a StructuralOnly placeholder must never satisfy a signature verifier"
     );
 }

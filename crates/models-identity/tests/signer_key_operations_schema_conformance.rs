@@ -101,7 +101,7 @@ fn historical_request_and_station_response_match_the_published_schema() {
         "stream_ref":{"kind":"realm","realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"},
         "resolutions": [{
             "principal_kind": "agent",
-            "endpoint_auth_bundle_id": bundle_id,
+            "endpoint_bundle_id": bundle_id,
             "status": "resolved",
             "key": {
                 "public_key_base64url": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",

@@ -16,6 +16,13 @@ fn fresh_holder_request_has_no_receipt_or_proof_digest_cycle() {
     let receipt: RecoveryReceipt =
         serde_json::from_value(kat["expected_outcome"]["recovery_receipt"].clone()).unwrap();
     request.validate_structural().unwrap();
+    let mut body = serde_json::to_value(&request).unwrap();
+    assert_eq!(body, kat["completion_request"]);
+    assert_eq!(body.as_object().unwrap().len(), 4);
+    let digest = request.canonical_request_digest().unwrap();
+    assert_eq!(digest, sha256(&body).unwrap());
+    body["canonical_request_digest"] = serde_json::json!(digest);
+    assert!(serde_json::from_value::<RecoveryCompletionGrantRequestBody>(body).is_err());
     let completion: RecoveryCompletionAttestation =
         serde_json::from_value(kat["expected_outcome"]["completion_attestation"].clone()).unwrap();
     let proof = &request.accepted_device_possession_proof;

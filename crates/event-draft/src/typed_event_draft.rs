@@ -287,7 +287,7 @@ mod tests {
         certificate["previous_policy_digest"] = json!(format!("sha256:{}", "d".repeat(64)));
 
         let payload: DeviceReanchorPayload = serde_json::from_value(json!({
-            "account_generation_cert":certificate,
+            "account_generation_certificate":certificate,
         "recovery_authority_kind": "pcr_policy",
             "recovery_policy_id": "ak:policy:0198ff00-0000-7000-8000-000000000001",
             "recovery_policy_revision": 3,

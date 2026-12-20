@@ -7,7 +7,7 @@ use arkret_signatures::http_signature::{
 };
 use arkret_signatures::{
     Ed25519DetachedJwsSigner, EventProofBuilder, PublicKeyMaterial, SignEventOptions, sign_event,
-    verify_ed25519_detached_jws_proof_with_digest_suite,
+    verify_ed25519_event_proof_with_digest_suite,
 };
 use arkret_wire::{
     AccountId, ActorId, AppletId, AuthoredEvent, DeviceId, DidCoreId, Event,
@@ -367,7 +367,7 @@ async fn managed_device_attempts_refresh_nonce_without_changing_original_event_o
                         .as_str()
                         .ends_with(expected_metadata.device_id.as_str())
                 );
-                verify_ed25519_detached_jws_proof_with_digest_suite(
+                verify_ed25519_event_proof_with_digest_suite(
                     event.producer_proof.as_ref().unwrap(),
                     &EventProofBuilder::new().envelope_bytes(event).unwrap(),
                     &event.actor_id,

@@ -83,14 +83,17 @@ pub fn structural_stream_commit_at(
     }
 }
 
-/// The detached compact JWS a fixture carries when its case is the envelope
-/// shape and not that anything verified.
-///
-/// `event-envelope.schema.json` pins `proof.jws` to
-/// `^[A-Za-z0-9_-]+\.(?:[A-Za-z0-9_-]+)?\.[A-Za-z0-9_-]+$`, so a placeholder
-/// still owes the base64url protected header, the empty detached payload
-/// segment, and the signature segment. Single-token placeholders such as
-/// `"signature"` are wire-invalid and are rejected by `ProducerEventProof::validate`.
+/// Shape-only Ed25519 Event carrier for wire fixtures. The ASCII digest
+/// hex supplies exactly 64 deterministic bytes and is not a signature.
+/// Verification fixtures must use a real signer.
+#[doc(hidden)]
+#[must_use]
+pub fn structural_only_event_signature(event_digest: &Hash) -> String {
+    let hex = event_digest.as_str().rsplit(':').next().unwrap_or_default();
+    arkret_canonical::base64url_encode(hex.as_bytes())
+}
+
+/// Shape-only detached JWS for non-Event payload fixtures.
 ///
 /// The signature segment is `payload_digest` itself, so the value is a function
 /// of the bytes it claims to cover: a fixture cannot pin a constant that

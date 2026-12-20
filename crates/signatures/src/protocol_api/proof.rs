@@ -1,6 +1,6 @@
 //! Canonical proof builders, Event proof verification, and signing primitives.
 //!
-//! Single canonical JSON + detached JWS pipeline for signing Event
+//! Canonical JSON Event proof bindings and separate detached JWS helpers for
 //! Envelopes, shared by `coauth`, `coland`, and `inkson`:
 //! canonical-bytes computation, the `EventSigner` /
 //! `EventVerifier` traits, the `PublicKeyMaterial` carrier, and a
@@ -127,27 +127,15 @@ struct DetachedJwsProtectedHeader {
     crit: Option<serde_json::Value>,
 }
 
-/// Verify an Ed25519 detached-JWS [`ProducerEventProof`] against canonical event bytes,
-/// the signing `actor_id`, and a resolver-supplied public key.
-///
-/// Per `encoding.md` §6 the verifier sequence is fixed:
-///   1. use the shared Event digest preimage (omit `event_id` and `producer_proof`), canonicalize,
-///      compute `event_digest`, and constant-time compare it to `proof.event_digest`
-///      (`canonical_bytes` here is exactly those stripped canonical bytes);
-///   2. construct the canonical **proof binding object** `{event_digest, actor_id,
-///      verification_method, created_at, domain?, audience?}` and verify the detached JWS signs
-///      *those* bytes — NOT the raw event bytes. `actor_id` is the Event envelope's `actor_id`
-///      field.
-///
-/// This is intentionally not gated behind the `signer` feature: production
-/// receivers need verification even when they never hold signing material.
-pub fn verify_ed25519_detached_jws_proof(
+/// Verify Ed25519 over the JCS Event binding. The caller supplies the
+/// canonical Event body with event_id and producer_proof removed.
+pub fn verify_ed25519_event_proof(
     proof: &ProducerEventProof,
     canonical_bytes: &[u8],
     actor_id: &arkret_wire::ActorId,
     public_key: &PublicKeyMaterial,
 ) -> std::result::Result<(), VerifierError> {
-    verify_ed25519_detached_jws_proof_with_digest_suite(
+    verify_ed25519_event_proof_with_digest_suite(
         proof,
         canonical_bytes,
         actor_id,
@@ -161,20 +149,21 @@ pub fn verify_ed25519_detached_jws_proof(
 /// The suite is explicit because an Event payload is not trusted until its
 /// proof has verified. Callers must resolve it from accepted Realm state (or
 /// the verified genesis authoring context), never infer it from the Event.
-pub fn verify_ed25519_detached_jws_proof_with_digest_suite(
+pub fn verify_ed25519_event_proof_with_digest_suite(
     proof: &ProducerEventProof,
     canonical_bytes: &[u8],
     actor_id: &arkret_wire::ActorId,
     public_key: &PublicKeyMaterial,
     digest_suite: arkret_canonical::DigestSuite,
 ) -> std::result::Result<(), VerifierError> {
-    verify_ed25519_detached_jws_proof_inner(
-        proof,
-        canonical_bytes,
-        actor_id,
-        public_key,
-        digest_suite,
-    )
+    if canonical_bytes.is_empty() {
+        return Err(VerifierError::Encoding(
+            "canonical bytes must not be empty".to_owned(),
+        ));
+    }
+    let expected = Hash::new(canonical::digest(digest_suite, canonical_bytes))
+        .map_err(|err| VerifierError::Encoding(format!("event digest: {err}")))?;
+    verify_ed25519_event_binding(proof, &expected, actor_id, public_key)
 }
 
 /// Verify the producer signature over an Event with its original author.
@@ -191,8 +180,9 @@ pub fn verify_event_producer_proof(
         .producer_proof
         .as_ref()
         .ok_or_else(|| Error::Protocol("missing Event producer proof".into()))?;
+    event.verify_event_id_matches_content_with_digest_suite(digest_suite)?;
     let bytes = EventProofBuilder::new().envelope_bytes(event)?;
-    verify_ed25519_detached_jws_proof_with_digest_suite(
+    verify_ed25519_event_proof_with_digest_suite(
         proof,
         &bytes,
         &event.actor_id,
@@ -284,28 +274,24 @@ pub fn verify_ed25519_signal_proof(
     )
 }
 
-fn verify_ed25519_detached_jws_proof_inner(
+/// Verify an Event binding using an independently recomputed and checked
+/// content digest. Never use an unverified wire Event ID as this input.
+pub fn verify_ed25519_event_binding(
     proof: &ProducerEventProof,
-    canonical_bytes: &[u8],
+    event_digest: &Hash,
     actor_id: &arkret_wire::ActorId,
     public_key: &PublicKeyMaterial,
-    digest_suite: arkret_canonical::DigestSuite,
 ) -> std::result::Result<(), VerifierError> {
-    if canonical_bytes.is_empty() {
-        return Err(VerifierError::Encoding(
-            "canonical bytes must not be empty".to_owned(),
-        ));
-    }
-    let expected = Hash::new(canonical::digest(digest_suite, canonical_bytes))
-        .map_err(|err| VerifierError::Encoding(format!("event digest: {err}")))?;
-    let binding_bytes = proof
-        .canonical_binding_bytes(&expected, actor_id)
-        .map_err(|err| VerifierError::Encoding(format!("proof binding object: {err}")))?;
-    let effective_jws = proof
-        .effective_detached_jws()
+    proof
+        .validate()
         .map_err(|err| VerifierError::Binding(err.to_string()))?;
-
-    verify_detached_jws_over(&effective_jws, &binding_bytes, public_key)
+    let signature = proof
+        .ed25519_signature()
+        .map_err(|err| VerifierError::Binding(err.to_string()))?;
+    let binding = proof
+        .canonical_binding_bytes(event_digest, actor_id)
+        .map_err(|err| VerifierError::Encoding(format!("proof binding object: {err}")))?;
+    verify_ed25519_raw_transcript_signature(&binding, signature, public_key)
 }
 
 /// Shared detached-JWS tail: parse the protected header, reject every
@@ -348,8 +334,7 @@ pub fn validate_ed25519_detached_jws_shape(
     }
     if header.kid.is_some() {
         return Err(VerifierError::Encoding(
-            "event detached JWS must not duplicate the outer verification_method as `kid`"
-                .to_owned(),
+            "detached JWS must not duplicate the outer verification_method as `kid`".to_owned(),
         ));
     }
     if header.crit.is_some() {
@@ -374,13 +359,7 @@ pub fn validate_ed25519_detached_jws_shape(
 
 /// Verify a raw detached Ed25519 signature over `message` with `public_key`.
 ///
-/// Unlike [`verify_ed25519_detached_jws_proof`] (which reconstructs a JWS
-/// signing input and a proof binding object), this is the bare primitive: the
-/// signature is computed directly over `message` bytes. It is the verification
-/// half used by device proof-of-possession verification, where the message is
-/// the canonical, domain-separated device authorization input and the
-/// signature is base64url(-no-pad).
-///
+/// Verify the supplied complete transcript directly using a Base64URL signature.
 /// Uses `ed25519-dalek` `verify_strict` (rejects malleable / non-canonical
 /// signatures). Returns `false` on any decode or verification failure — it
 /// never panics and never returns `true` for malformed material (fail-closed).
@@ -554,8 +533,9 @@ pub struct SignedPayload {
 /// detached JWS).
 pub trait EventSigner {
     fn sign(&self, bytes: &[u8]) -> std::result::Result<Vec<u8>, SignerError>;
-    /// Fully specified algorithm name used by the protected JWS header
-    /// (e.g. `"Ed25519"`). It is not duplicated in the outer [`ProducerEventProof`].
+    /// Sign the complete canonical Event binding directly, without JOSE wrapping.
+    fn sign_event_binding(&self, bytes: &[u8]) -> std::result::Result<Vec<u8>, SignerError>;
+    /// Algorithm used by this signer.
     fn algorithm(&self) -> &str;
     /// Verification method id (`did:...#fragment`) the produced
     /// signatures should reference.

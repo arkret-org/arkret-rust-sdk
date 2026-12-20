@@ -55,10 +55,10 @@ fn fixture_intent(independent: bool) -> MlsCreatorBootstrapIntent {
         domain: None,
         audience: None,
         proof_purpose: None,
-        signature: None,
-        jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+        signature: Some(arkret_wire::test_support::structural_only_event_signature(
             &digest,
         )),
+        jws: None,
     });
     let scope = {
         ScopeRef::Realm {
@@ -824,10 +824,10 @@ fn sign_epoch_zero_fixture(
         domain: None,
         audience: None,
         proof_purpose: None,
-        signature: None,
-        jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+        signature: Some(arkret_wire::test_support::structural_only_event_signature(
             &digest,
         )),
+        jws: None,
     });
     event
 }
@@ -1442,10 +1442,10 @@ fn creator_distinct_winner_stops_the_original_attempt_without_adopting_its_priva
         domain: None,
         audience: None,
         proof_purpose: None,
-        signature: None,
-        jws: Some(arkret_wire::test_support::structural_only_detached_jws(
+        signature: Some(arkret_wire::test_support::structural_only_event_signature(
             &digest,
         )),
+        jws: None,
     });
     let mut other_row = row.clone();
     other_row.event = other_signed.event().clone();

@@ -508,7 +508,7 @@ mod event_proof {
         .expect("valid digest")
     }
 
-    /// A proof whose `jws` still has to be filled in.
+    /// A proof awaiting its Ed25519 signature.
     fn unsigned_proof(_event: &Event) -> ProducerEventProof {
         ProducerEventProof {
             verification_method: verification_method(),
@@ -530,7 +530,9 @@ mod event_proof {
         let binding_bytes = proof
             .canonical_binding_bytes(&event_digest(event), &event.actor_id)
             .expect("binding bytes");
-        proof.jws = Some(sign_ed25519_detached_jws(&signing_key(), &binding_bytes).expect("sign"));
+        proof.signature = Some(base64url_encode(
+            ed25519_dalek::Signer::sign(&signing_key(), &binding_bytes).to_bytes(),
+        ));
         proof
     }
 
@@ -599,11 +601,13 @@ mod event_proof {
         let binding_bytes = proof
             .canonical_binding_bytes(&event_digest(&event), &event.actor_id)
             .unwrap();
-        proof.jws = Some(sign_ed25519_detached_jws(&fixture_key, &binding_bytes).unwrap());
+        proof.signature = Some(base64url_encode(
+            ed25519_dalek::Signer::sign(&fixture_key, &binding_bytes).to_bytes(),
+        ));
         let public_key = PublicKeyMaterial::Ed25519Raw {
             bytes: fixture_key.verifying_key().as_bytes().to_vec(),
         };
-        arkret_signatures::verify_ed25519_detached_jws_proof(
+        arkret_signatures::verify_ed25519_event_proof(
             &proof,
             &envelope,
             &event.actor_id,

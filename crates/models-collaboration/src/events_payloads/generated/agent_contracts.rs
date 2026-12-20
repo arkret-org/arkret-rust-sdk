@@ -172,6 +172,7 @@ pub struct AgentKeyAuthorizePayload {
     pub runtime_attestation: Option<AgentKeyAuthorizePayloadRuntimeAttestation>,
     pub expected_control_commit_id: StreamCommitId,
     #[serde(
+        rename = "endpoint_capability_certificate",
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"

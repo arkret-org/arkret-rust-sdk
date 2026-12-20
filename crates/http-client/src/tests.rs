@@ -736,7 +736,7 @@ async fn completion_dpop_binds_frozen_request_and_keeps_other_operations_unbound
     assert_ne!(proofs[0].0, proofs[1].0);
     assert_eq!(
         proofs[0].1.as_ref(),
-        Some(&request.canonical_request_digest)
+        Some(&request.canonical_request_digest().unwrap())
     );
     assert_eq!(proofs[0].1, proofs[1].1);
     assert!(proofs[2].1.is_none());

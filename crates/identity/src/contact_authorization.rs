@@ -326,7 +326,7 @@ pub fn verify_contact_event_producer(
     };
     let bytes = arkret_canonical::canonical_json_bytes(&event.digest_payload().map_err(invalid)?)
         .map_err(invalid)?;
-    arkret_signatures::proof::verify_ed25519_detached_jws_proof_with_digest_suite(
+    arkret_signatures::proof::verify_ed25519_event_proof_with_digest_suite(
         proof,
         &bytes,
         &event.actor_id,

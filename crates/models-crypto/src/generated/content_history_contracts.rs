@@ -191,8 +191,7 @@ pub enum ContentRecoveryState {
 pub struct ContentRecoveryCheckpoint {
     pub state: ContentRecoveryState,
     pub pcr_cut: arkret_wire::CommittedEventRef,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub restored_event_count: u64,
     pub inventory_blob_ref: arkret_wire::BlobRef,
     #[serde(
@@ -306,6 +305,8 @@ pub enum ContentScopeRetirementProof {
         #[serde(rename = "genesis_event_id")]
         genesis_event_ref: arkret_wire::EventId,
         governance_station_id: arkret_wire::DidCoreId,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
         governance_generation: u64,
         scope_cut: arkret_wire::CommittedEventRef,
         #[serde(rename = "group_state_event_id")]
@@ -330,6 +331,8 @@ pub enum ContentScopeRetirementProof {
         #[serde(rename = "genesis_event_id")]
         genesis_event_ref: arkret_wire::EventId,
         governance_station_id: arkret_wire::DidCoreId,
+        #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+        #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
         governance_generation: u64,
         scope_cut: arkret_wire::CommittedEventRef,
         #[serde(rename = "group_state_event_id")]
@@ -484,6 +487,8 @@ pub struct ContentScopeRetirementDeliveryAttestation {
     pub proof_digest: arkret_wire::Hash,
     pub recipient_service_id: arkret_wire::DidCoreId,
     pub governance_station_id: arkret_wire::DidCoreId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub governance_generation: u64,
     pub nonce_base64url: String,
     pub delivery_challenge_base64url: String,

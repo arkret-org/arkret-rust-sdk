@@ -28,6 +28,7 @@ pub struct AccountDeviceHistoricalSignerFact {
     pub key: ResolvedSignerKey,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
+    #[serde(rename = "endpoint_bundle_id")]
     pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 
@@ -213,6 +214,7 @@ pub struct AgentRuntimeHistoricalSignerFact {
     pub authorization_event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
+    #[serde(rename = "endpoint_bundle_id")]
     pub endpoint_auth_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 

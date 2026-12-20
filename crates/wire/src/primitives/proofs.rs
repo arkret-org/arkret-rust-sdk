@@ -506,6 +506,33 @@ pub const PRODUCTION_ALGORITHMS: &[&str] = &["Ed25519"];
 /// accept/reject result, not the HLC soft-fail layer.
 pub(super) const PROOF_CREATED_AT_HARD_SKEW_MINUTES: i64 = 5;
 
+/// ES256 Event carrier shape only. Verification still requires a P-256 verifier.
+fn is_es256_event_jws(value: &str) -> bool {
+    let Some((protected, signature)) = value.split_once("..") else {
+        return false;
+    };
+    // RFC 7518 ES256 signatures are exactly 64 bytes (R || S).
+    if signature.len() != 86
+        || !arkret_canonical::base64url_decode(signature).is_ok_and(|bytes| bytes.len() == 64)
+    {
+        return false;
+    }
+    let Ok(bytes) = arkret_canonical::base64url_decode(protected) else {
+        return false;
+    };
+    let Ok(Value::Object(header)) = canonical::parse_canonical_json(&bytes) else {
+        return false;
+    };
+    header.get("alg").and_then(Value::as_str) == Some("ES256")
+        && header.get("b64").and_then(Value::as_bool) == Some(false)
+        && matches!(header.get("crit"), Some(Value::Array(names)) if matches!(names.as_slice(), [Value::String(name)] if name == "b64"))
+        && header.iter().all(|(key, value)| match key.as_str() {
+            "alg" | "b64" | "crit" => true,
+            "kid" | "typ" => value.as_str().is_some_and(|text| !text.trim().is_empty()),
+            _ => false,
+        })
+}
+
 impl ProducerEventProof {
     /// Deserialize an inbound Proof after canonical JSON ingress checks
     /// (NFC strings, duplicate keys, number profile).
@@ -513,8 +540,14 @@ impl ProducerEventProof {
         Ok(canonical::from_canonical_json_slice(bytes)?)
     }
 
-    pub fn effective_detached_jws(&self) -> Result<String> {
-        reconstruct_effective_detached_jws(self.signature.as_deref(), self.jws.as_deref())
+    /// Ed25519 Event proofs carry the unwrapped signature over the JCS binding.
+    pub fn ed25519_signature(&self) -> Result<&str> {
+        match (self.signature.as_deref(), self.jws.as_ref()) {
+            (Some(value), None) if is_raw_ed25519_signature(value) => Ok(value),
+            _ => Err(WireError::Protocol(
+                "Ed25519 Event proof requires a single raw 64-byte signature".into(),
+            )),
+        }
     }
 
     pub fn binding_payload(
@@ -532,8 +565,8 @@ impl ProducerEventProof {
         }
     }
 
-    /// Build the canonical **proof binding object** that the detached JWS
-    /// signs (encoding.md §6 / event-and-patch.md §3): a canonical-JSON
+    /// Build the canonical proof binding signed directly by Ed25519.
+    /// The Event transcript is a canonical-JSON
     /// object over `{context, event_digest, actor_id, verification_method,
     /// created_at, domain?, audience?}`.
     pub fn canonical_binding_bytes(
@@ -607,7 +640,21 @@ impl ProducerEventProof {
 
     /// Validate proof structural requirements.
     pub fn validate(&self) -> Result<()> {
-        let _ = self.effective_detached_jws()?;
+        match self.jws.as_deref() {
+            None => {
+                self.ed25519_signature()?;
+            }
+            Some(value) if self.signature.is_none() && is_es256_event_jws(value) => {}
+            _ => {
+                return Err(WireError::Protocol(
+                    "invalid Event proof signature carrier".into(),
+                ));
+            }
+        }
+        self.validate_metadata()
+    }
+
+    pub(crate) fn validate_metadata(&self) -> Result<()> {
         if self
             .domain
             .as_deref()

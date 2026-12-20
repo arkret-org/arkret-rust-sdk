@@ -7,7 +7,7 @@
 use arkret_canonical::DigestSuite;
 use arkret_event_draft::{ValidatedExtensionPayload, validate_event_for_submit};
 use arkret_signatures::{
-    EventProofBuilder, PublicKeyMaterial, verify_ed25519_detached_jws_proof_with_digest_suite,
+    EventProofBuilder, PublicKeyMaterial, verify_ed25519_event_proof_with_digest_suite,
 };
 use arkret_wire::{ActorId, DidUrl, Event, StreamCommit};
 use serde::{Serialize, Serializer};
@@ -104,7 +104,7 @@ impl VerifiedProducerEvent {
         )
         .map_err(|error| IdentityError::Protocol(error.to_string()))?;
         let transcript = EventProofBuilder::new().envelope_bytes(&event)?;
-        verify_ed25519_detached_jws_proof_with_digest_suite(
+        verify_ed25519_event_proof_with_digest_suite(
             proof,
             &transcript,
             &event.actor_id,
@@ -504,7 +504,7 @@ mod tests {
         .unwrap();
         let wire = authored.into_event();
         let transcript = EventProofBuilder::new().envelope_bytes(&wire).unwrap();
-        verify_ed25519_detached_jws_proof_with_digest_suite(
+        verify_ed25519_event_proof_with_digest_suite(
             wire.producer_proof.as_ref().unwrap(),
             &transcript,
             &wire.actor_id,

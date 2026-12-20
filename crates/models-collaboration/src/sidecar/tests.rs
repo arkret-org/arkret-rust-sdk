@@ -490,8 +490,8 @@ mod history {
             domain: None,
             audience: None,
             proof_purpose: None,
-            signature: None,
-            jws: Some("a..b".into()),
+            signature: Some("A".repeat(86)),
+            jws: None,
         });
         let mut commit = test_support::structural_stream_commit_at(
             &event,

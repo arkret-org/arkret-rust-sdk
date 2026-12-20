@@ -513,7 +513,7 @@ impl ExtensionManifest {
             ));
         }
         for proof in &self.proofs {
-            proof.validate()?;
+            manifest_jws(proof)?;
             if proof.created_at != self.published_at {
                 return Err(WireError::Protocol(
                     "extension manifest proof created_at must equal published_at".to_owned(),
@@ -528,6 +528,16 @@ impl ExtensionManifest {
         }
         Ok(())
     }
+}
+
+// Manifest proofs reuse the wire fields but have their own registered
+// transcript and detached-JWS verifier, independent of Event signing.
+fn manifest_jws(proof: &ProducerEventProof) -> Result<String> {
+    proof.validate_metadata()?;
+    crate::primitives::reconstruct_effective_detached_jws(
+        proof.signature.as_deref(),
+        proof.jws.as_deref(),
+    )
 }
 
 fn require_content<'a>(
@@ -678,9 +688,8 @@ pub fn load_extension_manifests(
     for manifest in by_id.values() {
         enforce_kernel_limits(&manifest.resource_limits, kernel_limits)?;
         for proof in &manifest.proofs {
-            proof.validate_production()?;
             let signing_bytes = manifest.proof_signing_bytes(proof)?;
-            let effective_jws = proof.effective_detached_jws()?;
+            let effective_jws = manifest_jws(proof)?;
             proof_verifier.verify(
                 &manifest.publisher_id,
                 &proof.verification_method,

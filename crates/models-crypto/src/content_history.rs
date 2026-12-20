@@ -188,8 +188,7 @@ impl ContentBackupSourceAttestation {
         };
         Ok(
             proof.verification_method == self.producer_verification_method
-                && proof.effective_detached_jws()?.rsplit('.').next()
-                    == Some(self.producer_signature.as_str()),
+                && proof.ed25519_signature()? == self.producer_signature.as_str(),
         )
     }
 

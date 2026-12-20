@@ -16,7 +16,6 @@ pub struct RecoveryCompletionGrantRequestBody {
     pub receipt_digest: Hash,
     pub initial_session: InitialSessionGrantIntent,
     pub accepted_device_possession_proof: arkret_wire::AcceptedDeviceIssuePossessionProof,
-    pub canonical_request_digest: Hash,
 }
 
 /// Counterpart:
