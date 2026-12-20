@@ -62,7 +62,7 @@ fn one_closed_request_carries_both_original_event_submissions() {
             .as_array()
             .unwrap()
             .iter()
-            .find(|c| c["name"] == name)
+            .find(|c| c["case_id"] == name)
             .unwrap()["input"]
             .clone()
     };

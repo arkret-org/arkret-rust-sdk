@@ -14,7 +14,7 @@ fn public_key(row: &Value) -> [u8; 32] {
 }
 
 fn verify_original(row: &Value, input: Value) {
-    let name = &row["name"];
+    let name = &row["case_id"];
     let event: Event = serde_json::from_value(input).unwrap_or_else(|err| panic!("{name}: {err}"));
     assert_eq!(
         event.event_id.as_str(),

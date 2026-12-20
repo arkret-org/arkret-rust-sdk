@@ -543,7 +543,12 @@ fn station_history_matches_the_frozen_webvh_inception() {
     .unwrap();
     assert_eq!(
         serde_json::to_value(station.service_resolution).unwrap(),
-        data["cases"][0]["evidence"]["state"]["authority_bundle"]["signer_histories"][0]
+        data["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["case_id"] == "genesis_lifecycle_accept")
+            .unwrap()["evidence"]["state"]["authority_bundle"]["signer_histories"][0]
     );
     assert_eq!(
         arkret_canonical::base64url_encode(station.signing_key.verifying_key().as_bytes()),

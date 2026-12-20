@@ -46,8 +46,12 @@ fn check<T: serde::de::DeserializeOwned + serde::Serialize>(
 
 fn active_state() -> Value {
     let fixture = spec_json_artifact("fixtures/agent-authority-evidence-fixture.json").unwrap();
-    let cases = &fixture["cases"];
-    let state = &cases[1]["evidence"]["state"];
+    let state = &fixture["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["case_id"] == "pause_resume_lifecycle_accept")
+        .unwrap()["evidence"]["state"];
     let event = &state["key_authorization_event"];
     let commit = &state["commits"][1];
     json!({
@@ -61,7 +65,7 @@ fn active_state() -> Value {
             "authorized_event_id": event["event_id"]
         }],
         "current_signer_evidence": {
-            "authenticated_signer_evidence": cases[0]["authenticated_signer_evidence"]
+            "authenticated_signer_evidence": fixture["cases"].as_array().unwrap().iter().find(|row| row["case_id"] == "genesis_lifecycle_accept").unwrap()["authenticated_signer_evidence"]
         },
         "current_key_authorization": {"event": event, "commit": commit},
         "control_commit_id": commit["commit_id"]
@@ -133,7 +137,12 @@ fn current_signer_evidence_and_active_dot_must_match_the_original() {
     let active = active_state();
     let registry = registry();
     let fixture = spec_json_artifact("fixtures/agent-authority-evidence-fixture.json").unwrap();
-    let genesis = &fixture["cases"][1]["evidence"]["state"]["commits"][0];
+    let genesis = &fixture["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["case_id"] == "pause_resume_lifecycle_accept")
+        .unwrap()["evidence"]["state"]["commits"][0];
     for (path, replacement) in [
         (
             "/active_authorizations/0/authorized_event_id",

@@ -174,7 +174,7 @@ fn formal_step_reference_matrix_round_trips_through_closed_sdk_union() {
 fn invalid_status_reference_combinations_and_event_disguises_are_rejected() {
     let fixture = fixture();
     for case in fixture["invalid_step_reference_cases"].as_array().unwrap() {
-        let name = case["name"].as_str().unwrap();
+        let name = case["case_id"].as_str().unwrap();
         let value = &case["value"];
         assert!(!step_schema_accepts(value), "formal schema accepted {name}");
         assert!(

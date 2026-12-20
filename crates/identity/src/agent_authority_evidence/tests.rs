@@ -58,6 +58,15 @@ fn producer(case: &Value) -> (Event, AgentProducerEvidence, Timestamp) {
     (event, evidence, at)
 }
 
+fn lifecycle_case(id: &str) -> &'static serde_json::Value {
+    FIXTURE["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["case_id"] == id)
+        .unwrap()
+}
+
 #[test]
 fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
     let cases = FIXTURE["cases"].as_array().unwrap();
@@ -94,7 +103,12 @@ fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
             sig.push('A');
         }
         assert!(!verified.matches_original(&changed));
-        let other = producer(&cases[usize::from(case == &cases[0])]).0;
+        let other = producer(if case["case_id"] == "genesis_lifecycle_accept" {
+            lifecycle_case("pause_resume_lifecycle_accept")
+        } else {
+            lifecycle_case("genesis_lifecycle_accept")
+        })
+        .0;
         assert!(!verified.matches_original(&other));
         let state = verified
             .evidence()
@@ -204,14 +218,14 @@ fn resealed_invalid_originals_fail_at_their_own_boundary() {
         assert!(
             error.to_string().contains(reason),
             "{}: {error}",
-            case["name"]
+            case["case_id"]
         );
     }
 }
 
 #[test]
 fn restored_size_limit_applies_to_exact_canonical_bytes_inclusively() {
-    let (_, evidence, _) = producer(&FIXTURE["cases"][0]);
+    let (_, evidence, _) = producer(lifecycle_case("genesis_lifecycle_accept"));
     let original = evidence.agent_authority_state_evidence;
     let max = arkret_models_identity::agent_authority_evidence::AGENT_AUTHORITY_EVIDENCE_MAX_CANONICAL_BYTES;
     let len = arkret_canonical::canonical_json_bytes(&original)
@@ -243,8 +257,7 @@ fn runtime_connection_preserves_authorization_across_pause_and_resume() {
             authenticated_signer_evidence: asre,
         }
     };
-    let cases = &FIXTURE["cases"];
-    let state = &cases[1]["evidence"]["state"];
+    let state = &lifecycle_case("pause_resume_lifecycle_accept")["evidence"]["state"];
     let auth = &state["key_authorization_event"];
     let source = &state["commits"][1];
     let mut key: KeyState = serde_json::from_value(json!({
@@ -257,7 +270,7 @@ fn runtime_connection_preserves_authorization_across_pause_and_resume() {
             "verification_method": auth["payload"]["verification_method"],
             "authorized_event_id": auth["event_id"]
         }],
-        "current_signer_evidence": current(&cases[0]),
+        "current_signer_evidence": current(lifecycle_case("genesis_lifecycle_accept")),
         "current_key_authorization": {"event": auth, "commit": source},
         "control_commit_id": source["commit_id"]
     }))
@@ -275,18 +288,18 @@ fn runtime_connection_preserves_authorization_across_pause_and_resume() {
     assert_ne!(initial.authority_commit_id, key.control_commit_id);
     assert_eq!(target.connection(&key).unwrap().unwrap(), initial);
     // A portable producer's source-cut ASRE is not the runtime key's authority.
-    key.current_signer_evidence = Some(current(&cases[1]));
+    key.current_signer_evidence = Some(current(lifecycle_case("pause_resume_lifecycle_accept")));
     assert!(target.connection(&key).is_err());
 }
 
 #[test]
 fn unchanged_signer_reference_cannot_recover_a_different_closure() {
-    let (_, original, _) = producer(&FIXTURE["cases"][0]);
+    let (_, original, _) = producer(lifecycle_case("genesis_lifecycle_accept"));
     let missing_root = FIXTURE["negative_cases"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "empty_controller_dependencies")
+        .find(|case| case["case_id"] == "empty_controller_dependencies")
         .unwrap();
     let (_, mut altered, _) = producer(missing_root);
     assert_eq!(
@@ -314,11 +327,10 @@ fn witness_sources_cannot_be_relabelled_reordered_or_omitted() {
     let extract = |case: &Value| -> AgentAuthorityState {
         serde_json::from_value(case["evidence"]["state"].clone()).unwrap()
     };
-    let cases = FIXTURE["cases"].as_array().unwrap();
-    let genesis = extract(&cases[0]);
-    let resume = extract(&cases[1]);
+    let genesis = extract(lifecycle_case("genesis_lifecycle_accept"));
+    let resume = extract(lifecycle_case("pause_resume_lifecycle_accept"));
     let account = genesis.pcr_genesis_event.actor_id.as_account_id().unwrap();
-    let mut null_event = cases[0]["evidence"]["state"].clone();
+    let mut null_event = lifecycle_case("genesis_lifecycle_accept")["evidence"]["state"].clone();
     null_event["agent_lifecycle_witness"]["accepted_status_event"] = Value::Null;
     assert!(serde_json::from_value::<AgentAuthorityState>(null_event).is_err());
 
@@ -355,7 +367,7 @@ fn witness_sources_cannot_be_relabelled_reordered_or_omitted() {
 #[test]
 fn portable_birth_uses_only_genesis_even_after_the_scope_expands() {
     use arkret_signatures::agent::verify_agent_genesis_birth;
-    let state = &FIXTURE["cases"][0]["evidence"]["state"];
+    let state = &lifecycle_case("genesis_lifecycle_accept")["evidence"]["state"];
     let initial = &state["pcr_genesis_event"];
     let current = &state["key_authorization_event"]["payload"]["agent_key_scope"];
     let substitution = arkret_canonical::canonical_sha256(&json!({

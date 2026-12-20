@@ -13,7 +13,7 @@ fn preview_policy_round_trips_the_official_signed_event_without_rewriting_it() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "realm_preview_policy")
+        .find(|case| case["case_id"] == "realm_preview_policy")
         .unwrap();
     let original = &case["input"];
     let policy: PreviewPolicyPayload = serde_json::from_value(original["payload"].clone()).unwrap();

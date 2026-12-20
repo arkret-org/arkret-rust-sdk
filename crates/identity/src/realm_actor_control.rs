@@ -515,3 +515,63 @@ fn realm_actor_creation_window_is_exclusive_and_independent_of_authoring() {
     assert!(!in_creation_window(at(0), at(1), at(86400001)));
     assert!(!in_creation_window(at(1), at(0), at(2)));
 }
+
+#[test]
+fn realm_actor_creation_window_matches_applet_first_admissions() {
+    use std::collections::BTreeMap;
+
+    let fixture = arkret_schema_conformance::spec_json_artifact(
+        "fixtures/applet-management-source-fixture.json",
+    )
+    .unwrap();
+    let mut cases = BTreeMap::new();
+    for case in fixture["cases"].as_array().unwrap() {
+        let id = case["case_id"].as_str().unwrap();
+        assert!(cases.insert(id, case).is_none(), "duplicate {id}");
+    }
+    let at = |ms| Timestamp::from_millisecond(ms).unwrap();
+    for (id, expected_admission, submissions) in [
+        ("last_millisecond", true, 1),
+        ("expired", false, 4),
+        ("expiry_race", false, 1),
+        ("long_window", true, 1),
+    ] {
+        let case = cases[id];
+        let expires = case["given"]["candidate"]["expires_at"].as_i64().unwrap();
+        let steps = case["steps"].as_array().unwrap();
+        let issued = if id == "long_window" {
+            let request_end = case["given"]["authoring_request"]["expires_at"]
+                .as_i64()
+                .unwrap();
+            let author = steps
+                .iter()
+                .find(|step| step["action"] == "author")
+                .unwrap();
+            let issued = author["at"].as_i64().unwrap();
+            assert!(issued < request_end && request_end < expires);
+            issued
+        } else {
+            0
+        };
+        let mut count = 0;
+        for step in steps
+            .iter()
+            .filter(|step| step.get("committed_at").is_some())
+        {
+            let committed = step["committed_at"].as_i64().unwrap();
+            if id == "long_window" {
+                assert!(
+                    committed
+                        > case["given"]["authoring_request"]["expires_at"]
+                            .as_i64()
+                            .unwrap()
+                );
+            }
+            let accepted = in_creation_window(at(issued), at(committed), at(expires));
+            assert_eq!(accepted, expected_admission, "{id} at {committed}");
+            assert_eq!(accepted, step["expect"].is_array(), "{id} result");
+            count += 1;
+        }
+        assert_eq!(count, submissions, "{id} first admissions");
+    }
+}
