@@ -652,6 +652,21 @@ impl MlsJoinTimeoutCompensation {
         Ok(())
     }
 
+    /// Verify the RFC 9420 Remove proposal branch against the independently
+    /// allocated leaf. Generic carriers also transport Commit digests, whose
+    /// preimage is not derivable from a leaf index.
+    pub fn verify_remove_proposal(&self, expected_leaf: u32) -> Result<()> {
+        self.validate_shape()?;
+        if self.allocated_leaf_index != u64::from(expected_leaf)
+            || self.remove_proposal_or_commit_digest != Self::remove_proposal_digest(expected_leaf)?
+        {
+            return Err(WireError::Protocol(
+                "timeout compensation differs from the allocated Remove proposal".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate_shape(&self) -> Result<()> {
         if self.allocated_leaf_index > u64::from(u32::MAX)
             || !self.keypackage_ref.as_str().starts_with("sha256:")

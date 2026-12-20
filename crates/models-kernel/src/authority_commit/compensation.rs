@@ -145,14 +145,6 @@ impl MembershipCompensationOpening {
             || Some(&comp.realm_id) != self.member_event.scope_ref.as_realm_scope()
             || reduction.actor_id != self.member_event.actor_id
             || reduction.scope_ref != self.member_event.scope_ref
-            || reduction.executed_by.is_none()
-            || reduction.producer_proof.is_none()
-            || comp.remove_proposal_or_commit_digest.as_str()
-                != arkret_canonical::canonical_sha256(reduction)?
-            || reduction.authorization_ref.as_ref().map(|id| id.as_str())
-                != Some(arkret_wire::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1)
-            || reduction.kind != EventKind::MemberState
-            || reduction.payload.get("membership").and_then(|m| m.as_str()) != Some("leave")
             || reduction.payload.get("member_actor_id")
                 != Some(&serde_json::to_value(&reservation.target.actor_id)?)
             || comp.expires_at != reservation.expires_at

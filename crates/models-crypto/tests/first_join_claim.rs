@@ -294,6 +294,18 @@ fn post_join_escrow_binds_real_claim_and_winning_join() {
             .is_err()
     );
     claim.target_membership_commit_id = Some(join.clone());
+    escrow.verify_remove_proposal(1).unwrap();
+    assert!(escrow.verify_remove_proposal(2).is_err());
+    let mut wrong_leaf = escrow.clone();
+    wrong_leaf.allocated_leaf_index = 2;
+    assert!(wrong_leaf.verify_remove_proposal(1).is_err());
+    assert!(wrong_leaf.verify_remove_proposal(2).is_err());
+    wrong_leaf.allocated_leaf_index = u64::from(u32::MAX) + 1;
+    assert!(wrong_leaf.validate_shape().is_err());
+    let mut other_digest = escrow.clone();
+    other_digest.remove_proposal_or_commit_digest = escrow.keypackage_ref.clone();
+    other_digest.validate_shape().unwrap();
+    assert!(other_digest.verify_remove_proposal(1).is_err());
     escrow.keypackage_ref =
         arkret_wire::MlsJoinTimeoutCompensation::remove_proposal_digest(0).unwrap();
     assert!(

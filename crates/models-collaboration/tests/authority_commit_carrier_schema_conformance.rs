@@ -1318,41 +1318,42 @@ fn private_compensation_opening_matches_governor_commitment() {
         "compensation_submission": joined["compensation_forward"]["atomic_submission"],
     }))
     .unwrap();
-    opening
-        .mls_join_admission_receipt
-        .reservation
-        .join_event_envelope_digest =
-        arkret_wire::Hash::new(arkret_canonical::canonical_sha256(&opening.member_event).unwrap())
-            .unwrap();
-    let res_digest = arkret_wire::Hash::new(
-        arkret_canonical::canonical_sha256(&opening.mls_join_admission_receipt.reservation)
-            .unwrap(),
-    )
-    .unwrap();
-    opening
-        .mls_join_admission_receipt
-        .commitment
-        .reservation_digest = res_digest;
-    opening.mls_join_admission_receipt.receipt.commitment_digest = arkret_wire::Hash::new(
-        arkret_canonical::canonical_sha256(&opening.mls_join_admission_receipt.commitment).unwrap(),
-    )
-    .unwrap();
-    opening
-        .compensation_submission
-        .event_submission
-        .event
-        .authorization_ref = Some(
-        arkret_wire::AuthorizationRef::new(
-            arkret_wire::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1.to_owned(),
-        )
-        .unwrap(),
-    );
+    // Verify the signed originals as supplied, without repairing IDs or
+    // recomputing receipt fields in the test.
     assert_eq!(
         opening.basis_digest().unwrap().as_str(),
         case["replica"]["committed_event"]["producer_signer_fact"]["compensation_basis_digest"]
             .as_str()
             .unwrap()
     );
+    let mut wrong_digest = opening.clone();
+    let unit = &mut wrong_digest.compensation_submission;
+    let leave = arkret_canonical::canonical_sha256(&unit.event_submission.event).unwrap();
+    unit.membership_compensation_evidence
+        .mls_join_timeout_compensation
+        .remove_proposal_or_commit_digest = arkret_wire::Hash::new(leave).unwrap();
+    assert!(wrong_digest.basis_digest().is_err());
+    let mut changed_id = opening.clone();
+    changed_id
+        .compensation_submission
+        .event_submission
+        .event
+        .event_id = opening.member_event.event_id.clone();
+    assert!(changed_id.basis_digest().is_err());
+    let mut changed_leave = opening.clone();
+    changed_leave
+        .compensation_submission
+        .event_submission
+        .event
+        .payload = opening.member_event.payload.clone();
+    assert!(changed_leave.basis_digest().is_err());
+    let mut changed_executor = opening.clone();
+    changed_executor
+        .compensation_submission
+        .event_submission
+        .event
+        .executed_by = None;
+    assert!(changed_executor.basis_digest().is_err());
     opening
         .compensation_submission
         .membership_compensation_evidence

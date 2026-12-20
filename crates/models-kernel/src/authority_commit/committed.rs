@@ -368,7 +368,38 @@ pub enum MembershipCompensationUnitKind {
 impl MembershipCompensationUnitSubmission {
     pub fn validate(&self) -> Result<()> {
         self.event_submission.validate()?;
-        self.membership_compensation_evidence.validate()
+        self.membership_compensation_evidence.validate()?;
+        let comp = &self
+            .membership_compensation_evidence
+            .mls_join_timeout_compensation;
+        let event = &self.event_submission.event;
+        // The executor signs this distinct Event after escrow. The private
+        // opening commits its full envelope, including that producer proof.
+        event.verify_event_id_matches_content_with_digest_suite(
+            event.event_id.digest_suite_code().digest_suite(),
+        )?;
+        if event.kind != EventKind::MemberState
+            || event.executed_by.is_none()
+            || event.authorization_ref.as_ref().map(|r| r.as_str())
+                != Some(arkret_wire::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1)
+            || event.producer_proof.is_none()
+            || !event.payload.contains_key("member_actor_id")
+            // A leave envelope is neither an MLS Remove Proposal nor a Commit.
+            // Only the authority holding the MLS original can check that digest.
+            || comp.remove_proposal_or_commit_digest.as_str()
+                == arkret_canonical::canonical_sha256(event)?
+            || event.scope_ref.as_realm_scope() != Some(&comp.realm_id)
+            || event
+                .payload
+                .get("membership")
+                .and_then(|value| value.as_str())
+                != Some("leave")
+        {
+            return Err(WireError::Protocol(
+                "compensation must execute the G-escrowed mls_join_timeout_compensation".into(),
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -421,29 +452,7 @@ impl PeerAuthorityForwardCompensationRequestBody {
             self.producer_device_evidence.as_ref(),
             &self.service_resolutions,
         )?;
-        let comp = &self
-            .atomic_submission
-            .membership_compensation_evidence
-            .mls_join_timeout_compensation;
         let event = &self.atomic_submission.event_submission.event;
-        if event.kind != EventKind::MemberState
-            || event.executed_by.is_none()
-            || event.authorization_ref.as_ref().map(|r| r.as_str())
-                != Some(arkret_wire::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1)
-            || event.producer_proof.is_none()
-            || comp.remove_proposal_or_commit_digest.as_str()
-                != arkret_canonical::canonical_sha256(event)?
-            || event.scope_ref.as_realm_scope() != Some(&comp.realm_id)
-            || event
-                .payload
-                .get("membership")
-                .and_then(|value| value.as_str())
-                != Some("leave")
-        {
-            return Err(WireError::Protocol(
-                "compensation must execute the G-escrowed mls_join_timeout_compensation".into(),
-            ));
-        }
         let actual_device = validate_producer_device_evidence_presence(
             event,
             self.producer_device_evidence.as_ref(),
