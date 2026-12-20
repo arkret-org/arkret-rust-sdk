@@ -520,7 +520,11 @@ pub enum ApprovalContext {
     Management {
         management_operation: crate::ManagementOperation,
         effective_scope: ScopeRef,
-        request_id: String,
+        expected_commit_id: StreamCommitId,
+        #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+        issued_at: Timestamp,
+        #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+        expires_at: Timestamp,
     },
     /// A separate one-vote requirement of the exact target List's WIP policy.
     /// The revision is the List metadata current result at the authority cut.
@@ -652,6 +656,22 @@ impl ApprovalSignature {
     /// and typed IDs in approval-signature.schema.json. This establishes no
     /// signature, historical control, voting qualification, or consumed nonce.
     pub fn validate(&self) -> Result<()> {
+        if let ApprovalContext::Management {
+            effective_scope,
+            issued_at,
+            expires_at,
+            ..
+        } = &self.input.approval_context
+            && (!matches!(effective_scope, ScopeRef::Realm {realm_id} if realm_id == &self.input.realm_id)
+                || expires_at <= issued_at
+                || expires_at.as_millisecond() - issued_at.as_millisecond() > 86_400_000
+                || self.input.approved_at < *issued_at
+                || self.input.approved_at >= *expires_at)
+        {
+            return Err(WireError::Protocol(
+                "management approval does not bind a valid Realm and candidate window".into(),
+            ));
+        }
         if !(22..=256).contains(&self.input.nonce.chars().count()) {
             return Err(WireError::Protocol(
                 "approval nonce must contain 22..=256 characters".into(),

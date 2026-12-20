@@ -1,4 +1,4 @@
-//! Real detached signatures bind native control, the producer and the private ledger.
+//! Real detached signatures bind native control, the producer and the private policy_cut.
 use arkret_identity::principal_control::{
     DirectIdentityControlPurpose, NativeIdentityControlKey,
     native_identity_control_key_from_verified_selection,
@@ -75,12 +75,12 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
     event.event_id = event
         .derive_event_id_with_digest_suite(arkret_canonical::DigestSuite::Sha256)
         .unwrap();
-    let request = "ak:request:01904100-0000-7000-8000-000000000019";
+    let commit = StreamCommitId::from_digest([11; 32]);
     let binding = ManagementApprovalBinding {
-        request_id: request,
+        expected_commit_id: &commit,
         management_operation: ManagementOperation::Join,
         effective_scope: &scope,
-        created_at: at - SignedDuration::from_secs(1),
+        issued_at: at - SignedDuration::from_secs(1),
         expires_at: at + SignedDuration::from_secs(60),
         requester_actor_id: &controller,
         target_actor_id: Some(&producer),
@@ -90,7 +90,9 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
             approval_context: ApprovalContext::Management {
                 management_operation: ManagementOperation::Join,
                 effective_scope: scope.clone(),
-                request_id: request.into(),
+                expected_commit_id: commit.clone(),
+                issued_at: binding.issued_at,
+                expires_at: binding.expires_at,
             },
             approval_target: ApprovalTarget::Event {
                 event_id: event.event_id.clone(),
@@ -113,7 +115,7 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
         },
     };
     sign(&mut signature, &signer);
-    let verify = |candidate: &ApprovalSignature, ledger: &ManagementApprovalBinding<'_>| {
+    let verify = |candidate: &ApprovalSignature, policy_cut: &ManagementApprovalBinding<'_>| {
         verify_native_control_management_event_approval(
             &control,
             candidate,
@@ -121,10 +123,31 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
             "ak.self.events.command.submit.v1",
             CapabilityActionId::AgentJoin,
             at,
-            ledger,
+            policy_cut,
         )
     };
     verify(&signature, &binding).unwrap();
+    let mut retired = serde_json::to_value(&signature).unwrap();
+    let context = retired["input"]["approval_context"]
+        .as_object_mut()
+        .unwrap();
+    context.remove("expected_commit_id");
+    context.insert("request_id".into(), json!("retired"));
+    assert!(serde_json::from_value::<ApprovalSignature>(retired).is_err());
+    for seconds in [0, 86_401] {
+        let mut outside = signature.clone();
+        let ApprovalContext::Management {
+            issued_at,
+            expires_at,
+            ..
+        } = &mut outside.input.approval_context
+        else {
+            unreachable!()
+        };
+        *expires_at = *issued_at + SignedDuration::from_secs(seconds);
+        assert!(outside.validate().is_err());
+    }
+
     let mut wrong = signature.clone();
     wrong.input.initiating_actor_id = controller.clone();
     sign(&mut wrong, &signer);
@@ -133,17 +156,22 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
         Err(ApprovalEventVerificationError::Binding)
     ));
     wrong = signature.clone();
-    wrong.proof.signature.push('X');
+    let replacement = if wrong.proof.signature.starts_with('A') {
+        "B"
+    } else {
+        "A"
+    };
+    wrong.proof.signature.replace_range(..1, replacement);
     assert!(matches!(
         verify(&wrong, &binding),
         Err(ApprovalEventVerificationError::Signature)
     ));
-    let wrong_request = ManagementApprovalBinding {
-        request_id: "ak:request:01904100-0000-7000-8000-000000000020",
+    let wrong_commit = ManagementApprovalBinding {
+        expected_commit_id: &StreamCommitId::from_digest([12; 32]),
         ..binding
     };
     assert!(matches!(
-        verify(&signature, &wrong_request),
+        verify(&signature, &wrong_commit),
         Err(ApprovalEventVerificationError::Binding)
     ));
     let approver = ActorId::account(AccountId::new(
@@ -166,12 +194,12 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
         verify(&signature, &self_target),
         Err(ApprovalEventVerificationError::Binding)
     ));
-    let early_ledger = ManagementApprovalBinding {
-        created_at: at + SignedDuration::from_secs(1),
+    let early_policy_cut = ManagementApprovalBinding {
+        issued_at: at + SignedDuration::from_secs(1),
         ..binding
     };
     assert!(matches!(
-        verify(&signature, &early_ledger),
+        verify(&signature, &early_policy_cut),
         Err(ApprovalEventVerificationError::Binding)
     ));
     let mut substituted = signature.clone();
@@ -184,7 +212,7 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
 }
 
 #[test]
-fn native_management_creation_omits_only_outer_evidence_and_binds_ledger() {
+fn native_management_creation_omits_only_outer_evidence_and_binds_policy_cut() {
     let (signer, did, control) = native_approver();
     let at = arkret_canonical::Timestamp::from_parts(1_800_000_000, 0).unwrap();
     let realm = RealmId::from_event_id(&EventId::from_digest(
@@ -197,12 +225,12 @@ fn native_management_creation_omits_only_outer_evidence_and_binds_ledger() {
     let service = ActorId::service(DidCoreId::new("ak:did_core:web:service.example").unwrap());
     let body = json!({"authoring_request":{"digest":"candidate"},"managed_actor_bundle":{"public_key":"immutable","approval_signatures":"nested signed data"},"approval_signatures":[]});
     let digest = management_creation_request_digest(&body).unwrap();
-    let request = "ak:request:01904100-0000-7000-8000-000000000021";
+    let commit = StreamCommitId::from_digest([11; 32]);
     let binding = ManagementApprovalBinding {
-        request_id: request,
+        expected_commit_id: &commit,
         management_operation: ManagementOperation::CreateBot,
         effective_scope: &scope,
-        created_at: at - SignedDuration::from_secs(1),
+        issued_at: at - SignedDuration::from_secs(1),
         expires_at: at + SignedDuration::from_secs(60),
         requester_actor_id: &service,
         target_actor_id: None,
@@ -212,7 +240,9 @@ fn native_management_creation_omits_only_outer_evidence_and_binds_ledger() {
             approval_context: ApprovalContext::Management {
                 management_operation: ManagementOperation::CreateBot,
                 effective_scope: scope.clone(),
-                request_id: request.into(),
+                expected_commit_id: commit.clone(),
+                issued_at: binding.issued_at,
+                expires_at: binding.expires_at,
             },
             approval_target: ApprovalTarget::Operation {},
             request_canonical_digest: digest.clone(),
@@ -230,19 +260,20 @@ fn native_management_creation_omits_only_outer_evidence_and_binds_ledger() {
         },
     };
     sign(&mut signature, &signer);
-    let verify =
-        |candidate: &ApprovalSignature, target: &Hash, ledger: &ManagementApprovalBinding<'_>| {
-            verify_native_control_management_operation_approval(
-                &control,
-                candidate,
-                target,
-                ServiceOperationId::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1,
-                CapabilityActionId::AppletBotProvision,
-                &service,
-                at,
-                ledger,
-            )
-        };
+    let verify = |candidate: &ApprovalSignature,
+                  target: &Hash,
+                  policy_cut: &ManagementApprovalBinding<'_>| {
+        verify_native_control_management_operation_approval(
+            &control,
+            candidate,
+            target,
+            ServiceOperationId::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1,
+            CapabilityActionId::AppletBotProvision,
+            &service,
+            at,
+            policy_cut,
+        )
+    };
     signature.validate().unwrap();
     verify(&signature, &digest, &binding).unwrap();
     let mut attached = body;

@@ -125,7 +125,9 @@ fn approval_operation_shape_accepts_creation_carriers_without_opening_other_oper
         approval.input.operation = operation.into();
         approval.input.action = action;
         approval.input.approval_context = ApprovalContext::Management {
-            request_id: "original-creation-review".into(),
+            expected_commit_id: crate::StreamCommitId::from_digest([42; 32]),
+            issued_at: approval.input.approved_at,
+            expires_at: approval.input.approved_at + jiff::SignedDuration::from_secs(60),
             management_operation,
             effective_scope: ScopeRef::Realm {
                 realm_id: approval.input.realm_id.clone(),

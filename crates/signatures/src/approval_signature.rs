@@ -126,12 +126,12 @@ pub fn verify_event_approval_signature_with_verified_controller(
     .map_err(|_| ApprovalEventVerificationError::Signature)
 }
 
-/// Immutable private review ledger coordinates resolved independently of the signature.
+/// The policy Commit and candidate window selected by the admitting authority.
 pub struct ManagementApprovalBinding<'a> {
-    pub request_id: &'a str,
+    pub expected_commit_id: &'a arkret_wire::StreamCommitId,
     pub management_operation: arkret_wire::ManagementOperation,
     pub effective_scope: &'a arkret_wire::ScopeRef,
-    pub created_at: Timestamp,
+    pub issued_at: Timestamp,
     pub expires_at: Timestamp,
     pub requester_actor_id: &'a arkret_wire::ActorId,
     pub target_actor_id: Option<&'a arkret_wire::ActorId>,
@@ -172,11 +172,17 @@ fn validate_management_binding(
     at: Timestamp,
     binding: &ManagementApprovalBinding<'_>,
 ) -> Result<(), ApprovalEventVerificationError> {
-    if !matches!(&signature.input.approval_context,arkret_wire::ApprovalContext::Management{management_operation,effective_scope,request_id} if management_operation==&binding.management_operation && effective_scope==binding.effective_scope && request_id==binding.request_id)
-        || signature.input.approved_at < binding.created_at
-        || signature.input.approved_at >= binding.expires_at
+    signature
+        .validate()
+        .map_err(|_| ApprovalEventVerificationError::Binding)?;
+    if !matches!(&signature.input.approval_context, arkret_wire::ApprovalContext::Management {
+        management_operation, effective_scope, expected_commit_id, issued_at, expires_at
+    } if management_operation == &binding.management_operation
+        && effective_scope == binding.effective_scope
+        && expected_commit_id == binding.expected_commit_id
+        && *issued_at == binding.issued_at && *expires_at == binding.expires_at)
+        || signature.input.approved_at > at
         || at >= binding.expires_at
-        || binding.created_at >= binding.expires_at
     {
         return Err(ApprovalEventVerificationError::Binding);
     }
