@@ -604,21 +604,52 @@ def load_exemptions(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def evaluate_exemptions(payload: dict, exemptions: dict, today: str) -> dict:
+def evaluate_exemptions(
+    payload: dict,
+    exemptions: dict,
+    today: str,
+    *,
+    full_core_scope: bool = False,
+) -> dict:
     """Match every actionable divergence against the exemption ledger.
 
     An exemption covers a divergence only when it names the same crate and its
-    `majors` list is a superset of the majors resolved or directly declared
-    inside the core repositories. A missing or outdated lockfile must not hide
-    a disagreement between declarations. Narrowing the observed set (an upstream release finally
-    landing) therefore keeps passing, while a *new* major appearing re-opens
-    the finding instead of hiding behind a stale entry.
+    `majors` list covers the majors resolved or directly declared inside the
+    core repositories. When `full_core_scope` is True (all core protocol
+    repositories are present in the checkout), stale exemptions and retired
+    major buckets (`allowed - observed`) are also recorded as gate violations so
+    exemptions shrink immediately as upstream dependencies converge.
     """
-    index = {entry["crate"]: entry for entry in exemptions.get("exemptions", [])}
+    raw_entries = exemptions.get("exemptions", [])
+    declared_families = exemptions.get("families")
+    has_family_catalog = isinstance(declared_families, dict)
+    known_families = set(declared_families) if has_family_catalog else set()
+
+    index: dict[str, dict] = {}
+    duplicate_crates: list[str] = []
+    unknown_families: list[dict] = []
+    referenced_families: set[str] = set()
+    for entry in raw_entries:
+        crate = entry["crate"]
+        if crate in index:
+            duplicate_crates.append(crate)
+        index[crate] = entry
+        for fam in entry.get("families", []):
+            referenced_families.add(fam)
+            if has_family_catalog and fam not in known_families:
+                unknown_families.append({"crate": crate, "family": fam})
+
+    unused_families = (
+        sorted(known_families - referenced_families)
+        if has_family_catalog and raw_entries
+        else []
+    )
+
     uncovered: list[dict] = []
     covered: list[dict] = []
     expired: list[dict] = []
     stale: list[str] = []
+    stale_majors: list[dict] = []
     seen: set[str] = set()
 
     for item in payload["divergences"]:
@@ -636,6 +667,14 @@ def evaluate_exemptions(payload: dict, exemptions: dict, today: str) -> dict:
                 dict(item, unexpected_majors=sorted(observed - allowed, key=major_sort_key))
             )
             continue
+        if full_core_scope and allowed - observed:
+            stale_majors.append(
+                {
+                    "crate": item["crate"],
+                    "retired_majors": sorted(allowed - observed, key=major_sort_key),
+                    "observed_majors": sorted(observed, key=major_sort_key),
+                }
+            )
         # A transitive framework exception must not permit first-party
         # declarations to adopt one of the tolerated external generations.
         declared_allowed = entry.get("declared_majors")
@@ -669,6 +708,11 @@ def evaluate_exemptions(payload: dict, exemptions: dict, today: str) -> dict:
         "review_due": expired,
         "stale_exemptions": stale,
         "stale_exemption_reasons": stale_reasons,
+        "stale_majors": stale_majors,
+        "unused_families": unused_families,
+        "unknown_families": unknown_families,
+        "duplicate_crates": sorted(set(duplicate_crates)),
+        "full_core_scope": full_core_scope,
     }
 
 
@@ -984,7 +1028,14 @@ def _main(argv: list[str] | None = None) -> int:
 
     exemption_path = Path(args.exemptions).resolve() if args.exemptions else DEFAULT_EXEMPTIONS
     today = args.today or date.today().isoformat()
-    verdict = evaluate_exemptions(payload, load_exemptions(exemption_path), today)
+    analysed_names = {repo["repo"] for repo in repos}
+    full_core_scope = not (CORE_REPOS - analysed_names)
+    verdict = evaluate_exemptions(
+        payload,
+        load_exemptions(exemption_path),
+        today,
+        full_core_scope=full_core_scope,
+    )
     payload["exemption_verdict"] = verdict
     text = render_text(payload, args.focus_only)
     print(text)
@@ -1016,16 +1067,43 @@ def _main(argv: list[str] | None = None) -> int:
                 f" in {', '.join(item['declared_in_core']) or 'transitive only'}{note}",
                 file=sys.stderr,
             )
-    for entry in verdict["review_due"]:
+    for crate in verdict["duplicate_crates"]:
+        print(f"error: duplicate exemption entry for {crate}", file=sys.stderr)
+    for item in verdict["unknown_families"]:
         print(
-            f"warn: exemption for {entry['crate']} is past its review date {entry['review_after']}",
+            f"error: exemption for {item['crate']} references unknown family {item['family']}",
+            file=sys.stderr,
+        )
+    for fam in verdict["unused_families"]:
+        print(f"error: exemption family {fam} has no referencing exemption entry", file=sys.stderr)
+    for entry in verdict["review_due"]:
+        level = "error" if args.fail_on_divergence else "warn"
+        print(
+            f"{level}: exemption for {entry['crate']} is past its review date {entry['review_after']}",
+            file=sys.stderr,
+        )
+    for item in verdict["stale_majors"]:
+        level = "error" if (args.fail_on_divergence and full_core_scope) else "warn"
+        print(
+            f"{level}: exemption for {item['crate']} retains retired major(s) "
+            f"{','.join(item['retired_majors'])} (observed: {','.join(item['observed_majors'])})",
             file=sys.stderr,
         )
     for crate in verdict["stale_exemptions"]:
-        print(f"warn: exemption for {crate} no longer matches any divergence", file=sys.stderr)
+        level = "error" if (args.fail_on_divergence and full_core_scope) else "warn"
+        print(f"{level}: exemption for {crate} no longer matches any divergence", file=sys.stderr)
 
-    if args.fail_on_divergence and verdict["uncovered"]:
-        return 1
+    if args.fail_on_divergence:
+        has_ledger_errors = bool(
+            verdict["uncovered"]
+            or verdict["review_due"]
+            or verdict["duplicate_crates"]
+            or verdict["unknown_families"]
+            or verdict["unused_families"]
+            or (full_core_scope and (verdict["stale_exemptions"] or verdict["stale_majors"]))
+        )
+        if has_ledger_errors:
+            return 1
     return 0
 
 

@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE_ROOT = ROOT.parent
 DEFAULT_SPEC_ROOT = ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
 DEFAULT_ALLOWLIST = ROOT / "tools" / "wire_value_allowlist.json"
-DEFAULT_INVENTORY = ROOT / "tools" / "wire_value_inventory.json"
+DEFAULT_INVENTORY = ROOT / "artifacts" / "wire-value-audit" / "inventory.json"
 RAW_LITERAL = re.compile(r'(?:[bc]?r)(#*)"')
 CHAR_LITERAL = re.compile(r"'(?:[^'\\\n]|\\(?:x[\da-fA-F]{2}|u\{[\da-fA-F_]+\}|.))'")
 VALUE_RE = re.compile(r"(?<![A-Za-z0-9_])(?:serde_json::(?:value::)?)?(?:Raw)?Value(?![A-Za-z0-9_])")
@@ -1597,44 +1597,28 @@ def main() -> int:
     if args.refresh_inventory:
         allowlist = refresh_allowlist(args.allowlist, payload, allowlist, resolver)
         payload = report(fields, dynamic_findings, resolver, allowlist, repositories)
+        args.inventory.parent.mkdir(parents=True, exist_ok=True)
         with args.inventory.open("w", encoding="utf-8", newline="\n") as inventory_file:
             inventory_file.write(
                 json.dumps(tracked_inventory(payload), indent=2, ensure_ascii=False) + "\n"
             )
     rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     if args.write_report:
+        args.write_report.parent.mkdir(parents=True, exist_ok=True)
         with args.write_report.open("w", encoding="utf-8", newline="\n") as report_file:
             report_file.write(rendered)
-    else:
+    elif not args.check:
         print(rendered, end="")
     if args.check:
         errors = validate(payload, allowlist, resolver)
-        if args.inventory.exists():
-            tracked = json.loads(args.inventory.read_text(encoding="utf-8"))
-            tracked_repositories = set(
-                tracked.get("summary", {}).get("scope", {}).get("repositories", [])
-            )
-            current_repositories = set(repositories)
-            current = tracked_inventory(payload)
-            if current_repositories == tracked_repositories:
-                if tracked != current:
-                    errors.append(
-                        "wire Value inventory drifted; regenerate tools/wire_value_inventory.json"
-                    )
-            else:
-                tracked_entries = [
-                    entry
-                    for entry in tracked.get("entries", [])
-                    if entry.get("owner_repository") in current_repositories
-                ]
-                if tracked_entries != current["entries"]:
-                    errors.append(
-                        "wire Value inventory drifted for the repositories available in this checkout"
-                    )
         if errors:
             for error in errors:
                 print(error, file=sys.stderr)
             return 1
+        print(
+            f"wire Value audit passed ({len(payload['entries'])} finding(s) across "
+            f"{len(repositories)} repository(s))"
+        )
     return 0
 
 

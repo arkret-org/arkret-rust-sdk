@@ -50,7 +50,7 @@ from wire_value_audit import (  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SPEC_ROOT = ROOT.parent / "arkret" / "spec" / "v1" / "artifacts" / "schemas"
 DEFAULT_ALLOWLIST = ROOT / "tools" / "deny_unknown_allowlist.json"
-DEFAULT_INVENTORY = ROOT / "tools" / "deny_unknown_inventory.json"
+DEFAULT_INVENTORY = ROOT / "artifacts" / "deny-unknown-audit" / "inventory.json"
 
 DENY_RE = re.compile(r"deny_unknown_fields")
 TYPE_DECL_RE = re.compile(r"\b(struct|enum)\s+([A-Za-z_][A-Za-z0-9_]*)")
@@ -994,9 +994,10 @@ def main() -> int:
     payload = report(sites, resolver, allowlist, mappings, args.source_root)
     rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     if args.write_report:
+        args.write_report.parent.mkdir(parents=True, exist_ok=True)
         with args.write_report.open("w", encoding="utf-8", newline="\n") as report_file:
             report_file.write(rendered)
-    else:
+    elif not args.check:
         print(rendered, end="")
     if args.check:
         errors = validate(payload, allowlist)
@@ -1020,16 +1021,11 @@ def main() -> int:
                 + forward_gate.stdout
                 + forward_gate.stderr
             )
-        if args.inventory.exists() and args.source_root.resolve() == ROOT.resolve():
-            tracked = json.loads(args.inventory.read_text(encoding="utf-8"))
-            if without_lines(tracked) != without_lines(payload):
-                errors.append(
-                    "deny inventory drifted; regenerate tools/deny_unknown_inventory.json"
-                )
         if errors:
             for error in errors:
                 print(error, file=sys.stderr)
             return 1
+        print(f"deny_unknown_fields audit passed ({len(payload['entries'])} site(s) checked)")
     return 0
 
 

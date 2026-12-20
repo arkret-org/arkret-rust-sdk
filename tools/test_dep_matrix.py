@@ -352,6 +352,121 @@ def test_direct_legacy_time_policy_allows_transitive_dependencies_and_rejects_al
             manifest.write_text(base + 'time_alias = { package = "time", version = "0.3" }\n', encoding="utf-8")
             assert dep_matrix.main(args) == 1
 
+
+def test_full_core_scope_rejects_stale_exemptions_retired_majors_unused_families_and_overdue_reviews() -> None:
+    payload = {
+        "divergences": [
+            {
+                "crate": "widget",
+                "core_majors": ["0.5", "0.6"],
+                "core_split": True,
+                "actionable": True,
+                "declared_in_core": ["coauth", "coland"],
+            }
+        ]
+    }
+    ledger = {
+        "families": {
+            "active-fam": {"owner": "coauth", "expires_when": "soon", "verify": "cmd"},
+            "orphan-fam": {"owner": "coland", "expires_when": "soon", "verify": "cmd"},
+        },
+        "exemptions": [
+            {
+                "crate": "widget",
+                "majors": ["0.4", "0.5", "0.6"],
+                "families": ["active-fam", "missing-fam"],
+                "review_after": "2026-01-01",
+            },
+            {
+                "crate": "ghost",
+                "majors": ["1", "2"],
+                "families": ["active-fam"],
+                "review_after": "2027-06-01",
+            },
+        ],
+    }
+    verdict = evaluate_exemptions(payload, ledger, "2026-12-20", full_core_scope=True)
+    assert verdict["stale_exemptions"] == ["ghost"]
+    assert verdict["stale_majors"] == [
+        {"crate": "widget", "retired_majors": ["0.4"], "observed_majors": ["0.5", "0.6"]}
+    ]
+    assert verdict["unused_families"] == ["orphan-fam"]
+    assert verdict["unknown_families"] == [{"crate": "widget", "family": "missing-fam"}]
+    assert verdict["review_due"] == [{"crate": "widget", "review_after": "2026-01-01"}]
+
+    with tempfile.TemporaryDirectory() as temporary:
+        workspace = Path(temporary)
+        for index, name in enumerate(sorted(dep_matrix.CORE_REPOS)):
+            repo = workspace / name
+            repo.mkdir()
+            version = "0.5.0" if index == 0 else "0.6.0"
+            (repo / "Cargo.toml").write_text(
+                f'[package]\nname = "{name}"\nversion = "0.1.0"\n[dependencies]\nwidget = "{version}"\n',
+                encoding="utf-8",
+            )
+            (repo / "Cargo.lock").write_text(
+                f'[[package]]\nname = "widget"\nversion = "{version}"\nsource = "registry+x"\n',
+                encoding="utf-8",
+            )
+        ledger_path = workspace / "exemptions.json"
+        # Clean ledger passes in full core scope.
+        clean_ledger = {
+            "families": {
+                "active-fam": {"owner": "coauth", "expires_when": "soon", "verify": "cmd"}
+            },
+            "exemptions": [
+                {
+                    "crate": "widget",
+                    "majors": ["0.5", "0.6"],
+                    "families": ["active-fam"],
+                    "owner": "coauth",
+                    "expires_when": "soon",
+                    "review_after": "2027-06-01",
+                }
+            ],
+        }
+        ledger_path.write_text(json.dumps(clean_ledger), encoding="utf-8")
+        base_args = [
+            "--workspace-root",
+            str(workspace),
+            "--format",
+            "text",
+            "--fail-on-divergence",
+            "--today",
+            "2026-12-20",
+            "--exemptions",
+            str(ledger_path),
+        ]
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            assert dep_matrix.main(base_args) == 0
+
+            # Retired major ("0.4") fails --fail-on-divergence in full core scope.
+            retired_major = json.loads(json.dumps(clean_ledger))
+            retired_major["exemptions"][0]["majors"] = ["0.4", "0.5", "0.6"]
+            ledger_path.write_text(json.dumps(retired_major), encoding="utf-8")
+            assert dep_matrix.main(base_args) == 1
+
+            # Stale exemption ("ghost") fails --fail-on-divergence in full core scope.
+            stale_entry = json.loads(json.dumps(clean_ledger))
+            stale_entry["exemptions"].append(
+                {
+                    "crate": "ghost",
+                    "majors": ["1", "2"],
+                    "families": ["active-fam"],
+                    "owner": "coauth",
+                    "expires_when": "soon",
+                    "review_after": "2027-06-01",
+                }
+            )
+            ledger_path.write_text(json.dumps(stale_entry), encoding="utf-8")
+            assert dep_matrix.main(base_args) == 1
+
+            # Overdue review_after fails --fail-on-divergence even in partial checkouts.
+            overdue = json.loads(json.dumps(clean_ledger))
+            overdue["exemptions"][0]["review_after"] = "2026-12-01"
+            ledger_path.write_text(json.dumps(overdue), encoding="utf-8")
+            assert dep_matrix.main(base_args) == 1
+
 def main() -> None:
     tests = [value for key, value in sorted(globals().items()) if key.startswith("test_")]
     for test in tests:

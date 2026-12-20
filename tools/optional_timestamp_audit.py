@@ -23,7 +23,7 @@ from wire_value_audit import (
 )
 
 CRATES = ROOT / "crates"
-DEFAULT_INVENTORY = ROOT / "tools" / "optional_timestamp_inventory.json"
+DEFAULT_INVENTORY = ROOT / "artifacts" / "optional-timestamp-audit" / "inventory.json"
 POINTER_RE = re.compile(r"\x60([^\x60]*\.schema\.json(?:#[^\x60]*)?)\x60")
 DECL = re.compile(
     r"\b(?:pub(?:\s*\([^)]*\))?\s+)?(struct|enum)\s+(\w+)"
@@ -313,20 +313,9 @@ def main() -> int:
     if args.check:
         if report_errors(sites):
             return 1
-        try:
-            expected = json.loads(args.output.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as error:
-            print(f"cannot read timestamp inventory: {error}", file=sys.stderr)
-            return 1
-        # Source line numbers are diagnostic metadata, not a contract change.
-        for document in (expected, inventory):
-            for site in document["sites"]:
-                site.pop("line", None)
-        if expected != inventory:
-            print("optional timestamp inventory drift; run tools/optional_timestamp_audit.py", file=sys.stderr)
-            return 1
-        print("optional timestamp inventory matches source and spec")
+        print(f"optional timestamp audit passed ({len(sites)} sites match live schemas)")
         return 0
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8", newline="\n") as output:
         output.write(json.dumps(inventory, indent=2, ensure_ascii=False) + "\n")
     print(f"total sites: {len(sites)}")

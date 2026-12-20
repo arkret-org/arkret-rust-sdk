@@ -9,7 +9,7 @@
     },
     {
       "repo": "arkret-rust-sdk",
-      "path": "crates/identifiers/src/lib.rs",
+      "path": "crates/identifiers/src/tests.rs",
       "verdict": "test_fixture",
       "reason": "Negative `should_panic` coverage proves `new_prefixed_uuid7` rejects an event-derived Realm prefix in every build profile; no id escapes the test expression."
     }
