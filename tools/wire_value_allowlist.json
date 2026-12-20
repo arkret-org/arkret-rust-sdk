@@ -4382,7 +4382,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:inkson/src/views/chat/composer/commands.rs::send_encrypted_message:9236fc067a2ae26e",
+      "finding": "json_authoring:inkson/src/views/chat/composer/commands/encrypted_message.rs::send_encrypted_message:9236fc067a2ae26e",
       "classification": "internal_or_fixture",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4394,7 +4394,7 @@
       "adjudication": "manual"
     },
     {
-      "finding": "json_authoring:inkson/src/views/chat/controller.rs::create_strand:ca5fe36ef323b007",
+      "finding": "json_authoring:inkson/src/views/chat/controller/poll_and_strand.rs::create_strand:ca5fe36ef323b007",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4405,7 +4405,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:inkson/src/views/chat/controller.rs::retry_message:e745b7e31c6d70ef",
+      "finding": "json_authoring:inkson/src/views/chat/controller/retry_message.rs::retry_message:e745b7e31c6d70ef",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -5443,7 +5443,7 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:inkson/src/views/chat/model/events.rs::chat_messages_from_local_state_for_realm_with_sidecar:f17ee28b1ec7ad64",
+      "finding": "json_path_mutation:inkson/src/views/chat/model/events/presence.rs::chat_messages_from_local_state_for_realm_with_sidecar:f17ee28b1ec7ad64",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
