@@ -193,7 +193,7 @@ pub use recovery_authority::{
     RecoveryCompletionAttestationSignatureProof, UnsignedRecoveryCompletionAttestation,
     UnsignedRecoveryCompletionAttestationBody, validate_recovery_commit_pair,
 };
-pub use request_digest::{framed_request_digest, management_creation_request_digest};
+pub use request_digest::framed_request_digest;
 pub use resource_selector::{
     ObjectRef, ResourceSelectorKind, SpaceSelectorId, WireResourceSelector,
 };

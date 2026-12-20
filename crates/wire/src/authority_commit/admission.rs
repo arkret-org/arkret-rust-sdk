@@ -558,6 +558,30 @@ pub struct ApprovalSignatureInput {
 }
 
 impl ApprovalSignatureInput {
+    /// Check the Event target and the candidate window before signing or admission.
+    /// The verifier matches the actual Event, policy Commit and business scope.
+    pub fn validate_management_context(&self) -> Result<()> {
+        if let ApprovalContext::Management {
+            effective_scope,
+            issued_at,
+            expires_at,
+            ..
+        } = &self.approval_context
+            && (!matches!(self.approval_target, ApprovalTarget::Event { .. })
+                || !matches!(effective_scope, ScopeRef::Realm {realm_id} if realm_id == &self.realm_id)
+                || expires_at <= issued_at
+                || expires_at.as_millisecond() - issued_at.as_millisecond() > 86_400_000
+                || self.approved_at < *issued_at
+                || self.approved_at >= *expires_at)
+        {
+            return Err(WireError::Protocol(
+                "management approval must bind an Event, its Realm and a valid candidate window"
+                    .into(),
+            ));
+        }
+        Ok(())
+    }
+
     /// Validate the registry-owned future-only bound for `approved_at`.
     ///
     /// Grant-specific lower bounds (`issued_at` and a temporal constraint's
@@ -656,22 +680,7 @@ impl ApprovalSignature {
     /// and typed IDs in approval-signature.schema.json. This establishes no
     /// signature, historical control, voting qualification, or consumed nonce.
     pub fn validate(&self) -> Result<()> {
-        if let ApprovalContext::Management {
-            effective_scope,
-            issued_at,
-            expires_at,
-            ..
-        } = &self.input.approval_context
-            && (!matches!(effective_scope, ScopeRef::Realm {realm_id} if realm_id == &self.input.realm_id)
-                || expires_at <= issued_at
-                || expires_at.as_millisecond() - issued_at.as_millisecond() > 86_400_000
-                || self.input.approved_at < *issued_at
-                || self.input.approved_at >= *expires_at)
-        {
-            return Err(WireError::Protocol(
-                "management approval does not bind a valid Realm and candidate window".into(),
-            ));
-        }
+        self.input.validate_management_context()?;
         if !(22..=256).contains(&self.input.nonce.chars().count()) {
             return Err(WireError::Protocol(
                 "approval nonce must contain 22..=256 characters".into(),

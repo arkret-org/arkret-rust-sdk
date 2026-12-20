@@ -105,46 +105,6 @@ fn approval_shape_validates_nonce_character_boundaries_and_registered_primitives
 }
 
 #[test]
-fn approval_operation_shape_accepts_creation_carriers_without_opening_other_operations() {
-    use crate::ManagementOperation;
-
-    for (operation, management_operation, action) in [
-        (
-            crate::ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1,
-            ManagementOperation::CreateBot,
-            CapabilityActionId::AppletBotProvision,
-        ),
-        (
-            crate::ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1,
-            ManagementOperation::MapGhost,
-            CapabilityActionId::RealmGhostCreate,
-        ),
-    ] {
-        let mut approval = approval_shape_fixture();
-        approval.input.approval_target = ApprovalTarget::Operation {};
-        approval.input.operation = operation.into();
-        approval.input.action = action;
-        approval.input.approval_context = ApprovalContext::Management {
-            expected_commit_id: crate::StreamCommitId::from_digest([42; 32]),
-            issued_at: approval.input.approved_at,
-            expires_at: approval.input.approved_at + jiff::SignedDuration::from_secs(60),
-            management_operation,
-            effective_scope: ScopeRef::Realm {
-                realm_id: approval.input.realm_id.clone(),
-            },
-        };
-        approval.validate().unwrap();
-        for unregistered_carrier in [
-            crate::ServiceOperationId::SELF_APPLET_INSTALL_READ_PREVIEW_V1,
-            crate::ServiceOperationId::SELF_APPLET_COMMAND_INSTALL_V1,
-        ] {
-            approval.input.operation = unregistered_carrier.into();
-            assert!(approval.validate().is_err(), "{unregistered_carrier}");
-        }
-    }
-}
-
-#[test]
 fn approval_shape_closed_carriers_reject_missing_extra_and_invalid_ids() {
     let value = serde_json::to_value(approval_shape_fixture()).unwrap();
     for field in ["input", "proof"] {

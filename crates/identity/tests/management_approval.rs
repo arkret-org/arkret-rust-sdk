@@ -1,14 +1,12 @@
-//! Real detached signatures bind native control, the producer and the private policy_cut.
+//! Real detached signatures bind native control, the producer and the current Policy Commit.
 use arkret_identity::principal_control::{
     DirectIdentityControlPurpose, NativeIdentityControlKey,
     native_identity_control_key_from_verified_selection,
     verify_native_control_management_event_approval,
-    verify_native_control_management_operation_approval,
 };
 use arkret_signatures::Ed25519DetachedJwsSigner;
 use arkret_signatures::approval_signature::{
     ApprovalEventVerificationError, ManagementApprovalBinding, approval_signature_signing_bytes,
-    management_creation_request_digest,
 };
 use arkret_wire::*;
 use jiff::SignedDuration;
@@ -127,13 +125,6 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
         )
     };
     verify(&signature, &binding).unwrap();
-    let mut retired = serde_json::to_value(&signature).unwrap();
-    let context = retired["input"]["approval_context"]
-        .as_object_mut()
-        .unwrap();
-    context.remove("expected_commit_id");
-    context.insert("request_id".into(), json!("retired"));
-    assert!(serde_json::from_value::<ApprovalSignature>(retired).is_err());
     for seconds in [0, 86_401] {
         let mut outside = signature.clone();
         let ApprovalContext::Management {
@@ -209,109 +200,4 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
         verify(&substituted, &binding),
         Err(ApprovalEventVerificationError::Binding)
     ));
-}
-
-#[test]
-fn native_management_creation_omits_only_outer_evidence_and_binds_policy_cut() {
-    let (signer, did, control) = native_approver();
-    let at = arkret_canonical::Timestamp::from_parts(1_800_000_000, 0).unwrap();
-    let realm = RealmId::from_event_id(&EventId::from_digest(
-        arkret_canonical::DigestSuite::Sha256,
-        [4; 32],
-    ));
-    let scope = ScopeRef::Realm {
-        realm_id: realm.clone(),
-    };
-    let service = ActorId::service(DidCoreId::new("ak:did_core:web:service.example").unwrap());
-    let body = json!({"authoring_request":{"digest":"candidate"},"managed_actor_bundle":{"public_key":"immutable","approval_signatures":"nested signed data"},"approval_signatures":[]});
-    let digest = management_creation_request_digest(&body).unwrap();
-    let commit = StreamCommitId::from_digest([11; 32]);
-    let binding = ManagementApprovalBinding {
-        expected_commit_id: &commit,
-        management_operation: ManagementOperation::CreateBot,
-        effective_scope: &scope,
-        issued_at: at - SignedDuration::from_secs(1),
-        expires_at: at + SignedDuration::from_secs(60),
-        requester_actor_id: &service,
-        target_actor_id: None,
-    };
-    let mut signature = ApprovalSignature {
-        input: ApprovalSignatureInput {
-            approval_context: ApprovalContext::Management {
-                management_operation: ManagementOperation::CreateBot,
-                effective_scope: scope.clone(),
-                expected_commit_id: commit.clone(),
-                issued_at: binding.issued_at,
-                expires_at: binding.expires_at,
-            },
-            approval_target: ApprovalTarget::Operation {},
-            request_canonical_digest: digest.clone(),
-            operation: ServiceOperationId::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1.into(),
-            action: CapabilityActionId::AppletBotProvision,
-            realm_id: realm,
-            initiating_actor_id: service.clone(),
-            approver_did: did,
-            approved_at: at,
-            nonce: "ABCDEFGHIJKLMNOPQRSTUW".into(),
-        },
-        proof: ApprovalSignatureProof {
-            verification_method: control.method().clone(),
-            signature: String::new(),
-        },
-    };
-    sign(&mut signature, &signer);
-    let verify = |candidate: &ApprovalSignature,
-                  target: &Hash,
-                  policy_cut: &ManagementApprovalBinding<'_>| {
-        verify_native_control_management_operation_approval(
-            &control,
-            candidate,
-            target,
-            ServiceOperationId::SELF_APPLET_CONFIGURATION_COMMAND_SUBMIT_V1,
-            CapabilityActionId::AppletBotProvision,
-            &service,
-            at,
-            policy_cut,
-        )
-    };
-    signature.validate().unwrap();
-    verify(&signature, &digest, &binding).unwrap();
-    let mut attached = body;
-    attached["approval_signatures"] = json!([signature]);
-    assert_eq!(
-        management_creation_request_digest(&attached).unwrap(),
-        digest
-    );
-    attached["managed_actor_bundle"]["approval_signatures"] = json!("changed nested data");
-    let changed = management_creation_request_digest(&attached).unwrap();
-    assert!(matches!(
-        verify(&signature, &changed, &binding),
-        Err(ApprovalEventVerificationError::Binding)
-    ));
-    let expired = ManagementApprovalBinding {
-        expires_at: at,
-        ..binding
-    };
-    assert!(matches!(
-        verify(&signature, &digest, &expired),
-        Err(ApprovalEventVerificationError::Binding)
-    ));
-    let mut wrong = signature.clone();
-    wrong.input.operation = "ak.self.applet.ghost.command.provision.v1".into();
-    sign(&mut wrong, &signer);
-    assert!(matches!(
-        verify(&wrong, &digest, &binding),
-        Err(ApprovalEventVerificationError::Binding)
-    ));
-    wrong = signature.clone();
-    wrong.proof.verification_method =
-        DidUrl::new(format!("{}#wrong", did_to_key(&control))).unwrap();
-    assert!(matches!(
-        verify(&wrong, &digest, &binding),
-        Err(ApprovalEventVerificationError::Binding)
-    ));
-}
-
-fn did_to_key(control: &NativeIdentityControlKey) -> &str {
-    control.method().as_str().split_once('#').unwrap().0
 }

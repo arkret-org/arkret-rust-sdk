@@ -30,6 +30,7 @@ pub enum ApprovalEventVerificationError {
 pub fn approval_signature_signing_bytes(
     signature: &ApprovalSignature,
 ) -> arkret_wire::Result<Vec<u8>> {
+    signature.input.validate_management_context()?;
     let mut bytes = b"ak.approval.signature.v1\n".to_vec();
     bytes.extend(
         arkret_canonical::canonical::canonical_json_bytes(&signature.input)
@@ -201,40 +202,6 @@ fn validate_management_binding(
     Ok(())
 }
 
-pub use arkret_wire::management_creation_request_digest;
-
-/// Native-history counterpart of the management operation verifier.
-/// Callers authenticate the historical method, key and principal before passing it.
-#[allow(clippy::too_many_arguments)]
-pub fn verify_management_operation_approval_signature_with_verified_controller(
-    signature: &ApprovalSignature,
-    expected_digest: &arkret_wire::Hash,
-    operation: &str,
-    action: CapabilityActionId,
-    initiating_actor: &arkret_wire::ActorId,
-    at: Timestamp,
-    approver_public_key: &PublicKeyMaterial,
-    binding: &ManagementApprovalBinding<'_>,
-    verified_controller: Option<&arkret_wire::DidCoreId>,
-) -> Result<(), ApprovalEventVerificationError> {
-    validate_management_binding(signature, at, binding)?;
-    let realm = binding
-        .effective_scope
-        .realm_id()
-        .ok_or(ApprovalEventVerificationError::Binding)?;
-    verify_operation_approval_signature_with_verified_controller(
-        signature,
-        expected_digest,
-        operation,
-        action,
-        realm,
-        initiating_actor,
-        at,
-        approver_public_key,
-        verified_controller,
-    )
-}
-
 /// The native adapter supplies the historically authenticated principal; a
 /// did:key verification method must not become the approver's identity.
 #[allow(clippy::too_many_arguments)]
@@ -249,6 +216,9 @@ pub fn verify_operation_approval_signature_with_verified_controller(
     approver_public_key: &PublicKeyMaterial,
     verified_controller: Option<&arkret_wire::DidCoreId>,
 ) -> Result<(), ApprovalEventVerificationError> {
+    signature
+        .validate()
+        .map_err(|_| ApprovalEventVerificationError::Binding)?;
     signature
         .input
         .validate_approved_at(at)
