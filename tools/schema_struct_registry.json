@@ -4347,6 +4347,10 @@
       "schema": "security-transaction.schema.json#/$defs/recovery_create_response_body"
     },
     {
+      "rust_type": "crates/models-crypto/src/security_transaction.rs::SecurityRotationCreateResponseBody",
+      "schema": "security-transaction.schema.json#/$defs/security_rotation_create_response_body"
+    },
+    {
       "rust_type": "crates/models-identity/src/signer_key_operations.rs::HistoricalTargetRef",
       "schema": "signer-key-operations.schema.json#/$defs/historical_target_ref"
     },

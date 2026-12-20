@@ -1,9 +1,9 @@
 {
-  "total": 627,
+  "total": 629,
   "counts": {
     "canonical_map_values": 1,
     "optional_non_null": 119,
-    "required_non_null": 313,
+    "required_non_null": 315,
     "required_nullable": 4,
     "unmapped": 190
   },
@@ -3070,7 +3070,27 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 640,
+      "line": 357,
+      "struct_name": "SecurityRotationCreateResponseBody",
+      "field_name": "expires_at",
+      "field_type": "Timestamp",
+      "schema_pointer": "security-transaction.schema.json#/$defs/security_rotation_create_response_body",
+      "classification": "required_non_null",
+      "errors": []
+    },
+    {
+      "file": "crates/models-crypto/src/security_transaction.rs",
+      "line": 359,
+      "struct_name": "SecurityRotationCreateResponseBody",
+      "field_name": "created_at",
+      "field_type": "Timestamp",
+      "schema_pointer": "security-transaction.schema.json#/$defs/security_rotation_create_response_body",
+      "classification": "required_non_null",
+      "errors": []
+    },
+    {
+      "file": "crates/models-crypto/src/security_transaction.rs",
+      "line": 741,
       "struct_name": "SecurityRotationAaApproval",
       "field_name": "issued_at",
       "field_type": "Timestamp",
@@ -3080,7 +3100,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 642,
+      "line": 743,
       "struct_name": "SecurityRotationAaApproval",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3090,7 +3110,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 650,
+      "line": 751,
       "struct_name": "SecurityRotationAaApproval",
       "field_name": "execution_window_expires_at",
       "field_type": "Option<Timestamp>",
@@ -3100,7 +3120,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 692,
+      "line": 793,
       "struct_name": "SecurityRotationTransactionCreateRequestBody",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3110,7 +3130,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 814,
+      "line": 915,
       "struct_name": "SecurityRotationContinuationBasis",
       "field_name": "previous_window_expires_at",
       "field_type": "Timestamp",
@@ -3120,7 +3140,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 864,
+      "line": 965,
       "struct_name": "SecurityRotationApprovalRequestBody::ContinueIrreversiblePrefix",
       "field_name": "execution_window_expires_at",
       "field_type": "Timestamp",
@@ -3130,7 +3150,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 1000,
+      "line": 1101,
       "struct_name": "ContinuationIntent",
       "field_name": "execution_window_expires_at",
       "field_type": "Timestamp",
@@ -3140,7 +3160,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 1199,
+      "line": 1300,
       "struct_name": "RecoveryReceipt",
       "field_name": "expires_at",
       "field_type": "Timestamp",
@@ -3150,7 +3170,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 1223,
+      "line": 1324,
       "struct_name": "RecoveryReceipt",
       "field_name": "started_at",
       "field_type": "Timestamp",
@@ -3160,7 +3180,7 @@
     },
     {
       "file": "crates/models-crypto/src/security_transaction.rs",
-      "line": 1225,
+      "line": 1326,
       "struct_name": "RecoveryReceipt",
       "field_name": "completed_at",
       "field_type": "Timestamp",
