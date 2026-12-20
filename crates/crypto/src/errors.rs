@@ -12,6 +12,12 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
+    #[error(transparent)]
+    Validation(#[from] CryptoError),
+
+    #[error(transparent)]
+    KeyBackup(#[from] KeyBackupError),
+
     /// Crypto-protocol violation carrying the reason message verbatim.
     #[error("protocol error: {0}")]
     Protocol(String),
@@ -41,9 +47,7 @@ pub enum Error {
 ///
 /// Lets call sites branch on the specific validation failure (bounds vs
 /// replay vs key mismatch) instead of inspecting the free-form
-/// `Error::Protocol` string. The `From<CryptoError> for Error` impl below
-/// preserves the wire surface — every `CryptoError` renders as
-/// `Error::Protocol(<message>)` when converted into [`Error`].
+/// error message.
 ///
 /// New code SHOULD return `CryptoError` directly; bridge to [`Error`]
 /// only at the crate boundary using `?` or `Into::into`.
@@ -70,15 +74,6 @@ pub enum CryptoError {
         /// The maximum the field is allowed to take.
         limit: usize,
     },
-}
-
-impl From<CryptoError> for Error {
-    fn from(err: CryptoError) -> Self {
-        // Preserve the v1 wire surface — every typed crypto error still
-        // renders as `Error::Protocol(<message>)` for callers that
-        // haven't migrated to matching on `CryptoError` directly.
-        Self::Protocol(err.to_string())
-    }
 }
 
 /// Typed key-backup / vault errors (SDK-HYG-01).
@@ -115,10 +110,21 @@ pub enum KeyBackupError {
     InvalidInput(String),
 }
 
-impl From<KeyBackupError> for Error {
-    fn from(err: KeyBackupError) -> Self {
-        // Same boundary contract as `CryptoError`: typed at the crate edge,
-        // collapses to `Error::Protocol(<message>)` at the protocol boundary.
-        Self::Protocol(err.to_string())
+impl Error {
+    #[must_use]
+    pub fn error_code(&self) -> Option<arkret_wire::ErrorCode> {
+        match self {
+            Self::Wire(error) => error.error_code(),
+            Self::Signature(error) => error.error_code(),
+            _ => None,
+        }
+    }
+    #[must_use]
+    pub fn reason_code(&self) -> Option<arkret_wire::ReasonCode> {
+        match self {
+            Self::Wire(error) => error.reason_code(),
+            Self::Signature(error) => error.reason_code(),
+            _ => None,
+        }
     }
 }

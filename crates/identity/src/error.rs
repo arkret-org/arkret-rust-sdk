@@ -42,11 +42,19 @@ pub enum IdentityError {
 }
 
 impl IdentityError {
-    /// Stable protocol error code when this failure carries one.
     #[must_use]
-    pub const fn error_code(&self) -> Option<arkret_wire::ErrorCode> {
+    pub fn error_code(&self) -> Option<arkret_wire::ErrorCode> {
         match self {
             Self::Wire(error) => error.error_code(),
+            Self::Signature(error) => error.error_code(),
+            _ => None,
+        }
+    }
+    #[must_use]
+    pub fn reason_code(&self) -> Option<arkret_wire::ReasonCode> {
+        match self {
+            Self::Wire(error) => error.reason_code(),
+            Self::Signature(error) => error.reason_code(),
             _ => None,
         }
     }

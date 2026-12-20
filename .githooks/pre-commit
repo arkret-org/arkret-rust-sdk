@@ -13,7 +13,7 @@ if [ -z "$manifests" ]; then
     exit 0
 fi
 
-cargo +nightly fmt --all -- --check
+cargo +nightly fmt --manifest-path Cargo.toml --all -- --check
 set -f
 for manifest in $manifests; do
     if [ "$manifest" = workspace ] || [ ! -f "$manifest" ]; then

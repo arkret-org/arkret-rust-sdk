@@ -28,7 +28,6 @@ openapi = [
 ]
 
 [dependencies]
-arkret-schema = { workspace = true }
 arkret-canonical = { workspace = true, features = ["timezone"] }
 arkret-identifiers = { workspace = true }
 arkret-models-crypto = { workspace = true }
@@ -47,6 +46,7 @@ thiserror = { workspace = true }
 unicode-normalization = { workspace = true }
 
 [dev-dependencies]
+arkret-schema = { workspace = true }
 arkret-schema-conformance = { workspace = true }
 arkret-signatures = { workspace = true, features = ["keypackages", "signer"] }
 arkret-wire = { workspace = true, features = ["test-support"] }

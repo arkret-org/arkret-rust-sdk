@@ -19,9 +19,8 @@ MAX_LARGE_TEST_SOURCE_FILES = 28
 # split the test module instead of raising the budget.
 HOTSPOT_BUDGETS = {
     "crates/schema-conformance/src/payloads.rs": 882,
-    "crates/mls/src/signal.rs": 1_246,
-    "crates/schema/src/event_cell_contract.rs": 3_683,
-    "crates/models-discovery/src/service_description.rs": 1_860,
+    "crates/mls/src/signal.rs": 1_000,
+    "crates/models-discovery/src/service_description.rs": 1_000,
 }
 
 TEST_MODULE = re.compile(

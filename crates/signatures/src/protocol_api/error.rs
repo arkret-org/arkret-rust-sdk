@@ -31,3 +31,20 @@ pub enum Error {
     #[error(transparent)]
     Json(#[from] serde_json::Error),
 }
+
+impl Error {
+    #[must_use]
+    pub fn error_code(&self) -> Option<arkret_wire::ErrorCode> {
+        match self {
+            Self::Wire(error) => error.error_code(),
+            _ => None,
+        }
+    }
+    #[must_use]
+    pub fn reason_code(&self) -> Option<arkret_wire::ReasonCode> {
+        match self {
+            Self::Wire(error) => error.reason_code(),
+            _ => None,
+        }
+    }
+}

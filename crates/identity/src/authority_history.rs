@@ -12,7 +12,26 @@ pub struct AuthorityHistoryUnavailable {
     pub message: String,
 }
 
-/// Supplies a complete method-native history. Implementations must finish all
+/// Fetches complete method-native history before offline verification.
+pub trait AsyncAuthorityDidHistoryResolver {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn resolve_complete_history_async(
+        &self,
+        did: &Did,
+    ) -> impl std::future::Future<
+        Output = Result<IdentityLogListResponseBody, AuthorityHistoryUnavailable>,
+    > + Send;
+
+    #[cfg(target_arch = "wasm32")]
+    fn resolve_complete_history_async(
+        &self,
+        did: &Did,
+    ) -> impl std::future::Future<
+        Output = Result<IdentityLogListResponseBody, AuthorityHistoryUnavailable>,
+    >;
+}
+
+/// Supplies a complete offline method-native history. Implementations must finish all
 /// pages themselves; returning a partial page is rejected by the verifier.
 pub trait AuthorityDidHistoryResolver {
     fn resolve_complete_history(

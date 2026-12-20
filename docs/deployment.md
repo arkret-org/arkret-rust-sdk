@@ -72,8 +72,8 @@ The allowlisted headers should match what the client SDK sends — see
   your callers upload large blobs through the `ak.self.blob.upload.create.v1` path. Reject
   oversized uploads with a 413 carrying the standard
   `ak.error.payload_too_large` error code.
-- **Rate limit metadata**. The SDK exposes `service::RateLimitMetadata` and
-  `service::QuotaMetadata` so the server can advertise its limits in
+- **Rate limit metadata**. The SDK exposes `arkret_models_discovery::service_requirements::RateLimitMetadata` and
+  `arkret_models_discovery::service_requirements::QuotaMetadata` so the server can advertise its limits in
   `GET /_arkret/describe`. Use runtime middleware or a fronting tier
   (e.g. nginx `limit_req_zone`) to enforce them. Match the advertised window
   to the enforcement.
@@ -135,9 +135,7 @@ behalf of the unit.
   `cargo audit` notifications.
 - Run `cargo deny check --config .deny.toml --all-features` in CI of any
   downstream binary that depends on the SDK.
-- Persist MLS group state in a durable, encrypted-at-rest store. The
-  in-memory implementations under `crates/sdk/src` are conformance facades,
-  not production back ends.
+- Persist MLS group state in a durable, encrypted-at-rest store. Persist group state and the corresponding application checkpoint atomically.
 - Front the service with a reverse proxy or CDN that enforces request
   body size limits, HTTP/2 keep-alive timeouts, and basic rate limiting.
 - Subscribe to the Arkret specification repository so capability and

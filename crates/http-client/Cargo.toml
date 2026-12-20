@@ -69,10 +69,7 @@ getrandom = { workspace = true }
 rustls = { version = "0.23.4", default-features = false, features = ["aws_lc_rs", "std"], optional = true }
 rustls-pki-types = { version = "1.9.0", features = ["std"], optional = true }
 rustls-platform-verifier = { version = "0.7.0", optional = true }
-# rt-multi-thread is required for tokio::task::block_in_place, which the sync
-# HttpDidResolver facade uses to block safely on multi-thread runtimes; sync
-# for OnceCell single-flight; rt for the current-thread fallback driver.
-tokio = { workspace = true, features = ["rt", "rt-multi-thread", "sync", "net"] }
+tokio = { workspace = true, features = ["sync", "net"] }
 
 [dev-dependencies]
 arkret-schema-conformance = { workspace = true }
@@ -83,7 +80,7 @@ rand_chacha.workspace = true
 rand_core.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-tokio = { workspace = true, features = ["macros", "rt", "net", "io-util", "test-util"] }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "net", "io-util", "test-util"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 getrandom = { workspace = true }

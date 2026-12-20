@@ -1,4 +1,4 @@
-//! Production reqwest-based [`DidResolver`] for `did:web` and `did:webvh`.
+//! Production reqwest-based [`AsyncDidResolver`] for `did:web` and `did:webvh`.
 //!
 //! HTTP fetch + caching layer on top of [`arkret_identity`]'s offline
 //! helpers. Per `identity/identity-handles.md` §4 the resolver:
@@ -8,14 +8,10 @@
 //!   `did:webvh`, then validates the SCID, chain, controller proofs, and method-native witness
 //!   threshold,
 //! - caches results behind a configurable TTL (default 7d),
-//! - applies the [`ResolverPolicy`] allow-list and fail-mode,
+//! - applies the [`ResolverPolicy`] allow-list,
 //! - bounds responses by [`DID_WEB_MAX_DOCUMENT_BYTES`] and rejects non-JSON content types.
 //!
-//! Concurrency: async callers use [`HttpDidResolver::resolve_did_async`]
-//! (native awaits, no helper threads). The sync [`DidResolver`] impl drives
-//! the same future without deadlocking any runtime flavor (see
-//! `HttpDidResolver::drive`). Concurrent resolutions of the same DID are
-//! single-flighted: one network fetch, every waiter shares the result.
+//! Concurrent callers await one fetch per DID and share the typed result.
 
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -26,9 +22,9 @@ use arkret_canonical::Timestamp;
 use arkret_egress_policy::OutboundPolicy;
 use arkret_egress_reqwest::EgressGuard;
 use arkret_identity::{
-    DID_WEB_MAX_DOCUMENT_BYTES, DidResolver, DidWebDocumentHttpResponse, DidWebResolver,
-    DidWebvhDocumentHttpResponse, DidWebvhLogHttpResponse, DidWebvhResolver, ResolvedDid,
-    ResolverFailMode, ResolverPolicy, W3cDidDocument,
+    AsyncDidResolver, DID_WEB_MAX_DOCUMENT_BYTES, DidResolver, DidWebDocumentHttpResponse,
+    DidWebResolver, DidWebvhDocumentHttpResponse, DidWebvhLogHttpResponse, DidWebvhResolver,
+    ResolvedDid, ResolverPolicy, W3cDidDocument,
 };
 use arkret_wire::Did;
 use reqwest::Client as HttpClient;
@@ -39,10 +35,6 @@ use crate::{Error, Result};
 /// Default TTL applied to cached documents when the policy does not
 /// override it.
 pub const DEFAULT_HTTP_DID_RESOLVER_TTL_SECS: i64 = 60 * 60 * 24 * 7;
-
-/// Maximum additional outage window for returning a previously verified
-/// cache entry after live resolution fails.
-pub const DEFAULT_HTTP_DID_RESOLVER_OUTAGE_SECS: i64 = 60 * 60 * 24;
 
 /// Default request timeout (2s) per spec recommendation.
 pub const DEFAULT_HTTP_DID_RESOLVER_TIMEOUT_MS: u64 = 2_000;
@@ -58,14 +50,13 @@ struct CacheEntry {
     last_accessed_at: Timestamp,
 }
 
-type InflightResolution<T> = Arc<OnceCell<std::result::Result<T, String>>>;
+type InflightResolution<T> = Arc<OnceCell<std::result::Result<T, Arc<Error>>>>;
 
 /// Last externally visible resolver health signal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HttpDidResolverHealthSignal {
     Healthy,
     DegradedHostingUnreachable,
-    StaleHistory,
     Untrusted,
 }
 
@@ -74,10 +65,33 @@ pub enum HttpDidResolverHealthSignal {
 /// shares the result; the marker is removed once settled so later callers
 /// start a fresh fetch (this is fetch-level dedup, not a cache).
 ///
-/// Errors are stored as their display string (the error type is not
-/// `Clone`) and rehydrated as [`Error::Protocol`] for the waiters.
+/// All waiters retain the original error and its cause.
 struct SingleFlight<T> {
     inflight: Mutex<BTreeMap<Did, InflightResolution<T>>>,
+}
+
+struct FlightGuard<'a, T> {
+    owner: &'a SingleFlight<T>,
+    key: &'a Did,
+    cell: InflightResolution<T>,
+}
+
+impl<T> Drop for FlightGuard<'_, T> {
+    fn drop(&mut self) {
+        let mut inflight = self
+            .owner
+            .inflight
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        // Retain an unsettled cell while another caller can take over.
+        if (self.cell.get().is_some() || Arc::strong_count(&self.cell) == 2)
+            && inflight
+                .get(self.key)
+                .is_some_and(|c| Arc::ptr_eq(c, &self.cell))
+        {
+            inflight.remove(self.key);
+        }
+    }
 }
 
 impl<T: Clone> SingleFlight<T> {
@@ -106,23 +120,17 @@ impl<T: Clone> SingleFlight<T> {
         // leading caller is cancelled mid-fetch, the next waiter's closure
         // takes over (tokio OnceCell semantics), so a cancelled leader never
         // wedges the flight.
-        let outcome = cell
-            .get_or_init(|| async { fetch().await.map_err(|err| err.to_string()) })
+        let flight = FlightGuard {
+            owner: self,
+            key,
+            cell,
+        };
+        let outcome = flight
+            .cell
+            .get_or_init(|| async { fetch().await.map_err(Arc::new) })
             .await
             .clone();
-        // Settled: drop the marker so the next resolution starts a new
-        // fetch. Guard on pointer identity — a fresh flight may already have
-        // replaced the slot.
-        {
-            let mut inflight = self
-                .inflight
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if inflight.get(key).is_some_and(|c| Arc::ptr_eq(c, &cell)) {
-                inflight.remove(key);
-            }
-        }
-        outcome.map_err(Error::Protocol)
+        outcome.map_err(Error::Shared)
     }
 }
 
@@ -139,7 +147,6 @@ pub struct HttpDidResolver {
     cache: Mutex<BTreeMap<Did, CacheEntry>>,
     max_cache_entries: usize,
     health_signal: Mutex<HttpDidResolverHealthSignal>,
-    runtime: tokio::runtime::Handle,
     single_flight: SingleFlight<ResolvedDid>,
 }
 
@@ -161,14 +168,6 @@ impl std::fmt::Debug for HttpDidResolver {
 
 impl HttpDidResolver {
     /// Build a resolver with default `reqwest` transport and policy.
-    ///
-    /// MUST be called from inside a Tokio runtime — the resolver caches
-    /// the current runtime handle as the fallback driver for the sync
-    /// [`DidResolver::resolve_did`] impl. Async callers should prefer
-    /// [`Self::resolve_did_async`], which awaits the fetch natively.
-    /// The sync path blocks the calling thread for the duration of the
-    /// fetch (bounded by the request timeout) but never deadlocks; see
-    /// `drive` for the runtime-flavor handling.
     pub fn new() -> Result<Self> {
         Self::with_policy(ResolverPolicy::default())
     }
@@ -199,18 +198,12 @@ impl HttpDidResolver {
                 "HttpDidResolver cache limit must be greater than zero".to_owned(),
             ));
         }
-        let runtime = tokio::runtime::Handle::try_current().map_err(|err| {
-            Error::Protocol(format!(
-                "HttpDidResolver requires an active Tokio runtime: {err}"
-            ))
-        })?;
         Ok(Self {
             egress_policy,
             policy,
             cache: Mutex::new(BTreeMap::new()),
             max_cache_entries,
             health_signal: Mutex::new(HttpDidResolverHealthSignal::Healthy),
-            runtime,
             single_flight: SingleFlight::new(),
         })
     }
@@ -259,11 +252,7 @@ impl HttpDidResolver {
             .ttl
             .map(|d| d.as_secs())
             .unwrap_or(DEFAULT_HTTP_DID_RESOLVER_TTL_SECS)
-    }
-
-    fn max_stale_secs(&self) -> i64 {
-        self.ttl_secs()
-            .saturating_add(DEFAULT_HTTP_DID_RESOLVER_OUTAGE_SECS)
+            .clamp(0, DEFAULT_HTTP_DID_RESOLVER_TTL_SECS)
     }
 
     fn set_health_signal(&self, signal: HttpDidResolverHealthSignal) {
@@ -277,18 +266,6 @@ impl HttpDidResolver {
         let entry = cache.get_mut(did)?;
         let age = Timestamp::now().duration_since(entry.fetched_at).as_secs();
         if age >= 0 && age < self.ttl_secs() {
-            entry.last_accessed_at = Timestamp::now();
-            Some(entry.resolved.clone())
-        } else {
-            None
-        }
-    }
-
-    fn stale_within_outage(&self, did: &Did) -> Option<ResolvedDid> {
-        let mut cache = self.cache.lock().ok()?;
-        let entry = cache.get_mut(did)?;
-        let age = Timestamp::now().duration_since(entry.fetched_at).as_secs();
-        if age >= 0 && age <= self.max_stale_secs() {
             entry.last_accessed_at = Timestamp::now();
             Some(entry.resolved.clone())
         } else {
@@ -338,11 +315,7 @@ impl HttpDidResolver {
     /// byte is read.
     async fn fetch_bytes(&self, url: &str, max_bytes: usize) -> Result<(String, Vec<u8>)> {
         let client = self.client_for_url(url).await?;
-        let mut response = client
-            .get(url)
-            .send()
-            .await
-            .map_err(|err| Error::Protocol(format!("did fetch failed: {err}")))?;
+        let mut response = client.get(url).send().await.map_err(Error::DidTransport)?;
         if !response.status().is_success() {
             return Err(Error::Protocol(format!(
                 "did fetch returned status {}",
@@ -365,10 +338,7 @@ impl HttpDidResolver {
         }
         let mut body: Vec<u8> = Vec::new();
         loop {
-            let chunk = response
-                .chunk()
-                .await
-                .map_err(|err| Error::Protocol(format!("did body read failed: {err}")))?;
+            let chunk = response.chunk().await.map_err(Error::DidTransport)?;
             let Some(chunk) = chunk else { break };
             if body.len().saturating_add(chunk.len()) > max_bytes {
                 return Err(Error::Protocol(
@@ -471,9 +441,7 @@ impl HttpDidResolver {
             },
             witness_body.as_deref(),
         )?;
-        resolver
-            .resolve_did(did)
-            .map_err(|error| Error::Protocol(error.to_string()))
+        resolver.resolve_did(did).map_err(Error::Identity)
     }
 
     /// Fetch (and validate) the resolution for `did`, without cache or
@@ -490,10 +458,8 @@ impl HttpDidResolver {
         }
     }
 
-    /// Shared post-fetch handling for the sync and async resolution paths:
-    /// cache the fresh document, or apply the policy fail-mode (stale cache
-    /// within the outage window vs. fail closed) and update the health
-    /// signal.
+    /// General resolution lacks the operation context required to authorize
+    /// low-risk offline reads. Expired entries are never live evidence.
     fn finish_resolution(&self, did: &Did, fetched: Result<ResolvedDid>) -> Result<ResolvedDid> {
         match fetched {
             Ok(resolved) => {
@@ -501,78 +467,16 @@ impl HttpDidResolver {
                 self.set_health_signal(HttpDidResolverHealthSignal::Healthy);
                 Ok(resolved)
             }
-            Err(err) => match self.policy.fail_mode {
-                ResolverFailMode::AllowCachedOnError => {
-                    if let Some(stale) = self.stale_within_outage(did) {
-                        self.set_health_signal(HttpDidResolverHealthSignal::StaleHistory);
-                        Ok(stale)
-                    } else {
-                        self.set_health_signal(
-                            HttpDidResolverHealthSignal::DegradedHostingUnreachable,
-                        );
-                        Err(err)
+            Err(error) => {
+                let health = match &error {
+                    Error::Shared(source) if matches!(source.as_ref(), Error::DidTransport(e) if e.is_timeout() || e.is_connect()) => {
+                        HttpDidResolverHealthSignal::DegradedHostingUnreachable
                     }
-                }
-                ResolverFailMode::FailClosed => {
-                    self.set_health_signal(HttpDidResolverHealthSignal::Untrusted);
-                    Err(err)
-                }
-            },
-        }
-    }
-
-    /// Async-native resolution path: awaits the fetch on the caller's
-    /// runtime — no helper threads, no `block_on`, so it is always safe to
-    /// call from async contexts (including single-worker runtimes).
-    /// Concurrent resolutions of the same DID share one network fetch
-    /// (single-flight).
-    pub async fn resolve_did_async(&self, did: &Did) -> Result<ResolvedDid> {
-        self.policy.validate(did)?;
-        if let Some(cached) = self.cached(did) {
-            return Ok(cached);
-        }
-        let fetched = self
-            .single_flight
-            .run(did, || self.fetch_resolution(did))
-            .await;
-        self.finish_resolution(did, fetched)
-    }
-
-    /// Drive `future` to completion from a synchronous context without
-    /// deadlocking any Tokio runtime flavor.
-    ///
-    /// - Caller associated with a **multi-thread** runtime (worker thread, blocking-pool thread, or
-    ///   a thread inside `Runtime::block_on`): `tokio::task::block_in_place` + `Handle::block_on`.
-    ///   `block_in_place` tells the scheduler this thread is about to block so the worker core is
-    ///   handed off to a replacement thread — the IO/timer drivers stay driven even with
-    ///   `worker_threads = 1`, which is exactly the deadlock the previous "external thread +
-    ///   `Handle::block_on`" shape had (an external thread only polls the future; it never drives
-    ///   the runtime's IO driver). Off runtime worker threads `block_in_place` is a pass-through
-    ///   and `Handle::block_on` is safe because the runtime's own workers keep driving the drivers.
-    /// - Caller associated with a **current-thread** runtime: that runtime's only driver thread is
-    ///   the caller itself, so nothing may block on its handle. Drive the fetch on a private
-    ///   single-use runtime owned by a scoped helper thread instead (the helper drives its own IO
-    ///   driver; the caller only parks in `join()`).
-    fn drive<T: Send, F: Future<Output = Result<T>> + Send>(&self, future: F) -> Result<T> {
-        // Prefer the runtime the calling thread is currently associated
-        // with; fall back to the handle cached at construction time for
-        // plain non-runtime threads.
-        let handle = tokio::runtime::Handle::try_current().unwrap_or_else(|_| self.runtime.clone());
-        match handle.runtime_flavor() {
-            tokio::runtime::RuntimeFlavor::CurrentThread => std::thread::scope(|s| {
-                s.spawn(move || {
-                    let runtime = tokio::runtime::Builder::new_current_thread()
-                        .enable_all()
-                        .build()
-                        .map_err(|err| {
-                            Error::Protocol(format!("failed to build DID resolver runtime: {err}"))
-                        })?;
-                    runtime.block_on(future)
-                })
-                .join()
-                .expect("did resolver join")
-            }),
-            _ => tokio::task::block_in_place(|| handle.block_on(future)),
+                    _ => HttpDidResolverHealthSignal::Untrusted,
+                };
+                self.set_health_signal(health);
+                Err(error)
+            }
         }
     }
 }
@@ -587,24 +491,26 @@ fn is_json_content_type(content_type: &str) -> bool {
     media_type == "application/json" || media_type.ends_with("+json")
 }
 
-impl DidResolver for HttpDidResolver {
+impl AsyncDidResolver for HttpDidResolver {
+    type Error = Error;
     fn supports(&self, did: &Did) -> bool {
-        if !self.policy.permits(did) {
-            return false;
+        self.policy.permits(did) && matches!(did.method(), "web" | "webvh")
+    }
+    async fn resolve_did_async(&self, did: &Did) -> Result<ResolvedDid> {
+        self.policy.validate(did)?;
+        if let Some(cached) = self.cached(did) {
+            return Ok(cached);
         }
-        matches!(did.method(), "web" | "webvh")
+        self.resolve_fresh(did).await
     }
 
-    /// Sync facade over [`Self::resolve_did_async`]. Blocks the calling
-    /// thread for the duration of the fetch (bounded by the request
-    /// timeout); see `drive` for why this is deadlock-free on every
-    /// runtime flavor. Async callers should use
-    /// [`Self::resolve_did_async`] directly.
-    fn resolve_did(&self, did: &Did) -> arkret_identity::Result<ResolvedDid> {
-        // The `DidResolver` trait (owned by arkret-identity) is typed on
-        // `IdentityError`; bridge this crate's facade error at the boundary.
-        self.drive(self.resolve_did_async(did))
-            .map_err(|error| arkret_identity::IdentityError::Protocol(error.to_string()))
+    async fn resolve_fresh(&self, did: &Did) -> Result<ResolvedDid> {
+        self.policy.validate(did)?;
+        let fetched = self
+            .single_flight
+            .run(did, || self.fetch_resolution(did))
+            .await;
+        self.finish_resolution(did, fetched)
     }
 }
 
@@ -631,7 +537,7 @@ mod tests {
         .unwrap();
         let did = Did::new("did:key:z6MkfZ6S2cYbVdXBgnYzQwHgKZ4ApZRzELZ8R6PqQVqzDqXY").unwrap();
         assert!(!resolver.supports(&did));
-        assert!(resolver.resolve_did(&did).is_err());
+        assert!(resolver.resolve_did_async(&did).await.is_err());
     }
 
     #[tokio::test]
@@ -750,16 +656,8 @@ mod tests {
             .get_mut(&expired)
             .unwrap()
             .fetched_at = Timestamp::now() - jiff::SignedDuration::from_hours((9) * 24);
-        assert!(resolver.stale_within_outage(&expired).is_none());
+        assert!(resolver.cached(&expired).is_none());
         assert_eq!(resolver.cache.lock().unwrap().len(), 1);
-    }
-
-    #[test]
-    fn requires_runtime() {
-        // Outside a Tokio runtime, `with_policy` must error rather than
-        // panic.
-        let result = HttpDidResolver::new();
-        assert!(result.is_err());
     }
 
     #[tokio::test]
@@ -829,40 +727,6 @@ mod tests {
             resolver.health_signal(),
             HttpDidResolverHealthSignal::Untrusted
         );
-    }
-
-    // The sync `resolve_did` may be called from async context on a multi-thread
-    // runtime with a single worker. `block_in_place` hands the worker core off,
-    // so the request completes without starving the runtime drivers.
-    #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
-    async fn sync_resolve_on_single_worker_multi_thread_runtime_does_not_deadlock() {
-        let resolver = Arc::new(HttpDidResolver::new().unwrap());
-
-        // Exercise the true worker-thread path via a spawned task.
-        let on_worker = {
-            let resolver = Arc::clone(&resolver);
-            tokio::spawn(async move {
-                let did = Did::new("did:web:nonexistent.invalid").unwrap();
-                resolver.resolve_did(&did)
-            })
-            .await
-            .unwrap()
-        };
-        assert!(on_worker.is_err());
-
-        // And the `Runtime::block_on` (test body) path.
-        let did = Did::new("did:web:nonexistent.invalid").unwrap();
-        assert!(resolver.resolve_did(&did).is_err());
-    }
-
-    #[tokio::test]
-    async fn sync_resolve_on_current_thread_runtime_does_not_deadlock() {
-        // `#[tokio::test]` default flavor is current-thread: the sync path
-        // must detour through the private helper runtime instead of
-        // blocking the only driver thread.
-        let resolver = HttpDidResolver::new().unwrap();
-        let did = Did::new("did:web:nonexistent.invalid").unwrap();
-        assert!(resolver.resolve_did(&did).is_err());
     }
 
     // Caller-closure gate: every network fetch must pass through the shared

@@ -24,7 +24,6 @@ arkret-identifiers = { workspace = true }
 arkret-models-kernel = { workspace = true }
 arkret-models-collaboration = { workspace = true, optional = true }
 arkret-models-applet = { workspace = true, optional = true }
-arkret-schema = { workspace = true }
 arkret-wire = { workspace = true }
 jiff = { workspace = true }
 serde = { workspace = true }
@@ -34,7 +33,6 @@ thiserror = { workspace = true }
 [dev-dependencies]
 arkret-models-collaboration = { workspace = true }
 arkret-schema-conformance = { workspace = true }
-arkret-schema = { workspace = true }
 arkret-wire = { workspace = true, features = ["test-support"] }
 
 [lints]

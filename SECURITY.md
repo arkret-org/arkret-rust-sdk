@@ -70,15 +70,10 @@ Out of scope:
 
 ## Cryptographic guarantees
 
-The historical local-freeze exercise recorded a security-review packet in
-`docs/security-review-1.0.0.md` and real-server interoperability evidence in
-`docs/release-evidence-1.0.0.md`. Those documents are dated evidence, not a
-published `1.0.0` release or a statement that the current `0.3.x` line has
-received an external audit. Treat the current cryptographic surface as locally
-reviewed, with external audit claims still out of scope for this workflow.
-Production deployments should:
+The [security checklist](docs/security-audit.md) describes review tasks.
+External audit claims require a published report identifying the reviewed
+revision and its scope. Production deployments should:
 
-- Back MLS state with a platform key store and durable `CryptoStore`
-  implementation.
+- Back MLS state with a platform key store and durable encrypted storage.
 - Pin the SDK by minor version and enable `cargo audit` in CI.
 - Keep `allow_insecure_localhost` off in production builds.

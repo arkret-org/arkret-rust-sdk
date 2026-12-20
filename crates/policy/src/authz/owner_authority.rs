@@ -62,15 +62,19 @@ pub fn owner_may_author_action(child_action: &str) -> Result<bool> {
 /// subject/personal authority even if generated aggregate rows are
 /// accidentally widened. This predicate is compiled into the profile code and
 /// is evaluated before either direct Event coverage or grant-authority sets.
-fn owner_role_must_not_cover(action: &arkret_schema::CapabilityActionDescriptor) -> bool {
+fn owner_role_must_not_cover(
+    action: &arkret_wire::registry_descriptors::CapabilityActionDescriptor,
+) -> bool {
     action.root_control_only
         || action.subject_only
         || action.category == "personal"
         || action.action.as_str().starts_with("ak.self.")
 }
 
-fn descriptor(action: &str) -> Result<&'static arkret_schema::CapabilityActionDescriptor> {
-    arkret_schema::capability_action(action).ok_or_else(|| {
+fn descriptor(
+    action: &str,
+) -> Result<&'static arkret_wire::registry_descriptors::CapabilityActionDescriptor> {
+    arkret_wire::registry_descriptors::capability_action(action).ok_or_else(|| {
         WireError::Protocol(format!(
             "schema_violation: capability action '{action}' is not registered"
         ))

@@ -153,7 +153,7 @@ fn simple_window(
 }
 
 fn require_finite(action: &str) -> Result<bool, AuthorityError> {
-    arkret_schema::capability_action(action)
+    arkret_wire::registry_descriptors::capability_action(action)
         .map(|descriptor| descriptor.required_constraints.contains(&"expires_at"))
         .ok_or(AuthorityError::Unproved)
 }

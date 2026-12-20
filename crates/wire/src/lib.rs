@@ -93,6 +93,7 @@ pub use endpoint_auth::*;
 pub use service_url::CanonicalServiceUrl;
 mod mls_join_admission;
 pub use mls_join_admission::*;
+pub mod authorization;
 pub mod consent_scope;
 pub mod constants;
 pub mod current_key_derivations;

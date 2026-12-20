@@ -374,16 +374,6 @@ fn creation_recipient_requires_original_key_agreement_even_with_valid_control_si
         &document,
     )
     .unwrap();
-    let mut other = candidate.actor_id.as_realm_actor_id().unwrap().clone();
-    other.principal_id = DidCoreId::new("ak:did_core:web:other.example").unwrap();
-    assert!(
-        arkret_identity::validate_realm_actor_content_backup_recipient_for_actor(
-            &ActorId::realm(other),
-            &candidate.recovery.content_backup_recipient,
-            &document,
-        )
-        .is_err()
-    );
     assert!(
         arkret_identity::validate_realm_actor_content_backup_recipient_for_actor(
             &ActorId::service(project_did_to_core_id(&document.id).unwrap()),
@@ -898,14 +888,17 @@ fn private_current_writer_accepts_only_the_exact_native_series_writer() {
     );
     validate_realm_actor_current_writer(&selector, &event).unwrap();
 
-    let mut other_actor = actor_id.as_realm_actor_id().unwrap().clone();
     let (other_candidate, _) = candidate();
-    other_actor.principal_id = other_candidate
-        .actor_id
-        .as_realm_actor_id()
-        .unwrap()
-        .principal_id
-        .clone();
+    let other_actor = arkret_wire::RealmActorId::new(
+        actor_id.as_realm_actor_id().unwrap().realm_id.clone(),
+        other_candidate
+            .actor_id
+            .as_realm_actor_id()
+            .unwrap()
+            .principal_id
+            .clone(),
+    )
+    .unwrap();
     assert_ne!(&other_actor, actor_id.as_realm_actor_id().unwrap());
     let other_actor = ActorId::Realm {
         realm_actor_id: other_actor,

@@ -1,20 +1,22 @@
 //! Server-side protocol contract types.
 //!
-//! This module is intentionally framework-free. HTTP servers can use these
-//! contracts without pulling a web stack into the SDK.
-
-pub use arkret_signatures as signatures;
+//! The default contracts are framework-free. Enable `salvo` for RFC 9457 rendering.
 
 #[cfg(feature = "applet")]
 pub mod applet;
+pub mod cursor;
 pub mod cursor_authority;
 pub mod idempotency;
 pub mod rate_limit;
+pub mod registry;
+pub use registry::MountedOperationRegistry;
 pub mod rejection;
+#[cfg(feature = "salvo")]
+pub mod salvo;
 
 #[cfg(feature = "applet")]
 pub use applet::AppletHandler;
-pub use arkret_signatures::authorization::{
+pub use arkret_wire::authorization::{
     AuthorizationCredential, AuthorizationHeaderError, AuthorizationScheme,
     authorization_credential, parse_authorization,
 };
@@ -30,4 +32,4 @@ pub use rate_limit::{
     FixedWindowConfig, MemoryFixedWindowRateLimiter, MemoryUniformWindowRateLimiter,
     RateLimitRejection,
 };
-pub use rejection::ProtocolRejection;
+pub use rejection::{ProblemResponse, ProtocolRejection};

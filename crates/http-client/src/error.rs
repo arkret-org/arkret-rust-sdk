@@ -64,6 +64,11 @@ impl std::fmt::Debug for RetryAfterHint {
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum Error {
+    /// Preserves the full failure shared by concurrent lookups.
+    #[error(transparent)]
+    Shared(std::sync::Arc<Self>),
+    #[error("DID transport failure: {0}")]
+    DidTransport(#[source] reqwest::Error),
     /// The service returned a non-success status with a structured
     /// problem-details envelope.
     #[error("Arkret API returned {status}: {error}")]
@@ -166,12 +171,14 @@ impl Error {
                 retry_after,
                 ..
             } => RetryAfterHint::resolve(*status, retry_after.as_ref(), None),
+            Self::Shared(error) => error.retry_hint(),
             _ => crate::RetryHint::Absent,
         }
     }
 
     pub fn retry_after_hint(&self) -> Option<&RetryAfterHint> {
         match self {
+            Self::Shared(error) => error.retry_after_hint(),
             Self::Api { retry_after, .. } | Self::HeadStatus { retry_after, .. } => {
                 retry_after.as_ref()
             }
@@ -190,11 +197,29 @@ impl Error {
             Self::SignalRejected { error_code, .. } => {
                 arkret_wire::ErrorCode::from_wire(error_code)
             }
-            Self::Identity(error)
-                if error.error_code() == Some(arkret_wire::ErrorCode::DidRevoked) =>
-            {
-                Some(arkret_wire::ErrorCode::DidRevoked)
-            }
+            Self::Wire(error) => error.error_code(),
+            Self::Signature(error) => error.error_code(),
+            Self::Identity(error) => error.error_code(),
+            Self::Shared(error) => error.error_code(),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub fn reason_code(&self) -> Option<arkret_wire::ReasonCode> {
+        match self {
+            Self::Api { error, .. } => error
+                .extensions
+                .get("reason_code")
+                .and_then(serde_json::Value::as_str)
+                .map(arkret_wire::ReasonCode::from_wire),
+            Self::SignalRejected { reason_code, .. } => reason_code
+                .as_deref()
+                .map(arkret_wire::ReasonCode::from_wire),
+            Self::Wire(error) => error.reason_code(),
+            Self::Signature(error) => error.reason_code(),
+            Self::Identity(error) => error.reason_code(),
+            Self::Shared(error) => error.reason_code(),
             _ => None,
         }
     }

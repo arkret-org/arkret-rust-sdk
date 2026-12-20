@@ -1,45 +1,41 @@
-# API And Error Handling
+# API and error handling
 
-The SDK exposes protocol-first modules. Wire data structures live in `model`,
-deterministic hashing in `canonical`, local client state in `base`, sync helpers
-in `sync` and `sync_client`, and higher-level feature managers in modules such
-as `membership`, `devices`, `receipts`, `media`,
-`profile`, `settings`, `search`, `discovery`, `e2ee`, `auth`, `identity`,
-`federation`, `push`, `typing`, `webrtc` and `store`.
+Import `arkret::models::{kernel, identity, crypto, collaboration, discovery,
+applet, push, wire}` for protocol data. The facade exposes `canonical`,
+`identifiers`, `signatures`, `crypto`, `identity`, `schema` and `sync`.
+`http_client`, `mls` and `server` require their respective features.
+Consult [the feature matrix](feature-matrix.md) before selecting a target.
 
-Protocol DTOs live in the semantic model leaves and are re-exported from the
-`arkret` umbrella as a curated root surface. The namespaced `arkret::models`
-aggregate is provided for discovery and documentation; protocol DTOs are not
-duplicated in a parallel SDK-local client API module.
+## Errors
 
-Most fallible APIs return `arkret::Result<T>`, whose error type is
-`arkret::Error`.
+Owner crates return their own error types. `arkret::Error` aggregates
+failures at the facade. Use `error_code()` and `reason_code()` for registered
+wire classifications. Either may be absent. Keep the original error for
+diagnostics and avoid branching on rendered descriptions.
 
-Common error categories:
+- `Wire` retains the structured validation failure. `Validation` and
+  `KeyBackup` retain crypto validation and backup failures.
+- `Api` carries HTTP status and the peer's Problem body. Use `retry_hint()`
+  with the client feature to respect the retry floor. A missing response
+  leaves a non-idempotent write's outcome unknown.
+- Concurrent HTTP DID lookups share the original failure via
+  `arkret_http_client::Error::Shared`. Inspect the underlying typed error
+  to distinguish transport failure from invalid evidence.
 
-- `InvalidId`: identifier validation failed.
-- `IdempotencyConflict`: a Repo object ID was reused with different bytes.
-- `Protocol`: local protocol contract failure.
-- `Api`: remote Arkret API error envelope.
-- `Http` and `Url`: client feature transport failures.
-- `Mls`: MLS feature failures.
+## Cross-service contracts
 
-Practical rule: validate identifiers at boundaries, use canonical digest helpers
-before signing, and preserve `Error::Api` details when surfacing server failures
-to applications.
-
-## Cross-Service Contracts
-
-The identity surface is method-neutral: `DidResolver::resolve_did` yields a
-`ResolvedDid` (`document` plus `method_evidence`), and no DID method gets a
-bespoke public adapter. `did-usage-and-verification.md` §4 splits that surface
-in two, and the split is enforced by the signatures rather than by convention:
+`AsyncDidResolver::resolve_did_async` yields a `ResolvedDid` including
+method evidence. Native futures support `Send`. Browser resolvers can await
+local fetch promises. `AsyncAuthorityDidHistoryResolver` supplies complete
+history for offline verification. Synchronous `DidResolver` and
+`AuthorityDidHistoryResolver` implementations read offline material. The
+general HTTP resolver never treats expired history as current authority.
 
 - Ordinary per-object verification uses `verify_jws_with_binding`,
   `verify_jws_with_document` or `verify_event_proof_with_binding`. None of them
   takes a resolver parameter, so an ordinary call site cannot express a network
   resolution at all.
-- The authority path uses `resolve_and_verify_binding`, whose
+- The authority path uses `resolve_and_verify_binding` offline or `resolve_and_verify_binding_async` for online refresh. Their
   `BindingResolveRequest` requires a trust domain, purpose, policy digest and
   freshness profile. Accepted results are held by a `VerifiedDidBindingStore`
   (`InMemoryVerifiedDidBindingStore` is the reference implementation; durable

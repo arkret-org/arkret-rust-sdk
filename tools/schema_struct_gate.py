@@ -546,6 +546,7 @@ def validate(
     exemptions = registry.get("exemptions", [])
     errors: list[str] = []
     registered: dict[str, str] = {}
+    model_owners: dict[str, str] = {}
     for kind, entries in (("mapping", mappings), ("exemption", exemptions)):
         for entry in entries:
             rust_type = entry.get("rust_type")
@@ -555,6 +556,12 @@ def validate(
             if rust_type in registered:
                 errors.append(f"duplicate registration for {rust_type}")
             registered[rust_type] = kind
+            pointer = entry.get("schema")
+            owner = re.match(r"crates/(models-[^/]+)/", rust_type)
+            if kind == "mapping" and owner and isinstance(pointer, str):
+                prior = model_owners.setdefault(pointer, owner[1])
+                if prior != owner[1]:
+                    errors.append(f"{pointer} has conflicting model owners: {prior}, {owner[1]}")
     for rust_type, item in structs.items():
         if item.pointer and rust_type not in registered:
             errors.append(

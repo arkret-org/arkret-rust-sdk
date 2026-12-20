@@ -244,7 +244,7 @@ def run(spec_root: Path) -> list[TimestampSite]:
                 registry[mapping[key]].append(mapping["schema"])
     # Nested object under entries.items has neither a named $def nor a dedicated registry entry.
     registry.setdefault(
-        "crates/models-discovery/src/service_description.rs::RateLimitEntry",
+        "crates/models-discovery/src/service_description/profiles.rs::RateLimitEntry",
         ["service-describe.schema.json#/properties/rate_limit_policy/properties/entries/items"],
     )
     sites = []

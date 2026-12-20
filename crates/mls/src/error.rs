@@ -19,6 +19,9 @@ pub type Result<T> = std::result::Result<T, MlsError>;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum MlsError {
+    #[error(transparent)]
+    CryptoSource(#[from] arkret_crypto::Error),
+
     /// A structurally valid MLS wire feature has no admissible Arkret v1 form.
     #[error("unsupported MLS feature: {0}")]
     UnsupportedFeature(String),
@@ -52,16 +55,22 @@ pub enum MlsError {
 // (mirroring the SDK error bridge): typed AEAD / KDF failures collapse
 // to `Protocol` / `Crypto` while the shared wire / canonical / identifier / JSON
 // carriers are preserved.
-impl From<arkret_crypto::Error> for MlsError {
-    fn from(error: arkret_crypto::Error) -> Self {
-        match error {
-            arkret_crypto::Error::Protocol(message) => Self::Protocol(message),
-            arkret_crypto::Error::Crypto(message) => Self::Crypto(message),
-            arkret_crypto::Error::Wire(error) => Self::Wire(error),
-            arkret_crypto::Error::Canonical(error) => Self::Canonical(error),
-            arkret_crypto::Error::Identifier(error) => Self::Identifier(error),
-            arkret_crypto::Error::Json(error) => Self::Json(error),
-            other => Self::Protocol(other.to_string()),
+
+impl MlsError {
+    #[must_use]
+    pub fn error_code(&self) -> Option<arkret_wire::ErrorCode> {
+        match self {
+            Self::Wire(error) => error.error_code(),
+            Self::CryptoSource(error) => error.error_code(),
+            _ => None,
+        }
+    }
+    #[must_use]
+    pub fn reason_code(&self) -> Option<arkret_wire::ReasonCode> {
+        match self {
+            Self::Wire(error) => error.reason_code(),
+            Self::CryptoSource(error) => error.reason_code(),
+            _ => None,
         }
     }
 }

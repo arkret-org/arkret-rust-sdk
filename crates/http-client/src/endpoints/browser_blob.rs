@@ -90,7 +90,7 @@ impl Client {
         builder: crate::request::PlannedRequest,
     ) -> Result<BlobDownloadResponse> {
         crate::client_internals::validate_request_builder(&builder)?;
-        let prepared = self.build_signed_request(builder.builder, None)?;
+        let prepared = self.build_signed_request(builder.builder, None).await?;
         let headers = web_sys::Headers::new().map_err(download_error)?;
         for (name, value) in prepared.headers() {
             headers

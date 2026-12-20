@@ -183,7 +183,7 @@ try {
 
     $generatedRoots = @(
         'crates/wire/src/generated',
-        'crates/wire/src/error_codes',
+        'crates/wire/src/error_codes/generated',
         'crates/schema/src/generated'
     )
     # Directories a generator actually writes into are derived from the manifest

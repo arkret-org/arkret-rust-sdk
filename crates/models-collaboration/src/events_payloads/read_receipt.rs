@@ -1,8 +1,9 @@
 //! Read-receipt policy event payloads.
 
+use arkret_canonical::serde_helpers::deserialize_non_null_optional;
+
 use crate::internal_prelude::*;
 use crate::objects::read_receipts::{ReadReceiptDisclosure, ReadReceiptVisibility};
-use crate::serde_absence::deserialize_non_null_optional;
 
 // `realm_archive_payload` uses `models::operation_payloads::RealmArchivePayload`.
 

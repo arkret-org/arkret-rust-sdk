@@ -256,7 +256,7 @@ pub struct DeviceMessagesSendResponseBody {
     pub unknown_devices: BTreeMap<DidCoreId, BTreeMap<DeviceId, DeviceMessageUnknownEntry>>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceMessagesGetResponseBody {
     pub deliveries: Vec<RecipientDelivery>,
@@ -274,6 +274,24 @@ pub struct DeviceMessagesGetResponseBody {
 }
 
 impl DeviceMessagesGetResponseBody {
+    pub fn validate(&self) -> arkret_wire::Result<()> {
+        if self.has_more != self.next_cursor.is_some()
+            || (!self.deliveries.is_empty() && self.acknowledgement_token.is_none())
+            || self
+                .acknowledgement_token
+                .as_deref()
+                .is_some_and(|token| token.is_empty() || token.chars().count() > 1024)
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "invalid recipient queue continuation or acknowledgement".into(),
+            ));
+        }
+        if let Some(cursor) = &self.next_cursor {
+            arkret_wire::cursor::validate_stream_cursor(cursor, "device messages cursor")?;
+        }
+        Ok(())
+    }
+
     /// Realm-managed Devices use this queue for Welcome only. This validates
     /// the closed recipient binding, not Welcome cryptography or current access.
     pub fn validate_realm_device_recipient(

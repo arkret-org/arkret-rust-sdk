@@ -79,6 +79,17 @@
       "adjudication": "manual"
     },
     {
+      "finding": "closed_dispatch:bridges/crates/runtime/src/managed_device/business.rs::ghost_publication_slot:c3f7ea33eb1f6245",
+      "classification": "closed_discriminated",
+      "lifecycle": "pending_migration",
+      "decision": "closed",
+      "authority": "arkret closed union selected by kind",
+      "owner_repository": "bridges",
+      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
+    },
+    {
       "finding": "closed_dispatch:coland/crates/http/src/routing/events/operations/semantics.rs::validate_typed_payload_shapes:9b494af9f6c312f7",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -1833,6 +1844,17 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
+      "finding": "crates/identity/src/resolvers/did_webvh.rs::VerifiedDidWebvhWitnessLog.matched_witness_records",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Vec<Value>",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
       "finding": "crates/identity/src/service_identity.rs::DidCoreIdentityBundle.webvh_history_entries",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -1954,6 +1976,39 @@
       "lifecycle": "retained_boundary",
       "decision": "raw",
       "authority": "mimi-interop.schema.json#/$defs/content_mapping_receipt/additionalProperties",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapQuarantine.recovery_queue_items",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Vec<serde_json::Value>",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapQuarantine.recovery_record",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Box<serde_json::Value>",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapQuarantine.related_recovery_records",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Vec<serde_json::Value>",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
@@ -2195,7 +2250,7 @@
       "spec_pointer": "strand.schema.json#/$defs/strand_metadata/properties/fields"
     },
     {
-      "finding": "crates/models-collaboration/src/sync_frames/account_subscribe.rs::NotificationDeltaWire.data",
+      "finding": "crates/models-collaboration/src/sync_frames/account_subscribe/station.rs::NotificationDeltaWire.data",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -2206,7 +2261,7 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/models-collaboration/src/sync_frames/websocket.rs::ClientFrameWire.Open.parameters",
+      "finding": "crates/models-collaboration/src/sync_frames/websocket/frames.rs::ClientFrameWire.Open.parameters",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -2241,7 +2296,7 @@
       "spec_pointer": "keys-operations.schema.json#/$defs/backup_metadata/properties/retention"
     },
     {
-      "finding": "crates/models-crypto/src/key_backup.rs::KeyBackupRetention.extra",
+      "finding": "crates/models-crypto/src/key_backup/secret_storage.rs::KeyBackupRetention.extra",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -2274,7 +2329,7 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/models-discovery/src/service_description.rs::VerifiedProfileEntry.extra",
+      "finding": "crates/models-discovery/src/service_description/profiles.rs::VerifiedProfileEntry.extra",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
@@ -2509,17 +2564,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/policy/src/authz/authority.rs::GrantConstraint.FieldAccess.condition",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Option<serde_json::Value>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "crates/schema-conformance/src/artifacts.rs::SpecArtifactBundle.capability_action_registry",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -2619,17 +2663,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::AgentBindingUpdateInput.previous_entries",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "&'a [Value]",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::PreparedInception.log_entry",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -2652,116 +2685,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::PreparedPrincipalRotation.log_entry",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::PreparedServiceRotation.log_entry",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::PreparedWebvhRelocation.log_entry",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::PrincipalRotationInput.previous_entries",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "&'a [Value]",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::PrincipalRotationInput.state",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "&'a Value",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::ServiceRotationInput.previous_entries",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "&'a [Value]",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::ServiceRotationInput.state",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "&'a Value",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::SubmittedInception.did_document",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::SubmittedInception.did_log",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Vec<Value>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::SuppliedPrincipalInceptionInput.proof",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::ValidatedWebvhHistoryPoint.document",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -2774,7 +2697,7 @@
       "adjudication": "manual"
     },
     {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::WebvhRelocationInput.previous_entries",
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/organization.rs::AgentBindingUpdateInput.previous_entries",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -2785,7 +2708,128 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/signatures/src/protocol_api/webvh/inception.rs::WebvhRelocationInput.state",
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/organization.rs::SubmittedInception.did_document",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Value",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/organization.rs::SubmittedInception.did_log",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Vec<Value>",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/organization.rs::SuppliedPrincipalInceptionInput.proof",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Value",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/registration.rs::PreparedPrincipalRotation.log_entry",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Value",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/registration.rs::PreparedWebvhRelocation.log_entry",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Value",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/registration.rs::PrincipalRotationInput.previous_entries",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "&'a [Value]",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/registration.rs::PrincipalRotationInput.state",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "&'a Value",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/registration.rs::WebvhRelocationInput.previous_entries",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "&'a [Value]",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/registration.rs::WebvhRelocationInput.state",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "&'a Value",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/rotation.rs::PreparedServiceRotation.log_entry",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Value",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/rotation.rs::ServiceRotationInput.previous_entries",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "&'a [Value]",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/signatures/src/protocol_api/webvh/inception/rotation.rs::ServiceRotationInput.state",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -2829,7 +2873,7 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/wire/src/authority_commit/current_state.rs::CurrentState.Value.value",
+      "finding": "crates/wire/src/authority_commit/current_state/selectors.rs::CurrentState.Value.value",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -2975,7 +3019,7 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/wire/src/primitives.rs::Facets.Configs.0",
+      "finding": "crates/wire/src/primitives/governance.rs::Facets.Configs.0",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4227,7 +4271,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:crates/models-applet/src/applet_models.rs::project_grants:7639b7550fefc2fb",
+      "finding": "json_authoring:crates/models-applet/src/applet_models/install_intent.rs::project_grants:7639b7550fefc2fb",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4282,7 +4326,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:crates/signatures/src/protocol_api/webvh/inception.rs::agent_document_value:73855666627aef2a",
+      "finding": "json_authoring:crates/signatures/src/protocol_api/webvh/inception/service.rs::agent_document_value:73855666627aef2a",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4869,7 +4913,7 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:crates/models-applet/src/applet/registration.rs::package_proof_transcript:addb37bb3db9e798",
+      "finding": "json_path_mutation:crates/models-applet/src/applet/registration/package.rs::package_proof_transcript:addb37bb3db9e798",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4880,7 +4924,7 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:crates/models-collaboration/src/contact_operations.rs::canonical_signing_bytes_without_signature:fa751b582c4c97b1",
+      "finding": "json_path_mutation:crates/models-collaboration/src/contact_operations/mirror.rs::canonical_signing_bytes_without_signature:fa751b582c4c97b1",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4926,7 +4970,7 @@
       "reason": "This exact operation serializes the authoritative typed RealmStateSnapshot and removes only snapshot_id and signature to rederive its content ID. The typed snapshot undergoes the consumer's explicit stream/head/current checks before projection; the remaining canonical bytes are hashed and compared to its typed snapshot_id. This is the immutable content-address preimage, not authoring a discriminator/raw-data pair; signature verification remains a separate required boundary. See zh/conformance/realm-state-snapshot-schema.md section 4."
     },
     {
-      "finding": "json_path_mutation:crates/models-crypto/src/http_bodies.rs::signed_receipt_canonical_signing_bytes:fa751b582c4c97b1",
+      "finding": "json_path_mutation:crates/models-crypto/src/http_bodies/delivery.rs::signed_receipt_canonical_signing_bytes:fa751b582c4c97b1",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -5022,19 +5066,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "json_path_mutation:crates/models-crypto/src/realm_actor_content_backup.rs::signed_unlock_value_at:986ab36b0d59ca2c",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "key-backup-unlock-proof.schema.json; RealmActor Device/Manager canonical signing preimage",
-      "spec_pointer": "key-backup-unlock-proof.schema.json",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Remove only operation/request_id in this private validated challenge projection; preserve original scope/source/generation and issued/expires binding through signature verification and typed proof decoding.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This is the shared Device/Manager successor of the old Device-only signing helper. Original challenge timing and authorization source remain signed; no extra permission follows from the JSON transformation, and no unsigned protocol DTO or fake signature is needed.",
-      "adjudication": "manual"
-    },
-    {
       "finding": "json_path_mutation:crates/models-crypto/src/realm_actor_content_backup.rs::signing_payload_bytes:addb37bb3db9e798",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -5046,6 +5077,17 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "Canonical signing projection starts from the authoritative validated typed carrier and removes exactly signature_proof.signature before JCS. The raw value is transcript-local and is never returned as protocol business data.",
       "adjudication": "manual"
+    },
+    {
+      "finding": "json_path_mutation:crates/models-crypto/src/realm_actor_content_backup.rs::unlock_value_at:986ab36b0d59ca2c",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret protocol schema owning schema",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
       "finding": "json_path_mutation:crates/models-kernel/src/device_messages.rs::decode_read_cursor_update:183067954b6e6d04",
@@ -5138,7 +5180,7 @@
       "adjudication": "manual"
     },
     {
-      "finding": "json_path_mutation:crates/wire/src/authority_commit/current_state.rs::deserialize:83b431fc4fc21a99",
+      "finding": "json_path_mutation:crates/wire/src/authority_commit/current_state/selectors.rs::deserialize:83b431fc4fc21a99",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -5171,7 +5213,7 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:crates/wire/src/event_envelope.rs::from_digest_payload_bytes:26c93ac927eb430e",
+      "finding": "json_path_mutation:crates/wire/src/event_envelope/scope.rs::from_digest_payload_bytes:26c93ac927eb430e",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -5193,7 +5235,7 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:crates/wire/src/primitives.rs::binding_object_with_context:411a5f61051c80d8",
+      "finding": "json_path_mutation:crates/wire/src/primitives/proofs.rs::binding_object_with_context:411a5f61051c80d8",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -5434,6 +5476,17 @@
       "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
     },
     {
+      "finding": "paired_api:bridges/crates/runtime/src/managed_device/business.rs::ghost_publication_slot",
+      "classification": "closed_discriminated",
+      "lifecycle": "pending_migration",
+      "decision": "closed",
+      "authority": "arkret_wire::event_spec::EventSpec associated Payload",
+      "owner_repository": "bridges",
+      "action": "Migrate this production boundary to the authoritative SDK discriminated type and delete the raw pairing.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "The discriminator and raw data remain independently representable at this exact production symbol; the authoritative SDK discriminated type must replace the pairing."
+    },
+    {
       "finding": "paired_api:bridges/crates/runtime/src/managed_device/business/reaction.rs::routing_context",
       "classification": "closed_discriminated",
       "lifecycle": "pending_migration",
@@ -5493,7 +5546,7 @@
       "reason": "Extension schemas are intentionally runtime-polymorphic and cannot be represented by the standard EventSpec catalog. ValidatedExtensionPayload::validate fails closed on registered kinds, namespace drift, manifest/schema mismatch and validator failure; typed_event_draft tests cover each rejection."
     },
     {
-      "finding": "paired_api:crates/models-collaboration/src/objects/productivity.rs::from_payload",
+      "finding": "paired_api:crates/models-collaboration/src/objects/productivity/pins.rs::from_payload",
       "classification": "closed_discriminated",
       "lifecycle": "pending_migration",
       "decision": "closed",

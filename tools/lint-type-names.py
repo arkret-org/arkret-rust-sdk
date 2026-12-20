@@ -17,9 +17,9 @@ REJECTED = ("Result", "Candidate", "Item", "Response",
             "Row", "Rows", "Results", "Wrapper", "Info", "Details", "ResBody", "ReqBody")
 CANONICAL_TYPE_OWNERS = {
     "AgentLifecycleState": "models-identity/src/agent_signer_state.rs",
-    "IssuerAuthorityRef": "models-kernel/src/governance/grant_constraint.rs",
+    "IssuerAuthorityRef": "models-kernel/src/governance/grant_constraint/constraints.rs",
     "DidBindingPurpose": "identity/src/binding.rs",
-    "AccountDidBindingPurpose": "models-identity/src/account.rs",
+    "AccountDidBindingPurpose": "models-identity/src/account/creation.rs",
 }
 
 
@@ -30,7 +30,7 @@ EXCEPTIONS = {
         "External ICE candidate term.",
     ("models-kernel/src/governance/realm_governance.rs", "RealmLinkTransitionCandidate"):
         "Non-wire borrowed input to the local transition evaluator.",
-    ("models-collaboration/src/objects/productivity.rs", "RsvpResponse"):
+    ("models-collaboration/src/objects/productivity/calendar.rs", "RsvpResponse"):
         "Domain RSVP answer, not an endpoint response wrapper.",
 }
 

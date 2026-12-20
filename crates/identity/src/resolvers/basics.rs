@@ -40,7 +40,40 @@ impl ResolvedDid {
     }
 }
 
-/// Resolve DID documents for one or more DID methods.
+/// Network and durable lookups return evidence with the document. A browser
+/// implementation can await a JS promise directly on the local executor.
+pub trait AsyncDidResolver {
+    type Error;
+    fn supports(&self, did: &Did) -> bool;
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn resolve_did_async(
+        &self,
+        did: &Did,
+    ) -> impl std::future::Future<Output = std::result::Result<ResolvedDid, Self::Error>> + Send;
+
+    #[cfg(target_arch = "wasm32")]
+    fn resolve_did_async(
+        &self,
+        did: &Did,
+    ) -> impl std::future::Future<Output = std::result::Result<ResolvedDid, Self::Error>>;
+
+    /// Refresh an authority binding. Bypass the document TTL cache.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn resolve_fresh(
+        &self,
+        did: &Did,
+    ) -> impl std::future::Future<Output = std::result::Result<ResolvedDid, Self::Error>> + Send;
+
+    #[cfg(target_arch = "wasm32")]
+    fn resolve_fresh(
+        &self,
+        did: &Did,
+    ) -> impl std::future::Future<Output = std::result::Result<ResolvedDid, Self::Error>>;
+}
+
+/// Offline lookup for verification. Implementations must not perform I/O.
+/// Fetch remote evidence with an AsyncDidResolver before verification.
 pub trait DidResolver {
     /// Return whether this resolver can handle the DID method or concrete DID.
     fn supports(&self, did: &Did) -> bool;

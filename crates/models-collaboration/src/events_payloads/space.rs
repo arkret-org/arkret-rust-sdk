@@ -1,7 +1,8 @@
 //! Space event payloads.
 
+use arkret_canonical::serde_helpers::deserialize_non_null_optional;
+
 use crate::internal_prelude::*;
-use crate::serde_absence::deserialize_non_null_optional;
 
 impl SpaceCreatePayload {
     pub fn new(object: Space) -> Self {

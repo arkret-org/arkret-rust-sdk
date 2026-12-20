@@ -5,9 +5,10 @@ use std::fmt;
 use std::sync::{Arc, Mutex};
 
 use arkret_wire::DidCoreId;
-use arkret_wire::cursor::{Cursor, CursorPurpose};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use crate::cursor::{Cursor, CursorPurpose};
 
 /// Fields bound server-side to a stream cursor handle.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

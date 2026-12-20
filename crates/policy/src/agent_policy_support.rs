@@ -69,8 +69,8 @@ pub fn validate_agent_policy_support(
                 if ServiceOperationId::from_wire(action).is_some() {
                     return Err(Error::ServiceAction);
                 }
-                let descriptor =
-                    arkret_schema::capability_action(action).ok_or(Error::UnknownAction)?;
+                let descriptor = arkret_wire::registry_descriptors::capability_action(action)
+                    .ok_or(Error::UnknownAction)?;
                 if descriptor.event_mapping_kind == "aggregate_admin" {
                     return Err(Error::AggregateAdminAction);
                 }

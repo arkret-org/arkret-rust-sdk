@@ -76,9 +76,9 @@
     {
       "generator": "spec-codegen",
       "outputs": [
-        "crates/schema/src/generated/event_runtime_contracts.rs"
+        "crates/wire/src/generated/event_runtime_contracts.rs"
       ],
-      "owner": "arkret-schema",
+      "owner": "arkret-wire",
       "mode": "registered+descriptor",
       "artifacts": [
         "registry/contract-registry.json"
@@ -87,9 +87,9 @@
     {
       "generator": "spec-codegen",
       "outputs": [
-        "crates/schema/src/generated/registry_descriptors.rs"
+        "crates/wire/src/generated/registry_descriptors.rs"
       ],
-      "owner": "arkret-schema",
+      "owner": "arkret-wire",
       "mode": "registered+descriptor",
       "artifacts": [
         "registry/contract-registry.json",
@@ -99,9 +99,9 @@
     {
       "generator": "spec-codegen",
       "outputs": [
-        "crates/schema/src/generated/runtime_contracts.rs"
+        "crates/wire/src/generated/runtime_contracts.rs"
       ],
-      "owner": "arkret-schema",
+      "owner": "arkret-wire",
       "mode": "registered+descriptor",
       "artifacts": [
         "registry/agent-runtime-scope-registry.json",
@@ -112,8 +112,8 @@
     {
       "generator": "spec-codegen",
       "outputs": [
-        "crates/wire/src/error_codes/error_code.rs",
-        "crates/wire/src/error_codes/reason_code.rs"
+        "crates/wire/src/error_codes/generated/error_code.rs",
+        "crates/wire/src/error_codes/generated/reason_code.rs"
       ],
       "owner": "arkret-wire",
       "mode": "enum+descriptor",

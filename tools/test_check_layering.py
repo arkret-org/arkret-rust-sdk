@@ -118,7 +118,7 @@ class LayeringTests(unittest.TestCase):
     def test_http_client_retry_and_models_kernel_edges_are_allowed(self) -> None:
         result, output = self.run_gate({
             "arkret-http-client": ["arkret-retry"],
-            "arkret-models-kernel": ["arkret-models-identity", "arkret-models-crypto", "arkret-schema"],
+            "arkret-models-kernel": ["arkret-models-identity", "arkret-models-crypto"],
             "arkret-models-collaboration": ["arkret-models-kernel"],
         })
         self.assertEqual(result, 0, output)

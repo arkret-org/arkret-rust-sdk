@@ -33,7 +33,9 @@ pub mod station_signature;
 // the resolver-free / authority verifier split (`did-usage-and-verification.md`
 // §4–§6).
 pub mod authority_history;
-pub use authority_history::{AuthorityDidHistoryResolver, AuthorityHistoryUnavailable};
+pub use authority_history::{
+    AsyncAuthorityDidHistoryResolver, AuthorityDidHistoryResolver, AuthorityHistoryUnavailable,
+};
 pub mod binding;
 // The canonical §5 binding contracts (evidence receipt, resolver policy
 // snapshot, evidence dependencies), so six services stop each inventing their
@@ -123,9 +125,10 @@ pub use submission::{
     VerifiedSubmission, verify_pcr_genesis_events,
 };
 pub use verifier::{
-    BindingResolveError, BindingResolveRequest, BindingVerifyError, DidVerificationRelationship,
-    public_key_material_from_binding, public_key_material_from_document,
-    resolve_and_verify_binding, validate_verification_method_relationship,
+    AsyncBindingError, BindingResolveError, BindingResolveRequest, BindingVerifyError,
+    DidVerificationRelationship, public_key_material_from_binding,
+    public_key_material_from_document, resolve_and_verify_binding,
+    resolve_and_verify_binding_async, validate_verification_method_relationship,
     verify_event_proof_with_binding, verify_jws_with_binding, verify_jws_with_document,
     verify_jws_with_document_relationship,
 };

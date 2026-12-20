@@ -48,8 +48,36 @@ pub fn sign_event<S: EventSigner + ?Sized>(
             "Arkret v1 producer Event proofs require Ed25519".to_owned(),
         ));
     }
+    let (mut proof, binding) = prepare_proof(event, signer.verification_method(), options)?;
+    let signature = signer
+        .sign(&binding)
+        .map_err(|error| Error::Protocol(error.to_string()))?;
+    proof.signature = Some(base64url_encode(signature));
+    event.attach_proof(proof);
+    Ok(())
+}
+
+/// Sign a finalized draft using an opaque, possibly asynchronous key.
+pub async fn sign_event_with_provider<S: crate::TranscriptSigner + ?Sized>(
+    event: &mut AuthoredEvent,
+    signer: &S,
+    options: SignEventOptions,
+) -> Result<()> {
+    let (mut proof, binding) = prepare_proof(event, signer.key_id(), options)?;
+    let input = crate::proof::ed25519_jws::detached_signing_input(&binding);
+    let signature = crate::sign_checked(signer, input.as_bytes()).await?;
+    proof.signature = Some(base64url_encode(signature));
+    event.attach_proof(proof);
+    Ok(())
+}
+
+fn prepare_proof(
+    event: &AuthoredEvent,
+    method: &str,
+    options: SignEventOptions,
+) -> Result<(ProducerEventProof, Vec<u8>)> {
     event.verify_identity()?;
-    let verification_method = arkret_wire::DidUrl::new(signer.verification_method().to_owned())
+    let verification_method = arkret_wire::DidUrl::new(method.to_owned())
         .map_err(|error| Error::Protocol(error.to_owned()))?;
     if let Some(existing) = event
         .producer_proof
@@ -66,7 +94,7 @@ pub fn sign_event<S: EventSigner + ?Sized>(
         event.digest_suite(),
         canonical::canonical_json_bytes(&event.digest_payload()?)?,
     ))?;
-    let mut proof = ProducerEventProof {
+    let proof = ProducerEventProof {
         verification_method,
         created_at: canonical::normalize_timestamp_canonical(
             options.created_at.unwrap_or_else(Timestamp::now),
@@ -78,12 +106,7 @@ pub fn sign_event<S: EventSigner + ?Sized>(
         jws: None,
     };
     let binding = proof.canonical_binding_bytes(&event_digest, &event.actor_id)?;
-    let signature = signer
-        .sign(&binding)
-        .map_err(|error| Error::Protocol(error.to_string()))?;
-    proof.signature = Some(base64url_encode(signature));
-    event.attach_proof(proof);
-    Ok(())
+    Ok((proof, binding))
 }
 
 #[cfg(test)]

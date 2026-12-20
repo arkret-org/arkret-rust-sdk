@@ -8,6 +8,7 @@
 
 use std::collections::BTreeMap;
 
+use arkret_canonical::serde_helpers::deserialize_non_null_optional;
 use arkret_wire::{ActorId, EventId, MessageId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -16,7 +17,6 @@ use crate::events_payloads::message::{
     ContentBlock, ContentBlockValidationError, ContentBlockValidationResult, TextFormat,
     validate_nested_content_block,
 };
-use crate::serde_absence::deserialize_non_null_optional;
 
 /// The closed union in content-block-poll.schema.json. Deserialize once at the
 /// heterogeneous Content Block boundary, then retain the selected typed branch.

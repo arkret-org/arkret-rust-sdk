@@ -9,7 +9,7 @@ pub mod proof;
 // canonical-JSON + detached-JWS pipeline external Applets used to roll
 // themselves.
 pub mod event_signer;
-pub use event_signer::{SignEventOptions, sign_event};
+pub use event_signer::{SignEventOptions, sign_event, sign_event_with_provider};
 
 pub mod dpop;
 pub use dpop::{

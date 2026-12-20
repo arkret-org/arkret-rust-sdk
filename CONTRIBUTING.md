@@ -21,13 +21,13 @@ itself lives at `.githooks/pre-commit`.
 Run the standard checks before sending changes:
 
 ```sh
-cargo +nightly fmt --check
+cargo +nightly fmt --manifest-path Cargo.toml --all -- --check
 cargo check
 cargo test
 ```
 
 The pre-commit hook (enabled by the "After clone" step above) runs
-`cargo fmt --all -- --check` and then runs `cargo clippy` for the workspace
+`cargo +nightly fmt --manifest-path Cargo.toml --all -- --check` and then runs `cargo clippy` for the workspace
 packages touched by staged Rust or Cargo manifest changes. Release readiness
 still requires the stricter CI clippy gate with `-D warnings`.
 
@@ -84,7 +84,8 @@ enumerable, which is exactly how the coverage list drifted before.
 
 ## Breaking changes and the downstream compile gate
 
-The fifteen workspace crates share a single version (`shared-version = true`) and
+The 28 workspace packages share a version. Two internal packages (`arkret-test-kit` and
+`arkret-schema-conformance`) set `publish = false`. The published packages
 ship breaking changes git-only, with **no compatibility shim** — see the
 "Wire-breaking, no compatibility shim" entries in `CHANGELOG.md`. The
 correctness of that model rests on an exact multi-repository candidate set,

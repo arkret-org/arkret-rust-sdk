@@ -5,6 +5,7 @@
 //! and `invite-receive-policy.schema.json`.
 
 use arkret_canonical::Timestamp;
+use arkret_canonical::serde_helpers::deserialize_non_null_optional;
 use arkret_models_identity::handle::Handle;
 use arkret_models_identity::{HandleClaim, RouteAssistance, ServiceResolutionCarrier};
 use arkret_wire::event_envelope::Event;
@@ -18,7 +19,6 @@ use serde::{Deserialize, Serialize};
 
 pub use super::holder_quarantine::*;
 use super::realm_join_intake::{RealmJoinCandidate, validate_authority_locator_hints};
-use crate::serde_absence::deserialize_non_null_optional;
 
 pub const INVITE_RECIPIENT_SERVICE_KIND_STATION: &str = "station";
 pub const INVITE_LOCATOR_RESOLVE_PATH: &str = "_arkret/open/invite-locators/resolve";

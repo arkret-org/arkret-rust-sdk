@@ -63,7 +63,7 @@ fn stricter(left: PolicyEffect, right: PolicyEffect) -> PolicyEffect {
 }
 
 fn content_action(action: &str) -> bool {
-    arkret_schema::capability_action(action).is_some_and(|descriptor| {
+    arkret_wire::registry_descriptors::capability_action(action).is_some_and(|descriptor| {
         descriptor.event_mapping_kind != "aggregate_admin"
             && ServiceOperationId::from_wire(action).is_none()
     })

@@ -18,15 +18,19 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
 default = []
-applet = ["dep:arkret-models-discovery", "dep:arkret-models-applet"]
+salvo = ["dep:salvo_core"]
+applet = ["dep:arkret-signatures", "dep:arkret-models-discovery", "dep:arkret-models-applet"]
 
 [dependencies]
 arkret-canonical = { workspace = true }
 arkret-models-discovery = { workspace = true, optional = true }
 arkret-models-applet = { workspace = true, optional = true }
-arkret-signatures.workspace = true
+arkret-signatures = { workspace = true, optional = true }
+getrandom.workspace = true
+web-time.workspace = true
 arkret-wire = { workspace = true }
 serde = { workspace = true }
+salvo_core = { workspace = true, optional = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]

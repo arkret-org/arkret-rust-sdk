@@ -192,17 +192,27 @@ pub use arkret_models_collaboration::contact_operations::*;
 pub use arkret_models_collaboration::direct_conversation::*;
 pub use arkret_models_collaboration::event_query::*;
 pub use arkret_models_collaboration::event_sync::*;
+pub use arkret_models_collaboration::events_payloads::account_data::*;
 pub use arkret_models_collaboration::events_payloads::agent::*;
 pub use arkret_models_collaboration::events_payloads::call::*;
-pub use arkret_models_collaboration::events_payloads::event_wire::*;
-/// Event wire and message projection types grouped for SDK consumers.
-pub mod event_wire {
-    pub use arkret_models_collaboration::events_payloads::event_wire::*;
-    pub use arkret_models_kernel::events_payloads::event_wire::*;
-}
+pub use arkret_models_collaboration::events_payloads::contact::*;
+pub use arkret_models_collaboration::events_payloads::direct_conversation::*;
+pub use arkret_models_collaboration::events_payloads::event_wire::{
+    Message, MessageLifecycleState,
+};
 pub use arkret_models_collaboration::events_payloads::mention::*;
-pub use arkret_models_collaboration::events_payloads::message::MessageTrackName;
-pub use arkret_models_collaboration::events_payloads::*;
+pub use arkret_models_collaboration::events_payloads::message::*;
+pub use arkret_models_collaboration::events_payloads::mimi::*;
+pub use arkret_models_collaboration::events_payloads::poll::*;
+pub use arkret_models_collaboration::events_payloads::preview::*;
+pub use arkret_models_collaboration::events_payloads::profile::*;
+pub use arkret_models_collaboration::events_payloads::reaction::*;
+pub use arkret_models_collaboration::events_payloads::read_receipt::*;
+pub use arkret_models_collaboration::events_payloads::redaction::*;
+pub use arkret_models_collaboration::events_payloads::relation::*;
+pub use arkret_models_collaboration::events_payloads::sidecar::*;
+pub use arkret_models_collaboration::events_payloads::space::*;
+pub use arkret_models_collaboration::events_payloads::strand::*;
 pub use arkret_models_collaboration::governance::peer_contact::*;
 pub use arkret_models_collaboration::mention_composer::*;
 pub use arkret_models_collaboration::message_authoring::{
@@ -240,6 +250,7 @@ pub use arkret_models_crypto::artifacts_keys::*;
 pub use arkret_models_crypto::authority_set_policy::*;
 pub use arkret_models_crypto::encrypted_attachment::*;
 pub use arkret_models_crypto::encrypted_envelope::{
+    EncryptedEnvelope, EncryptedEnvelopeEncryptionContext, EncryptedEnvelopeRoutingContext,
     EncryptedPayload, EventContentPreEncryptionHeader, EventContentRoutingContext,
 };
 pub use arkret_models_crypto::high_risk_authority_proof::*;
@@ -342,9 +353,21 @@ pub use arkret_models_kernel::authority_commit::{
 pub use arkret_models_kernel::content_history::*;
 pub use arkret_models_kernel::device_messages::*;
 pub use arkret_models_kernel::device_pairing::*;
+pub use arkret_models_kernel::events_payloads::actor_profile::*;
 pub use arkret_models_kernel::events_payloads::audit::*;
-pub use arkret_models_kernel::events_payloads::event_wire::*;
-pub use arkret_models_kernel::events_payloads::*;
+pub use arkret_models_kernel::events_payloads::capability::*;
+pub use arkret_models_kernel::events_payloads::consent::*;
+pub use arkret_models_kernel::events_payloads::device_identity::*;
+pub use arkret_models_kernel::events_payloads::event_wire::{ErasureTrigger, LegalHoldRef};
+pub use arkret_models_kernel::events_payloads::join_policy::*;
+pub use arkret_models_kernel::events_payloads::key_backup::*;
+pub use arkret_models_kernel::events_payloads::mls::*;
+pub use arkret_models_kernel::events_payloads::mls_proposal_admission::*;
+pub use arkret_models_kernel::events_payloads::moderation::*;
+pub use arkret_models_kernel::events_payloads::object::*;
+pub use arkret_models_kernel::events_payloads::realm::*;
+pub use arkret_models_kernel::events_payloads::registry_state::*;
+pub use arkret_models_kernel::events_payloads::signature::*;
 pub use arkret_models_kernel::governance::accountability::{
     ACCOUNTABILITY_SCOPE_SET_CONTEXT, AccountabilityGrantPayload, AccountabilityGrantStatus,
     AccountabilityScope, AccountabilityScopeKind,
@@ -450,9 +473,6 @@ pub use arkret_wire::authored_event::AuthoredEvent;
 pub use arkret_wire::authority_commit::*;
 pub use arkret_wire::consent_scope::*;
 pub use arkret_wire::constants::*;
-pub use arkret_wire::cursor::{
-    CURSOR_HANDLE_MIN_LEN, Cursor, CursorPurpose, generate_cursor_handle,
-};
 pub use arkret_wire::error_codes::*;
 pub use arkret_wire::event_envelope::*;
 pub use arkret_wire::event_submission::*;
@@ -529,12 +549,8 @@ pub mod sync {
 // RFC 9421 HTTP Message Signatures (Ed25519) + RFC 9530 Content-Digest.
 // The single source of truth is `arkret-signatures`, surfaced here as
 // `arkret::http_signature::*` / `arkret_sdk::http_signature::*`.
-// HttpDidResolver leans on a live Tokio runtime, blocking off-thread
-// scheduling, and reqwest's native ClientBuilder transport knobs — none
-// of which are available on the wasm32 fetch backend. It is owned by
-// arkret-http-client and surfaced here as `arkret::http_did_resolver::*`.
-// Gated out on wasm32; web embedders should plug in a fetch-based resolver
-// via the `DidResolver` trait directly.
+// Native HTTP transport uses pinned sockets. Browser embedders implement AsyncDidResolver with
+// fetch.
 #[cfg(all(feature = "client", not(target_arch = "wasm32")))]
 pub use arkret_http_client::http_did_resolver;
 /// RFC 7515 detached Ed25519 JWS verifier (see [`jws`] module docs).
@@ -588,15 +604,16 @@ pub use http_did_resolver::{
     DEFAULT_HTTP_DID_RESOLVER_TIMEOUT_MS, DEFAULT_HTTP_DID_RESOLVER_TTL_SECS, HttpDidResolver,
 };
 pub use identity::{
-    AuthorityDidHistoryResolver, AuthorityHistoryUnavailable, CompositeDidResolver,
-    DID_WEB_MAX_DOCUMENT_BYTES, DidBindingEvidenceReceiptExt,
-    DidDocumentVerificationMethodResolver, DidKeriResolver, DidKeyResolver, DidResolver,
-    DidWebDocumentHttpResponse, DidWebResolver, HandleAttestation, IdentityReceiptExt,
-    IdentityReceiptWitnessRole, NormalizedDidDocument, ResolvedDid, ResolvedVerificationMethodKey,
-    W3cDidDocument, event_proof_verification_context_with_digest_suite,
-    resolve_verification_method_key, resolve_verification_method_key_from_document,
-    verification_method_did, verify_canonical_proof_with_did_resolver,
-    verify_event_proof_with_did_resolver, verify_event_proof_with_did_resolver_context,
+    AsyncAuthorityDidHistoryResolver, AsyncDidResolver, AuthorityDidHistoryResolver,
+    AuthorityHistoryUnavailable, CompositeDidResolver, DID_WEB_MAX_DOCUMENT_BYTES,
+    DidBindingEvidenceReceiptExt, DidDocumentVerificationMethodResolver, DidKeriResolver,
+    DidKeyResolver, DidResolver, DidWebDocumentHttpResponse, DidWebResolver, HandleAttestation,
+    IdentityReceiptExt, IdentityReceiptWitnessRole, NormalizedDidDocument, ResolvedDid,
+    ResolvedVerificationMethodKey, W3cDidDocument,
+    event_proof_verification_context_with_digest_suite, resolve_verification_method_key,
+    resolve_verification_method_key_from_document, verification_method_did,
+    verify_canonical_proof_with_did_resolver, verify_event_proof_with_did_resolver,
+    verify_event_proof_with_did_resolver_context,
 };
 #[cfg(feature = "mls")]
 pub use mls::*;

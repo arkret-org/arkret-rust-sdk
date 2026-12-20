@@ -10,6 +10,10 @@ pub mod device_message_kinds;
 pub mod did_freshness_profiles;
 pub mod did_method_adapters;
 pub mod event_kinds;
+pub mod event_runtime_contracts;
+pub mod registry_descriptors;
+pub mod runtime_contracts;
+
 pub mod forbidden_wire_fields;
 pub mod mls_creator_bootstrap;
 pub mod operation_errors;

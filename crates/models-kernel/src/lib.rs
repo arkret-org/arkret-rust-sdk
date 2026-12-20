@@ -20,7 +20,6 @@ pub mod mls_group_state_material;
 pub mod mls_roster_authority;
 pub mod objects;
 pub mod principal_operations;
-mod serde_absence;
 pub mod session_grant_bodies;
 pub mod session_grants;
 pub mod sidecar_types;
@@ -31,16 +30,3 @@ pub use events_payloads::{
     SignatureMaterial, realm_organization_statement_signing_bytes,
 };
 pub use governance::audit::{AccessKind, AuditPolicyAccessPayload};
-
-macro_rules! string_marker {
-    ($name:ident, $variant:ident, $wire:literal) => {
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-        #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-        pub enum $name {
-            #[serde(rename = $wire)]
-            $variant,
-        }
-    };
-}
-
-pub(crate) use string_marker;

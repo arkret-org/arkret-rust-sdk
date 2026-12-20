@@ -31,7 +31,7 @@ def main() -> int:
         if re.search(r"\.to_rfc3339\(\)", text):
             errors.append(f"{relative}: use the shared canonical timestamp formatter")
         if relative in {
-            Path("crates/wire/src/cursor.rs"),
+            Path("crates/server/src/cursor.rs"),
             Path("crates/server/src/cursor_authority.rs"),
         }:
             for pattern in (r"\bcursor\.t\b", r"\bcursor\.x\b", r"\bpub\s+[tx]\s*:"):

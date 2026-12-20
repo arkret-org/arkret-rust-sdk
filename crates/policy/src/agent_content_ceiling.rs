@@ -21,11 +21,11 @@ pub fn require_key_scope_content_ceiling(
     if scope.resources.is_empty()
         || operation.actions.is_empty()
         || scope.actions.iter().any(|action| {
-            arkret_schema::capability_action(action).is_none()
+            arkret_wire::registry_descriptors::capability_action(action).is_none()
                 && ServiceOperationId::from_wire(action).is_none()
         })
         || operation.actions.iter().any(|action| {
-            arkret_schema::capability_action(action)
+            arkret_wire::registry_descriptors::capability_action(action)
                 .is_none_or(|descriptor| descriptor.event_mapping_kind == "aggregate_admin")
                 || ServiceOperationId::from_wire(action).is_some()
                 || !scope.actions.iter().any(|allowed| allowed == action)
@@ -339,7 +339,7 @@ pub fn agent_management_actions<'a>(
     let mut concrete_count = 0;
     let mut restricted = false;
     for &token in operation.actions {
-        let descriptor = arkret_schema::capability_action(token)
+        let descriptor = arkret_wire::registry_descriptors::capability_action(token)
             .ok_or_else(|| unavailable("Agent management action mapping is unavailable"))?;
         if descriptor.event_mapping_kind == "aggregate_admin" {
             aggregates.push(token);

@@ -148,7 +148,7 @@ impl AccountDataSetPayload {
                     .to_owned(),
             ));
         }
-        let descriptor = arkret_schema::account_data_pattern(self.key.as_str())
+        let descriptor = arkret_wire::registry_descriptors::account_data_pattern(self.key.as_str())
             .ok_or_else(|| WireError::Protocol("unregistered account data key".into()))?;
         if !self.tombstone
             && !matches!(

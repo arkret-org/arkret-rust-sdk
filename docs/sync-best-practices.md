@@ -1,19 +1,14 @@
-# Sync Best Practices
+# Sync best practices
 
-Use `sync_client::SyncLoop` as the control-plane state for long-polling:
+`arkret-http-client` handles requests, subscription frames and retry hints.
+Garth provides `garth::run::AccountRunner` for account synchronization.
+Integrate it with an application-owned transport and persistence boundary.
 
-- Build each request with `next_request`.
-- Execute transport outside the loop so native, mobile and WASM runtimes can
-  provide their own HTTP/cancellation model.
-- On failure, use the returned retry delay from exponential backoff.
-- On success, pass updates into Garth's `SyncResponseProcessor` or `ArkretClient`.
-
-Use `SyncResponseProcessor` when the application receives sync responses from a
-custom transport. It updates caches for spaces, to-device messages, device list
-changes, presence, account data and notifications.
-
-Use Garth's `SubscriptionEngine` for Realm event subscriptions; keep
-presentation-specific ordering and visible-window state in the application.
-
-Persist the latest sync token, event cache and verified state snapshot in your
-application's durable storage before acknowledging a batch to the UI.
+1. Bind each continuation to its authenticated account, device and filter.
+   Forward the opaque cursor unchanged. Never infer a stream position from it.
+2. Validate incoming frames before applying changes. Commit accepted state
+   and its continuation together so a restart cannot skip uncommitted work.
+3. On a transient error, honor the server retry floor and the local retry
+   budget. On cursor invalidation, follow the recovery flow for that operation.
+4. Separate UI ordering and acknowledgement from durable progress. Cancellation
+   alone cannot tell the caller whether a remote write was applied.

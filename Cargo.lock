@@ -591,7 +591,6 @@ dependencies = [
  "arkret-models-applet",
  "arkret-models-collaboration",
  "arkret-models-kernel",
- "arkret-schema",
  "arkret-schema-conformance",
  "arkret-wire",
  "jiff",
@@ -645,6 +644,7 @@ name = "arkret-schema-conformance"
 version = "0.3.0"
 dependencies = [
  "arkret-schema",
+ "arkret-server",
  "arkret-wire",
  "serde",
  "serde_json",
@@ -660,9 +660,12 @@ dependencies = [
  "arkret-models-discovery",
  "arkret-signatures",
  "arkret-wire",
+ "getrandom 0.4.3",
  "jiff",
+ "salvo_core",
  "serde",
  "serde_json",
+ "web-time",
 ]
 
 [[package]]

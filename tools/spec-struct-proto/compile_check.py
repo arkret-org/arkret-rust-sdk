@@ -18,7 +18,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-GENERATED = Path(__file__).resolve().parent / "out" / "generated.rs"
+GENERATED = Path(__file__).resolve().parents[2] / "artifacts" / "schema-comparison" / "current" / "generated.rs"
 KNOWN = {
     "String", "bool", "u8", "u16", "u32", "u64", "i32", "i64", "f64", "Value",
     "Vec", "Option", "BTreeMap", "BTreeSet", "Timestamp", "Self", "(", ")",

@@ -24,8 +24,6 @@ outputs. Pre-release versions are not introduced to replace stable dependencies.
   declare `chrono`, `chrono-tz`, or `time`, including renamed dependencies.
   Third-party crates may retain their transitive time dependencies. The SDK
   dependency matrix checks this with `--fail-on-direct-legacy-time`.
-- `voprf` stays at 0.6.0-pre.1, the newest published pre-release already in use.
-  The latest stable 0.5.0 would be a downgrade and uses an older crypto stack.
 - `zbus` and `secret-service` migrate together to zbus 6. The Secret Service
   dependency uses the `arkret/zbus-6` branch of
   https://github.com/arkret-org/secret-service-rs, pinned by complete revision.
@@ -43,17 +41,10 @@ The 2026-10-23 tracked workspace lockfile update resolves ctutils 0.4.4
 webpki-root-certs 1.0.10 (RUSTSEC-2026-0383) within existing dependency
 constraints. No workspace package versions or advisory exemptions change.
 
-The OpenMLS fork now uses the `arkret/rustcrypto-constant-time` branch of
-https://github.com/arkret-org/openmls, pinned to
-`67e25df7f507ac62b27b75cf76981b99a83742a2`. Its hpke-rs 0.8 backend removes
-the old libcrux-kem 0.0.9 dependency, resolving RUSTSEC-2026-0330 and
-RUSTSEC-2026-0331. The credential and provider crates use p256/p384 0.14,
-so the locked graph no longer retains crypto-bigint 0.5.5 affected by
-[RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387.html).
-The locked graph selects crypto-bigint 0.7.10 and tokio 1.54.1, also resolving
-RUSTSEC-2026-0386. No advisory exemptions or workspace package versions change.
-The fork retains the upstream licenses, documents its maintenance, and tests
-P-256/P-384/Ed25519 signature generation, verification and tampering rejection.
+Resolve the OpenMLS fork from the Git revision in the root `Cargo.toml`.
+Check the resulting lockfile for all OpenMLS packages and their transitive
+dependencies. Review native and browser targets separately when updating
+TLS, entropy or async runtime dependencies.
 
 RUSTSEC-2026-0370, RUSTSEC-2026-0371 and RUSTSEC-2026-0372 are upstream
 maintenance notices: zvariant, zbus_names and zvariant_derive have been

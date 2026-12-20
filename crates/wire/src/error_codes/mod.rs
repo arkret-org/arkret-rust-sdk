@@ -1,9 +1,11 @@
-mod error_code;
-mod reason_code;
+mod generated {
+    pub mod error_code;
+    pub mod reason_code;
+}
 mod status;
 
-pub use error_code::*;
-pub use reason_code::*;
+pub use generated::error_code::*;
+pub use generated::reason_code::*;
 pub use status::*;
 
 #[cfg(test)]

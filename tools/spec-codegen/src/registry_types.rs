@@ -1838,7 +1838,7 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         "];\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn enum_descriptor_and_wire_tables_are_bijective() {\n        assert_eq!(ErrorCode::ALL.len(), ERROR_CODE_DESCRIPTORS.len());\n        for (index, code) in ErrorCode::ALL.iter().copied().enumerate() {\n            let descriptor = &ERROR_CODE_DESCRIPTORS[index];\n            assert_eq!(descriptor.code, code);\n            assert_eq!(code.descriptor(), descriptor);\n            assert_eq!(ErrorCode::from_wire(code.as_str()), Some(code));\n            assert!(ErrorCode::is_registered(code.as_str()));\n        }\n        assert_eq!(ErrorCode::from_wire(\"reserved_or_unknown\"), None);\n        assert!(!ErrorCode::is_registered(\"reserved_or_unknown\"));\n    }\n}\n",
     );
     Ok(GeneratedOutput {
-        relative_path: "crates/wire/src/error_codes/error_code.rs".into(),
+        relative_path: "crates/wire/src/error_codes/generated/error_code.rs".into(),
         contents: output,
     })
 }
@@ -1915,7 +1915,7 @@ fn generate_reason_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         "];\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn descriptor_and_wire_tables_are_bijective() {\n        for (index, descriptor) in REASON_CODE_DESCRIPTORS.iter().enumerate() {\n            assert!(index == 0 || REASON_CODE_DESCRIPTORS[index - 1].code < descriptor.code);\n            let parsed = ReasonCode::from_wire(descriptor.code);\n            assert_eq!(parsed.as_str(), descriptor.code);\n            assert!(ReasonCode::is_registered(descriptor.code));\n            assert_eq!(parsed.descriptor(), Some(descriptor));\n        }\n        let unknown = ReasonCode::from_wire(\"reserved_or_unknown\");\n        assert_eq!(unknown, ReasonCode::Unknown(\"reserved_or_unknown\".to_owned()));\n        assert!(!ReasonCode::is_registered(unknown.as_str()));\n        assert_eq!(unknown.descriptor(), None);\n    }\n}\n",
     );
     Ok(GeneratedOutput {
-        relative_path: "crates/wire/src/error_codes/reason_code.rs".into(),
+        relative_path: "crates/wire/src/error_codes/generated/reason_code.rs".into(),
         contents: output,
     })
 }
@@ -3215,7 +3215,7 @@ mod tests {
             "crates/wire/src/generated/applet_managed_device_rules.rs",
             "crates/wire/src/generated/security_strings.rs",
             "crates/wire/src/generated/preimage_commitments.rs",
-            "crates/wire/src/error_codes/error_code.rs",
+            "crates/wire/src/error_codes/generated/error_code.rs",
             "crates/identifiers/src/generated/digest_suite_codes.rs",
         ] {
             assert!(
@@ -3385,7 +3385,8 @@ mod tests {
         let error_codes = outputs
             .iter()
             .find(|output| {
-                output.relative_path == Path::new("crates/wire/src/error_codes/error_code.rs")
+                output.relative_path
+                    == Path::new("crates/wire/src/error_codes/generated/error_code.rs")
             })
             .expect("generated error codes");
         assert!(error_codes.contents.contains("StateMismatch"));
@@ -3393,7 +3394,8 @@ mod tests {
         let reason_codes = outputs
             .iter()
             .find(|output| {
-                output.relative_path == Path::new("crates/wire/src/error_codes/reason_code.rs")
+                output.relative_path
+                    == Path::new("crates/wire/src/error_codes/generated/reason_code.rs")
             })
             .expect("generated reason codes");
         assert!(reason_codes.contents.contains("ApprovalRequired"));

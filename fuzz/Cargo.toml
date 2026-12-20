@@ -1,10 +1,5 @@
-# cargo-fuzz harness for the SDK's adversarial-input surfaces (SDK-SOTA-03).
-#
-# This crate is intentionally OUTSIDE the workspace (`[workspace]` with no
-# members) so `cargo check --workspace` / CI never build it; fuzzing is run
-# on demand via `cargo +nightly fuzz run <target>`. It targets the canonical
-# JSON parser and the detached-JWS proof verifier, the two hottest
-# untrusted-input paths in the SDK.
+# CI compiles these standalone targets with their own locked graph.
+# Execute fuzz campaigns separately with cargo +nightly fuzz run <target>.
 [package]
 name = "arkret-sdk-fuzz"
 version = "0.0.0"
@@ -58,6 +53,7 @@ doc = false
 bench = false
 
 [dependencies]
+arkret-server = { path = "../crates/server", default-features = false }
 arkret-canonical = { path = "../crates/canonical", default-features = false }
 arkret-models-crypto = { path = "../crates/models-crypto", default-features = false }
 arkret-signatures = { path = "../crates/signatures", default-features = false }

@@ -325,7 +325,7 @@ impl OwnStationDeviceClient {
             || destination != &context.binding.service_id
             || !context.matches_metadata(metadata)
             || signer.key_id() != expected_key_id
-            || signer.signing_key().verifying_key().to_bytes() != context.public_key
+            || signer.provider.public_key() != context.public_key
         {
             return Err(protocol(
                 "own Station reader differs from its accepted Device",
@@ -816,7 +816,6 @@ impl OwnStationDeviceClient {
             arkret_models_crypto::RealmActorBackupUnlockResponseBody,
         >,
     > {
-        use ed25519_dalek::Signer as _;
         self.check_context()?;
         if challenge.context != self.context {
             return Err(protocol(
@@ -833,9 +832,13 @@ impl OwnStationDeviceClient {
             arkret_canonical::ed25519_pubkey_to_did_key_multibase(&self.context.public_key);
         let method = arkret_wire::DidUrl::new(format!("did:key:{fingerprint}#{fingerprint}"))
             .map_err(protocol)?;
-        let proof = challenge.sign_device_unlock_proof(method, |bytes| {
-            Ok(signer.signing_key().sign(bytes).to_bytes().to_vec())
-        })?;
+        let proof = challenge
+            .sign_device_unlock_proof(method, |bytes| async move {
+                arkret_signatures::sign_checked(signer.provider.as_ref(), &bytes)
+                    .await
+                    .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))
+            })
+            .await?;
         let request = arkret_models_crypto::KeysBackupsUnlockRequestBody {
             proof: arkret_models_crypto::KeyBackupUnlockProof::Device(proof.clone()),
         };

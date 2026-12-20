@@ -14,7 +14,7 @@ TABLES = (
     (WIRE + "security_strings.rs", "ExporterLabelId", "EXPORTER_LABELS", "id", None),
     (WIRE + "mls_creator_bootstrap.rs", "MlsCreatorBootstrapState", "MLS_CREATOR_BOOTSTRAP_STATES", "state", None),
     (WIRE + "mls_creator_bootstrap.rs", "MlsCreatorBootstrapTransition", "MLS_CREATOR_BOOTSTRAP_TRANSITIONS", "transition", None),
-    ("crates/schema/src/generated/registry_descriptors.rs", "CapabilityActionId", "REGISTERED_CAPABILITY_ACTIONS", "action", WIRE + "capability_actions.rs"),
+    (WIRE + "registry_descriptors.rs", "CapabilityActionId", "REGISTERED_CAPABILITY_ACTIONS", "action", WIRE + "capability_actions.rs"),
     ("crates/signatures/src/generated/http_signature_contract.rs", "HttpSignatureScenario", "HTTP_SIGNATURE_SCENARIOS", "scenario", None),
     ("crates/identifiers/src/generated/protocol_time_tolerances.rs", "ProtocolTimeToleranceScenario", "PROTOCOL_TIME_TOLERANCE_SCENARIOS", "scenario", None),
 )

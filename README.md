@@ -2,13 +2,8 @@
 
 [![codecov](https://codecov.io/gh/arkret-org/arkret-rust-sdk/branch/main/graph/badge.svg)](https://codecov.io/gh/arkret-org/arkret-rust-sdk)
 
-Release status: active Arkret v1 SDK `0.3.x` development line, with workspace
-crates still at `0.3.0` until an explicit release cut. The default `arkret`
-feature set is the protocol/type surface only. Authenticated local encryption
-helpers, OpenMLS MLS group encryption, framework-independent server contracts,
-HTTP client bindings and runtime helpers are explicit opt-in features. The
-local security-review packet and cotest release-gate interoperability suite are
-recorded under `docs/`.
+The workspace tracks Arkret v1. See [Releasing](RELEASING.md) for release
+requirements and [Feature matrix](docs/feature-matrix.md) for opt-in APIs.
 
 This repository contains the Rust SDK for Arkret v1. The public SDK surface is
 centered on:
@@ -62,11 +57,12 @@ re-exports the public SDK surface:
 - `arkret-http-client`: HTTP transport bindings
 - `arkret-keystore`: platform KeyStore backends behind target-specific feature gates
 - `arkret-policy`: protocol policy, authorization and resource-selector models
-- `arkret-schema`: generated protocol registries and schema/artifact validation
-- `arkret-server`: framework-independent server handler contracts, service route metadata and endpoint fixture coverage
+- `arkret-schema`: schema and artifact validation
+- `arkret-server`: cursor authority, idempotency, rate limiting and protocol rejections
 - `arkret-signatures`: HTTP signatures, JWS/JWT and proof verification helpers
-- `arkret-wire`: foundational wire constants, identifiers and protocol primitives
-- `arkret-models-*`: identity, crypto, collaboration, discovery and integration protocol model leaves
+- `arkret-wire`: wire constants, static registries, identifiers and protocol primitives
+- `arkret-models-*`: kernel, identity, crypto, collaboration, discovery and Applet protocol model leaves
+- `arkret-push`: push payload and redaction rules
 - `arkret`: umbrella SDK crate with curated owner re-exports and integration feature forwarding
 
 The workspace default members include all crates:
@@ -93,7 +89,7 @@ The active Applet contract uses HTTPS management discovery and Service-only
 installation. Bot and Ghost creation is a separate four-Event operation;
 installation creates neither an Account nor a Device. Shared DTOs, Policy
 restrictions, management approval binding, and Service/managed-Device HTTP
-signature helpers follow `arkret-work` decision 0160. Approval consumption,
+signature helpers follow the Applet installation and management contracts. Approval consumption,
 current installation/ownership verification, shared quota accounting and MLS
 recipient admission remain the implementing Station's durable transaction
 responsibilities; the pure SDK helpers do not establish them by themselves.
@@ -103,42 +99,9 @@ Realm, governance generation and exact covering heads. Its structural validator
 binds grant streams to the requested scope and requires one head per stream.
 The shared `AppletCommittedEvent` retains the regular
 `AccountDeviceSignerEvidence` exactly for an Account Device producer; it rejects
-missing, surplus and forward-only evidence. The integration crate re-exports
-this collaboration type. Consumers authenticate the original Event, Commit and
+missing, surplus and forward-only evidence. Consumers authenticate the original Event, Commit and
 retained native Station history at the original accepted coordinates; codec
 validation alone does not establish that authority.
-
-## Protocol review closures
-
-Spec review closure `arkret` range `2a4d39b..a77b995` (8 commits)
-lands in the SDK as domain-named model modules re-exported from the
-umbrella crate.
-See [`CHANGELOG.md`](CHANGELOG.md) `[Unreleased]` for the canonical
-wire-breaking list.
-Headline additions:
-
-- **Types**: `CommittedEventSubscribeFrame` (8-kind enum), `SnapshotBootstrap`,
-  `EventsFrontierState` oneOf (`AccountClient` / `FederationPeer` /
-  `AnonymousHealth`),
-  `FederationServiceBindingRef` (6 required fields),
-  `EventsSubmitBatchRequestBody` / `EventsSubmitFederationRequestBody`,
-  `SpaceObjectTombstonePayload`, `AppletId` enum.
-- **DID method-name regex** tightened to `^did:[a-z0-9]+:[^\s]+$`
-  (method segment lowercase alnum only).
-- **Peer replay authentication**: a revoked service key cannot use a cached
-  idempotency outcome to pass current peer submit authentication.
-- **1 new capability action**: `ak.morph.create` (medium risk).
-- **Federation trust-domain header constants**: `Source-Trust-Domain` /
-  `Destination-Trust-Domain` (entered into the HTTP-message-signature
-  transcript); canonical JSON bodies use the single RFC 9530 `Content-Digest`.
-- **CAS upgrade**: device-generation transitions require the current accepted
-  generation; `compute_audit_policy_version_digest`
-  takes 4 args (`realm_id, trust_domain, audit_disclosure,
-  audit_assurance`).
-- **`ak.call.signal`**: 13-value `signal_kind` enum, required `proof`,
-  monotonic `sequence` validator.
-- **`Realm` / `ServiceDescribe` / `AuditRywReceipt`** gain required
-  `trust_domain`; the revised `ServiceDescribe` carries 17 required fields.
 
 ## Project documents
 
@@ -147,7 +110,7 @@ Headline additions:
   repository and its machine-readable registries.
 - [Security policy](SECURITY.md) — supported versions and how to report
   vulnerabilities responsibly.
-- [Releasing](RELEASING.md) — local package checks for the 15-crate workspace
+- [Releasing](RELEASING.md) — workspace package checks
   in topological order.
 - [Contributing](CONTRIBUTING.md) — development checks, API rules, commit
   style.
@@ -170,7 +133,7 @@ The first Arkret crate currently includes:
 - Server description and profile version checks
 - HTTP client methods for the Arkret v1 service HTTP binding behind the `client` feature, including request metadata, retry/backoff and `Retry-After` handling
 - shared contract DTOs live in semantic model leaves; the umbrella SDK exposes a curated root surface and namespaced `arkret::models` aggregate
-- framework-independent server handler contracts and endpoint fixture coverage live in `arkret-server`; the umbrella forwards the optional server and Salvo surfaces
+- `arkret-server` provides framework-independent server contracts through the `server` feature
 - runtime-neutral crypto capabilities are selected directly on
   `arkret-crypto`; application orchestration lives in runtime/client crates
 

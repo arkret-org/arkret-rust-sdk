@@ -208,33 +208,37 @@ impl DpopAuth {
 /// account authorization.
 #[derive(Clone)]
 pub struct HttpMessageSigner {
-    key_id: String,
-    signing_key: Arc<SigningKey>,
+    provider: Arc<HttpSigningProvider>,
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+pub type HttpSigningProvider = dyn arkret_signatures::TranscriptSigner + Send + Sync;
+#[cfg(target_arch = "wasm32")]
+pub type HttpSigningProvider = dyn arkret_signatures::TranscriptSigner;
 
 impl std::fmt::Debug for HttpMessageSigner {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("HttpMessageSigner")
-            .field("key_id", &self.key_id)
+            .field("key_id", &self.key_id())
             .finish_non_exhaustive()
     }
 }
 
 impl HttpMessageSigner {
     pub fn new(key_id: impl Into<String>, signing_key: SigningKey) -> Self {
-        Self {
-            key_id: key_id.into(),
-            signing_key: Arc::new(signing_key),
-        }
+        Self::from_provider(Arc::new(arkret_signatures::Ed25519DetachedJwsSigner::new(
+            signing_key,
+            key_id,
+        )))
+    }
+
+    pub fn from_provider(provider: Arc<HttpSigningProvider>) -> Self {
+        Self { provider }
     }
 
     #[must_use]
     pub fn key_id(&self) -> &str {
-        &self.key_id
-    }
-
-    pub(crate) fn signing_key(&self) -> &SigningKey {
-        &self.signing_key
+        self.provider.key_id()
     }
 }
 

@@ -45,30 +45,5 @@ pub use errors::*;
 #[cfg(feature = "aead")]
 pub use mls_exporter::*;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::errors::Error;
-
-    #[test]
-    fn crypto_error_converts_to_core_protocol_error() {
-        // Every CryptoError renders to Error::Protocol.
-        let core_err: Error = CryptoError::ReplayDetected.into();
-        assert!(matches!(core_err, Error::Protocol(_)));
-
-        let core_err: Error = CryptoError::BoundsExceeded {
-            field: "field".to_owned(),
-            limit: 10,
-        }
-        .into();
-        if let Error::Protocol(message) = core_err {
-            assert!(message.contains("field"));
-            assert!(message.contains("10"));
-        } else {
-            panic!("expected Error::Protocol");
-        }
-    }
-}
-
 #[cfg(feature = "test-support")]
 pub mod test_support;

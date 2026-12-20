@@ -80,12 +80,12 @@ python tools/check-publish-order.py --print
 Run verification locally:
 
 ```sh
-cargo +nightly fmt --all -- --check
+cargo +nightly fmt --manifest-path Cargo.toml --all -- --check
 cargo check -p arkret
-cargo check --no-default-features
-cargo check --no-default-features --features client
-cargo check --no-default-features --features server
-cargo check --no-default-features --features mls
+cargo check -p arkret --no-default-features
+cargo check -p arkret --no-default-features --features client
+cargo check -p arkret --no-default-features --features server
+cargo check -p arkret --no-default-features --features mls
 cargo check --workspace --all-features
 cargo clippy --all-features --all-targets -- -D warnings
 cargo test --all-features

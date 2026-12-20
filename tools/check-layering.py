@@ -64,6 +64,7 @@ FORBIDDEN_KERNEL_EXTENSION_CRATES = {
 FORBIDDEN_THIRD_PARTY = {
     "aws-lc-sys",
     "diesel",
+    "jsonschema",
     "openmls",
     "reqwest",
     "salvo",
@@ -92,16 +93,12 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     "arkret-models-identity": (_WIRE - {"arkret-identifiers"}) | {"arkret-locale", "arkret-models-crypto"},
     "arkret-models-crypto": (_WIRE - {"arkret-identifiers"}),
     "arkret-models-kernel": _WIRE
-    | {"arkret-models-identity", "arkret-models-crypto", "arkret-schema"},
-    # Current-result DTOs validate the generated family schemas with the pure
-    # schema registry. That registry depends only on the wire layer, so this
-    # edge introduces neither a cycle nor transport/runtime machinery.
+    | {"arkret-models-identity", "arkret-models-crypto"},
     "arkret-models-collaboration": _WIRE
     | {
         "arkret-models-identity",
         "arkret-models-crypto",
         "arkret-models-kernel",
-        "arkret-schema",
     },
     # ae2bd748f5973b57df8c09d888651080b716be4e removed the duplicate
     # AppletCommittedEvent DTO: integration reexports its sole collaboration
@@ -121,7 +118,6 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     "arkret-policy": _WIRE
     | {
         "arkret-event-draft",
-        "arkret-schema",
         "arkret-models-kernel",
         "arkret-models-collaboration",
         "arkret-models-applet",
@@ -367,7 +363,10 @@ def main() -> int:
             continue
         checked += 1
         tree = cached_tree(leaf)
-        forbidden = sorted(tree & FORBIDDEN_THIRD_PARTY)
+        forbidden_deps = FORBIDDEN_THIRD_PARTY
+        if leaf == "arkret-schema":
+            forbidden_deps = forbidden_deps - {"jsonschema"}
+        forbidden = sorted(tree & forbidden_deps)
         if forbidden:
             failures.append(f"{leaf}: forbidden third-party {', '.join(forbidden)}")
 

@@ -26,15 +26,15 @@ pub fn generate(inputs: &SpecInputs) -> Result<Vec<GeneratedOutput>> {
             contents: generate_protocol_time_tolerances(inputs)?,
         },
         GeneratedOutput {
-            relative_path: "crates/schema/src/generated/registry_descriptors.rs".into(),
+            relative_path: "crates/wire/src/generated/registry_descriptors.rs".into(),
             contents: generate_registry_descriptors(inputs),
         },
         GeneratedOutput {
-            relative_path: "crates/schema/src/generated/runtime_contracts.rs".into(),
+            relative_path: "crates/wire/src/generated/runtime_contracts.rs".into(),
             contents: generate_runtime_contracts(inputs),
         },
         GeneratedOutput {
-            relative_path: "crates/schema/src/generated/event_runtime_contracts.rs".into(),
+            relative_path: "crates/wire/src/generated/event_runtime_contracts.rs".into(),
             contents: generate_event_runtime_contracts(inputs)?,
         },
     ])
@@ -875,7 +875,7 @@ fn generate_registry_descriptors(inputs: &SpecInputs) -> String {
         ),
     );
     output.push_str(
-        r#"use arkret_wire::{CapabilityActionId, SchemaId, event_kind_str};
+        r#"use crate::{CapabilityActionId, SchemaId, event_kind_str};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1148,7 +1148,7 @@ fn generate_runtime_contracts(inputs: &SpecInputs) -> String {
         ),
     );
     output.push_str(
-        "use arkret_wire::{ServiceOperationId, event_kind_str};\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\npub enum AgentRuntimeCapability {\n",
+        "use crate::{ServiceOperationId, event_kind_str};\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\npub enum AgentRuntimeCapability {\n",
     );
     for name in inputs.agent_runtime.capability_sets.keys() {
         writeln!(output, "    {},", variant(name, &[])).expect("write to String");
@@ -1451,7 +1451,7 @@ fn generate_event_runtime_contracts(inputs: &SpecInputs) -> Result<String> {
         &[&inputs.event_kinds_source, &inputs.id_kinds_source],
         &format!("active_events={}", events.len()),
     );
-    writeln!(output, "use arkret_wire::event_kind_str;").expect("write to String");
+    writeln!(output, "use crate::event_kind_str;").expect("write to String");
     output.push_str(
         r#"
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

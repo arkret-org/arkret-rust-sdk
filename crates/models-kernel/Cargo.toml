@@ -27,7 +27,6 @@ arkret-canonical = { workspace = true }
 arkret-identifiers = { workspace = true }
 arkret-models-crypto = { workspace = true }
 arkret-models-identity = { workspace = true }
-arkret-schema = { workspace = true }
 arkret-wire = { workspace = true }
 jiff = { workspace = true }
 regex = { workspace = true }
@@ -41,6 +40,7 @@ uuid = { workspace = true }
 zeroize = { workspace = true, features = ["alloc"] }
 
 [dev-dependencies]
+arkret-schema = { workspace = true }
 arkret-schema-conformance = { workspace = true }
 arkret-wire = { workspace = true, features = ["test-support"] }
 

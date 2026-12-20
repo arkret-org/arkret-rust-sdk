@@ -298,7 +298,6 @@ def check_source_guards(document: dict[str, Any], workspace_root: Path) -> None:
                 name for name in directory_names if name not in excluded_directories
                 and not name.startswith("target-")
                 and not (name == "artifacts" and current_path == root)
-                and not (repository == "arkret-rust-sdk" and name == "out" and current_path == root / "tools/spec-struct-proto")
             ]
             for file_name in file_names:
                 path = current_path / file_name

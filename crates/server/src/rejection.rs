@@ -4,12 +4,14 @@ use std::collections::BTreeMap;
 
 use arkret_wire::error_codes::{ErrorCode, ErrorStatusContext};
 use arkret_wire::problem_details::Problem;
+use arkret_wire::{ReasonCode, RequestId, WireError};
 use serde_json::Value;
 
 /// Typed rejection shared by server implementations and framework adapters.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProtocolRejection {
     code: ErrorCode,
+    reason: Option<ReasonCode>,
     message: Box<str>,
     status_context: Option<ErrorStatusContext>,
     retry_after_ms: Option<u64>,
@@ -20,6 +22,7 @@ impl ProtocolRejection {
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
         Self {
             code,
+            reason: None,
             message: message.into().into_boxed_str(),
             status_context: None,
             retry_after_ms: None,
@@ -44,6 +47,10 @@ impl ProtocolRejection {
 
     pub const fn code(&self) -> ErrorCode {
         self.code
+    }
+
+    pub fn reason(&self) -> Option<&ReasonCode> {
+        self.reason.as_ref()
     }
 
     pub fn message(&self) -> &str {
@@ -72,13 +79,60 @@ impl ProtocolRejection {
     /// The RFC 9457 problem this rejection renders as. The request id becomes
     /// the problem's `instance`.
     pub fn into_problem(self, request_id: impl Into<String>) -> Problem {
-        let mut problem = Problem::from_code(self.code.as_str(), self.message)
+        let status = self.http_status();
+        let mut problem = Problem::new(self.code.as_str(), status, self.message)
             .with_instance(request_id)
             .with_retry_after_ms(self.retry_after_ms);
         for (key, value) in self.details {
             problem = problem.with_extension(key, value);
         }
-        problem
+        if let Some(reason) = self.reason {
+            problem = problem.with_extension("reason_code", reason.as_str().into());
+        }
+        ProblemResponse::new(problem).body
+    }
+}
+
+impl From<WireError> for ProtocolRejection {
+    fn from(error: WireError) -> Self {
+        let code = error.error_code().unwrap_or_else(|| match &error {
+            WireError::BodyWireBytesExceeded { .. }
+            | WireError::BodyCanonicalBytesExceeded { .. } => ErrorCode::PayloadTooLarge,
+            WireError::Json(_) => ErrorCode::JsonInvalid,
+            WireError::Protocol(_)
+            | WireError::Canonical(_)
+            | WireError::Identifier(_)
+            | WireError::PayloadKindMismatch { .. }
+            | WireError::PayloadInvalid { .. } => ErrorCode::SchemaViolation,
+            _ => ErrorCode::InternalError,
+        });
+        // Parser diagnostics and local identifiers must not reach a peer.
+        let mut rejection = Self::new(code, code.title());
+        rejection.reason = error.reason_code();
+        rejection
+    }
+}
+
+/// A validated RFC 9457 body and response metadata. The body is the
+/// single source of status, so a contextual status cannot be lost.
+pub struct ProblemResponse {
+    pub body: Problem,
+    pub request_id: Option<RequestId>,
+    pub retry_after_seconds: Option<u64>,
+}
+
+impl ProblemResponse {
+    pub fn new(body: Problem) -> Self {
+        let body = if body.validate().is_ok() {
+            body
+        } else {
+            Problem::from_code("internal_error", "Invalid error response")
+        };
+        Self {
+            request_id: body.instance.as_deref().and_then(|id| id.parse().ok()),
+            retry_after_seconds: body.retry_after_ms().map(|ms| ms.div_ceil(1000)),
+            body,
+        }
     }
 }
 

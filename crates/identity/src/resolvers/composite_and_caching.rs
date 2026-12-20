@@ -151,9 +151,7 @@ impl DidResolver for CompositeDidResolver {
 /// Freshness of a cached DID resolution relative to its TTL.
 ///
 /// - `Fresh`: cache hit inside the TTL window.
-/// - `Stale { age }`: cache hit after expiry; returned only when
-///   `ResolverFailMode::AllowCachedOnError` lets a failed upstream resolve fall back to expired
-///   cache data.
+/// - Stale: diagnostic metadata only. The entry is no longer valid for resolution.
 /// - `Missing`: no usable cache entry exists, so the resolver must query upstream.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Freshness {

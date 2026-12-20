@@ -4,7 +4,7 @@
 //! authority. There is no prepare/reservation phase and no client-authored
 //! acceptance or history checkpoint.
 
-use arkret_canonical::Timestamp;
+use arkret_canonical::{Timestamp, string_marker};
 pub use arkret_models_identity::AgentLifecycleState;
 use arkret_models_identity::{AuthenticatedSignerResolutionEvidence, ResolutionCommitment};
 use arkret_models_kernel::governance::agent_artifacts::AgentKeyAuthorizationState;
@@ -18,7 +18,6 @@ use serde_json::Value;
 
 use crate::events_payloads::agent::AgentKeyScope;
 use crate::sidecar::{Sidecar, SidecarAccessReadiness, SidecarMlsContext};
-use crate::string_marker;
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

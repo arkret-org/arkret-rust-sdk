@@ -34,7 +34,6 @@ pub mod object_lifecycle;
 pub mod objects;
 pub mod poll;
 pub mod realm_actor_content_backup;
-mod serde_absence;
 pub mod sidecar;
 pub mod sidecar_operations;
 pub mod signal_message_stream;
@@ -44,19 +43,6 @@ pub mod strand_watch_operations;
 pub mod sync_frames;
 
 pub use realm_actor_content_backup::*;
-
-macro_rules! string_marker {
-    ($name:ident, $variant:ident, $wire:literal) => {
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-        #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-        pub enum $name {
-            #[serde(rename = $wire)]
-            $variant,
-        }
-    };
-}
-
-pub(crate) use string_marker;
 
 pub mod signal_delivery;
 pub use signal_delivery::*;

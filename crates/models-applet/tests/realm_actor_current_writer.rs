@@ -65,8 +65,11 @@ fn manager_change_writes_recovery_for_its_own_actor_and_realm() {
     let ActorId::Realm { realm_actor_id } = &mut other else {
         unreachable!()
     };
-    realm_actor_id.principal_id =
-        DidCoreId::new("ak:did_core:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey").unwrap();
+    *realm_actor_id = arkret_wire::RealmActorId::new(
+        realm_actor_id.realm_id.clone(),
+        DidCoreId::new("ak:did_core:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey").unwrap(),
+    )
+    .unwrap();
     assert!(
         validate_realm_actor_current_writer(
             &CurrentSelector::RealmActorRecovery { actor_id: other },
@@ -116,8 +119,11 @@ fn native_series_writer_binds_complete_actor_and_scope() {
     let ActorId::Realm { realm_actor_id } = &mut another_actor else {
         unreachable!()
     };
-    realm_actor_id.principal_id =
-        DidCoreId::new("ak:did_core:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey").unwrap();
+    *realm_actor_id = arkret_wire::RealmActorId::new(
+        realm_actor_id.realm_id.clone(),
+        DidCoreId::new("ak:did_core:webvh:QmTnpRaadxso9gmuqCaoT54ib4kWKNt1F5UuqXN6i5hwey").unwrap(),
+    )
+    .unwrap();
     let wrong_actor = CurrentSelector::RealmActorKeyBackupActiveSeries {
         actor_id: another_actor,
         effective_scope: effective_scope.clone(),

@@ -19,9 +19,9 @@ use arkret_wire::{
 };
 use serde::{Deserialize, Serialize};
 
-crate::string_marker!(HolderQuarantineSchema, V1, "ak.schema.holder_quarantine.v1");
-crate::string_marker!(HolderQuarantineInviteScope, Invite, "invite");
-crate::string_marker!(
+arkret_canonical::string_marker!(HolderQuarantineSchema, V1, "ak.schema.holder_quarantine.v1");
+arkret_canonical::string_marker!(HolderQuarantineInviteScope, Invite, "invite");
+arkret_canonical::string_marker!(
     HolderQuarantineInvalidationReason,
     ConsentRevoke,
     "consent_revoke"

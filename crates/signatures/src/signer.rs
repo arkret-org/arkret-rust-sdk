@@ -33,6 +33,18 @@ impl Ed25519PayloadSigner {
     }
 }
 
+impl crate::TranscriptSigner for Ed25519PayloadSigner {
+    fn key_id(&self) -> &str {
+        self.kid.as_str()
+    }
+    fn public_key(&self) -> [u8; 32] {
+        self.verifying_key().to_bytes()
+    }
+    fn sign_transcript<'a>(&'a self, bytes: &'a [u8]) -> crate::SignatureFuture<'a> {
+        Box::pin(async move { Ok(self.signing_key.sign(bytes).to_bytes()) })
+    }
+}
+
 impl PayloadSigner for Ed25519PayloadSigner {
     fn signer_did(&self) -> &Did {
         &self.did
@@ -47,25 +59,20 @@ impl PayloadSigner for Ed25519PayloadSigner {
     }
 
     fn sign_payload(&self, canonical_bytes: &[u8]) -> WireResult<PayloadSignature> {
-        let header = r#"{"alg":"Ed25519"}"#;
-        let header_b64 = base64url_encode(header.as_bytes());
-        let signing_input = format!("{header_b64}.{}", base64url_encode(canonical_bytes));
-        let signature = self.signing_key.sign(signing_input.as_bytes());
         let payload_digest = Hash::new(canonical::sha256_digest(canonical_bytes))
             .map_err(|error| WireError::Protocol(format!("invalid canonical hash: {error}")))?;
         Ok(PayloadSignature {
             verification_method: self.kid.clone(),
             payload_digest,
             created_at: arkret_canonical::Timestamp::now(),
-            jws: format!("{header_b64}..{}", base64url_encode(signature.to_bytes())),
+            jws: crate::proof::ed25519_jws::detached_jws_over(&self.signing_key, canonical_bytes),
         })
     }
 }
 
 impl EventSigner for Ed25519PayloadSigner {
     fn sign(&self, bytes: &[u8]) -> std::result::Result<Vec<u8>, SignerError> {
-        let header_b64 = base64url_encode(br#"{"alg":"Ed25519"}"#);
-        let signing_input = format!("{header_b64}.{}", base64url_encode(bytes));
+        let signing_input = crate::proof::ed25519_jws::detached_signing_input(bytes);
         Ok(self
             .signing_key
             .sign(signing_input.as_bytes())

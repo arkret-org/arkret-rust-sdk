@@ -71,13 +71,13 @@ Enable `mls` for the OpenMLS-backed group machine. Publish device key packages,
 process Welcomes and persist group state through durable application storage.
 Undecryptable timeline items should be retained and retried after keys arrive.
 
-Attachment AEAD, SFrame derivation, key backup, key verification and
-secret-share helpers are independently feature-gated by `arkret-crypto`.
+When using `arkret-crypto` directly, select `blob-aead`, `sframe`, `backup`
+or `secret-share` for the corresponding operation. Signature verification
+lives in `arkret-signatures`.
 
 ### Write A Server
 
-Enable `server` for framework-independent handler contracts and endpoint
-fixture coverage. Host applications own HTTP parsing, routing, authentication
+Enable `server` for framework-independent cursor, idempotency and rejection contracts. Host applications own HTTP parsing, routing, authentication
 and response writing.
 
 The canonical HTTP binding remains in the Arkret Spec repository. Hosts can

@@ -12,12 +12,12 @@ crate version after its source has changed.
 This repository is ready for a local `0.3.x` release-candidate cut only when
 these gates pass:
 
-- `cargo +nightly fmt --all -- --check`
+- `cargo +nightly fmt --manifest-path Cargo.toml --all -- --check`
 - `cargo check -p arkret`
-- `cargo check --no-default-features`
-- `cargo check --no-default-features --features client`
-- `cargo check --no-default-features --features server`
-- `cargo check --no-default-features --features mls`
+- `cargo check -p arkret --no-default-features`
+- `cargo check -p arkret --no-default-features --features client`
+- `cargo check -p arkret --no-default-features --features server`
+- `cargo check -p arkret --no-default-features --features mls`
 - `cargo check --all-features`
 - `cargo clippy --all-features --all-targets -- -D warnings`
 - `cargo test --all-features`
@@ -33,16 +33,13 @@ these gates pass:
   as the semver baseline.
 - `cargo tarpaulin --config tarpaulin.toml --out Xml` uploads coverage to
   Codecov without a hard threshold.
-- README and crate docs clearly state the local security-review packet and
+- README and crate docs clearly state the security review scope and
   current interoperability evidence status.
 - Local encryption helpers use authenticated encryption and no insecure placeholder encryption remains.
-- Mobile bindings stay unpublished until the runtime-facing FFI and callback
-  contracts have real downstream consumers and release commitments.
-- Basic interoperability smoke is recorded under `docs/` for `coland`,
-  `floria`, `chime`, and federation endpoints.
-- The `cargo audit` ignore is a tracked upstream-dependency exception:
-  `libcrux-chacha20poly1305` is present only through hpke-rs's optional
-  libcrux backend while the SDK enables the RustCrypto HPKE backend.
+- Record the exact consumer commits and interoperability results for
+  applicable Station, directory, blob and federation integrations.
+- Review the resolved graph and document any advisory exceptions with
+  the owning dependency, affected targets and expiry criteria.
 - This local readiness workflow does not publish crates, create GitHub
   releases, or require release tags.
 

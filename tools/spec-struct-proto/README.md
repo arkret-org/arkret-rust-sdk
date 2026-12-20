@@ -18,7 +18,7 @@ python tools/spec-struct-proto/compile_check.py        # rustc-checks the output
 python tools/spec-struct-proto/test_spec_struct_proto.py
 ```
 
-`run_feasibility.py` writes to `out/`:
+`run_feasibility.py` writes to `artifacts/schema-comparison/current/`:
 
 | file | contents |
 | --- | --- |

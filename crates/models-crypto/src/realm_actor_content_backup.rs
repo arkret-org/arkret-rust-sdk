@@ -601,11 +601,10 @@ impl RealmActorBackupUnlockChallenge {
         Ok(())
     }
 
-    fn signed_unlock_value_at(
+    fn unlock_value_at(
         &self,
         verification_method: arkret_wire::DidUrl,
         now: arkret_canonical::Timestamp,
-        sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
     ) -> Result<serde_json::Value> {
         self.validate_at(now)?;
         let mut value = serde_json::to_value(self)?;
@@ -621,6 +620,16 @@ impl RealmActorBackupUnlockChallenge {
         );
         object.insert("backup_kind".into(), serde_json::json!("secret_storage"));
         object.insert("signature_proof".into(), serde_json::json!({"verification_method":verification_method,"signature_algorithm":"Ed25519"}));
+        Ok(value)
+    }
+
+    fn signed_unlock_value_at(
+        &self,
+        verification_method: arkret_wire::DidUrl,
+        now: arkret_canonical::Timestamp,
+        sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
+    ) -> Result<serde_json::Value> {
+        let mut value = self.unlock_value_at(verification_method, now)?;
         let signature = sign(&arkret_canonical::canonical_json_bytes(&value)?)?;
         if signature.len() != 64 {
             return Err(WireError::Protocol(
@@ -632,18 +641,23 @@ impl RealmActorBackupUnlockChallenge {
         Ok(value)
     }
 
-    /// Sign the exact server challenge; the original caller retains it for
-    /// exact response-loss replay instead of generating another random field.
-    pub fn sign_device_unlock_proof(
+    /// Freeze the challenge before yielding to the device key provider.
+    pub async fn sign_device_unlock_proof<F: Future<Output = Result<[u8; 64]>>>(
         &self,
         verification_method: arkret_wire::DidUrl,
-        sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
+        sign: impl FnOnce(Vec<u8>) -> F,
     ) -> Result<RealmActorDeviceKeyBackupUnlockProof> {
-        self.sign_device_unlock_proof_at(
-            verification_method,
-            arkret_canonical::Timestamp::now(),
-            sign,
-        )
+        if self.kind != RealmActorBackupUnlockChallengeKind::RealmActorDevice {
+            return Err(WireError::Protocol(
+                "Device cannot sign a Manager archive intent".into(),
+            ));
+        }
+        let mut value =
+            self.unlock_value_at(verification_method, arkret_canonical::Timestamp::now())?;
+        let signature = sign(arkret_canonical::canonical_json_bytes(&value)?).await?;
+        value["signature_proof"]["signature"] =
+            serde_json::json!(arkret_canonical::base64url_encode(signature));
+        Ok(serde_json::from_value(value)?)
     }
 
     pub fn sign_device_unlock_proof_at(

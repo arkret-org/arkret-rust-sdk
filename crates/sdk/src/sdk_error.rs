@@ -11,6 +11,28 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum Error {
+    #[error(transparent)]
+    Wire(#[from] arkret_wire::WireError),
+    #[error(transparent)]
+    Validation(#[from] arkret_crypto::CryptoError),
+    #[error(transparent)]
+    KeyBackup(#[from] arkret_crypto::KeyBackupError),
+    #[error(transparent)]
+    CryptoSource(arkret_crypto::Error),
+    #[error(transparent)]
+    Identity(arkret_identity::IdentityError),
+    #[error(transparent)]
+    Signature(arkret_signatures::Error),
+    #[cfg(feature = "client")]
+    #[error(transparent)]
+    Client(Box<arkret_http_client::Error>),
+    #[cfg(feature = "mls")]
+    #[error(transparent)]
+    MlsSource(arkret_mls::MlsError),
+    #[error(transparent)]
+    Canonical(arkret_canonical::CanonicalError),
+    #[error(transparent)]
+    Schema(arkret_schema::SchemaError),
     #[error("invalid Arkret identifier: {0}")]
     InvalidId(String),
 
@@ -82,6 +104,7 @@ impl Error {
                 retry_after.as_ref(),
                 Some(error),
             ),
+            Self::Client(error) => error.retry_hint(),
             _ => arkret_http_client::RetryHint::Absent,
         }
     }
@@ -89,42 +112,66 @@ impl Error {
     #[cfg(feature = "client")]
     pub fn retry_after_hint(&self) -> Option<&arkret_http_client::RetryAfterHint> {
         match self {
+            Self::Client(error) => error.retry_after_hint(),
             Self::Api { retry_after, .. } => retry_after.as_ref(),
             _ => None,
         }
     }
 
-    pub fn is_invalid_cursor(&self) -> bool {
-        let Self::Api { error, .. } = self else {
-            return false;
-        };
+    #[must_use]
+    pub fn error_code(&self) -> Option<ErrorCode> {
+        match self {
+            Self::Api { error, .. } => error.error_code(),
+            Self::Wire(e) => e.error_code(),
+            Self::CryptoSource(e) => e.error_code(),
+            Self::Identity(e) => e.error_code(),
+            Self::Signature(e) => e.error_code(),
+            #[cfg(feature = "mls")]
+            Self::MlsSource(e) => e.error_code(),
+            #[cfg(feature = "client")]
+            Self::Client(e) => e.error_code(),
+            _ => None,
+        }
+    }
 
-        if matches!(
-            error.error_code(),
+    #[must_use]
+    pub fn reason_code(&self) -> Option<ReasonCode> {
+        match self {
+            Self::Api { error, .. } => error
+                .extensions
+                .get("reason_code")
+                .and_then(serde_json::Value::as_str)
+                .map(ReasonCode::from_wire),
+            Self::Wire(e) => e.reason_code(),
+            Self::CryptoSource(e) => e.reason_code(),
+            Self::Identity(e) => e.reason_code(),
+            Self::Signature(e) => e.reason_code(),
+            #[cfg(feature = "mls")]
+            Self::MlsSource(e) => e.reason_code(),
+            #[cfg(feature = "client")]
+            Self::Client(e) => e.reason_code(),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub fn is_invalid_cursor(&self) -> bool {
+        match self.error_code() {
             Some(
                 ErrorCode::CursorExpired
-                    | ErrorCode::CursorIntegrityInvalid
-                    | ErrorCode::CursorInvalid
-            )
-        ) {
-            return true;
-        }
-        if error.error_code() != Some(ErrorCode::ParamInvalid) {
-            return false;
-        }
-        error
-            .extensions
-            .get("reason_code")
-            .and_then(serde_json::Value::as_str)
-            .map(ReasonCode::from_wire)
-            .is_some_and(|reason| {
-                matches!(
-                    reason,
+                | ErrorCode::CursorIntegrityInvalid
+                | ErrorCode::CursorInvalid,
+            ) => true,
+            Some(ErrorCode::ParamInvalid) => matches!(
+                self.reason_code(),
+                Some(
                     ReasonCode::CursorExpired
                         | ReasonCode::CursorIntegrityInvalid
                         | ReasonCode::InvalidCursor
                 )
-            })
+            ),
+            _ => false,
+        }
     }
 }
 
@@ -179,19 +226,7 @@ impl From<arkret_canonical::CanonicalError> for Error {
             }
             arkret_canonical::CanonicalError::CanonicalJson(error) => Self::CanonicalJson(error),
             arkret_canonical::CanonicalError::Protocol(message) => Self::Protocol(message),
-            _ => Self::Protocol(error.to_string()),
-        }
-    }
-}
-
-impl From<arkret_wire::WireError> for Error {
-    fn from(error: arkret_wire::WireError) -> Self {
-        match error {
-            arkret_wire::WireError::Protocol(message) => Self::Protocol(message),
-            arkret_wire::WireError::Canonical(error) => error.into(),
-            arkret_wire::WireError::Identifier(error) => error.into(),
-            arkret_wire::WireError::Json(error) => Self::CanonicalJson(error),
-            _ => Self::Protocol(error.to_string()),
+            _ => Self::Canonical(error),
         }
     }
 }
@@ -205,7 +240,7 @@ impl From<arkret_signatures::Error> for Error {
             arkret_signatures::Error::Canonical(error) => error.into(),
             arkret_signatures::Error::Identifier(error) => error.into(),
             arkret_signatures::Error::Json(error) => Self::CanonicalJson(error),
-            _ => Self::Protocol(error.to_string()),
+            _ => Self::Signature(error),
         }
     }
 }
@@ -213,6 +248,8 @@ impl From<arkret_signatures::Error> for Error {
 impl From<arkret_crypto::Error> for Error {
     fn from(error: arkret_crypto::Error) -> Self {
         match error {
+            arkret_crypto::Error::Validation(error) => error.into(),
+            arkret_crypto::Error::KeyBackup(error) => error.into(),
             arkret_crypto::Error::Protocol(message) => Self::Protocol(message),
             arkret_crypto::Error::Crypto(message) => Self::Crypto(message),
             arkret_crypto::Error::Signature(error) => error.into(),
@@ -220,20 +257,8 @@ impl From<arkret_crypto::Error> for Error {
             arkret_crypto::Error::Canonical(error) => error.into(),
             arkret_crypto::Error::Identifier(error) => error.into(),
             arkret_crypto::Error::Json(error) => Self::CanonicalJson(error),
-            _ => Self::Protocol(error.to_string()),
+            _ => Self::CryptoSource(error),
         }
-    }
-}
-
-impl From<arkret_crypto::CryptoError> for Error {
-    fn from(error: arkret_crypto::CryptoError) -> Self {
-        Self::Protocol(error.to_string())
-    }
-}
-
-impl From<arkret_crypto::KeyBackupError> for Error {
-    fn from(error: arkret_crypto::KeyBackupError) -> Self {
-        Self::Protocol(error.to_string())
     }
 }
 
@@ -241,6 +266,7 @@ impl From<arkret_crypto::KeyBackupError> for Error {
 impl From<arkret_mls::MlsError> for Error {
     fn from(error: arkret_mls::MlsError) -> Self {
         match error {
+            arkret_mls::MlsError::CryptoSource(error) => error.into(),
             arkret_mls::MlsError::Protocol(message) => Self::Protocol(message),
             arkret_mls::MlsError::Crypto(message) => Self::Crypto(message),
             arkret_mls::MlsError::Mls(message) => Self::Mls(message),
@@ -248,7 +274,7 @@ impl From<arkret_mls::MlsError> for Error {
             arkret_mls::MlsError::Canonical(error) => error.into(),
             arkret_mls::MlsError::Identifier(error) => error.into(),
             arkret_mls::MlsError::Json(error) => Self::CanonicalJson(error),
-            _ => Self::Protocol(error.to_string()),
+            _ => Self::MlsSource(error),
         }
     }
 }
@@ -263,7 +289,7 @@ impl From<arkret_identity::IdentityError> for Error {
             arkret_identity::IdentityError::Identifier(error) => error.into(),
             arkret_identity::IdentityError::Signature(error) => error.into(),
             arkret_identity::IdentityError::Json(error) => Self::CanonicalJson(error),
-            _ => Self::Protocol(error.to_string()),
+            _ => Self::Identity(error),
         }
     }
 }
@@ -272,7 +298,7 @@ impl From<arkret_schema::SchemaError> for Error {
     fn from(error: arkret_schema::SchemaError) -> Self {
         match error {
             arkret_schema::SchemaError::Protocol(message) => Self::Protocol(message),
-            _ => Self::Protocol(error.to_string()),
+            _ => Self::Schema(error),
         }
     }
 }
@@ -302,9 +328,8 @@ impl From<arkret_http_client::Error> for Error {
             arkret_http_client::Error::Signature(source) => source.into(),
             arkret_http_client::Error::Identifier(source) => source.into(),
             arkret_http_client::Error::Json(source) => source.into(),
-            #[cfg(not(target_arch = "wasm32"))]
             arkret_http_client::Error::Identity(source) => source.into(),
-            _ => Self::Protocol(error.to_string()),
+            _ => Self::Client(Box::new(error)),
         }
     }
 }

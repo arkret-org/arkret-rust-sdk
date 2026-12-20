@@ -29,3 +29,16 @@ pub use multibase::{
     sha256_multihash_base58btc,
 };
 pub use serde_helpers::*;
+
+/// Define a marker whose single serialized value is fixed by the wire contract.
+#[macro_export]
+macro_rules! string_marker {
+    ($name:ident, $variant:ident, $wire:literal) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+        #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+        pub enum $name {
+            #[serde(rename = $wire)]
+            $variant,
+        }
+    };
+}
