@@ -421,10 +421,11 @@ impl MlsJoinDeviceCheck {
 impl MlsJoinReservation {
     /// Bind the original producer proof as well as the content-addressed membership proposal.
     pub fn verify_member_event(&self, event: &Event) -> Result<()> {
-        if self.post_join_claim_max_count.is_some()
-            && !Uuid::parse_str(&self.admission_id)
-                .is_ok_and(|id| id.to_string() == self.admission_id)
-        {
+        if self.post_join_claim_max_count.is_some_and(|count| {
+            count != 1
+                || !Uuid::parse_str(&self.admission_id)
+                    .is_ok_and(|id| id.to_string() == self.admission_id)
+        }) {
             return Err(WireError::Protocol(
                 "ordinary single-use reservation needs its canonical compensation UUID".into(),
             ));

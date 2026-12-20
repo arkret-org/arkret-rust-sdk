@@ -240,6 +240,24 @@ fn event_proof_verifier_requires_the_explicit_realm_digest_suite() {
     )
     .unwrap();
     let jws = signer.sign_detached_jws(&binding);
+    let envelope = |carrier: &str| {
+        build_proof_envelope(
+            proof_kind::DETACHED_JWS,
+            proof.verification_method.clone(),
+            digest.clone(),
+            None,
+            None,
+            carrier,
+        )
+    };
+    let raw = proof.signature.as_deref().unwrap();
+    assert_eq!(envelope(raw).ed25519_signature().unwrap(), raw);
+    assert!(envelope(&jws).validate().is_err());
+    assert!(
+        envelope(&format!("eyJhbGciOiJFZDI1NTE5In0..{raw}"))
+            .validate()
+            .is_err()
+    );
     let mut invalid = proof.clone();
     invalid.signature = Some(jws.rsplit('.').next().unwrap().to_owned());
     assert!(verify_ed25519_event_binding(&invalid, &digest, &actor, &public_key).is_err());

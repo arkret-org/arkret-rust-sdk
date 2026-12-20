@@ -14,21 +14,35 @@ pub fn verify_mls_join_delegation_author(
     author_key: &[u8; 32],
     now: Timestamp,
 ) -> Result<(), WireError> {
+    if submission.mls_join_timeout_compensation.is_none() {
+        return Err(WireError::Protocol(
+            "missing escrowed timeout compensation".into(),
+        ));
+    }
+    verify_reserved_membership_author(submission, author_key, now)
+}
+
+/// Verify the original Human author and the live, single-use reservation.
+/// Before the join Commit exists the receipt alone binds this submission.
+/// Any attached compensation must also verify under the original author key.
+pub fn verify_reserved_membership_author(
+    submission: &EventAdmissionSubmission,
+    author_key: &[u8; 32],
+    now: Timestamp,
+) -> Result<(), WireError> {
     submission.validate()?;
     let required = || {
         WireError::Protocol(
-            "escrow verification needs the one-use membership submission and timeout compensation"
-                .into(),
+            "reserved membership requires its one-use receipt and device author".into(),
         )
     };
     let receipt = submission
         .mls_join_admission_receipt
         .as_deref()
         .ok_or_else(required)?;
-    let compensation = submission
-        .mls_join_timeout_compensation
-        .as_deref()
-        .ok_or_else(required)?;
+    if receipt.reservation.post_join_claim_max_count != Some(1) {
+        return Err(required());
+    }
     let event = &submission.event;
     let producer = event.account_device_producer()?.ok_or_else(required)?;
     let proof = event.producer_proof.as_ref().ok_or_else(required)?;
@@ -37,10 +51,10 @@ pub fn verify_mls_join_delegation_author(
         .binds_device(&producer.account_id.principal_id, &producer.device_id)
         || event.actor_id.as_account_id() != Some(&producer.account_id)
         || now < receipt.receipt.issued_at
-        || now >= compensation.expires_at
+        || now >= receipt.reservation.expires_at
     {
         return Err(WireError::Protocol(
-            "timeout compensation differs from the original author or reservation window".into(),
+            "reserved membership differs from the original author or reservation window".into(),
         ));
     }
     let key = PublicKeyMaterial::Ed25519Raw {
@@ -51,17 +65,15 @@ pub fn verify_mls_join_delegation_author(
         &crate::ProducerVerificationContext {
             actor: event.actor_id.clone(),
             verification_method: proof.verification_method.clone(),
-            public_key: key.clone(),
+            public_key: key,
             digest_suite: event.event_id.digest_suite_code().digest_suite(),
         },
     )
     .map_err(|e| WireError::Protocol(e.to_string()))?;
-    verify_ed25519_raw_transcript_signature(
-        &compensation.signing_bytes()?,
-        compensation.signature.as_str(),
-        &key,
-    )
-    .map_err(|e| WireError::Protocol(e.to_string()))
+    if let Some(compensation) = submission.mls_join_timeout_compensation.as_deref() {
+        verify_mls_join_timeout_compensation_signature(compensation, author_key)?;
+    }
+    Ok(())
 }
 
 /// Verify a standalone `MlsJoinTimeoutCompensation` signature against the
