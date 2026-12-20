@@ -26,7 +26,6 @@ pub fn verify_principal_locator(
     now: Timestamp,
 ) -> Result<()> {
     use arkret_models_kernel::governance::invite_addressing::PrincipalLocatorProofPurpose;
-    use arkret_signatures::Ed25519DetachedJwsVerifier;
     let invalid = || IdentityError::Protocol("invalid principal locator acceptance".into());
     locator.validate_minimal().map_err(wire)?;
     if &locator.account_id != expected
@@ -67,21 +66,11 @@ pub fn verify_principal_locator(
         )
         .map_err(|_| invalid())?;
         let transcript = locator.proof_signing_bytes(proof).map_err(wire)?;
-        match (proof.signature.as_deref(), proof.jws.as_deref()) {
-            (Some(signature), None) => {
-                arkret_signatures::proof::verify_ed25519_raw_transcript_signature(
-                    &transcript,
-                    signature,
-                    &key.public_key,
-                )
-            }
-            (None, Some(jws)) => Ed25519DetachedJwsVerifier::new().verify_detached_jws(
-                jws,
-                &transcript,
-                &key.public_key,
-            ),
-            _ => return Err(invalid()),
-        }
+        arkret_signatures::proof::verify_ed25519_raw_transcript_signature(
+            &transcript,
+            proof.signature.as_deref().ok_or_else(invalid)?,
+            &key.public_key,
+        )
         .map_err(|_| invalid())?;
     }
     Ok(())

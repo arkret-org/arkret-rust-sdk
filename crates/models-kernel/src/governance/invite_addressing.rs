@@ -290,8 +290,11 @@ impl PrincipalLocator {
                 || proof.payload_digest.as_ref() != Some(&digest)
                 || proof.created_at < self.issued_at
                 || proof.created_at >= self.expires_at
-                || !matches!((proof.signature.as_deref(), proof.jws.as_deref()),
-                    (Some(value), None) | (None, Some(value)) if !value.is_empty())
+                || proof.jws.is_some()
+                || !proof
+                    .signature
+                    .as_deref()
+                    .is_some_and(arkret_wire::is_raw_ed25519_signature)
             {
                 return Err(WireError::Protocol(
                     "invalid principal locator proof".into(),

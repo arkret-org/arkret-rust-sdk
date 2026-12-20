@@ -281,10 +281,13 @@ fn idempotency_is_an_http_header_and_cannot_appear_in_the_body() {
 }
 
 fn delivery_body() -> Value {
+    sign_delivery_body(delivery_body_seed())
+}
+
+fn sign_delivery_body(mut value: Value) -> Value {
     use arkret_models_identity::ResolvedSignerKey;
     use arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact;
     use arkret_wire::{CommittedEventRef, CurrentRevision, StreamCommitId};
-    let mut value = delivery_body_seed();
     let mut event: arkret_wire::Event =
         serde_json::from_value(value["invite_event"].clone()).unwrap();
     let mut commit: arkret_wire::StreamCommit =
@@ -512,11 +515,80 @@ fn independently_signed_locators_project_to_distinct_private_commitments() {
         assert!(serde_json::from_value::<IntroductionEvidence>(case["delivery"].clone()).is_err());
         locator.proofs[0].proof.jws = Some("unexpected.second.encoding".into());
         assert!(locator.delivery_reference().is_err());
+        let signature = locator.proofs[0].proof.signature.take().unwrap();
+        locator.proofs[0].proof.jws = Some(format!("eyJhbGciOiJFZDI1NTE5In0..{signature}"));
+        assert!(locator.delivery_reference().is_err());
         locator.proofs[0].proof.jws = None;
+        locator.proofs[0].proof.signature = Some("AA".into());
+        assert!(locator.delivery_reference().is_err());
+        locator.proofs[0].proof.signature = Some(signature);
         locator.locator_ref_digest = locator.payload_digest().unwrap();
         assert!(locator.delivery_reference().is_err());
     }
     assert!(previous.is_some());
+}
+
+#[test]
+fn locator_redispatch_preserves_the_signed_target_without_disclosing_the_original_to_peers() {
+    use arkret_models_kernel::governance::invite_addressing::{
+        IntroductionEvidence, PrincipalLocator, SelfInviteDispatchRequestBody,
+    };
+    let fixture: Value = serde_json::from_slice(
+        &fs::read(artifacts_dir().join("fixtures/invite-new-source-quota-fixture.json")).unwrap(),
+    )
+    .unwrap();
+    let locator = |i: usize| -> PrincipalLocator {
+        serde_json::from_value(fixture["locator_delivery"]["same_account"][i]["original"].clone())
+            .unwrap()
+    };
+    let first = locator(0);
+    let other = locator(1);
+    assert_eq!(first.account_id, other.account_id);
+    let evidence = IntroductionEvidence::LocatorRef {
+        principal_locator: first.clone(),
+    };
+    let mut seed = delivery_body_seed();
+    seed["invite_address"] = serde_json::to_value(first.invite_address()).unwrap();
+    seed["introduction_evidence"] =
+        serde_json::to_value(evidence.delivery_evidence().unwrap()).unwrap();
+    let mut peer = sdk_parse(&sign_delivery_body(seed)).unwrap();
+    peer.validate_for_submission().unwrap();
+    let mut request = SelfInviteDispatchRequestBody {
+        schema: peer.schema.clone(),
+        invite_address: first.invite_address(),
+        introduction_evidence: evidence,
+        signed_invite_event: Some(peer.invite_event.clone()),
+        invite_id: None,
+        service_resolution: None,
+    };
+    request.validate_minimal().unwrap();
+    let alternate = IntroductionEvidence::LocatorRef {
+        principal_locator: other,
+    };
+    request.introduction_evidence = alternate.clone();
+    assert!(request.validate_minimal().is_err());
+    request.introduction_evidence = IntroductionEvidence::LocatorRef {
+        principal_locator: first.clone(),
+    };
+    request.invite_id = Some(arkret_wire::InviteId::from_event_id(
+        &peer.invite_event.event_id,
+    ));
+    assert!(request.validate_minimal().is_err());
+    request.signed_invite_event = None;
+    request.validate_minimal().unwrap();
+    assert_eq!(
+        peer.introduction_evidence,
+        request.introduction_evidence.delivery_evidence().unwrap()
+    );
+    request.service_resolution = Some(first.service_resolution.clone());
+    assert!(request.validate_minimal().is_err());
+    let peer_json = serde_json::to_string(&peer).unwrap();
+    assert!(!peer_json.contains(first.locator_ref_digest.as_str()));
+    assert!(!peer_json.contains(first.proofs[0].proof.signature.as_deref().unwrap()));
+    let event_json = serde_json::to_string(&peer.invite_event).unwrap();
+    assert!(!event_json.contains(first.delivery_reference().unwrap().as_str()));
+    peer.introduction_evidence = alternate.delivery_evidence().unwrap();
+    assert!(peer.validate_for_submission().is_err());
 }
 
 #[test]
