@@ -5,6 +5,7 @@
 // all sign or verify with it, and only some of them enable `webvh`.
 pub mod eddsa_jcs_2022;
 pub mod http_signature;
+pub mod internal_introspection;
 pub mod generated {
     pub mod http_signature_contract;
 }
