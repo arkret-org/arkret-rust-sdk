@@ -5,8 +5,9 @@
 // Entries: id_kinds=35, special_forms=16, actions=145, approval_carriers=4, schemas=235,
 // account_data_patterns=23
 
-use crate::{CapabilityActionId, SchemaId, event_kind_str};
 use serde::{Deserialize, Serialize};
+
+use crate::{CapabilityActionId, SchemaId, event_kind_str};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IdKindDescriptor {
