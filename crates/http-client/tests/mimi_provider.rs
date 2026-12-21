@@ -34,7 +34,7 @@ fn scope() -> ScopeRef {
     }
 }
 fn proof() -> PayloadProof {
-    serde_json::from_value(json!({"verification_method":"did:web:alice.example#device-1", "payload_digest":format!("sha256:{}","0".repeat(64)),"created_at":arkret_canonical::format_timestamp_canonical(arkret_canonical::Timestamp::now()),"domain":"ak:trust_domain:station.example","audience":"ak:did_core:web:station.example","signature":"A".repeat(86)})).unwrap()
+    serde_json::from_value(json!({"verification_method":"did:web:alice.example#device-1", "created_at":arkret_canonical::format_timestamp_canonical(arkret_canonical::Timestamp::now()),"domain":"ak:trust_domain:station.example","audience":"ak:did_core:web:station.example","signature":"A".repeat(86)})).unwrap()
 }
 fn trust_domain() -> arkret_wire::TrustDomainId {
     "ak:trust_domain:testing.example".parse().unwrap()
@@ -87,20 +87,11 @@ fn key_material_fixture_keeps_milliseconds_at_whole_seconds() {
 }
 fn request_consent() -> MimiRequestConsentRequestBody {
     let mut v:MimiRequestConsentRequestBody=serde_json::from_value(json!({"requester_actor_id":actor(),"holder_account_id":AccountId::new(core("bob"),core("station")),"purpose":"voice_call","proofs":[proof()]})).unwrap();
-    v.proofs[0].payload_digest = Some(v.payload_digest().unwrap());
-    v.proofs[0].signature = Some(
-        arkret_signatures::jws::sign_jws_ed25519(
-            &v.unsigned_proof_binding_bytes(&v.proofs[0].unsigned())
-                .unwrap(),
-            &SigningKey::from_bytes(&[4; 32]),
-        )
-        .unwrap()
-        .split_once("..")
-        .unwrap()
-        .1
-        .to_owned(),
-    );
-    v.proofs[0].jws = None;
+    let proof = v.proofs[0].unsigned_with_digest(v.payload_digest().unwrap());
+    let transcript = v.unsigned_proof_binding_bytes(&proof).unwrap();
+    let signature = SigningKey::from_bytes(&[4; 32]).sign(&transcript);
+    v.proofs[0].signature = Some(arkret_canonical::base64url_encode(signature.to_bytes()));
+    assert_eq!(v.proof_binding_bytes(&v.proofs[0]).unwrap(), transcript);
     v
 }
 fn update_consent() -> MimiUpdateConsentRequestBody {
@@ -140,20 +131,11 @@ fn update_consent() -> MimiUpdateConsentRequestBody {
         reason: None,
         expires_at: None,
     };
-    v.signature.payload_digest = Some(v.payload_digest().unwrap());
-    v.signature.signature = Some(
-        arkret_signatures::jws::sign_jws_ed25519(
-            &v.unsigned_signature_binding_bytes(&v.signature.unsigned())
-                .unwrap(),
-            &SigningKey::from_bytes(&[4; 32]),
-        )
-        .unwrap()
-        .split_once("..")
-        .unwrap()
-        .1
-        .to_owned(),
-    );
-    v.signature.jws = None;
+    let proof = v.signature.unsigned_with_digest(v.payload_digest().unwrap());
+    let transcript = v.unsigned_signature_binding_bytes(&proof).unwrap();
+    let signature = SigningKey::from_bytes(&[4; 32]).sign(&transcript);
+    v.signature.signature = Some(arkret_canonical::base64url_encode(signature.to_bytes()));
+    assert_eq!(v.signature_binding_bytes().unwrap(), transcript);
     v
 }
 fn room_request() -> MimiRoomUpdateRequestBody {
