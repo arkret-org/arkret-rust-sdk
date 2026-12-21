@@ -228,6 +228,24 @@ fn reserved_membership_precedes_claim_and_optional_compensation_is_always_verifi
     escrow.signature =
         Base64UrlString::new(signer.sign_raw_base64url(&escrow.signing_bytes().unwrap())).unwrap();
     submission.mls_join_timeout_compensation = Some(Box::new(escrow));
+    assert!(submission.validate().is_err());
+    let mut claim: arkret_wire::KeyPackageClaimAttestation = serde_json::from_value(
+        allocation["claim_outcome"]["claims"][0]["claim_attestation"].clone(),
+    )
+    .unwrap();
+    // This test verifies the author's key only. C's proof is verified separately at G.
+    claim.actor_id = submission.event.actor_id.clone();
+    submission.post_join_claim_attestation = Some(Box::new(claim));
+    let mut orphan_claim = submission.clone();
+    orphan_claim.mls_join_timeout_compensation = None;
+    assert!(orphan_claim.validate().is_err());
+    let mut unrelated = submission.clone();
+    unrelated
+        .post_join_claim_attestation
+        .as_mut()
+        .unwrap()
+        .target_membership_commit_id = None;
+    assert!(unrelated.validate().is_err());
     verify(&submission, issued).unwrap();
     verify_mls_join_delegation_author(&submission, &public, issued).unwrap();
     let mut orphan = submission.clone();

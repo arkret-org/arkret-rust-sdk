@@ -71,6 +71,15 @@ pub fn verify_reserved_membership_author(
     )
     .map_err(|e| WireError::Protocol(e.to_string()))?;
     if let Some(compensation) = submission.mls_join_timeout_compensation.as_deref() {
+        compensation.verify_post_join_claim(
+            receipt,
+            &compensation.join_commit_id,
+            submission
+                .post_join_claim_attestation
+                .as_deref()
+                .ok_or_else(required)?,
+            now,
+        )?;
         verify_mls_join_timeout_compensation_signature(compensation, author_key)?;
     }
     Ok(())

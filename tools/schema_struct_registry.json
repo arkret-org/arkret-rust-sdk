@@ -1,8 +1,12 @@
 {
   "mappings": [
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionEncryptedPayloadPlaintext",
-      "schema": "event-payload.schema.json#/$defs/reaction_encrypted_payload_plaintext"
+      "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionAddEncryptedPayloadPlaintext",
+      "schema": "event-payload.schema.json#/$defs/reaction_add_encrypted_payload_plaintext"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionRemoveEncryptedPayloadPlaintext",
+      "schema": "event-payload.schema.json#/$defs/reaction_remove_encrypted_payload_plaintext"
     },
     {
       "rust_type": "crates/wire/src/recovery_policy_approval.rs::RecoveryPolicyApprovalRequestBody",

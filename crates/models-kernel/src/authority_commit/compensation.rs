@@ -139,9 +139,21 @@ impl MembershipCompensationOpening {
         let mut admission = EventAdmissionSubmission::new(self.member_event.clone());
         admission.mls_join_admission_receipt =
             Some(Box::new(self.mls_join_admission_receipt.clone()));
-        admission.mls_join_timeout_compensation = Some(Box::new(comp.clone()));
+        // An opening commits to the original receipt and execution, not a
+        // private escrow submission. It never contains the post-join claim.
         admission.validate()?;
-        if comp.join_commit_id != self.join_commit_ref
+        if reservation.post_join_claim_max_count != Some(1)
+            || self
+                .mls_join_admission_receipt
+                .commitment
+                .claim_attestation
+                .is_some()
+            || self
+                .member_event
+                .producer_proof
+                .as_ref()
+                .is_none_or(|proof| proof.verification_method != comp.verification_method)
+            || comp.join_commit_id != self.join_commit_ref
             || Some(&comp.realm_id) != self.member_event.scope_ref.as_realm_scope()
             || reduction.actor_id != self.member_event.actor_id
             || reduction.scope_ref != self.member_event.scope_ref

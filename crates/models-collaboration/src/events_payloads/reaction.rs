@@ -255,6 +255,11 @@ fn validate_reaction_fields(
     }
     if let Some(envelope) = &encrypted_payload {
         envelope.validate()?;
+        if envelope.content_type != "application/json" {
+            return Err(WireError::Protocol(
+                "an encrypted reaction requires application/json".to_owned(),
+            ));
+        }
         if !fixed_base64url_token(key, 43) {
             return Err(WireError::Protocol(
                 "an encrypted reaction outer key must be a 43-char unpadded base64url HMAC tag"
@@ -331,13 +336,83 @@ impl ReactionRemovePayload {
     }
 }
 
-/// Closed authenticated plaintext of an E2EE Reaction add or ciphertext-carrying
-/// ordinary key-based self-remove
-/// (`event-payload.schema.json#/$defs/reaction_encrypted_payload_plaintext`).
+fn validate_plaintext_fields(key: &str, annotation: Option<&str>) -> Result<()> {
+    if !(1..=128).contains(&key.chars().count())
+        || !arkret_canonical::canonical::is_nfc(key)
+        || fixed_base64url_token(key, 43)
+    {
+        return Err(WireError::Protocol(
+                "encrypted reaction plaintext key must be a 1..=128 NFC emoji or short tag, never a 43-char routing tag"
+                    .to_owned(),
+            ));
+    }
+    if let Some(annotation) = annotation
+        && (annotation.chars().count() > 2048 || !arkret_canonical::canonical::is_nfc(annotation))
+    {
+        return Err(WireError::Protocol(
+            "encrypted reaction plaintext annotation must be NFC and at most 2048 characters"
+                .to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+/// Counterpart: `event-payload.schema.json#/$defs/reaction_add_encrypted_payload_plaintext`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ReactionEncryptedPayloadPlaintext {
+pub struct ReactionAddEncryptedPayloadPlaintext {
+    pub key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReactionAddEncryptedPayloadPlaintextWire {
+    key: String,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    annotation: Option<String>,
+}
+
+impl ReactionAddEncryptedPayloadPlaintext {
+    pub fn validate(&self) -> Result<()> {
+        validate_plaintext_fields(&self.key, self.annotation.as_deref())
+    }
+
+    pub fn validate_for_event_kind(&self, kind: &EventKind, outer_key: &str) -> Result<()> {
+        self.validate()?;
+        if *kind != EventKind::ReactionAdd || self.key == outer_key {
+            return Err(WireError::Protocol(
+                "reaction plaintext does not match its Event kind or routing tag".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl<'de> Deserialize<'de> for ReactionAddEncryptedPayloadPlaintext {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let wire = ReactionAddEncryptedPayloadPlaintextWire::deserialize(deserializer)?;
+        let value = Self {
+            key: wire.key,
+            annotation: wire.annotation,
+        };
+        value.validate().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}
+
+/// Counterpart: `event-payload.schema.json#/$defs/reaction_remove_encrypted_payload_plaintext`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct ReactionRemoveEncryptedPayloadPlaintext {
     pub key: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation: Option<String>,
@@ -347,7 +422,7 @@ pub struct ReactionEncryptedPayloadPlaintext {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ReactionEncryptedPayloadPlaintextWire {
+struct ReactionRemoveEncryptedPayloadPlaintextWire {
     key: String,
     #[serde(
         default,
@@ -361,26 +436,9 @@ struct ReactionEncryptedPayloadPlaintextWire {
     remove_add_event_ids: Option<Vec<EventId>>,
 }
 
-impl ReactionEncryptedPayloadPlaintext {
+impl ReactionRemoveEncryptedPayloadPlaintext {
     pub fn validate(&self) -> Result<()> {
-        if !(1..=128).contains(&self.key.chars().count())
-            || !arkret_canonical::canonical::is_nfc(&self.key)
-            || fixed_base64url_token(&self.key, 43)
-        {
-            return Err(WireError::Protocol(
-                "encrypted reaction plaintext key must be a 1..=128 NFC emoji or short tag, never a 43-char routing tag"
-                    .to_owned(),
-            ));
-        }
-        if let Some(annotation) = &self.annotation
-            && (annotation.chars().count() > 2048
-                || !arkret_canonical::canonical::is_nfc(annotation))
-        {
-            return Err(WireError::Protocol(
-                "encrypted reaction plaintext annotation must be NFC and at most 2048 characters"
-                    .to_owned(),
-            ));
-        }
+        validate_plaintext_fields(&self.key, self.annotation.as_deref())?;
         if let Some(hints) = &self.remove_add_event_ids
             && (hints.is_empty()
                 || hints.len() > 128
@@ -400,31 +458,20 @@ impl ReactionEncryptedPayloadPlaintext {
 
     pub fn validate_for_event_kind(&self, kind: &EventKind, outer_key: &str) -> Result<()> {
         self.validate()?;
-        if self.key == outer_key {
+        if *kind != EventKind::ReactionRemove || self.key == outer_key {
             return Err(WireError::Protocol(
-                "encrypted reaction plaintext key must not repeat the outer routing tag".to_owned(),
+                "reaction plaintext does not match its Event kind or routing tag".into(),
             ));
         }
-        match *kind {
-            EventKind::ReactionAdd if self.remove_add_event_ids.is_some() => {
-                Err(WireError::Protocol(
-                    "ak.reaction.add plaintext forbids remove_add_event_ids".to_owned(),
-                ))
-            }
-            EventKind::ReactionAdd | EventKind::ReactionRemove => Ok(()),
-            _ => Err(WireError::Protocol(
-                "reaction plaintext is valid only for ak.reaction.add or ak.reaction.remove"
-                    .to_owned(),
-            )),
-        }
+        Ok(())
     }
 }
 
-impl<'de> Deserialize<'de> for ReactionEncryptedPayloadPlaintext {
+impl<'de> Deserialize<'de> for ReactionRemoveEncryptedPayloadPlaintext {
     fn deserialize<D: serde::Deserializer<'de>>(
         deserializer: D,
     ) -> std::result::Result<Self, D::Error> {
-        let wire = ReactionEncryptedPayloadPlaintextWire::deserialize(deserializer)?;
+        let wire = ReactionRemoveEncryptedPayloadPlaintextWire::deserialize(deserializer)?;
         let value = Self {
             key: wire.key,
             annotation: wire.annotation,

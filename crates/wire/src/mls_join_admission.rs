@@ -622,15 +622,32 @@ impl MlsJoinTimeoutCompensation {
         claim: &KeyPackageClaimAttestation,
         now: Timestamp,
     ) -> Result<()> {
+        self.validate_post_join_binding(receipt, claim)?;
+        if &self.join_commit_id != join
+            || claim.claimed_at > now
+            || now >= claim.expires_at
+            || now >= self.expires_at
+        {
+            return Err(WireError::Protocol(
+                "escrow is not live for the accepted membership".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn validate_post_join_binding(
+        &self,
+        receipt: &MlsJoinAdmissionReceipt,
+        claim: &KeyPackageClaimAttestation,
+    ) -> Result<()> {
         receipt.validate_linkage()?;
         self.validate_shape()?;
         let r = &receipt.reservation;
         if r.post_join_claim_max_count != Some(1)
             || self.realm_id != r.realm_id
             || self.expires_at != r.expires_at
-            || &self.join_commit_id != join
             || claim.leaf_allocation_digest.is_some()
-            || claim.target_membership_commit_id.as_ref() != Some(join)
+            || claim.target_membership_commit_id.as_ref() != Some(&self.join_commit_id)
             || claim.actor_id != r.target.actor_id
             || claim.endpoint != r.target.endpoint
             || claim.authorization_event_ref != r.target.authorization_event_ref
@@ -641,9 +658,8 @@ impl MlsJoinTimeoutCompensation {
             || self.claim_id != claim.claim_id
             || self.keypackage_ref.as_str() != claim.keypackage_ref.as_str()
             || claim.claimed_at < receipt.receipt.issued_at
-            || claim.claimed_at > now
-            || now >= claim.expires_at
-            || now >= self.expires_at
+            || claim.claimed_at >= claim.expires_at
+            || claim.claimed_at >= self.expires_at
         {
             return Err(WireError::Protocol(
                 "escrow differs from the live post-join claim".into(),

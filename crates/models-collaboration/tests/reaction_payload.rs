@@ -3,7 +3,8 @@
 use arkret_canonical::{DigestSuite, base64url_encode};
 use arkret_models_collaboration::events_payloads::ReactionPayload;
 use arkret_models_collaboration::events_payloads::reaction::{
-    ReactionEncryptedPayloadPlaintext, ReactionRemovePayload,
+    ReactionAddEncryptedPayloadPlaintext, ReactionRemoveEncryptedPayloadPlaintext,
+    ReactionRemovePayload,
 };
 use arkret_models_crypto::encrypted_envelope::{
     EncryptedEnvelope, EncryptedEnvelopeEncryptionContext, EncryptedEnvelopeRoutingContext,
@@ -61,11 +62,12 @@ fn encrypted_reaction_binds_the_key_and_exact_message_id() {
         serde_json::json!(routing.target_ref.event_id());
     assert!(serde_json::from_value::<ReactionPayload>(substituted_event_id).is_err());
 
-    let plaintext: ReactionEncryptedPayloadPlaintext = serde_json::from_value(serde_json::json!({
-        "key": "👍",
-        "annotation": "ship it"
-    }))
-    .unwrap();
+    let plaintext: ReactionAddEncryptedPayloadPlaintext =
+        serde_json::from_value(serde_json::json!({
+            "key": "👍",
+            "annotation": "ship it"
+        }))
+        .unwrap();
     plaintext
         .validate_for_event_kind(&arkret_wire::EventKind::ReactionAdd, &payload.key)
         .unwrap();
@@ -84,6 +86,24 @@ fn encrypted_reaction_rejects_a_different_individually_valid_message_target() {
     let event = EventId::from_digest(DigestSuite::Sha256, [8; 32]);
     payload.target_ref = MessageId::from_event_id(&event).to_string();
     rejects_typed_and_wire(payload);
+}
+
+#[test]
+fn encrypted_reaction_add_and_remove_only_accept_json_envelopes() {
+    let add = payload();
+    add.validate().unwrap();
+    ReactionRemovePayload::from(add.clone()).validate().unwrap();
+    for content_type in ["text/plain", "application/vnd.arkret.reaction+json"] {
+        let mut bad = add.clone();
+        bad.encrypted_payload.as_mut().unwrap().content_type = content_type.to_owned();
+        let remove = ReactionRemovePayload::from(bad.clone());
+        assert!(remove.validate().is_err());
+        assert!(
+            serde_json::from_value::<ReactionRemovePayload>(serde_json::to_value(remove).unwrap())
+                .is_err()
+        );
+        rejects_typed_and_wire(bad);
+    }
 }
 
 #[test]
@@ -181,10 +201,14 @@ fn reaction_plaintext_restricts_hints_to_remove_and_rejects_route_tags() {
     let ids: Vec<_> = (0..129)
         .map(|n| EventId::from_digest(DigestSuite::Sha256, [n; 32]))
         .collect();
-    let valid: ReactionEncryptedPayloadPlaintext = from_value(json!({
+    let valid: ReactionRemoveEncryptedPayloadPlaintext = from_value(json!({
         "key":"like", "remove_add_event_ids": &ids[..128]
     }))
     .unwrap();
+    assert!(
+        from_value::<ReactionAddEncryptedPayloadPlaintext>(serde_json::to_value(&valid).unwrap())
+            .is_err()
+    );
     valid
         .validate_for_event_kind(&EventKind::ReactionRemove, &route)
         .unwrap();
@@ -201,6 +225,7 @@ fn reaction_plaintext_restricts_hints_to_remove_and_rejects_route_tags() {
         json!({"key":"e\u{301}"}),
         json!({"key":route}),
     ] {
-        assert!(from_value::<ReactionEncryptedPayloadPlaintext>(invalid).is_err());
+        assert!(from_value::<ReactionAddEncryptedPayloadPlaintext>(invalid.clone()).is_err());
+        assert!(from_value::<ReactionRemoveEncryptedPayloadPlaintext>(invalid).is_err());
     }
 }

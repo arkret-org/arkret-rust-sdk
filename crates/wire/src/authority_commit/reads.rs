@@ -13,7 +13,7 @@ impl AuthoritySubmitRequestBody {
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Event(submission) => {
-                submission.validate()?;
+                submission.validate_initial_admission()?;
                 if submission.event.kind == crate::EventKind::MlsGenesis
                     && submission.mls_group_state_material.is_none()
                 {
