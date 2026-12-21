@@ -85,7 +85,8 @@ pub fn verify_endpoint_liveness_attestation(
         .try_into()
         .map_err(|_| arkret_wire::WireError::Protocol("invalid liveness signature size".into()))?;
     let sig = ed25519_dalek::Signature::from_bytes(&sig_bytes);
-    station_key
+    crate::native_ed25519_key(station_key.as_bytes())
+        .map_err(|e| arkret_wire::WireError::Protocol(e.to_string()))?
         .verify_strict(&attestation.signing_bytes()?, &sig)
         .map_err(|_| {
             arkret_wire::WireError::Protocol(
@@ -188,7 +189,7 @@ pub fn verify_endpoint_liveness_with_key_material(
     let bytes = station_key
         .ed25519_bytes()
         .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
-    let key = VerifyingKey::from_bytes(&bytes)
+    let key = crate::native_ed25519_key(&bytes)
         .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
     verify_endpoint_liveness_attestation(
         attestation,

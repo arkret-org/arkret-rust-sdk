@@ -24,7 +24,6 @@ pub enum SelfAuthoritySubmitResponseBody {
     Ordinary(arkret_wire::AuthoritySubmitResponseBody),
     OrdinaryRealmBootstrap(OrdinaryRealmBootstrapAcceptanceOutcome),
     DirectConversationFounding(DirectConversationFoundingAcceptanceOutcome),
-    MembershipCompensation(MembershipCompensationAcceptanceOutcome),
 }
 
 impl SelfAuthoritySubmitResponseBody {
@@ -33,7 +32,6 @@ impl SelfAuthoritySubmitResponseBody {
             Self::Ordinary(value) => value.validate_shape(),
             Self::OrdinaryRealmBootstrap(value) => value.validate(),
             Self::DirectConversationFounding(value) => value.validate(),
-            Self::MembershipCompensation(value) => value.validate(),
         }
     }
 
@@ -52,9 +50,6 @@ impl SelfAuthoritySubmitResponseBody {
             ) | (
                 SelfAuthoritySubmitRequestBody::DirectConversationFounding(_),
                 Self::DirectConversationFounding(_)
-            ) | (
-                SelfAuthoritySubmitRequestBody::MembershipCompensation(_),
-                Self::MembershipCompensation(_)
             )
         );
 

@@ -119,7 +119,7 @@ pub fn verify_device_pairing_target_proof(
         .ok_or(DevicePairingProofError::UnsupportedKey)?;
     let public_key = arkret_canonical::decode_ed25519_multibase(multibase)
         .map_err(|_| DevicePairingProofError::UnsupportedKey)?;
-    let verifying_key = ed25519_dalek::VerifyingKey::from_bytes(&public_key)
+    let verifying_key = crate::native_ed25519_key(&public_key)
         .map_err(|_| DevicePairingProofError::UnsupportedKey)?;
     let SignatureMaterial::NonEmptyString(signature) = &attestation.device_signature else {
         return Err(DevicePairingProofError::InvalidTargetProofSignatureShape);
@@ -212,7 +212,7 @@ pub fn verify_device_pairing_candidate_pop(
     let key_bytes: [u8; 32] = raw_key
         .try_into()
         .map_err(|_| DevicePairingProofError::UnsupportedKey)?;
-    let verifying_key = ed25519_dalek::VerifyingKey::from_bytes(&key_bytes)
+    let verifying_key = crate::native_ed25519_key(&key_bytes)
         .map_err(|_| DevicePairingProofError::UnsupportedKey)?;
     let raw_sig = URL_SAFE_NO_PAD
         .decode(pop.candidate_pop_signature.as_str())
@@ -260,7 +260,10 @@ pub fn verify_device_pairing_create(
     if now < proof.issued_at || now - proof.issued_at >= jiff::SignedDuration::from_secs(300) {
         return Err(DevicePairingProofError::Expired);
     }
-    if pop.candidate_issued_at > now + jiff::SignedDuration::from_secs(60)
+    if !arkret_wire::protocol_time_tolerance_scenario_descriptor(
+        arkret_wire::ProtocolTimeToleranceScenario::CandidateIssue,
+    )
+    .accepts_signed_offset_ms(pop.candidate_issued_at.as_millisecond() - now.as_millisecond())
         || now - pop.candidate_issued_at >= jiff::SignedDuration::from_secs(300)
     {
         return Err(DevicePairingProofError::Expired);

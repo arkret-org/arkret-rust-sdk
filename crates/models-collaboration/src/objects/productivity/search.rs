@@ -199,6 +199,19 @@ impl FileTransferRecord {
             }
         }
         self.access.validate()?;
+        match (&self.access.visibility, &self.encryption.key_commitment) {
+            (FileTransferAccessVisibility::DeviceBound, Some(digest))
+                if digest.as_str().starts_with("sha256:") =>
+            {
+                ()
+            }
+            (FileTransferAccessVisibility::ActorPrivate, None) => (),
+            _ => {
+                return Err(WireError::Protocol(
+                    "invalid file-transfer key commitment".into(),
+                ));
+            }
+        }
         self.encryption.validate()?;
         if let Some(segment_bytes) = self.encryption.segment_bytes {
             arkret_models_crypto::stream_segment_count(self.plaintext_size_bytes, segment_bytes)?;

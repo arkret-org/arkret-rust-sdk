@@ -246,6 +246,7 @@ pub fn participant_binding_signing_input(
 #[derive(Clone, Debug)]
 pub struct VerifiedCallParticipant {
     event_digest: String,
+    expires_at: Timestamp,
     service_id: DidCoreId,
     issuer_key: [u8; 32],
     issuer_history: Option<arkret_models_identity::AuthenticatedServiceResolution>,
@@ -313,6 +314,7 @@ impl VerifiedCallParticipant {
             ));
         }
         Ok(Some(Self {
+            expires_at: binding.expires_at,
             event_digest: arkret_models_collaboration::call_invitation::canonical_request_digest(
                 event,
             )?,
@@ -322,8 +324,15 @@ impl VerifiedCallParticipant {
         }))
     }
 
-    pub fn binds(&self, event: &arkret_wire::Event, current_service: &DidCoreId) -> bool {
-        &self.service_id == current_service
+    pub fn binds(
+        &self,
+        event: &arkret_wire::Event,
+        current_service: &DidCoreId,
+        committed_at: Timestamp,
+    ) -> bool {
+        committed_at < self.expires_at
+            && event.created_at < self.expires_at
+            && &self.service_id == current_service
             && arkret_models_collaboration::call_invitation::canonical_request_digest(event)
                 .is_ok_and(|digest| digest == self.event_digest)
     }
@@ -461,12 +470,14 @@ fn verify_issuer_signature(
         ))
     })?;
     let signature = Signature::from_bytes(&sig_array);
-    key.verify_strict(signing_input, &signature).map_err(|err| {
-        Error::Protocol(format!(
-            "{}: {what} signature verification failed: {err}",
-            arkret_wire::ReasonCode::TOKEN_ISSUER_UNAUTHORISED
-        ))
-    })
+    crate::native_ed25519_key(key.as_bytes())?
+        .verify_strict(signing_input, &signature)
+        .map_err(|err| {
+            Error::Protocol(format!(
+                "{}: {what} signature verification failed: {err}",
+                arkret_wire::ReasonCode::TOKEN_ISSUER_UNAUTHORISED
+            ))
+        })
 }
 
 /// Verify a media token-exchange response against the issuing request and the

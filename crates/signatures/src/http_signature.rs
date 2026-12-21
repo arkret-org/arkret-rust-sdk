@@ -397,13 +397,18 @@ impl SignatureVerificationPolicy {
 
     /// Configure accepted clock skew around `created`.
     pub fn max_clock_skew_seconds(mut self, seconds: i64) -> Self {
-        self.max_clock_skew_seconds = seconds.max(0);
+        let ceiling = arkret_wire::protocol_time_tolerance_scenario_descriptor(
+            arkret_wire::ProtocolTimeToleranceScenario::HttpSignature,
+        )
+        .tolerance_ms()
+            / 1000;
+        self.max_clock_skew_seconds = seconds.clamp(0, ceiling);
         self
     }
 
     /// Configure the maximum accepted `expires - created` lifetime.
     pub fn max_validity_window_seconds(mut self, seconds: i64) -> Self {
-        self.max_validity_window_seconds = seconds.max(0);
+        self.max_validity_window_seconds = seconds.clamp(0, HTTP_SIGNATURE_MAX_LIFETIME_SECONDS);
         self
     }
 

@@ -249,6 +249,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Code(ErrorCode::SessionGrantReplayIndeterminate),
     ],
+    // ak.gate.station.endpoint_reconfirmation.command.exchange.v1
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.open.device_pairing.read.resolve.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.open.device_pairing.read.status.v1
@@ -960,8 +962,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DirectConversationUnavailable),
     ],
-    // ak.self.endpoint_reconfirmation.command.exchange.v1
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.self.endpoint_reconfirmation.command.register.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.self.events.command.submit.v1
@@ -988,7 +988,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::IdentityMethodEvidenceInvalid),
         OperationSpecificError::Reason(ReasonCode::InvalidMembershipTransition),
-        OperationSpecificError::Code(ErrorCode::MembershipCompensationConflict),
         OperationSpecificError::Code(ErrorCode::PolicyRevisionRollback),
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
         OperationSpecificError::Code(ErrorCode::Quarantine),
@@ -1664,6 +1663,49 @@ pub(crate) const RECOVERY_RULES: &[crate::recovery::Rule] = &[
         request: &[],
         response: &[],
         action: "prompt_explicit_account_reactivation_or_erasure",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.self.account_data.entry.command.dismiss.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "cas_conflict",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &[
+            "account_data_key",
+            "dismiss_entry_key",
+            "expected_entry_revision",
+        ],
+        response: &["account_data_key", "current_revision", "current_entry"],
+        action: "review_current_register_before_dismissal",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.self.agent.action_request.command.settle.v1",
+        mode: "session_grant",
+        status: 409,
+        code: "cas_conflict",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["attestation"],
+        response: &[],
+        action: "read_exact_decision_before_settlement",
+        automatic: false,
+    },
+    crate::recovery::Rule {
+        operation: "ak.peer.agent.action_request.command.settle.v1",
+        mode: "service_signature",
+        status: 409,
+        code: "cas_conflict",
+        reason: None,
+        kind: None,
+        entry: None,
+        request: &["attestation"],
+        response: &[],
+        action: "read_exact_decision_before_settlement",
         automatic: false,
     },
 ];

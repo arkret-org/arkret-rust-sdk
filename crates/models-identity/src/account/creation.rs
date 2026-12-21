@@ -541,7 +541,12 @@ impl AccountErasureRecoverRequestBody {
     }
 
     pub fn is_fresh(&self, now: Timestamp) -> bool {
-        (-30_000..60_000).contains(&(now.as_millisecond() - self.issued_at.as_millisecond()))
+        let delta = self.issued_at.as_millisecond() - now.as_millisecond();
+        arkret_wire::protocol_time_tolerance_scenario_descriptor(
+            arkret_wire::ProtocolTimeToleranceScenario::ErasureRecover,
+        )
+        .accepts_signed_offset_ms(delta)
+            && delta > -60_000
     }
 }
 

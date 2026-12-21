@@ -1,6 +1,5 @@
 //! Ed25519 backend for generic non-Event detached payload signatures.
 
-use arkret_canonical::base64url::{base64url_decode, base64url_encode};
 use arkret_canonical::canonical;
 use arkret_wire::{
     Did, DidUrl, Hash, PayloadSignature, PayloadSigner, Result as WireResult, WireError,
@@ -65,19 +64,14 @@ impl PayloadSigner for Ed25519PayloadSigner {
             verification_method: self.kid.clone(),
             payload_digest,
             created_at: arkret_canonical::Timestamp::now(),
-            jws: crate::proof::ed25519_jws::detached_jws_over(&self.signing_key, canonical_bytes),
+            signature: crate::sign_native_ed25519(&self.signing_key, canonical_bytes),
         })
     }
 }
 
 impl EventSigner for Ed25519PayloadSigner {
     fn sign(&self, bytes: &[u8]) -> std::result::Result<Vec<u8>, SignerError> {
-        let signing_input = crate::proof::ed25519_jws::detached_signing_input(bytes);
-        Ok(self
-            .signing_key
-            .sign(signing_input.as_bytes())
-            .to_bytes()
-            .to_vec())
+        Ok(self.signing_key.sign(bytes).to_bytes().to_vec())
     }
 
     fn sign_event_binding(&self, bytes: &[u8]) -> std::result::Result<Vec<u8>, SignerError> {
@@ -104,29 +98,12 @@ pub fn verify_ed25519_payload_signature(
             "payload_digest does not match canonical payload bytes".to_owned(),
         ));
     }
-    let parts: Vec<_> = signature.jws.split('.').collect();
-    if parts.len() != 3 || !parts[1].is_empty() {
-        return Err(Error::Protocol(
-            "detached JWS must contain an empty payload segment".to_owned(),
-        ));
-    }
-    let header: serde_json::Value = arkret_canonical::from_canonical_json_slice(
-        &base64url_decode(parts[0])
-            .map_err(|error| Error::Protocol(format!("invalid JWS header: {error}")))?,
+    crate::verify_ed25519_raw_transcript_signature(
+        canonical_bytes,
+        &signature.signature,
+        &crate::PublicKeyMaterial::Ed25519Raw {
+            bytes: verifying_key.to_bytes().to_vec(),
+        },
     )?;
-    if header != serde_json::json!({"alg": "Ed25519"}) {
-        return Err(Error::Protocol(
-            "detached JWS protected header must be exactly Ed25519".to_owned(),
-        ));
-    }
-    let bytes = base64url_decode(parts[2])
-        .map_err(|error| Error::Protocol(format!("invalid JWS signature: {error}")))?;
-    let bytes: [u8; 64] = bytes
-        .try_into()
-        .map_err(|_| Error::Protocol("Ed25519 signature must be 64 bytes".to_owned()))?;
-    let signature = ed25519_dalek::Signature::from_bytes(&bytes);
-    let signing_input = format!("{}.{}", parts[0], base64url_encode(canonical_bytes));
-    verifying_key
-        .verify_strict(signing_input.as_bytes(), &signature)
-        .map_err(|error| Error::Protocol(format!("Ed25519 signature verification failed: {error}")))
+    Ok(())
 }

@@ -3147,6 +3147,10 @@
       "schema": "cursor.schema.json"
     },
     {
+      "rust_type": "crates/wire/src/event_envelope.rs::MessageCreationContext",
+      "schema": "event-payload.schema.json#/$defs/message_revise_payload/properties/creation_context"
+    },
+    {
       "rust_type": "crates/wire/src/event_envelope.rs::SemanticRef",
       "schema": "event-envelope.schema.json#/$defs/semantic_ref"
     },

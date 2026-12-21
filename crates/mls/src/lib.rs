@@ -7,6 +7,7 @@
 
 #[cfg(feature = "extension-call")]
 pub mod call_recording;
+mod capacity;
 mod content_endpoint;
 mod error;
 pub mod exporter_kdf;
@@ -24,6 +25,7 @@ pub use arkret_policy::{
     AgentMlsLeafBindingError, AgentMlsSignerClaim, AgentMlsSignerView, AuthorGroupStateView,
     AuthorLeaf, AuthorLeafCredential, verify_ordinary_agent_mls_binding,
 };
+pub use capacity::*;
 pub use content_endpoint::content_endpoint_from_verified_roster;
 pub use error::MlsError;
 pub(crate) use error::Result;

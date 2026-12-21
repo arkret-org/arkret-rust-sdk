@@ -532,6 +532,11 @@ mod tests {
             if kind == EventKind::MessageRevise {
                 payload.as_object_mut().unwrap().remove("strand_id");
                 payload["message_id"] = json!(MessageId::from_event_id(&event_id(2)));
+                payload["creation_context"] = json!({
+                    "strand_id": StrandId::from_event_id(&event_id(3)),
+                    "created_by": event.actor_id,
+                    "created_at": "2026-01-01T00:00:00.000Z"
+                });
             } else {
                 payload["strand_id"] = json!(StrandId::from_event_id(&event_id(3)));
             }
@@ -555,6 +560,11 @@ mod tests {
         let message_id = MessageId::from_event_id(&event_id(1));
         revise.payload = serde_json::from_value(json!({
             "message_id": message_id,
+            "creation_context": {
+                "strand_id": StrandId::from_event_id(&event_id(3)),
+                "created_by": revise.actor_id,
+                "created_at": "2026-01-01T00:00:00.000Z"
+            },
             "content": {"kind": "ak.content.text", "body": "hello revised"},
             "reason": "typo"
         }))

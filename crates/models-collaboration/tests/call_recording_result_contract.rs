@@ -43,6 +43,7 @@ fn artifact() -> Value {
                 "recording_id":"recording-1","media_service_id":"ak:did_core:web:media.example",
                 "recording_start_event_id":start},
             "key_ref":{"algorithm":"MLS","group_state_ref":event_id(8)},
+            "key_commitment":format!("sha256:{}", "a".repeat(64)),
             "nonce_prefix":arkret_canonical::base64url_encode([0u8;19]),
             "segment_bytes":1024
         },
@@ -100,6 +101,17 @@ fn ready_roundtrips_the_single_complete_artifact() {
         serde_json::to_value(CallRecordingMetadata::ready(typed)).unwrap(),
         value["recording_transition"]["capture_metadata"]
     );
+}
+
+#[test]
+fn recording_commitment_is_required_in_the_signed_descriptor() {
+    let mut value = ready();
+    value["recording_transition"]["capture_metadata"]["artifact"]["encryption"]
+        .as_object_mut()
+        .unwrap()
+        .remove("key_commitment");
+    assert!(!schema_accepts(&value));
+    assert!(!sdk_accepts(value));
 }
 
 #[test]

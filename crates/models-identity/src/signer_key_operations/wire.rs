@@ -55,13 +55,6 @@ pub enum ResolvedKeyWire {
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         accepted_at: Timestamp,
     },
-    CompensationAccountDevice {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
-        key: ResolvedSignerKey,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        accepted_at: Timestamp,
-        compensation_basis_digest: arkret_wire::Hash,
-    },
     CompensationService {
         key: CurrentDeviceSigningKey,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -159,18 +152,6 @@ impl SignerKeyResolutionWire {
                     selector,
                     key,
                     accepted_at,
-                },
-                ResolvedKeyWire::CompensationAccountDevice {
-                    endpoint_bundle_id,
-                    key,
-                    accepted_at,
-                    compensation_basis_digest,
-                } => SignerKeyResolution::CompensationDeviceResolved {
-                    endpoint_bundle_id,
-                    selector,
-                    key,
-                    accepted_at,
-                    compensation_basis_digest,
                 },
                 ResolvedKeyWire::CompensationService {
                     key,
@@ -283,18 +264,6 @@ impl TryFrom<&SignerKeyResolution> for SignerKeyResolutionWire {
                 ghost_binding: ghost_binding.clone(),
                 key: key.clone(),
                 accepted_at: *accepted_at,
-            },
-            SignerKeyResolution::CompensationDeviceResolved {
-                endpoint_bundle_id,
-                key,
-                accepted_at,
-                compensation_basis_digest,
-                ..
-            } => ResolvedKeyWire::CompensationAccountDevice {
-                endpoint_bundle_id: endpoint_bundle_id.clone(),
-                key: key.clone(),
-                accepted_at: *accepted_at,
-                compensation_basis_digest: compensation_basis_digest.clone(),
             },
             SignerKeyResolution::CompensationStationResolved {
                 key,

@@ -12,7 +12,7 @@ use arkret_wire::{
     Did, DidCoreId, DidUrl, Event, EventKind, Hash, ProofContextId, RealmId,
     project_did_to_core_id,
 };
-use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -195,7 +195,7 @@ fn parse_agent_runtime_public_key(
             "agent runtime public_key.key must use canonical unpadded base64url".to_owned(),
         ));
     }
-    VerifyingKey::from_bytes(&raw_public_key).map_err(|_| {
+    crate::native_ed25519_key(&raw_public_key).map_err(|_| {
         Error::Protocol("agent runtime public_key.key must be an Ed25519 curve point".to_owned())
     })?;
     let public_key_digest =
@@ -325,7 +325,7 @@ pub fn verify_agent_runtime_key_claim(
             "agent runtime key claim has expired".to_owned(),
         ));
     }
-    let verifying_key = VerifyingKey::from_bytes(&raw_pk).map_err(|_| {
+    let verifying_key = crate::native_ed25519_key(&raw_pk).map_err(|_| {
         Error::Protocol("agent runtime claim public_key.key is not a valid Ed25519 key".to_owned())
     })?;
     let public_key_digest = Hash::new(canonical::sha256_digest(raw_pk)).map_err(Error::from)?;
@@ -519,7 +519,7 @@ pub fn verify_agent_birth_anchor(
         .strip_prefix("ak:did_core:key:")
         .ok_or_else(invalid)?;
     let bytes = arkret_canonical::decode_ed25519_multibase(multibase).map_err(|_| invalid())?;
-    let key = VerifyingKey::from_bytes(&bytes).map_err(|_| invalid())?;
+    let key = crate::native_ed25519_key(&bytes).map_err(|_| invalid())?;
     let raw = base64url_decode(proof.signature.as_str()).map_err(|_| invalid())?;
     if proof.signature_algorithm != "Ed25519"
         || &proof.requested_scope_digest != scope

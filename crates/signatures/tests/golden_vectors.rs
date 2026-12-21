@@ -33,7 +33,7 @@ fn detached_jws_protected_header_is_alg_ed25519_only() {
 
 #[cfg(feature = "signer")]
 #[test]
-fn payload_signer_and_generic_detached_jws_signer_share_one_header_and_signature() {
+fn payload_signer_and_generic_detached_jws_signer_share_raw_signature() {
     use arkret_identifiers::Did;
     use arkret_signatures::Ed25519PayloadSigner;
     use arkret_signatures::proof::{Ed25519DetachedJwsSigner, EventSigner};
@@ -54,18 +54,11 @@ fn payload_signer_and_generic_detached_jws_signer_share_one_header_and_signature
         Ed25519PayloadSigner::from_did_key_seed(seed, did, DidUrl::new(vm).unwrap());
     let signature = payload_signer.sign_payload(&canonical_bytes).unwrap();
 
-    // The JWS header segment MUST be the canonical alg=Ed25519 header.
-    let header_seg = signature.jws.split('.').next().unwrap();
-    assert_eq!(
-        header_seg, PROTECTED_HEADER_B64URL,
-        "payload JWS header drift"
-    );
-
     // The generic signer over the SAME bytes must produce the SAME raw
     // 64-byte signature (proving a single signing input across both paths).
     let detached_signer = Ed25519DetachedJwsSigner::from_seed(seed, vm);
     let detached_sig = detached_signer.sign(&canonical_bytes).unwrap();
-    let sig_seg = signature.jws.rsplit('.').next().unwrap();
+    let sig_seg = signature.signature;
     assert_eq!(
         base64url_encode(&detached_sig),
         sig_seg,

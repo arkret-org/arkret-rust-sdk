@@ -58,6 +58,7 @@ pub(super) fn parse_key_package_at(
         None => key_package_in.validate(provider.crypto(), ProtocolVersion::Mls10),
     }
     .map_err(mls_error)?;
+    super::require_leaf_signing_key(keypackage.leaf_node().signature_key().as_slice())?;
     if keypackage.ciphersuite() != ARKRET_MLS_CIPHERSUITE {
         return Err(Error::Protocol(format!(
             "{}: KeyPackage cipher suite has no active registry row",

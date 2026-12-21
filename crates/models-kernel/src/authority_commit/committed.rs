@@ -75,6 +75,19 @@ impl CommittedEventSubmission {
                     .into(),
             ));
         }
+        if event.kind == EventKind::CallState
+            && event.applet_id.is_none()
+            && matches!(event.actual_signer(), ActorId::Service { .. })
+            && event.payload.contains_key("roster_delta")
+            && !matches!(
+                self.producer_signer_fact,
+                Some(HistoricalProducerSignerFact::CallService(_))
+            )
+        {
+            return Err(WireError::Protocol(
+                "governor roster removal requires its original call signer fact".into(),
+            ));
+        }
         self.source_commit.validate_shape()?;
         match (
             &self.source_commit.producer_signer_fact_digest,
@@ -373,7 +386,8 @@ impl MembershipCompensationUnitSubmission {
             event.event_id.digest_suite_code().digest_suite(),
         )?;
         if event.kind != EventKind::MemberState
-            || event.executed_by.is_none()
+            || !matches!(event.executed_by, Some(ActorId::Service { .. }))
+            || event.actor_id.as_account_id().is_none()
             || event.authorization_ref.as_ref().map(|r| r.as_str())
                 != Some(arkret_wire::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1)
             || event.producer_proof.is_none()
@@ -388,91 +402,6 @@ impl MembershipCompensationUnitSubmission {
         {
             return Err(WireError::Protocol(
                 "compensation must execute the reserved self leave".into(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PeerAuthorityForwardCompensationRequestBody {
-    #[serde(rename = "submission_kind")]
-    pub branch: AuthorityForwardBranch,
-    /// Authenticated lineage origin for session-based forwarding. Absence
-    /// alone does not establish a sessionless authentication branch.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
-    )]
-    pub session_anchor_at: Option<arkret_canonical::Timestamp>,
-    pub atomic_submission: MembershipCompensationUnitSubmission,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "deserialize_service_resolutions"
-    )]
-    pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
-    )]
-    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
-}
-
-impl PeerAuthorityForwardCompensationRequestBody {
-    pub fn validate(&self) -> Result<()> {
-        self.atomic_submission.validate()?;
-        if self
-            .content_backup_sources
-            .as_ref()
-            .is_some_and(|sources| !sources.is_empty())
-        {
-            return Err(WireError::Protocol(
-                "membership compensation has no epoch-content backup sources".into(),
-            ));
-        }
-        validate_resolution_order(
-            &[],
-            self.producer_device_evidence.as_ref(),
-            &self.service_resolutions,
-        )?;
-        let event = &self.atomic_submission.event_submission.event;
-        let actual_device = validate_producer_device_evidence_presence(
-            event,
-            self.producer_device_evidence.as_ref(),
-        )?;
-        arkret_wire::validate_endpoint_auth_dictionary(
-            &self.endpoint_auth_bundles,
-            self.producer_device_evidence
-                .iter()
-                .map(|source| &source.endpoint_liveness_attestation.endpoint_bundle_id),
-        )?;
-        if !event
-            .executed_by
-            .as_ref()
-            .is_some_and(|executor| match executor {
-                ActorId::Account { .. } => actual_device.is_some(),
-                ActorId::Service { .. } => actual_device.is_none(),
-                ActorId::Realm { .. } | ActorId::Ghost { .. } => false,
-            })
-        {
-            return Err(WireError::Protocol(
-                "compensation requires its designated native executor".into(),
             ));
         }
         Ok(())
@@ -509,7 +438,6 @@ pub enum SelfAuthoritySubmitRequestBody {
     MlsCommit(MlsCommitSubmission),
     OrdinaryRealmBootstrap(OrdinaryRealmBootstrapUnitSubmission),
     DirectConversationFounding(DirectConversationFoundingUnitSubmission),
-    MembershipCompensation(MembershipCompensationUnitSubmission),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -519,7 +447,6 @@ pub enum SelfAuthoritySubmitHttpBody {
     MlsCommit(Box<arkret_wire::MlsCommitHttpBody>),
     OrdinaryRealmBootstrap(Box<OrdinaryRealmBootstrapHttpBody>),
     DirectConversationFounding(Box<DirectConversationFoundingHttpBody>),
-    MembershipCompensation(Box<MembershipCompensationUnitSubmission>),
 }
 
 impl SelfAuthoritySubmitRequestBody {
@@ -541,9 +468,6 @@ impl SelfAuthoritySubmitRequestBody {
             Self::DirectConversationFounding(v) => {
                 SelfAuthoritySubmitHttpBody::DirectConversationFounding(Box::new(v.http_body()))
             }
-            Self::MembershipCompensation(v) => {
-                SelfAuthoritySubmitHttpBody::MembershipCompensation(Box::new(v.clone()))
-            }
         }
     }
 }
@@ -560,9 +484,6 @@ impl SelfAuthoritySubmitHttpBody {
             }
             Self::DirectConversationFounding(v) => {
                 SelfAuthoritySubmitRequestBody::DirectConversationFounding(v.into_submission(key)?)
-            }
-            Self::MembershipCompensation(v) if key.is_none() => {
-                SelfAuthoritySubmitRequestBody::MembershipCompensation(*v)
             }
             _ => return Err(WireError::Protocol("unexpected Idempotency-Key".into())),
         };
@@ -606,7 +527,6 @@ impl SelfAuthoritySubmitRequestBody {
             }
             Self::OrdinaryRealmBootstrap(value) => value.validate(),
             Self::DirectConversationFounding(value) => value.validate(),
-            Self::MembershipCompensation(value) => value.validate(),
         }
     }
 }

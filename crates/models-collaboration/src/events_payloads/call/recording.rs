@@ -48,6 +48,7 @@ pub struct CallRecordingEncryption {
     pub exporter_label: String,
     pub context: CallRecordingEncryptionContext,
     pub key_ref: EncryptedAttachmentKeyRef,
+    pub key_commitment: arkret_wire::Hash,
     #[serde(deserialize_with = "deserialize_recording_nonce_prefix")]
     pub nonce_prefix: Base64UrlString,
     #[serde(deserialize_with = "deserialize_recording_segment_bytes")]
@@ -156,6 +157,9 @@ impl CallRecordingEncryption {
         self.context
             .origin
             .validate_for_scope(&self.context.scope_ref)?;
+        if !self.key_commitment.as_str().starts_with("sha256:") {
+            return schema_violation("capture key commitment must use SHA-256");
+        }
         self.key_ref.group_state_ref.event_id()?;
         Ok(())
     }
@@ -192,6 +196,9 @@ impl CallTranscriptEncryption {
         self.context
             .origin
             .validate_for_scope(&self.context.scope_ref)?;
+        if !self.key_commitment.as_str().starts_with("sha256:") {
+            return schema_violation("capture key commitment must use SHA-256");
+        }
         self.key_ref.group_state_ref.event_id()?;
         Ok(())
     }
@@ -421,6 +428,7 @@ pub struct CallTranscriptEncryption {
     pub exporter_label: String,
     pub context: CallTranscriptEncryptionContext,
     pub key_ref: EncryptedAttachmentKeyRef,
+    pub key_commitment: arkret_wire::Hash,
     #[serde(deserialize_with = "deserialize_recording_nonce_prefix")]
     pub nonce_prefix: Base64UrlString,
     #[serde(deserialize_with = "deserialize_recording_segment_bytes")]

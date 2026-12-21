@@ -157,7 +157,8 @@ where
     let mut signature_array = [0u8; 64];
     signature_array.copy_from_slice(&signature_bytes);
     let signature = Signature::from_bytes(&signature_array);
-    public_key
+    crate::native_ed25519_key(public_key.as_bytes())
+        .map_err(|_| SignatureError::InvalidPublicKey)?
         .verify_strict(&canonical_message, &signature)
         .map_err(|_| SignatureError::SignatureInvalid)?;
 
@@ -405,7 +406,8 @@ pub fn verify_signature(
     let mut arr = [0u8; 64];
     arr.copy_from_slice(&bytes);
     let signature = Signature::from_bytes(&arr);
-    public_key
+    crate::native_ed25519_key(public_key.as_bytes())
+        .map_err(|_| SignatureError::InvalidPublicKey)?
         .verify_strict(message, &signature)
         .map_err(|_| SignatureError::SignatureInvalid)
 }
@@ -418,7 +420,7 @@ pub fn public_key_from_bytes(bytes: &[u8]) -> Result<VerifyingKey, SignatureErro
     }
     let mut arr = [0u8; 32];
     arr.copy_from_slice(bytes);
-    VerifyingKey::from_bytes(&arr).map_err(|_| SignatureError::InvalidPublicKey)
+    crate::native_ed25519_key(&arr).map_err(|_| SignatureError::InvalidPublicKey)
 }
 
 /// Construct an Ed25519 signing key from a 32-byte seed.

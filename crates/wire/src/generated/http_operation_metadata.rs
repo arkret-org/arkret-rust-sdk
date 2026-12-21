@@ -149,9 +149,9 @@ const RESPONSES_200_210BA9E63F0A: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
+// - ak.gate.station.endpoint_reconfirmation.command.exchange.v1
 // - ak.open.device_pairing.read.status.v1
 // - ak.open.realm_authority_bundle.read.resolve.v1
-// - ak.self.endpoint_reconfirmation.command.exchange.v1
 const RESPONSES_200_2AD324AA1E8D: &[HttpResponseDescriptor] = &[
     ok_empty(200),
     problem(400),
@@ -1061,6 +1061,7 @@ impl ServiceOperationId {
             Self::GateAccountSessionGrantCommandIssueV1 => RESPONSES_200_6E00FF76980C,
             Self::GateAccountSessionGrantCommandRefreshV1 => RESPONSES_200_6E00FF76980C,
             Self::GateAccountSessionGrantCommandRevokeV1 => RESPONSES_200_C1DE4475F324,
+            Self::GateStationEndpointReconfirmationCommandExchangeV1 => RESPONSES_200_2AD324AA1E8D,
             Self::OpenDevicePairingReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::OpenDevicePairingReadStatusV1 => RESPONSES_200_2AD324AA1E8D,
             Self::OpenInviteLocatorReadResolveV1 => RESPONSES_200_B1EAA19D1EDE,
@@ -1168,7 +1169,6 @@ impl ServiceOperationId {
             Self::SelfDeviceMessagesCommandSendV1 => RESPONSES_200_FE702134D355,
             Self::SelfDeviceMessagesReadListV1 => RESPONSES_200_E26CBF9D92F2,
             Self::SelfDirectConversationReadResolveV1 => RESPONSES_200_FE702134D355,
-            Self::SelfEndpointReconfirmationCommandExchangeV1 => RESPONSES_200_2AD324AA1E8D,
             Self::SelfEndpointReconfirmationCommandRegisterV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfEventsCommandSubmitV1 => RESPONSES_200_2BABC3FEEA99,
             Self::SelfIdentityResolutionAuditReadListV1 => RESPONSES_200_7B9179E86C67,
@@ -1252,6 +1252,9 @@ impl ServiceOperationId {
             Self::GateAccountDevicePairingCommandCreateV1 => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
+            Self::GateStationEndpointReconfirmationCommandExchangeV1 => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
             Self::PeerAccountStatusCommandSubmitV1 => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
@@ -1307,9 +1310,6 @@ impl ServiceOperationId {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             Self::SelfDeviceMessagesCommandSendV1 => {
-                Some(IdempotencyCarrier::Header("Idempotency-Key"))
-            }
-            Self::SelfEndpointReconfirmationCommandExchangeV1 => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             Self::SelfEndpointReconfirmationCommandRegisterV1 => {

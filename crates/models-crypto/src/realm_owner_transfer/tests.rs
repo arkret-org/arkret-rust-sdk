@@ -84,7 +84,9 @@ fn finite_lookup_is_single_account_device_and_cannot_be_a_contact_lookup() {
     changed.relationship_basis = crate::keys::PeerKeysRelationshipBasis::Contact {};
     assert!(changed.validate().is_err());
     let mut changed = request;
-    changed.device_keys.push(changed.device_keys[0].clone());
+    changed
+        .device_key_selectors
+        .push(changed.device_key_selectors[0].clone());
     assert!(changed.validate().is_err());
     let mut null = query;
     null["owner_transfer_acceptance"] = serde_json::Value::Null;

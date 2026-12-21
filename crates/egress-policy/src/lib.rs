@@ -5,6 +5,8 @@
 //! answer before connecting.
 //! Redirects and other target changes must repeat the complete sequence.
 
+pub mod widget;
+
 use std::fmt;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 

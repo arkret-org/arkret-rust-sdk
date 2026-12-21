@@ -353,6 +353,14 @@ where
 impl EventAdmissionSubmission {
     /// Public first admission never carries the later private escrow.
     pub fn validate_initial_admission(&self) -> Result<()> {
+        if self.event.authorization_ref.as_ref().is_some_and(|source| {
+            source.as_str() == crate::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1
+        }) {
+            return Err(WireError::ProtocolCode {
+                code: crate::ErrorCode::SchemaViolation,
+                message: "timeout compensation is internal to the executing governor".into(),
+            });
+        }
         self.validate()
     }
 

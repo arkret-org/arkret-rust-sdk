@@ -155,7 +155,7 @@ pub fn decode_ed25519_public_key_material(material: &str) -> Result<VerifyingKey
         .map_err(|error| JwsVerifyError::PublicKeyParse {
             reason: error.to_string(),
         })?;
-    VerifyingKey::from_bytes(&raw).map_err(|error| JwsVerifyError::PublicKeyParse {
+    arkret_signatures::native_ed25519_key(&raw).map_err(|error| JwsVerifyError::PublicKeyParse {
         reason: error.to_string(),
     })
 }
@@ -172,7 +172,7 @@ fn decode_ed25519_multibase(multibase: &str) -> Result<VerifyingKey, JwsVerifyEr
     // parse + typed-error mapping the JWS verify path expects.
     let key_array = arkret_canonical::decode_ed25519_multibase(multibase)
         .map_err(|source| JwsVerifyError::MultibaseDecode { source })?;
-    VerifyingKey::from_bytes(&key_array).map_err(|e| JwsVerifyError::PublicKeyParse {
+    arkret_signatures::native_ed25519_key(&key_array).map_err(|e| JwsVerifyError::PublicKeyParse {
         reason: e.to_string(),
     })
 }

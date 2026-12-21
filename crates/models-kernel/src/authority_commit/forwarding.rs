@@ -133,7 +133,7 @@ impl PeerAuthorityForwardEventRequestBody {
                 message: "personal Sidecar material cannot be forwarded".into(),
             });
         }
-        self.event_submission.validate()?;
+        self.event_submission.validate_initial_admission()?;
         if self.event_submission.event.kind == EventKind::MlsCommit {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,

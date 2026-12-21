@@ -5,6 +5,8 @@ use arkret_wire::*;
 #[cfg(feature = "extension-agent")]
 pub mod agent_content_ceiling;
 #[cfg(feature = "extension-agent")]
+pub mod agent_isolation;
+#[cfg(feature = "extension-agent")]
 pub mod agent_management;
 #[cfg(feature = "extension-agent")]
 pub mod agent_policy_support;

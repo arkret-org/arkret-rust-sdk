@@ -99,7 +99,8 @@ fn fresh_root_block_signs_only_the_real_ciphertext_and_opens_the_complete_frozen
     let envelope = f
         .draft
         .seal(f.roots, &f.public, |bytes| {
-            let value: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+            let body = bytes.strip_prefix(b"ak.key_backup_signature.v1\n").unwrap();
+            let value: serde_json::Value = serde_json::from_slice(body).unwrap();
             assert!(value["signature_proof"].get("signature").is_none());
             assert_eq!(
                 base64url_decode(value["encryption"]["aead"]["enc"].as_str().unwrap())

@@ -31,7 +31,7 @@ fn request() -> PeerKeysQueryRequestBody {
         requester_actor_id: None,
         purpose: PeerKeysQueryPurpose::E2eeMessageEncryption,
         relationship_basis: PeerKeysRelationshipBasis::Contact {},
-        device_keys: vec![selector(
+        device_key_selectors: vec![selector(
             account(
                 "ak:did_core:web:bob.example",
                 "ak:did_core:web:remote.example",
@@ -52,7 +52,7 @@ fn peer_request_pins_one_destination_station() {
     );
 
     let mut split = request;
-    split.device_keys.push(selector(
+    split.device_key_selectors.push(selector(
         account(
             "ak:did_core:web:carol.example",
             "ak:did_core:web:other.example",
@@ -60,9 +60,22 @@ fn peer_request_pins_one_destination_station() {
         1,
     ));
     split
-        .device_keys
+        .device_key_selectors
         .sort_by_key(|entry| arkret_canonical::canonical_json_bytes(&entry.account_id).unwrap());
     assert!(split.destination_station_id().is_err());
+    assert!(split.validate().is_err());
+}
+
+#[test]
+fn peer_query_rejects_aliases_and_dual_writes() {
+    let body = serde_json::to_value(request()).unwrap();
+    for alias in ["device_keys", "device_key_selector"] {
+        let mut bad = body.clone();
+        bad[alias] = body["device_key_selectors"].clone();
+        assert!(serde_json::from_value::<PeerKeysQueryRequestBody>(bad.clone()).is_err());
+        bad.as_object_mut().unwrap().remove("device_key_selectors");
+        assert!(serde_json::from_value::<PeerKeysQueryRequestBody>(bad).is_err());
+    }
 }
 
 #[test]
@@ -156,7 +169,7 @@ fn contact_basis_carries_no_realm_and_realm_basis_does() {
 #[test]
 fn selector_bounds_fail_whole_rather_than_truncate() {
     let mut too_many_accounts = request();
-    too_many_accounts.device_keys = (0..17)
+    too_many_accounts.device_key_selectors = (0..17)
         .map(|index| {
             selector(
                 account(
@@ -168,16 +181,23 @@ fn selector_bounds_fail_whole_rather_than_truncate() {
         })
         .collect();
     too_many_accounts
-        .device_keys
+        .device_key_selectors
         .sort_by_key(|entry| arkret_canonical::canonical_json_bytes(&entry.account_id).unwrap());
     assert!(too_many_accounts.validate().is_err());
+    too_many_accounts.device_key_selectors.pop();
+    too_many_accounts.validate().unwrap();
+    let local = KeysQueryRequestBody {
+        device_key_selectors: too_many_accounts.device_key_selectors.clone(),
+        timeout_ms: None,
+    };
+    local.validate().unwrap();
 
     let mut empty = request();
-    empty.device_keys.clear();
+    empty.device_key_selectors.clear();
     assert!(empty.validate().is_err());
 
     let mut too_many_devices = request();
-    too_many_devices.device_keys = vec![selector(
+    too_many_devices.device_key_selectors = vec![selector(
         account(
             "ak:did_core:web:bob.example",
             "ak:did_core:web:remote.example",
@@ -187,7 +207,7 @@ fn selector_bounds_fail_whole_rather_than_truncate() {
     assert!(too_many_devices.validate().is_err());
 
     let local = KeysQueryRequestBody {
-        device_keys: vec![selector(
+        device_key_selectors: vec![selector(
             account(
                 "ak:did_core:web:bob.example",
                 "ak:did_core:web:home.example",

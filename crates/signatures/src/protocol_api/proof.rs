@@ -208,10 +208,11 @@ pub fn verify_ed25519_detached_jws_payload_proof(
     proof
         .validate_production()
         .map_err(|error| VerifierError::Binding(error.to_string()))?;
-    let effective_jws = proof
-        .effective_detached_jws()
-        .map_err(|error| VerifierError::Binding(error.to_string()))?;
-    verify_detached_jws_over(&effective_jws, binding_bytes, public_key)
+    let signature = proof
+        .signature
+        .as_deref()
+        .ok_or_else(|| VerifierError::Binding("signature_carrier_mismatch".into()))?;
+    verify_ed25519_raw_transcript_signature(binding_bytes, signature, public_key)
 }
 
 /// Verify a raw base64url Ed25519 signature over an exact protocol transcript.
@@ -230,7 +231,7 @@ pub fn verify_ed25519_raw_transcript_signature(
     let key_bytes = public_key
         .ed25519_bytes()
         .map_err(|error| VerifierError::UnsupportedKey(error.to_string()))?;
-    let verifying = ed25519_dalek::VerifyingKey::from_bytes(&key_bytes)
+    let verifying = crate::native_ed25519_key(&key_bytes)
         .map_err(|error| VerifierError::UnsupportedKey(error.to_string()))?;
     let signature_bytes = base64url_decode(signature_b64u)
         .map_err(|error| VerifierError::Encoding(error.to_string()))?;
@@ -292,21 +293,6 @@ pub fn verify_ed25519_event_binding(
         .canonical_binding_bytes(event_digest, actor_id)
         .map_err(|err| VerifierError::Encoding(format!("proof binding object: {err}")))?;
     verify_ed25519_raw_transcript_signature(&binding, signature, public_key)
-}
-
-/// Shared detached-JWS tail: parse the protected header, reject every
-/// extension this profile does not accept, and verify the signature over
-/// `header.base64url(binding_bytes)`.
-pub(crate) fn verify_detached_jws_over(
-    jws: &str,
-    binding_bytes: &[u8],
-    public_key: &PublicKeyMaterial,
-) -> std::result::Result<(), VerifierError> {
-    let parts = validate_ed25519_detached_jws_shape(jws)?;
-    let sig_bytes = base64url_decode(parts[2])
-        .map_err(|err| VerifierError::Encoding(format!("invalid signature base64: {err}")))?;
-    let signing_input = format!("{}.{}", parts[0], base64url_encode(binding_bytes));
-    verify_ed25519_signing_input(&signing_input, &sig_bytes, public_key)
 }
 
 /// Validate the shared Arkret Ed25519 detached-JWS carrier profile without
@@ -371,7 +357,7 @@ pub fn verify_detached_ed25519_signature(
     let Ok(key_bytes) = public_key.ed25519_bytes() else {
         return false;
     };
-    let Ok(verifying) = ed25519_dalek::VerifyingKey::from_bytes(&key_bytes) else {
+    let Ok(verifying) = crate::native_ed25519_key(&key_bytes) else {
         return false;
     };
     let Ok(raw) = base64url_decode(signature_b64url) else {
@@ -386,7 +372,7 @@ pub fn verify_detached_ed25519_signature(
     verifying.verify_strict(message, &signature).is_ok()
 }
 
-/// Produce the canonical Ed25519 detached-JWS wire form over payload bytes.
+/// Generic JOSE only. For native Ed25519 bindings use [`crate::sign_native_ed25519`].
 ///
 /// The signing input is `b64u({"alg":"Ed25519"}).b64u(canonical_bytes)` and
 /// the serialized JWS carries an empty detached payload segment.
@@ -400,30 +386,6 @@ pub fn sign_ed25519_detached_jws(
         ));
     }
     Ok(ed25519_jws::detached_jws_over(signing_key, canonical_bytes))
-}
-
-fn verify_ed25519_signing_input(
-    signing_input: &str,
-    signature: &[u8],
-    public_key: &PublicKeyMaterial,
-) -> std::result::Result<(), VerifierError> {
-    let key_bytes = public_key
-        .ed25519_bytes()
-        .map_err(|err| VerifierError::UnsupportedKey(err.to_string()))?;
-    let verifying = ed25519_dalek::VerifyingKey::from_bytes(&key_bytes)
-        .map_err(|err| VerifierError::UnsupportedKey(err.to_string()))?;
-    if signature.len() != 64 {
-        return Err(VerifierError::Encoding(format!(
-            "Ed25519 signature must be 64 bytes, got {}",
-            signature.len()
-        )));
-    }
-    let mut sig_arr = [0u8; 64];
-    sig_arr.copy_from_slice(signature);
-    let signature = ed25519_dalek::Signature::from_bytes(&sig_arr);
-    verifying
-        .verify_strict(signing_input.as_bytes(), &signature)
-        .map_err(|err| VerifierError::Backend(format!("Ed25519 verification failed: {err}")))
 }
 
 /// Error raised by [`EventSigner`] backends.

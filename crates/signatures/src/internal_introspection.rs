@@ -131,7 +131,9 @@ impl Message<'_> {
         }
         let signature =
             Signature::from_slice(&bytes).map_err(|_| SignatureError::InvalidSignatureLength)?;
-        key.verify_strict(self.base(&digest, &params)?.as_bytes(), &signature)
+        crate::native_ed25519_key(key.as_bytes())
+            .map_err(|_| SignatureError::InvalidPublicKey)?
+            .verify_strict(self.base(&digest, &params)?.as_bytes(), &signature)
             .map_err(|_| SignatureError::SignatureInvalid)?;
         Ok(nonce.to_owned())
     }

@@ -121,13 +121,6 @@ pub enum SignerKeyResolution {
         accepted_at: Timestamp,
         compensation_basis_digest: arkret_wire::Hash,
     },
-    CompensationDeviceResolved {
-        endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
-        selector: SignerKeyQuerySelector,
-        key: ResolvedSignerKey,
-        accepted_at: Timestamp,
-        compensation_basis_digest: arkret_wire::Hash,
-    },
     HistoricalRealmDeviceResolved {
         authorization_event_id: arkret_wire::EventId,
         authorized_device_generation: u64,
@@ -189,9 +182,9 @@ impl SignerKeyResolution {
         };
         let key = match self {
             Self::CurrentDeviceResolved { key, .. } => &key.public_key_base64url,
-            Self::CurrentResolved { key, .. }
-            | Self::HistoricalResolved { key, .. }
-            | Self::CompensationDeviceResolved { key, .. } => &key.public_key_base64url,
+            Self::CurrentResolved { key, .. } | Self::HistoricalResolved { key, .. } => {
+                &key.public_key_base64url
+            }
             _ => return Err(mismatch()),
         };
         let selector = self.selector();
@@ -250,9 +243,6 @@ impl SignerKeyResolution {
             }
             | Self::HistoricalResolved {
                 endpoint_bundle_id, ..
-            }
-            | Self::CompensationDeviceResolved {
-                endpoint_bundle_id, ..
             } => Some(endpoint_bundle_id),
             _ => None,
         }
@@ -266,7 +256,6 @@ impl SignerKeyResolution {
             | Self::HistoricalResolved { selector, .. }
             | Self::HistoricalServiceResolved { selector, .. }
             | Self::HistoricalCallServiceResolved { selector, .. }
-            | Self::CompensationDeviceResolved { selector, .. }
             | Self::CompensationStationResolved { selector, .. }
             | Self::Unavailable { selector } => selector,
         }
@@ -280,7 +269,6 @@ impl SignerKeyResolution {
             | Self::CurrentDeviceResolved { .. }
             | Self::HistoricalServiceResolved { .. }
             | Self::HistoricalCallServiceResolved { .. }
-            | Self::CompensationDeviceResolved { .. }
             | Self::CompensationStationResolved { .. }
             | Self::Unavailable { .. } => None,
         }
@@ -300,7 +288,6 @@ impl SignerKeyResolution {
             Self::HistoricalResolved { accepted_at, .. }
             | Self::HistoricalServiceResolved { accepted_at, .. }
             | Self::HistoricalCallServiceResolved { accepted_at, .. }
-            | Self::CompensationDeviceResolved { accepted_at, .. }
             | Self::CompensationStationResolved { accepted_at, .. } => Some(*accepted_at),
             Self::HistoricalRealmDeviceResolved { .. }
             | Self::CurrentRealmDeviceResolved { .. }
@@ -435,10 +422,18 @@ impl SignerKeyResolution {
             Self::HistoricalServiceResolved { selector, key, .. } => {
                 key.validate_for_selector(selector, stream.require_realm_id()?)
             }
-            Self::CompensationDeviceResolved { selector, key, .. } => {
-                key.validate_for_selector(selector, stream.require_realm_id()?)
-            }
-            Self::CompensationStationResolved { key, .. } => {
+            Self::CompensationStationResolved { selector, key, .. } => {
+                if !matches!(
+                    selector,
+                    SignerKeyQuerySelector::HistoricalEvent {
+                        sender: HistoricalSignerKeyQuerySender::Service { .. }
+                    }
+                ) {
+                    return Err(self_signer_error(
+                        ErrorCode::StateMismatch,
+                        "compensation requires its historical Station selector",
+                    ));
+                }
                 stream.require_realm_id()?;
                 key.validate()
             }

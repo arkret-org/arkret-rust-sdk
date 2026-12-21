@@ -14,6 +14,29 @@ use crate::{Error, Result};
 
 const AEAD_TAG_LEN: u64 = 16;
 
+/// Compute after ciphertext and BlobRef are final, before signing the device-bound record.
+pub fn key_commitment(
+    transfer_id: &str,
+    blob_ref: &str,
+    key: &[u8; 32],
+) -> Result<arkret_wire::Hash> {
+    crate::key_commitment::commitment(
+        b"ak.file_transfer.key_commitment.v1\n",
+        &json!({"transfer_id":transfer_id,"blob_ref":blob_ref}),
+        key,
+    )
+}
+
+fn verify_key(record: &FileTransferRecord, key: &[u8; 32]) -> Result<()> {
+    record.validate().map_err(|e| invalid(e.to_string()))?;
+    if let Some(expected) = &record.encryption.key_commitment
+        && *expected != key_commitment(&record.transfer_id, &record.blob_ref, key)?
+    {
+        return Err(invalid("file-transfer key commitment mismatch"));
+    }
+    Ok(())
+}
+
 /// Locally-derived ciphertext geometry for one file-transfer segment.
 ///
 /// This is not a wire type. The authenticated record remains the only source
@@ -173,7 +196,17 @@ pub fn decrypt_segment(
     ciphertext: &[u8],
     content_key: &[u8; 32],
 ) -> Result<Vec<u8>> {
-    let plan = segment(record, index)?;
+    verify_key(record, content_key)?;
+    decrypt_verified_segment(record, segment(record, index)?, ciphertext, content_key)
+}
+
+// Both public entry points authenticate the key against the record before opening segments.
+fn decrypt_verified_segment(
+    record: &FileTransferRecord,
+    plan: FileTransferSegment,
+    ciphertext: &[u8],
+    content_key: &[u8; 32],
+) -> Result<Vec<u8>> {
     if ciphertext.len() != plan.ciphertext_len {
         return Err(invalid("segment_bounds_invalid"));
     }
@@ -182,7 +215,7 @@ pub fn decrypt_segment(
         &record.aad(),
         &record.media_type,
         record.plaintext_size_bytes,
-        index,
+        plan.index,
     )?;
     if plaintext_len != plan.plaintext_len {
         return Err(invalid("segment_bounds_invalid"));
@@ -240,7 +273,7 @@ pub fn decrypt(
     ciphertext: &[u8],
     content_key: &[u8; 32],
 ) -> Result<Vec<u8>> {
-    record.validate().map_err(|e| invalid(e.to_string()))?;
+    verify_key(record, content_key)?;
     let content_digest = record
         .blob_ref
         .strip_prefix("ak:blob:")
@@ -264,7 +297,7 @@ pub fn decrypt(
         let end = start
             .checked_add(plan.ciphertext_len)
             .ok_or_else(|| invalid("segment_bounds_invalid"))?;
-        let opened = decrypt_segment(record, index, &ciphertext[start..end], content_key)?;
+        let opened = decrypt_verified_segment(record, plan, &ciphertext[start..end], content_key)?;
         plaintext.extend_from_slice(&opened);
     }
     Ok(plaintext)
@@ -316,6 +349,27 @@ mod tests {
     }
 
     #[test]
+    fn device_bound_key_matches_the_original_record() {
+        let fixture = arkret_schema_conformance::spec_json_artifact(
+            "fixtures/file-transfer-stream-aead-fixture.json",
+        )
+        .unwrap();
+        let kat = &fixture["kat"];
+        let record: FileTransferRecord =
+            serde_json::from_str(kat["record_json"].as_str().unwrap()).unwrap();
+        let key: [u8; 32] = base64url_decode(kat["content_key_b64u"].as_str().unwrap())
+            .unwrap()
+            .try_into()
+            .unwrap();
+        assert_eq!(
+            key_commitment(&record.transfer_id, &record.blob_ref, &key)
+                .unwrap()
+                .as_str(),
+            kat["device_bound_commitment"].as_str().unwrap()
+        );
+    }
+
+    #[test]
     fn deletion_drops_all_live_fields_and_wins_over_late_delivery() {
         use arkret_models_collaboration::objects::productivity::{
             FILE_TRANSFER_KEY_MESSAGE_KIND, FileTransferAccessVisibility, FileTransferKeyDelivery,
@@ -336,6 +390,11 @@ mod tests {
                 record.encryption.key_delivery = FileTransferKeyDelivery::ToDeviceWrappedKey {
                     key_message_kind: FILE_TRANSFER_KEY_MESSAGE_KIND.into(),
                 };
+                assert!(record.validate().is_err());
+                record.encryption.key_commitment =
+                    Some(key_commitment(&record.transfer_id, &record.blob_ref, &[7; 32]).unwrap());
+                verify_key(&record, &[7; 32]).unwrap();
+                assert!(verify_key(&record, &[8; 32]).is_err());
             }
             let id = record.transfer_id.clone();
             let namespace = &[7; 32];

@@ -15,7 +15,7 @@ fn protocol_signature_requires_bare_ed25519_signature() {
     ))
     .unwrap();
     assert_eq!(parsed.signature.len(), 86);
-    assert!(parsed.effective_detached_jws().unwrap().contains(".."));
+    assert!(arkret_wire::is_raw_ed25519_signature(&parsed.signature));
 
     assert!(serde_json::from_value::<ProtocolSignature>(signature("c2lnbmF0dXJl")).is_err());
     assert!(

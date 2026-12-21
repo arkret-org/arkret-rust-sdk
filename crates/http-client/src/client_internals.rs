@@ -234,13 +234,13 @@ impl Client {
         }
         reject_query_auth_in_url(&url)?;
         // These commands prove possession inside their canonical bodies. Their
-        // gate/self namespace must not leak the caller's current session or
+        // gate namespace must not leak the caller's current session or
         // substitute transport credentials for the holder proof.
         let include_auth = include_auth
             && !matches!(
                 operation,
                 ServiceOperationId::GateAccountErasureRequestCommandRecoverV1
-                    | ServiceOperationId::SelfEndpointReconfirmationCommandExchangeV1
+                    | ServiceOperationId::GateStationEndpointReconfirmationCommandExchangeV1
             );
         let builder = self.authenticated_builder(operation, method, url, include_auth)?;
         #[cfg(not(target_arch = "wasm32"))]
@@ -649,11 +649,7 @@ impl Client {
 }
 
 fn is_http_message_signature_surface(path: &str) -> bool {
-    (path.starts_with("/_arkret/self/") || path.starts_with("/_arkret/root/"))
-        && path
-            != ServiceOperationId::SelfEndpointReconfirmationCommandExchangeV1
-                .descriptor()
-                .http_path
+    path.starts_with("/_arkret/self/") || path.starts_with("/_arkret/root/")
 }
 
 fn request_authority(url: &Url) -> Result<String> {

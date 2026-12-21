@@ -49,6 +49,7 @@ fn account_probe_shape_is_separate_from_first_admission_and_validates_original_r
         "no producer proof cannot admit a new Account Event"
     );
     let request = PeerAuthoritySubmitRequestBody::AuthorityForwardMls(probe.clone());
+    assert!(request.http_body().into_submission(None).is_err());
     let transported = request
         .http_body()
         .into_submission(request.http_idempotency_key())

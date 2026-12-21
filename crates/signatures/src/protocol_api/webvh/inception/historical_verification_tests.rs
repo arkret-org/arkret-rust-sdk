@@ -333,7 +333,7 @@ fn witnessed_principal_uses_provider_authority_and_principal_service_endpoint() 
 }
 
 #[test]
-fn registration_evidence_jws_matches_schema_and_rejects_raw_or_prefixed_signatures() {
+fn registration_evidence_matches_schema_and_rejects_jws_or_prefixed_signatures() {
     let (prepared, root_seed, created_at) = registration_fixture();
     let draft = sign_registration_did_evidence_draft(&prepared.submit_body, created_at, &root_seed)
         .unwrap();
@@ -363,7 +363,7 @@ fn registration_evidence_jws_matches_schema_and_rejects_raw_or_prefixed_signatur
     let mut legacy = draft;
     legacy.control_proof.signature =
         base64url_encode(SigningKey::from_bytes(&root_seed).sign(&binding).to_bytes());
-    assert!(verify_inception_evidence_draft(&prepared.submit_body, &legacy).is_err());
+    verify_inception_evidence_draft(&prepared.submit_body, &legacy).unwrap();
     let prefixed = [
         b"ak.registration_did_evidence_control_proof.v1\n".as_slice(),
         &binding,
@@ -380,7 +380,7 @@ fn registration_evidence_jws_matches_schema_and_rejects_raw_or_prefixed_signatur
 }
 
 #[test]
-fn registration_control_jws_verifies_the_independent_spec_known_answer() {
+fn registration_control_signature_verifies_the_independent_spec_known_answer() {
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
     let fixture: Value = serde_json::from_slice(
         &std::fs::read(artifacts.join("fixtures/published-did-registration-fixture.json")).unwrap(),
@@ -419,12 +419,12 @@ fn registration_control_jws_verifies_the_independent_spec_known_answer() {
     let key = crate::proof::PublicKeyMaterial::Ed25519Multibase {
         value: arkret_canonical::ed25519_pubkey_to_did_key_multibase(&key_bytes),
     };
-    let effective_jws = arkret_wire::reconstruct_effective_detached_jws(
-        evidence["control_proof"]["signature"].as_str(),
-        None,
+    crate::verify_ed25519_raw_transcript_signature(
+        &bytes,
+        evidence["control_proof"]["signature"].as_str().unwrap(),
+        &key,
     )
     .unwrap();
-    crate::proof::verify_detached_jws_over(&effective_jws, &bytes, &key).unwrap();
 }
 
 #[test]

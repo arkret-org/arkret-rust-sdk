@@ -448,6 +448,10 @@ fn native_roster_leave_requires_exact_source_and_closed_delta() {
         "expected_commit_id":arkret_wire::StreamCommitId::from_digest([9;32])
     });
     assert!(native_roster_leave(&delta));
+    delta["endpoint"] = serde_json::json!({
+        "kind": "agent_runtime", "verification_method": "did:web:agent.example#runtime"
+    });
+    assert!(native_roster_leave(&delta));
     delta["operation"] = serde_json::json!("join");
     assert!(!native_roster_leave(&delta));
     delta["operation"] = serde_json::json!("leave");

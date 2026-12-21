@@ -1092,7 +1092,7 @@
       "schema_owners": [
         "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
       ],
-      "exclusive_branch": 3,
+      "exclusive_branch": 2,
       "rationale": "The public or HTTP-projected carrier corresponds to the selected peer-submit oneOf branch. The audit checks the closed parent fields minus precisely those unconditionally prohibited in that branch."
     },
     {
@@ -1928,24 +1928,16 @@
       "schema_owners": [
         "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
       ],
-      "exclusive_branch": 5,
-      "rationale": "Exact fifth-index direct-conversation first-admission peer branch excludes ordinary event, MLS, replication, other units and competing evidence."
+      "exclusive_branch": 4,
+      "rationale": "Exact direct-conversation first-admission peer branch excludes ordinary event, MLS, replication, other units and competing evidence."
     },
     {
       "rust_type": "crates/models-collaboration/src/authority_commit.rs::PeerRegisteredAtomicUnitRequestBody",
       "schema_owners": [
         "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
       ],
-      "exclusive_branch": 4,
-      "rationale": "Exact fourth-index registered source unit branch forbids first-admission evidence, content backup sources, service resolutions and incompatible carriers."
-    },
-    {
-      "rust_type": "crates/models-kernel/src/authority_commit/committed.rs::PeerAuthorityForwardCompensationRequestBody",
-      "schema_owners": [
-        "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
-      ],
-      "exclusive_branch": 2,
-      "rationale": "Compensation branch retains the optional empty content_backup_sources representation permitted by the common forwarding schema; nonempty sources are rejected and body digest preserves presence."
+      "exclusive_branch": 3,
+      "rationale": "Exact registered source unit branch forbids first-admission evidence, content backup sources, service resolutions and incompatible carriers."
     },
     {
       "rust_type": "crates/wire/src/authority_commit/reads.rs::AuthoritySubmitResponseBody",

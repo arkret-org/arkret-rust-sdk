@@ -15,17 +15,10 @@ pub struct CompensationStationSigner {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum CompensationExecutorSignerFact {
-    AccountDevice(AccountDeviceHistoricalSignerFact),
-    Station(CompensationStationSigner),
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MembershipCompensationSignerFact {
     pub compensation_basis_digest: Hash,
-    pub executor_signer_fact: CompensationExecutorSignerFact,
+    pub executor_signer_fact: CompensationStationSigner,
 }
 
 pub fn uses_compensation_delegation(event: &Event) -> bool {
@@ -37,11 +30,61 @@ pub fn uses_compensation_delegation(event: &Event) -> bool {
 }
 
 impl MembershipCompensationSignerFact {
-    pub fn event_id(&self) -> &EventId {
-        match &self.executor_signer_fact {
-            CompensationExecutorSignerFact::AccountDevice(f) => &f.event_id,
-            CompensationExecutorSignerFact::Station(f) => &f.event_id,
+    /// Rebuild one exact historical result against its authorized Full original.
+    /// The caller still verifies the original signatures and governance tenure.
+    pub fn from_historical_result(
+        response: &arkret_models_identity::SignerKeyQueryResponseBody,
+        slot: usize,
+        full: &CommittedEventFullView,
+    ) -> Result<Self> {
+        use arkret_models_identity::{
+            HistoricalSignerKeyQuerySender, SignerKeyQuerySelector, SignerKeyResolution,
+        };
+        response.validate()?;
+        let Some(SignerKeyResolution::CompensationStationResolved {
+            selector:
+                SignerKeyQuerySelector::HistoricalEvent {
+                    sender:
+                        HistoricalSignerKeyQuerySender::Service {
+                            actor,
+                            verification_method,
+                            committed_event_ref,
+                        },
+                },
+            key,
+            accepted_at,
+            compensation_basis_digest,
+        }) = response.resolutions.get(slot)
+        else {
+            return Err(WireError::Protocol(
+                "missing historical governor result".into(),
+            ));
+        };
+        if response.stream_ref != full.commit.stream_ref
+            || committed_event_ref.event_id != full.event.event_id
+            || committed_event_ref.stream_position != full.commit.stream_position
+            || committed_event_ref.commit_id != full.commit.commit_id
+        {
+            return Err(WireError::Protocol(
+                "compensation query targets a different original".into(),
+            ));
         }
+        let fact = Self {
+            compensation_basis_digest: compensation_basis_digest.clone(),
+            executor_signer_fact: CompensationStationSigner {
+                event_id: committed_event_ref.event_id.clone(),
+                actor: actor.clone(),
+                verification_method: verification_method.clone(),
+                public_key_base64url: key.public_key_base64url.clone(),
+                accepted_at: *accepted_at,
+            },
+        };
+        fact.validate_commit_binding(full, full.event.event_id.digest_suite_code().digest_suite())?;
+        Ok(fact)
+    }
+
+    pub fn event_id(&self) -> &EventId {
+        &self.executor_signer_fact.event_id
     }
 
     pub fn digest(&self) -> Result<Hash> {
@@ -54,7 +97,8 @@ impl MembershipCompensationSignerFact {
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
         if !uses_compensation_delegation(event)
-            || event.executed_by.is_none()
+            || event.actor_id.as_account_id().is_none()
+            || event.payload.get("member_actor_id") != Some(&serde_json::to_value(&event.actor_id)?)
             || event.kind != EventKind::MemberState
             || event.payload.get("membership").and_then(|m| m.as_str()) != Some("leave")
         {
@@ -62,30 +106,22 @@ impl MembershipCompensationSignerFact {
                 "compensation fact requires a delegated membership reduction".into(),
             ));
         }
-        match &self.executor_signer_fact {
-            // The shared historical fact union is wider than this authorization.
-            CompensationExecutorSignerFact::AccountDevice(_) => Err(WireError::Protocol(
-                "timeout leave requires the governing Station executor".into(),
-            )),
-            CompensationExecutorSignerFact::Station(f) => {
-                event.verify_producer_proof_self_consistency(suite)?;
-                if f.event_id != event.event_id
-                    || !matches!(f.actor, ActorId::Service { .. })
-                    || event.executed_by.as_ref() != Some(&f.actor)
-                    || event
-                        .producer_proof
-                        .as_ref()
-                        .is_none_or(|p| p.verification_method != f.verification_method)
-                    || arkret_canonical::base64url_decode(f.public_key_base64url.as_str())?.len()
-                        != 32
-                {
-                    return Err(WireError::Protocol(
-                        "compensation differs from its original Station executor".into(),
-                    ));
-                }
-                Ok(())
-            }
+        let f = &self.executor_signer_fact;
+        event.verify_producer_proof_self_consistency(suite)?;
+        if f.event_id != event.event_id
+            || !matches!(f.actor, ActorId::Service { .. })
+            || event.executed_by.as_ref() != Some(&f.actor)
+            || event
+                .producer_proof
+                .as_ref()
+                .is_none_or(|p| p.verification_method != f.verification_method)
+            || arkret_canonical::base64url_decode(f.public_key_base64url.as_str())?.len() != 32
+        {
+            return Err(WireError::Protocol(
+                "compensation differs from its original Station executor".into(),
+            ));
         }
+        Ok(())
     }
 
     pub fn validate_commit_binding(
@@ -96,8 +132,7 @@ impl MembershipCompensationSignerFact {
         full.validate_shape()?;
         full.commit.validate_content_address()?;
         self.validate_event_binding(&full.event, suite)?;
-        if matches!(&self.executor_signer_fact, CompensationExecutorSignerFact::Station(f)
-            if f.accepted_at != full.commit.committed_at)
+        if self.executor_signer_fact.accepted_at != full.commit.committed_at
             || full.commit.producer_signer_fact_digest.as_ref() != Some(&self.digest()?)
         {
             return Err(WireError::Protocol(

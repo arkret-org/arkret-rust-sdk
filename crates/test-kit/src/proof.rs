@@ -18,7 +18,6 @@
 
 use arkret_canonical::canonical;
 use arkret_signatures::{EventSigner, SignerError};
-use arkret_wire::test_support::structural_only_detached_jws;
 use arkret_wire::{Did, DidUrl, Hash, PayloadSignature, PayloadSigner, Result};
 use sha2::Digest as _;
 
@@ -79,7 +78,7 @@ impl PayloadSigner for StructuralOnlyPayloadSigner {
         let payload_digest = Hash::new(canonical::sha256_digest(canonical_bytes))?;
         Ok(PayloadSignature {
             verification_method: self.verification_method.clone(),
-            jws: structural_only_detached_jws(&payload_digest),
+            signature: "A".repeat(86),
             payload_digest,
             created_at: arkret_canonical::Timestamp::now(),
         })

@@ -217,7 +217,7 @@ mod tests {
                 "payload_digest":
                     "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
                 "created_at": "2026-07-15T00:00:00.000Z",
-                "jws": "a..b"
+                "signature": "A".repeat(86)
             }
         });
 
@@ -249,7 +249,7 @@ mod tests {
                 "payload_digest":
                     "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
                 "created_at": "2026-07-15T00:00:00.000Z",
-                "jws": "a..b"
+                "signature": "A".repeat(86)
             }
         }))
         .unwrap();

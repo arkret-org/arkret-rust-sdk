@@ -36,7 +36,22 @@ impl ProtocolTimeToleranceScenarioDescriptor {
     /// Whether a timestamp this many milliseconds after verification time is
     /// accepted. Equality at the registered bound is accepted.
     pub fn accepts_future_offset_ms(self, offset_ms: i64) -> bool {
-        offset_ms <= 0 || offset_ms <= self.tolerance_ms()
+        offset_ms <= 0
+            || (self.direction != ProtocolTimeToleranceDirection::PastOnly
+                && offset_ms <= self.tolerance_ms())
+    }
+
+    /// Signed clock difference (subject minus verifier), independent of TTL.
+    pub fn accepts_signed_offset_ms(self, delta: i64) -> bool {
+        let limit = self.tolerance_ms();
+        match self.direction {
+            ProtocolTimeToleranceDirection::FutureOnly => delta <= limit,
+            ProtocolTimeToleranceDirection::PastOnly => (-limit..=0).contains(&delta),
+            ProtocolTimeToleranceDirection::SymmetricTimestamp
+            | ProtocolTimeToleranceDirection::SymmetricNotBeforeAndExpiry => {
+                (-limit..=limit).contains(&delta)
+            }
+        }
     }
 
     /// Whether an expiry this many milliseconds before verification time is

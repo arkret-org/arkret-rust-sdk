@@ -3,6 +3,51 @@ use serde_json::json;
 use super::MessageCreatePayload;
 
 #[test]
+fn revision_binds_exact_creation_and_rejects_extra_history() {
+    use super::MessageRevisePayload;
+    use crate::events_payloads::event_wire::Message;
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/event-acceptance-fixture.json")
+            .unwrap();
+    let event = &fixture["event_cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["case_id"] == "message_revise")
+        .unwrap()["input"];
+    let body = &event["payload"];
+    let context = &body["creation_context"];
+    let payload: MessageRevisePayload = serde_json::from_value(body.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&payload).unwrap(), *body);
+    let mut original: Message = serde_json::from_value(json!({
+        "id":body["message_id"], "schema":Message::SCHEMA, "strand_id":context["strand_id"],
+        "effective_scope":event["scope_ref"], "state":"active", "content":body["content"],
+        "created_by":context["created_by"], "created_at":context["created_at"]
+    }))
+    .unwrap();
+    payload
+        .validate_creation(&original.effective_scope, &original)
+        .unwrap();
+    original.created_at = "2026-11-09T00:00:00.000Z".parse().unwrap();
+    assert!(
+        payload
+            .validate_creation(&original.effective_scope, &original)
+            .is_err()
+    );
+    for field in ["strand_id", "created_by", "created_at"] {
+        let mut bad = body.clone();
+        bad["creation_context"]
+            .as_object_mut()
+            .unwrap()
+            .remove(field);
+        assert!(serde_json::from_value::<MessageRevisePayload>(bad).is_err());
+    }
+    let mut bad = body.clone();
+    bad["creation_context"]["content"] = body["content"].clone();
+    assert!(serde_json::from_value::<MessageRevisePayload>(bad).is_err());
+}
+
+#[test]
 fn attachment_dependencies_use_registered_slots_and_reject_conflicting_references() {
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/blob-content-key-fixture.json")

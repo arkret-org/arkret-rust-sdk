@@ -8,7 +8,9 @@ use arkret_models_identity::{
     AgentAuthorityState, AgentProducerEvidence, AgentSignerDependency,
     AuthenticatedServiceResolution, AuthenticatedSignerKind,
 };
-use arkret_signatures::{Ed25519DetachedJwsVerifier, EventProofBuilder, PublicKeyMaterial};
+use arkret_signatures::{
+    EventProofBuilder, PublicKeyMaterial, verify_ed25519_raw_transcript_signature,
+};
 use arkret_wire::{
     AccountId, Did, DidCoreId, DidUrl, ErrorCode, Event, SignerEvidenceRef, WireError,
 };
@@ -442,13 +444,12 @@ fn verify_closure(
         leaf.issued_at,
     )?;
     check_key(&authority_key, &leaf.verification_method)?;
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(
-            leaf.proof.jws.as_str(),
-            &leaf.signing_bytes()?,
-            &authority_key,
-        )
-        .map_err(signature)?;
+    verify_ed25519_raw_transcript_signature(
+        &leaf.signing_bytes()?,
+        leaf.proof.signature.as_str(),
+        &authority_key,
+    )
+    .map_err(signature)?;
 
     let gate = &carrier.controller_account_gate_attestation;
     let gate_key = service_key(

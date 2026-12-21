@@ -5,7 +5,7 @@ use arkret_models_identity::service_identity::{ServiceDidDocument, ServiceRegist
 use arkret_wire::PayloadProof;
 use ed25519_dalek::SigningKey;
 
-use crate::{Ed25519DetachedJwsVerifier, Error, Result, sign_ed25519_detached_jws};
+use crate::{Error, Result, sign_native_ed25519};
 
 /// Produce the canonical Provider proof for a typed service-registration
 /// receipt. Transcript construction remains owned by the `arkret` umbrella.
@@ -14,8 +14,12 @@ pub fn sign_registration_receipt_proof(
     signing_key: &SigningKey,
 ) -> Result<PayloadProof> {
     receipt.validate_unsigned_proof_binding()?;
-    let jws = sign_ed25519_detached_jws(signing_key, &receipt.proof_binding_bytes()?)?;
-    receipt.proof.unsigned().finalize(jws).map_err(Into::into)
+    let signature = sign_native_ed25519(signing_key, &receipt.proof_binding_bytes()?);
+    receipt
+        .proof
+        .unsigned()
+        .finalize(signature)
+        .map_err(Into::into)
 }
 
 /// Verify a typed service-registration receipt against the resolved Provider
@@ -57,13 +61,13 @@ pub fn verify_registration_receipt_proof(
     let public_key = crate::proof::PublicKeyMaterial::Ed25519Raw {
         bytes: public_key.to_vec(),
     };
-    let effective_jws = receipt.proof.effective_detached_jws()?;
-    Ed25519DetachedJwsVerifier
-        .verify_detached_jws(&effective_jws, &receipt.proof_binding_bytes()?, &public_key)
-        .map(|_| ())
-        .map_err(|_| {
-            Error::Protocol("service registration receipt signature is invalid".to_owned())
-        })
+    crate::verify_ed25519_detached_jws_payload_proof(
+        &receipt.proof,
+        &receipt.proof_binding_bytes()?,
+        &public_key,
+    )
+    .map(|_| ())
+    .map_err(|_| Error::Protocol("service registration receipt signature is invalid".to_owned()))
 }
 
 #[cfg(test)]

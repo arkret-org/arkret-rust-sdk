@@ -275,7 +275,7 @@ fn timeout_cut_binds_single_use_reservation_and_requires_no_add_or_leaf() {
     let receipt: arkret_wire::MlsJoinAdmissionReceipt =
         serde_json::from_value(a["claim"]["mls_join_admission_receipt"].clone()).unwrap();
     assert!(receipt.reservation.timeout_authorization.is_some());
-    let raw = &a["compensation_forward"]["atomic_submission"]["membership_compensation_evidence"]["mls_join_timeout_compensation"];
+    let raw = &a["internal_compensation"]["membership_compensation_evidence"]["mls_join_timeout_compensation"];
     let mut cut: arkret_wire::MlsJoinTimeoutCompensation =
         serde_json::from_value(raw.clone()).unwrap();
     cut.validate_shape().unwrap();

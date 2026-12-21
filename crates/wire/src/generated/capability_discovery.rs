@@ -509,6 +509,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
         service_kind: ServiceKind::Station,
         members: &[
             OperationBindingPair {
+                operation_id:
+                    ServiceOperationId::GateStationEndpointReconfirmationCommandExchangeV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::OpenInviteLocatorReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -734,10 +739,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfDirectConversationReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfEndpointReconfirmationCommandExchangeV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {

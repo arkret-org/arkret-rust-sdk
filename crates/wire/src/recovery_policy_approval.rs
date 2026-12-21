@@ -94,5 +94,6 @@ impl RecoveryPolicyApprovalCore {
 #[serde(deny_unknown_fields)]
 pub struct RecoveryPolicyApproval {
     pub core: RecoveryPolicyApprovalCore,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
     pub signature: String,
 }

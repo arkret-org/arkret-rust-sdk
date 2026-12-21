@@ -603,13 +603,25 @@ fn finite_votes(
         {
             return Err(signature("approval has no organization authority basis"));
         }
-        let signing_point = arkret_signatures::webvh::validate_webvh_history_at(
-            did,
-            entries,
-            approval.input.approved_at,
-        )
-        .map_err(signature)?;
-        let key = control_key(&signing_point, holder, &approval.proof.verification_method)?;
+        let raw = crate::principal_control::approval_key_at_both_cuts(
+            approval,
+            accepted_at,
+            |approver, method, _, at| {
+                if approver != did {
+                    return Err(signature(
+                        "approval DID does not identify the original organization",
+                    ));
+                }
+                let point = arkret_signatures::webvh::validate_webvh_history_at(did, entries, at)
+                    .map_err(signature)?;
+                control_key(&point, holder, method)?
+                    .ed25519_bytes()
+                    .map_err(signature)
+            },
+        )?;
+        let key = PublicKeyMaterial::Ed25519Raw {
+            bytes: raw.to_vec(),
+        };
         arkret_signatures::approval_signature::verify_event_approval_signature_with_verified_controller(
             approval, event, ServiceOperationId::PEER_EVENTS_COMMAND_SUBMIT_V1,
             action, accepted_at, &key, Some(&holder.principal_id),

@@ -50,12 +50,18 @@ fn segment_aad<E: Serialize>(
             "capture segment index exceeds STREAM bound".into(),
         ));
     }
-    Ok(canonical_json_bytes(&SegmentAad {
+    let mut aad = serde_json::to_value(SegmentAad {
         encryption,
         media_type,
         segment_index,
         last_segment_flag: u8::from(last),
-    })?)
+    })
+    .map_err(|e| Error::Protocol(e.to_string()))?;
+    // The commitment belongs only to the signed Ready descriptor.
+    aad.as_object_mut()
+        .and_then(|v| v.remove("key_commitment"))
+        .ok_or_else(|| Error::Protocol("missing capture key commitment".into()))?;
+    Ok(canonical_json_bytes(&aad)?)
 }
 
 /// The online transcript excludes output-derived lengths and BlobRef.
@@ -164,12 +170,18 @@ impl CaptureStreamEncoder<CallRecordingEncryption> {
         prefix: [u8; 19],
     ) -> Result<Self> {
         let key = Zeroizing::new(key);
+        let key_commitment = crate::key_commitment::commitment(
+            b"ak.call.recording.key_commitment.v1\n",
+            &context,
+            &*key,
+        )?;
         let encryption = CallRecordingEncryption {
             encryption_algorithm:
                 CallRecordingEncryptionAlgorithm::MlsExporterAeadXchacha20poly1305Stream,
             exporter_label: ExporterLabelId::RTC_RECORDING_KEY_V1.to_owned(),
             context,
             key_ref,
+            key_commitment,
             nonce_prefix: Base64UrlString::new(base64url_encode(prefix))
                 .map_err(|error| Error::Protocol(error.to_owned()))?,
             segment_bytes,
@@ -191,12 +203,18 @@ impl CaptureStreamEncoder<CallTranscriptEncryption> {
         let key = Zeroizing::new(key);
         let mut prefix = [0; 19];
         getrandom::fill(&mut prefix).map_err(|error| Error::Crypto(error.to_string()))?;
+        let key_commitment = crate::key_commitment::commitment(
+            b"ak.call.transcript.key_commitment.v1\n",
+            &context,
+            &*key,
+        )?;
         let encryption = CallTranscriptEncryption {
             encryption_algorithm:
                 CallRecordingEncryptionAlgorithm::MlsExporterAeadXchacha20poly1305Stream,
             exporter_label: ExporterLabelId::RTC_TRANSCRIPT_KEY_V1.to_owned(),
             context,
             key_ref,
+            key_commitment,
             segment_bytes,
             nonce_prefix: Base64UrlString::new(base64url_encode(prefix))
                 .map_err(|error| Error::Protocol(error.to_owned()))?,
@@ -349,6 +367,15 @@ impl CaptureStreamDecoder<CallRecordingEncryption> {
     pub fn new(key: [u8; 32], artifact: &CallRecordingArtifact) -> Result<Self> {
         let key = Zeroizing::new(key);
         artifact.validate()?;
+        if artifact.encryption.key_commitment
+            != crate::key_commitment::commitment(
+                b"ak.call.recording.key_commitment.v1\n",
+                &artifact.encryption.context,
+                &*key,
+            )?
+        {
+            return Err(Error::Protocol("capture key commitment mismatch".into()));
+        }
         Self::configured(
             key,
             artifact.encryption.clone(),
@@ -365,6 +392,15 @@ impl CaptureStreamDecoder<CallTranscriptEncryption> {
     pub fn new(key: [u8; 32], artifact: &CallTranscriptArtifact) -> Result<Self> {
         let key = Zeroizing::new(key);
         artifact.validate()?;
+        if artifact.encryption.key_commitment
+            != crate::key_commitment::commitment(
+                b"ak.call.transcript.key_commitment.v1\n",
+                &artifact.encryption.context,
+                &*key,
+            )?
+        {
+            return Err(Error::Protocol("capture key commitment mismatch".into()));
+        }
         Self::configured(
             key,
             artifact.encryption.clone(),

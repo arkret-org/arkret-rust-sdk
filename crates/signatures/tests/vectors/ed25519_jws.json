@@ -1,5 +1,5 @@
 {
-  "_description": "Known-answer generic Ed25519 detached-JWS signatures over caller-supplied canonical bytes. Arkret Event proofs use sign_event and the proof binding object instead. The signing input is `b64url(header).b64url(canonical_bytes)`. JWS shape: `b64url(header) .. b64url(signature)` (payload segment empty).",
+  "_description": "Raw native signature_hex covers canonical_bytes. detached_jws independently tests the generic JOSE helper with its own protected header and encoded payload.",
   "vectors": [
     {
       "name": "seed_one_all_ones_with_object",
@@ -10,7 +10,7 @@
       },
       "canonical_bytes": "{\"hello\":\"world\"}",
       "payload_digest": "sha256:93a23971a914e5eacbf0a8d25154cda309c3c1c72fbb9914d47c60f3cb681588",
-      "signature_hex": "d6447ee7dcc5918021bab3bccde6d760549dcc0d9cdbff5bc63004ec8e44f7ed4fbb206ad31a8666e0f5317f23ae32df750e9be53eab3136ffd24948c529cc00",
+      "signature_hex": "5f340b18647d06ad2a34c6c4a08e774c4e5d7ad7ac30ce0fdea716fd6bf135562558ec3e6b06f77b2da515d66aa77458114aec312faa09eec40eae09f9054602",
       "detached_jws": "eyJhbGciOiJFZDI1NTE5In0..1kR-59zFkYAhurO8zebXYFSdzA2c2_9bxjAE7I5E9-1PuyBq0xqGZuD1MX8jrjLfdQ6b5T6rMTb_0klIxSnMAA"
     },
     {
@@ -26,7 +26,7 @@
       },
       "canonical_bytes": "{\"actor_id\":\"ak:did_core:web:alice.example\",\"kind\":\"ak.message.posted.v1\",\"payload\":{\"text\":\"hi\"}}",
       "payload_digest": "sha256:f3c8b46a0e89f80da81c06890861b34bcd8419e90f4f2480f958b5270a084b11",
-      "signature_hex": "5d8b464151e9b64ac7a94234a4b530f98904fdacf2c1ebe5ea410e4f61d1e6bcda6be4fa77adbd8b02d452c8f416b28f25e971ccd7dec2d886829c2a40bce500",
+      "signature_hex": "02f3af24daabb0ff5c9a0a73b14aa6b23bb17d2b496c0553223f8df37e04358fd846afa21d7d9528a7e00a608053cfd5a69b789d62cc18d85183d13a30097b07",
       "detached_jws": "eyJhbGciOiJFZDI1NTE5In0..XYtGQVHptkrHqUI0pLUw-YkE_azywevl6kEOT2HR5rzaa-T6d629iwLUUsj0FrKPJelxzNfewtiGgpwqQLzlAA"
     },
     {
@@ -42,7 +42,7 @@
       },
       "canonical_bytes": "{\"nums\":[10,20,30]}",
       "payload_digest": "sha256:65e22434a27b5fef6030b420dd3f223b819e9b6686fdcfbfad6f27297abc52ae",
-      "signature_hex": "5ffe9099356ce875a68460ba8478274c3deaec4e2064dca1ea4da97656c018b282d85ee54dc6492169f4c1486730661648daf6981531ae903ad6fccaa3abc100",
+      "signature_hex": "dfbcf50f954c9d713eb0a871cc1aba06bfd8e56620baa0a72ed4f64de80145653f5afe0b689b77f4ae13d464af88c5e5c4a4d88b134495332f6f425951773c0a",
       "detached_jws": "eyJhbGciOiJFZDI1NTE5In0..X_6QmTVs6HWmhGC6hHgnTD3q7E4gZNyh6k2pdlbAGLKC2F7lTcZJIWn0wUhnMGYWSNr2mBUxrpA61vzKo6vBAA"
     }
   ]

@@ -29,6 +29,8 @@ pub enum MessageTrackName {
     Discussion,
 }
 
+pub use arkret_wire::MessageCreationContext;
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MessageRevisePayloadWire {
@@ -43,6 +45,7 @@ struct MessageRevisePayloadWire {
     )]
     audience_revision: Option<u64>,
     message_id: MessageId,
+    creation_context: MessageCreationContext,
     #[serde(default)]
     track_name: Option<MessageTrackName>,
     #[serde(default)]
@@ -98,6 +101,7 @@ impl<'de> Deserialize<'de> for MessageRevisePayload {
             participant_authority_digest: wire.participant_authority_digest,
             audience_revision: wire.audience_revision,
             message_id: wire.message_id,
+            creation_context: wire.creation_context,
             track_name: wire.track_name,
             content: wire.content,
             encrypted_content: wire.encrypted_content,
@@ -651,6 +655,31 @@ pub fn long_text_line_count(normalized: &str) -> u64 {
 }
 
 include!("generated/message_contracts.rs");
+
+impl MessageRevisePayload {
+    /// Match the exact original on admission, or a previously verified projection on replay.
+    /// Authorization, track availability and the latest visible carrier are independent gates.
+    pub fn validate_creation(
+        &self,
+        scope: &ScopeRef,
+        original: &super::event_wire::Message,
+    ) -> Result<()> {
+        if self.message_id != original.id
+            || scope != &original.effective_scope
+            || !matches!(scope, ScopeRef::Realm { .. })
+            || original.state != super::event_wire::MessageLifecycleState::Active
+            || original.strand_id.as_ref() != Some(&self.creation_context.strand_id)
+            || self.creation_context.created_by != original.created_by
+            || self.creation_context.created_at != original.created_at
+        {
+            return Err(WireError::ProtocolCode {
+                code: ErrorCode::FailedPrecondition,
+                message: "message revision differs from the active creation".into(),
+            });
+        }
+        Ok(())
+    }
+}
 
 #[cfg(test)]
 mod attribution_tests;

@@ -5,7 +5,7 @@ use arkret_models_crypto::{
     KeyBackup, RealmActorContentBackupAdmission, RealmActorContentBackupAdmissionSignatureInput,
 };
 use arkret_wire::{DetachedSignatureContext, DidUrl};
-use ed25519_dalek::{Signature, SigningKey, VerifyingKey};
+use ed25519_dalek::{Signature, SigningKey};
 
 use crate::{Error, PublicKeyMaterial, Result};
 
@@ -193,7 +193,7 @@ pub fn verify_realm_actor_backup_packet(
     if arkret_canonical::base64url_encode(bytes) != admission.device_public_key_base64url {
         return Err(Error::Protocol("noncanonical native author key".into()));
     }
-    let key = VerifyingKey::from_bytes(&bytes).map_err(|e| Error::Crypto(e.to_string()))?;
+    let key = crate::native_ed25519_key(&bytes).map_err(|e| Error::Crypto(e.to_string()))?;
     let signature = arkret_canonical::base64url_decode(packet.signature_proof.signature.as_str())?;
     let signature = Signature::from_slice(&signature).map_err(|e| Error::Crypto(e.to_string()))?;
     key.verify_strict(&packet.signing_payload_bytes()?, &signature)

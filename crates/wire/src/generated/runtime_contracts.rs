@@ -541,7 +541,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfMlsContentRecoveryResourceGetV1,
             ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
             ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1,
-            ServiceOperationId::SelfEndpointReconfirmationCommandExchangeV1,
+            ServiceOperationId::GateStationEndpointReconfirmationCommandExchangeV1,
         ],
     },
     OperationSurfaceGroupDescriptor {

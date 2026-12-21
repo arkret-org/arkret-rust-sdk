@@ -68,7 +68,40 @@ pub fn native_identity_control_key_from_verified_selection(
     })
 }
 
+/// Resolve the same authorized method at signing and first acceptance.
+/// The resolver must authenticate the original subject history, enforce
+/// approval purpose and freshness at each cut, and return no key on doubt.
+/// Replay passes the original acceptance cut, never the current clock.
+pub fn approval_key_at_both_cuts(
+    approval: &arkret_wire::ApprovalSignature,
+    accepted_at: arkret_canonical::Timestamp,
+    mut resolve: impl FnMut(
+        &Did,
+        &DidUrl,
+        DirectIdentityControlPurpose,
+        arkret_canonical::Timestamp,
+    ) -> Result<[u8; 32]>,
+) -> Result<[u8; 32]> {
+    let mut key_at = |at| {
+        resolve(
+            &approval.input.approver_did,
+            &approval.proof.verification_method,
+            DirectIdentityControlPurpose::ApprovalSignature,
+            at,
+        )
+    };
+    let original = key_at(approval.input.approved_at)?;
+    let current = key_at(accepted_at)?;
+    if original != current {
+        return Err(IdentityError::Protocol(
+            "approval public key changed before acceptance".into(),
+        ));
+    }
+    Ok(original)
+}
+
 /// Verify one approval after the native history adapter resolved its signer.
+/// For an initial vote the caller must also resolve approval_key_at_both_cuts.
 pub fn verify_native_control_event_approval(
     control: &NativeIdentityControlKey,
     signature: &arkret_wire::ApprovalSignature,

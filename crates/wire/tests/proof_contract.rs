@@ -81,7 +81,7 @@ fn payload_proof_uses_compact_jws_syntax() {
         ("header.signature", false),
         ("header..signature.extra", false),
         ("header..signature=", false),
-        ("header..signature", true),
+        ("header..signature", false),
         ("header.payload.signature", false),
     ] {
         proof.jws = Some(jws.to_owned());
@@ -93,9 +93,7 @@ fn payload_proof_uses_compact_jws_syntax() {
 #[test]
 fn event_proof_rejects_an_ed25519_jws_carrier() {
     let mut proof = valid_proof();
-    proof.jws = Some(arkret_wire::test_support::structural_only_detached_jws(
-        &zero_digest(),
-    ));
+    proof.jws = Some(format!("eyJhbGciOiJFZDI1NTE5In0..{}", "A".repeat(86)));
     assert!(proof.validate().is_err());
     assert!(proof.ed25519_signature().is_err());
 }

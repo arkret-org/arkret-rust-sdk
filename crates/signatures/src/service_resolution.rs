@@ -8,7 +8,7 @@ use arkret_models_identity::{
 use arkret_wire::{Did, DidCoreId, DidUrl, ProtocolSignature};
 use ed25519_dalek::{SigningKey, VerifyingKey};
 
-use crate::{Ed25519DetachedJwsVerifier, PublicKeyMaterial, sign_ed25519_detached_jws};
+use crate::PublicKeyMaterial;
 
 /// Sign the Station projection attestation that makes the public
 /// resolution surface verifiable without disclosing any PCR material.
@@ -26,12 +26,8 @@ pub fn sign_principal_resolution_projection_attestation(
         proof: placeholder_proof(verification_method, core.issued_at)?,
         attestation: core,
     };
-    let jws = sign_ed25519_detached_jws(signing_key, &attestation.proof_signing_bytes()?)
-        .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
-    attestation.proof.signature = jws
-        .split_once("..")
-        .map(|(_, sig)| sig.to_owned())
-        .ok_or_else(|| arkret_wire::WireError::Protocol("expected detached JWS".into()))?;
+    attestation.proof.signature =
+        crate::sign_native_ed25519(signing_key, &attestation.proof_signing_bytes()?);
     Ok(attestation)
 }
 
@@ -108,11 +104,14 @@ pub fn verify_service_payload_proof(
             "payload proof controller differs from current service DID".into(),
         ));
     }
-    let effective_jws = proof.effective_detached_jws()?;
-    verify_document_detached_jws(
+
+    verify_document_native_signature(
         document,
         &proof.verification_method,
-        &effective_jws,
+        proof
+            .signature
+            .as_deref()
+            .ok_or_else(|| arkret_wire::WireError::Protocol("missing signature".into()))?,
         binding_bytes,
         "invalid service payload proof",
     )
@@ -135,11 +134,10 @@ fn verify_document_signature(
     signing_bytes: &[u8],
     invalid_message: &str,
 ) -> arkret_wire::Result<VerifyingKey> {
-    let effective_jws = proof.effective_detached_jws()?;
-    verify_document_detached_jws(
+    verify_document_native_signature(
         document,
         &proof.verification_method,
-        &effective_jws,
+        &proof.signature,
         signing_bytes,
         invalid_message,
     )
@@ -169,10 +167,10 @@ pub fn verify_provider_directory_signature(
     .map_err(|e| arkret_wire::WireError::Protocol(e.to_string()))
 }
 
-fn verify_document_detached_jws(
+fn verify_document_native_signature(
     document: &W3cDidDocument,
     verification_method: &DidUrl,
-    detached_jws: &str,
+    native_signature: &str,
     signing_bytes: &[u8],
     invalid_message: &str,
 ) -> arkret_wire::Result<VerifyingKey> {
@@ -181,17 +179,16 @@ fn verify_document_detached_jws(
     let bytes = PublicKeyMaterial::Ed25519Multibase { value: material }
         .ed25519_bytes()
         .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
-    let key = VerifyingKey::from_bytes(&bytes)
+    let key = crate::native_ed25519_key(&bytes)
         .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(
-            detached_jws,
-            signing_bytes,
-            &PublicKeyMaterial::Ed25519Raw {
-                bytes: key.to_bytes().to_vec(),
-            },
-        )
-        .map_err(|_| arkret_wire::WireError::Protocol(invalid_message.to_owned()))?;
+    crate::verify_ed25519_raw_transcript_signature(
+        signing_bytes,
+        native_signature,
+        &PublicKeyMaterial::Ed25519Raw {
+            bytes: key.to_bytes().to_vec(),
+        },
+    )
+    .map_err(|_| arkret_wire::WireError::Protocol(invalid_message.to_owned()))?;
     Ok(key)
 }
 

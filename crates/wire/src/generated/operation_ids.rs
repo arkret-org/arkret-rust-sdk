@@ -43,6 +43,7 @@ pub enum ServiceOperationId {
     GateAccountSessionGrantCommandIssueV1,
     GateAccountSessionGrantCommandRefreshV1,
     GateAccountSessionGrantCommandRevokeV1,
+    GateStationEndpointReconfirmationCommandExchangeV1,
     OpenDevicePairingReadResolveV1,
     OpenDevicePairingReadStatusV1,
     OpenInviteLocatorReadResolveV1,
@@ -148,7 +149,6 @@ pub enum ServiceOperationId {
     SelfDeviceMessagesCommandSendV1,
     SelfDeviceMessagesReadListV1,
     SelfDirectConversationReadResolveV1,
-    SelfEndpointReconfirmationCommandExchangeV1,
     SelfEndpointReconfirmationCommandRegisterV1,
     SelfEventsCommandSubmitV1,
     SelfIdentityResolutionAuditReadListV1,
@@ -240,6 +240,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1,
     ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_REFRESH_V1,
     ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_REVOKE_V1,
+    ServiceOperationId::GATE_STATION_ENDPOINT_RECONFIRMATION_COMMAND_EXCHANGE_V1,
     ServiceOperationId::OPEN_DEVICE_PAIRING_READ_RESOLVE_V1,
     ServiceOperationId::OPEN_DEVICE_PAIRING_READ_STATUS_V1,
     ServiceOperationId::OPEN_INVITE_LOCATOR_READ_RESOLVE_V1,
@@ -345,7 +346,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_DEVICE_MESSAGES_COMMAND_SEND_V1,
     ServiceOperationId::SELF_DEVICE_MESSAGES_READ_LIST_V1,
     ServiceOperationId::SELF_DIRECT_CONVERSATION_READ_RESOLVE_V1,
-    ServiceOperationId::SELF_ENDPOINT_RECONFIRMATION_COMMAND_EXCHANGE_V1,
     ServiceOperationId::SELF_ENDPOINT_RECONFIRMATION_COMMAND_REGISTER_V1,
     ServiceOperationId::SELF_EVENTS_COMMAND_SUBMIT_V1,
     ServiceOperationId::SELF_IDENTITY_RESOLUTION_AUDIT_READ_LIST_V1,
@@ -477,6 +477,7 @@ impl ServiceOperationId {
         Self::GateAccountSessionGrantCommandIssueV1,
         Self::GateAccountSessionGrantCommandRefreshV1,
         Self::GateAccountSessionGrantCommandRevokeV1,
+        Self::GateStationEndpointReconfirmationCommandExchangeV1,
         Self::OpenDevicePairingReadResolveV1,
         Self::OpenDevicePairingReadStatusV1,
         Self::OpenInviteLocatorReadResolveV1,
@@ -582,7 +583,6 @@ impl ServiceOperationId {
         Self::SelfDeviceMessagesCommandSendV1,
         Self::SelfDeviceMessagesReadListV1,
         Self::SelfDirectConversationReadResolveV1,
-        Self::SelfEndpointReconfirmationCommandExchangeV1,
         Self::SelfEndpointReconfirmationCommandRegisterV1,
         Self::SelfEventsCommandSubmitV1,
         Self::SelfIdentityResolutionAuditReadListV1,
@@ -702,6 +702,8 @@ impl ServiceOperationId {
         "ak.gate.account.session_grant.command.refresh.v1";
     pub const GATE_ACCOUNT_SESSION_GRANT_COMMAND_REVOKE_V1: &'static str =
         "ak.gate.account.session_grant.command.revoke.v1";
+    pub const GATE_STATION_ENDPOINT_RECONFIRMATION_COMMAND_EXCHANGE_V1: &'static str =
+        "ak.gate.station.endpoint_reconfirmation.command.exchange.v1";
     pub const OPEN_DEVICE_PAIRING_READ_RESOLVE_V1: &'static str =
         "ak.open.device_pairing.read.resolve.v1";
     pub const OPEN_DEVICE_PAIRING_READ_STATUS_V1: &'static str =
@@ -882,8 +884,6 @@ impl ServiceOperationId {
         "ak.self.device_messages.read.list.v1";
     pub const SELF_DIRECT_CONVERSATION_READ_RESOLVE_V1: &'static str =
         "ak.self.direct_conversation.read.resolve.v1";
-    pub const SELF_ENDPOINT_RECONFIRMATION_COMMAND_EXCHANGE_V1: &'static str =
-        "ak.self.endpoint_reconfirmation.command.exchange.v1";
     pub const SELF_ENDPOINT_RECONFIRMATION_COMMAND_REGISTER_V1: &'static str =
         "ak.self.endpoint_reconfirmation.command.register.v1";
     pub const SELF_EVENTS_COMMAND_SUBMIT_V1: &'static str = "ak.self.events.command.submit.v1";
@@ -1054,6 +1054,9 @@ impl ServiceOperationId {
             }
             Self::GateAccountSessionGrantCommandRevokeV1 => {
                 Self::GATE_ACCOUNT_SESSION_GRANT_COMMAND_REVOKE_V1
+            }
+            Self::GateStationEndpointReconfirmationCommandExchangeV1 => {
+                Self::GATE_STATION_ENDPOINT_RECONFIRMATION_COMMAND_EXCHANGE_V1
             }
             Self::OpenDevicePairingReadResolveV1 => Self::OPEN_DEVICE_PAIRING_READ_RESOLVE_V1,
             Self::OpenDevicePairingReadStatusV1 => Self::OPEN_DEVICE_PAIRING_READ_STATUS_V1,
@@ -1233,9 +1236,6 @@ impl ServiceOperationId {
             Self::SelfDeviceMessagesReadListV1 => Self::SELF_DEVICE_MESSAGES_READ_LIST_V1,
             Self::SelfDirectConversationReadResolveV1 => {
                 Self::SELF_DIRECT_CONVERSATION_READ_RESOLVE_V1
-            }
-            Self::SelfEndpointReconfirmationCommandExchangeV1 => {
-                Self::SELF_ENDPOINT_RECONFIRMATION_COMMAND_EXCHANGE_V1
             }
             Self::SelfEndpointReconfirmationCommandRegisterV1 => {
                 Self::SELF_ENDPOINT_RECONFIRMATION_COMMAND_REGISTER_V1
@@ -1425,6 +1425,9 @@ impl ServiceOperationId {
             }
             Self::GATE_ACCOUNT_SESSION_GRANT_COMMAND_REVOKE_V1 => {
                 Some(Self::GateAccountSessionGrantCommandRevokeV1)
+            }
+            Self::GATE_STATION_ENDPOINT_RECONFIRMATION_COMMAND_EXCHANGE_V1 => {
+                Some(Self::GateStationEndpointReconfirmationCommandExchangeV1)
             }
             Self::OPEN_DEVICE_PAIRING_READ_RESOLVE_V1 => Some(Self::OpenDevicePairingReadResolveV1),
             Self::OPEN_DEVICE_PAIRING_READ_STATUS_V1 => Some(Self::OpenDevicePairingReadStatusV1),
@@ -1634,9 +1637,6 @@ impl ServiceOperationId {
             Self::SELF_DEVICE_MESSAGES_READ_LIST_V1 => Some(Self::SelfDeviceMessagesReadListV1),
             Self::SELF_DIRECT_CONVERSATION_READ_RESOLVE_V1 => {
                 Some(Self::SelfDirectConversationReadResolveV1)
-            }
-            Self::SELF_ENDPOINT_RECONFIRMATION_COMMAND_EXCHANGE_V1 => {
-                Some(Self::SelfEndpointReconfirmationCommandExchangeV1)
             }
             Self::SELF_ENDPOINT_RECONFIRMATION_COMMAND_REGISTER_V1 => {
                 Some(Self::SelfEndpointReconfirmationCommandRegisterV1)
@@ -2608,6 +2608,31 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::GateStationEndpointReconfirmationCommandExchangeV1,
+        http_method: "POST",
+        http_path: "/_arkret/gate/station/endpoint-reconfirmations/exchange",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("idempotency_key"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/endpoint-auth-bundle.schema.json#/$defs/endpoint_reconfirmation_exchange_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/endpoint-auth-bundle.schema.json#/$defs/endpoint_reconfirmation_response_body",
+        ),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.gate.station.endpoint_reconfirmation.command.exchange.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_pending_reconfirmation_only"),
+            branch_contract_json: None,
+        }),
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::OpenDevicePairingReadResolveV1,
         http_method: "POST",
         http_path: "/_arkret/open/device-pairings/resolve",
@@ -3123,7 +3148,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: None,
             rationale: None,
             branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Closed peer ingress semantic branch. Schema validation proves that final otherwise can only be registered_atomic_unit.\",\"request_path\":\"/submission_kind\"},\"effect_branches\":[{\"effect\":{\"event_kind_sources\":[\"$request.event_submission.event.kind\",\"$request.mls_submission.commit_event.kind\",\"$request.atomic_submission.events[*].event.kind\"],\"kind\":\"event_log\",\"rationale\":\"Only the verified current governance Station performs first admission and signs the new StreamCommit.\"},\"equals\":\"authority_forward\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"stores_exact_source_committed_replicas_without_new_event_finality_resigning_or_second_fanout\"},\"equals\":\"committed_replication\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"atomically_materializes_a_registered_source_committed_unit_without_new_event_finality_resigning_or_second_fanout\"},\"otherwise\":true}]}",
+                "{\"discriminator\":{\"description\":\"Closed peer ingress semantic branch. Schema validation proves that final otherwise can only be registered_atomic_unit.\",\"request_path\":\"/submission_kind\"},\"effect_branches\":[{\"effect\":{\"event_kind_sources\":[\"$request.event_submission.event.kind\",\"$request.mls_submission.commit_event.kind\",\"$request.direct_conversation_founding_forward.unit.events[*].event.kind\"],\"kind\":\"event_log\",\"rationale\":\"Only the verified current governance Station performs first admission and signs the new StreamCommit.\"},\"equals\":\"authority_forward\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"stores_exact_source_committed_replicas_without_new_event_finality_resigning_or_second_fanout\"},\"equals\":\"committed_replication\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"atomically_materializes_a_registered_source_committed_unit_without_new_event_finality_resigning_or_second_fanout\"},\"otherwise\":true}]}",
             ),
         }),
     },
@@ -4767,31 +4792,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         uncertain_outcome: None,
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfEndpointReconfirmationCommandExchangeV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/endpoint-reconfirmations/exchange",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("idempotency_key"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/endpoint-auth-bundle.schema.json#/$defs/endpoint_reconfirmation_exchange_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/endpoint-auth-bundle.schema.json#/$defs/endpoint_reconfirmation_response_body",
-        ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.endpoint_reconfirmation.command.exchange.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_pending_reconfirmation_only"),
-            branch_contract_json: None,
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfEndpointReconfirmationCommandRegisterV1,

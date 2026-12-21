@@ -156,9 +156,6 @@ pub(super) fn proof_audience_covers_expected(
     }
 }
 
-/// Fixed Base64URL protected header for default Ed25519 bare signatures (`{"alg":"Ed25519"}`).
-pub const ED25519_DETACHED_JWS_HEADER: &str = "eyJhbGciOiJFZDI1NTE5In0";
-
 pub fn is_raw_ed25519_signature(value: &str) -> bool {
     value.len() == 86
         && matches!(value.as_bytes()[85], b'A' | b'Q' | b'g' | b'w')
@@ -167,10 +164,7 @@ pub fn is_raw_ed25519_signature(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
-pub fn reconstruct_effective_detached_jws(
-    signature: Option<&str>,
-    jws: Option<&str>,
-) -> Result<String> {
+pub fn native_signature_carrier(signature: Option<&str>, jws: Option<&str>) -> Result<String> {
     match (signature, jws) {
         (Some(sig), None) => {
             if !is_raw_ed25519_signature(sig) {
@@ -178,19 +172,12 @@ pub fn reconstruct_effective_detached_jws(
                     "proof signature must be 86-char unpadded base64url Ed25519 bytes".to_owned(),
                 ));
             }
-            Ok(format!("{ED25519_DETACHED_JWS_HEADER}..{sig}"))
+            Ok(sig.to_owned())
         }
         (None, Some(detached)) => {
-            if !is_compact_detached_jws(detached) {
+            if !is_es256_event_jws(detached) {
                 return Err(WireError::Protocol(
                     "proof JWS is not compact detached JWS".to_owned(),
-                ));
-            }
-            if detached.starts_with("eyJhbGciOiJFZDI1NTE5")
-                || detached.starts_with("eyJhbGciOiJFZERTQ")
-            {
-                return Err(WireError::Protocol(
-                    "signature_carrier_mismatch: Ed25519 proofs must use bare signature and omit jws".to_owned(),
                 ));
             }
             Ok(detached.to_owned())
@@ -289,9 +276,7 @@ impl UnsignedPayloadProof {
     pub fn finalize(self, jws_or_signature: impl Into<String>) -> Result<PayloadProof> {
         self.validate_production()?;
         let value = jws_or_signature.into();
-        let (signature, jws) = if let Some(sig) = value.strip_prefix("eyJhbGciOiJFZDI1NTE5In0..") {
-            (Some(sig.to_owned()), None)
-        } else if is_raw_ed25519_signature(&value) {
+        let (signature, jws) = if is_raw_ed25519_signature(&value) {
             (Some(value), None)
         } else {
             (None, Some(value))
@@ -449,8 +434,8 @@ pub struct PayloadProof {
 }
 
 impl PayloadProof {
-    pub fn effective_detached_jws(&self) -> Result<String> {
-        reconstruct_effective_detached_jws(self.signature.as_deref(), self.jws.as_deref())
+    pub fn native_signature_carrier(&self) -> Result<String> {
+        native_signature_carrier(self.signature.as_deref(), self.jws.as_deref())
     }
 
     pub fn unsigned_with_digest(&self, payload_digest: Hash) -> UnsignedPayloadProof {
@@ -474,7 +459,7 @@ impl PayloadProof {
     }
 
     pub fn validate(&self) -> Result<()> {
-        let _ = self.effective_detached_jws()?;
+        let _ = self.native_signature_carrier()?;
         if self
             .domain
             .as_deref()
@@ -522,30 +507,13 @@ pub const PRODUCTION_ALGORITHMS: &[&str] = &["Ed25519"];
 pub(super) const PROOF_CREATED_AT_HARD_SKEW_MINUTES: i64 = 5;
 
 /// ES256 Event carrier shape only. Verification still requires a P-256 verifier.
-fn is_es256_event_jws(value: &str) -> bool {
-    let Some((protected, signature)) = value.split_once("..") else {
-        return false;
-    };
-    // RFC 7518 ES256 signatures are exactly 64 bytes (R || S).
-    if signature.len() != 86
-        || !arkret_canonical::base64url_decode(signature).is_ok_and(|bytes| bytes.len() == 64)
-    {
-        return false;
-    }
-    let Ok(bytes) = arkret_canonical::base64url_decode(protected) else {
-        return false;
-    };
-    let Ok(Value::Object(header)) = canonical::parse_canonical_json(&bytes) else {
-        return false;
-    };
-    header.get("alg").and_then(Value::as_str) == Some("ES256")
-        && header.get("b64").and_then(Value::as_bool) == Some(false)
-        && matches!(header.get("crit"), Some(Value::Array(names)) if matches!(names.as_slice(), [Value::String(name)] if name == "b64"))
-        && header.iter().all(|(key, value)| match key.as_str() {
-            "alg" | "b64" | "crit" => true,
-            "kid" | "typ" => value.as_str().is_some_and(|text| !text.trim().is_empty()),
-            _ => false,
-        })
+pub const ES256_DETACHED_JWS_HEADER: &str =
+    "eyJhbGciOiJFUzI1NiIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19";
+
+pub fn is_es256_event_jws(value: &str) -> bool {
+    value.split_once("..").is_some_and(|(header, signature)| {
+        header == ES256_DETACHED_JWS_HEADER && is_raw_ed25519_signature(signature)
+    })
 }
 
 impl ProducerEventProof {

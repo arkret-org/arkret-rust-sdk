@@ -7,7 +7,7 @@ use arkret_models_kernel::account_status::{
 use arkret_wire::DidUrl;
 use ed25519_dalek::SigningKey;
 
-use crate::{Ed25519DetachedJwsVerifier, PublicKeyMaterial, Result, sign_ed25519_detached_jws};
+use crate::{PublicKeyMaterial, Result, sign_native_ed25519};
 
 pub fn sign_account_status_record(
     unsigned: UnsignedAccountStatusRecord,
@@ -16,8 +16,8 @@ pub fn sign_account_status_record(
 ) -> Result<AccountStatusRecord> {
     let metadata = unsigned.proof_metadata(verification_method)?;
     let binding = unsigned.canonical_proof_binding_bytes(&metadata)?;
-    let jws = sign_ed25519_detached_jws(signing_key, &binding)?;
-    let proof = metadata.finalize(jws)?;
+    let signature = sign_native_ed25519(signing_key, &binding);
+    let proof = metadata.finalize(signature)?;
     unsigned.attach_proof(proof).map_err(Into::into)
 }
 
@@ -26,17 +26,13 @@ pub fn verify_account_status_record(
     public_key: &PublicKeyMaterial,
 ) -> Result<()> {
     record.validate_shape()?;
-    let effective_jws = record.proof.effective_detached_jws()?;
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(
-            &effective_jws,
-            &record.canonical_proof_binding_bytes()?,
-            public_key,
-        )
-        .map(|_| ())
-        .map_err(|_| {
-            crate::Error::Protocol("account status record signature is invalid".to_owned())
-        })
+    crate::verify_ed25519_detached_jws_payload_proof(
+        &record.proof,
+        &record.canonical_proof_binding_bytes()?,
+        public_key,
+    )
+    .map(|_| ())
+    .map_err(|_| crate::Error::Protocol("account status record signature is invalid".to_owned()))
 }
 
 pub fn sign_account_status_receipt(
@@ -45,8 +41,8 @@ pub fn sign_account_status_receipt(
 ) -> Result<AccountStatusReceipt> {
     let metadata = unsigned.proof_metadata()?;
     let binding = unsigned.canonical_proof_binding_bytes(&metadata)?;
-    let jws = sign_ed25519_detached_jws(signing_key, &binding)?;
-    let proof = metadata.finalize(jws)?;
+    let signature = sign_native_ed25519(signing_key, &binding);
+    let proof = metadata.finalize(signature)?;
     unsigned.attach_proof(proof).map_err(Into::into)
 }
 
@@ -55,17 +51,13 @@ pub fn verify_account_status_receipt(
     public_key: &PublicKeyMaterial,
 ) -> Result<()> {
     receipt.validate_shape()?;
-    let effective_jws = receipt.proof.effective_detached_jws()?;
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(
-            &effective_jws,
-            &receipt.canonical_proof_binding_bytes()?,
-            public_key,
-        )
-        .map(|_| ())
-        .map_err(|_| {
-            crate::Error::Protocol("account status receipt signature is invalid".to_owned())
-        })
+    crate::verify_ed25519_detached_jws_payload_proof(
+        &receipt.proof,
+        &receipt.canonical_proof_binding_bytes()?,
+        public_key,
+    )
+    .map(|_| ())
+    .map_err(|_| crate::Error::Protocol("account status receipt signature is invalid".to_owned()))
 }
 
 #[cfg(test)]

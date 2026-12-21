@@ -54,7 +54,7 @@ const SERVICE_TO_SERVICE_V1_CONDITIONAL_COMPONENTS:
     },
     HttpSignatureConditionalComponentDescriptor {
         component: "idempotency-key",
-        condition: "the operation requires Idempotency-Key or the request carries it; including ak.peer.mimi.key_material.exchange.request.v1",
+        condition: "the operation or selected branch requires Idempotency-Key or the request carries it; including ak.peer.mimi.key_material.exchange.request.v1",
     },
     HttpSignatureConditionalComponentDescriptor {
         component: "provider-id",
@@ -88,7 +88,7 @@ const APPLET_MANAGED_DEVICE_V1_CONDITIONAL_COMPONENTS:
     },
     HttpSignatureConditionalComponentDescriptor {
         component: "idempotency-key",
-        condition: "the operation uses an idempotency key",
+        condition: "the operation or selected branch requires Idempotency-Key or the request carries it",
     },
 ];
 const REALM_ACTOR_DIRECT_V1_CONDITIONAL_COMPONENTS:
@@ -99,7 +99,7 @@ const REALM_ACTOR_DIRECT_V1_CONDITIONAL_COMPONENTS:
     },
     HttpSignatureConditionalComponentDescriptor {
         component: "idempotency-key",
-        condition: "the operation uses an idempotency key",
+        condition: "the operation or selected branch requires Idempotency-Key or the request carries it",
     },
 ];
 const PUSH_GATEWAY_DELIVERY_V1_CONDITIONAL_COMPONENTS:

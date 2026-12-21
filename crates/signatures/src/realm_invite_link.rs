@@ -29,7 +29,7 @@ fn public_key_value(public_key: &str) -> arkret_wire::Result<VerifyingKey> {
     if arkret_canonical::base64url_encode(bytes) != public_key {
         return Err(invalid());
     }
-    let key = VerifyingKey::from_bytes(&bytes).map_err(|_| invalid())?;
+    let key = crate::native_ed25519_key(&bytes).map_err(|_| invalid())?;
     if key.is_weak() {
         return Err(invalid());
     }

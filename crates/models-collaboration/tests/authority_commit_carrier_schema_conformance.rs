@@ -591,6 +591,8 @@ fn human_device_producer_requires_producer_device_evidence() {
     validate_fragment(PEER_SCHEMA, "#/$defs/peer_submit_request_body", &carried);
     let parsed: PeerAuthoritySubmitRequestBody = serde_json::from_value(carried.clone()).unwrap();
     parsed.validate().unwrap();
+    let key = serde_json::from_value(json!("0196419b-0000-7000-8000-000000000001")).unwrap();
+    assert!(parsed.http_body().into_submission(Some(key)).is_err());
     assert_eq!(serde_json::to_value(&parsed).unwrap(), carried);
     assert_member_order(
         &serde_json::to_string(&parsed).unwrap(),
@@ -1238,7 +1240,8 @@ fn session_anchor_is_bound_to_the_forward_and_excluded_from_replication() {
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
             .unwrap();
-    let mut original = fixture["post_join_allocation"]["compensation_forward"].clone();
+    let evidence = serde_json::to_value(producer_device_evidence()).unwrap();
+    let mut original = forward(&submission_signed_with(DEVICE_FRAGMENT), Some(&evidence));
     let unanchored: PeerAuthoritySubmitRequestBody =
         serde_json::from_value(original.clone()).unwrap();
     let anchor = serde_json::json!("2026-12-01T09:00:00.000Z");
@@ -1257,55 +1260,58 @@ fn session_anchor_is_bound_to_the_forward_and_excluded_from_replication() {
     );
     original["session_anchor_at"] = Value::Null;
     assert!(serde_json::from_value::<PeerAuthoritySubmitRequestBody>(original.clone()).is_err());
-    let mut local = original["atomic_submission"].clone();
+    let mut local = original["event_submission"].clone();
     local["session_anchor_at"] = anchor.clone();
     assert!(serde_json::from_value::<SelfAuthoritySubmitRequestBody>(local).is_err());
-    let mut replica = fixture["compensation_replica"].clone();
+    let mut replica = json!({"submission_kind":"registered_atomic_unit",
+        "unit":fixture["compensation_replica"]["replica"]});
+    let parsed: PeerAuthoritySubmitRequestBody = serde_json::from_value(replica.clone()).unwrap();
+    parsed.validate().unwrap();
+    let key = serde_json::from_value(json!("0196419b-0000-7000-8000-000000000001")).unwrap();
+    assert!(parsed.http_body().into_submission(Some(key)).is_err());
     replica["session_anchor_at"] = anchor;
     assert!(serde_json::from_value::<PeerAuthoritySubmitRequestBody>(replica).is_err());
 }
 
 #[test]
-fn remote_membership_compensation_uses_the_original_conditional_delegation() {
+fn timeout_compensation_is_internal_only() {
     use arkret_models_collaboration::authority_commit::{
-        PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,
+        PeerAuthoritySubmitHttpBody, PeerAuthoritySubmitResponseBody,
     };
     use arkret_models_kernel::authority_commit::{
-        SelfAuthoritySubmitRequestBody, SelfAuthoritySubmitResponseBody,
+        MembershipCompensationUnitSubmission, SelfAuthoritySubmitHttpBody,
+        SelfAuthoritySubmitResponseBody,
     };
     let fixture =
         arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
             .unwrap();
-    let original = &fixture["post_join_allocation"]["compensation_forward"];
-    let body: PeerAuthoritySubmitRequestBody = serde_json::from_value(original.clone()).unwrap();
-    let self_request: SelfAuthoritySubmitRequestBody =
-        serde_json::from_value(original["atomic_submission"].clone()).unwrap();
-    body.validate().unwrap();
-    assert_eq!(serde_json::to_value(&body).unwrap(), *original);
-    for status in ["committed", "duplicate"] {
-        let mut reply = serde_json::json!({
-            "submission_kind": "authority_forward",
-            "response_body": {
-                "unit_kind": "membership_compensation",
-                "status": status,
-                "commit": fixture["compensation_replica"]["replica"]["committed_event"]["source_commit"],
-            }
-        });
-        let response: PeerAuthoritySubmitResponseBody =
-            serde_json::from_value(reply.clone()).unwrap();
-        response.validate_for_request(&body).unwrap();
-        assert_eq!(serde_json::to_value(response).unwrap(), reply);
-        let local: SelfAuthoritySubmitResponseBody =
-            serde_json::from_value(reply["response_body"].clone()).unwrap();
-        local.validate_for_request(&self_request).unwrap();
-        reply["response_body"]["unit_kind"] = serde_json::json!("unknown_unit");
-        assert!(serde_json::from_value::<PeerAuthoritySubmitResponseBody>(reply).is_err());
+    let unit = &fixture["post_join_allocation"]["internal_compensation"];
+    let internal: MembershipCompensationUnitSubmission =
+        serde_json::from_value(unit.clone()).unwrap();
+    internal.validate().unwrap();
+    assert!(serde_json::from_value::<SelfAuthoritySubmitHttpBody>(unit.clone()).is_err());
+    let ordinary = &unit["event_submission"];
+    let local: SelfAuthoritySubmitHttpBody = serde_json::from_value(ordinary.clone()).unwrap();
+    assert!(local.into_submission(None).is_err());
+    let peer: PeerAuthoritySubmitHttpBody =
+        serde_json::from_value(forward(ordinary, None)).unwrap();
+    assert!(peer.into_submission(None).is_err());
+    for attempt in [
+        json!({"submission_kind":"authority_forward","atomic_submission":unit}),
+        json!({"submission_kind":"authority_forward","atomic_submission":unit,
+        "producer_device_evidence":producer_device_evidence()}),
+    ] {
+        assert!(serde_json::from_value::<PeerAuthoritySubmitHttpBody>(attempt).is_err());
     }
-    let mut changed = original.clone();
-    changed["atomic_submission"]["event_submission"]["event"]["executed_by"] =
-        fixture["reserved_member_event"]["actor_id"].clone();
-    let other: PeerAuthoritySubmitRequestBody = serde_json::from_value(changed).unwrap();
-    assert!(other.validate().is_err());
+    let outcome = json!({"unit_kind":"membership_compensation","status":"committed",
+        "commit":fixture["compensation_replica"]["replica"]["committed_event"]["source_commit"]});
+    assert!(serde_json::from_value::<SelfAuthoritySubmitResponseBody>(outcome.clone()).is_err());
+    assert!(
+        serde_json::from_value::<PeerAuthoritySubmitResponseBody>(json!({
+            "submission_kind":"authority_forward","response_body":outcome
+        }))
+        .is_err()
+    );
 }
 
 #[test]
@@ -1321,7 +1327,7 @@ fn compensated_replication_requires_original_public_fact_and_hides_the_opening()
     replica.validate().unwrap();
     assert_eq!(serde_json::to_value(&replica).unwrap(), original);
     let mut changed = original.clone();
-    changed["membership_compensation_evidence"] = fixture["post_join_allocation"]["compensation_forward"]["atomic_submission"]["membership_compensation_evidence"].clone();
+    changed["membership_compensation_evidence"] = fixture["post_join_allocation"]["internal_compensation"]["membership_compensation_evidence"].clone();
     assert!(serde_json::from_value::<MembershipCompensationFederationSubmission>(changed).is_err());
     let mut changed = original.clone();
     changed["committed_event"]["producer_signer_fact"]["compensation_basis_digest"] =
@@ -1340,6 +1346,49 @@ fn compensated_replication_requires_original_public_fact_and_hides_the_opening()
 }
 
 #[test]
+fn historical_timeout_uses_the_bound_service_result_only() {
+    use arkret_models_identity::{SignerKeyQueryResponseWire, SignerKeysQueryRequestBody};
+    use arkret_models_kernel::authority_commit::MembershipCompensationSignerFact;
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
+            .unwrap();
+    let replica = &fixture["compensation_replica"];
+    let original = &replica["replica"]["committed_event"];
+    let full = arkret_wire::CommittedEventFullView {
+        event: serde_json::from_value(original["event_submission"]["event"].clone()).unwrap(),
+        commit: serde_json::from_value(original["source_commit"].clone()).unwrap(),
+    };
+    let pair = &replica["client_results"]["service"];
+    let mut request: SignerKeysQueryRequestBody =
+        serde_json::from_value(pair["request"].clone()).unwrap();
+    let wire: SignerKeyQueryResponseWire =
+        serde_json::from_value(pair["response"].clone()).unwrap();
+    assert!(wire.clone().bind(&request).is_err());
+    // Authentication supplies the reader independently of the signed Event.
+    request.recipient_account_id = Some(AccountId::new(
+        "ak:did_core:web:reader.example".parse().unwrap(),
+        "ak:did_core:web:home.example".parse().unwrap(),
+    ));
+    assert_eq!(serde_json::to_value(&request).unwrap(), pair["request"]);
+    let bound = wire.bind(&request).unwrap();
+    let fact = MembershipCompensationSignerFact::from_historical_result(&bound, 0, &full).unwrap();
+    assert_eq!(
+        serde_json::to_value(fact).unwrap(),
+        original["producer_signer_fact"]
+    );
+    let mut wrong = bound;
+    wrong.stream_ref = arkret_wire::StreamRef::Realm {
+        realm_id: arkret_wire::RealmId::from_event_id(&full.event.event_id),
+    };
+    assert!(MembershipCompensationSignerFact::from_historical_result(&wrong, 0, &full).is_err());
+    let mut device = fixture["ordinary_account_history"]["response"].clone();
+    device["resolutions"][0]["principal_kind"] = json!("compensation_account_device");
+    device["resolutions"][0]["compensation_basis_digest"] =
+        original["producer_signer_fact"]["compensation_basis_digest"].clone();
+    assert!(serde_json::from_value::<SignerKeyQueryResponseWire>(device).is_err());
+}
+
+#[test]
 fn private_compensation_opening_matches_governor_commitment() {
     use arkret_models_kernel::authority_commit::MembershipCompensationOpening;
     let fixture =
@@ -1352,7 +1401,7 @@ fn private_compensation_opening_matches_governor_commitment() {
         "join_commit_id": joined["accepted_join_ref"],
         "member_event": fixture["reserved_member_event"],
         "mls_join_admission_receipt": joined["claim"]["mls_join_admission_receipt"],
-        "compensation_submission": joined["compensation_forward"]["atomic_submission"],
+        "compensation_submission": joined["internal_compensation"],
     }))
     .unwrap();
     // Verify the signed originals as supplied, without repairing IDs or

@@ -149,18 +149,12 @@ mod tests {
             "issuer_id":"ak:did_core:web:registry.example",
             "proof":{"verification_method":"did:web:registry.example#key",
             "payload_digest":format!("sha256:{}", "0".repeat(64)),"created_at":arkret_canonical::format_timestamp_canonical(at),
-            "signature":signer.sign_detached_jws(b"pending").split_once("..").unwrap().1}
+            "signature":signer.sign_raw_base64url(b"pending")}
         })).unwrap();
         receipt.registration_receipt_id = receipt.expected_receipt_id().unwrap();
         receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
-        receipt.proof.signature = Some(
-            signer
-                .sign_detached_jws(&receipt.proof_signing_bytes().unwrap())
-                .split_once("..")
-                .unwrap()
-                .1
-                .to_owned(),
-        );
+        receipt.proof.signature =
+            Some(signer.sign_raw_base64url(&receipt.proof_signing_bytes().unwrap()));
         receipt.proof.jws = None;
         receipt.validate().unwrap();
         OrganizationRegistrationResponseBody {
@@ -306,14 +300,7 @@ mod tests {
         let bytes = arkret_canonical::canonical_json_bytes(&transcript).unwrap();
         proof.payload_digest =
             Some(arkret_wire::Hash::new(arkret_canonical::sha256_digest(&bytes)).unwrap());
-        proof.signature = Some(
-            signer
-                .sign_detached_jws(&bytes)
-                .split_once("..")
-                .unwrap()
-                .1
-                .to_owned(),
-        );
+        proof.signature = Some(signer.sign_raw_base64url(&bytes));
         proof.jws = None;
         request.validate().unwrap();
         for variant in 0..5 {
@@ -341,14 +328,8 @@ mod tests {
                 [27; 32],
                 "did:web:registry.example#key".to_owned(),
             );
-            r.proof.signature = Some(
-                registry
-                    .sign_detached_jws(&r.proof_signing_bytes().unwrap())
-                    .split_once("..")
-                    .unwrap()
-                    .1
-                    .to_owned(),
-            );
+            r.proof.signature =
+                Some(registry.sign_raw_base64url(&r.proof_signing_bytes().unwrap()));
             r.proof.jws = None;
             response.validate().unwrap();
             let (client, capture) = reply(serde_json::to_value(response).unwrap()).await;

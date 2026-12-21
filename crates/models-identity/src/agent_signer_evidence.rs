@@ -28,13 +28,13 @@ pub const CONTROLLER_ACCOUNT_GATE_MAX_VALIDITY_SECONDS: i64 = 300;
 
 /// Detached signature envelope carried by an Account Authority attestation.
 ///
-/// `jws` is excluded from the signing bytes; `kind` is covered like every other
-/// closed member.
+/// The signing input excludes the entire proof.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct AgentDetachedJws {
-    pub jws: NonEmptyString,
+pub struct AgentAttestationProof {
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
+    pub signature: NonEmptyString,
 }
 
 /// Which authority-owned projection `basis_digest` commits to.
@@ -125,7 +125,7 @@ pub struct ControllerAccountGateAttestation {
     pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    pub proof: AgentDetachedJws,
+    pub proof: AgentAttestationProof,
 }
 
 impl ControllerAccountGateAttestation {
@@ -218,8 +218,8 @@ impl ControllerAccountGateAttestation {
     }
 
     /// Canonical Account Authority signing bytes: the domain separation label,
-    /// a newline, then the JCS bytes of this object with `proof.jws` removed.
-    /// Every other closed member, `proof.kind` included, stays covered.
+    /// a newline, then the JCS bytes of this object with `proof` removed.
+    /// All other members stay covered.
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
         let mut value = serde_json::to_value(self).map_err(|error| {
             gate_error(
@@ -229,13 +229,11 @@ impl ControllerAccountGateAttestation {
         })?;
         value
             .as_object_mut()
-            .and_then(|object| object.get_mut("proof"))
-            .and_then(Value::as_object_mut)
-            .and_then(|proof| proof.remove("jws"))
+            .and_then(|object| object.remove("proof"))
             .ok_or_else(|| {
                 gate_error(
                     ErrorCode::SchemaViolation,
-                    "controller gate proof.jws is missing",
+                    "controller gate proof.signature is missing",
                 )
             })?;
         let canonical = arkret_canonical::canonical::canonical_json_value_bytes(&value)?;
@@ -417,7 +415,7 @@ mod tests {
             "issued_at": "2026-09-16T00:00:00.000Z",
             "expires_at": "2026-09-16T00:05:00.000Z",
             "proof": {
-                "jws": "eyJhbGciOiJFZERTQSJ9..signature"
+                "signature": "A".repeat(86)
             }
         })
     }
@@ -555,10 +553,10 @@ mod tests {
         let text = String::from_utf8(bytes.clone()).unwrap();
         assert!(text.starts_with(&format!("{domain}\n")));
         assert!(!text.contains("\"kind\":\"detached_jws\""));
-        assert!(!text.contains(gate.proof.jws.as_str()));
+        assert!(!text.contains(gate.proof.signature.as_str()));
 
         let mut rotated = gate.clone();
-        rotated.proof.jws = NonEmptyString::new("eyJhbGciOiJFZERTQSJ9..other".to_owned()).unwrap();
+        rotated.proof.signature = NonEmptyString::new("Q".repeat(86)).unwrap();
         assert_eq!(rotated.signing_bytes().unwrap(), bytes);
 
         let mut restated = gate;

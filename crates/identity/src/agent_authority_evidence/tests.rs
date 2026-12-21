@@ -233,8 +233,9 @@ fn restored_size_limit_applies_to_exact_canonical_bytes_inclusively() {
         .len();
     for size in [max - 1, max, max + 1] {
         let mut ev = original.clone();
-        let filler = size - len + ev.attestation.proof.jws.as_str().len();
-        ev.attestation.proof.jws = arkret_wire::NonEmptyString::new("x".repeat(filler)).unwrap();
+        let method = ev.attestation.verification_method.as_str();
+        ev.attestation.verification_method =
+            DidUrl::new(format!("{method}{}", "x".repeat(size - len))).unwrap();
         assert_eq!(
             arkret_canonical::canonical_json_bytes(&ev).unwrap().len(),
             size

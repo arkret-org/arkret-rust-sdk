@@ -4,7 +4,7 @@ use arkret_push::{PushRegistrationHandoffRequestBody, PushRegistrationInstallati
 use arkret_wire::{DidCoreId, WireError};
 use ed25519_dalek::VerifyingKey;
 
-use crate::{Ed25519DetachedJwsVerifier, PublicKeyMaterial};
+use crate::PublicKeyMaterial;
 
 /// Verify a Gateway's durable receipt for one exact registration handoff.
 ///
@@ -24,20 +24,18 @@ pub fn verify_push_registration_installation_receipt(
 ) -> Result<(), WireError> {
     receipt.validate_for_handoff(request, source_station_id, destination_gateway_id)?;
     let binding = receipt.proof_binding_bytes()?;
-    let effective_jws = receipt.proof.effective_detached_jws()?;
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(
-            &effective_jws,
-            &binding,
-            &PublicKeyMaterial::Ed25519Raw {
-                bytes: verifying_key.to_bytes().to_vec(),
-            },
+    crate::verify_ed25519_detached_jws_payload_proof(
+        &receipt.proof,
+        &binding,
+        &PublicKeyMaterial::Ed25519Raw {
+            bytes: verifying_key.to_bytes().to_vec(),
+        },
+    )
+    .map_err(|_| {
+        WireError::Protocol(
+            "push registration installation receipt signature is invalid".to_owned(),
         )
-        .map_err(|_| {
-            WireError::Protocol(
-                "push registration installation receipt signature is invalid".to_owned(),
-            )
-        })
+    })
 }
 
 #[cfg(test)]
@@ -48,7 +46,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::sign_ed25519_detached_jws;
+    use crate::sign_native_ed25519;
 
     fn fixture() -> (
         PushRegistrationHandoffRequestBody,
@@ -95,14 +93,10 @@ mod tests {
         };
         receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         let signing_key = SigningKey::from_bytes(&[61; 32]);
-        receipt.proof.signature = Some(
-            sign_ed25519_detached_jws(&signing_key, &receipt.proof_binding_bytes().unwrap())
-                .unwrap()
-                .split_once("..")
-                .unwrap()
-                .1
-                .to_owned(),
-        );
+        receipt.proof.signature = Some(sign_native_ed25519(
+            &signing_key,
+            &receipt.proof_binding_bytes().unwrap(),
+        ));
         (
             request,
             receipt,

@@ -50,7 +50,12 @@ impl EndpointCapabilityProposal {
     pub fn validate_exchange(&self, now: Timestamp, min_generation: u64) -> Result<()> {
         self.signing_input()?;
         if self.device_generation < min_generation
-            || self.candidate_issued_at > now + jiff::SignedDuration::from_secs(60)
+            || !arkret_wire::protocol_time_tolerance_scenario_descriptor(
+                arkret_wire::ProtocolTimeToleranceScenario::CandidateIssue,
+            )
+            .accepts_signed_offset_ms(
+                self.candidate_issued_at.as_millisecond() - now.as_millisecond(),
+            )
             || now - self.candidate_issued_at >= jiff::SignedDuration::from_secs(900)
             || now >= self.expires_at
         {

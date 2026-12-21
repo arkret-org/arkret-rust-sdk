@@ -265,6 +265,30 @@ mod tests {
     }
 
     #[test]
+    fn registered_clock_deltas_include_only_their_declared_edges() {
+        use crate::{
+            ProtocolTimeToleranceScenario as S, protocol_time_tolerance_scenario_descriptor as rule,
+        };
+        let candidate = *rule(S::CandidateIssue);
+        let exchange = *rule(S::Reconfirmation);
+        let policy = *rule(S::PolicyRepublication);
+        for delta in [-60_001, -60_000, -59_999, -1, 0, 1, 59_999, 60_000, 60_001] {
+            assert_eq!(candidate.accepts_signed_offset_ms(delta), delta <= 60_000);
+            assert_eq!(
+                exchange.accepts_signed_offset_ms(delta),
+                (-60_000..=60_000).contains(&delta)
+            );
+            assert_eq!(
+                policy.accepts_signed_offset_ms(delta),
+                (-60_000..=0).contains(&delta)
+            );
+        }
+        assert!(!policy.accepts_future_offset_ms(1));
+        assert!(!exchange.accepts_past_expiry_offset_ms(1));
+        assert!(!exchange.accepts_signed_offset_ms(i64::MIN));
+    }
+
+    #[test]
     fn time_until_hlc_calculates_remaining() {
         let current = 0x01970e589d21;
         let future = format!("{:012x}-0001-a13f9c2e", current + 60000); // 1 minute ahead

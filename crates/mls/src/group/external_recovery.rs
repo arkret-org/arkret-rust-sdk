@@ -91,6 +91,12 @@ impl PreparedMlsRecoveryExternalCommit {
             max_response_bytes: None,
         };
         let bytes = material.validate_for_request(&request)?;
+        crate::MlsPublicGroupTracker::from_accepted_external(
+            &bytes.group_info_bytes,
+            &bytes.ratchet_tree_bytes,
+            request.effective_scope.canonical_mls_group_id()?.as_str(),
+            current.epoch,
+        )?;
         validate_replacement_identity(&identity, recovery)?;
         verify_current(current, binding)?;
         let provider = &identity.provider;
@@ -181,8 +187,8 @@ impl PreparedMlsRecoveryExternalCommit {
         &self.evidence().commit
     }
 
-    /// Publish these exact post-transition bytes through the existing private
-    /// material upload lane; their refs belong in the original signed Event.
+    /// Publish these exact post-transition bytes inline with the signed Event.
+    /// Recovery does not bypass the full self/peer envelope and successor budget.
     pub fn public_group_state_bytes(&self) -> Result<(Vec<u8>, Vec<u8>)> {
         self.candidate.public_group_state_bytes()
     }

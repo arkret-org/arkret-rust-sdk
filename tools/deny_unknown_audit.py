@@ -403,6 +403,27 @@ def forbidden_conjunct_members(resolver: SchemaResolver, path: Path, node: Any,
     return result
 
 
+def selected_conditions(node: dict, branch: dict):
+    """Resolve only exact, required string discriminators proven by this branch."""
+    for clause in node.get("allOf", []):
+        condition = clause.get("if") if isinstance(clause, dict) else None
+        if not isinstance(condition, dict) or set(condition) != {"required", "properties"}:
+            continue
+        required = condition["required"]
+        if len(required) != 1 or required[0] not in branch.get("required", []):
+            continue
+        tag = required[0]
+        if set(condition["properties"]) != {tag}:
+            continue
+        rule = condition["properties"][tag]
+        actual = branch.get("properties", {}).get(tag, {})
+        if not isinstance(rule, dict) or set(rule) != {"const"} or not isinstance(actual, dict):
+            continue
+        value = actual.get("const")
+        if isinstance(value, str) and isinstance(rule["const"], str):
+            yield clause.get("then" if value == rule["const"] else "else", {})
+
+
 def reviewed_schema_owner(resolver: SchemaResolver, site: DenySite,
                           source_root: Path, pointers: list[str], inherited_tag: str | None = None, exclusive_branch: int | None = None, branch_path: str | None = None,
                           minimal_when: dict[str, str] | None = None) -> tuple[str, Any, Path]:
@@ -440,6 +461,8 @@ def reviewed_schema_owner(resolver: SchemaResolver, site: DenySite,
             if not isinstance(branches, list) or not 0 <= exclusive_branch < len(branches):
                 raise ValueError(f"reviewed exclusive branch disappeared: {key} -> {pointer}")
             branch = branches[exclusive_branch]
+            for selected in selected_conditions(node, branch):
+                admissible -= forbidden_conjunct_members(resolver, path, selected)
             admissible -= forbidden_conjunct_members(resolver, path, branch)
         if branch_path:
             branch = node

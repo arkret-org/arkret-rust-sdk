@@ -65,6 +65,8 @@ pub mod device_projection;
 #[cfg(feature = "keypackages")]
 pub mod keypackages;
 
+mod native;
+pub use native::*;
 mod protocol_api;
 pub use protocol_api::*;
 mod transcript;

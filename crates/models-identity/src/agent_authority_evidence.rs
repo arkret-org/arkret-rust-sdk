@@ -8,7 +8,7 @@ use arkret_wire::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::agent_signer_evidence::{AgentDetachedJws, ControllerAccountGateAttestation};
+use crate::agent_signer_evidence::{AgentAttestationProof, ControllerAccountGateAttestation};
 use crate::{
     AccountDeviceSignerEvidence, AuthenticatedServiceResolution,
     AuthenticatedSignerResolutionEvidence,
@@ -178,16 +178,16 @@ pub struct AgentAuthorityStateAttestation {
     pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    pub proof: AgentDetachedJws,
+    pub proof: AgentAttestationProof,
 }
 
 impl AgentAuthorityStateAttestation {
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
         let mut value = serde_json::to_value(self)?;
-        value["proof"]
+        value
             .as_object_mut()
-            .ok_or_else(|| invalid("missing proof"))?
-            .remove("jws");
+            .and_then(|object| object.remove("proof"))
+            .ok_or_else(|| invalid("missing proof"))?;
         let mut bytes = arkret_wire::DomainSeparationId::AGENT_AUTHORITY_STATE_EVIDENCE_V1
             .as_bytes()
             .to_vec();

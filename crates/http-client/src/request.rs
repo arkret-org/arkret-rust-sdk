@@ -247,8 +247,8 @@ mod tests {
                 "/deploy/_arkret/gate/account/erasure-requests/recover",
             ),
             (
-                Operation::SelfEndpointReconfirmationCommandExchangeV1,
-                "/deploy/_arkret/self/endpoint-reconfirmations/exchange",
+                Operation::GateStationEndpointReconfirmationCommandExchangeV1,
+                "/deploy/_arkret/gate/station/endpoint-reconfirmations/exchange",
             ),
         ] {
             let request = client.operation_request(op).unwrap().build().unwrap();

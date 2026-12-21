@@ -42,6 +42,16 @@ use crate::primitives::{
 };
 use crate::{AuthorizationRef, MlsGroupId, SchemaId, canonical};
 
+/// Immutable creation facts bound to every signed Realm message revision.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MessageCreationContext {
+    pub strand_id: crate::StrandId,
+    pub created_by: ActorId,
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+    pub created_at: Timestamp,
+}
+
 /// Full canonical Event Envelope bound, measured over the accepted envelope including every
 /// producer proof.
 ///

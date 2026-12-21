@@ -75,8 +75,7 @@ impl IdentityReceiptExt for IdentityReceipt {
             &did,
             &proof,
         )?;
-        let jws = arkret_signatures::jws::sign_jws_ed25519(&binding, signing_key)
-            .map_err(IdentityError::Protocol)?;
+        let signature = arkret_signatures::sign_native_ed25519(signing_key, &binding);
         let receipt = Self {
             schema: arkret_wire::SchemaId::IDENTITY_RECEIPT_V1.to_owned(),
             receipt_id,
@@ -87,7 +86,7 @@ impl IdentityReceiptExt for IdentityReceipt {
             witness_role,
             audience: None,
             created_at,
-            signature: proof.finalize(jws)?,
+            signature: proof.finalize(signature)?,
         };
         receipt.validate_proof_binding()?;
         Ok(receipt)
@@ -120,13 +119,14 @@ fn verify_receipt_with_document(
             "identity receipt registry_id does not match proof controller".to_owned(),
         ));
     }
-    let effective_jws = receipt
+    let signature = receipt
         .signature
-        .effective_detached_jws()
-        .map_err(|err| IdentityError::Protocol(err.to_string()))?;
-    verify_jws_with_document_relationship(
+        .signature
+        .as_deref()
+        .ok_or_else(|| IdentityError::Protocol("missing native signature".into()))?;
+    verifier::verify_native_with_document_relationship(
         &receipt.proof_binding_bytes()?,
-        &effective_jws,
+        signature,
         &receipt.signature.verification_method,
         registry_did,
         document,

@@ -24,7 +24,7 @@ pub struct UuidV7(Uuid);
 
 impl UuidV7 {
     pub fn new(value: Uuid) -> Result<Self> {
-        if value.get_version_num() != 7 {
+        if value.get_version_num() != 7 || value.get_variant() != uuid::Variant::RFC4122 {
             return Err(WireError::Protocol(
                 "idempotency_key must be a canonical UUIDv7".to_owned(),
             ));
@@ -44,12 +44,29 @@ impl<'de> Deserialize<'de> for UuidV7 {
     {
         let raw = String::deserialize(deserializer)?;
         let uuid = Uuid::parse_str(&raw).map_err(serde::de::Error::custom)?;
-        if uuid.to_string() != raw || uuid.get_version_num() != 7 {
+        if uuid.to_string() != raw {
             return Err(serde::de::Error::custom(
                 "idempotency_key must be lowercase canonical UUIDv7",
             ));
         }
-        Ok(Self(uuid))
+        Self::new(uuid).map_err(serde::de::Error::custom)
+    }
+}
+
+#[test]
+fn transport_uuid_requires_version_variant_and_canonical_spelling() {
+    let key = "0196419b-0000-7000-8000-000000000001";
+    let valid: UuidV7 = serde_json::from_value(serde_json::json!(key)).unwrap();
+    assert_eq!(valid.as_uuid().to_string(), key);
+    for invalid in [
+        key.to_uppercase(),
+        key.replace('-', ""),
+        key.replace("-7", "-4"),
+        key.replace("-8", "-0"),
+        key.replace("-8", "-c"),
+        format!("{key},{key}"),
+    ] {
+        assert!(serde_json::from_value::<UuidV7>(serde_json::json!(invalid)).is_err());
     }
 }
 

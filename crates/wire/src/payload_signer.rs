@@ -17,7 +17,8 @@ pub struct PayloadSignature {
     pub payload_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
-    pub jws: String,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
+    pub signature: String,
 }
 
 /// Crypto-provider boundary used by non-Event detached-signature helpers.

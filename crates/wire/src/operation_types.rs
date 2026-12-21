@@ -173,9 +173,3 @@ pub struct ProtocolSignature {
     #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
     pub signature: String,
 }
-
-impl ProtocolSignature {
-    pub fn effective_detached_jws(&self) -> crate::Result<String> {
-        crate::reconstruct_effective_detached_jws(Some(&self.signature), None)
-    }
-}

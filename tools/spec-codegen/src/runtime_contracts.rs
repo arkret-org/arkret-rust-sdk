@@ -247,6 +247,8 @@ fn generate_protocol_time_tolerances(inputs: &SpecInputs) -> Result<String> {
         "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n\
 pub enum ProtocolTimeToleranceDirection {\n\
     FutureOnly,\n\
+    PastOnly,\n\
+    SymmetricTimestamp,\n\
     SymmetricNotBeforeAndExpiry,\n\
 }\n\n\
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\n\
@@ -313,7 +315,7 @@ pub struct ProtocolTimeToleranceScenarioDescriptor {\n\
         )
         .expect("write to String");
     }
-    output.push_str("];\n\npub fn protocol_time_tolerance(value: &str) -> Option<&'static ProtocolTimeToleranceDescriptor> {\n    PROTOCOL_TIME_TOLERANCES.iter().find(|row| row.tolerance_id == value)\n}\n\npub fn protocol_time_tolerance_scenario(value: &str) -> Option<&'static ProtocolTimeToleranceScenarioDescriptor> {\n    PROTOCOL_TIME_TOLERANCE_SCENARIOS.iter().find(|row| row.scenario_id == value)\n}\n\npub const fn protocol_time_tolerance_scenario_descriptor(\n    scenario: ProtocolTimeToleranceScenario,\n) -> &'static ProtocolTimeToleranceScenarioDescriptor {\n    &PROTOCOL_TIME_TOLERANCE_SCENARIOS[scenario as usize]\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn typed_and_wire_scenario_lookups_are_bijective() {\n        for row in PROTOCOL_TIME_TOLERANCE_SCENARIOS {\n            assert_eq!(\n                protocol_time_tolerance_scenario_descriptor(row.scenario),\n                row\n            );\n            assert_eq!(protocol_time_tolerance_scenario(row.scenario_id), Some(row));\n        }\n        assert_eq!(\n            PROTOCOL_TIME_TOLERANCE_SCENARIOS.len(),\n            ProtocolTimeToleranceScenario::BlobPresignTtl as usize + 1\n        );\n        assert!(protocol_time_tolerance_scenario(\"ak.time_tolerance.unknown.v1\").is_none());\n    }\n}\n");
+    output.push_str("];\n\npub fn protocol_time_tolerance(value: &str) -> Option<&'static ProtocolTimeToleranceDescriptor> {\n    PROTOCOL_TIME_TOLERANCES.iter().find(|row| row.tolerance_id == value)\n}\n\npub fn protocol_time_tolerance_scenario(value: &str) -> Option<&'static ProtocolTimeToleranceScenarioDescriptor> {\n    PROTOCOL_TIME_TOLERANCE_SCENARIOS.iter().find(|row| row.scenario_id == value)\n}\n\npub const fn protocol_time_tolerance_scenario_descriptor(\n    scenario: ProtocolTimeToleranceScenario,\n) -> &'static ProtocolTimeToleranceScenarioDescriptor {\n    &PROTOCOL_TIME_TOLERANCE_SCENARIOS[scenario as usize]\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn typed_and_wire_scenario_lookups_are_bijective() {\n        for row in PROTOCOL_TIME_TOLERANCE_SCENARIOS {\n            assert_eq!(\n                protocol_time_tolerance_scenario_descriptor(row.scenario),\n                row\n            );\n            assert_eq!(protocol_time_tolerance_scenario(row.scenario_id), Some(row));\n        }\n        assert_eq!(\n            PROTOCOL_TIME_TOLERANCE_SCENARIOS.len(),\n            PROTOCOL_TIME_TOLERANCE_SCENARIOS.last().unwrap().scenario as usize + 1\n        );\n        assert!(protocol_time_tolerance_scenario(\"ak.time_tolerance.unknown.v1\").is_none());\n    }\n}\n");
     Ok(output)
 }
 
@@ -366,7 +368,7 @@ fn validate_protocol_time_tolerances(
         }
         if !matches!(
             scenario.direction.as_str(),
-            "future_only" | "symmetric_not_before_and_expiry"
+            "future_only" | "past_only" | "symmetric_timestamp" | "symmetric_not_before_and_expiry"
         ) {
             bail!(
                 "protocol time tolerance scenario {} uses unsupported direction {}",
@@ -698,9 +700,13 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
     ]);
     for row in probes {
         let pq = row.probe_id == "deployment_probe.tls.pq_hybrid_x25519mlkem768.v1";
-        if !expected.remove(row.probe_id.as_str()) || row.tls.is_some() != pq
+        if !expected.remove(row.probe_id.as_str())
+            || row.tls.is_some() != pq
             || (pq && row.probe.kind != "tls_negotiated_group")
-            || (!pq && (row.probe.kind != "isolated_assertions" || row.probe.required_assertions.is_empty())) {
+            || (!pq
+                && (row.probe.kind != "isolated_assertions"
+                    || row.probe.required_assertions.is_empty()))
+        {
             bail!("unexpected or incomplete deployment probe {}", row.probe_id);
         }
     }
@@ -1445,7 +1451,15 @@ pub const HIGH_SECURITY_SESSION_OPERATION_PREFIX: &str = {};
 
 pub const PQ_HYBRID_TLS_REQUIRED_GROUP: &str = {};"#,
         rust_string(&session_policy.applies_to_operation_id_prefix),
-        rust_string(&inputs.deployment_probes.probes.iter().find_map(|row| row.tls.as_ref()).expect("validated PQ probe").required_named_group),
+        rust_string(
+            &inputs
+                .deployment_probes
+                .probes
+                .iter()
+                .find_map(|row| row.tls.as_ref())
+                .expect("validated PQ probe")
+                .required_named_group
+        ),
     )
     .expect("write to String");
     output
@@ -1671,7 +1685,7 @@ mod tests {
         let mut inputs = SpecInputs::load(&spec_artifacts()).expect("load canonical artifacts");
         let scenarios = &mut inputs.contracts.protocol_time_tolerance_registry.scenarios;
 
-        scenarios[0].direction = "past_only".to_owned();
+        scenarios[0].direction = "unknown".to_owned();
         assert!(
             generate_protocol_time_tolerances(&inputs)
                 .unwrap_err()

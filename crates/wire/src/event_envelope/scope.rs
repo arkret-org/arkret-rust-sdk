@@ -427,6 +427,19 @@ impl Event {
             });
         }
         self.validate_genesis_scope()?;
+        if self.kind == EventKind::MessageRevise {
+            let invalid = || WireError::ProtocolCode {
+                code: crate::ErrorCode::SchemaViolation,
+                message: "message revision requires signed Realm creation facts".into(),
+            };
+            if !matches!(self.scope_ref, ScopeRef::Realm { .. }) {
+                return Err(invalid());
+            }
+            let context = self.payload.get("creation_context").ok_or_else(invalid)?;
+            let facts = serde_json::from_value::<crate::MessageCreationContext>(context.clone())
+                .map_err(|_| invalid())?;
+            facts.created_by.validate()?;
+        }
         if matches!(
             self.kind,
             EventKind::MessageCreate | EventKind::MessageRevise

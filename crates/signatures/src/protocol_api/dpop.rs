@@ -206,16 +206,16 @@ pub fn verify_dpop_proof(
     }
     let issued_at =
         Timestamp::from_parts(claims.iat, 0).ok_or(DpopVerificationError::IssuedAtOutOfRange)?;
-    if issued_at
-        < request
-            .now
-            .checked_sub(request.max_age)
-            .ok_or(DpopVerificationError::IssuedAtOutOfRange)?
-        || issued_at
-            > request
-                .now
-                .checked_add(request.max_future_skew)
-                .ok_or(DpopVerificationError::IssuedAtOutOfRange)?
+    // DPoP NumericDate uses integer seconds at both ends. Retaining jti
+    // longer cannot enlarge the registered acceptance window.
+    let now = Timestamp::from_parts(request.now.as_second(), 0)
+        .ok_or(DpopVerificationError::IssuedAtOutOfRange)?;
+    let clock = arkret_wire::protocol_time_tolerance_scenario_descriptor(
+        arkret_wire::ProtocolTimeToleranceScenario::Dpop,
+    );
+    if !clock.accepts_signed_offset_ms(issued_at.as_millisecond() - now.as_millisecond())
+        || now - issued_at > request.max_age
+        || issued_at - now > request.max_future_skew
     {
         return Err(DpopVerificationError::IssuedAtOutOfRange);
     }

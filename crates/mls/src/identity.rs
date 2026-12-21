@@ -34,6 +34,15 @@ use crate::{MlsError as Error, Result};
 pub const ARKRET_MLS_CIPHERSUITE: Ciphersuite =
     Ciphersuite::MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519;
 
+pub(crate) fn require_leaf_signing_key(raw: &[u8]) -> Result<()> {
+    let key: &[u8; 32] = raw
+        .try_into()
+        .map_err(|_| Error::Protocol("signature_invalid: MLS leaf key width".into()))?;
+    arkret_signatures::native_ed25519_key(key)
+        .map_err(|_| Error::Protocol("signature_invalid: ineligible MLS leaf key".into()))?;
+    Ok(())
+}
+
 /// Project an authority claim for consumption by MLS Add/Welcome.
 /// Claim receipt and endpoint authorization are verified by the caller; this
 /// projection verifies the actual MLS package, full ActorId and capabilities.

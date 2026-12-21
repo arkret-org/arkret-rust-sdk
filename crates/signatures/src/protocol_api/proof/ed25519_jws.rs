@@ -16,7 +16,7 @@ use super::{
 
 /// Ed25519 signer for detached JWS payloads and raw Event bindings.
 ///
-/// [EventSigner::sign] signs the JOSE input for a generic payload.
+/// [EventSigner::sign] signs the exact supplied bytes directly.
 /// [EventSigner::sign_event_binding] signs canonical binding bytes directly.
 pub struct Ed25519DetachedJwsSigner {
     signing_key: SigningKey,
@@ -68,15 +68,10 @@ impl crate::TranscriptSigner for Ed25519DetachedJwsSigner {
 
 impl EventSigner for Ed25519DetachedJwsSigner {
     fn sign(&self, bytes: &[u8]) -> Result<Vec<u8>, SignerError> {
-        let signing_input = detached_signing_input(bytes);
-        Ok(self
-            .signing_key
-            .sign(signing_input.as_bytes())
-            .to_bytes()
-            .to_vec())
+        Ok(self.signing_key.sign(bytes).to_bytes().to_vec())
     }
 
-    fn sign_event_binding(&self, bytes: &[u8]) -> std::result::Result<Vec<u8>, SignerError> {
+    fn sign_event_binding(&self, bytes: &[u8]) -> Result<Vec<u8>, SignerError> {
         Ok(self.signing_key.sign(bytes).to_bytes().to_vec())
     }
 
@@ -89,8 +84,7 @@ impl EventSigner for Ed25519DetachedJwsSigner {
     }
 }
 
-/// Production Ed25519 [`EventVerifier`] understanding the same
-/// RFC 7797 detached-JWS signing input.
+/// Native Ed25519 verifier with separate generic JOSE helpers.
 #[derive(Default, Clone, Copy)]
 pub struct Ed25519DetachedJwsVerifier;
 
@@ -166,7 +160,7 @@ impl Ed25519DetachedJwsVerifier {
         let key_bytes = public_key
             .ed25519_bytes()
             .map_err(|err| VerifierError::UnsupportedKey(err.to_string()))?;
-        let verifying = VerifyingKey::from_bytes(&key_bytes)
+        let verifying = crate::native_ed25519_key(&key_bytes)
             .map_err(|err| VerifierError::UnsupportedKey(err.to_string()))?;
         if signature.len() != 64 {
             return Err(VerifierError::Encoding(format!(
@@ -235,8 +229,11 @@ impl EventVerifier for Ed25519DetachedJwsVerifier {
         signature: &[u8],
         public_key: &PublicKeyMaterial,
     ) -> Result<(), VerifierError> {
-        let signing_input = detached_signing_input(bytes);
-        self.verify_signing_input(&signing_input, signature, public_key)
+        crate::verify_ed25519_raw_transcript_signature(
+            bytes,
+            &base64url_encode(signature),
+            public_key,
+        )
     }
 
     fn algorithm(&self) -> &str {
@@ -244,14 +241,7 @@ impl EventVerifier for Ed25519DetachedJwsVerifier {
     }
 }
 
-/// RFC 7797 unencoded-payload signing input: `b64url(header) "." b64url(payload)`.
-///
-/// We base64-encode the canonical bytes here (rather than passing
-/// them in directly with `b64="false"`) because every Arkret SDK
-/// that talks to this verifier today expects the standard JWS
-/// shape. The detached form lives in the wire JWS — the middle
-/// segment is stripped — but the signing-input stays
-/// `header.payload`.
+/// Generic RFC 7515 JOSE only. Native Ed25519 signs the raw binding.
 pub(crate) fn detached_signing_input(bytes: &[u8]) -> String {
     let header_b64 = base64url_encode(PROTECTED_HEADER_ED25519.as_bytes());
     format!("{header_b64}.{}", base64url_encode(bytes))

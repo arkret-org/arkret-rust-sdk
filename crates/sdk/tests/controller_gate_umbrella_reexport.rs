@@ -13,7 +13,7 @@
 //! through the umbrella, so the gap cannot reopen silently.
 
 use arkret::{
-    AgentAuthorizedSigningKey, AgentDetachedJws, AgentSigningPublicKey,
+    AgentAttestationProof, AgentAuthorizedSigningKey, AgentSigningPublicKey,
     CONTROLLER_ACCOUNT_GATE_MAX_VALIDITY_SECONDS, ControllerAccountEligibility,
     ControllerAccountGateAttestation, ControllerAccountGateAttestationIssueResponseBody,
     ControllerAccountGateBasis, ControllerAccountGateIssuanceInput, ControllerAccountStatus,
@@ -30,7 +30,7 @@ fn gate_argument_types_are_reachable_through_the_umbrella() {
         verify_controller_account_gate_attestation;
 
     fn nameable<T>() {}
-    nameable::<AgentDetachedJws>();
+    nameable::<AgentAttestationProof>();
     nameable::<AgentSigningPublicKey>();
     nameable::<AgentAuthorizedSigningKey>();
     nameable::<ControllerAccountGateBasis>();

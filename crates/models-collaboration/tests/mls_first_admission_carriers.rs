@@ -96,9 +96,16 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
         AuthoritySubmitRequestBody::MlsCommit(complete(&submission))
             .validate()
             .unwrap();
-        SelfAuthoritySubmitRequestBody::MlsCommit(complete(&submission))
-            .validate()
-            .unwrap();
+        let atomic = SelfAuthoritySubmitRequestBody::MlsCommit(complete(&submission));
+        atomic.validate().unwrap();
+        assert!(atomic.http_body().into_submission(None).is_err());
+        assert_eq!(
+            atomic
+                .http_body()
+                .into_submission(atomic.http_idempotency_key())
+                .unwrap(),
+            atomic
+        );
         if matches!(submission.event.actor_id, ActorId::Service { .. }) {
             PeerAuthorityForwardMlsRequestBody::new(
                 complete(&submission).for_origin_forward(None),

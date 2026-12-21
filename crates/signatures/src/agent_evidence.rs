@@ -14,25 +14,24 @@ use arkret_models_identity::agent_signer_evidence::ControllerAccountGateAttestat
 use arkret_wire::{Did, DidCoreId, NonEmptyString, project_did_to_core_id};
 use ed25519_dalek::SigningKey;
 
-use crate::{
-    Ed25519DetachedJwsVerifier, Error, PublicKeyMaterial, Result, sign_ed25519_detached_jws,
-};
+use crate::{Error, PublicKeyMaterial, Result, verify_ed25519_raw_transcript_signature};
 
 /// Finish an Account Authority controller gate with the canonical Ed25519
-/// detached JWS every independent evidence verifier expects.
+/// raw signature every independent evidence verifier expects.
 ///
 /// The signing bytes come from the attestation itself
 /// ([`ControllerAccountGateAttestation::signing_bytes`]): the domain label, a
-/// newline, then the JCS bytes of the object with `proof.jws` removed. Every
-/// other closed member, `proof.kind` included, stays covered.
+/// newline, then the JCS bytes of the object with `proof` removed.
 pub fn sign_controller_account_gate_attestation(
     attestation: &mut ControllerAccountGateAttestation,
     signing_key: &SigningKey,
 ) -> Result<()> {
     attestation.validate()?;
     let bytes = attestation.signing_bytes()?;
-    let jws = sign_ed25519_detached_jws(signing_key, &bytes)?;
-    attestation.proof.jws = NonEmptyString::new(jws)
+    let signature = arkret_canonical::base64url_encode(
+        ed25519_dalek::Signer::sign(signing_key, &bytes).to_bytes(),
+    );
+    attestation.proof.signature = NonEmptyString::new(signature)
         .map_err(|error| Error::Protocol(format!("controller gate proof is empty: {error}")))?;
     Ok(())
 }
@@ -77,14 +76,13 @@ pub fn verify_controller_account_gate_attestation(
             "controller gate basis digest does not match its public projection".to_owned(),
         ));
     }
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(
-            attestation.proof.jws.as_str(),
-            &attestation.signing_bytes()?,
-            authority_public_key,
-        )
-        .map(|_| ())
-        .map_err(|error| Error::Protocol(format!("controller gate signature is invalid: {error}")))
+    verify_ed25519_raw_transcript_signature(
+        &attestation.signing_bytes()?,
+        attestation.proof.signature.as_str(),
+        authority_public_key,
+    )
+    .map(|_| ())
+    .map_err(|error| Error::Protocol(format!("controller gate signature is invalid: {error}")))
 }
 
 /// The service the gate's `verification_method` belongs to, projected through
@@ -104,7 +102,7 @@ fn gate_method_authority(attestation: &ControllerAccountGateAttestation) -> Resu
 #[cfg(test)]
 mod tests {
     use arkret_models_identity::agent_signer_evidence::{
-        AgentDetachedJws, ControllerAccountEligibility, ControllerAccountGateBasis,
+        AgentAttestationProof, ControllerAccountEligibility, ControllerAccountGateBasis,
         ControllerAccountStatus,
     };
     use arkret_wire::{DidUrl, Hash};
@@ -140,8 +138,8 @@ mod tests {
                 .unwrap(),
             issued_at: "2026-09-16T00:00:00.000Z".parse().unwrap(),
             expires_at: "2026-09-16T00:05:00.000Z".parse().unwrap(),
-            proof: AgentDetachedJws {
-                jws: NonEmptyString::new("unsigned".to_owned()).unwrap(),
+            proof: AgentAttestationProof {
+                signature: NonEmptyString::new("A".repeat(86)).unwrap(),
             },
         };
         gate.basis_digest = gate.expected_basis_digest().unwrap();
@@ -306,13 +304,12 @@ mod tests {
             gate.basis_digest = digest_value;
             sign_controller_account_gate_attestation(&mut gate, &signing_key).unwrap();
             // Prove the rejection is not merely invalid Ed25519 bytes.
-            Ed25519DetachedJwsVerifier::new()
-                .verify_detached_jws(
-                    gate.proof.jws.as_str(),
-                    &gate.signing_bytes().unwrap(),
-                    &public(&signing_key),
-                )
-                .unwrap();
+            verify_ed25519_raw_transcript_signature(
+                &gate.signing_bytes().unwrap(),
+                gate.proof.signature.as_str(),
+                &public(&signing_key),
+            )
+            .unwrap();
             let error = verify_controller_account_gate_attestation(
                 &gate,
                 &principal(),
@@ -369,14 +366,12 @@ mod tests {
                 "created_at":record["proof"]["created_at"],
             }))
             .unwrap();
-            let effective_jws = arkret_wire::reconstruct_effective_detached_jws(
-                record["proof"]["signature"].as_str(),
-                record["proof"]["jws"].as_str(),
+            verify_ed25519_raw_transcript_signature(
+                &record_proof_bytes,
+                record["proof"]["signature"].as_str().unwrap(),
+                &public_key,
             )
             .unwrap();
-            Ed25519DetachedJwsVerifier::new()
-                .verify_detached_jws(&effective_jws, &record_proof_bytes, &public_key)
-                .unwrap();
 
             let expected_principal: DidCoreId = serde_json::from_value(
                 case["expected_private_binding"]["account_id"]["principal_id"].clone(),

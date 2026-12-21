@@ -450,6 +450,29 @@ impl MlsPublicGroupTracker {
     pub fn leaves(&self) -> Result<Vec<MlsPublicEndpointLeaf>> {
         public_leaves(&self.public_group)
     }
+    /// Derive the tree dimensions from this verified transition. The RFC
+    /// tree encoding trims trailing blank nodes. Preserve sparse leaf indices.
+    pub fn cleanup_cut(
+        &self,
+        all_submitters: crate::MlsRemovalSkeleton,
+    ) -> Result<crate::MlsCleanupCut> {
+        let mut occupied = 0u64;
+        let mut width = 0u64;
+        for member in self.public_group.members() {
+            occupied += 1;
+            width = width.max(u64::from(member.index.u32()) + 1);
+        }
+        if occupied == 0 {
+            return Err(Error::Protocol("empty MLS cleanup cut".into()));
+        }
+        Ok(crate::MlsCleanupCut {
+            slots: width.next_power_of_two(),
+            occupied,
+            tree_bytes: self.ratchet_tree_bytes()?.len() as u64,
+            all_submitters,
+        })
+    }
+
     pub fn ratchet_tree_bytes(&self) -> Result<Vec<u8>> {
         self.public_group
             .export_ratchet_tree()

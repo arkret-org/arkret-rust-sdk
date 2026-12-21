@@ -113,6 +113,38 @@ fn native_management_event_binds_actual_producer_and_never_borrows_controller() 
         },
     };
     sign(&mut signature, &signer);
+    let later = at + SignedDuration::from_secs(1);
+    for replaced in [false, true] {
+        let proof = arkret_identity::principal_control::approval_key_at_both_cuts(
+            &signature,
+            later,
+            |did, method, purpose, cut| {
+                assert_eq!(did, &signature.input.approver_did);
+                assert_eq!(method, control.method());
+                assert_eq!(purpose, DirectIdentityControlPurpose::ApprovalSignature);
+                if cut == later && replaced {
+                    Ok([0; 32])
+                } else {
+                    Ok(*control.public_key())
+                }
+            },
+        );
+        assert_eq!(proof.is_err(), replaced);
+    }
+    assert!(
+        arkret_identity::principal_control::approval_key_at_both_cuts(
+            &signature,
+            later,
+            |_, _, _, cut| {
+                if cut == later {
+                    Err(arkret_identity::IdentityError::Protocol("revoked".into()))
+                } else {
+                    Ok(*control.public_key())
+                }
+            }
+        )
+        .is_err()
+    );
     let verify = |candidate: &ApprovalSignature, policy_cut: &ManagementApprovalBinding<'_>| {
         verify_native_control_management_event_approval(
             &control,

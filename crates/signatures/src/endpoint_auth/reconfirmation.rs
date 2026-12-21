@@ -14,7 +14,10 @@ pub fn verify_exchange(request: &Exchange, now: Timestamp) -> Result<()> {
     if matches!(
         request.endpoint_subject,
         EndpointSubject::EphemeralSession { .. }
-    ) || (now - request.issued_at).abs() > jiff::SignedDuration::from_secs(60)
+    ) || !arkret_wire::protocol_time_tolerance_scenario_descriptor(
+        arkret_wire::ProtocolTimeToleranceScenario::Reconfirmation,
+    )
+    .accepts_signed_offset_ms(request.issued_at.as_millisecond() - now.as_millisecond())
         || request.nonce.len() != 43
         || arkret_canonical::base64url_decode(&request.nonce)?.len() != 32
         || request
@@ -118,7 +121,12 @@ pub fn verify_response_binding(response: &Response, now: Timestamp) -> Result<()
     let candidate = &response.candidate;
     let signing_input = candidate_pop_signing_input(candidate)?;
     if candidate.device_generation < 2
-        || candidate.candidate_issued_at > now + jiff::SignedDuration::from_secs(60)
+        || !arkret_wire::protocol_time_tolerance_scenario_descriptor(
+            arkret_wire::ProtocolTimeToleranceScenario::CandidateIssue,
+        )
+        .accepts_signed_offset_ms(
+            candidate.candidate_issued_at.as_millisecond() - now.as_millisecond(),
+        )
         || now - candidate.candidate_issued_at >= jiff::SignedDuration::from_secs(900)
     {
         return Err(invalid("stale or future candidate or rejected generation"));

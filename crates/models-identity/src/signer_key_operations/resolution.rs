@@ -224,36 +224,6 @@ impl Serialize for SignerKeyResolution {
                     compensation_basis_digest: Some(compensation_basis_digest),
                 }
             }
-            Self::CompensationDeviceResolved {
-                selector,
-                key,
-                accepted_at,
-                compensation_basis_digest,
-                ..
-            } => {
-                if !matches!(
-                    selector,
-                    SignerKeyQuerySelector::HistoricalEvent {
-                        sender: HistoricalSignerKeyQuerySender::AccountDevice { .. }
-                    }
-                ) {
-                    return Err(serde::ser::Error::custom(
-                        "compensation executor selector differs",
-                    ));
-                }
-                SignerKeyQueryResultWireRef {
-                    authorization_event_id: None,
-                    authorized_device_generation: None,
-                    applet_admission: None,
-                    ghost_binding: None,
-                    endpoint_bundle_id: self.endpoint_bundle_id(),
-                    selector,
-                    status: SignerKeyQueryStatus::Resolved,
-                    key: Some(QueryKeyWireRef::Committed(key)),
-                    accepted_at: Some(*accepted_at),
-                    compensation_basis_digest: Some(compensation_basis_digest),
-                }
-            }
             Self::Unavailable { selector } => SignerKeyQueryResultWireRef {
                 authorization_event_id: None,
                 authorized_device_generation: None,
@@ -313,23 +283,6 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
                 ));
             };
             return match (wire.status, wire.key, &wire.selector) {
-                (
-                    SignerKeyQueryStatus::Resolved,
-                    WireField::Present(QueryKeyWire::Committed(key)),
-                    SignerKeyQuerySelector::HistoricalEvent {
-                        sender: HistoricalSignerKeyQuerySender::AccountDevice { .. },
-                    },
-                ) => Ok(Self::CompensationDeviceResolved {
-                    endpoint_bundle_id: wire.endpoint_bundle_id.ok_or_else(|| {
-                        serde::de::Error::custom(
-                            "user signer lacks an endpoint authorization bundle ID",
-                        )
-                    })?,
-                    selector: wire.selector,
-                    key,
-                    accepted_at,
-                    compensation_basis_digest,
-                }),
                 (
                     SignerKeyQueryStatus::Resolved,
                     WireField::Present(QueryKeyWire::Device(key)),

@@ -221,6 +221,32 @@ impl SnapshotManifest {
 }
 
 impl RealmStateSnapshot {
+    /// Bind the signed manifest to the authenticated, visible stream set
+    /// at the original cut. The private Realm is independent of its source.
+    pub fn validate_visible_streams(
+        &self,
+        private: bool,
+        visible: &std::collections::BTreeSet<StreamRef>,
+    ) -> Result<()> {
+        self.validate_purpose()?;
+        let own = StreamRef::Realm {
+            realm_id: self.realm_id.clone(),
+        };
+        if !visible.contains(&own)
+            || (private && visible.len() != 1)
+            || self.visible_stream_heads.len() != visible.len()
+            || self
+                .visible_stream_heads
+                .iter()
+                .any(|head| !visible.contains(&head.stream_ref))
+        {
+            return Err(WireError::Protocol(
+                "snapshot stream set does not match authorized cut".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn require_full_recovery(&self) -> Result<()> {
         self.validate_purpose()?;
         if self.purpose != RealmSnapshotPurpose::FullRecovery {
@@ -249,12 +275,34 @@ impl RealmStateSnapshot {
         {
             return Err(reject());
         }
+        if self.current_state_entries.iter().any(|entry| {
+            matches!(
+                entry,
+                CurrentState::Value {
+                    selector: CurrentSelector::MessageRevision { .. },
+                    ..
+                }
+            )
+        }) {
+            return Err(reject());
+        }
         let basis = match (&self.purpose, &self.history_basis) {
             (RealmSnapshotPurpose::FullRecovery, None)
-                if self
-                    .visible_stream_heads
-                    .iter()
-                    .all(|head| head.stream_ref.realm_id() == Some(&self.realm_id))
+                if unique_heads.contains(&StreamRef::Realm {
+                    realm_id: self.realm_id.clone(),
+                }) && (!self.current_state_entries.iter().any(|entry| {
+                    matches!(
+                        entry,
+                        CurrentState::Value {
+                            selector: CurrentSelector::Sidecar { .. },
+                            ..
+                        }
+                    )
+                }) || unique_heads.len() == 1)
+                    && self
+                        .visible_stream_heads
+                        .iter()
+                        .all(|head| head.stream_ref.realm_id() == Some(&self.realm_id))
                     && self
                         .retention_and_history_floor
                         .stream_floors

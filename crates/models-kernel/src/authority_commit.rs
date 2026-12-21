@@ -645,8 +645,6 @@ impl RealmControlHistoricalSignerFact {
 pub enum ForwardedAuthorityResponseBody {
     DirectConversationFounding(Box<DirectConversationFoundingAcceptanceOutcome>),
     Ordinary(arkret_wire::AuthoritySubmitResponseBody),
-
-    MembershipCompensation(MembershipCompensationAcceptanceOutcome),
 }
 
 impl ForwardedAuthorityResponseBody {
@@ -654,7 +652,6 @@ impl ForwardedAuthorityResponseBody {
         match self {
             Self::Ordinary(value) => value.validate_shape(),
             Self::DirectConversationFounding(value) => value.validate(),
-            Self::MembershipCompensation(value) => value.validate(),
         }
     }
 }
@@ -819,12 +816,6 @@ impl HistoricalProducerSignerFact {
         match self {
             Self::AccountDevice(f) => Some(&f.endpoint_bundle_id),
             Self::AgentRuntime(f) => Some(&f.endpoint_bundle_id),
-            Self::MembershipCompensation(f) => match &f.executor_signer_fact {
-                CompensationExecutorSignerFact::AccountDevice(device) => {
-                    Some(&device.endpoint_bundle_id)
-                }
-                CompensationExecutorSignerFact::Station(_) => None,
-            },
             _ => None,
         }
     }

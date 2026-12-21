@@ -14,6 +14,7 @@
 | Profile | Role | Operation | Binding | SDK API | Handler | Test | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ak.profile.agent_auth.v1` | `server` | `ak.gate.account.session_grant.command.issue.v1` | `POST /_arkret/gate/account/session-grants` | — | — | — | gap |
+| `ak.profile.agent_auth.v1` | `server` | `ak.gate.station.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/gate/station/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.open.invite_locator.read.resolve.v1` | `POST /_arkret/open/invite-locators/resolve` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.open.principal.resolution.resource.get.v1` | `GET /_arkret/open/principals/{principal_id}/resolution` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
@@ -72,7 +73,6 @@
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.device_messages.command.send.v1` | `POST /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.device_messages.read.list.v1` | `GET /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.direct_conversation.read.resolve.v1` | `POST /_arkret/self/direct-conversations/resolve` | — | — | — | gap |
-| `ak.profile.agent_auth.v1` | `server` | `ak.self.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/self/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.endpoint_reconfirmation.command.register.v1` | `POST /_arkret/self/endpoint-reconfirmations/register` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.agent_auth.v1` | `server` | `ak.self.identity.resolution_audit.read.list.v1` | `POST /_arkret/self/identity/resolution-audits/list` | — | — | — | gap |
@@ -291,6 +291,7 @@
 | `ak.profile.full_client.v1` | `client` | `ak.self.committed_event.stream.subscribe.v1` | `POST /_arkret/self/committed-events/subscribe` | — | — | — | gap |
 | `ak.profile.full_client.v1` | `client` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.full_client.v1` | `client` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
+| `ak.profile.high_security_organization.v1` | `admin` | `ak.gate.station.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/gate/station/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.open.invite_locator.read.resolve.v1` | `POST /_arkret/open/invite-locators/resolve` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.open.principal.resolution.resource.get.v1` | `GET /_arkret/open/principals/{principal_id}/resolution` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
@@ -356,7 +357,6 @@
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.device_messages.command.send.v1` | `POST /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.device_messages.read.list.v1` | `GET /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.direct_conversation.read.resolve.v1` | `POST /_arkret/self/direct-conversations/resolve` | — | — | — | gap |
-| `ak.profile.high_security_organization.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/self/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.register.v1` | `POST /_arkret/self/endpoint-reconfirmations/register` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.high_security_organization.v1` | `admin` | `ak.self.identity.resolution_audit.read.list.v1` | `POST /_arkret/self/identity/resolution-audits/list` | — | — | — | gap |
@@ -406,6 +406,7 @@
 | `ak.profile.identity_registry.v1` | `directory` | `ak.root.identity.read.describe.v1` | `GET /_arkret/root/identity/describe` | — | — | — | gap |
 | `ak.profile.identity_registry.v1` | `directory` | `ak.root.identity.read.resolve.v1` | `POST /_arkret/root/identity/resolve` | — | — | — | gap |
 | `ak.profile.identity_registry.v1` | `directory` | `ak.root.identity.receipt.read.list.v1` | `GET /_arkret/root/identity/receipts` | — | — | — | gap |
+| `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.gate.station.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/gate/station/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.open.invite_locator.read.resolve.v1` | `POST /_arkret/open/invite-locators/resolve` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.open.principal.resolution.resource.get.v1` | `GET /_arkret/open/principals/{principal_id}/resolution` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
@@ -471,7 +472,6 @@
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.device_messages.command.send.v1` | `POST /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.device_messages.read.list.v1` | `GET /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.direct_conversation.read.resolve.v1` | `POST /_arkret/self/direct-conversations/resolve` | — | — | — | gap |
-| `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/self/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.register.v1` | `POST /_arkret/self/endpoint-reconfirmations/register` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.isolated_sovereign_network.v1` | `admin` | `ak.self.identity.resolution_audit.read.list.v1` | `POST /_arkret/self/identity/resolution-audits/list` | — | — | — | gap |
@@ -550,6 +550,7 @@
 | `ak.profile.minimal_client.v1` | `client` | `ak.self.committed_event.read.scan.v1` | `POST /_arkret/self/streams/scan` | — | — | — | gap |
 | `ak.profile.minimal_client.v1` | `client` | `ak.self.committed_event.resource.get.v1` | `GET /_arkret/self/committed-events/{event_id}` | — | — | — | gap |
 | `ak.profile.minimal_client.v1` | `client` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
+| `ak.profile.organization.v1` | `admin` | `ak.gate.station.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/gate/station/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.open.invite_locator.read.resolve.v1` | `POST /_arkret/open/invite-locators/resolve` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.open.principal.resolution.resource.get.v1` | `GET /_arkret/open/principals/{principal_id}/resolution` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
@@ -613,7 +614,6 @@
 | `ak.profile.organization.v1` | `admin` | `ak.self.device_messages.command.send.v1` | `POST /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.self.device_messages.read.list.v1` | `GET /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.self.direct_conversation.read.resolve.v1` | `POST /_arkret/self/direct-conversations/resolve` | — | — | — | gap |
-| `ak.profile.organization.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/self/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.register.v1` | `POST /_arkret/self/endpoint-reconfirmations/register` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.organization.v1` | `admin` | `ak.self.identity.resolution_audit.read.list.v1` | `POST /_arkret/self/identity/resolution-audits/list` | — | — | — | gap |
@@ -701,6 +701,7 @@
 | `ak.profile.signal_peer_relay.v1` | `server` | `ak.self.signal.command.send.v1` | `POST /_arkret/self/signals` | — | — | — | gap |
 | `ak.profile.signal_peer_relay.v1` | `server` | `ak.self.signal.stream.subscribe.v1` | `GET /_arkret/self/signals/subscribe` | — | — | — | gap |
 | `ak.profile.signal_peer_relay.v1` | `server` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
+| `ak.profile.small_team.v1` | `admin` | `ak.gate.station.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/gate/station/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.open.invite_locator.read.resolve.v1` | `POST /_arkret/open/invite-locators/resolve` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.open.principal.resolution.resource.get.v1` | `GET /_arkret/open/principals/{principal_id}/resolution` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
@@ -758,7 +759,6 @@
 | `ak.profile.small_team.v1` | `admin` | `ak.self.device_messages.command.send.v1` | `POST /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.self.device_messages.read.list.v1` | `GET /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.self.direct_conversation.read.resolve.v1` | `POST /_arkret/self/direct-conversations/resolve` | — | — | — | gap |
-| `ak.profile.small_team.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/self/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.register.v1` | `POST /_arkret/self/endpoint-reconfirmations/register` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.small_team.v1` | `admin` | `ak.self.identity.resolution_audit.read.list.v1` | `POST /_arkret/self/identity/resolution-audits/list` | — | — | — | gap |
@@ -810,6 +810,7 @@
 | `ak.profile.sovereign_client.v1` | `client` | `ak.self.committed_event.stream.subscribe.v1` | `POST /_arkret/self/committed-events/subscribe` | — | — | — | gap |
 | `ak.profile.sovereign_client.v1` | `client` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.sovereign_client.v1` | `client` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
+| `ak.profile.sovereign_deployment.v1` | `admin` | `ak.gate.station.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/gate/station/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.open.invite_locator.read.resolve.v1` | `POST /_arkret/open/invite-locators/resolve` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.open.principal.resolution.resource.get.v1` | `GET /_arkret/open/principals/{principal_id}/resolution` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
@@ -873,7 +874,6 @@
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.self.device_messages.command.send.v1` | `POST /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.self.device_messages.read.list.v1` | `GET /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.self.direct_conversation.read.resolve.v1` | `POST /_arkret/self/direct-conversations/resolve` | — | — | — | gap |
-| `ak.profile.sovereign_deployment.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/self/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.register.v1` | `POST /_arkret/self/endpoint-reconfirmations/register` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.self.identity.resolution_audit.read.list.v1` | `POST /_arkret/self/identity/resolution-audits/list` | — | — | — | gap |
@@ -914,6 +914,7 @@
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.self.space.read.list.v1` | `GET /_arkret/self/realms/{realm_id}/spaces` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.self.strand.read.list.v1` | `GET /_arkret/self/realms/{realm_id}/strands` | — | — | — | gap |
 | `ak.profile.sovereign_deployment.v1` | `admin` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
+| `ak.profile.sovereign_enclave.v1` | `admin` | `ak.gate.station.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/gate/station/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.open.invite_locator.read.resolve.v1` | `POST /_arkret/open/invite-locators/resolve` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.open.principal.resolution.resource.get.v1` | `GET /_arkret/open/principals/{principal_id}/resolution` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
@@ -977,7 +978,6 @@
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.self.device_messages.command.send.v1` | `POST /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.self.device_messages.read.list.v1` | `GET /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.self.direct_conversation.read.resolve.v1` | `POST /_arkret/self/direct-conversations/resolve` | — | — | — | gap |
-| `ak.profile.sovereign_enclave.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/self/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.self.endpoint_reconfirmation.command.register.v1` | `POST /_arkret/self/endpoint-reconfirmations/register` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.self.identity.resolution_audit.read.list.v1` | `POST /_arkret/self/identity/resolution-audits/list` | — | — | — | gap |
@@ -1018,6 +1018,7 @@
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.self.space.read.list.v1` | `GET /_arkret/self/realms/{realm_id}/spaces` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.self.strand.read.list.v1` | `GET /_arkret/self/realms/{realm_id}/strands` | — | — | — | gap |
 | `ak.profile.sovereign_enclave.v1` | `admin` | `ak.server.read.describe.v1` | `GET /_arkret/describe` | — | — | — | gap |
+| `ak.profile.station.v1` | `server` | `ak.gate.station.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/gate/station/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.open.invite_locator.read.resolve.v1` | `POST /_arkret/open/invite-locators/resolve` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.open.principal.resolution.resource.get.v1` | `GET /_arkret/open/principals/{principal_id}/resolution` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.open.realm_authority_bundle.read.resolve.v1` | `POST /_arkret/open/realm-authority-bundles/resolve` | — | — | — | gap |
@@ -1075,7 +1076,6 @@
 | `ak.profile.station.v1` | `server` | `ak.self.device_messages.command.send.v1` | `POST /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.self.device_messages.read.list.v1` | `GET /_arkret/self/device-messages` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.self.direct_conversation.read.resolve.v1` | `POST /_arkret/self/direct-conversations/resolve` | — | — | — | gap |
-| `ak.profile.station.v1` | `server` | `ak.self.endpoint_reconfirmation.command.exchange.v1` | `POST /_arkret/self/endpoint-reconfirmations/exchange` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.self.endpoint_reconfirmation.command.register.v1` | `POST /_arkret/self/endpoint-reconfirmations/register` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.self.events.command.submit.v1` | `POST /_arkret/self/events` | — | — | — | gap |
 | `ak.profile.station.v1` | `server` | `ak.self.identity.resolution_audit.read.list.v1` | `POST /_arkret/self/identity/resolution-audits/list` | — | — | — | gap |

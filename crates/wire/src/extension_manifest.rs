@@ -534,10 +534,7 @@ impl ExtensionManifest {
 // transcript and detached-JWS verifier, independent of Event signing.
 fn manifest_jws(proof: &ProducerEventProof) -> Result<String> {
     proof.validate_metadata()?;
-    crate::primitives::reconstruct_effective_detached_jws(
-        proof.signature.as_deref(),
-        proof.jws.as_deref(),
-    )
+    crate::primitives::native_signature_carrier(proof.signature.as_deref(), proof.jws.as_deref())
 }
 
 fn require_content<'a>(

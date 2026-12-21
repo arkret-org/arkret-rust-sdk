@@ -271,6 +271,48 @@ pub fn verify_jws_with_document_relationship(
     document: &W3cDidDocument,
     relationship: DidVerificationRelationship,
 ) -> Result<(), BindingVerifyError> {
+    let public_key = authorized_signing_material(
+        canonical_bytes,
+        verification_method,
+        authority,
+        document,
+        relationship,
+    )?;
+    Ed25519DetachedJwsVerifier::new()
+        .verify_detached_jws(jws, canonical_bytes, &public_key)
+        .map_err(|source| BindingVerifyError::Proof { source })
+}
+
+pub(crate) fn verify_native_with_document_relationship(
+    canonical_bytes: &[u8],
+    signature: &str,
+    verification_method: &DidUrl,
+    authority: &Did,
+    document: &W3cDidDocument,
+    relationship: DidVerificationRelationship,
+) -> Result<(), BindingVerifyError> {
+    let public_key = authorized_signing_material(
+        canonical_bytes,
+        verification_method,
+        authority,
+        document,
+        relationship,
+    )?;
+    arkret_signatures::verify_ed25519_raw_transcript_signature(
+        canonical_bytes,
+        signature,
+        &public_key,
+    )
+    .map_err(|source| BindingVerifyError::Proof { source })
+}
+
+fn authorized_signing_material(
+    canonical_bytes: &[u8],
+    verification_method: &DidUrl,
+    authority: &Did,
+    document: &W3cDidDocument,
+    relationship: DidVerificationRelationship,
+) -> Result<PublicKeyMaterial, BindingVerifyError> {
     if canonical_bytes.is_empty() {
         return Err(BindingVerifyError::EmptyCanonicalBytes);
     }
@@ -292,15 +334,6 @@ pub fn verify_jws_with_document_relationship(
         authority,
         relationship,
     )?;
-    verify_jws_against_document_key(canonical_bytes, jws, verification_method, document)
-}
-
-fn verify_jws_against_document_key(
-    canonical_bytes: &[u8],
-    jws: &str,
-    verification_method: &DidUrl,
-    document: &W3cDidDocument,
-) -> Result<(), BindingVerifyError> {
     let material = lookup_verification_method_material(document, verification_method.as_str())?;
     let verifying_key =
         crate::jws::decode_ed25519_public_key_material(material).map_err(|error| {
@@ -316,12 +349,9 @@ fn verify_jws_against_document_key(
         Some(verification_method),
         None,
     )?;
-    let public_key = PublicKeyMaterial::Ed25519Raw {
+    Ok(PublicKeyMaterial::Ed25519Raw {
         bytes: verifying_key.to_bytes().to_vec(),
-    };
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(jws, canonical_bytes, &public_key)
-        .map_err(|source| BindingVerifyError::Proof { source })
+    })
 }
 
 /// Validate a method's authority and relationship in an already-verified

@@ -8,6 +8,20 @@ from tools.wire_value_audit import SchemaResolver
 
 
 class DenyUnknownAuditTests(unittest.TestCase):
+    def test_only_proven_discriminators_select_a_conditional_ban(self):
+        from tools.deny_unknown_audit import selected_conditions
+
+        ban = {"not": {"required": ["session_anchor_at"]}}
+        condition = {"required": ["kind"], "properties": {"kind": {"const": "forward"}}}
+        schema = {"allOf": [{"if": condition, "else": ban}]}
+        branch = {"required": ["kind"], "properties": {"kind": {"const": "replicate"}}}
+        self.assertEqual(list(selected_conditions(schema, branch)), [ban])
+        self.assertEqual(list(selected_conditions(schema, condition)), [{}])
+        self.assertEqual(list(selected_conditions(schema, {"properties": branch["properties"]})), [])
+        condition["additionalProperties"] = False
+        self.assertEqual(list(selected_conditions(schema, branch)), [])
+
+
     def test_explicit_schema_pointer_above_pub_struct_is_detected(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

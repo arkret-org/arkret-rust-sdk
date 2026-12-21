@@ -255,7 +255,6 @@ request!(
             value.events.iter().map(|slot| &slot.event).collect(),
         Self::DirectConversationFounding(value) =>
             value.events.iter().map(|slot| &slot.event).collect(),
-        Self::MembershipCompensation(value) => vec![&value.event_submission.event],
     },
     self.validate()
 );
@@ -276,9 +275,6 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
                 .iter()
                 .map(|row| &row.event)
                 .collect(),
-            Self::AuthorityForwardCompensation(value) => {
-                vec![&value.atomic_submission.event_submission.event]
-            }
 
             Self::CommittedReplication(value) => value
                 .replications
@@ -302,9 +298,7 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
         match self {
             Self::AuthorityForwardEvent(_) => Vec::new(),
             Self::AuthorityForwardMls(_) => Vec::new(),
-            Self::AuthorityForwardCompensation(_) | Self::AuthorityForwardDirectConversation(_) => {
-                Vec::new()
-            }
+            Self::AuthorityForwardDirectConversation(_) => Vec::new(),
 
             Self::CommittedReplication(value) => value
                 .replications

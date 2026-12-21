@@ -53,14 +53,121 @@ pub struct ReminderValue {
     pub updated_hlc: String,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScheduledSendDispatchState {
+    Pending,
+    Dispatching,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, remote = "Self")]
 pub struct ScheduledSendValue {
     pub scheduled_send_id: ScheduledSendId,
     pub send_at: String,
     pub message_payload: MessageCreatePayload,
+    pub executor_device_id: DeviceId,
+    pub dispatch_state: ScheduledSendDispatchState,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub candidate_event_id: Option<EventId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub candidate_message_id: Option<arkret_wire::MessageId>,
     pub updated_hlc: String,
 }
+
+impl ScheduledSendValue {
+    pub fn validate(&self) -> Result<()> {
+        canonical::validate_timestamp_canonical(&self.send_at)?;
+        Hlc::new(self.updated_hlc.clone())
+            .map_err(|_| WireError::Protocol("invalid scheduled send clock".into()))?;
+        self.message_payload.to_value()?;
+        match (
+            self.dispatch_state,
+            &self.candidate_event_id,
+            &self.candidate_message_id,
+        ) {
+            (ScheduledSendDispatchState::Pending, None, None) => Ok(()),
+            (ScheduledSendDispatchState::Dispatching, Some(event), Some(message))
+                if &arkret_wire::MessageId::from_event_id(event) == message =>
+            {
+                Ok(())
+            }
+            _ => Err(WireError::Protocol(
+                "scheduled send state and candidate identities disagree".into(),
+            )),
+        }
+    }
+
+    /// Build the proposed private CAS value. Delivery still requires a confirmed
+    /// revision, the frozen signed original and current device authorization.
+    pub fn dispatch_proposal(
+        &self,
+        executor: &DeviceId,
+        candidate: EventId,
+        updated_hlc: Hlc,
+    ) -> Result<Self> {
+        self.validate()?;
+        if &self.executor_device_id != executor
+            || self.dispatch_state != ScheduledSendDispatchState::Pending
+        {
+            return Err(WireError::Protocol(
+                "only the pending plan executor may freeze a candidate".into(),
+            ));
+        }
+        Ok(Self {
+            dispatch_state: ScheduledSendDispatchState::Dispatching,
+            candidate_message_id: Some(arkret_wire::MessageId::from_event_id(&candidate)),
+            candidate_event_id: Some(candidate),
+            updated_hlc: updated_hlc.as_str().to_owned(),
+            ..self.clone()
+        })
+    }
+
+    /// Compare a confirmed private plan with a locally persisted dispatch.
+    pub fn matches_dispatch(
+        &self,
+        plan: &ScheduledSendId,
+        executor: &DeviceId,
+        candidate: &EventId,
+    ) -> bool {
+        self.dispatch_state == ScheduledSendDispatchState::Dispatching
+            && &self.scheduled_send_id == plan
+            && &self.executor_device_id == executor
+            && self.candidate_event_id.as_ref() == Some(candidate)
+            && self.candidate_message_id == Some(arkret_wire::MessageId::from_event_id(candidate))
+    }
+}
+
+impl Serialize for ScheduledSendValue {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        self.validate().map_err(serde::ser::Error::custom)?;
+        Self::serialize(self, serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for ScheduledSendValue {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let value = Self::deserialize(deserializer)?;
+        value.validate().map_err(serde::de::Error::custom)?;
+        Ok(value)
+    }
+}
+
+#[cfg(test)]
+mod scheduled_send_tests;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

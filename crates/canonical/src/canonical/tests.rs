@@ -548,3 +548,20 @@ fn domain_prefixed_canonical_digest_is_order_stable_and_domain_bound() {
     assert!(domain_prefixed_canonical_sha256("", &first).is_err());
     assert!(domain_prefixed_canonical_sha256("ak.example.v1\n", &first).is_err());
 }
+
+#[test]
+fn escaped_keys_surrogates_and_recursive_utf16_order() {
+    for input in [
+        br#"{"outer":[{"a":1,"\u0061":2}]}"#.as_slice(),
+        br#"{"\ud800":1}"#,
+        br#"["\udfff"]"#,
+    ] {
+        assert!(parse_json_rejecting_duplicate_keys(input).is_err());
+    }
+    let value =
+        parse_json_rejecting_duplicate_keys(br#"[{"\ue000":2,"\ud83d\ude00":1},0]"#).unwrap();
+    assert_eq!(
+        canonical_json_string(&value).unwrap(),
+        "[{\"\u{1F600}\":1,\"\u{E000}\":2},0]"
+    );
+}

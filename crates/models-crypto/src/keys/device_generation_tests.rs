@@ -324,22 +324,35 @@ fn account(station: &str) -> AccountId {
 fn account_selectors_preserve_same_principal_at_distinct_stations() {
     let a = account("ak:did_core:web:a.example");
     let b = account("ak:did_core:web:b.example");
-    let body = json!({"device_keys": [
+    let body = json!({"device_key_selectors": [
         {"account_id": a, "device_ids": [DEVICE_ID]},
         {"account_id": b, "device_ids": [DEVICE_ID]}
     ]});
     let parsed: KeysQueryRequestBody = serde_json::from_value(body.clone()).unwrap();
-    assert_eq!(parsed.device_keys.len(), 2);
+    assert_eq!(parsed.device_key_selectors.len(), 2);
     assert_eq!(serde_json::to_value(parsed).unwrap(), body);
+    for alias in ["device_keys", "device_key_selector"] {
+        let mut obsolete = body.clone();
+        obsolete[alias] = body["device_key_selectors"].clone();
+        assert!(serde_json::from_value::<KeysQueryRequestBody>(obsolete.clone()).is_err());
+        obsolete
+            .as_object_mut()
+            .unwrap()
+            .remove("device_key_selectors");
+        assert!(serde_json::from_value::<KeysQueryRequestBody>(obsolete).is_err());
+    }
     let mut reversed = body;
-    reversed["device_keys"].as_array_mut().unwrap().reverse();
+    reversed["device_key_selectors"]
+        .as_array_mut()
+        .unwrap()
+        .reverse();
     assert!(serde_json::from_value::<KeysQueryRequestBody>(reversed).is_err());
 }
 
 #[test]
 fn account_collections_reject_duplicate_identities_with_different_values() {
     let id = account(STATION_ID);
-    let query = json!({"device_keys": [
+    let query = json!({"device_key_selectors": [
         {"account_id": id, "device_ids": [DEVICE_ID]},
         {"account_id": id, "device_ids": ["ak:device:0196419b-0000-7000-8000-000000000002"]}
     ]});
@@ -352,7 +365,7 @@ fn account_collections_reject_duplicate_identities_with_different_values() {
     for ids in [json!([]), json!([DEVICE_ID, DEVICE_ID])] {
         assert!(
             serde_json::from_value::<KeysQueryRequestBody>(json!({
-                "device_keys": [{"account_id": id, "device_ids": ids}]
+                "device_key_selectors": [{"account_id": id, "device_ids": ids}]
             }))
             .is_err()
         );

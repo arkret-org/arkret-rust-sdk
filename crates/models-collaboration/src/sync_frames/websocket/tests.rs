@@ -557,3 +557,76 @@ fn fallback_and_consumer_switch_follow_closed_budgets() {
     owner.switch_to(WebSocketConsumerOwner::Http).unwrap();
     assert_eq!(owner.owner(), Some(WebSocketConsumerOwner::Http));
 }
+
+#[test]
+fn same_verified_event_is_filtered_only_after_channel_decode() {
+    use crate::sync_frames::committed_event_subscribe::{
+        CommittedEventStreamTrace, CommittedEventStreamTraceError,
+    };
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../arkret/spec/v1/artifacts/fixtures/websocket-binding-fixture.json");
+    let fixture: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let frame = |name: &str| {
+        let case = fixture["frame_schema_cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| case["name"] == name)
+            .unwrap();
+        serde_json::from_str::<serde_json::Value>(case["wire_utf8"].as_str().unwrap()).unwrap()
+    };
+    let ingress = WebSocketFrameIngress::new(262_144, None);
+    let decode = |value: &serde_json::Value| {
+        ingress.decode_server_frame_for_channels(&serde_json::to_vec(value).unwrap(), |_| {
+            Some(WebSocketOperationId::CommittedEventStreamSubscribe)
+        })
+    };
+    let data = frame("events_data");
+    let WebSocketServerFrame::Data {
+        payload: WebSocketDataPayload::Events(event),
+        ..
+    } = decode(&data).unwrap()
+    else {
+        panic!("expected events data")
+    };
+    let other = &fixture["event_filter_basis"]["other_subscription"];
+    for (open, checkpoint, selected) in [
+        (frame("open_events"), frame("events_checkpoint"), true),
+        (
+            other["open_events"].clone(),
+            other["events_checkpoint"].clone(),
+            false,
+        ),
+    ] {
+        let streams = serde_json::from_value(open["parameters"]["stream_refs"].clone()).unwrap();
+        let mut trace = CommittedEventStreamTrace::for_selection(false, None, streams);
+        let WebSocketServerFrame::ChannelControl {
+            payload: WebSocketChannelControlPayload::Events(boundary),
+            ..
+        } = decode(&checkpoint).unwrap()
+        else {
+            panic!("expected events checkpoint")
+        };
+        trace.push(&boundary).unwrap();
+        let result = trace.push(&event);
+        if selected {
+            result.unwrap();
+        } else {
+            assert!(matches!(
+                result,
+                Err(CommittedEventStreamTraceError::InvalidBoundary)
+            ));
+        }
+        assert_eq!(
+            trace.resume_cursor(),
+            checkpoint["payload"]["cursor"].as_str()
+        );
+    }
+    let mut invalid = data.clone();
+    invalid["payload"]["cursor"] = frame("events_checkpoint")["payload"]["cursor"].clone();
+    assert!(decode(&invalid).is_err());
+    let mut invalid = data;
+    invalid["payload"]["payload"]["commit"]["signature"]["context"] =
+        "ak.stream_commit_signature.v1".into();
+    assert!(decode(&invalid).is_err());
+}

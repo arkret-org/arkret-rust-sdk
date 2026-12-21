@@ -4,7 +4,7 @@ use arkret_models_crypto::{KeyOperationSignature, RecipientMlsDurableReceipt};
 use arkret_wire::{Base64UrlString, NonEmptyString};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use ed25519_dalek::{Signature, Signer as _, SigningKey, VerifyingKey};
+use ed25519_dalek::{Signature, Signer as _, SigningKey};
 
 #[derive(Debug, thiserror::Error)]
 pub enum KeyPackageSignatureError {
@@ -71,8 +71,8 @@ pub fn verify_keypackage_signing_input(
         .map_err(|_| KeyPackageSignatureError::InvalidSignatureEncoding)?;
     let signature = Signature::from_slice(&signature_bytes)
         .map_err(|_| KeyPackageSignatureError::InvalidSignatureEncoding)?;
-    let verifying_key = VerifyingKey::from_bytes(public_key)
-        .map_err(|_| KeyPackageSignatureError::InvalidSignatureEncoding)?;
+    let verifying_key = crate::native_ed25519_key(public_key)
+        .map_err(|_| KeyPackageSignatureError::VerificationFailed)?;
     verifying_key
         .verify_strict(signing_input, &signature)
         .map_err(|_| KeyPackageSignatureError::VerificationFailed)

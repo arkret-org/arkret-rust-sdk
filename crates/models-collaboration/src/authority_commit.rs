@@ -345,7 +345,6 @@ pub enum PeerAuthoritySubmitRequestBody {
     AuthorityForwardMls(PeerAuthorityForwardMlsRequestBody),
 
     AuthorityForwardDirectConversation(Box<PeerAuthorityForwardDirectConversationRequestBody>),
-    AuthorityForwardCompensation(PeerAuthorityForwardCompensationRequestBody),
     CommittedReplication(PeerCommittedReplicationRequestBody),
     RegisteredAtomicUnit(PeerRegisteredAtomicUnitRequestBody),
 }
@@ -356,7 +355,6 @@ pub enum PeerAuthoritySubmitHttpBody {
     AuthorityForwardMls(Box<PeerAuthorityForwardMlsHttpBody>),
 
     AuthorityForwardDirectConversation(Box<PeerAuthorityForwardDirectConversationHttpBody>),
-    AuthorityForwardCompensation(Box<PeerAuthorityForwardCompensationRequestBody>),
     CommittedReplication(Box<PeerCommittedReplicationRequestBody>),
     RegisteredAtomicUnit(Box<PeerRegisteredAtomicUnitRequestBody>),
 }
@@ -382,9 +380,6 @@ impl PeerAuthoritySubmitRequestBody {
                 PeerAuthoritySubmitHttpBody::AuthorityForwardDirectConversation(Box::new(
                     v.http_body(),
                 ))
-            }
-            Self::AuthorityForwardCompensation(v) => {
-                PeerAuthoritySubmitHttpBody::AuthorityForwardCompensation(Box::new(v.clone()))
             }
             Self::CommittedReplication(v) => {
                 PeerAuthoritySubmitHttpBody::CommittedReplication(Box::new(v.clone()))
@@ -412,9 +407,6 @@ impl PeerAuthoritySubmitHttpBody {
                     v.into_submission(key)?,
                 ))
             }
-            Self::AuthorityForwardCompensation(v) if key.is_none() => {
-                PeerAuthoritySubmitRequestBody::AuthorityForwardCompensation(*v)
-            }
             Self::CommittedReplication(v) if key.is_none() => {
                 PeerAuthoritySubmitRequestBody::CommittedReplication(*v)
             }
@@ -441,7 +433,6 @@ impl PeerAuthoritySubmitRequestBody {
             Self::AuthorityForwardEvent(value) => value.validate(),
             Self::AuthorityForwardMls(value) => value.validate(),
 
-            Self::AuthorityForwardCompensation(value) => value.validate(),
             Self::AuthorityForwardDirectConversation(value) => value.validate(),
             Self::CommittedReplication(value) => {
                 arkret_wire::validate_endpoint_auth_dictionary(
@@ -608,17 +599,6 @@ impl PeerAuthoritySubmitResponseBody {
                     }
                     .validate_shape()?;
                 }
-                Ok(())
-            }
-            (
-                PeerAuthoritySubmitRequestBody::AuthorityForwardCompensation(request),
-                Self::AuthorityForward(PeerAuthorityForwardResponseBody {
-                    response_body: ForwardedAuthorityResponseBody::MembershipCompensation(outcome),
-                    ..
-                }),
-            ) if outcome.commit.event_ref
-                == request.atomic_submission.event_submission.event.event_id =>
-            {
                 Ok(())
             }
 

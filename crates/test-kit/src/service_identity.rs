@@ -184,12 +184,7 @@ impl ServiceIdentityFixture {
     }
 
     pub fn sign(&self, bytes: &[u8], at: Timestamp) -> arkret_wire::Result<ProtocolSignature> {
-        let jws = arkret_signatures::sign_ed25519_detached_jws(&self.signing_key, bytes)
-            .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
-        let signature = jws
-            .split_once("..")
-            .map(|(_, sig)| sig.to_owned())
-            .ok_or_else(|| arkret_wire::WireError::Protocol("expected detached JWS".into()))?;
+        let signature = arkret_signatures::sign_native_ed25519(&self.signing_key, bytes);
         Ok(ProtocolSignature {
             verification_method: self.verification_method.clone(),
             created_at: at,

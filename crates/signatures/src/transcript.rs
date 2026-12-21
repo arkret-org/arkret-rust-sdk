@@ -25,7 +25,7 @@ pub async fn sign_checked<S: TranscriptSigner + ?Sized>(
     key: &S,
     bytes: &[u8],
 ) -> Result<[u8; 64], SignerError> {
-    let public = ed25519_dalek::VerifyingKey::from_bytes(&key.public_key())
+    let public = crate::native_ed25519_key(&key.public_key())
         .map_err(|e| SignerError::Key(e.to_string()))?;
     let signature = key.sign_transcript(bytes).await?;
     public
@@ -34,19 +34,18 @@ pub async fn sign_checked<S: TranscriptSigner + ?Sized>(
     Ok(signature)
 }
 
-/// Generic detached JWS over the canonical bytes of a non-Event object.
+/// Native signature over the canonical bytes of a non-Event object.
 pub async fn sign_payload_with_provider<S: TranscriptSigner + ?Sized>(
     key: &S,
     canonical_bytes: &[u8],
 ) -> crate::Result<arkret_wire::PayloadSignature> {
     let verification_method = arkret_wire::DidUrl::new(key.key_id().to_owned())
         .map_err(|error| crate::Error::Protocol(error.to_owned()))?;
-    let input = crate::proof::ed25519_jws::detached_signing_input(canonical_bytes);
-    let signature = sign_checked(key, input.as_bytes()).await?;
+    let signature = sign_checked(key, canonical_bytes).await?;
     Ok(arkret_wire::PayloadSignature {
         verification_method,
         payload_digest: arkret_wire::Hash::new(arkret_canonical::sha256_digest(canonical_bytes))?,
         created_at: arkret_canonical::Timestamp::now(),
-        jws: crate::proof::ed25519_detached_jws_from_signature(&signature, None)?,
+        signature: arkret_canonical::base64url_encode(signature),
     })
 }

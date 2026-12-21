@@ -47,7 +47,7 @@ impl PayloadSigner for StubSigner {
             verification_method: self.verification_method.clone(),
             payload_digest: payload_digest.clone(),
             created_at: canonical_now(),
-            jws: stub_detached_jws(&payload_digest),
+            signature: "A".repeat(86),
         })
     }
 }
@@ -133,20 +133,6 @@ fn sample_epoch_evidence(service_id: &DidCoreId) -> AppletRegistrationEpochEvide
         .unwrap(),
     )
     .unwrap()
-}
-
-/// Deterministic detached compact JWS for the stub signer. Only the digest hex
-/// enters the signature segment because `sha256:` is not a base64url character
-/// and the wire pattern for `proof.jws` admits base64url segments only.
-fn stub_detached_jws(payload_digest: &Hash) -> String {
-    format!(
-        "eyJhbGciOiJFZDI1NTE5In0..{}",
-        payload_digest
-            .as_str()
-            .rsplit(':')
-            .next()
-            .unwrap_or_default()
-    )
 }
 
 fn sample_wire_registration() -> AppletRegistrationPayload {

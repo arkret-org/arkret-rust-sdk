@@ -150,7 +150,8 @@ pub fn verify_key_backup_signature(
     let transcript = envelope
         .signing_payload_bytes()
         .map_err(|err| KeyBackupError::Canonical(err.to_string()))?;
-    trusted_key
+    arkret_signatures::native_ed25519_key(&trusted_key.to_bytes())
+        .map_err(|_| KeyBackupError::InvalidInput("untrusted_backup_signature".into()))?
         .verify_strict(&transcript, &signature)
         .map_err(|_| {
             KeyBackupError::InvalidInput(

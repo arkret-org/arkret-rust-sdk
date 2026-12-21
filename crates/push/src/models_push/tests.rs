@@ -374,8 +374,8 @@ fn installation_receipt_binds_exact_handoff_and_gateway_signer() {
             domain: None,
             audience: Some(Audience::Single(source_station_id.as_str().to_owned())),
             proof_purpose: None,
-            signature: None,
-            jws: Some("a..b".to_owned()),
+            signature: Some("A".repeat(86)),
+            jws: None,
         },
     };
     let mut legacy = serde_json::to_value(&receipt).unwrap();

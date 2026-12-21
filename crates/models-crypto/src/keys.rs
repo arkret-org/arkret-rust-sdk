@@ -54,7 +54,7 @@ pub struct KeysQueryRequestBody {
         deserialize_with = "arkret_wire::deserialize_identity_entries",
         serialize_with = "arkret_wire::serialize_identity_entries"
     )]
-    pub device_keys: Vec<QueryAccountDeviceSelector>,
+    pub device_key_selectors: Vec<QueryAccountDeviceSelector>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<u64>)))]
     #[serde(
@@ -66,7 +66,7 @@ pub struct KeysQueryRequestBody {
 
 impl KeysQueryRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        validate_device_key_selectors(&self.device_keys)?;
+        validate_device_key_selectors(&self.device_key_selectors)?;
         validate_keys_query_bytes(self, true)
     }
 }
@@ -194,9 +194,14 @@ impl EndpointLivenessAttestation {
         now: Timestamp,
     ) -> arkret_wire::Result<()> {
         self.validate_liveness_window(min_chain_cert_expires_at)?;
-        if self.attested_at > now + jiff::SignedDuration::from_secs(60) {
+        let skew = arkret_wire::protocol_time_tolerance_scenario_descriptor(
+            arkret_wire::ProtocolTimeToleranceScenario::EndpointAttestation,
+        )
+        .tolerance_ms();
+        if self.attested_at > now + jiff::SignedDuration::from_millis(skew) {
             return Err(arkret_wire::WireError::Protocol(
-                "endpoint liveness attestation attested_at exceeds 60000ms clock skew".to_owned(),
+                "endpoint liveness attestation attested_at exceeds the registered clock skew"
+                    .to_owned(),
             ));
         }
         if now >= self.expires_at {
@@ -690,7 +695,7 @@ pub struct PeerKeysQueryRequestBody {
         deserialize_with = "arkret_wire::deserialize_identity_entries",
         serialize_with = "arkret_wire::serialize_identity_entries"
     )]
-    pub device_keys: Vec<QueryAccountDeviceSelector>,
+    pub device_key_selectors: Vec<QueryAccountDeviceSelector>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -716,10 +721,11 @@ impl PeerKeysQueryRequestBody {
                 || requester != reservation.committer.actor_id
                 || self.requester_account_id.as_ref().map(|a| &a.station_id)
                     != Some(&reservation.issuer_station_id)
-                || self.device_keys.len() != 1
-                || self.device_keys[0].device_ids.as_slice() != std::slice::from_ref(device_id)
+                || self.device_key_selectors.len() != 1
+                || self.device_key_selectors[0].device_ids.as_slice()
+                    != std::slice::from_ref(device_id)
                 || reservation.target.actor_id.as_account_id()
-                    != Some(&self.device_keys[0].account_id)
+                    != Some(&self.device_key_selectors[0].account_id)
             {
                 return Err(arkret_wire::WireError::Protocol(
                     "lookup differs from the signed reservation".into(),
@@ -735,8 +741,9 @@ impl PeerKeysQueryRequestBody {
                 "Realm device lookup requires MLS admission in the requester's Realm".into(),
             ));
         }
-        validate_device_key_selectors(&self.device_keys)?;
-        for selector in &self.device_keys {
+        validate_device_key_selectors(&self.device_key_selectors)?;
+        self.destination_station_id()?;
+        for selector in &self.device_key_selectors {
             selector.account_id.validate()?;
         }
         match (&self.purpose, &self.owner_transfer_acceptance) {
@@ -748,9 +755,10 @@ impl PeerKeysQueryRequestBody {
                     || !matches!(&self.relationship_basis,
                         PeerKeysRelationshipBasis::RealmMembership {realm_id}
                         if Some(realm_id)==source.intent.scope_ref.realm_id())
-                    || self.device_keys.len() != 1
-                    || self.device_keys[0].account_id != *source.intent.successor_account()?
-                    || self.device_keys[0].device_ids.as_slice() != [device]
+                    || self.device_key_selectors.len() != 1
+                    || self.device_key_selectors[0].account_id
+                        != *source.intent.successor_account()?
+                    || self.device_key_selectors[0].device_ids.as_slice() != [device]
                 {
                     return Err(arkret_wire::WireError::Protocol(
                         "owner transfer key lookup does not bind its exact author/Realm/successor Device".into(),
@@ -776,7 +784,7 @@ impl PeerKeysQueryRequestBody {
     /// caller MUST have authenticated as `Destination-Service-ID`.
     pub fn destination_station_id(&self) -> arkret_wire::Result<&DidCoreId> {
         let first = self
-            .device_keys
+            .device_key_selectors
             .first()
             .map(|selector| &selector.account_id.station_id)
             .ok_or_else(|| {
@@ -785,7 +793,7 @@ impl PeerKeysQueryRequestBody {
                 )
             })?;
         if self
-            .device_keys
+            .device_key_selectors
             .iter()
             .any(|selector| &selector.account_id.station_id != first)
         {
@@ -897,7 +905,7 @@ impl PeerKeysQueryResponseBody {
             ));
         }
         let selected: std::collections::BTreeSet<_> = request
-            .device_keys
+            .device_key_selectors
             .iter()
             .map(|selector| &selector.account_id)
             .collect();
@@ -944,7 +952,7 @@ impl PeerKeysQueryResponseBody {
                     row.validate_attestation_binding(&account.account_id, device_id)?;
                 }
                 if expected_intent_digest.is_some()
-                    && !request.device_keys.iter().any(|selection| {
+                    && !request.device_key_selectors.iter().any(|selection| {
                         selection.account_id == account.account_id
                             && selection.device_ids.contains(device_id)
                     })

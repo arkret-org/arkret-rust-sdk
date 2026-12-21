@@ -10,7 +10,7 @@ use arkret_signatures::webvh::{
     ServiceRegistrationInceptionInput, prepare_service_registration_inception,
 };
 use arkret_signatures::{
-    Ed25519DetachedJwsSigner, SignEventOptions, sign_ed25519_detached_jws, sign_event,
+    Ed25519DetachedJwsSigner, SignEventOptions, sign_event, sign_native_ed25519,
 };
 use arkret_wire::{
     AccountId, ActorId, AuthoredEvent, Base64UrlString, Did, DidCoreId, DidKey, DidUrl, ErrorCode,
@@ -381,16 +381,16 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         state_digest: digest.clone(),
         issued_at: at,
         expires_at: expires,
-        proof: AgentDetachedJws {
-            jws: NonEmptyString::new("placeholder").unwrap(),
+        proof: AgentAttestationProof {
+            signature: NonEmptyString::new("A".repeat(86)).unwrap(),
         },
     };
-    attestation.proof.jws = NonEmptyString::new(
-        sign_ed25519_detached_jws(&station.signing_key, &attestation.signing_bytes().unwrap())
-            .unwrap(),
-    )
+    attestation.proof.signature = NonEmptyString::new(sign_native_ed25519(
+        &station.signing_key,
+        &attestation.signing_bytes().unwrap(),
+    ))
     .unwrap();
-    let mut gate:ControllerAccountGateAttestation=serde_json::from_value(json!({"schema":ControllerAccountGateAttestation::SCHEMA_ID,"principal_id":controller.principal_id,"eligibility":"active","status":"active","basis":{"kind":"account_binding_default","binding_revision":1,"binding_receipt_digest":digest},"basis_digest":digest,"authority_id":station.service_id,"verification_method":station.method,"issued_at":arkret_canonical::format_timestamp_canonical(at),"expires_at":arkret_canonical::format_timestamp_canonical(expires),"proof":{"jws":"placeholder"}})).unwrap();
+    let mut gate:ControllerAccountGateAttestation=serde_json::from_value(json!({"schema":ControllerAccountGateAttestation::SCHEMA_ID,"principal_id":controller.principal_id,"eligibility":"active","status":"active","basis":{"kind":"account_binding_default","binding_revision":1,"binding_receipt_digest":digest},"basis_digest":digest,"authority_id":station.service_id,"verification_method":station.method,"issued_at":arkret_canonical::format_timestamp_canonical(at),"expires_at":arkret_canonical::format_timestamp_canonical(expires),"proof":{"signature":"A".repeat(86)}})).unwrap();
     gate.basis_digest = gate.expected_basis_digest().unwrap();
     arkret_signatures::agent_evidence::sign_controller_account_gate_attestation(
         &mut gate,

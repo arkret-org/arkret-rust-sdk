@@ -32,7 +32,7 @@ impl Client {
         let options = ClientRequestOptions::new().idempotency_key(&key);
         let response: Response = self
             .send_operation_with_options(
-                Operation::SelfEndpointReconfirmationCommandExchangeV1,
+                Operation::GateStationEndpointReconfirmationCommandExchangeV1,
                 request,
                 &options,
             )
