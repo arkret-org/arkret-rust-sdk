@@ -450,6 +450,25 @@ impl MlsPublicGroupTracker {
     pub fn leaves(&self) -> Result<Vec<MlsPublicEndpointLeaf>> {
         public_leaves(&self.public_group)
     }
+    /// Longest occupied RFC 9420 LeafNode, including its credential, capabilities,
+    /// extensions and signature. Callers reserve additional space for the commit
+    /// source parent hash and vector prefix growth separately.
+    pub fn largest_occupied_leaf_bytes(&self) -> Result<u64> {
+        let mut largest = 0;
+        for member in self.public_group.members() {
+            let node = self
+                .public_group
+                .leaf(member.index)
+                .ok_or_else(|| Error::Protocol("missing occupied MLS leaf".into()))?;
+            let bytes = node.tls_serialize_detached().map_err(mls_error)?;
+            largest = largest.max(bytes.len() as u64);
+        }
+        if largest == 0 {
+            return Err(Error::Protocol("empty MLS cleanup cut".into()));
+        }
+        Ok(largest)
+    }
+
     /// Derive the tree dimensions from this verified transition. The RFC
     /// tree encoding trims trailing blank nodes. Preserve sparse leaf indices.
     pub fn cleanup_cut(

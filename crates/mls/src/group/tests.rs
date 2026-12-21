@@ -1682,6 +1682,25 @@ fn add_proposal_parser_does_not_bind_reused_leaf_index_to_old_device() {
 }
 
 #[test]
+fn verified_singleton_leaf_excludes_tree_framing() {
+    let scope = realm_scope();
+    let group = identity()
+        .create_group_with_governance_binding(&scope, &genesis_binding(&scope))
+        .unwrap();
+    let (info, tree) = group.public_group_state_bytes().unwrap();
+    let tracker =
+        crate::MlsPublicGroupTracker::from_external(&info, &tree, group.group_id().as_str(), 0)
+            .unwrap();
+    // RFC 9420 variable-length vector, optional node, then NodeType::leaf.
+    let prefix = 1usize << (tree[0] >> 6);
+    assert_eq!(&tree[prefix..prefix + 2], &[1, 1]);
+    assert_eq!(
+        tracker.largest_occupied_leaf_bytes().unwrap(),
+        (tree.len() - prefix - 2) as u64
+    );
+}
+
+#[test]
 fn two_leaf_cleanup_replays_the_signed_member_path_and_governance_refresh() {
     let scope = realm_scope();
     let mut group = identity()
