@@ -210,7 +210,7 @@ async fn directory_queries_use_public_operations_without_changing_typed_bodies()
             let (path, _operation, expected_body, expected_response, actual_response, captured) =
                 if search {
                     let selector = DirectorySearchRealmsRequestBody {
-                        query: Some("Mixed Case & Room".to_owned()),
+                        query: "Mixed Case & Room".to_owned(),
                         limit: Some(5),
                         cursor: Some("Page-A+/=".to_owned()),
                     };

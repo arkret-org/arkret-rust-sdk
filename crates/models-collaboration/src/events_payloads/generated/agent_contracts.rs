@@ -189,12 +189,12 @@ pub struct AgentKeyRevokePayload {
     pub agent_id: DidCoreId,
     #[serde(deserialize_with = "arkret_wire::deserialize_agent_key_identifier")]
     pub key_id: NonEmptyString,
-    pub revoked_by: DidCoreId,
-    #[serde(with = "canonical_timestamp")]
-    pub revoked_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,
+    pub revoked_by: DidCoreId,
+    #[serde(with = "canonical_timestamp")]
+    pub revoked_at: Timestamp,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/agent_pause_payload`.

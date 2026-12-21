@@ -728,11 +728,28 @@ impl ArkretMlsIdentity {
         let mut extensions = arkret_openmls_capabilities().extensions().to_vec();
         extensions.push(openmls::prelude::ExtensionType::LastResort);
         let capabilities = crate::group::arkret_openmls_capabilities_with_extensions(extensions);
-        self.build_key_package_record(
+        let now = Timestamp::now();
+        let mut end = now + jiff::SignedDuration::from_hours(7 * 24);
+        if let Some(bundle) = self.endpoint_auth_bundle() {
+            for cert in &bundle.bundle.capability_certificates {
+                end = end.min(cert.expires_at);
+            }
+        }
+        let before = u64::try_from(now.as_second())
+            .map_err(mls_error)?
+            .saturating_sub(1);
+        let after = u64::try_from(end.as_second()).map_err(mls_error)?;
+        if after <= before + 1 {
+            return Err(Error::Protocol("no remaining last-resort lifetime".into()));
+        }
+        let mut record = self.build_key_package_record(
             KeyPackage::builder()
                 .mark_as_last_resort()
+                .key_package_lifetime(openmls::prelude::Lifetime::init(before, after))
                 .leaf_node_capabilities(capabilities),
-        )
+        )?;
+        record.expires_at = Timestamp::from_parts(end.as_second(), 0);
+        Ok(record)
     }
 
     /// Create the MLS group for an effective security scope.

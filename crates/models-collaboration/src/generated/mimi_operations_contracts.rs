@@ -178,8 +178,8 @@ pub struct MimiRequestConsentResponseBody {
 pub struct MimiUpdateConsentResponseBody {
     pub consent_id: ConsentId,
     pub decision: MimiConsentDecision,
-    #[serde(with = "canonical_timestamp")]
-    pub updated_at: Timestamp,
     #[serde(rename = "event_id")]
     pub event_ref: EventId,
+    #[serde(with = "canonical_timestamp")]
+    pub updated_at: Timestamp,
 }

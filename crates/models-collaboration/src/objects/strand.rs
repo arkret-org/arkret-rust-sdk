@@ -351,6 +351,13 @@ pub struct Strand {
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub stage_changed_at: Option<Timestamp>,
+    /// Last explicit write to either Synthesis body representation.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub synthesis_revision: Option<arkret_wire::CurrentRevision>,
     pub created_by: ActorId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
@@ -366,13 +373,6 @@ pub struct Strand {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub updated_at: Option<Timestamp>,
-    /// Last explicit write to either Synthesis body representation.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub synthesis_revision: Option<arkret_wire::CurrentRevision>,
 }
 
 impl serde::Serialize for Strand {

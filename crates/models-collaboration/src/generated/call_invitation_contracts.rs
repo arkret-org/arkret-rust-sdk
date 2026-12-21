@@ -197,11 +197,11 @@ pub struct CallInvitationJoinContext {
 #[serde(deny_unknown_fields)]
 pub struct CallVoluntaryJoinContext {
     pub kind: CallVoluntaryJoinKind,
+    pub nonce: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: arkret_canonical::Timestamp,
-    pub nonce: String,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

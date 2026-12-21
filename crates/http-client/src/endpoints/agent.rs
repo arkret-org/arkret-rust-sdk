@@ -18,6 +18,19 @@ use arkret_wire::{RealmId, ServiceOperationId as Operation};
 use crate::request::bind;
 use crate::{Client, Error, Result};
 
+fn participation_order(
+    entry: &arkret_models_kernel::governance::agent_participation::AgentParticipationView,
+) -> (&str, &str) {
+    use arkret_models_kernel::governance::agent_participation::ParticipationScope;
+    match &entry.target_scope {
+        ParticipationScope::Realm { realm_id } => (realm_id.as_str(), ""),
+        ParticipationScope::Strand {
+            realm_id,
+            strand_id,
+        } => (realm_id.as_str(), strand_id.as_str()),
+    }
+}
+
 impl Client {
     /// `POST /_arkret/self/signer-keys/resolve`
     /// (`ak.self.signer_keys.read.resolve.v1`).
@@ -251,8 +264,66 @@ impl Client {
         &self,
         agent_id: &str,
     ) -> Result<AgentParticipationResponseBody> {
+        let mut view = self.agent_participation_page(agent_id, None, None).await?;
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(cursor) = view.next_cursor.take() {
+            if !seen.insert(cursor.clone()) {
+                return Err(Error::Protocol(
+                    "Agent participation repeated a continuation".into(),
+                ));
+            }
+            let page = self
+                .agent_participation_page(agent_id, Some(&cursor), None)
+                .await?;
+            if let (Some(last), Some(first)) = (
+                view.participation_entries.last(),
+                page.participation_entries.first(),
+            ) && participation_order(last) >= participation_order(first)
+            {
+                return Err(Error::Protocol("Agent participation pages overlap".into()));
+            }
+            view.participation_entries
+                .extend(page.participation_entries);
+            view.next_cursor = page.next_cursor;
+            view.has_more = page.has_more;
+        }
+        Ok(view)
+    }
+
+    pub async fn agent_participation_page(
+        &self,
+        agent_id: &str,
+        cursor: Option<&str>,
+        limit: Option<u16>,
+    ) -> Result<AgentParticipationResponseBody> {
+        if limit.is_some_and(|n| !(1..=256).contains(&n)) {
+            return Err(Error::Protocol("invalid Agent participation limit".into()));
+        }
         let path = bind(Operation::SelfAgentParticipationResourceGetV1, agent_id)?;
-        self.get_operation(path).await
+        let request = self
+            .operation_request(path)?
+            .query(&[("cursor", cursor)])
+            .query(&[("limit", limit)]);
+        let page: AgentParticipationResponseBody = self.send_json(request).await?;
+        if page.agent_id.as_str() != agent_id
+            || page.has_more != page.next_cursor.is_some()
+            || page
+                .next_cursor
+                .as_ref()
+                .is_some_and(|s| arkret_wire::Cursor::new(s.clone()).is_err())
+            || (page.has_more && page.participation_entries.is_empty())
+            || page.participation_entries.len() > usize::from(limit.unwrap_or(256))
+            || page
+                .participation_entries
+                .windows(2)
+                .any(|v| participation_order(&v[0]) >= participation_order(&v[1]))
+        {
+            return Err(Error::Protocol("invalid Agent participation page".into()));
+        }
+        for item in &page.participation_entries {
+            item.validate().map_err(Error::Protocol)?;
+        }
+        Ok(page)
     }
 
     /// `POST /_arkret/self/sidecars/ensure`

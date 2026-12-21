@@ -18,9 +18,9 @@ use serde::{Deserialize, Serialize};
 pub struct ConsentView {
     pub peer: ConsentPeer,
     pub permission_scopes: Vec<ConsentScope>,
+    pub revision: CurrentRevision,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub updated_at: Timestamp,
-    pub revision: CurrentRevision,
 }
 impl ConsentView {
     pub fn validate(&self) -> Result<()> {

@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use arkret_canonical::Timestamp;
 use arkret_wire::{
-    BindingKind, DeviceId, DidCoreId, OperationId, RealmId, Result, ServiceKind,
+    BindingKind, DeviceId, DidCoreId, LocalOperationId, RealmId, Result, ServiceKind,
     ServiceOperationId, WireError,
 };
 use serde::{Deserialize, Serialize};
@@ -129,7 +129,7 @@ pub struct HttpTraceMetadata {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub realm_id: Option<RealmId>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub operation_id: Option<OperationId>,
+    pub operation_id: Option<LocalOperationId>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

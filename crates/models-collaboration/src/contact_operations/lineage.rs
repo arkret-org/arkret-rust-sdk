@@ -18,7 +18,7 @@ pub struct OutgoingSlotAbsenceTranscript {
     pub contact_round_id: Hash,
     #[serde(rename = "request_event_id")]
     pub request_event_ref: EventId,
-    pub version: u64,
+    pub revision: u64,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -42,8 +42,8 @@ impl OutgoingSlotAbsenceTranscript {
             || !self
                 .sorted_pair_member_ids
                 .contains(&self.request_slot_owner)
-            || self.version == 0
-            || (self.version == 1) == self.predecessor_event_ref.is_some()
+            || self.revision == 0
+            || (self.revision == 1) == self.predecessor_event_ref.is_some()
         {
             return Err(arkret_wire::WireError::Protocol(
                 "invalid Contact outgoing-slot-absence transcript".to_owned(),
@@ -87,7 +87,7 @@ pub struct RejectAcceptanceReceipt {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub initial_contact_round_id: Option<Hash>,
-    pub version: u64,
+    pub revision: u64,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -115,7 +115,7 @@ pub(super) struct UnsignedRejectAcceptanceReceipt {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub(super) initial_contact_round_id: Option<Hash>,
-    pub(super) version: u64,
+    pub(super) revision: u64,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -137,7 +137,7 @@ impl RejectAcceptanceReceipt {
     pub fn sign_with(
         trust_domain_id: arkret_wire::TrustDomainId,
         initial_contact_round_id: Option<Hash>,
-        version: u64,
+        revision: u64,
         predecessor_event_ref: Option<EventId>,
         request_receipt: RequestAcceptanceReceipt,
         reject_event_ref: EventId,
@@ -149,7 +149,7 @@ impl RejectAcceptanceReceipt {
         let unsigned = UnsignedRejectAcceptanceReceipt {
             trust_domain_id,
             initial_contact_round_id,
-            version,
+            revision,
             predecessor_event_ref,
             request_receipt,
             reject_event_ref,
@@ -165,7 +165,7 @@ impl RejectAcceptanceReceipt {
         Ok(Self {
             trust_domain_id: unsigned.trust_domain_id,
             initial_contact_round_id: unsigned.initial_contact_round_id,
-            version: unsigned.version,
+            revision: unsigned.revision,
             predecessor_event_ref: unsigned.predecessor_event_ref,
             request_receipt: unsigned.request_receipt,
             reject_event_ref: unsigned.reject_event_ref,
@@ -181,7 +181,7 @@ impl RejectAcceptanceReceipt {
             &UnsignedRejectAcceptanceReceipt {
                 trust_domain_id: self.trust_domain_id.clone(),
                 initial_contact_round_id: self.initial_contact_round_id.clone(),
-                version: self.version,
+                revision: self.revision,
                 predecessor_event_ref: self.predecessor_event_ref.clone(),
                 request_receipt: self.request_receipt.clone(),
                 reject_event_ref: self.reject_event_ref.clone(),
@@ -215,7 +215,7 @@ pub struct ContactLineage {
     pub contact_round_id: Option<Hash>,
     pub issuer: ContactPeer,
     pub peer: ContactPeer,
-    pub version: u64,
+    pub revision: u64,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -250,7 +250,7 @@ pub(super) struct UnsignedContactLineage {
     pub(super) contact_round_id: Option<Hash>,
     pub(super) issuer: ContactPeer,
     pub(super) peer: ContactPeer,
-    pub(super) version: u64,
+    pub(super) revision: u64,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -274,7 +274,7 @@ impl ContactLineage {
         contact_round_id: Option<Hash>,
         issuer: ContactPeer,
         peer: ContactPeer,
-        version: u64,
+        revision: u64,
         predecessor_event_ref: Option<EventId>,
         event_ref: EventId,
         producer_signer: ContactProducerSigner,
@@ -288,7 +288,7 @@ impl ContactLineage {
             contact_round_id,
             issuer,
             peer,
-            version,
+            revision,
             predecessor_event_ref,
             event_ref,
             producer_signer,
@@ -306,7 +306,7 @@ impl ContactLineage {
             contact_round_id: unsigned.contact_round_id,
             issuer: unsigned.issuer,
             peer: unsigned.peer,
-            version: unsigned.version,
+            revision: unsigned.revision,
             predecessor_event_ref: unsigned.predecessor_event_ref,
             event_ref: unsigned.event_ref,
             producer_signer: unsigned.producer_signer,
@@ -324,7 +324,7 @@ impl ContactLineage {
                 contact_round_id: self.contact_round_id.clone(),
                 issuer: self.issuer.clone(),
                 peer: self.peer.clone(),
-                version: self.version,
+                revision: self.revision,
                 predecessor_event_ref: self.predecessor_event_ref.clone(),
                 event_ref: self.event_ref.clone(),
                 producer_signer: self.producer_signer.clone(),
@@ -403,7 +403,7 @@ pub enum ContactPrestateState {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactOwnDirectionHead {
-    pub version: u64,
+    pub revision: u64,
     pub head_event_id: EventId,
     #[serde(
         default,
@@ -447,7 +447,7 @@ pub struct ContactActiveRelationship {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ContactClosedFact {
-    pub closed_at_version: u64,
+    pub closed_at_revision: u64,
     pub closed_event_id: EventId,
     #[serde(
         default,
@@ -503,12 +503,12 @@ impl ContactPrestateResponseBody {
             || self
                 .closed_fact
                 .as_ref()
-                .is_some_and(|fact| !(1..=9_007_199_254_740_991).contains(&fact.closed_at_version))
+                .is_some_and(|fact| !(1..=9_007_199_254_740_991).contains(&fact.closed_at_revision))
             || self.active_relationship.is_some() != (self.state == ContactPrestateState::Active)
             || self
                 .own_direction_head
                 .as_ref()
-                .is_some_and(|h| !(1..=9_007_199_254_740_991).contains(&h.version))
+                .is_some_and(|h| !(1..=9_007_199_254_740_991).contains(&h.revision))
         {
             return Err(arkret_wire::WireError::Protocol(
                 "inconsistent exact contact prestate".into(),

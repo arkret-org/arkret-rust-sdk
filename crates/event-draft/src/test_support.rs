@@ -1,6 +1,6 @@
 //! Test-only raw projection fixtures.
 
-use arkret_wire::{DidCoreId, EventKind, OperationId, OperationKind, RealmId, ScopeRef};
+use arkret_wire::{DidCoreId, EventKind, LocalOperationId, OperationKind, RealmId, ScopeRef};
 use serde_json::Value;
 
 use crate::ProjectedEventOperation;
@@ -8,7 +8,7 @@ use crate::ProjectedEventOperation;
 /// Build a raw accepted-operation fixture without exposing a production
 /// `EventKind + Value` constructor.
 pub fn raw_projected_operation(
-    operation_id: OperationId,
+    operation_id: LocalOperationId,
     realm_id: RealmId,
     kind: impl Into<EventKind>,
     payload: Value,

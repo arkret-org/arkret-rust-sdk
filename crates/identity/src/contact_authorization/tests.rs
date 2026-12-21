@@ -81,10 +81,10 @@ impl Fixture {
         ))
         .unwrap()
     }
-    fn lineage(&self, version: u8, scopes: &[ContactScope], _terminal: bool) -> ContactLineage {
+    fn lineage(&self, revision: u8, scopes: &[ContactScope], _terminal: bool) -> ContactLineage {
         let mut lineage = ContactLineage {
             trust_domain_id: domain(),
-            initial_contact_round_id: if version == 1 {
+            initial_contact_round_id: if revision == 1 {
                 None
             } else {
                 Some(self.round.clone())
@@ -92,9 +92,9 @@ impl Fixture {
             contact_round_id: Some(self.round.clone()),
             issuer: self.issuer.clone(),
             peer: self.peer.clone(),
-            version: u64::from(version),
-            predecessor_event_ref: (version > 1).then(|| event_id(version - 1)),
-            event_ref: event_id(version),
+            revision: u64::from(revision),
+            predecessor_event_ref: (revision > 1).then(|| event_id(revision - 1)),
+            event_ref: event_id(revision),
             producer_signer: ContactProducerSigner::Direct(
                 arkret_models_collaboration::contact_operations::ContactDirectProducerSigner {
                     verification_method: self.signature.verification_method.clone(),
@@ -123,7 +123,7 @@ impl Fixture {
             contact_round_id: Some(self.round.clone()),
             issuer_id: last.issuer.delivery_station_id().clone(),
             head_event_ref: last.event_ref.clone(),
-            version: last.version,
+            revision: last.revision,
             scope_instances: last
                 .granted_to_peer_scopes
                 .iter()
@@ -241,7 +241,7 @@ impl CarrierFixture {
         let event = self.event(
             EventKind::ContactRequested,
             serde_json::json!({
-                "trust_domain_id":domain(),"version":1,"peer":self.source.peer, "granted_to_peer_scopes":["direct_message"],
+                "trust_domain_id":domain(),"revision":1,"peer":self.source.peer, "granted_to_peer_scopes":["direct_message"],
                 "introduction_evidence_digest":arkret_canonical::sha256_digest(bytes),
             }),
         );
@@ -250,7 +250,7 @@ impl CarrierFixture {
                 holder: self.source.issuer.clone(),
                 peer: self.source.peer.clone(),
                 trust_domain_id: domain(),
-                version: 1,
+                revision: 1,
                 predecessor_event_ref: None,
                 initial_contact_round_id: None,
                 request_event_ref: event.event_id.clone(),
@@ -284,15 +284,15 @@ impl CarrierFixture {
     fn successor(
         &self,
         previous: &EventId,
-        version: u64,
+        revision: u64,
         terminal: bool,
     ) -> PeerContactSubmitRequestBody {
         let payload = if terminal {
             serde_json::json!({"trust_domain_id":domain(),"initial_contact_round_id":self.source.round,"peer":self.source.peer,"contact_round_id":self.source.round,
-            "version":version,"predecessor_event_id":previous})
+            "revision":revision,"predecessor_event_id":previous})
         } else {
             serde_json::json!({"schema":"ak.schema.contact_scope_update.v1",
-            "trust_domain_id":domain(),"initial_contact_round_id":self.source.round,"peer":self.source.peer,"contact_round_id":self.source.round,"version":version,"predecessor_event_id":previous,"granted_to_peer_scopes":["voice_call"]})
+            "trust_domain_id":domain(),"initial_contact_round_id":self.source.round,"peer":self.source.peer,"contact_round_id":self.source.round,"revision":revision,"predecessor_event_id":previous,"granted_to_peer_scopes":["voice_call"]})
         };
         let event = self.event(
             if terminal {
@@ -303,7 +303,7 @@ impl CarrierFixture {
             payload,
         );
         let mut lineage = self.source.lineage(
-            version as u8,
+            revision as u8,
             if terminal {
                 &[]
             } else {
@@ -613,7 +613,7 @@ fn carrier_controller_device_requires_accepted_immutable_agent_pcr_delegation() 
             "initial_contact_round_id": f.source.round,
             "peer": f.source.peer,
             "contact_round_id": f.source.round,
-            "version": 2,
+            "revision": 2,
             "predecessor_event_id": event_id(1),
         }),
     );
@@ -866,7 +866,7 @@ impl Ceremony {
                 .map(|r| r.contact_round_id.clone()),
             source.service_id.clone(),
             d.head_operation.event().event_id.clone(),
-            d.head_operation.version(),
+            d.head_operation.revision(),
             d.scope_instances.clone(),
             d.closed_round.clone().map(Box::new),
             at,
@@ -990,7 +990,7 @@ fn narrowing_retains_an_existing_scope_instance_and_readd_uses_new_original() {
                 schema: ContactScopeUpdateSchema::V1,
                 trust_domain_id: domain(),
                 initial_contact_round_id: fixture.wire.round.contact_round_id.clone(),
-                version: 3,
+                revision: 3,
                 predecessor_event_ref: operation.event().event_id.clone(),
                 peer: operation.peer().clone(),
                 contact_round_id: fixture.wire.round.contact_round_id.clone(),
@@ -1072,7 +1072,7 @@ fn remote_closure_preserves_own_original_head_and_lifetime_version() {
     state.close_round(arkret_models_collaboration::contact_operations::ContactRoundClosure{contact_round_id:fixture.wire.round.contact_round_id.clone(),operation:arkret_models_collaboration::contact_operations::ContactTombstoneEvidence{kind:arkret_models_collaboration::contact_operations::ContactTombstoneEvidenceKind::Tombstone,signed_event,lineage}}).unwrap();
     let proof = fixture.sign_state(&state, &own, 1);
     assert_eq!(proof.head_event_ref, head);
-    assert_eq!(proof.version, 1);
+    assert_eq!(proof.revision, 1);
     assert!(proof.scope_instances.is_empty());
     let mut material = fixture.material(0);
     material.current_proof = proof;
@@ -1136,7 +1136,7 @@ fn same_version_refresh_compares_the_immutable_original_instead_of_proof_bytes()
             .direction(material.head_operation.holder())
             .unwrap()
             .head_operation
-            .version(),
+            .revision(),
         1
     );
     let mut conflict = material.clone();
@@ -1305,7 +1305,7 @@ fn glare_slot_attestation_signs_protocol_timestamp_and_exact_bounded_choice() {
         domain(),
         None,
         f.wire.round.contact_round_id.clone(),
-        op.version(),
+        op.revision(),
         op.event().event_id.clone(),
         op.holder().contact_actor_id(),
         f.a.service_id.clone(),
@@ -1329,7 +1329,7 @@ fn glare_slot_attestation_signs_protocol_timestamp_and_exact_bounded_choice() {
     )
     .unwrap();
     let mut changed = proof.clone();
-    changed.version += 1;
+    changed.revision += 1;
     assert!(changed.validate_slot_commitment().is_err());
     changed.unconsumed_slot_checkpoint = changed.slot_commitment().unwrap();
     assert!(
@@ -1492,7 +1492,7 @@ fn current_tombstone_original_fences_both_directions_without_a_duplicate_hint() 
             .find(|d| d.head_operation.holder() == f.wire.round.current_operations[0].holder())
             .unwrap()
             .head_operation
-            .version(),
+            .revision(),
         1
     );
     assert!(state.observed_closure.is_some());
@@ -1527,7 +1527,7 @@ fn recovered_recontact_request_clears_old_round_but_preserves_first_identity_and
             ContactRequestedPayload {
                 trust_domain_id: domain(),
                 initial_contact_round_id: Some(f.wire.round.contact_round_id.clone()),
-                version: 4,
+                revision: 4,
                 predecessor_event_ref: Some(terminal.event().event_id.clone()),
                 peer: peer.clone(),
                 granted_to_peer_scopes: vec![ContactScope::DirectMessage],
@@ -1542,7 +1542,7 @@ fn recovered_recontact_request_clears_old_round_but_preserves_first_identity_and
             trust_domain_id: domain(),
             holder: holder.clone(),
             peer: peer.clone(),
-            version: 4,
+            revision: 4,
             predecessor_event_ref: Some(terminal.event().event_id.clone()),
             initial_contact_round_id: Some(f.wire.round.contact_round_id.clone()),
             request_event_ref: event.event_id.clone(),
@@ -1596,10 +1596,10 @@ fn recovered_recontact_request_clears_old_round_but_preserves_first_identity_and
     assert!(state.round_basis.is_none());
     assert!(state.round_events.is_empty());
     assert_eq!(
-        state.direction(&holder).unwrap().head_operation.version(),
+        state.direction(&holder).unwrap().head_operation.revision(),
         4
     );
-    assert_eq!(state.direction(&peer).unwrap().head_operation.version(), 1);
+    assert_eq!(state.direction(&peer).unwrap().head_operation.revision(), 1);
     assert!(
         state
             .directions
@@ -1633,7 +1633,7 @@ fn independently_observed_gap_narrowing_fences_old_grants_without_inventing_a_he
                 schema: ContactScopeUpdateSchema::V1,
                 trust_domain_id: domain(),
                 initial_contact_round_id: f.wire.round.contact_round_id.clone(),
-                version: 4,
+                revision: 4,
                 predecessor_event_ref: event_id(72),
                 peer: prior.peer().clone(),
                 contact_round_id: f.wire.round.contact_round_id.clone(),
@@ -1664,7 +1664,7 @@ fn independently_observed_gap_narrowing_fences_old_grants_without_inventing_a_he
     verify_original_operation(&operation, DigestSuite::Sha256, f.at, &f).unwrap();
     state.observe_authenticated_operation(&operation).unwrap();
     let direction = state.direction(operation.holder()).unwrap();
-    assert_eq!(direction.head_operation.version(), 1);
+    assert_eq!(direction.head_operation.revision(), 1);
     assert!(direction.scope_instances.is_empty());
     assert!(direction.current_proof.is_none());
     assert!(state.apply_confirmed(operation).is_err());

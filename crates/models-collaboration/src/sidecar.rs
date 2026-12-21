@@ -49,6 +49,7 @@ pub struct Sidecar {
     pub schema: String,
     pub source_realm_id: RealmId,
     pub controller_account_id: AccountId,
+    pub encryption_mode: SidecarEncryptionMode,
     pub state: SidecarState,
     #[serde(
         default,
@@ -64,7 +65,6 @@ pub struct Sidecar {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub updated_at: Option<Timestamp>,
-    pub encryption_mode: SidecarEncryptionMode,
 }
 
 use arkret_models_kernel::sidecar_types::SidecarEncryptionMode;

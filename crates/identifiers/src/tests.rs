@@ -385,9 +385,9 @@ fn typed_uuidv7_generation_preserves_kind_time_and_monotonicity() {
         "the shared monotonic context may advance a rolled-back clock but never regress it"
     );
 
-    let operation = OperationId::new_v7_at(unix_ms);
-    assert!(operation.as_str().starts_with("ak:operation:"));
-    assert!(OperationId::new(operation.into_string()).is_ok());
+    let operation = LocalOperationId::new_v7_at(unix_ms);
+    assert!(LocalOperationId::new(format!("ak:operation:{}", operation.as_str())).is_err());
+    assert!(LocalOperationId::new(operation.into_string()).is_ok());
 }
 
 /// `DeviceMessageTransactionId` and `TransactionId` are disjoint value

@@ -143,7 +143,7 @@ macro_rules! id_type {
 /// - [`try_from_uuid()`](#method.try_from_uuid) — rebuild the typed id from a bare DB uuid + this
 ///   type's kind prefix.
 ///
-/// Hash-bearing kinds (`BlobRef`, `Hash`), `OperationId`, DIDs,
+/// Hash-bearing kinds (`BlobRef`, `Hash`), `LocalOperationId`, DIDs,
 /// cursors and `trust_domain` MUST stay on plain `id_type!` — they have no
 /// bare-uuid form.
 /// Database mappings are deliberately type-specific: the optional `diesel`
@@ -415,7 +415,7 @@ macro_rules! declare_uuid_id_kinds {
 ///
 /// Identifiers that are not registry `special_forms` rows stay on plain
 /// `id_type!`: [`Did`], [`Hash`] (a bare `<algo>:<hex>` digest with no `ak:`
-/// prefix), [`OperationId`] (producer-allocated, but with no bare-uuid form)
+/// prefix), [`LocalOperationId`] (a local draft handle)
 /// and [`DeviceMessageTransactionId`] (a payload field charset, not an id
 /// kind).
 macro_rules! declare_special_form_id_kinds {
@@ -851,26 +851,16 @@ declare_special_form_id_kinds! {
     TrustDomainId, "trust_domain", is_trust_domain;
 }
 
-// Producer-allocated UUIDv7 identifiers with no implicit database conversion.
-macro_rules! declare_producer_allocated_ids {
-    ($($name:ident, $prefix:literal;)*) => {
-        $(
-            id_type!($name, |value: &str| is_strict_typed_id(
-                value, $prefix, UUID_VERSION_PRODUCER_ALLOCATED
-            ));
-            impl $name {
-                pub const KIND_PREFIX: &'static str = $prefix;
-                pub fn new_v7_at(unix_ms: u64) -> Self {
-                    Self(format!("{}{}", $prefix, uuid_v7_at(unix_ms)))
-                }
-            }
-        )*
-        pub const DECLARED_PRODUCER_ALLOCATED_ID_KIND_PREFIXES: &[&str] = &[$($prefix),*];
-    };
-}
-
-declare_producer_allocated_ids! {
-    OperationId, "ak:operation:";
+// Draft handles are local UUIDs. They have no protocol id-kind or prefix.
+id_type!(LocalOperationId, |value: &str| is_strict_typed_id(
+    value,
+    "",
+    UUID_VERSION_PRODUCER_ALLOCATED
+));
+impl LocalOperationId {
+    pub fn new_v7_at(unix_ms: u64) -> Self {
+        Self(uuid_v7_at(unix_ms).to_string())
+    }
 }
 
 id_type!(DeviceMessageTransactionId, is_device_message_transaction_id);

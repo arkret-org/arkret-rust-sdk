@@ -13,9 +13,8 @@ use arkret_models_identity::authenticated_signer_resolution_evidence::{
 };
 use arkret_wire::{
     ActorId, AppletId, AppletRevokeMode, BlobRef, CommittedEventRef, Did, DidCoreId, DidUrl, Event,
-    EventAdmissionSubmission, EventId, GrantId, Hash, PayloadSigner, ProtocolOperationId, RealmId,
-    ReasonCode, Result, ScopeRef, SignalEnvelope, SignerEvidenceRef, StreamCommitId, WireError,
-    canonical,
+    EventAdmissionSubmission, EventId, GrantId, Hash, PayloadSigner, RealmId, ReasonCode, Result,
+    ScopeRef, SignalEnvelope, SignerEvidenceRef, StreamCommitId, WireError, canonical,
 };
 use serde::{Deserialize, Serialize};
 

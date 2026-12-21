@@ -134,6 +134,12 @@ pub struct SidecarView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub project_resume_candidate: Option<crate::sidecar::SidecarProjectResumeView>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub current_permissions: Option<Vec<crate::sidecar::SidecarCurrentPermission>>,
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/sidecar_page`.

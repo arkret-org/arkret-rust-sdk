@@ -352,11 +352,6 @@ pub struct AccountKeyBackupUnlockProof {
     pub series_id: BackupSeriesId,
     pub ciphertext_digest: Hash,
     pub challenge: Base64UrlString,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: Timestamp,
-    pub signature_proof: KeyBackupUnlockSignatureProof,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: Timestamp,
     pub audience: NonEmptyString,
     pub service_id: DidCoreId,
     #[serde(
@@ -365,6 +360,11 @@ pub struct AccountKeyBackupUnlockProof {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub content_history: Option<crate::ContentHistoryBackupAccess>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub issued_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: Timestamp,
+    pub signature_proof: KeyBackupUnlockSignatureProof,
 }
 
 #[derive(Deserialize)]

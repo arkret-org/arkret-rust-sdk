@@ -149,9 +149,9 @@ impl HandleClaimCore {
 pub struct HandleClaimRevocation {
     pub schema: String,
     pub claim_digest: Hash,
+    pub revoker: HandleClaimRevoker,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub revoked_at: Timestamp,
-    pub revoker: HandleClaimRevoker,
     pub proof: PayloadProof,
 }
 

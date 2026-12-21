@@ -131,6 +131,62 @@ pub fn keypackage_ciphersuite_canonical_id(bytes: &[u8]) -> Result<&'static str>
     Ok(ARKRET_MLS_CIPHERSUITE_CANONICAL_ID)
 }
 
+/// Validate the signed RFC 9420 reuse flag and lifetime at upload or claim.
+/// The endpoint deadline is the earliest expiry of the verified chain.
+pub fn validate_keypackage_reuse(
+    bytes: &[u8],
+    advertised_reusable: bool,
+    endpoint_deadline: Option<Timestamp>,
+) -> Result<()> {
+    let package = parse_active_key_package(&OpenMlsRustCrypto::default(), bytes)?;
+    if package.last_resort() != advertised_reusable {
+        return Err(Error::Protocol(
+            "KeyPackage reuse flag differs from the signed extension".into(),
+        ));
+    }
+    if advertised_reusable {
+        let lifetime = package.life_time();
+        validate_reuse_window(
+            lifetime.not_before(),
+            lifetime.not_after(),
+            endpoint_deadline,
+        )?;
+    }
+    Ok(())
+}
+
+fn validate_reuse_window(before: u64, after: u64, deadline: Option<Timestamp>) -> Result<()> {
+    if !after
+        .checked_sub(before)
+        .is_some_and(|seconds| (1..=2_592_000).contains(&seconds))
+        || deadline.is_some_and(|at| u64::try_from(at.as_second()).map_or(true, |end| after > end))
+    {
+        return Err(Error::Protocol(
+            "last-resort lifetime exceeds the authorized window".into(),
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn last_resort_uses_signed_seconds_and_the_exact_chain_ceiling() {
+    let end = Timestamp::from_parts(2_592_001, 0).unwrap();
+    assert!(validate_reuse_window(1, 2_592_001, Some(end)).is_ok());
+    assert!(validate_reuse_window(1, 2_592_002, None).is_err());
+    assert!(validate_reuse_window(2, 2_592_002, Some(end)).is_err());
+    assert!(
+        validate_reuse_window(
+            1,
+            2_592_001,
+            Some(end - jiff::SignedDuration::from_millis(1))
+        )
+        .is_err()
+    );
+    assert!(validate_reuse_window(1, 1, None).is_err());
+    assert!(validate_reuse_window(2, 1, None).is_err());
+}
+
 /// Return the application capabilities authenticated by the KeyPackage
 /// LeafNode signature.
 pub fn keypackage_capabilities_from_key_package_bytes(bytes: &[u8]) -> Result<Vec<String>> {

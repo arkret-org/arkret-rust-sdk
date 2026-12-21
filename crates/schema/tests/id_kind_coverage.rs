@@ -18,8 +18,8 @@ use std::collections::BTreeSet;
 
 use arkret_identifiers::{
     DECLARED_EVENT_TOKEN_ID_KIND_PREFIXES, DECLARED_ISSUER_ALLOCATED_ID_KIND_PREFIXES,
-    DECLARED_PRODUCER_ALLOCATED_ID_KIND_PREFIXES, DECLARED_SPECIAL_FORM_ID_KINDS,
-    DECLARED_SUITE_TAGGED_FULL_DIGEST_ID_KIND_PREFIXES, DECLARED_UUID_ID_KIND_PREFIXES,
+    DECLARED_SPECIAL_FORM_ID_KINDS, DECLARED_SUITE_TAGGED_FULL_DIGEST_ID_KIND_PREFIXES,
+    DECLARED_UUID_ID_KIND_PREFIXES,
 };
 use arkret_schema::generated::{REGISTERED_ID_KINDS, REGISTERED_SPECIAL_FORM_ID_KINDS};
 use arkret_schema_conformance::{SUPPORTED_ID_KINDS, SUPPORTED_SPECIAL_FORM_ID_KINDS};
@@ -48,7 +48,6 @@ fn newly_covered_producer_ids_reject_noncanonical_wire_values() {
             assert!(!accepts::<$ty>("01987de1-3914-7000-8000-000000000001"));
         };
     }
-    check!(arkret_identifiers::OperationId, "ak:operation:");
 }
 
 #[test]
@@ -116,7 +115,6 @@ fn declared_kinds() -> BTreeSet<&'static str> {
         .iter()
         .copied()
         .chain(DECLARED_EVENT_TOKEN_ID_KIND_PREFIXES.iter().copied())
-        .chain(DECLARED_PRODUCER_ALLOCATED_ID_KIND_PREFIXES.iter().copied())
         .chain(DECLARED_ISSUER_ALLOCATED_ID_KIND_PREFIXES.iter().copied())
         .chain(
             DECLARED_SUITE_TAGGED_FULL_DIGEST_ID_KIND_PREFIXES
@@ -218,7 +216,6 @@ fn typed_id_kinds_match_the_generated_registries() {
         declared.len(),
         DECLARED_UUID_ID_KIND_PREFIXES.len()
             + DECLARED_EVENT_TOKEN_ID_KIND_PREFIXES.len()
-            + DECLARED_PRODUCER_ALLOCATED_ID_KIND_PREFIXES.len()
             + DECLARED_ISSUER_ALLOCATED_ID_KIND_PREFIXES.len()
             + DECLARED_SUITE_TAGGED_FULL_DIGEST_ID_KIND_PREFIXES.len()
             - 3 // StreamCommit, RealmAuthorityHandoff, RealmSnapshot are special forms.

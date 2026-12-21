@@ -557,10 +557,10 @@ pub struct ReadCursorMarker {
     pub device_id: DeviceId,
     pub read_scope: ReadCursorScope,
     pub position: ReadCursorPosition,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub updated_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
     pub winner_sequence: u64,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub updated_at: Timestamp,
 }
 
 impl ReadCursorMarker {

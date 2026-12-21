@@ -9,7 +9,7 @@ use arkret_models_crypto::mls_envelopes::{
     MlsCommitEnvelope, MlsProposalEnvelope, MlsWelcomeEnvelope,
 };
 use arkret_wire::{
-    ActorId, AuthorizationRef, DeviceId, Did, Event, EventId, EventKind, Hash, OperationId,
+    ActorId, AuthorizationRef, DeviceId, Did, Event, EventId, EventKind, Hash, LocalOperationId,
     OperationKind, RealmId, ScopeRef, SemanticRef, canonical, project_did_to_core_id,
 };
 use serde::{Deserialize, Serialize};
@@ -40,7 +40,7 @@ pub struct ProjectionContext {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ProjectedEventOperation {
     pub schema: String,
-    pub operation_id: OperationId,
+    pub operation_id: LocalOperationId,
     pub record_kind: String,
     pub operation_kind: OperationKind,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -64,7 +64,7 @@ impl ProjectedEventOperation {
     }
 
     pub fn from_accepted_event(
-        operation_id: OperationId,
+        operation_id: LocalOperationId,
         operation_kind: OperationKind,
         object_id: Option<String>,
         event: &Event,
@@ -223,7 +223,7 @@ local_operation_specs! {
 #[derive(Clone, Debug, Serialize)]
 pub struct LocalOperationDraft<K: LocalOperationSpec> {
     pub schema: String,
-    pub operation_id: OperationId,
+    pub operation_id: LocalOperationId,
     pub record_kind: String,
     pub operation_kind: OperationKind,
     pub realm_id: RealmId,
@@ -242,7 +242,7 @@ pub struct LocalOperationDraft<K: LocalOperationSpec> {
 impl<K: LocalOperationSpec> LocalOperationDraft<K> {
     pub const SCHEMA: &'static str = "org.arkret.sdk.operation_draft.v1";
 
-    fn new(operation_id: OperationId, realm_id: RealmId, payload: K::Payload) -> Self {
+    fn new(operation_id: LocalOperationId, realm_id: RealmId, payload: K::Payload) -> Self {
         Self {
             schema: Self::SCHEMA.to_owned(),
             operation_id,
@@ -273,7 +273,7 @@ pub trait MlsEnvelopeOperationExt {
 
     fn operation(
         &self,
-        operation_id: OperationId,
+        operation_id: LocalOperationId,
         realm_id: RealmId,
     ) -> Result<LocalOperationDraft<Self::Spec>>;
 }
@@ -283,7 +283,7 @@ impl MlsEnvelopeOperationExt for MlsProposalEnvelope {
 
     fn operation(
         &self,
-        operation_id: OperationId,
+        operation_id: LocalOperationId,
         realm_id: RealmId,
     ) -> Result<LocalOperationDraft<Self::Spec>> {
         Ok(
@@ -300,7 +300,7 @@ impl MlsEnvelopeOperationExt for MlsCommitEnvelope {
 
     fn operation(
         &self,
-        operation_id: OperationId,
+        operation_id: LocalOperationId,
         realm_id: RealmId,
     ) -> Result<LocalOperationDraft<Self::Spec>> {
         Ok(
@@ -315,7 +315,7 @@ impl MlsEnvelopeOperationExt for MlsWelcomeEnvelope {
 
     fn operation(
         &self,
-        operation_id: OperationId,
+        operation_id: LocalOperationId,
         realm_id: RealmId,
     ) -> Result<LocalOperationDraft<Self::Spec>> {
         let endpoint = match &self.recipient {
@@ -377,7 +377,7 @@ mod committed_projection_tests {
         .unwrap();
         let event = authored.event().clone();
         let operation = ProjectedEventOperation::from_accepted_event(
-            OperationId::new("ak:operation:018cc7fa-7c00-7000-8000-000000000001").unwrap(),
+            LocalOperationId::new("018cc7fa-7c00-7000-8000-000000000001").unwrap(),
             OperationKind::Create,
             None,
             &event,

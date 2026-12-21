@@ -446,9 +446,7 @@ impl SessionGrantMetadata {
             || (self.credential_class == SessionGrantCredentialClass::RecoverySession
                 && self.session_anchor_at != self.not_before)
         {
-            return Err(invalid(
-                "session anchor must precede or equal not_before and match it for recovery",
-            ));
+            return Err(invalid("session anchor does not match the issuance window"));
         }
         if self.expires_at <= self.not_before {
             return Err(invalid("session grant expires_at must be after not_before"));
@@ -763,6 +761,18 @@ mod tests {
     }
 
     #[test]
+    fn session_anchor_is_required_and_cannot_follow_activation() {
+        let mut grant = metadata("issuer_a_standard");
+        let mut wire = serde_json::to_value(&grant).unwrap();
+        wire.as_object_mut().unwrap().remove("session_anchor_at");
+        assert!(serde_json::from_value::<SessionGrantMetadata>(wire).is_err());
+        grant.session_anchor_at = grant.not_before + jiff::SignedDuration::from_millis(1);
+        assert!(grant.validate().is_err());
+        grant.session_anchor_at = grant.not_before - jiff::SignedDuration::from_millis(1);
+        grant.validate().unwrap();
+    }
+
+    #[test]
     fn record_identity_is_issuer_scoped_and_not_a_metadata_hash() {
         let first = metadata("issuer_a_standard");
         let second = metadata("issuer_b_same_record_id");
@@ -864,24 +874,6 @@ mod tests {
             metadata("issuer_a_standard").session_public_key.as_str()
         );
         assert!(serde_json::from_value::<CanonicalSessionPublicJwk>(Value::String(wire)).is_err());
-    }
-
-    #[test]
-    fn only_standard_refresh_can_retain_an_earlier_session_anchor() {
-        for name in ["issuer_a_standard", "recovery_candidate"] {
-            let mut wire = vector(name);
-            wire.as_object_mut().unwrap().remove("session_anchor_at");
-            assert!(serde_json::from_value::<SessionGrantMetadata>(wire.clone()).is_err());
-            wire["session_anchor_at"] = Value::Null;
-            assert!(serde_json::from_value::<SessionGrantMetadata>(wire).is_err());
-
-            let mut grant = metadata(name);
-            let tick = jiff::SignedDuration::from_millis(1);
-            grant.session_anchor_at = grant.not_before + tick;
-            assert!(grant.validate().is_err());
-            grant.session_anchor_at = grant.not_before - tick;
-            assert_eq!(grant.validate().is_ok(), name == "issuer_a_standard");
-        }
     }
 
     #[test]

@@ -253,7 +253,7 @@ pub struct ContactScopeUpdatePayload {
     pub schema: ContactScopeUpdateSchema,
     pub peer: ContactPeer,
     pub contact_round_id: Hash,
-    pub version: u64,
+    pub revision: u64,
     #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: EventId,
     pub granted_to_peer_scopes: Vec<ContactScope>,
@@ -291,18 +291,18 @@ pub enum ContactAcceptedResponseBody {
     Response {
         acceptance_receipt_digest: Hash,
         head_event_id: EventId,
-        version: u64,
+        revision: u64,
     },
     Reject {
         acceptance_receipt_digest: Hash,
     },
     ScopeUpdate {
         head_event_id: EventId,
-        version: u64,
+        revision: u64,
     },
     Tombstone {
         head_event_id: EventId,
-        version: u64,
+        revision: u64,
     },
 }
 
@@ -420,7 +420,7 @@ pub struct GlareConcurrencyAttestation {
     )]
     pub initial_contact_round_id: Option<Hash>,
     pub contact_round_id: Hash,
-    pub version: u64,
+    pub revision: u64,
     #[serde(rename = "request_event_id")]
     pub request_event_ref: EventId,
     #[serde(rename = "subject_actor_id")]

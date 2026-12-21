@@ -126,7 +126,7 @@ mod tests {
             None,
             receipt.core.issuer_id.clone(),
             receipt.core.request_event_ref.clone(),
-            receipt.core.version,
+            receipt.core.revision,
             vec![],
             None,
             receipt.core.accepted_at,
@@ -155,7 +155,7 @@ mod tests {
         )
         .unwrap();
         let mut changed = current;
-        changed.version += 1;
+        changed.revision += 1;
         assert!(
             verify_ed25519_raw_transcript_signature(
                 &changed.canonical_signing_bytes().unwrap(),

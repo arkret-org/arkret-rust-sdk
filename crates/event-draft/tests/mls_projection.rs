@@ -8,7 +8,7 @@
 
 use arkret_event_draft::MlsEnvelopeOperationExt;
 use arkret_models_crypto::mls_envelopes::{MlsCommitEnvelope, MlsProposalEnvelope};
-use arkret_wire::{Hash, OperationId, RealmId};
+use arkret_wire::{Hash, LocalOperationId, RealmId};
 
 fn hash(byte: char) -> Hash {
     Hash::new(format!("sha256:{}", byte.to_string().repeat(64))).unwrap()
@@ -41,7 +41,7 @@ fn proposal_envelope() -> MlsProposalEnvelope {
 fn commit_envelope_projects_to_mls_commit_operation() {
     let op = commit_envelope()
         .operation(
-            OperationId::new("ak:operation:01904100-0000-7000-8000-02369de2e9c6").unwrap(),
+            LocalOperationId::new("01904100-0000-7000-8000-02369de2e9c6").unwrap(),
             RealmId::new("ak:realm:Aem4Fslkz9MYTpkIWXBkG7oIckLtfqNcZAC_WeexhdkQ").unwrap(),
         )
         .unwrap();
@@ -61,7 +61,7 @@ fn commit_envelope_projects_to_mls_commit_operation() {
 fn proposal_envelope_projects_to_mls_proposal_operation() {
     let op = proposal_envelope()
         .operation(
-            OperationId::new("ak:operation:01904100-0000-7000-8000-335be376d210").unwrap(),
+            LocalOperationId::new("01904100-0000-7000-8000-335be376d210").unwrap(),
             RealmId::new("ak:realm:Aem4Fslkz9MYTpkIWXBkG7oIckLtfqNcZAC_WeexhdkQ").unwrap(),
         )
         .unwrap();

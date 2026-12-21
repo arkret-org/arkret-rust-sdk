@@ -553,10 +553,6 @@ pub struct KeyPackageUploadEntry {
     pub cipher_suites: Vec<String>,
     #[serde(deserialize_with = "crate::http_bodies::deserialize_keypackage_string_list")]
     pub capabilities: Vec<String>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: Timestamp,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -564,6 +560,10 @@ pub struct KeyPackageUploadEntry {
     )]
     #[serde(rename = "last_resort_only")]
     pub last_resort: Option<bool>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: Timestamp,
 }
 
 pub(crate) fn validate_mls_keypackage_identity(

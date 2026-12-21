@@ -307,9 +307,9 @@ pub struct HolderQuarantineInvalidation {
     pub reason: HolderQuarantineInvalidationReason,
     pub peer_actor_id: ActorId,
     pub consent_scope: HolderQuarantineInvalidationScope,
+    pub removed_entry_count: u64,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub revoked_at: Timestamp,
-    pub removed_entry_count: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -317,8 +317,6 @@ pub struct HolderQuarantineInvalidation {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct HolderQuarantine {
     pub schema: HolderQuarantineSchema,
-    #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub updated_at: Timestamp,
     pub quarantine_entries: Vec<HolderQuarantineEntry>,
     #[serde(
         default,
@@ -326,6 +324,8 @@ pub struct HolderQuarantine {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub last_invalidation: Option<HolderQuarantineInvalidation>,
+    #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
+    pub updated_at: Timestamp,
 }
 
 impl HolderQuarantine {

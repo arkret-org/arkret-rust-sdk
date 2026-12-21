@@ -254,3 +254,22 @@ pub struct SidecarEffectiveEndpoint {
     pub authorization_event_ref: EventId,
     pub history_floor: u64,
 }
+
+/// Counterpart: `agent-operations.schema.json#/$defs/sidecar_current_permission`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarCurrentPermission {
+    pub agent_account_id: AccountId,
+    pub controller_join_event_id: EventId,
+    pub agent_join_event_id: EventId,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+    pub admission_generation: u64,
+    pub permission_commit_id: arkret_wire::StreamCommitId,
+    pub reply_allowed: bool,
+    pub call_initiate_allowed: bool,
+    pub allowed_call_media: crate::call_invitation::CallInvitationMedia,
+    pub recording_allowed: bool,
+    pub transcription_allowed: bool,
+}

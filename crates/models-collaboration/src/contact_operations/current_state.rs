@@ -10,12 +10,13 @@ fn invalid(message: &str) -> WireError {
     WireError::Protocol(message.to_owned())
 }
 pub fn validate_contact_operation_version(
-    version: u64,
+    revision: u64,
     predecessor: Option<&EventId>,
 ) -> arkret_wire::Result<()> {
-    if version == 0 || version > 9_007_199_254_740_991 || (version == 1) == predecessor.is_some() {
+    if revision == 0 || revision > 9_007_199_254_740_991 || (revision == 1) == predecessor.is_some()
+    {
         return Err(invalid(
-            "invalid Contact lifetime operation version/predecessor",
+            "invalid Contact lifetime operation revision/predecessor",
         ));
     }
     Ok(())
@@ -63,7 +64,7 @@ impl ContactRoundBasis {
                     return Err(invalid("normal Contact source confirmations disagree"));
                 }
                 validate_contact_operation_version(
-                    response.version,
+                    response.revision,
                     response.predecessor_event_ref.as_ref(),
                 )?;
             }
@@ -109,7 +110,7 @@ impl ContactRoundBasis {
                             != receipt.core.initial_contact_round_id
                         || attestation.contact_round_id != self.contact_round_id
                         || attestation.request_event_ref != receipt.core.request_event_ref
-                        || attestation.version != receipt.core.version
+                        || attestation.revision != receipt.core.revision
                         || attestation.request_receipt_digests != digests
                     {
                         return Err(invalid(
@@ -261,16 +262,16 @@ impl ContactOperationEvidence {
             }
         }
     }
-    pub fn version(&self) -> u64 {
+    pub fn revision(&self) -> u64 {
         match self {
             Self::Request {
                 request_receipt, ..
-            } => request_receipt.core.version,
+            } => request_receipt.core.revision,
             Self::Response {
                 response_receipt, ..
-            } => response_receipt.version,
-            Self::Reject { reject_receipt, .. } => reject_receipt.version,
-            Self::ScopeUpdate { lineage, .. } | Self::Tombstone { lineage, .. } => lineage.version,
+            } => response_receipt.revision,
+            Self::Reject { reject_receipt, .. } => reject_receipt.revision,
+            Self::ScopeUpdate { lineage, .. } | Self::Tombstone { lineage, .. } => lineage.revision,
         }
     }
     pub fn predecessor_event_ref(&self) -> Option<&EventId> {
@@ -400,7 +401,7 @@ impl ContactOperationEvidence {
                 "Contact original operation branch/holder/confirmation mismatch",
             ));
         }
-        validate_contact_operation_version(self.version(), self.predecessor_event_ref())?;
+        validate_contact_operation_version(self.revision(), self.predecessor_event_ref())?;
         self.producer_signer()
             .validate_for_event(self.event(), self.holder())?;
         let value = serde_json::to_value(&self.event().payload)?;
@@ -429,7 +430,7 @@ impl ContactOperationEvidence {
                 serde_json::to_value(self.trust_domain_id())?,
             ),
             ("peer", serde_json::to_value(self.peer())?),
-            ("version", serde_json::to_value(self.version())?),
+            ("revision", serde_json::to_value(self.revision())?),
         ] {
             if value.get(key) != Some(&expected) {
                 return Err(invalid("Contact payload/source cursor mismatch"));
@@ -554,8 +555,8 @@ impl ContactCurrentProof {
     pub fn validate_shape(&self) -> arkret_wire::Result<()> {
         if self.holder == self.peer
             || self.issuer_id != *self.holder.delivery_station_id()
-            || self.version == 0
-            || self.version > 9_007_199_254_740_991
+            || self.revision == 0
+            || self.revision > 9_007_199_254_740_991
             || self.issued_at != self.signature.created_at
             || self.cache_expires_at <= self.issued_at
             || self.scope_instances.len() > 5
@@ -606,7 +607,7 @@ fn validate_head(
     if proof.holder != *head.holder()
         || proof.peer != *head.peer()
         || proof.trust_domain_id != *head.trust_domain_id()
-        || proof.version != head.version()
+        || proof.revision != head.revision()
         || proof.head_event_ref != head.event().event_id
         || head
             .initial_contact_round_id()
@@ -653,17 +654,17 @@ fn validate_operation_round(
                 .request_receipts
                 .iter()
                 .find(|r| r.core.holder == *operation.holder())
-                .map(|r| r.core.version)
+                .map(|r| r.core.revision)
                 .or_else(|| {
                     basis
                         .normal_response_receipt
                         .as_ref()
                         .filter(|r| r.request_receipt.core.peer == *operation.holder())
-                        .map(|r| r.version)
+                        .map(|r| r.revision)
                 });
             lineage.contact_round_id.as_ref() == Some(&basis.contact_round_id)
                 && lineage.initial_contact_round_id.as_ref() == Some(root)
-                && start_version.is_some_and(|v| operation.version() > v)
+                && start_version.is_some_and(|v| operation.revision() > v)
         }
     };
     if !belongs {
@@ -720,7 +721,7 @@ fn validate_scope_grants(
         if grant.holder() != &proof.holder
             || grant.peer() != &proof.peer
             || grant.trust_domain_id() != &proof.trust_domain_id
-            || grant.version() > proof.version
+            || grant.revision() > proof.revision
             || !grant.granted_scopes()?.contains(&instance.contact_scope)
         {
             return Err(invalid(
@@ -818,8 +819,8 @@ impl ContactCurrentMaterial {
                         && !(opposite
                             && matches!(close, ContactOperationEvidence::Tombstone { .. })))
                     || (same
-                        && (close.version() <= interval.grant.version()
-                            || close.version() > self.current_proof.version))
+                        && (close.revision() <= interval.grant.revision()
+                            || close.revision() > self.current_proof.revision))
                     || !matches!(
                         close,
                         ContactOperationEvidence::ScopeUpdate { .. }

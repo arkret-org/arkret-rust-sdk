@@ -50,12 +50,7 @@ pub struct PublicRealmDirectoryEntry {
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DirectorySearchRealmsRequestBody {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub query: Option<String>,
+    pub query: String,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

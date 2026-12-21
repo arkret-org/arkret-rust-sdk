@@ -4,26 +4,26 @@ use crate::contact_operations::{ContactPeer, ContactScope};
 use crate::internal_prelude::*;
 
 fn serialize_contact_version<S: serde::Serializer>(
-    version: &u64,
+    revision: &u64,
     serializer: S,
 ) -> std::result::Result<S::Ok, S::Error> {
-    if *version == 0 || *version > 9_007_199_254_740_991 {
+    if *revision == 0 || *revision > 9_007_199_254_740_991 {
         return Err(serde::ser::Error::custom(
-            "Contact version is outside the positive safe integer range",
+            "Contact revision is outside the positive safe integer range",
         ));
     }
-    serializer.serialize_u64(*version)
+    serializer.serialize_u64(*revision)
 }
 fn deserialize_contact_version<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> std::result::Result<u64, D::Error> {
-    let version = u64::deserialize(deserializer)?;
-    if version == 0 || version > 9_007_199_254_740_991 {
+    let revision = u64::deserialize(deserializer)?;
+    if revision == 0 || revision > 9_007_199_254_740_991 {
         return Err(serde::de::Error::custom(
-            "Contact version is outside the positive safe integer range",
+            "Contact revision is outside the positive safe integer range",
         ));
     }
-    Ok(version)
+    Ok(revision)
 }
 
 include!("generated/contact_contracts.rs");

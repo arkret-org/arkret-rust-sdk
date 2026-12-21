@@ -296,7 +296,6 @@ pub enum AppletRevokeStep {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppletRevokeResponseBody {
-    pub operation_id: ProtocolOperationId,
     pub revoke_plan_digest: Hash,
     pub status: AppletRevokeSagaStatus,
     pub steps: Vec<AppletRevokeStep>,

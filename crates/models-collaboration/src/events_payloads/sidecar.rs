@@ -11,23 +11,23 @@ use crate::sidecar_operations::SidecarContextRef;
 //
 // Controller-signed versioned attachment of a source Realm context to an
 // existing native Sidecar. It creates no Strand and no Relation protocol
-// object. `version` 1 opens the chain and carries no predecessor; every later
-// version names the attach Event it supersedes.
+// object. `revision` 1 opens the chain and carries no predecessor; every later
+// revision names the attach Event it supersedes.
 // Field declaration order is byte-for-byte the properties order of
 // event-payload.schema.json#/$defs/sidecar_context_attach_payload.
 
 impl SidecarContextAttachPayload {
-    /// The schema's version/predecessor conditional: the opening version has
-    /// no predecessor, and every later version must name one.
+    /// The schema's revision/predecessor conditional: the opening revision has
+    /// no predecessor, and every later revision must name one.
     pub fn validate(&self) -> Result<()> {
-        if self.version == 0 {
+        if self.revision == 0 {
             return Err(WireError::Protocol(
-                "Sidecar context attach version starts at 1".to_owned(),
+                "Sidecar context attach revision starts at 1".to_owned(),
             ));
         }
-        if (self.version == 1) != self.predecessor_event_ref.is_none() {
+        if (self.revision == 1) != self.predecessor_event_ref.is_none() {
             return Err(WireError::Protocol(
-                "Sidecar context attach carries a predecessor for exactly every version after the first"
+                "Sidecar context attach carries a predecessor for exactly every revision after the first"
                     .to_owned(),
             ));
         }

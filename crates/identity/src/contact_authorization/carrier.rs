@@ -551,7 +551,7 @@ pub fn verify_contact_current_refresh_response(
         || control_receipt.issuer_id != *contact_address.recipient.delivery_station_id()
         || control_receipt.recipient_id != control_receipt.issuer_id
         || control_receipt.received_at > observed_at
-        || proof.version < *known_version
+        || proof.revision < *known_version
         || initial_contact_round_id
             .as_ref()
             .is_some_and(|root| Some(root) != proof.initial_contact_round_id.as_ref())

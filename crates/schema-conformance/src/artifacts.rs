@@ -591,7 +591,6 @@ pub const SUPPORTED_ID_KINDS: &[&str] = &[
     "message_stream",
     "mls_welcome_delivery",
     "notification_projection",
-    "operation",
     "policy",
     "realm",
     "realm_invite_link",

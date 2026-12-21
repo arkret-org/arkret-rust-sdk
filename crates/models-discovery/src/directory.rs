@@ -55,10 +55,8 @@ impl PublicRealmDirectoryEntry {
 
 impl DirectorySearchRealmsRequestBody {
     pub fn validate(&self) -> Result<()> {
-        if self
-            .query
-            .as_ref()
-            .is_some_and(|value| value.is_empty() || value.chars().count() > 128)
+        if self.query.is_empty()
+            || self.query.chars().count() > 128
             || self.limit.is_some_and(|value| value == 0 || value > 100)
             || self
                 .cursor

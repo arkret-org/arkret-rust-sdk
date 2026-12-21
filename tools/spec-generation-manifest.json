@@ -1472,7 +1472,8 @@
         "SidecarExchangeProjection",
         "SidecarEventExchangeBinding",
         "SidecarExchangeRequestContext",
-        "SidecarEffectiveEndpoint"
+        "SidecarEffectiveEndpoint",
+        "SidecarCurrentPermission"
       ],
       "transitive_artifacts": [
         "schemas/decimal-integers.schema.json",

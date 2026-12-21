@@ -41,7 +41,7 @@ fn accepted_row() -> Value {
         "response_event_id": RESPONSE_EVENT,
         "next_prepare_input": {
             "contact_round_id": ROUND,
-            "version": 2,
+            "revision": 2,
             "predecessor_event_id": RESPONSE_EVENT
         },
         "granted_to_peer_scopes": ["invite", "direct_message"],
@@ -305,6 +305,6 @@ fn a_stale_next_prepare_input_version_is_refused() {
     row["next_prepare_input"]
         .as_object_mut()
         .unwrap()
-        .insert("version".to_owned(), json!(1));
+        .insert("revision".to_owned(), json!(1));
     assert!(serde_json::from_value::<ContactView>(row).is_err());
 }

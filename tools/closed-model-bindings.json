@@ -875,6 +875,14 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "current_permissions": {
+                "name": "current_permissions",
+                "visibility": "pub",
+                "type": "Option<Vec<crate::sidecar::SidecarCurrentPermission>>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
               }
             }
           }
@@ -2124,14 +2132,6 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "version": {
-                "name": "version",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": [
-                  "#[serde(serialize_with = \"serialize_contact_version\", deserialize_with = \"deserialize_contact_version\")]"
-                ]
-              },
               "peer": {
                 "name": "peer",
                 "visibility": "pub",
@@ -2172,6 +2172,14 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(rename = \"predecessor_event_id\")]"
                 ]
+              },
+              "revision": {
+                "name": "revision",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": [
+                  "#[serde(serialize_with = \"serialize_contact_version\", deserialize_with = \"deserialize_contact_version\")]"
+                ]
               }
             }
           }
@@ -2200,14 +2208,6 @@
                 "type": "Option<Hash>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "version": {
-                "name": "version",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": [
-                  "#[serde(serialize_with = \"serialize_contact_version\", deserialize_with = \"deserialize_contact_version\")]"
                 ]
               },
               "peer": {
@@ -2246,6 +2246,14 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(rename = \"predecessor_event_id\")]"
                 ]
+              },
+              "revision": {
+                "name": "revision",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": [
+                  "#[serde(serialize_with = \"serialize_contact_version\", deserialize_with = \"deserialize_contact_version\")]"
+                ]
               }
             }
           }
@@ -2274,14 +2282,6 @@
                 "type": "Option<Hash>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "version": {
-                "name": "version",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": [
-                  "#[serde(serialize_with = \"serialize_contact_version\", deserialize_with = \"deserialize_contact_version\")]"
                 ]
               },
               "peer": {
@@ -2318,6 +2318,14 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(rename = \"predecessor_event_id\")]"
                 ]
+              },
+              "revision": {
+                "name": "revision",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": [
+                  "#[serde(serialize_with = \"serialize_contact_version\", deserialize_with = \"deserialize_contact_version\")]"
+                ]
               }
             }
           }
@@ -2346,14 +2354,6 @@
                 "type": "Hash",
                 "attributes": []
               },
-              "version": {
-                "name": "version",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": [
-                  "#[serde(serialize_with = \"serialize_contact_version\", deserialize_with = \"deserialize_contact_version\")]"
-                ]
-              },
               "peer": {
                 "name": "peer",
                 "visibility": "pub",
@@ -2380,6 +2380,14 @@
                 "type": "EventId",
                 "attributes": [
                   "#[serde(rename = \"predecessor_event_id\")]"
+                ]
+              },
+              "revision": {
+                "name": "revision",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": [
+                  "#[serde(serialize_with = \"serialize_contact_version\", deserialize_with = \"deserialize_contact_version\")]"
                 ]
               }
             }
@@ -3572,12 +3580,6 @@
                 "type": "SidecarContextRef",
                 "attributes": []
               },
-              "version": {
-                "name": "version",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": []
-              },
               "predecessor_event_id": {
                 "name": "predecessor_event_ref",
                 "visibility": "pub",
@@ -3586,6 +3588,12 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(rename = \"predecessor_event_id\")]"
                 ]
+              },
+              "revision": {
+                "name": "revision",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": []
               }
             }
           }
@@ -4101,6 +4109,20 @@
                 "visibility": "pub",
                 "type": "Vec<AgentParticipationView>",
                 "attributes": []
+              },
+              "has_more": {
+                "name": "has_more",
+                "visibility": "pub",
+                "type": "bool",
+                "attributes": []
+              },
+              "next_cursor": {
+                "name": "next_cursor",
+                "visibility": "pub",
+                "type": "Option<String>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
               }
             }
           }
@@ -8610,6 +8632,83 @@
                 "attributes": [
                   "#[serde(rename = \"authorization_event_id\")]"
                 ]
+              }
+            }
+          }
+        },
+        {
+          "name": "SidecarCurrentPermission",
+          "schema": "agent-operations.schema.json#/$defs/sidecar_current_permission",
+          "rust": {
+            "signature": "pub struct SidecarCurrentPermission",
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "agent_account_id": {
+                "name": "agent_account_id",
+                "visibility": "pub",
+                "type": "AccountId",
+                "attributes": []
+              },
+              "controller_join_event_id": {
+                "name": "controller_join_event_id",
+                "visibility": "pub",
+                "type": "EventId",
+                "attributes": []
+              },
+              "agent_join_event_id": {
+                "name": "agent_join_event_id",
+                "visibility": "pub",
+                "type": "EventId",
+                "attributes": []
+              },
+              "admission_generation": {
+                "name": "admission_generation",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": [
+                  "#[serde(with = \"arkret_canonical::serde_helpers::uint64_decimal\")]",
+                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = String)))]"
+                ]
+              },
+              "permission_commit_id": {
+                "name": "permission_commit_id",
+                "visibility": "pub",
+                "type": "arkret_wire::StreamCommitId",
+                "attributes": []
+              },
+              "reply_allowed": {
+                "name": "reply_allowed",
+                "visibility": "pub",
+                "type": "bool",
+                "attributes": []
+              },
+              "call_initiate_allowed": {
+                "name": "call_initiate_allowed",
+                "visibility": "pub",
+                "type": "bool",
+                "attributes": []
+              },
+              "allowed_call_media": {
+                "name": "allowed_call_media",
+                "visibility": "pub",
+                "type": "crate::call_invitation::CallInvitationMedia",
+                "attributes": []
+              },
+              "recording_allowed": {
+                "name": "recording_allowed",
+                "visibility": "pub",
+                "type": "bool",
+                "attributes": []
+              },
+              "transcription_allowed": {
+                "name": "transcription_allowed",
+                "visibility": "pub",
+                "type": "bool",
+                "attributes": []
               }
             }
           }
@@ -21266,10 +21365,16 @@
   },
   "retained_models": [
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionEncryptedPayloadPlaintext",
-      "schema": "event-payload.schema.json#/$defs/reaction_encrypted_payload_plaintext",
+      "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionAddEncryptedPayloadPlaintext",
+      "schema": "event-payload.schema.json#/$defs/reaction_add_encrypted_payload_plaintext",
       "category": "domain_semantics",
-      "reason": "ReactionEncryptedPayloadPlaintext enforces NFC emoji/tag invariants, forbids 43-char outer routing-tag reuse, and restricts remove_add_event_ids to ak.reaction.remove."
+      "reason": "ReactionAddEncryptedPayloadPlaintext validates the NFC emoji and routing tag and rejects removal fields."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionRemoveEncryptedPayloadPlaintext",
+      "schema": "event-payload.schema.json#/$defs/reaction_remove_encrypted_payload_plaintext",
+      "category": "domain_semantics",
+      "reason": "ReactionRemoveEncryptedPayloadPlaintext validates the NFC emoji, routing tag and required add-event references."
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/event_wire.rs::Message",

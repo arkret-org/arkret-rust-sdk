@@ -134,42 +134,6 @@ pub struct KeyBackup {
     )]
     pub secret_storage_mixed: Option<bool>,
     pub backup_version: String,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
-    )]
-    pub updated_at: Option<Timestamp>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
-    )]
-    pub expires_at: Option<Timestamp>,
-    pub encryption: KeyBackupEncryption,
-    pub domain_separation: KeyBackupDomainSeparation,
-    #[serde(
-        serialize_with = "serialize_nonempty_contents",
-        deserialize_with = "deserialize_nonempty_contents"
-    )]
-    pub contents: Vec<SecretStorageContentIndex>,
-    pub ciphertext: Base64UrlString,
-    pub ciphertext_digest: Hash,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub plaintext_commitment: Option<Hash>,
-    pub signature_proof: KeyBackupSignatureProof,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub retention: Option<KeyBackupRetention>,
     pub series_id: BackupSeriesId,
     pub series_sequence: u64,
     #[serde(
@@ -184,6 +148,7 @@ pub struct KeyBackup {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub supersedes_digest: Option<Hash>,
+    pub domain_separation: KeyBackupDomainSeparation,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -196,12 +161,47 @@ pub struct KeyBackup {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub recovery_policy_ref: Option<RecoveryPolicyRef>,
+    pub ciphertext_digest: Hash,
+    pub encryption: KeyBackupEncryption,
+    #[serde(
+        serialize_with = "serialize_nonempty_contents",
+        deserialize_with = "deserialize_nonempty_contents"
+    )]
+    pub contents: Vec<SecretStorageContentIndex>,
+    pub ciphertext: Base64UrlString,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub plaintext_commitment: Option<Hash>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub retention: Option<KeyBackupRetention>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub expires_at: Option<Timestamp>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: Timestamp,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub updated_at: Option<Timestamp>,
+    pub signature_proof: KeyBackupSignatureProof,
     #[serde(default, flatten)]
     pub extra: XExtensionMap,
 }
@@ -252,6 +252,31 @@ struct KeyBackupEnvelopeWire {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     recovery_policy_ref: Option<RecoveryPolicyRef>,
+    encryption: KeyBackupEncryption,
+    #[serde(
+        serialize_with = "serialize_nonempty_contents",
+        deserialize_with = "deserialize_nonempty_contents"
+    )]
+    contents: Vec<SecretStorageContentIndex>,
+    ciphertext: Base64UrlString,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    plaintext_commitment: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    retention: Option<KeyBackupRetention>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -266,32 +291,7 @@ struct KeyBackupEnvelopeWire {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     updated_at: Option<Timestamp>,
-    encryption: KeyBackupEncryption,
-    #[serde(
-        serialize_with = "serialize_nonempty_contents",
-        deserialize_with = "deserialize_nonempty_contents"
-    )]
-    contents: Vec<SecretStorageContentIndex>,
-    ciphertext: Base64UrlString,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    plaintext_commitment: Option<Hash>,
     signature_proof: KeyBackupSignatureProof,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    retention: Option<KeyBackupRetention>,
     #[serde(default, flatten)]
     extra: XExtensionMap,
 }
@@ -342,6 +342,31 @@ pub struct KeyBackupUpload {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     recovery_policy_ref: Option<RecoveryPolicyRef>,
+    encryption: KeyBackupEncryption,
+    #[serde(
+        serialize_with = "serialize_nonempty_contents",
+        deserialize_with = "deserialize_nonempty_contents"
+    )]
+    contents: Vec<SecretStorageContentIndex>,
+    ciphertext: Base64UrlString,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    plaintext_commitment: Option<Hash>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    retention: Option<KeyBackupRetention>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -356,32 +381,7 @@ pub struct KeyBackupUpload {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     updated_at: Option<Timestamp>,
-    encryption: KeyBackupEncryption,
-    #[serde(
-        serialize_with = "serialize_nonempty_contents",
-        deserialize_with = "deserialize_nonempty_contents"
-    )]
-    contents: Vec<SecretStorageContentIndex>,
-    ciphertext: Base64UrlString,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    plaintext_commitment: Option<Hash>,
     signature_proof: KeyBackupSignatureProof,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    retention: Option<KeyBackupRetention>,
     #[serde(default, flatten)]
     extra: XExtensionMap,
 }

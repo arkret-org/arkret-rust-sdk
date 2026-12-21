@@ -48,10 +48,10 @@ impl ContactPrivateState {
             Ok((
                 current
                     .head_operation
-                    .version()
+                    .revision()
                     .checked_add(1)
                     .filter(|v| *v <= 9_007_199_254_740_991)
-                    .ok_or_else(|| invalid("Contact operation version exhausted"))?,
+                    .ok_or_else(|| invalid("Contact operation revision exhausted"))?,
                 Some(current.head_operation.event().event_id.clone()),
             ))
         })
@@ -117,7 +117,7 @@ impl ContactPrivateState {
                     let removed: Vec<_> = direction
                         .scope_grants
                         .iter()
-                        .filter(|grant| grant.version() < operation.version())
+                        .filter(|grant| grant.revision() < operation.revision())
                         .map(|grant| grant.event().event_id.clone())
                         .collect();
                     direction.scope_instances.retain(|i| {
@@ -136,7 +136,7 @@ impl ContactPrivateState {
         }
         Ok(())
     }
-    /// Source-side exact next operation. Remote version gaps require a complete
+    /// Source-side exact next operation. Remote revision gaps require a complete
     /// authenticated current response instead of inferring scope continuity.
     pub fn apply_confirmed(
         &mut self,
@@ -150,27 +150,27 @@ impl ContactPrivateState {
             .position(|d| d.head_operation.holder() == &holder);
         if let Some(index) = current {
             let prior = &self.directions[index].head_operation;
-            if operation.version() == prior.version() {
+            if operation.revision() == prior.revision() {
                 if arkret_canonical::canonical_json_bytes(prior)?
                     != arkret_canonical::canonical_json_bytes(&operation)?
                 {
                     return Err(invalid(
-                        "same Contact version names different immutable operation bytes",
+                        "same Contact revision names different immutable operation bytes",
                     ));
                 }
                 return Ok(());
             }
-            if operation.version() < prior.version() {
+            if operation.revision() < prior.revision() {
                 return Ok(());
             }
-            if operation.version() != prior.version() + 1
+            if operation.revision() != prior.revision() + 1
                 || operation.predecessor_event_ref() != Some(&prior.event().event_id)
             {
                 return Err(invalid(
                     "Contact operation gap requires authenticated current recovery",
                 ));
             }
-        } else if operation.version() != 1 {
+        } else if operation.revision() != 1 {
             return Err(invalid(
                 "missing Contact direction requires authenticated current recovery",
             ));
@@ -415,7 +415,7 @@ impl ContactPrivateState {
             if material.current_proof.scope_instances.iter().any(|i| {
                 !retained.contains(&i.contact_scope)
                     && material.scope_grants.iter().any(|g| {
-                        g.event().event_id == i.grant_event_ref && g.version() < close.version()
+                        g.event().event_id == i.grant_event_ref && g.revision() < close.revision()
                     })
             }) {
                 return Err(invalid(
@@ -451,15 +451,15 @@ impl ContactPrivateState {
         }
         let holder = material.head_operation.holder();
         if let Some(prior) = self.direction(holder) {
-            if prior.head_operation.version() > material.head_operation.version() {
+            if prior.head_operation.revision() > material.head_operation.revision() {
                 return Ok(());
             }
-            if prior.head_operation.version() == material.head_operation.version()
+            if prior.head_operation.revision() == material.head_operation.revision()
                 && arkret_canonical::canonical_json_bytes(&prior.head_operation)?
                     != arkret_canonical::canonical_json_bytes(&material.head_operation)?
             {
                 return Err(invalid(
-                    "same Contact version carries conflicting operation bytes",
+                    "same Contact revision carries conflicting operation bytes",
                 ));
             }
             if let Some(closure) = &prior.closed_round
@@ -469,7 +469,7 @@ impl ContactPrivateState {
             {
                 return Err(invalid("current response revives a known closed round"));
             }
-            if prior.head_operation.version() == material.head_operation.version() {
+            if prior.head_operation.revision() == material.head_operation.revision() {
                 if prior
                     .current_proof
                     .as_ref()
@@ -648,7 +648,7 @@ pub(super) struct GlareSlotObservation<'a> {
     pub(super) contact_round_id: &'a Hash,
     #[serde(rename = "request_event_id")]
     pub(super) request_event_ref: &'a EventId,
-    pub(super) version: u64,
+    pub(super) revision: u64,
     pub(super) request_receipt_digests: &'a [Hash; 2],
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub(super) observed_at: Timestamp,
@@ -661,7 +661,7 @@ pub(super) struct UnsignedGlareConcurrencyAttestation {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) initial_contact_round_id: Option<Hash>,
     pub(super) contact_round_id: Hash,
-    pub(super) version: u64,
+    pub(super) revision: u64,
     #[serde(rename = "request_event_id")]
     pub(super) request_event_ref: EventId,
     #[serde(rename = "subject_actor_id")]
@@ -683,13 +683,13 @@ impl GlareConcurrencyAttestation {
             &self.peer_id,
             &self.contact_round_id,
             &self.request_event_ref,
-            self.version,
+            self.revision,
             &self.request_receipt_digests,
             self.observed_at,
         )
     }
     pub fn validate_slot_commitment(&self) -> arkret_wire::Result<()> {
-        if self.version == 0
+        if self.revision == 0
             || self.request_receipt_digests[0] == self.request_receipt_digests[1]
             || self.slot_commitment()? != self.unconsumed_slot_checkpoint
         {
@@ -704,7 +704,7 @@ impl GlareConcurrencyAttestation {
         trust_domain_id: TrustDomainId,
         initial_contact_round_id: Option<Hash>,
         contact_round_id: Hash,
-        version: u64,
+        revision: u64,
         request_event_ref: EventId,
         subject_id: ActorId,
         issuer_id: DidCoreId,
@@ -719,7 +719,7 @@ impl GlareConcurrencyAttestation {
             &peer_id,
             &contact_round_id,
             &request_event_ref,
-            version,
+            revision,
             &request_receipt_digests,
             observed_at,
         )?;
@@ -727,7 +727,7 @@ impl GlareConcurrencyAttestation {
             trust_domain_id,
             initial_contact_round_id,
             contact_round_id,
-            version,
+            revision,
             request_event_ref,
             subject_id,
             issuer_id,
@@ -745,7 +745,7 @@ impl GlareConcurrencyAttestation {
             trust_domain_id: unsigned.trust_domain_id,
             initial_contact_round_id: unsigned.initial_contact_round_id,
             contact_round_id: unsigned.contact_round_id,
-            version: unsigned.version,
+            revision: unsigned.revision,
             request_event_ref: unsigned.request_event_ref,
             subject_id: unsigned.subject_id,
             issuer_id: unsigned.issuer_id,
@@ -767,7 +767,7 @@ pub(super) fn glare_slot_commitment(
     peer_id: &ActorId,
     contact_round_id: &Hash,
     request_event_ref: &EventId,
-    version: u64,
+    revision: u64,
     request_receipt_digests: &[Hash; 2],
     observed_at: Timestamp,
 ) -> arkret_wire::Result<Hash> {
@@ -779,7 +779,7 @@ pub(super) fn glare_slot_commitment(
             peer_id,
             contact_round_id,
             request_event_ref,
-            version,
+            revision,
             request_receipt_digests,
             observed_at,
             slot_state: "glare_selected",

@@ -112,7 +112,6 @@ fn revoke_receipt_cannot_hide_pending_effects_or_borrow_another_applet_fence() {
     }))
     .unwrap();
     let complete = json!({
-        "operation_id": "ak:operation:01904100-0000-7000-8000-000000000001",
         "revoke_plan_digest": request.revoke_plan_digest,
         "status": "complete", "steps": [{"effect_kind":"local_applet_fence", "effect_ref":applet, "status":"accepted"}],
         "revoked_refs": [applet]

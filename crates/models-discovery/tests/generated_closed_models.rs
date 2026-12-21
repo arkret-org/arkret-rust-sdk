@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 #[test]
 fn legal_values_keep_frozen_canonical_bytes_and_public_paths() {
     let vectors = [
-        (json!({}), "{}"),
+        (json!({"query":"q"}), r#"{"query":"q"}"#),
         (
             json!({"limit": 20, "query": "工程", "cursor": "next"}),
             "{\"cursor\":\"next\",\"limit\":20,\"query\":\"工程\"}",
@@ -24,11 +24,13 @@ fn legal_values_keep_frozen_canonical_bytes_and_public_paths() {
         assert_eq!(serde_json::to_value(&request).unwrap(), wire);
         assert_eq!(canonical_json_bytes(&request).unwrap(), expected.as_bytes());
     }
-    let absent: DirectorySearchRealmsRequestBody = serde_json::from_value(json!({})).unwrap();
+    assert!(serde_json::from_value::<DirectorySearchRealmsRequestBody>(json!({})).is_err());
+    let absent: DirectorySearchRealmsRequestBody =
+        serde_json::from_value(json!({"query":"q"})).unwrap();
     assert_eq!(absent.limit, None);
     assert_eq!(
         serde_json::to_string(&DirectorySearchRealmsRequestBody {
-            query: Some("q".into()),
+            query: "q".into(),
             limit: Some(20),
             cursor: Some("c".into()),
         })
@@ -124,16 +126,16 @@ fn directory_acceptance_matches_live_spec_with_existing_domain_validation() {
         )
         .unwrap();
     for (wire, expected) in [
-        (json!({}), true),
+        (json!({}), false),
         (json!({"query": "engineering", "limit": 20}), true),
         (json!({"query": null}), false),
-        (json!({"limit": null}), false),
-        (json!({"cursor": null}), false),
+        (json!({"query":"q","limit": null}), false),
+        (json!({"query":"q","cursor": null}), false),
         (json!({"query": ""}), false),
-        (json!({"limit": 0}), false),
-        (json!({"limit": 101}), false),
-        (json!({"cursor": ""}), false),
-        (json!({"extra": true}), false),
+        (json!({"query":"q","limit": 0}), false),
+        (json!({"query":"q","limit": 101}), false),
+        (json!({"query":"q","cursor": ""}), false),
+        (json!({"query":"q","extra": true}), false),
     ] {
         assert_eq!(
             registry

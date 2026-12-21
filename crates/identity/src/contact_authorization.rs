@@ -142,7 +142,7 @@ impl VerifiedContactEvent {
 }
 
 /// A source-confirmed, holder-signed whole-round tombstone. It can fence an
-/// opposite direction without inventing a new local lineage version.
+/// opposite direction without inventing a new local lineage revision.
 #[derive(Clone, Debug)]
 pub struct VerifiedContactTerminalFence {
     round: Hash,
@@ -459,8 +459,8 @@ pub fn authenticate_contact_event_carrier(
             resolver,
         )?;
         if proof.trust_domain_id != *operation.trust_domain_id()
-            || proof.version < operation.version()
-            || (proof.version == operation.version()
+            || proof.revision < operation.revision()
+            || (proof.revision == operation.revision()
                 && proof.head_event_ref != operation.event().event_id)
         {
             return Err(invalid(

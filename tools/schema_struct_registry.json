@@ -4042,6 +4042,10 @@
       "schema": "keypackage-operations.schema.json#/$defs/mls_join_evidence"
     },
     {
+      "rust_type": "crates/models-collaboration/src/generated/sidecar_contracts.rs::SidecarCurrentPermission",
+      "schema": "agent-operations.schema.json#/$defs/sidecar_current_permission"
+    },
+    {
       "rust_type": "crates/models-collaboration/src/generated/sidecar_contracts.rs::SidecarEffectiveEndpoint",
       "schema": "agent-operations.schema.json#/$defs/sidecar_view/properties/effective_endpoints/items"
     },
