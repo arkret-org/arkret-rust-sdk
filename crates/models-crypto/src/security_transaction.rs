@@ -317,10 +317,6 @@ pub struct SecurityRotationTransaction {
     pub kind: SecurityTransactionKind,
     pub account_id: AccountId,
     pub authorizing_device_id: DeviceId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: Timestamp,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
     pub request_digest: Hash,
     pub prepared_plan: SecurityRotationPlan,
     pub prepared_plan_digest: Hash,
@@ -340,6 +336,10 @@ pub struct SecurityRotationTransaction {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub continuation_basis: Option<SecurityRotationContinuationBasis>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: Timestamp,
 }
 
 /// Counterpart: security-transaction.schema.json#/$defs/security_rotation_create_response_body.
@@ -353,10 +353,6 @@ pub struct SecurityRotationCreateResponseBody {
     pub kind: SecurityTransactionKind,
     pub account_id: AccountId,
     pub authorizing_device_id: DeviceId,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: Timestamp,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
     pub request_digest: Hash,
     pub prepared_plan_digest: Hash,
     pub accepted_steps: Vec<AcceptedSecurityTransactionStep>,
@@ -375,6 +371,10 @@ pub struct SecurityRotationCreateResponseBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub continuation_basis: Option<SecurityRotationContinuationBasis>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: Timestamp,
 }
 
 impl From<SecurityRotationTransaction> for SecurityRotationCreateResponseBody {

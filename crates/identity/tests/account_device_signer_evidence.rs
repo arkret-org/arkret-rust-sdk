@@ -219,9 +219,11 @@ fn body_digest_for_event(event: &Event, bundles: &[EndpointAuthBundleEntry]) -> 
         AuthorityForwardBranch, PeerAuthorityForwardEventRequestBody, authority_forward_body_digest,
     };
     authority_forward_body_digest(&PeerAuthorityForwardEventRequestBody {
+        claim_issuer_resolution: None,
         endpoint_auth_bundles: bundles.to_vec(),
         service_resolutions: vec![],
         branch: AuthorityForwardBranch::AuthorityForward,
+        session_anchor_at: None,
         event_submission: arkret_wire::EventAdmissionSubmission::new(event.clone()),
         mls_group_state_material: None,
         content_backup_sources: None,
@@ -1024,9 +1026,11 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
         AuthorityForwardBranch, PeerAuthorityForwardEventRequestBody, authority_forward_body_digest,
     };
     let mut body = PeerAuthorityForwardEventRequestBody {
+        claim_issuer_resolution: None,
         endpoint_auth_bundles: vec![entry.clone()],
         service_resolutions: vec![station.service_resolution.clone()],
         branch: AuthorityForwardBranch::AuthorityForward,
+        session_anchor_at: None,
         event_submission: arkret_wire::EventAdmissionSubmission::new(event.clone()),
         mls_group_state_material: None,
         content_backup_sources: None,

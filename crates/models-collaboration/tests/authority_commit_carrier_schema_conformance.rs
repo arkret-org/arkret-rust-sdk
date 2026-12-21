@@ -1229,6 +1229,43 @@ fn organization_bootstrap_reuses_the_existing_forward_without_a_human_descriptor
 }
 
 #[test]
+fn session_anchor_is_bound_to_the_forward_and_excluded_from_replication() {
+    use arkret_models_collaboration::authority_commit::PeerAuthoritySubmitRequestBody;
+    use arkret_models_kernel::authority_commit::{
+        SelfAuthoritySubmitRequestBody, authority_forward_body_digest,
+        authority_forward_retry_bytes,
+    };
+    let fixture =
+        arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
+            .unwrap();
+    let mut original = fixture["post_join_allocation"]["compensation_forward"].clone();
+    let unanchored: PeerAuthoritySubmitRequestBody =
+        serde_json::from_value(original.clone()).unwrap();
+    let anchor = serde_json::json!("2026-12-01T09:00:00.000Z");
+    original["session_anchor_at"] = anchor.clone();
+    let anchored: PeerAuthoritySubmitRequestBody =
+        serde_json::from_value(original.clone()).unwrap();
+    anchored.validate().unwrap();
+    assert_eq!(serde_json::to_value(&anchored).unwrap(), original);
+    assert_ne!(
+        authority_forward_body_digest(&unanchored).unwrap(),
+        authority_forward_body_digest(&anchored).unwrap(),
+    );
+    assert_ne!(
+        authority_forward_retry_bytes(&unanchored).unwrap(),
+        authority_forward_retry_bytes(&anchored).unwrap(),
+    );
+    original["session_anchor_at"] = Value::Null;
+    assert!(serde_json::from_value::<PeerAuthoritySubmitRequestBody>(original.clone()).is_err());
+    let mut local = original["atomic_submission"].clone();
+    local["session_anchor_at"] = anchor.clone();
+    assert!(serde_json::from_value::<SelfAuthoritySubmitRequestBody>(local).is_err());
+    let mut replica = fixture["compensation_replica"].clone();
+    replica["session_anchor_at"] = anchor;
+    assert!(serde_json::from_value::<PeerAuthoritySubmitRequestBody>(replica).is_err());
+}
+
+#[test]
 fn remote_membership_compensation_uses_the_original_conditional_delegation() {
     use arkret_models_collaboration::authority_commit::{
         PeerAuthoritySubmitRequestBody, PeerAuthoritySubmitResponseBody,

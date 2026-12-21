@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/service-kind-registry.json
-// Entries: active=9
+// Entries: active=8
 
 use serde::{Deserialize, Serialize};
 
@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 #[repr(usize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum ServiceKind {
-    AgentRuntime,
     AppletService,
     BlobNode,
     DirectoryService,
@@ -30,7 +29,6 @@ pub struct ServiceKindDescriptor {
 
 impl ServiceKind {
     pub const ALL: &'static [Self] = &[
-        Self::AgentRuntime,
         Self::AppletService,
         Self::BlobNode,
         Self::DirectoryService,
@@ -43,7 +41,6 @@ impl ServiceKind {
 
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::AgentRuntime => "agent_runtime",
             Self::AppletService => "applet_service",
             Self::BlobNode => "blob_node",
             Self::DirectoryService => "directory_service",
@@ -65,11 +62,6 @@ impl ServiceKind {
 }
 
 pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
-    ServiceKindDescriptor {
-        service_kind: ServiceKind::AgentRuntime,
-        valid_in: &["service_describe"],
-        description: "Agent execution runtime.",
-    },
     ServiceKindDescriptor {
         service_kind: ServiceKind::AppletService,
         valid_in: &["service_describe"],

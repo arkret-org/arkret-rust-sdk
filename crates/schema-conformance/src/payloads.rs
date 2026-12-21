@@ -197,7 +197,12 @@ pub(super) fn payload_schema_ref_for_event_entry(
             .get("schemas")
             .and_then(Value::as_array)?
             .iter()
-            .find(|schema| schema.get("file").and_then(Value::as_str) == Some(file))?
+            // The registry also names individual fragments in the same file.
+            // Only the document binding can resolve a file-relative JSON pointer.
+            .find(|schema| {
+                schema.get("file").and_then(Value::as_str) == Some(file)
+                    && schema.get("fragment").is_none()
+            })?
             .get("schema_id")
             .and_then(Value::as_str)?;
         return Some(match fragment {
@@ -538,6 +543,27 @@ mod tests {
 
         assert!(catalog.has_payload_validator(EventKind::RealmHistoryAccess.as_str()));
         assert!(!catalog.has_payload_validator("ak.unknown.test"));
+    }
+
+    #[test]
+    fn search_policy_resolves_against_the_document_and_never_a_sibling_fragment() {
+        let event = json!({
+            "event_kind": "ak.realm.search_policy",
+            "payload_schema_ref": "schemas/search-service.schema.json#/$defs/search_policy",
+        });
+        let mut registry = json!({"schemas": [
+            {"file":"schemas/search-service.schema.json",
+             "schema_id":"ak.schema.encrypted_index_manifest.v1",
+             "fragment":"#/$defs/encrypted_index_manifest"},
+            {"file":"schemas/search-service.schema.json",
+             "schema_id":"ak.schema.search_service.v1"},
+        ]});
+        assert_eq!(
+            payload_schema_ref_for_event_entry(&event, &registry).as_deref(),
+            Some("ak.schema.search_service.v1#/$defs/search_policy")
+        );
+        registry["schemas"].as_array_mut().unwrap().pop();
+        assert_eq!(payload_schema_ref_for_event_entry(&event, &registry), None);
     }
 
     #[test]

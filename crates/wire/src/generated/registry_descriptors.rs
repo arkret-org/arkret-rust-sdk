@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=35, special_forms=15, actions=145, approval_carriers=4, schemas=235,
+// Entries: id_kinds=34, special_forms=15, actions=145, approval_carriers=4, schemas=237,
 // account_data_patterns=23
 
 use serde::{Deserialize, Serialize};
@@ -247,13 +247,6 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
         identity_authority: "source_evidence",
         category: "derived_projection",
         wire_form: "ak:notification_projection:<44-char-suite-tagged-full-digest-token>",
-    },
-    IdKindDescriptor {
-        kind: "operation",
-        id_form: "producer_allocated",
-        identity_authority: "producer_signature",
-        category: "security",
-        wire_form: "ak:operation:<uuidv7>",
     },
     IdKindDescriptor {
         kind: "policy",
@@ -3648,6 +3641,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/pin.schema.json",
     },
     SchemaDescriptor {
+        schema_id: SchemaId::PIN_NOTE_PLAINTEXT_V1,
+        file: "schemas/event-payload.schema.json",
+    },
+    SchemaDescriptor {
         schema_id: SchemaId::POLICY_V1,
         file: "schemas/policy.schema.json",
     },
@@ -3696,7 +3693,11 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/query.schema.json",
     },
     SchemaDescriptor {
-        schema_id: SchemaId::REACTION_ENCRYPTED_PAYLOAD_PLAINTEXT_V1,
+        schema_id: SchemaId::REACTION_ADD_ENCRYPTED_PAYLOAD_PLAINTEXT_V1,
+        file: "schemas/event-payload.schema.json",
+    },
+    SchemaDescriptor {
+        schema_id: SchemaId::REACTION_REMOVE_ENCRYPTED_PAYLOAD_PLAINTEXT_V1,
         file: "schemas/event-payload.schema.json",
     },
     SchemaDescriptor {

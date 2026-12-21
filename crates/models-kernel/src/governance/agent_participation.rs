@@ -275,6 +275,7 @@ mod observation_tests {
             session_public_key: key,
             audience_id: expected.agent_account.station_id.clone(),
             scopes: vec!["ak.self.committed_event.read.scan.v1".into()],
+            session_anchor_at: expected.observed_at,
             not_before: expected.observed_at,
             expires_at: expected.expires_at,
             session_id: expected.session_id.clone(),

@@ -826,16 +826,6 @@
       "rationale": "A named body inside the independently checked tagged PersonalProductivityValue enum. The enum supplies the kind discriminator; the specific Rust body must match every remaining normative branch field."
     },
     {
-      "rust_type": "crates/models-kernel/src/session_grants.rs::SessionBudgetOperation",
-      "classification": "deployment_private_contract",
-      "rationale": "The type is documented as a deployment-private operation binding without bearer credential."
-    },
-    {
-      "rust_type": "crates/models-kernel/src/session_grants.rs::SessionBudgetCheck",
-      "classification": "deployment_private_contract",
-      "rationale": "Deployment-private issuer session lineage/start bound to a single budgeted operation."
-    },
-    {
       "rust_type": "crates/models-kernel/src/session_grants.rs::SessionGrantHolderProof",
       "classification": "deployment_private_contract",
       "rationale": "Optional authenticated S2S holder confirmation consumed by issuer adapter; self grant+DPoP requests use the request proof and do not carry this private confirmation."

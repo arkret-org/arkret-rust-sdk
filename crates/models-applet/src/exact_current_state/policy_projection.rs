@@ -106,6 +106,7 @@ pub struct RecoveryPolicyStateValue {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub cooldown_ms: Option<u64>,
+    pub methods: Vec<RecoveryMethod>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
     #[serde(
@@ -123,7 +124,6 @@ pub struct RecoveryPolicyStateValue {
     )]
     pub expires_at: Option<Timestamp>,
     pub signature_proof: RecoveryPolicySignatureProof,
-    pub methods: Vec<RecoveryMethod>,
     #[serde(default, flatten)]
     pub extra: XExtensionMap,
 }

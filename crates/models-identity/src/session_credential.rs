@@ -200,6 +200,8 @@ pub struct SessionGrantMetadata {
     pub audience_id: DidCoreId,
     pub scopes: Vec<String>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub session_anchor_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
@@ -232,6 +234,8 @@ struct RawSessionGrantMetadata {
     device_id: Option<DeviceId>,
     audience_id: DidCoreId,
     scopes: Vec<String>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    session_anchor_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -269,6 +273,7 @@ impl TryFrom<RawSessionGrantMetadata> for SessionGrantMetadata {
             device_id: raw.device_id,
             audience_id: raw.audience_id,
             scopes: raw.scopes,
+            session_anchor_at: raw.session_anchor_at,
             not_before: raw.not_before,
             expires_at: raw.expires_at,
             session_id: raw.session_id,
@@ -437,6 +442,14 @@ impl SessionGrantMetadata {
                 )
             },
         )?;
+        if self.session_anchor_at > self.not_before
+            || (self.credential_class == SessionGrantCredentialClass::RecoverySession
+                && self.session_anchor_at != self.not_before)
+        {
+            return Err(invalid(
+                "session anchor must precede or equal not_before and match it for recovery",
+            ));
+        }
         if self.expires_at <= self.not_before {
             return Err(invalid("session grant expires_at must be after not_before"));
         }
@@ -851,6 +864,24 @@ mod tests {
             metadata("issuer_a_standard").session_public_key.as_str()
         );
         assert!(serde_json::from_value::<CanonicalSessionPublicJwk>(Value::String(wire)).is_err());
+    }
+
+    #[test]
+    fn only_standard_refresh_can_retain_an_earlier_session_anchor() {
+        for name in ["issuer_a_standard", "recovery_candidate"] {
+            let mut wire = vector(name);
+            wire.as_object_mut().unwrap().remove("session_anchor_at");
+            assert!(serde_json::from_value::<SessionGrantMetadata>(wire.clone()).is_err());
+            wire["session_anchor_at"] = Value::Null;
+            assert!(serde_json::from_value::<SessionGrantMetadata>(wire).is_err());
+
+            let mut grant = metadata(name);
+            let tick = jiff::SignedDuration::from_millis(1);
+            grant.session_anchor_at = grant.not_before + tick;
+            assert!(grant.validate().is_err());
+            grant.session_anchor_at = grant.not_before - tick;
+            assert_eq!(grant.validate().is_ok(), name == "issuer_a_standard");
+        }
     }
 
     #[test]

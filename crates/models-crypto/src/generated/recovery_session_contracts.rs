@@ -262,13 +262,13 @@ pub struct RecoverySession {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub rejection_reason_code: Option<RecoverySessionRejectionReasonCode>,
+    pub current_endpoint_auth_bundle: arkret_wire::EndpointAuthBundle,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub updated_at: Timestamp,
-    pub current_endpoint_auth_bundle: arkret_wire::EndpointAuthBundle,
 }
 
 /// Counterpart: `recovery-session.schema.json#/$defs/generic_recovery_transcript`.

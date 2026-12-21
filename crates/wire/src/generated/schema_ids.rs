@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=235, active=235
+// Entries: schema_ids=237, active=237
 
 use serde::{Deserialize, Serialize};
 
@@ -139,6 +139,7 @@ pub enum SchemaId {
     PatchV1,
     PersonalProductivityV1,
     PinV1,
+    PinNotePlaintextV1,
     PolicyV1,
     PollClosePlaintextV1,
     PresencePreferenceV1,
@@ -151,7 +152,8 @@ pub enum SchemaId {
     PushOperationsV1,
     PushRulesV1,
     QueryV1,
-    ReactionEncryptedPayloadPlaintextV1,
+    ReactionAddEncryptedPayloadPlaintextV1,
+    ReactionRemoveEncryptedPayloadPlaintextV1,
     ReadCursorV1,
     ReadCursorOperationsV1,
     ReadCursorUpdateV1,
@@ -378,6 +380,7 @@ impl SchemaId {
         Self::PatchV1,
         Self::PersonalProductivityV1,
         Self::PinV1,
+        Self::PinNotePlaintextV1,
         Self::PolicyV1,
         Self::PollClosePlaintextV1,
         Self::PresencePreferenceV1,
@@ -390,7 +393,8 @@ impl SchemaId {
         Self::PushOperationsV1,
         Self::PushRulesV1,
         Self::QueryV1,
-        Self::ReactionEncryptedPayloadPlaintextV1,
+        Self::ReactionAddEncryptedPayloadPlaintextV1,
+        Self::ReactionRemoveEncryptedPayloadPlaintextV1,
         Self::ReadCursorV1,
         Self::ReadCursorOperationsV1,
         Self::ReadCursorUpdateV1,
@@ -617,6 +621,7 @@ impl SchemaId {
         Self::PatchV1,
         Self::PersonalProductivityV1,
         Self::PinV1,
+        Self::PinNotePlaintextV1,
         Self::PolicyV1,
         Self::PollClosePlaintextV1,
         Self::PresencePreferenceV1,
@@ -629,7 +634,8 @@ impl SchemaId {
         Self::PushOperationsV1,
         Self::PushRulesV1,
         Self::QueryV1,
-        Self::ReactionEncryptedPayloadPlaintextV1,
+        Self::ReactionAddEncryptedPayloadPlaintextV1,
+        Self::ReactionRemoveEncryptedPayloadPlaintextV1,
         Self::ReadCursorV1,
         Self::ReadCursorOperationsV1,
         Self::ReadCursorUpdateV1,
@@ -1095,6 +1101,8 @@ impl SchemaId {
     pub const PERSONAL_PRODUCTIVITY_V1: &'static str = "ak.schema.personal_productivity.v1";
     /// Payload schemas for shared pin events.
     pub const PIN_V1: &'static str = "ak.schema.pin.v1";
+    /// Strict UTF-8 note decoded without JSON wrapping.
+    pub const PIN_NOTE_PLAINTEXT_V1: &'static str = "ak.schema.pin_note_plaintext.v1";
     pub const POLICY_V1: &'static str = "ak.schema.policy.v1";
     /// Closed authenticated plaintext of an E2EE poll closure.
     pub const POLL_CLOSE_PLAINTEXT_V1: &'static str = "ak.schema.poll_close_plaintext.v1";
@@ -1132,9 +1140,12 @@ impl SchemaId {
     /// SortSpecification / RelationQuery components $ref this file so there is a single source of
     /// truth. Human-readable semantics: zh/conformance/query-schema.md.
     pub const QUERY_V1: &'static str = "ak.schema.query.v1";
-    /// Closed authenticated plaintext of an E2EE Reaction add or encrypted self-remove.
-    pub const REACTION_ENCRYPTED_PAYLOAD_PLAINTEXT_V1: &'static str =
-        "ak.schema.reaction_encrypted_payload_plaintext.v1";
+    /// Authenticated JSON plaintext for ak.reaction.add.
+    pub const REACTION_ADD_ENCRYPTED_PAYLOAD_PLAINTEXT_V1: &'static str =
+        "ak.schema.reaction_add_encrypted_payload_plaintext.v1";
+    /// Authenticated JSON plaintext for ak.reaction.remove.
+    pub const REACTION_REMOVE_ENCRYPTED_PAYLOAD_PLAINTEXT_V1: &'static str =
+        "ak.schema.reaction_remove_encrypted_payload_plaintext.v1";
     pub const READ_CURSOR_V1: &'static str = "ak.schema.read_cursor.v1";
     /// Closed request/response DTO bundle for self-surface read cursor operations
     /// (ak.self.read_cursor.*); see zh/discovery/read-receipts.md.
@@ -1541,6 +1552,7 @@ impl SchemaId {
             Self::PatchV1 => Self::PATCH_V1,
             Self::PersonalProductivityV1 => Self::PERSONAL_PRODUCTIVITY_V1,
             Self::PinV1 => Self::PIN_V1,
+            Self::PinNotePlaintextV1 => Self::PIN_NOTE_PLAINTEXT_V1,
             Self::PolicyV1 => Self::POLICY_V1,
             Self::PollClosePlaintextV1 => Self::POLL_CLOSE_PLAINTEXT_V1,
             Self::PresencePreferenceV1 => Self::PRESENCE_PREFERENCE_V1,
@@ -1553,8 +1565,11 @@ impl SchemaId {
             Self::PushOperationsV1 => Self::PUSH_OPERATIONS_V1,
             Self::PushRulesV1 => Self::PUSH_RULES_V1,
             Self::QueryV1 => Self::QUERY_V1,
-            Self::ReactionEncryptedPayloadPlaintextV1 => {
-                Self::REACTION_ENCRYPTED_PAYLOAD_PLAINTEXT_V1
+            Self::ReactionAddEncryptedPayloadPlaintextV1 => {
+                Self::REACTION_ADD_ENCRYPTED_PAYLOAD_PLAINTEXT_V1
+            }
+            Self::ReactionRemoveEncryptedPayloadPlaintextV1 => {
+                Self::REACTION_REMOVE_ENCRYPTED_PAYLOAD_PLAINTEXT_V1
             }
             Self::ReadCursorV1 => Self::READ_CURSOR_V1,
             Self::ReadCursorOperationsV1 => Self::READ_CURSOR_OPERATIONS_V1,
@@ -1831,6 +1846,7 @@ impl SchemaId {
             Self::PatchV1 => "schemas/patch.schema.json",
             Self::PersonalProductivityV1 => "schemas/personal-productivity.schema.json",
             Self::PinV1 => "schemas/pin.schema.json",
+            Self::PinNotePlaintextV1 => "schemas/event-payload.schema.json",
             Self::PolicyV1 => "schemas/policy.schema.json",
             Self::PollClosePlaintextV1 => "schemas/event-payload.schema.json",
             Self::PresencePreferenceV1 => "schemas/presence-preference.schema.json",
@@ -1845,7 +1861,8 @@ impl SchemaId {
             Self::PushOperationsV1 => "schemas/push-operations.schema.json",
             Self::PushRulesV1 => "schemas/push-rules.schema.json",
             Self::QueryV1 => "schemas/query.schema.json",
-            Self::ReactionEncryptedPayloadPlaintextV1 => "schemas/event-payload.schema.json",
+            Self::ReactionAddEncryptedPayloadPlaintextV1 => "schemas/event-payload.schema.json",
+            Self::ReactionRemoveEncryptedPayloadPlaintextV1 => "schemas/event-payload.schema.json",
             Self::ReadCursorV1 => "schemas/read-cursor.schema.json",
             Self::ReadCursorOperationsV1 => "schemas/read-cursor-operations.schema.json",
             Self::ReadCursorUpdateV1 => "schemas/device-message.schema.json",
@@ -2105,6 +2122,7 @@ impl SchemaId {
             Self::PATCH_V1 => Some(Self::PatchV1),
             Self::PERSONAL_PRODUCTIVITY_V1 => Some(Self::PersonalProductivityV1),
             Self::PIN_V1 => Some(Self::PinV1),
+            Self::PIN_NOTE_PLAINTEXT_V1 => Some(Self::PinNotePlaintextV1),
             Self::POLICY_V1 => Some(Self::PolicyV1),
             Self::POLL_CLOSE_PLAINTEXT_V1 => Some(Self::PollClosePlaintextV1),
             Self::PRESENCE_PREFERENCE_V1 => Some(Self::PresencePreferenceV1),
@@ -2117,8 +2135,11 @@ impl SchemaId {
             Self::PUSH_OPERATIONS_V1 => Some(Self::PushOperationsV1),
             Self::PUSH_RULES_V1 => Some(Self::PushRulesV1),
             Self::QUERY_V1 => Some(Self::QueryV1),
-            Self::REACTION_ENCRYPTED_PAYLOAD_PLAINTEXT_V1 => {
-                Some(Self::ReactionEncryptedPayloadPlaintextV1)
+            Self::REACTION_ADD_ENCRYPTED_PAYLOAD_PLAINTEXT_V1 => {
+                Some(Self::ReactionAddEncryptedPayloadPlaintextV1)
+            }
+            Self::REACTION_REMOVE_ENCRYPTED_PAYLOAD_PLAINTEXT_V1 => {
+                Some(Self::ReactionRemoveEncryptedPayloadPlaintextV1)
             }
             Self::READ_CURSOR_V1 => Some(Self::ReadCursorV1),
             Self::READ_CURSOR_OPERATIONS_V1 => Some(Self::ReadCursorOperationsV1),

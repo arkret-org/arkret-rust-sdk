@@ -435,7 +435,7 @@ pub(super) fn temporal_matches(
     };
     let mut result = Tri::Yes;
     let sessionless = operation.facts.issuance_budget.is_none()
-        && operation.facts.session_budget.is_none()
+        && operation.facts.session_anchor_at.is_none()
         && operation.facts.sessionless_operation.as_ref().is_some_and(
             |(actor, bound_action, target)| {
                 actor == operation.actor
@@ -457,28 +457,23 @@ pub(super) fn temporal_matches(
     if let Some(duration_ms) = constraint.max_session_duration_ms
         && !sessionless
     {
-        let anchors = match operation.facts.session_budget.as_deref() {
-            Some(arkret_models_kernel::session_grants::SessionBudgetCheck::Current {
-                operation: binding,
-                started_at,
-                checked_at,
-                expires_at,
-            }) => Some((&binding.account_id, started_at, checked_at, expires_at)),
-            None => operation
-                .facts
-                .issuance_budget
-                .as_ref()
-                .map(|b| (&b.account, &b.started_at, &b.checked_at, &b.expires_at)),
+        let anchor = match (
+            operation.facts.session_anchor_at,
+            operation.facts.issuance_budget.as_ref(),
+        ) {
+            (Some(start), None) if start <= now => Some(start),
+            (None, Some(b))
+                if operation.actor.as_account_id() == Some(&b.account)
+                    && b.started_at <= b.checked_at
+                    && b.checked_at <= now
+                    && now < b.expires_at =>
+            {
+                Some(b.started_at)
+            }
             _ => None,
         };
-        let budget = anchors
-            .filter(|&(account, start, checked, expiry)| {
-                operation.actor.as_account_id() == Some(account)
-                    && start <= checked
-                    && *checked <= now
-                    && now < *expiry
-            })
-            .and_then(|(_, start, ..)| budget_deadline(*start, duration_ms))
+        let budget = anchor
+            .and_then(|start| budget_deadline(start, duration_ms))
             .map_or(Tri::Unknown, |end| Tri::from_bool(now < end));
         result = result.and(budget);
     }

@@ -35,6 +35,14 @@ pub struct PeerAuthorityForwardDirectConversationRequestBody<
 > {
     #[serde(rename = "submission_kind")]
     pub branch: AuthorityForwardBranch,
+    /// Authenticated lineage origin for session-based forwarding. Absence
+    /// alone does not establish a sessionless authentication branch.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub session_anchor_at: Option<arkret_canonical::Timestamp>,
     pub direct_conversation_founding_forward: DirectConversationFoundingForward<U>,
     #[serde(
         default,
@@ -72,9 +80,11 @@ pub fn direct_founding_device_forward_body_digest(
     founding_authority_evidence: &DirectConversationFoundingAuthorityEvidence,
     service_resolutions: &[AuthenticatedServiceResolution],
     endpoint_auth_bundles: &[arkret_wire::EndpointAuthBundleEntry],
+    session_anchor_at: Option<arkret_canonical::Timestamp>,
 ) -> Result<arkret_wire::Hash> {
     authority_forward_body_digest(&PeerAuthorityForwardDirectConversationHttpBody {
         branch: AuthorityForwardBranch::AuthorityForward,
+        session_anchor_at,
         direct_conversation_founding_forward: DirectConversationFoundingForward {
             unit: unit.clone(),
             founding_authority_evidence: founding_authority_evidence.clone(),
@@ -91,6 +101,7 @@ impl<U> PeerAuthorityForwardDirectConversationRequestBody<U> {
         let forward = self.direct_conversation_founding_forward;
         PeerAuthorityForwardDirectConversationRequestBody {
             branch: self.branch,
+            session_anchor_at: self.session_anchor_at,
             direct_conversation_founding_forward: DirectConversationFoundingForward {
                 unit,
                 founding_authority_evidence: forward.founding_authority_evidence,

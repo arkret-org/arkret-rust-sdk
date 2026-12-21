@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=192
+// Entries: registered=193
 
 use serde::{Deserialize, Serialize};
 
@@ -104,6 +104,7 @@ pub enum ServiceOperationId {
     SelfAccountCurrentPrincipalResourceGetV1,
     SelfAccountReadViewerV1,
     SelfAccountStreamSubscribeV1,
+    SelfAccountDataEntryCommandDismissV1,
     SelfAccountDataReadListV1,
     SelfAccountDataResourceGetV1,
     SelfActorPrivateEventsCommandSubmitV1,
@@ -299,6 +300,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_ACCOUNT_CURRENT_PRINCIPAL_RESOURCE_GET_V1,
     ServiceOperationId::SELF_ACCOUNT_READ_VIEWER_V1,
     ServiceOperationId::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
+    ServiceOperationId::SELF_ACCOUNT_DATA_ENTRY_COMMAND_DISMISS_V1,
     ServiceOperationId::SELF_ACCOUNT_DATA_READ_LIST_V1,
     ServiceOperationId::SELF_ACCOUNT_DATA_RESOURCE_GET_V1,
     ServiceOperationId::SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1,
@@ -534,6 +536,7 @@ impl ServiceOperationId {
         Self::SelfAccountCurrentPrincipalResourceGetV1,
         Self::SelfAccountReadViewerV1,
         Self::SelfAccountStreamSubscribeV1,
+        Self::SelfAccountDataEntryCommandDismissV1,
         Self::SelfAccountDataReadListV1,
         Self::SelfAccountDataResourceGetV1,
         Self::SelfActorPrivateEventsCommandSubmitV1,
@@ -805,6 +808,8 @@ impl ServiceOperationId {
     pub const SELF_ACCOUNT_READ_VIEWER_V1: &'static str = "ak.self.account.read.viewer.v1";
     pub const SELF_ACCOUNT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.account.stream.subscribe.v1";
+    pub const SELF_ACCOUNT_DATA_ENTRY_COMMAND_DISMISS_V1: &'static str =
+        "ak.self.account_data.entry.command.dismiss.v1";
     pub const SELF_ACCOUNT_DATA_READ_LIST_V1: &'static str = "ak.self.account_data.read.list.v1";
     pub const SELF_ACCOUNT_DATA_RESOURCE_GET_V1: &'static str =
         "ak.self.account_data.resource.get.v1";
@@ -1158,6 +1163,9 @@ impl ServiceOperationId {
             }
             Self::SelfAccountReadViewerV1 => Self::SELF_ACCOUNT_READ_VIEWER_V1,
             Self::SelfAccountStreamSubscribeV1 => Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1,
+            Self::SelfAccountDataEntryCommandDismissV1 => {
+                Self::SELF_ACCOUNT_DATA_ENTRY_COMMAND_DISMISS_V1
+            }
             Self::SelfAccountDataReadListV1 => Self::SELF_ACCOUNT_DATA_READ_LIST_V1,
             Self::SelfAccountDataResourceGetV1 => Self::SELF_ACCOUNT_DATA_RESOURCE_GET_V1,
             Self::SelfActorPrivateEventsCommandSubmitV1 => {
@@ -1541,6 +1549,9 @@ impl ServiceOperationId {
             }
             Self::SELF_ACCOUNT_READ_VIEWER_V1 => Some(Self::SelfAccountReadViewerV1),
             Self::SELF_ACCOUNT_STREAM_SUBSCRIBE_V1 => Some(Self::SelfAccountStreamSubscribeV1),
+            Self::SELF_ACCOUNT_DATA_ENTRY_COMMAND_DISMISS_V1 => {
+                Some(Self::SelfAccountDataEntryCommandDismissV1)
+            }
             Self::SELF_ACCOUNT_DATA_READ_LIST_V1 => Some(Self::SelfAccountDataReadListV1),
             Self::SELF_ACCOUNT_DATA_RESOURCE_GET_V1 => Some(Self::SelfAccountDataResourceGetV1),
             Self::SELF_ACTOR_PRIVATE_EVENTS_COMMAND_SUBMIT_V1 => {
@@ -3841,6 +3852,27 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some("schemas/account-subscribe-frame.schema.json"),
         uncertain_outcome: None,
         durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfAccountDataEntryCommandDismissV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/account-data/entries/dismiss",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "empty_response",
+        idempotency_mechanism: Some("idempotency_key"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/account-data-operations.schema.json#/$defs/station_cas_entry_dismiss_request_body",
+        ),
+        response_schema_ref: None,
+        uncertain_outcome: None,
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+            branch_contract_json: None,
+        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfAccountDataReadListV1,

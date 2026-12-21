@@ -55,8 +55,6 @@ pub struct JoinGateProof {
     pub realm_id: RealmId,
     pub applicant_actor_id: ActorId,
     pub policy_digest: Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: arkret_canonical::Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub challenge_kind: Option<JoinPolicyChallengeKind>,
@@ -69,6 +67,8 @@ pub struct JoinGateProof {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub claims: Option<Vec<NonEmptyString>>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: arkret_canonical::Timestamp,
     pub proofs: Vec<PayloadProof>,
 }
 

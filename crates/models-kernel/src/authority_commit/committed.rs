@@ -408,6 +408,14 @@ impl MembershipCompensationUnitSubmission {
 pub struct PeerAuthorityForwardCompensationRequestBody {
     #[serde(rename = "submission_kind")]
     pub branch: AuthorityForwardBranch,
+    /// Authenticated lineage origin for session-based forwarding. Absence
+    /// alone does not establish a sessionless authentication branch.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub session_anchor_at: Option<arkret_canonical::Timestamp>,
     pub atomic_submission: MembershipCompensationUnitSubmission,
     #[serde(
         default,
@@ -576,7 +584,7 @@ impl SelfAuthoritySubmitRequestBody {
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Event(value) => {
-                value.validate()?;
+                value.validate_initial_admission()?;
                 if value.event.kind == EventKind::MlsGenesis
                     && value.mls_group_state_material.is_none()
                 {
@@ -664,8 +672,23 @@ pub fn validate_producer_agent_evidence_presence(
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerAuthorityForwardEventRequestBody {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub claim_issuer_resolution:
+        Option<Box<arkret_models_identity::AuthenticatedServiceResolution>>,
     #[serde(rename = "submission_kind")]
     pub branch: AuthorityForwardBranch,
+    /// Authenticated lineage origin for session-based forwarding. Absence
+    /// alone does not establish a sessionless authentication branch.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub session_anchor_at: Option<arkret_canonical::Timestamp>,
     pub event_submission: EventAdmissionSubmission,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mls_group_state_material: Option<MlsGroupStateMaterial>,

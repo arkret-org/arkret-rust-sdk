@@ -27,9 +27,9 @@
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct InviteDelivery {
     pub schema: String,
+    pub delivery_entries: Vec<InviteDeliveryEntry>,
     #[serde(with = "canonical_timestamp")]
     pub updated_at: Timestamp,
-    pub delivery_entries: Vec<InviteDeliveryEntry>,
 }
 
 /// Counterpart: `invite-delivery.schema.json#/$defs/delivery_entry`.

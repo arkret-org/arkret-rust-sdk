@@ -28,6 +28,7 @@ fn probe() -> PeerAuthorityForwardMlsRequestBody {
     PeerAuthorityForwardMlsRequestBody {
         endpoint_auth_bundles: Vec::new(),
         branch: AuthorityForwardBranch::AuthorityForward,
+        session_anchor_at: None,
         mls_submission: submission.for_origin_forward(None),
         mls_group_state_material: MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3]),
         mls_add_claim_sources: None,

@@ -141,7 +141,7 @@ fn validate(
             accepting_commit: accepting,
             current_root: &root(),
             max_lifetime_ms: ttl,
-            session_budget: None,
+            session_anchor_at: None,
             shorter_lifetime: None,
             managed_role: None,
         },
@@ -341,7 +341,7 @@ fn shorter_native_limits_are_pair_specific_and_do_not_reclip_finite_parents() {
         accepting_commit: &accepting,
         current_root: &root(),
         max_lifetime_ms: 86_400_000,
-        session_budget: None,
+        session_anchor_at: None,
         shorter_lifetime: Some(&limits),
         managed_role: None,
     };
@@ -365,7 +365,7 @@ fn shorter_native_limits_are_pair_specific_and_do_not_reclip_finite_parents() {
     assert!(validate_grant_admission(&body, &context, &sources, |_| true).is_ok());
     let unknown = |_: &str, _: &WireResourceSelector| Err(AuthorityError::Unproved);
     let context = GrantAdmissionContext {
-        session_budget: None,
+        session_anchor_at: None,
         shorter_lifetime: Some(&unknown),
         ..context
     };
@@ -524,7 +524,7 @@ fn deleting_cycle_detection_keeps_real_depth_and_current_root_gates() {
                 accepting_commit: &accepting,
                 current_root: &root(),
                 max_lifetime_ms: 3_600_000,
-                session_budget: None,
+                session_anchor_at: None,
                 shorter_lifetime: None,
                 managed_role: None
             },

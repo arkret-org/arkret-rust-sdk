@@ -35,7 +35,8 @@ pub struct GrantAdmissionContext<'a> {
     pub current_root: &'a AuthorityRootRef,
     pub max_lifetime_ms: u64,
     pub shorter_lifetime: Option<GrantPairLifetimeLimit<'a>>,
-    pub session_budget: Option<&'a arkret_models_kernel::session_grants::SessionBudgetCheck>,
+    /// Verified session origin for this issuer at the accepting cut.
+    pub session_anchor_at: Option<Timestamp>,
     pub managed_role: Option<ManagedActorRole>,
 }
 
@@ -356,23 +357,9 @@ pub fn validate_grant_admission(
         .iter()
         .map(|(id, source)| (id.clone(), (*source.current).clone()))
         .collect::<BTreeMap<_, _>>();
-    let issuer_session_start = match context.session_budget {
-        Some(arkret_models_kernel::session_grants::SessionBudgetCheck::Current {
-            operation,
-            started_at,
-            checked_at,
-            expires_at,
-        }) if operation.event_id == accepting.event_ref
-            && operation.event_kind == arkret_wire::EventKind::CapabilityGrant
-            && child.issuer_id.as_account_id() == Some(&operation.account_id)
-            && started_at <= checked_at
-            && *checked_at <= accepting.committed_at
-            && accepting.committed_at < *expires_at =>
-        {
-            Some(*started_at)
-        }
-        _ => None,
-    };
+    let issuer_session_start = context
+        .session_anchor_at
+        .filter(|start| *start <= accepting.committed_at);
     let mut used = BTreeSet::new();
     for action in &child.actions {
         let rule = issuer_rule(action)?;

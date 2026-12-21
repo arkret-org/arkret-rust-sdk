@@ -2,7 +2,7 @@
 // Generator: tools/generate-http-operation-metadata.py
 // Input: registry/contract-registry.json
 // Input: openapi/arkret-service-api.openapi.yaml
-// Entries: operations=192, response_shapes=33, default_responses=3, idempotency_carriers=31
+// Entries: operations=193, response_shapes=33, default_responses=3, idempotency_carriers=32
 
 // Used by:
 // - ak.self.recovery_session.proof.command.submit.v1
@@ -257,7 +257,6 @@ const RESPONSES_200_39DE146151A8: &[HttpResponseDescriptor] = &[
 // Used by:
 // - ak.edge.applet.read.ping.v1
 // - ak.gate.account.read.onboarding.v1
-// - ak.self.account.read.viewer.v1
 // - ak.self.invite_receive_policy.resource.get.v1
 // - ak.self.signal.stream.subscribe.v1
 const RESPONSES_200_3FB9D1FFD36B: &[HttpResponseDescriptor] = &[
@@ -379,6 +378,7 @@ const RESPONSES_200_61B6FCA38BD8: &[HttpResponseDescriptor] = &[
 // - ak.peer.mls.roster_authority.read.resolve.v1
 // - ak.root.identity.read.resolve.v1
 // - ak.self.blob.command.presign.v1
+// - ak.self.call.media_token.exchange.issue.v1
 // - ak.self.mls.roster_authority.read.resolve.v1
 const RESPONSES_200_6E00FF76980C: &[HttpResponseDescriptor] = &[
     ok_empty(200),
@@ -572,7 +572,7 @@ const RESPONSES_200_B1EAA19D1EDE: &[HttpResponseDescriptor] = &[
 // Used by:
 // - ak.edge.applet.realm.read.resolve.v1
 // - ak.edge.applet.third_party_location.read.resolve.v1
-// - ak.self.agent.participation.resource.get.v1
+// - ak.self.account.read.viewer.v1
 // - ak.self.contact.read.list.v1
 // - ak.self.realm_state_snapshot.resource.get.v1
 // - ak.self.recovery_policy.resource.get.v1
@@ -713,6 +713,7 @@ const RESPONSES_200_DE0B683D6C5E: &[HttpResponseDescriptor] = &[
 // Used by:
 // - ak.root.identity.receipt.read.list.v1
 // - ak.self.account_data.read.list.v1
+// - ak.self.agent.participation.resource.get.v1
 // - ak.self.agent.read.list.v1
 // - ak.self.consent.read.list.v1
 // - ak.self.device_messages.read.list.v1
@@ -892,7 +893,6 @@ const RESPONSES_200_FCE7D0D43F57: &[HttpResponseDescriptor] = &[
 // - ak.self.authz.effective_grant.read.resolve.v1
 // - ak.self.call.ice_configuration.read.resolve.v1
 // - ak.self.call.invitation.command.send.v1
-// - ak.self.call.media_token.exchange.issue.v1
 // - ak.self.consent.command.request.v1
 // - ak.self.consent.read.current.v1
 // - ak.self.contact.command.request.v1
@@ -996,6 +996,7 @@ const RESPONSES_204_2DC2A5D6AA54: &[HttpResponseDescriptor] = &[
 // Used by:
 // - ak.edge.push.device_registration.command.unregister.v1
 // - ak.peer.signal.command.relay.v1
+// - ak.self.account_data.entry.command.dismiss.v1
 const RESPONSES_204_91B356DB1FDE: &[HttpResponseDescriptor] = &[
     ok_empty(204),
     problem(400),
@@ -1120,8 +1121,9 @@ impl ServiceOperationId {
             Self::RootIdentityServiceRegistrationCommandEnsureV1 => RESPONSES_200_FE702134D355,
             Self::RootIdentityServiceRegistrationReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfAccountCurrentPrincipalResourceGetV1 => RESPONSES_200_A010FAE2242A,
-            Self::SelfAccountReadViewerV1 => RESPONSES_200_3FB9D1FFD36B,
+            Self::SelfAccountReadViewerV1 => RESPONSES_200_B6FA66FCDFEC,
             Self::SelfAccountStreamSubscribeV1 => RESPONSES_200_FCC73C72DCAC,
+            Self::SelfAccountDataEntryCommandDismissV1 => RESPONSES_204_91B356DB1FDE,
             Self::SelfAccountDataReadListV1 => RESPONSES_200_E26CBF9D92F2,
             Self::SelfAccountDataResourceGetV1 => RESPONSES_200_79A3BE82E37E,
             Self::SelfActorPrivateEventsCommandSubmitV1 => RESPONSES_200_FE702134D355,
@@ -1129,7 +1131,7 @@ impl ServiceOperationId {
             Self::SelfAgentActionRequestCommandSettleV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfAgentActionRequestReadListV1 => RESPONSES_200_E6376EC3D847,
             Self::SelfAgentCommandProvisionV1 => RESPONSES_200_FE702134D355,
-            Self::SelfAgentParticipationResourceGetV1 => RESPONSES_200_B6FA66FCDFEC,
+            Self::SelfAgentParticipationResourceGetV1 => RESPONSES_200_E26CBF9D92F2,
             Self::SelfAgentReadListV1 => RESPONSES_200_E26CBF9D92F2,
             Self::SelfAgentResourceGetV1 => RESPONSES_200_79A3BE82E37E,
             Self::SelfAppletCommandInstallV1 => RESPONSES_200_FE702134D355,
@@ -1144,7 +1146,7 @@ impl ServiceOperationId {
             Self::SelfBlobResourceHeadV1 => RESPONSES_200_14046F359EF0,
             Self::SelfCallIceConfigurationReadResolveV1 => RESPONSES_200_FE702134D355,
             Self::SelfCallInvitationCommandSendV1 => RESPONSES_200_FE702134D355,
-            Self::SelfCallMediaTokenExchangeIssueV1 => RESPONSES_200_FE702134D355,
+            Self::SelfCallMediaTokenExchangeIssueV1 => RESPONSES_200_6E00FF76980C,
             Self::SelfCommittedEventDeliveryStatusResourceGetV1 => RESPONSES_200_79A3BE82E37E,
             Self::SelfCommittedEventReadScanV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfCommittedEventResourceGetV1 => RESPONSES_200_79A3BE82E37E,
@@ -1265,6 +1267,9 @@ impl ServiceOperationId {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             Self::PeerMimiKeyMaterialExchangeRequestV1 => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            Self::SelfAccountDataEntryCommandDismissV1 => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             Self::SelfAgentCommandProvisionV1 => {

@@ -17,6 +17,7 @@ pub struct RecoveryKeyEntry {
     pub verification_method: DidUrl,
     pub public_key_multibase: String,
     pub signature_algorithm: RecoverySignatureAlgorithm,
+    pub backup_hpke: RecoveryKeyAgreementEntry,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub not_before: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -28,7 +29,6 @@ pub struct RecoveryKeyEntry {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub revoked_at: Option<Timestamp>,
-    pub backup_hpke: RecoveryKeyAgreementEntry,
 }
 
 /// Counterpart: `recovery-policy.schema.json#/$defs/recovery_key_agreement_entry`.

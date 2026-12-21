@@ -2303,30 +2303,33 @@ fn original_realm_acceptance_bounds_all_effects_without_session_or_clock_fallbac
 }
 
 #[test]
-fn issuer_session_limit_expires_at_original_deadline() {
-    use arkret_models_kernel::session_grants::{SessionBudgetCheck, SessionBudgetOperation};
-    let owner = actor();
-    let account = owner.as_account_id().unwrap().clone();
-    let binding = SessionBudgetOperation {
-        grant: arkret_wire::SessionGrantRef::new(
-            account.station_id.clone(),
-            "ak:session_grant:01900000-0000-7000-8000-000000000001"
-                .parse()
-                .unwrap(),
-        ),
-        audience_id: account.station_id.clone(),
-        account_id: account,
-        event_kind: arkret_wire::EventKind::MessageCreate,
-        event_id: arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [1; 32]),
+fn issuer_session_limit_requires_a_current_anchor_and_excludes_the_deadline() {
+    let start = at("2026-12-01T09:00:00.000Z");
+    let tick = SignedDuration::from_millis(1);
+    let action = "ak.message.create";
+    let mut rule = constraint(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
+    rule.max_session_duration_ms = Some(120_000);
+    let grants = [grant(99, &[action], realm_wide(), vec![rule])];
+    let permits = |session_anchor_at, now| {
+        let facts = OperationFacts {
+            session_anchor_at,
+            ..Default::default()
+        };
+        allowed(&evaluate(&grants, action, &strand(STRAND_A), &facts, now))
     };
+    assert!(!permits(None, start));
+    assert!(!permits(Some(start + tick), start));
+    assert!(permits(Some(start), start));
+    let deadline = start + SignedDuration::from_mins(2);
+    assert!(permits(Some(start), deadline - tick));
+    assert!(!permits(Some(start), deadline));
+}
+
+#[test]
+fn issuer_session_limit_expires_at_original_deadline() {
     let start = at("2026-12-01T09:00:00.000Z");
     let facts = OperationFacts {
-        session_budget: Some(std::sync::Arc::new(SessionBudgetCheck::Current {
-            operation: Box::new(binding),
-            started_at: start,
-            checked_at: start + SignedDuration::from_mins(25),
-            expires_at: start + SignedDuration::from_hours(3),
-        })),
+        session_anchor_at: Some(start),
         ..Default::default()
     };
     let action = "ak.message.create";

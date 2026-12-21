@@ -691,8 +691,7 @@ include!("generated/service_description_contracts.rs");
 arkret_wire::wire_enum_subset!(
     described_service,
     super::ServiceKind,
-    AgentRuntime
-        | AppletService
+    AppletService
         | BlobNode
         | DirectoryService
         | IdentityRegistry

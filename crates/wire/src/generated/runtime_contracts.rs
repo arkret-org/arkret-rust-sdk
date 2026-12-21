@@ -469,6 +469,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         operations: &[
             ServiceOperationId::SelfAccountDataReadListV1,
             ServiceOperationId::SelfAccountDataResourceGetV1,
+            ServiceOperationId::SelfAccountDataEntryCommandDismissV1,
         ],
     },
     OperationSurfaceGroupDescriptor {

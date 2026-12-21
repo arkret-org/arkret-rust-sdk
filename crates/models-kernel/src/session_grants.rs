@@ -23,38 +23,6 @@ pub use crate::session_grant_bodies::{
     AgentSessionGrantRefreshRequestBody, RecoverySessionGrantRequestBody,
 };
 
-/// Deployment-private operation binding. It contains no bearer credential.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SessionBudgetOperation {
-    pub grant: SessionGrantRef,
-    pub audience_id: DidCoreId,
-    pub account_id: AccountId,
-    pub event_id: EventId,
-    pub event_kind: arkret_wire::EventKind,
-}
-
-impl SessionBudgetOperation {
-    pub const CHECK_PATH: &'static str = "/_coauth/internal/session-budgets/check";
-}
-
-/// Original start of the authenticated session lineage, bound to one operation.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
-pub enum SessionBudgetCheck {
-    Current {
-        operation: Box<SessionBudgetOperation>,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        started_at: Timestamp,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        checked_at: Timestamp,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        expires_at: Timestamp,
-    },
-    Unknown,
-    Inactive,
-}
-
 #[derive(Serialize)]
 struct HumanSessionGrantIntent<'a> {
     operation: &'static str,

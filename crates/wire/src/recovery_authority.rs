@@ -91,14 +91,14 @@ pub struct RecoveryCompletionAttestation {
     pub terminal_receipt_digest: Hash,
     pub replacement_device_id: DeviceId,
     pub new_device_generation: u64,
-    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub completed_at: Timestamp,
-    pub signature_proof: RecoveryCompletionAttestationSignatureProof,
     /// Exact authority commitment of the accepted recovery re-anchor Event.
     pub reanchor_event_ref: CommittedEventRef,
     /// Exact immediately following authority commitment of the replacement
     /// device authorization Event.
     pub device_authorization_event_ref: CommittedEventRef,
+    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+    pub completed_at: Timestamp,
+    pub signature_proof: RecoveryCompletionAttestationSignatureProof,
 }
 
 impl RecoveryCompletionAttestation {

@@ -39,7 +39,6 @@ impl ServiceKind {
             Self::DirectoryService => &["ak.find.directory."],
             Self::PushGateway => &["ak.edge.push."],
             Self::AppletService => &["ak.edge.applet."],
-            Self::AgentRuntime => &["ak.self.agent."],
         }
     }
 

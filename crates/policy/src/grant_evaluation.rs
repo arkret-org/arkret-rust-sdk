@@ -65,9 +65,9 @@ pub struct IssuanceBudgetFacts {
 pub struct OperationFacts {
     /// Owning Realm and measured body length of the canonical Blob upload.
     pub blob_upload: Option<(arkret_wire::RealmId, u64)>,
-    /// Issuer observation bound by the consumer to this single operation.
-    pub session_budget:
-        Option<std::sync::Arc<arkret_models_kernel::session_grants::SessionBudgetCheck>>,
+    /// Immutable origin from the authenticated exact-token result or the
+    /// signed authority forward for this operation, never a caller timestamp.
+    pub session_anchor_at: Option<Timestamp>,
     pub issuance_budget: Option<IssuanceBudgetFacts>,
     /// The verified registered non-session authentication branch of this
     /// actor's exact operation. Missing issuer observations never populate it.

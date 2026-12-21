@@ -51,9 +51,11 @@ impl PeerAuthorityForwardEventRequestBody {
         service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
+            claim_issuer_resolution: None,
             endpoint_auth_bundles: Vec::new(),
             service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
+            session_anchor_at: None,
             event_submission,
             mls_group_state_material,
             content_backup_sources,
@@ -76,9 +78,11 @@ impl PeerAuthorityForwardEventRequestBody {
         service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
+            claim_issuer_resolution: None,
             endpoint_auth_bundles: Vec::new(),
             service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
+            session_anchor_at: None,
             event_submission,
             mls_group_state_material,
             content_backup_sources,
@@ -97,9 +101,11 @@ impl PeerAuthorityForwardEventRequestBody {
         service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
+            claim_issuer_resolution: None,
             endpoint_auth_bundles: Vec::new(),
             service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
+            session_anchor_at: None,
             event_submission,
             mls_group_state_material: None,
             content_backup_sources: None,
@@ -131,6 +137,41 @@ impl PeerAuthorityForwardEventRequestBody {
             });
         }
         self.event_submission.validate()?;
+        if self.event_submission.post_join_claim_attestation.is_some()
+            != self.claim_issuer_resolution.is_some()
+        {
+            return Err(WireError::ProtocolCode {
+                code: ErrorCode::SchemaViolation,
+                message: "only post-join escrow requires a dedicated claim issuer resolution"
+                    .into(),
+            });
+        }
+        if let Some(issuer) = self.claim_issuer_resolution.as_deref() {
+            // This private supplement names a previously committed Event. H is
+            // the claiming Station, not necessarily the original author's C.
+            // G must look up J and its original device signer before custody.
+            let target = self
+                .event_submission
+                .post_join_claim_attestation
+                .as_deref()
+                .and_then(|claim| claim.actor_id.as_account_id());
+            if target.is_none_or(|account| account.station_id != issuer.service_id)
+                || issuer.service_kind != "station"
+                || !self.service_resolutions.is_empty()
+                || self.producer_device_evidence.is_some()
+                || self.producer_agent_evidence.is_some()
+                || self.successor_device_evidence.is_some()
+                || self.content_backup_sources.is_some()
+                || !self.endpoint_auth_bundles.is_empty()
+                || self.mls_group_state_material.is_some()
+            {
+                return Err(WireError::ProtocolCode {
+                    code: ErrorCode::SchemaViolation,
+                    message: "invalid private escrow issuer or first-admission evidence".into(),
+                });
+            }
+            return Ok(());
+        }
         if self.event_submission.event.kind == EventKind::MlsCommit {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,
@@ -231,6 +272,14 @@ pub struct MlsAddClaimSource {
 pub struct PeerAuthorityForwardMlsRequestBody {
     #[serde(rename = "submission_kind")]
     pub branch: AuthorityForwardBranch,
+    /// Authenticated lineage origin for session-based forwarding. Absence
+    /// alone does not establish a sessionless authentication branch.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub session_anchor_at: Option<arkret_canonical::Timestamp>,
     pub mls_submission: crate::content_history::PeerMlsCommitSubmission,
     pub mls_group_state_material: MlsGroupStateMaterial,
     #[serde(
@@ -279,6 +328,14 @@ pub struct PeerAuthorityForwardMlsRequestBody {
 pub struct PeerAuthorityForwardMlsHttpBody {
     #[serde(rename = "submission_kind")]
     pub branch: AuthorityForwardBranch,
+    /// Authenticated lineage origin for session-based forwarding. Absence
+    /// alone does not establish a sessionless authentication branch.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub session_anchor_at: Option<arkret_canonical::Timestamp>,
     pub mls_submission:
         arkret_wire::MlsCommitHttpBody<crate::content_history::ContentRecoverySource>,
     pub mls_group_state_material: MlsGroupStateMaterial,
@@ -325,6 +382,7 @@ impl PeerAuthorityForwardMlsRequestBody {
         PeerAuthorityForwardMlsHttpBody {
             endpoint_auth_bundles: self.endpoint_auth_bundles.clone(),
             branch: self.branch,
+            session_anchor_at: self.session_anchor_at,
             mls_submission: self.mls_submission.http_body(),
             mls_group_state_material: self.mls_group_state_material.clone(),
             mls_add_claim_sources: self.mls_add_claim_sources.clone(),
@@ -344,6 +402,7 @@ impl PeerAuthorityForwardMlsHttpBody {
         Ok(PeerAuthorityForwardMlsRequestBody {
             endpoint_auth_bundles: self.endpoint_auth_bundles,
             branch: self.branch,
+            session_anchor_at: self.session_anchor_at,
             mls_submission: self.mls_submission.into_submission(key)?,
             mls_group_state_material: self.mls_group_state_material,
             mls_add_claim_sources: self.mls_add_claim_sources,
@@ -367,6 +426,7 @@ impl PeerAuthorityForwardMlsRequestBody {
             endpoint_auth_bundles: Vec::new(),
             service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
+            session_anchor_at: None,
             mls_submission,
             mls_group_state_material,
             mls_add_claim_sources: None,
@@ -390,6 +450,7 @@ impl PeerAuthorityForwardMlsRequestBody {
             endpoint_auth_bundles: Vec::new(),
             service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
+            session_anchor_at: None,
             mls_submission,
             mls_group_state_material,
             mls_add_claim_sources: None,

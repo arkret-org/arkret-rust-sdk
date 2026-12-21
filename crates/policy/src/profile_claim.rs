@@ -285,7 +285,7 @@ impl ProfileValidator {
     ///   [`Self::for_client`] for that path.
     pub fn permitted_roles(service_kind: ServiceKind) -> Vec<ProfileRole> {
         let mut roles = match service_kind {
-            ServiceKind::Station | ServiceKind::AppletService | ServiceKind::AgentRuntime => {
+            ServiceKind::Station | ServiceKind::AppletService => {
                 vec![ProfileRole::Server]
             }
             ServiceKind::DirectoryService => {
@@ -469,16 +469,7 @@ mod tests {
 
     #[test]
     fn permitted_roles_always_include_interop_and_admin() {
-        for service in [
-            ServiceKind::Station,
-            ServiceKind::DirectoryService,
-            ServiceKind::PushGateway,
-            ServiceKind::BlobNode,
-            ServiceKind::IdentityRegistry,
-            ServiceKind::AppletService,
-            ServiceKind::AgentRuntime,
-            ServiceKind::MediaService,
-        ] {
+        for &service in ServiceKind::ALL {
             let roles = ProfileValidator::permitted_roles(service);
             assert!(roles.contains(&ProfileRole::Interop));
             assert!(roles.contains(&ProfileRole::Admin));
