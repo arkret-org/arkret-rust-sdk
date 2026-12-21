@@ -57,15 +57,98 @@ pub struct QuarantinedPayload {
     pub affected_stream_refs: Vec<StreamRef>,
 }
 
-/// The `payload` member, typed by the frame kind that may carry it.
-///
-/// Only `event` and `epoch_rotation` admit a payload, and they admit different
-/// ones, so this is an untagged union of exactly those two shapes rather than a
-/// free JSON value: a control frame cannot express a payload at all.
+/// Ordinary Self delivery cannot be passed to an authority verifier as an
+/// original. The absence of a signature is structural, never a dummy proof.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SelfReadCommit {
+    pub event_id: arkret_wire::EventId,
+    pub commit_id: arkret_wire::StreamCommitId,
+    pub stream_ref: StreamRef,
+    pub stream_position: u64,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub previous_commit_id: Option<arkret_wire::StreamCommitId>,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub governance_generation: u64,
+    pub authority_ref: arkret_wire::StreamCommitAuthorityRef,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub committed_at: arkret_canonical::Timestamp,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub producer_signer_fact_digest: Option<arkret_wire::Hash>,
+}
+
+impl SelfReadCommit {
+    /// Verify the original identity without asserting signer authority.
+    pub fn validate_content_address(&self) -> Result<()> {
+        let body = arkret_canonical::canonical::unsigned_value(self, &["commit_id"])?;
+        let bytes = arkret_canonical::canonical::canonical_json_bytes(&body)?;
+        if self.commit_id
+            != arkret_wire::StreamCommitId::from_digest(arkret_canonical::canonical::sha256_bytes(
+                bytes,
+            ))
+        {
+            return Err(protocol_error("Self projection commit ID mismatch"));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum SelfReadEvent {
+    Full {
+        commit: SelfReadCommit,
+        event: Box<arkret_wire::Event>,
+    },
+    Withheld {
+        commit: SelfReadCommit,
+        event_disclosure: arkret_wire::EventDisclosure,
+    },
+}
+impl SelfReadEvent {
+    pub fn commit(&self) -> &SelfReadCommit {
+        match self {
+            Self::Full { commit, .. } | Self::Withheld { commit, .. } => commit,
+        }
+    }
+    fn validate_shape(&self) -> Result<()> {
+        let commit = self.commit();
+        if commit.stream_position > 9_007_199_254_740_991
+            || (commit.stream_position == 0) != commit.previous_commit_id.is_none()
+            || commit
+                .producer_signer_fact_digest
+                .as_ref()
+                .is_some_and(|d| !d.as_str().starts_with("sha256:"))
+        {
+            return Err(protocol_error("invalid Self commit projection"));
+        }
+        if let Self::Full { event, .. } = self {
+            if event.event_id != commit.event_id
+                || event.stream_ref()? != commit.stream_ref
+                || event
+                    .kind
+                    .requires_authority_signature(&serde_json::to_value(&event.payload)?, None)
+            {
+                return Err(protocol_error(
+                    "Self event requires a matching stream and any mandatory authority proof",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Closed event and control payloads. Only Self subscriptions may carry
+/// the read projection. Peer and audit contracts retain the original type.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum CommittedEventSubscribeFramePayload {
     CommittedEvent(Box<CommittedEventView>),
+    Projection(Box<SelfReadEvent>),
     EpochRotation(EpochRotationPayload),
     Quarantined(QuarantinedPayload),
 }
@@ -177,9 +260,10 @@ impl CommittedEventSubscribeFrame {
         let has_reconnect = self.reconnect_after_ms.is_some();
         let payload_shape = match &self.payload {
             None => PayloadShape::Absent,
-            Some(CommittedEventSubscribeFramePayload::CommittedEvent(_)) => {
-                PayloadShape::CommittedEvent
-            }
+            Some(
+                CommittedEventSubscribeFramePayload::CommittedEvent(_)
+                | CommittedEventSubscribeFramePayload::Projection(_),
+            ) => PayloadShape::CommittedEvent,
             Some(CommittedEventSubscribeFramePayload::EpochRotation(_)) => {
                 PayloadShape::EpochRotation
             }
@@ -231,6 +315,9 @@ impl CommittedEventSubscribeFrame {
             ));
         }
 
+        if let Some(CommittedEventSubscribeFramePayload::Projection(view)) = &self.payload {
+            view.validate_shape()?;
+        }
         if let Some(CommittedEventSubscribeFramePayload::CommittedEvent(view)) = &self.payload {
             view.validate_shape()?;
         }
@@ -247,7 +334,21 @@ impl CommittedEventSubscribeFrame {
         Ok(())
     }
 
-    /// The committed Event view this frame delivers.
+    /// Use this before accepting a projection into a continuity index.
+    /// A signed-only subscription must reject projections even when well formed.
+    pub fn read_projection(&self, signatures_requested: bool) -> Result<Option<&SelfReadEvent>> {
+        let Some(CommittedEventSubscribeFramePayload::Projection(row)) = &self.payload else {
+            return Ok(None);
+        };
+        if signatures_requested {
+            return Err(protocol_error("requested original missing"));
+        }
+        self.validate()?;
+        row.commit().validate_content_address()?;
+        Ok(Some(row))
+    }
+
+    /// Only signed originals can be returned here.
     pub fn committed_event(&self) -> Option<&CommittedEventView> {
         match &self.payload {
             Some(CommittedEventSubscribeFramePayload::CommittedEvent(view)) => Some(view),
@@ -517,5 +618,34 @@ impl CommittedEventStreamTrace {
 
     pub const fn is_terminal(&self) -> bool {
         self.terminal.is_some()
+    }
+}
+
+#[cfg(test)]
+mod projection_tests {
+    use super::*;
+    #[test]
+    fn self_projection_is_never_an_original() {
+        let mut raw = serde_json::json!({"kind": "committed_event", "payload": {"commit": {"authority_ref": "ak:event:AQJmSg1s9QyzppFeJL40dN92YVHZeLdBBt3UWHa9XNOD", "commit_id": "ak:stream_commit:ARNRmzDi2r78zveOLmoHOb6AephFMwVuGE1fwXmCoeo4", "committed_at": "2026-09-20T00:00:00.000Z", "event_id": "ak:event:AQJmSg1s9QyzppFeJL40dN92YVHZeLdBBt3UWHa9XNOD", "governance_generation": "1", "previous_commit_id": null, "stream_position": 0, "stream_ref": {"kind": "realm", "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"}}, "event_disclosure": {"status": "withheld"}}});
+        let frame: CommittedEventSubscribeFrame = serde_json::from_value(raw.clone()).unwrap();
+        frame.validate().unwrap();
+        assert_eq!(serde_json::to_value(&frame).unwrap(), raw);
+        assert!(frame.committed_event().is_none());
+        assert!(frame.read_projection(true).is_err());
+        let mut basis = raw["payload"]["commit"].clone();
+        basis.as_object_mut().unwrap().remove("commit_id");
+        let bytes = arkret_canonical::canonical::canonical_json_bytes(&basis).unwrap();
+        raw["payload"]["commit"]["commit_id"] =
+            serde_json::json!(arkret_wire::StreamCommitId::from_digest(
+                arkret_canonical::canonical::sha256_bytes(bytes)
+            ));
+        let checked: CommittedEventSubscribeFrame = serde_json::from_value(raw.clone()).unwrap();
+        assert!(checked.read_projection(false).unwrap().is_some());
+        assert!(checked.read_projection(true).is_err());
+        raw["payload"]["commit"]["governance_generation"] = serde_json::json!("4");
+        let changed: CommittedEventSubscribeFrame = serde_json::from_value(raw.clone()).unwrap();
+        assert!(changed.read_projection(false).is_err());
+        raw["payload"]["commit"]["signature"] = serde_json::Value::Null;
+        assert!(serde_json::from_value::<CommittedEventSubscribeFrame>(raw).is_err());
     }
 }
