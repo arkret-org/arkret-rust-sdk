@@ -106,6 +106,94 @@ pub struct AccountDataEntry {
     pub updated_at: Timestamp,
 }
 
+/// Human holder's conditional deletion of a single station-owned entry.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "account_data_key", deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum StationCasEntryDismissRequestBody {
+    #[serde(rename = "ak.account.holder_quarantine")]
+    HolderQuarantine {
+        #[serde(deserialize_with = "deserialize_entry_digest")]
+        dismiss_entry_key: Hash,
+        #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
+        expected_entry_revision: u64,
+    },
+    #[serde(rename = "ak.account.invite_delivery")]
+    InviteDelivery {
+        dismiss_entry_key: arkret_wire::InviteId,
+        #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
+        expected_entry_revision: u64,
+    },
+}
+
+fn deserialize_entry_digest<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Hash, D::Error> {
+    let digest = Hash::deserialize(d)?;
+    if !digest.as_str().strip_prefix("sha256:").is_some_and(|hex| {
+        hex.len() == 64
+            && hex
+                .bytes()
+                .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    }) {
+        return Err(serde::de::Error::custom("entry_digest requires SHA-256"));
+    }
+    Ok(digest)
+}
+
+impl StationCasEntryDismissRequestBody {
+    pub fn account_data_key(&self) -> &'static str {
+        match self {
+            Self::HolderQuarantine { .. } => arkret_wire::AccountDataKey::ACCOUNT_HOLDER_QUARANTINE,
+            Self::InviteDelivery { .. } => arkret_wire::AccountDataKey::ACCOUNT_INVITE_DELIVERY,
+        }
+    }
+    pub fn expected_entry_revision(&self) -> u64 {
+        match self {
+            Self::HolderQuarantine {
+                expected_entry_revision,
+                ..
+            }
+            | Self::InviteDelivery {
+                expected_entry_revision,
+                ..
+            } => *expected_entry_revision,
+        }
+    }
+}
+
+#[cfg(test)]
+mod station_cas_dismiss_tests {
+    use serde_json::json;
+
+    use super::StationCasEntryDismissRequestBody as Request;
+    #[test]
+    fn dismiss_keys_and_canonical_revisions_are_bound_to_the_register() {
+        let digest = format!("sha256:{}", "a".repeat(64));
+        let invite = "ak:invite:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7";
+        for (key, selector, wrong) in [
+            ("ak.account.holder_quarantine", digest.as_str(), invite),
+            ("ak.account.invite_delivery", invite, digest.as_str()),
+        ] {
+            let mut value = json!({"account_data_key":key,"dismiss_entry_key":selector,"expected_entry_revision":"4"});
+            let request = serde_json::from_value::<Request>(value.clone()).unwrap();
+            assert_eq!(request.account_data_key(), key);
+            assert_eq!(request.expected_entry_revision(), 4);
+            assert_eq!(serde_json::to_value(request).unwrap(), value);
+            for invalid in [json!("04"), json!(4), json!(-1), json!(null)] {
+                value["expected_entry_revision"] = invalid;
+                assert!(serde_json::from_value::<Request>(value.clone()).is_err());
+            }
+            value["expected_entry_revision"] = json!("4");
+            value["dismiss_entry_key"] = json!(wrong);
+            assert!(serde_json::from_value::<Request>(value.clone()).is_err());
+            value["dismiss_entry_key"] = json!(selector);
+            value["extra"] = json!(true);
+            assert!(serde_json::from_value::<Request>(value).is_err());
+        }
+    }
+}
+
 /// Closed top-level RFC 9457 extensions for one Account Data revision.
 ///
 /// `current_entry` is present only while the key has a live value. A missing
