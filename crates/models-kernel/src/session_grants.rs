@@ -225,11 +225,11 @@ impl AgentSessionGrantProof {
 
     /// RFC 8785/JCS bytes of the whole proof with `signature` omitted. Every
     /// other closed member, `proof_kind` included, stays covered; there is no
-    /// Event JWS wrapper and no extra prefix.
+    /// Event JWS wrapper and one registered request domain prefix.
     pub fn canonical_signing_bytes(&self) -> Result<Vec<u8>> {
         self.validate_structure()?;
         let value = canonical::unsigned_value(self, &["signature"])?;
-        Ok(canonical::canonical_json_bytes(&value)?)
+        Ok(arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_AGENT_SESSION_GRANT_REQUEST_SIGNATURE_V1, &value)?)
     }
 }
 

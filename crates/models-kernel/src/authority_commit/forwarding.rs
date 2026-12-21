@@ -51,7 +51,6 @@ impl PeerAuthorityForwardEventRequestBody {
         service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
-            claim_issuer_resolution: None,
             endpoint_auth_bundles: Vec::new(),
             service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
@@ -78,7 +77,6 @@ impl PeerAuthorityForwardEventRequestBody {
         service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
-            claim_issuer_resolution: None,
             endpoint_auth_bundles: Vec::new(),
             service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
@@ -101,7 +99,6 @@ impl PeerAuthorityForwardEventRequestBody {
         service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
-            claim_issuer_resolution: None,
             endpoint_auth_bundles: Vec::new(),
             service_resolutions,
             branch: AuthorityForwardBranch::AuthorityForward,
@@ -137,41 +134,6 @@ impl PeerAuthorityForwardEventRequestBody {
             });
         }
         self.event_submission.validate()?;
-        if self.event_submission.post_join_claim_attestation.is_some()
-            != self.claim_issuer_resolution.is_some()
-        {
-            return Err(WireError::ProtocolCode {
-                code: ErrorCode::SchemaViolation,
-                message: "only post-join escrow requires a dedicated claim issuer resolution"
-                    .into(),
-            });
-        }
-        if let Some(issuer) = self.claim_issuer_resolution.as_deref() {
-            // This private supplement names a previously committed Event. H is
-            // the claiming Station, not necessarily the original author's C.
-            // G must look up J and its original device signer before custody.
-            let target = self
-                .event_submission
-                .post_join_claim_attestation
-                .as_deref()
-                .and_then(|claim| claim.actor_id.as_account_id());
-            if target.is_none_or(|account| account.station_id != issuer.service_id)
-                || issuer.service_kind != "station"
-                || !self.service_resolutions.is_empty()
-                || self.producer_device_evidence.is_some()
-                || self.producer_agent_evidence.is_some()
-                || self.successor_device_evidence.is_some()
-                || self.content_backup_sources.is_some()
-                || !self.endpoint_auth_bundles.is_empty()
-                || self.mls_group_state_material.is_some()
-            {
-                return Err(WireError::ProtocolCode {
-                    code: ErrorCode::SchemaViolation,
-                    message: "invalid private escrow issuer or first-admission evidence".into(),
-                });
-            }
-            return Ok(());
-        }
         if self.event_submission.event.kind == EventKind::MlsCommit {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,

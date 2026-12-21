@@ -149,7 +149,7 @@ fn freshness_profile() -> FreshnessProfile {
         risk_tier: DidFreshnessRiskTier::High,
         did_method_selector: vec!["*".to_owned()],
         fresh_for_ms: Some(1_800_000),
-        hard_expiry_ms: Some(86_400_000),
+        hard_ttl_ms: Some(86_400_000),
     }
 }
 
@@ -317,7 +317,7 @@ fn a_stale_binding_blocks_a_fresh_authority_call_but_not_a_low_risk_one() {
         risk_tier: DidFreshnessRiskTier::Low,
         did_method_selector: vec!["*".to_owned()],
         fresh_for_ms: Some(1_800_000),
-        hard_expiry_ms: Some(86_400_000),
+        hard_ttl_ms: Some(86_400_000),
     };
     resolve_and_verify_binding(&relaxed_spy, &relaxed_store, &relaxed, now).expect("first resolve");
     assert_eq!(relaxed_spy.calls(), 1);

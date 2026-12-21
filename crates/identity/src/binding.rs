@@ -290,7 +290,7 @@ impl FreshnessProfile {
             risk_tier: DidFreshnessRiskTier::High,
             did_method_selector: vec!["*".to_owned()],
             fresh_for_ms: Some(fresh_for_ms),
-            hard_expiry_ms: Some(
+            hard_ttl_ms: Some(
                 hard_expiry
                     .map_or(fresh_for_ms, |window| window.as_millis().max(1) as u64)
                     .max(fresh_for_ms),
@@ -331,7 +331,7 @@ impl FreshnessProfile {
 
     /// `expires_at` for a binding verified at `verified_at`.
     pub fn expires_at(&self, verified_at: Timestamp) -> Option<Timestamp> {
-        self.hard_expiry_ms
+        self.hard_ttl_ms
             .and_then(|ms| Some(SignedDuration::from_millis(ms as i64)))
             .map(|window| verified_at + window)
     }
@@ -342,7 +342,7 @@ impl FreshnessProfile {
     }
 
     fn stale_grace(&self) -> Option<SignedDuration> {
-        self.hard_expiry_ms
+        self.hard_ttl_ms
             .and_then(|ms| Some(SignedDuration::from_millis(ms as i64)))
     }
 }

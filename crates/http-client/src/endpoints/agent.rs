@@ -861,7 +861,7 @@ mod tests {
                         },
                         "stream_position": 7
                     },
-                    "revision": {
+                    "revision_anchor": {
                         "commit_id": "ak:stream_commit:AQPhm6Di_JMyu-JM932ww_EvyQU0dIIEO2ykFmYb9nD5",
                         "stream_position": 15
                     },

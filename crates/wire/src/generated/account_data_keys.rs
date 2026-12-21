@@ -20,20 +20,20 @@ pub enum AccountDataKey {
     ContactsActor,
     ContactsRealm,
     DndSchedule,
-    DraftV1,
-    FileTransferV1,
+    Draft,
+    FileTransfer,
     NotificationsInbox,
     PresencePreference,
     PresenceVisibility,
     ProfilePrivateFields,
     PushRules,
-    ReadReceiptPreferences,
-    RemindersV1,
-    SavedV1,
-    ScheduledSendV1,
-    SearchIndexManifestV1,
-    SidecarViewStateV1,
-    SnoozeV1,
+    ReadReceiptPreference,
+    Reminder,
+    SavedItem,
+    ScheduledSend,
+    SearchIndexManifest,
+    SidecarViewState,
+    Snooze,
     TagsRealm,
 }
 
@@ -47,20 +47,20 @@ impl AccountDataKey {
         Self::ContactsActor,
         Self::ContactsRealm,
         Self::DndSchedule,
-        Self::DraftV1,
-        Self::FileTransferV1,
+        Self::Draft,
+        Self::FileTransfer,
         Self::NotificationsInbox,
         Self::PresencePreference,
         Self::PresenceVisibility,
         Self::ProfilePrivateFields,
         Self::PushRules,
-        Self::ReadReceiptPreferences,
-        Self::RemindersV1,
-        Self::SavedV1,
-        Self::ScheduledSendV1,
-        Self::SearchIndexManifestV1,
-        Self::SidecarViewStateV1,
-        Self::SnoozeV1,
+        Self::ReadReceiptPreference,
+        Self::Reminder,
+        Self::SavedItem,
+        Self::ScheduledSend,
+        Self::SearchIndexManifest,
+        Self::SidecarViewState,
+        Self::Snooze,
         Self::TagsRealm,
     ];
 
@@ -121,14 +121,14 @@ impl AccountDataKey {
     /// Principal-private cross-device draft sync key. Raw target_ref MUST NOT appear in the
     /// account-data key.
     ///
-    /// Key pattern: `ak.draft.v1:<kind>:<target_key>:<slot_key>`.
-    pub const DRAFT_V1: &'static str = "ak.draft.v1";
+    /// Key pattern: `ak.draft.<kind>.<target_key>.<slot_key>`.
+    pub const DRAFT: &'static str = "ak.draft";
     /// Principal-private cross-device file transfer record keyed by an HMAC-derived transfer_key.
     /// Blob bytes are stored through ak.self.blob.*; raw blob_ref, filename, target device ids, and
     /// plaintext hashes MUST NOT appear in the account-data key.
     ///
-    /// Key pattern: `ak.file_transfer.v1:<transfer_key>`.
-    pub const FILE_TRANSFER_V1: &'static str = "ak.file_transfer.v1";
+    /// Key pattern: `ak.file_transfer.<transfer_key>`.
+    pub const FILE_TRANSFER: &'static str = "ak.file_transfer";
     /// Principal-private dismissed/archived state for one derived Notification. The encrypted value
     /// binds notification_id, state, HLC and device tie-break material; read/unread remains derived
     /// from the read cursor.
@@ -162,30 +162,30 @@ impl AccountDataKey {
     pub const PUSH_RULES: &'static str = "ak.push_rules";
     /// Private read-receipt send/display defaults and per-Realm or per-Strand overrides.
     ///
-    /// Key pattern: `ak.read_receipt.preferences`.
-    pub const READ_RECEIPT_PREFERENCES: &'static str = "ak.read_receipt.preferences";
+    /// Key pattern: `ak.read_receipt.preference`.
+    pub const READ_RECEIPT_PREFERENCE: &'static str = "ak.read_receipt.preference";
     /// Principal-private reminders keyed by opaque id; target_ref and note remain inside encrypted
     /// value.
     ///
-    /// Key pattern: `ak.reminders.v1:<id>`.
-    pub const REMINDERS_V1: &'static str = "ak.reminders.v1";
+    /// Key pattern: `ak.reminder.<id>`.
+    pub const REMINDER: &'static str = "ak.reminder";
     /// Principal-private saved item in an HMAC-derived collection; each item is an independent
     /// account-data value.
     ///
-    /// Key pattern: `ak.saved.v1:<collection_key>:<target_key>`.
-    pub const SAVED_V1: &'static str = "ak.saved.v1";
+    /// Key pattern: `ak.saved_item.<collection_key>.<target_key>`.
+    pub const SAVED_ITEM: &'static str = "ak.saved_item";
     /// Principal-private scheduled-send plan keyed by an independent producer-allocated
     /// ScheduledSendId. The plan carries no future EventId or MessageId. Dispatch derives the final
     /// EventId only after the complete canonical Event preimage exists, then retypes that Event
     /// token into MessageId.
     ///
-    /// Key pattern: `ak.scheduled_send.v1:<scheduled_send_id>`.
-    pub const SCHEDULED_SEND_V1: &'static str = "ak.scheduled_send.v1";
+    /// Key pattern: `ak.scheduled_send.<scheduled_send_id>`.
+    pub const SCHEDULED_SEND: &'static str = "ak.scheduled_send";
     /// Encrypted client search-index manifest keyed by scope_key derived from the domain and exact
     /// scope_ref.
     ///
-    /// Key pattern: `ak.search.index_manifest.v1:<scope_key>`.
-    pub const SEARCH_INDEX_MANIFEST_V1: &'static str = "ak.search.index_manifest.v1";
+    /// Key pattern: `ak.search.index_manifest.<scope_key>`.
+    pub const SEARCH_INDEX_MANIFEST: &'static str = "ak.search.index_manifest";
     /// Controller-private per-context Sidecar hosted-view state. controller_account_key is
     /// derive_account_data_key(RFC8785_JCS(controller_account_id)) from models/account-data.md
     /// section 2; the structured AccountId is never inserted directly into the colon-delimited key.
@@ -195,12 +195,12 @@ impl AccountDataKey {
     /// publish or a display-mode field.
     ///
     /// Key pattern:
-    /// `ak.sidecar.view_state.v1:<controller_account_key>:<target_realm_id>:<target_strand_id>`.
-    pub const SIDECAR_VIEW_STATE_V1: &'static str = "ak.sidecar.view_state.v1";
+    /// `ak.sidecar.view_state.<controller_account_key>.<target_realm_id>.<target_strand_id>`.
+    pub const SIDECAR_VIEW_STATE: &'static str = "ak.sidecar.view_state";
     /// Principal-private snooze state keyed by HMAC-derived target_key.
     ///
-    /// Key pattern: `ak.snooze.v1:<target_key>`.
-    pub const SNOOZE_V1: &'static str = "ak.snooze.v1";
+    /// Key pattern: `ak.snooze.<target_key>`.
+    pub const SNOOZE: &'static str = "ak.snooze";
     /// Private per-Realm tags and ordering hints.
     ///
     /// Key pattern: `ak.tags.realm.<realm_id>`.
@@ -216,20 +216,20 @@ impl AccountDataKey {
             Self::ContactsActor => Self::CONTACTS_ACTOR,
             Self::ContactsRealm => Self::CONTACTS_REALM,
             Self::DndSchedule => Self::DND_SCHEDULE,
-            Self::DraftV1 => Self::DRAFT_V1,
-            Self::FileTransferV1 => Self::FILE_TRANSFER_V1,
+            Self::Draft => Self::DRAFT,
+            Self::FileTransfer => Self::FILE_TRANSFER,
             Self::NotificationsInbox => Self::NOTIFICATIONS_INBOX,
             Self::PresencePreference => Self::PRESENCE_PREFERENCE,
             Self::PresenceVisibility => Self::PRESENCE_VISIBILITY,
             Self::ProfilePrivateFields => Self::PROFILE_PRIVATE_FIELDS,
             Self::PushRules => Self::PUSH_RULES,
-            Self::ReadReceiptPreferences => Self::READ_RECEIPT_PREFERENCES,
-            Self::RemindersV1 => Self::REMINDERS_V1,
-            Self::SavedV1 => Self::SAVED_V1,
-            Self::ScheduledSendV1 => Self::SCHEDULED_SEND_V1,
-            Self::SearchIndexManifestV1 => Self::SEARCH_INDEX_MANIFEST_V1,
-            Self::SidecarViewStateV1 => Self::SIDECAR_VIEW_STATE_V1,
-            Self::SnoozeV1 => Self::SNOOZE_V1,
+            Self::ReadReceiptPreference => Self::READ_RECEIPT_PREFERENCE,
+            Self::Reminder => Self::REMINDER,
+            Self::SavedItem => Self::SAVED_ITEM,
+            Self::ScheduledSend => Self::SCHEDULED_SEND,
+            Self::SearchIndexManifest => Self::SEARCH_INDEX_MANIFEST,
+            Self::SidecarViewState => Self::SIDECAR_VIEW_STATE,
+            Self::Snooze => Self::SNOOZE,
             Self::TagsRealm => Self::TAGS_REALM,
         }
     }
@@ -254,20 +254,20 @@ impl AccountDataKey {
             Self::CONTACTS_ACTOR => Some(Self::ContactsActor),
             Self::CONTACTS_REALM => Some(Self::ContactsRealm),
             Self::DND_SCHEDULE => Some(Self::DndSchedule),
-            Self::DRAFT_V1 => Some(Self::DraftV1),
-            Self::FILE_TRANSFER_V1 => Some(Self::FileTransferV1),
+            Self::DRAFT => Some(Self::Draft),
+            Self::FILE_TRANSFER => Some(Self::FileTransfer),
             Self::NOTIFICATIONS_INBOX => Some(Self::NotificationsInbox),
             Self::PRESENCE_PREFERENCE => Some(Self::PresencePreference),
             Self::PRESENCE_VISIBILITY => Some(Self::PresenceVisibility),
             Self::PROFILE_PRIVATE_FIELDS => Some(Self::ProfilePrivateFields),
             Self::PUSH_RULES => Some(Self::PushRules),
-            Self::READ_RECEIPT_PREFERENCES => Some(Self::ReadReceiptPreferences),
-            Self::REMINDERS_V1 => Some(Self::RemindersV1),
-            Self::SAVED_V1 => Some(Self::SavedV1),
-            Self::SCHEDULED_SEND_V1 => Some(Self::ScheduledSendV1),
-            Self::SEARCH_INDEX_MANIFEST_V1 => Some(Self::SearchIndexManifestV1),
-            Self::SIDECAR_VIEW_STATE_V1 => Some(Self::SidecarViewStateV1),
-            Self::SNOOZE_V1 => Some(Self::SnoozeV1),
+            Self::READ_RECEIPT_PREFERENCE => Some(Self::ReadReceiptPreference),
+            Self::REMINDER => Some(Self::Reminder),
+            Self::SAVED_ITEM => Some(Self::SavedItem),
+            Self::SCHEDULED_SEND => Some(Self::ScheduledSend),
+            Self::SEARCH_INDEX_MANIFEST => Some(Self::SearchIndexManifest),
+            Self::SIDECAR_VIEW_STATE => Some(Self::SidecarViewState),
+            Self::SNOOZE => Some(Self::Snooze),
             Self::TAGS_REALM => Some(Self::TagsRealm),
             _ => None,
         }

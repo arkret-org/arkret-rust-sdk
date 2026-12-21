@@ -1,10 +1,9 @@
-//! Exercise the published Event and MLS escrow signatures through SDK verifiers.
-use arkret_identity::mls_join_delegation::verify_mls_join_timeout_compensation_signature;
+//! Exercise the published Event and MLS terminal signatures through SDK verifiers.
 use arkret_schema_conformance::spec_json_artifact;
 use arkret_signatures::{
     PublicKeyMaterial, verify_ed25519_raw_transcript_signature, verify_event_producer_proof,
 };
-use arkret_wire::{Event, MlsJoinClaimTerminalReceipt, MlsJoinTimeoutCompensation};
+use arkret_wire::{Event, MlsJoinClaimTerminalReceipt};
 use serde_json::{Value, json};
 
 fn public_key(row: &Value) -> [u8; 32] {
@@ -88,30 +87,16 @@ fn published_root_events_verify_with_the_registered_source_payloads() {
 }
 
 #[test]
-fn timeout_and_terminal_signatures_cover_the_registered_domains_and_complete_carriers() {
+fn terminal_signatures_cover_the_registered_domains_and_complete_carriers() {
     let suite = spec_json_artifact("fixtures/crypto-signature-fixture.json").unwrap();
-    let timeout = &suite["transcript_kats"]["ak.mls_join_timeout_compensation.v1"];
     let terminal = &suite["transcript_kats"]["ak.mls_join_claim_terminal_receipt.v1"];
-    let mut escrow: MlsJoinTimeoutCompensation =
-        serde_json::from_value(timeout["carrier"].clone()).unwrap();
     let receipt: MlsJoinClaimTerminalReceipt =
         serde_json::from_value(terminal["carrier"].clone()).unwrap();
-    assert_eq!(escrow.join_commit_id, receipt.join_commit_id);
-    assert_eq!(escrow.realm_id, receipt.realm_id);
-    assert_eq!(escrow.keypackage_ref, receipt.keypackage_ref);
-    assert_eq!(escrow.claim_id, receipt.claim_id);
-    for (row, bytes, signature) in [
-        (
-            timeout,
-            escrow.signing_bytes().unwrap(),
-            escrow.signature.as_str(),
-        ),
-        (
-            terminal,
-            receipt.signing_bytes().unwrap(),
-            receipt.signature.as_str(),
-        ),
-    ] {
+    for (row, bytes, signature) in [(
+        terminal,
+        receipt.signing_bytes().unwrap(),
+        receipt.signature.as_str(),
+    )] {
         assert_eq!(
             arkret_canonical::sha256_digest(&bytes),
             format!("sha256:{}", row["input_sha256"].as_str().unwrap())
@@ -125,28 +110,18 @@ fn timeout_and_terminal_signatures_cover_the_registered_domains_and_complete_car
         let wrong_domain = [b"ak.event_proof.v1\n".as_slice(), json].concat();
         assert!(verify_ed25519_raw_transcript_signature(&wrong_domain, signature, &key).is_err());
     }
-    let author = public_key(timeout);
-    verify_mls_join_timeout_compensation_signature(&escrow, &author).unwrap();
-    let mut wrong_key = author;
-    wrong_key[0] ^= 1;
-    assert!(verify_mls_join_timeout_compensation_signature(&escrow, &wrong_key).is_err());
-    escrow.verification_method = receipt.verification_method;
-    assert!(verify_mls_join_timeout_compensation_signature(&escrow, &author).is_err());
 }
 
 /// Use the published single-use reservation shape, with an independent author
 /// and fresh signatures. Published fixture keys are forbidden on submission.
 #[test]
-fn reserved_membership_precedes_claim_and_optional_compensation_is_always_verified() {
+fn reserved_membership_precedes_claim_and_requires_signed_timeout_authorization() {
     use arkret_canonical::{DigestSuite, canonical_sha256};
-    use arkret_identity::mls_join_delegation::{
-        verify_mls_join_delegation_author, verify_reserved_membership_author,
-    };
+    use arkret_identity::mls_join_delegation::verify_reserved_membership_author;
     use arkret_signatures::keypackages::sign_keypackage_signing_input;
     use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
     use arkret_wire::{
-        AuthoredEvent, Base64UrlString, DidUrl, EventAdmissionSubmission, Hash,
-        MlsJoinAdmissionReceipt,
+        AuthoredEvent, DidUrl, EventAdmissionSubmission, Hash, MlsJoinAdmissionReceipt,
     };
     use jiff::SignedDuration;
     let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
@@ -210,7 +185,6 @@ fn reserved_membership_precedes_claim_and_optional_compensation_is_always_verifi
     let verify =
         |unit: &EventAdmissionSubmission, at| verify_reserved_membership_author(unit, &public, at);
     verify(&submission, issued).unwrap();
-    assert!(verify_mls_join_delegation_author(&submission, &public, issued).is_err());
     assert!(verify(&submission, issued - SignedDuration::from_millis(1)).is_err());
     assert!(verify(&submission, expires).is_err());
     assert!(verify_reserved_membership_author(&submission, &[0; 32], issued).is_err());
@@ -222,40 +196,14 @@ fn reserved_membership_precedes_claim_and_optional_compensation_is_always_verifi
         .reservation
         .post_join_claim_max_count = Some(2);
     assert!(forged.validate().is_err());
-    let mut escrow: MlsJoinTimeoutCompensation =
-        serde_json::from_value(allocation["timeout_compensation"].clone()).unwrap();
-    escrow.verification_method = method;
-    escrow.signature =
-        Base64UrlString::new(signer.sign_raw_base64url(&escrow.signing_bytes().unwrap())).unwrap();
-    submission.mls_join_timeout_compensation = Some(Box::new(escrow));
-    assert!(submission.validate().is_err());
-    let mut claim: arkret_wire::KeyPackageClaimAttestation = serde_json::from_value(
-        allocation["claim_outcome"]["claims"][0]["claim_attestation"].clone(),
-    )
-    .unwrap();
-    // This test verifies the author's key only. C's proof is verified separately at G.
-    claim.actor_id = submission.event.actor_id.clone();
-    submission.post_join_claim_attestation = Some(Box::new(claim));
-    let mut orphan_claim = submission.clone();
-    orphan_claim.mls_join_timeout_compensation = None;
-    assert!(orphan_claim.validate().is_err());
-    let mut unrelated = submission.clone();
-    unrelated
-        .post_join_claim_attestation
-        .as_mut()
-        .unwrap()
-        .target_membership_commit_id = None;
-    assert!(unrelated.validate().is_err());
-    verify(&submission, issued).unwrap();
-    verify_mls_join_delegation_author(&submission, &public, issued).unwrap();
-    let mut orphan = submission.clone();
-    orphan.mls_join_admission_receipt = None;
-    assert!(orphan.validate().is_err());
     submission
-        .mls_join_timeout_compensation
+        .mls_join_admission_receipt
         .as_mut()
         .unwrap()
-        .allocated_leaf_index += 1;
-    submission.validate().unwrap();
+        .reservation
+        .timeout_authorization = None;
     assert!(verify(&submission, issued).is_err());
+    let mut retired = serde_json::to_value(&submission).unwrap();
+    retired["mls_join_timeout_compensation"] = allocation["timeout_compensation"].clone();
+    assert!(serde_json::from_value::<EventAdmissionSubmission>(retired).is_err());
 }

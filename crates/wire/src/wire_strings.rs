@@ -638,7 +638,7 @@ impl<'de> Deserialize<'de> for OpaqueLocalId {
 }
 
 /// Wire encoding of the MLS claim challenge and idempotency key.
-pub mod claim_request_id {
+pub mod claim_request_token {
     use serde::{Deserialize, Deserializer, Serializer};
 
     use super::Base64UrlString;
@@ -649,7 +649,7 @@ pub mod claim_request_id {
     ) -> Result<S::Ok, S::Error> {
         if !(22..=128).contains(&value.as_str().len()) {
             return Err(serde::ser::Error::custom(
-                "claim_request_id must contain 22..128 base64url characters",
+                "claim_request_token must contain 22..128 base64url characters",
             ));
         }
         serializer.serialize_str(value.as_str())
@@ -661,7 +661,7 @@ pub mod claim_request_id {
         let value = Base64UrlString::deserialize(deserializer)?;
         if !(22..=128).contains(&value.as_str().len()) {
             return Err(serde::de::Error::custom(
-                "claim_request_id must contain 22..128 base64url characters",
+                "claim_request_token must contain 22..128 base64url characters",
             ));
         }
         Ok(value)

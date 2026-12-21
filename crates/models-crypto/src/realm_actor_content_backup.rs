@@ -579,7 +579,7 @@ impl RealmActorBackupUnlockChallenge {
         validate_realm_actor_backup_scope(&self.realm_actor_id, &self.effective_scope)?;
         validate_native_unlock_window(
             &self.challenge,
-            &self.challenge_id,
+            &self.challenge_token,
             self.issued_at,
             self.expires_at,
         )?;
@@ -630,7 +630,7 @@ impl RealmActorBackupUnlockChallenge {
         sign: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
     ) -> Result<serde_json::Value> {
         let mut value = self.unlock_value_at(verification_method, now)?;
-        let signature = sign(&arkret_canonical::canonical_json_bytes(&value)?)?;
+        let signature = sign(&arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1, &value)?)?;
         if signature.len() != 64 {
             return Err(WireError::Protocol(
                 "native unlock requires an actual Ed25519 signature".into(),
@@ -654,7 +654,7 @@ impl RealmActorBackupUnlockChallenge {
         }
         let mut value =
             self.unlock_value_at(verification_method, arkret_canonical::Timestamp::now())?;
-        let signature = sign(arkret_canonical::canonical_json_bytes(&value)?).await?;
+        let signature = sign(arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1, &value)?).await?;
         value["signature_proof"]["signature"] =
             serde_json::json!(arkret_canonical::base64url_encode(signature));
         Ok(serde_json::from_value(value)?)
@@ -699,12 +699,12 @@ impl RealmActorBackupUnlockChallenge {
 
 fn validate_native_unlock_window(
     challenge: &arkret_wire::Base64UrlString,
-    challenge_id: &arkret_wire::Base64UrlString,
+    challenge_token: &arkret_wire::Base64UrlString,
     issued_at: arkret_canonical::Timestamp,
     expires_at: arkret_canonical::Timestamp,
 ) -> Result<()> {
     if !crate::key_backup_operations::is_canonical_backup_challenge(challenge)
-        || !(22..=128).contains(&challenge_id.as_str().len())
+        || !(22..=128).contains(&challenge_token.as_str().len())
         || expires_at <= issued_at
         || expires_at - issued_at > jiff::SignedDuration::from_secs(300)
     {
@@ -748,7 +748,7 @@ impl RealmActorDeviceKeyBackupUnlockProof {
         validate_realm_actor_backup_scope(&self.realm_actor_id, &self.effective_scope)?;
         validate_native_unlock_window(
             &self.challenge,
-            &self.challenge_id,
+            &self.challenge_token,
             self.issued_at,
             self.expires_at,
         )?;
@@ -775,7 +775,7 @@ impl RealmActorDeviceKeyBackupUnlockProof {
             .and_then(serde_json::Value::as_object_mut)
             .ok_or_else(|| WireError::Protocol("missing native unlock signature".into()))?
             .remove("signature");
-        Ok(arkret_canonical::canonical_json_bytes(&value)?)
+        Ok(arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1, &value)?)
     }
 }
 
@@ -792,7 +792,7 @@ impl RealmActorManagerKeyBackupUnlockProof {
         validate_realm_actor_backup_scope(&self.realm_actor_id, &self.effective_scope)?;
         validate_native_unlock_window(
             &self.challenge,
-            &self.challenge_id,
+            &self.challenge_token,
             self.issued_at,
             self.expires_at,
         )?;
@@ -818,7 +818,7 @@ impl RealmActorManagerKeyBackupUnlockProof {
             .and_then(serde_json::Value::as_object_mut)
             .ok_or_else(|| WireError::Protocol("missing native unlock signature".into()))?
             .remove("signature");
-        Ok(arkret_canonical::canonical_json_bytes(&value)?)
+        Ok(arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1, &value)?)
     }
 }
 

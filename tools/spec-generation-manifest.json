@@ -1508,6 +1508,7 @@
       "owner": "arkret-models-kernel",
       "mode": "closed-schema-model",
       "artifacts": [
+        "schemas/decimal-integers.schema.json",
         "schemas/realm-join-intake.schema.json"
       ],
       "provides": [
@@ -1644,7 +1645,6 @@
       ],
       "transitive_artifacts": [
         "schemas/applet-install-plan.schema.json",
-        "schemas/capability-grant.schema.json",
         "schemas/common-ids.schema.json",
         "schemas/time.schema.json"
       ]

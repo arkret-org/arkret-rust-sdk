@@ -31,7 +31,7 @@ pub struct CallInvitationMedia {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallInvitationProof {
-    pub verification_method: String,
+    pub verification_method: arkret_wire::DidUrl,
     pub signature: String,
 }
 
@@ -40,7 +40,7 @@ pub struct CallInvitationProof {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallInvitationAdmissionProof {
-    pub verification_method: String,
+    pub verification_method: arkret_wire::DidUrl,
     pub signature: String,
 }
 
@@ -49,7 +49,7 @@ pub struct CallInvitationAdmissionProof {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallVoluntaryJoinProof {
-    pub verification_method: String,
+    pub verification_method: arkret_wire::DidUrl,
     pub signature: String,
 }
 

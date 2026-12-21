@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=237, active=237
+// Entries: schema_ids=238, active=238
 
 use serde::{Deserialize, Serialize};
 
@@ -123,6 +123,7 @@ pub enum SchemaId {
     MediaOperationsV1,
     MediaServiceBindingRequestV1,
     MediaServiceBindingResponseBodyV1,
+    MediaSfuAnswerBindingV1,
     MemberIdentityV1,
     MessageV1,
     MessageAuthoringContentV1,
@@ -364,6 +365,7 @@ impl SchemaId {
         Self::MediaOperationsV1,
         Self::MediaServiceBindingRequestV1,
         Self::MediaServiceBindingResponseBodyV1,
+        Self::MediaSfuAnswerBindingV1,
         Self::MemberIdentityV1,
         Self::MessageV1,
         Self::MessageAuthoringContentV1,
@@ -605,6 +607,7 @@ impl SchemaId {
         Self::MediaOperationsV1,
         Self::MediaServiceBindingRequestV1,
         Self::MediaServiceBindingResponseBodyV1,
+        Self::MediaSfuAnswerBindingV1,
         Self::MemberIdentityV1,
         Self::MessageV1,
         Self::MessageAuthoringContentV1,
@@ -976,8 +979,7 @@ impl SchemaId {
     /// Encrypted account-data plaintext shape for cross-device draft sync.
     pub const DRAFT_SYNC_V1: &'static str = "ak.schema.draft_sync.v1";
     pub const ENCRYPTED_ENVELOPE_V1: &'static str = "ak.schema.encrypted_envelope.v1";
-    /// Holder-side encrypted Account Data plaintext for
-    /// ak.search.index_manifest.v1:&lt;scope_key&gt;.
+    /// Holder-side encrypted Account Data plaintext for ak.search.index_manifest.&lt;scope_key&gt;.
     pub const ENCRYPTED_INDEX_MANIFEST_V1: &'static str = "ak.schema.encrypted_index_manifest.v1";
     /// Portable user authorization for human, owned Agent and ephemeral endpoints.
     pub const ENDPOINT_AUTH_BUNDLE_V1: &'static str = "ak.schema.endpoint_auth_bundle.v1";
@@ -1068,6 +1070,9 @@ impl SchemaId {
     /// route reuse window only, no key release or plaintext authorization.
     pub const MEDIA_SERVICE_BINDING_RESPONSE_BODY_V1: &'static str =
         "ak.schema.media_service_binding_response_body.v1";
+    /// Native SFU signature projection over the authenticated call leg and exact SDP. No new
+    /// endpoint.
+    pub const MEDIA_SFU_ANSWER_BINDING_V1: &'static str = "ak.schema.media_sfu_answer_binding.v1";
     /// Realm-scoped member display/subject projection carried by ak.member.identity.update; handle
     /// lifecycle is carried by ak.schema.handle_claim.v1.
     pub const MEMBER_IDENTITY_V1: &'static str = "ak.schema.member_identity.v1";
@@ -1156,7 +1161,7 @@ impl SchemaId {
     pub const READ_CURSOR_UPDATE_V1: &'static str = "ak.schema.read_cursor_update.v1";
     /// Closed decrypted Signal payload profile for ak.receipt.read timeline read hints.
     pub const READ_RECEIPT_V1: &'static str = "ak.schema.read_receipt.v1";
-    /// Holder-side encrypted Account Data plaintext for ak.read_receipt.preferences.
+    /// Holder-side encrypted Account Data plaintext for ak.read_receipt.preference.
     pub const READ_RECEIPT_PREFERENCES_V1: &'static str = "ak.schema.read_receipt_preferences.v1";
     pub const REALM_V1: &'static str = "ak.schema.realm.v1";
     /// Realm-owned Applet Bot or managed bridge gateway private identity/control contract.
@@ -1266,16 +1271,16 @@ impl SchemaId {
     /// Account-local registration DID evidence retained for onboarding and recovery audit.
     pub const REGISTRATION_DID_EVIDENCE_V1: &'static str = "ak.schema.registration_did_evidence.v1";
     pub const RELATION_V1: &'static str = "ak.schema.relation.v1";
-    /// Holder-side encrypted Account Data plaintext for ak.reminders.v1:&lt;id&gt;.
+    /// Holder-side encrypted Account Data plaintext for ak.reminder.&lt;id&gt;.
     pub const REMINDER_V1: &'static str = "ak.schema.reminder.v1";
     pub const RESOURCE_SELECTOR_V1: &'static str = "ak.schema.resource_selector.v1";
     /// Payload schema for ak.rsvp.set.
     pub const RSVP_V1: &'static str = "ak.schema.rsvp.v1";
     /// Holder-side encrypted Account Data plaintext for
-    /// ak.saved.v1:&lt;collection_key&gt;:&lt;target_key&gt;.
+    /// ak.saved_item.&lt;collection_key&gt;.&lt;target_key&gt;.
     pub const SAVED_ITEM_V1: &'static str = "ak.schema.saved_item.v1";
     /// Holder-side encrypted Account Data plaintext for
-    /// ak.scheduled_send.v1:&lt;scheduled_send_id&gt;.
+    /// ak.scheduled_send.&lt;scheduled_send_id&gt;.
     pub const SCHEDULED_SEND_V1: &'static str = "ak.schema.scheduled_send.v1";
     /// Fresh current-governor delivery binding an immutable historical scope proof and exact
     /// current request.
@@ -1347,7 +1352,7 @@ impl SchemaId {
     /// while unavailable echoes the exact selector.
     pub const SIGNER_KEY_QUERY_RESPONSE_BODY_V1: &'static str =
         "ak.schema.signer_key_query_response_body.v1";
-    /// Holder-side encrypted Account Data plaintext for ak.snooze.v1:&lt;target_key&gt;.
+    /// Holder-side encrypted Account Data plaintext for ak.snooze.&lt;target_key&gt;.
     pub const SNOOZE_V1: &'static str = "ak.schema.snooze.v1";
     pub const SPACE_V1: &'static str = "ak.schema.space.v1";
     /// Holder-side encrypted Account Data plaintext for ak.collections.stickers.
@@ -1536,6 +1541,7 @@ impl SchemaId {
             Self::MediaOperationsV1 => Self::MEDIA_OPERATIONS_V1,
             Self::MediaServiceBindingRequestV1 => Self::MEDIA_SERVICE_BINDING_REQUEST_V1,
             Self::MediaServiceBindingResponseBodyV1 => Self::MEDIA_SERVICE_BINDING_RESPONSE_BODY_V1,
+            Self::MediaSfuAnswerBindingV1 => Self::MEDIA_SFU_ANSWER_BINDING_V1,
             Self::MemberIdentityV1 => Self::MEMBER_IDENTITY_V1,
             Self::MessageV1 => Self::MESSAGE_V1,
             Self::MessageAuthoringContentV1 => Self::MESSAGE_AUTHORING_CONTENT_V1,
@@ -1830,6 +1836,7 @@ impl SchemaId {
             Self::MediaServiceBindingResponseBodyV1 => {
                 "schemas/media-service-binding-operations.schema.json"
             }
+            Self::MediaSfuAnswerBindingV1 => "schemas/media-service-binding-operations.schema.json",
             Self::MemberIdentityV1 => "schemas/member-identity.schema.json",
             Self::MessageV1 => "schemas/message.schema.json",
             Self::MessageAuthoringContentV1 => "schemas/message-authoring.schema.json",
@@ -2106,6 +2113,7 @@ impl SchemaId {
             Self::MEDIA_SERVICE_BINDING_RESPONSE_BODY_V1 => {
                 Some(Self::MediaServiceBindingResponseBodyV1)
             }
+            Self::MEDIA_SFU_ANSWER_BINDING_V1 => Some(Self::MediaSfuAnswerBindingV1),
             Self::MEMBER_IDENTITY_V1 => Some(Self::MemberIdentityV1),
             Self::MESSAGE_V1 => Some(Self::MessageV1),
             Self::MESSAGE_AUTHORING_CONTENT_V1 => Some(Self::MessageAuthoringContentV1),

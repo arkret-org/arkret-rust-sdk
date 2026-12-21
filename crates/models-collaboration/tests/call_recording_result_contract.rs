@@ -38,7 +38,7 @@ fn artifact() -> Value {
         "size_bytes":17, "duration_ms":1, "media_type":"audio/ogg",
         "encryption":{
             "encryption_algorithm":"mls_exporter_aead_xchacha20poly1305_stream",
-            "exporter_label":"ak.rtc-recording-key/v1",
+            "exporter_label":"ak.rtc-recording-key-v1",
             "context":{"scope_ref":{"kind":"realm","realm_id":realm},"call_id":call,"focus_id":"focus-1",
                 "recording_id":"recording-1","media_service_id":"ak:did_core:web:media.example",
                 "recording_start_event_id":start},

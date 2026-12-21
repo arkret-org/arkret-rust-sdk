@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=145
+// Entries: registered=144
 
 use serde::{Deserialize, Serialize};
 
@@ -44,7 +44,6 @@ pub enum CapabilityActionId {
     InviteRevoke,
     KeyBackupActiveSeries,
     MemberCompensateLeave,
-    MemberCompensateRemove,
     MemberLeaveOwn,
     MemberRejoinOwn,
     MessageCreate,
@@ -193,7 +192,6 @@ impl CapabilityActionId {
         Self::InviteRevoke,
         Self::KeyBackupActiveSeries,
         Self::MemberCompensateLeave,
-        Self::MemberCompensateRemove,
         Self::MemberLeaveOwn,
         Self::MemberRejoinOwn,
         Self::MessageCreate,
@@ -340,7 +338,6 @@ impl CapabilityActionId {
     pub const INVITE_REVOKE: &'static str = "ak.invite.revoke";
     pub const KEY_BACKUP_ACTIVE_SERIES: &'static str = "ak.key_backup.active_series";
     pub const MEMBER_COMPENSATE_LEAVE: &'static str = "ak.member.compensate.leave";
-    pub const MEMBER_COMPENSATE_REMOVE: &'static str = "ak.member.compensate.remove";
     pub const MEMBER_LEAVE_OWN: &'static str = "ak.member.leave.own";
     pub const MEMBER_REJOIN_OWN: &'static str = "ak.member.rejoin.own";
     pub const MESSAGE_CREATE: &'static str = "ak.message.create";
@@ -497,7 +494,6 @@ impl CapabilityActionId {
             Self::InviteRevoke => Self::INVITE_REVOKE,
             Self::KeyBackupActiveSeries => Self::KEY_BACKUP_ACTIVE_SERIES,
             Self::MemberCompensateLeave => Self::MEMBER_COMPENSATE_LEAVE,
-            Self::MemberCompensateRemove => Self::MEMBER_COMPENSATE_REMOVE,
             Self::MemberLeaveOwn => Self::MEMBER_LEAVE_OWN,
             Self::MemberRejoinOwn => Self::MEMBER_REJOIN_OWN,
             Self::MessageCreate => Self::MESSAGE_CREATE,
@@ -655,7 +651,6 @@ impl CapabilityActionId {
             Self::INVITE_REVOKE => Some(Self::InviteRevoke),
             Self::KEY_BACKUP_ACTIVE_SERIES => Some(Self::KeyBackupActiveSeries),
             Self::MEMBER_COMPENSATE_LEAVE => Some(Self::MemberCompensateLeave),
-            Self::MEMBER_COMPENSATE_REMOVE => Some(Self::MemberCompensateRemove),
             Self::MEMBER_LEAVE_OWN => Some(Self::MemberLeaveOwn),
             Self::MEMBER_REJOIN_OWN => Some(Self::MemberRejoinOwn),
             Self::MESSAGE_CREATE => Some(Self::MessageCreate),

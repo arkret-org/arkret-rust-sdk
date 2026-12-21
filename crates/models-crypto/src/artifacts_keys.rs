@@ -683,7 +683,7 @@ mod realm_claim_record_tests {
         let proof = serde_json::from_value(serde_json::json!({
             "source_station_id":"ak:did_core:web:station.example",
             "issuer_station_id":"ak:did_core:web:station.example",
-            "claim_request_id": arkret_canonical::base64url_encode([1; 16]),
+            "claim_request_token": arkret_canonical::base64url_encode([1; 16]),
             "request_digest": format!("sha256:{}", "21".repeat(32)),
             "claim_id":claim, "intended_scope":scope,
             "mls_group_id":scope.canonical_mls_group_id().unwrap(),

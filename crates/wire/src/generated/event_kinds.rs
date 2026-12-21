@@ -943,7 +943,7 @@ impl EventKind {
             Self::CapabilityRevoke => true,
             Self::MemberState => true,
             Self::MlsCommit => payload
-                .get("covers_key_access_revision")
+                .get("covered_key_access_revision")
                 .and_then(serde_json::Value::as_str)
                 .and_then(|s| s.parse::<u64>().ok())
                 .zip(previous_covered_revision)
@@ -4015,7 +4015,13 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["object_redaction", "realm_set_default_strand"],
+            state_families: &[
+                "object_redaction",
+                "realm_set_default_strand",
+                "strand",
+                "calendar_schedule_source",
+                "relation",
+            ],
             service_contract_id: None,
             defined_in: None,
             owner_report: None,

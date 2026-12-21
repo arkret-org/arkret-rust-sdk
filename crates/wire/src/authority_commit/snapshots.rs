@@ -1,5 +1,6 @@
 //! Snapshots contracts within the authority commit wire domain.
 
+use super::snapshot_pages::{invalid_page, page_hash};
 use super::*;
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -55,17 +56,17 @@ pub struct RealmSnapshotHistoryBasis {
     pub accepted_dependency_refs: Vec<CommittedEventRef>,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RealmSnapshotHistoryBasisWire {
+pub struct RealmSnapshotHistoryBasisWire {
     account_id: AccountId,
-    stream_ref: StreamRef,
+    pub stream_ref: StreamRef,
     accepted_dependency_refs: Vec<CommittedEventRef>,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(try_from = "RealmStateSnapshotWire")]
+#[serde(try_from = "SnapshotManifest")]
 #[cfg_attr(
     feature = "openapi",
     salvo(schema(name = "arkret_wire.authority_commit.RealmStateSnapshot"))
@@ -104,7 +105,9 @@ struct RealmStateSnapshotSerialization<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     history_basis: Option<&'a RealmSnapshotHistoryBasis>,
     visible_stream_heads: &'a [CommitStreamHead],
-    current_state_entries: Vec<CurrentState>,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    total_entry_count: u64,
+    page_digests: Vec<Hash>,
     retention_and_history_floor: &'a RetentionAndHistoryFloor,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     created_at: Timestamp,
@@ -113,10 +116,10 @@ struct RealmStateSnapshotSerialization<'a> {
 
 impl Serialize for RealmStateSnapshot {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
-        let current_state_entries = self
-            .current_state_entries
+        let pages = self.compact_pages().map_err(serde::ser::Error::custom)?;
+        let page_digests = pages
             .iter()
-            .map(|entry| entry.compact_for_realm(&self.realm_id))
+            .map(|p| page_hash(p))
             .collect::<Result<Vec<_>>>()
             .map_err(serde::ser::Error::custom)?;
         RealmStateSnapshotSerialization {
@@ -126,7 +129,8 @@ impl Serialize for RealmStateSnapshot {
             purpose: self.purpose,
             history_basis: self.history_basis.as_ref(),
             visible_stream_heads: &self.visible_stream_heads,
-            current_state_entries,
+            total_entry_count: self.current_state_entries.len() as u64,
+            page_digests,
             retention_and_history_floor: &self.retention_and_history_floor,
             created_at: self.created_at,
             signature: &self.signature,
@@ -135,32 +139,48 @@ impl Serialize for RealmStateSnapshot {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RealmStateSnapshotWire {
-    snapshot_id: RealmSnapshotId,
-    realm_id: RealmId,
+pub struct SnapshotManifest {
+    pub snapshot_id: RealmSnapshotId,
+    pub realm_id: RealmId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    governance_generation: u64,
+    pub governance_generation: u64,
     #[serde(rename = "snapshot_kind")]
-    purpose: RealmSnapshotPurpose,
+    pub purpose: RealmSnapshotPurpose,
     #[serde(
         default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    history_basis: Option<RealmSnapshotHistoryBasisWire>,
-    visible_stream_heads: Vec<CommitStreamHead>,
-    current_state_entries: Vec<CurrentState>,
-    retention_and_history_floor: RetentionAndHistoryFloor,
+    pub history_basis: Option<RealmSnapshotHistoryBasisWire>,
+    pub visible_stream_heads: Vec<CommitStreamHead>,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub total_entry_count: u64,
+    pub page_digests: Vec<Hash>,
+    pub retention_and_history_floor: RetentionAndHistoryFloor,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    created_at: Timestamp,
-    signature: DetachedObjectSignature,
+    pub created_at: Timestamp,
+    pub signature: DetachedObjectSignature,
 }
 
-impl TryFrom<RealmStateSnapshotWire> for RealmStateSnapshot {
+impl TryFrom<SnapshotManifest> for RealmStateSnapshot {
     type Error = WireError;
 
-    fn try_from(wire: RealmStateSnapshotWire) -> Result<Self> {
+    fn try_from(wire: SnapshotManifest) -> Result<Self> {
+        if wire.total_entry_count != 0 || wire.page_digests != [page_hash(&[])?] {
+            return Err(invalid_page());
+        }
+        wire.assemble(Vec::new())
+    }
+}
+
+impl SnapshotManifest {
+    pub(super) fn assemble(
+        self,
+        current_state_entries: Vec<CurrentState>,
+    ) -> Result<RealmStateSnapshot> {
+        let wire = self;
         let history_basis = wire
             .history_basis
             .map(|basis| {
@@ -185,12 +205,7 @@ impl TryFrom<RealmStateSnapshotWire> for RealmStateSnapshot {
                 })
             })
             .transpose()?;
-        let current_state_entries = wire
-            .current_state_entries
-            .iter()
-            .map(|entry| entry.materialize_for_realm(&wire.realm_id))
-            .collect::<Result<Vec<_>>>()?;
-        Ok(Self {
+        Ok(RealmStateSnapshot {
             snapshot_id: wire.snapshot_id,
             realm_id: wire.realm_id,
             governance_generation: wire.governance_generation,
@@ -220,6 +235,20 @@ impl RealmStateSnapshot {
     /// Source completeness at the declared cut remains the governor's duty.
     pub fn validate_purpose(&self) -> Result<()> {
         let reject = || WireError::Protocol("snapshot purpose or history coverage mismatch".into());
+        let mut unique_heads = std::collections::BTreeSet::new();
+        let mut unique_floors = std::collections::BTreeSet::new();
+        if self
+            .visible_stream_heads
+            .iter()
+            .any(|h| !unique_heads.insert(&h.stream_ref))
+            || self
+                .retention_and_history_floor
+                .stream_floors
+                .iter()
+                .any(|f| !unique_floors.insert(&f.stream_ref))
+        {
+            return Err(reject());
+        }
         let basis = match (&self.purpose, &self.history_basis) {
             (RealmSnapshotPurpose::FullRecovery, None)
                 if self

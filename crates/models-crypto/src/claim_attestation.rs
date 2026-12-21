@@ -24,7 +24,7 @@ pub fn validate_record(
         || attestation.claim_id.as_str() != record.claim_id
         || attestation.keypackage_ref.as_str() != record.keypackage_ref
         || attestation.actor_id != record.actor_id
-        || attestation.claim_request_id != receipt.claim_request_id
+        || attestation.claim_request_token != receipt.claim_request_token
         || attestation.request_digest != receipt.request_digest
         || attestation.issuer_station_id != receipt.destination_id
         || attestation.source_station_id != receipt.source_id

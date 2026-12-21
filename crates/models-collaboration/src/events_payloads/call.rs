@@ -258,7 +258,6 @@ impl CallCaptureFailureReasonCode {
     pub const MEDIA_SOURCE_UNAVAILABLE: &'static str = "media_source_unavailable";
     pub const STORAGE_FAILED: &'static str = "storage_failed";
     pub const POLICY_REVOKED: &'static str = "policy_revoked";
-    pub const CONSENT_WITHDRAWN: &'static str = "consent_withdrawn";
     pub const INTEGRITY_FAILED: &'static str = "integrity_failed";
 
     pub fn new(value: impl Into<String>) -> Result<Self> {

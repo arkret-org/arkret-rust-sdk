@@ -2363,10 +2363,6 @@
       "schema": "search-service.schema.json#/$defs/encrypted_index_manifest"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/productivity/file_transfer.rs::BlindIndexQuery",
-      "schema": "search-service.schema.json#/$defs/blind_index_query"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/productivity/remarks.rs::ContactRemark",
       "schema": "contact-remark.schema.json"
     },
@@ -3091,7 +3087,7 @@
       "schema": "realm-authority-bundle.schema.json"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshot",
+      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::SnapshotManifest",
       "schema": "realm-state-snapshot.schema.json"
     },
     {
@@ -4595,12 +4591,36 @@
       "rust_type": "crates/models-kernel/src/device_pairing.rs::DevicePairingCandidatePop",
       "schema": "device-pairing.schema.json#/$defs/device_pairing_candidate_pop",
       "comparison": "exact"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/snapshot_pages.rs::SnapshotPage",
+      "schema": "realm-state-snapshot.schema.json#/$defs/snapshot_page"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/snapshot_pages.rs::SnapshotFirst",
+      "schema": "realm-state-snapshot.schema.json#/$defs/signed_snapshot_first_response_body"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentMessageRevision",
+      "schema": "current-state.schema.json#/$defs/current_message_revision"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/interop.rs::ProviderDirectoryProof",
+      "schema": "mimi-interop.schema.json#/$defs/provider_directory_proof"
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinFinalityRequestBody",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_join_finality_request_body"
     }
   ],
   "exemptions": [
     {
       "rust_type": "crates/models-identity/src/handle.rs::Handle",
       "reason": "struct-level serde conversion/transparent representation is not an object field set"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshot",
+      "reason": "Local materialized state has custom serialization to SnapshotManifest. Its expanded rows never appear in the manifest."
     }
   ]
 }

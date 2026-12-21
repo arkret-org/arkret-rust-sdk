@@ -148,7 +148,7 @@ fn freeze() -> Replay {
     let mut claim = KeyPackageClaimAttestation {
         issuer_station_id: original.service_id.clone(),
         source_station_id: original.service_id.clone(),
-        claim_request_id: request.claim_request_id.clone(),
+        claim_request_token: request.claim_request_token.clone(),
         request_digest: hash('f'),
         claim_id: request.claim_id.clone(),
         intended_scope: request.effective_scope.clone(),
@@ -269,7 +269,7 @@ fn replay(frozen: Replay) {
     ));
     assert_eq!(&request.recipient_id, g1);
     assert_eq!(claim.claim_id, request.claim_id);
-    assert_eq!(claim.claim_request_id, request.claim_request_id);
+    assert_eq!(claim.claim_request_token, request.claim_request_token);
     assert_eq!(claim.keypackage_ref, request.keypackage_ref);
     assert_eq!(claim.intended_scope, request.effective_scope);
     verify_keypackage_claim_attestation(&claim, g1, &original).unwrap();

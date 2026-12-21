@@ -28,6 +28,8 @@ mod organization_genesis;
 pub use organization_genesis::*;
 mod realm_authority;
 pub use realm_authority::*;
+mod snapshot_pages;
+pub use snapshot_pages::*;
 mod snapshots;
 pub use snapshots::*;
 mod admission;

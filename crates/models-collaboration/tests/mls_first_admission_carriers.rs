@@ -81,7 +81,6 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
                 .unwrap_err(),
         );
         let peer = PeerAuthorityForwardEventRequestBody {
-            claim_issuer_resolution: None,
             endpoint_auth_bundles: Vec::new(),
             branch: AuthorityForwardBranch::AuthorityForward,
             session_anchor_at: None,

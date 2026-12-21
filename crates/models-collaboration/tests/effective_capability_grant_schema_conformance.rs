@@ -81,6 +81,7 @@ fn grant() -> Value {
 
 fn grant_list() -> Value {
     json!({
+        "has_more": false,
         "grants": [{
             "grant": grant(),
             "revision": {

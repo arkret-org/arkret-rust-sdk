@@ -384,7 +384,7 @@ fn sign_delivery_body(mut value: Value) -> Value {
                 stream_ref: commit.stream_ref.clone(),
                 stream_position: 2,
             },
-            revision: CurrentRevision {
+            revision_anchor: CurrentRevision {
                 commit_id: StreamCommitId::from_digest([10; 32]),
                 stream_position: 3,
             },

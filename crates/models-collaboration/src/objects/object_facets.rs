@@ -9,8 +9,7 @@ use serde_json::Value;
 
 use crate::events_payloads::ContentBlock;
 use crate::objects::productivity::{
-    BlindIndexQuery, EncryptedIndexManifest, PinAddPayload, PinRemovePayload, PinReorderPayload,
-    SearchPolicy,
+    EncryptedIndexManifest, PinAddPayload, PinRemovePayload, PinReorderPayload, SearchPolicy,
 };
 
 /// Counterpart for `spec/v1/artifacts/schemas/pin.schema.json`.
@@ -31,7 +30,6 @@ impl Pin {
 #[serde(untagged)]
 pub enum StationSearchArtifacts {
     EncryptedIndexManifest(EncryptedIndexManifest),
-    BlindIndexQuery(BlindIndexQuery),
     SearchPolicy(SearchPolicy),
 }
 

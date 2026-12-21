@@ -15,7 +15,7 @@ const BACKUP: &str = "ak:backup:01964137-1000-7000-8000-000000000001";
 fn challenge(delete: bool) -> Value {
     let now = arkret_canonical::Timestamp::now();
     let mut value = json!({
-        "challenge_id":"AAAAAAAAAAAAAAAAAAAAAA", "challenge":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "challenge_token":"AAAAAAAAAAAAAAAAAAAAAA", "challenge":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "operation": if delete {"ak.self.keys.backup.command.erase.v1"} else {"ak.self.keys.backup.command.unlock.v1"},
         "account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"},
         "backup_id":BACKUP, "audience":null, "service_id":"ak:did_core:web:station.example",

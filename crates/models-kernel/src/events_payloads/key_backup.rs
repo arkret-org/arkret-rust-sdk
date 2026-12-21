@@ -185,7 +185,7 @@ impl UnsignedKeyBackupActiveSeries {
     /// receivers. The unsigned typestate serializes exactly like the signed
     /// wire record except that `signature_proof.signature` does not exist yet.
     pub fn signing_payload_bytes(&self) -> Result<Vec<u8>> {
-        Ok(canonical::canonical_json_bytes(self)?)
+        Ok(arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1, self)?)
     }
 
     pub fn attach_signature(self, signature: Base64UrlString) -> Result<KeyBackupActiveSeries> {
@@ -228,7 +228,7 @@ impl KeyBackupActiveSeries {
             .and_then(Value::as_object_mut)
             .ok_or_else(|| WireError::Protocol("missing active series proof".into()))?
             .remove("signature");
-        Ok(canonical::canonical_json_bytes(&value)?)
+        Ok(arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1, &value)?)
     }
 }
 
@@ -530,7 +530,7 @@ impl UnsignedRealmActorKeyBackupActiveSeries {
     }
 
     pub fn signing_payload_bytes(&self) -> Result<Vec<u8>> {
-        Ok(canonical::canonical_json_bytes(&self.unsigned())?)
+        Ok(arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1, &self.unsigned())?)
     }
 
     pub fn attach_signature(self, signature: Base64UrlString) -> Result<KeyBackupActiveSeries> {
@@ -631,9 +631,14 @@ mod tests {
     #[test]
     fn signing_payload_binds_source_commit_ref_and_excludes_only_signature() {
         let record = record();
-        let unsigned: Value =
-            arkret_canonical::from_canonical_json_slice(&record.signing_payload_bytes().unwrap())
-                .unwrap();
+        let unsigned: Value = arkret_canonical::from_canonical_json_slice(
+            record
+                .signing_payload_bytes()
+                .unwrap()
+                .strip_prefix(b"ak.key_backup_active_series_signature.v1\n")
+                .unwrap(),
+        )
+        .unwrap();
         assert_eq!(
             unsigned["source_commit_ref"]["stream_commit_id"],
             record

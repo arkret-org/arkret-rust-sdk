@@ -245,7 +245,6 @@ fn organization_genesis(
     let mut submission = EventAdmissionSubmission::new(event.clone());
     submission.approval_signatures = Some(vec![approval]);
     let request = PeerAuthorityForwardEventRequestBody {
-        claim_issuer_resolution: None,
         endpoint_auth_bundles: Vec::new(),
         branch: AuthorityForwardBranch::AuthorityForward,
         session_anchor_at: None,

@@ -214,7 +214,7 @@ mod tests {
         let fixture = fixture();
         let admission = &fixture["native_put_response"]["admission"];
         let mut value = serde_json::json!({
-            "challenge_id":"AAAAAAAAAAAAAAAAAAAAAA", "challenge":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "challenge_token":"AAAAAAAAAAAAAAAAAAAAAA", "challenge":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
             "operation":"ak.self.keys.backup.command.unlock.v1", "backup_id":admission["backup_id"],
             "audience":"https://station.example", "service_id":admission["service_id"],"request_id":"ak:request:01964137-0000-7000-8000-000000000002",
             "issued_at":"2026-11-14T12:00:00.000Z", "expires_at":"2026-11-14T12:05:00.000Z",
@@ -363,7 +363,7 @@ mod tests {
             object.remove(key);
         }
         object.insert(
-            "challenge_id".into(),
+            "challenge_token".into(),
             serde_json::json!("AAAAAAAAAAAAAAAAAAAAAA"),
         );
         object.insert(
@@ -388,11 +388,11 @@ mod tests {
         verify_current_device_backup_unlock_proof(&proof, &challenge, &method, &public).unwrap();
         assert_eq!(
             arkret_canonical::canonical::sha256_digest(proof.signing_payload_bytes().unwrap()),
-            "sha256:d99f49c31c6a4c9e2170b2b84208f6ef6e6b67aff8019543b789cfabf3d39c95"
+            "sha256:d1c487eb76fa780bc8f210aaaa3c6fe95b2fb6883d2b509be0f9e4bf6e487d04"
         );
         assert_eq!(
             proof.signature_proof.signature.as_str(),
-            "qdCXiQe3L3a-Upu-32rNsaxaiD91H1qOn0YFi8j5lOSQVyr2Y_uNvVJme-P4SyxEiLpHn2Q5vW2YAYMv3qJvAA"
+            "kPU0gc_YygWUKFudkAAek_hZeJgxuQ0edvaCNkOctiuyNNWIFYOPYJlRfJjhVlFHmbO_YCQSiPQhSao_0giLAw"
         );
         let mut changed = challenge;
         changed.challenge =
@@ -479,7 +479,7 @@ mod tests {
             object.remove(key);
         }
         object.insert(
-            "challenge_id".into(),
+            "challenge_token".into(),
             serde_json::json!("AAAAAAAAAAAAAAAAAAAAAA"),
         );
         object.insert(

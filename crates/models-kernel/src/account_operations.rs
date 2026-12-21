@@ -172,7 +172,6 @@ pub fn validate_account_profile_submission(submission: &EventAdmissionSubmission
     let event = &submission.event;
     if submission.approval_signatures.is_some()
         || submission.mls_join_admission_receipt.is_some()
-        || submission.mls_join_timeout_compensation.is_some()
         || submission.mls_group_state_material.is_some()
         || event.executed_by.is_some()
         || event.authorization_ref.is_some()

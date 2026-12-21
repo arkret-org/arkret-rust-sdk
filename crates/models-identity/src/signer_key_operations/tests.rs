@@ -41,7 +41,7 @@ fn public_key() -> Base64UrlString {
 /// by it without the two coordinates naming one commit twice.
 fn resolved_key(authorization: CommittedEventRef, revision_position: u64) -> ResolvedSignerKey {
     ResolvedSignerKey {
-        revision: CurrentRevision {
+        revision_anchor: CurrentRevision {
             commit_id: StreamCommitId::from_digest([0xfe; 32]),
             stream_position: revision_position,
         },

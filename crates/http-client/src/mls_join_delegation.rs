@@ -10,11 +10,6 @@ pub async fn submit_reserved_membership(
     author_key: &[u8; 32],
     now: Timestamp,
 ) -> crate::Result<arkret_wire::AuthoritySubmitResponseBody> {
-    if submission.wire().mls_join_timeout_compensation.is_some() {
-        return Err(crate::Error::Protocol(
-            "timeout escrow is private to the current governor".into(),
-        ));
-    }
     verify_reserved_membership_author(submission.wire(), author_key, now)?;
     client.submit_event(submission).await
 }

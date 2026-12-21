@@ -27,7 +27,7 @@ fn terminal_claim_signature_binds_original_result_and_actual_station_history() {
             arkret_wire::DomainSeparationId::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1,
         )
         .unwrap(),
-        claim_request_id: attestation.claim_request_id.clone(),
+        claim_request_token: attestation.claim_request_token.clone(),
         request_digest: attestation.request_digest.clone(),
         terminal_state: KeyPackageClaimTerminalState::NeverClaimed,
         keypackage_refs: None,
@@ -128,7 +128,7 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
     let mut durable = RecipientMlsDurableReceipt {
         claim_id: attestation.claim_id.clone(),
         domain: NonEmptyString::new(DomainSeparationId::MLS_RECIPIENT_DURABLE_RECEIPT_V1).unwrap(),
-        claim_request_id: attestation.claim_request_id.clone(),
+        claim_request_token: attestation.claim_request_token.clone(),
         keypackage_ref: NonEmptyString::new(arkret_canonical::sha256_digest(b"package")).unwrap(),
         recipient: RecipientMlsDurableSigner::RealmDevice {
             recipient_actor_id: actor.clone(),
@@ -559,7 +559,7 @@ pub(super) fn signed_two_page_roster() -> (
         endpoint_bundle_id: Some(entry.endpoint_bundle_id.clone()),
         issuer_station_id: station.clone(),
         source_station_id: station,
-        claim_request_id: Base64UrlString::new("0123456789012345678901").unwrap(),
+        claim_request_token: Base64UrlString::new("0123456789012345678901").unwrap(),
         request_digest: Hash::new(arkret_canonical::sha256_digest(b"original command")).unwrap(),
         claim_id: KeypackageClaimId::new(
             "ak:keypackage_claim:01904100-0000-7000-8000-000000000073",
@@ -1063,7 +1063,7 @@ fn sidecar_add_attestation_preserves_exact_scope_and_historical_signature_checks
     wrong.expires_at = wrong.claimed_at;
     assert!(wrong.validate_shape().is_err());
     wrong = attestation.clone();
-    wrong.claim_request_id = Base64UrlString::new("AQ").unwrap();
+    wrong.claim_request_token = Base64UrlString::new("AQ").unwrap();
     assert!(wrong.validate_shape().is_err());
     wrong = attestation.clone();
     wrong.issuer_station_id =

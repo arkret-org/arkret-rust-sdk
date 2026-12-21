@@ -63,7 +63,7 @@ pub fn validate_account_data_key(key: &str) -> Result<()> {
             && base64url_decode(part)
                 .is_ok_and(|bytes| bytes.len() == 32 && base64url_encode(&bytes) == part)
     };
-    let parameter = || tail.strip_prefix(':').ok_or_else(invalid);
+    let parameter = || tail.strip_prefix('.').ok_or_else(invalid);
     let valid = match namespace {
         K::AccountInviteDelivery | K::AccountHolderQuarantine => false,
         K::AccountBlocklist
@@ -74,7 +74,7 @@ pub fn validate_account_data_key(key: &str) -> Result<()> {
         | K::PresenceVisibility
         | K::ProfilePrivateFields
         | K::PushRules
-        | K::ReadReceiptPreferences => tail.is_empty(),
+        | K::ReadReceiptPreference => tail.is_empty(),
         K::ContactsRealm | K::TagsRealm => tail
             .strip_prefix('.')
             .is_some_and(|v| RealmId::new(v.to_owned()).is_ok()),
@@ -82,20 +82,20 @@ pub fn validate_account_data_key(key: &str) -> Result<()> {
         K::NotificationsInbox => tail
             .strip_prefix('.')
             .is_some_and(|v| NotificationProjectionId::new(v.to_owned()).is_ok()),
-        K::ScheduledSendV1 => ScheduledSendId::new(parameter()?.to_owned()).is_ok(),
-        K::FileTransferV1 | K::SnoozeV1 | K::SearchIndexManifestV1 => derived(parameter()?),
-        K::SavedV1 => parameter()?
-            .split_once(':')
+        K::ScheduledSend => ScheduledSendId::new(parameter()?.to_owned()).is_ok(),
+        K::FileTransfer | K::Snooze | K::SearchIndexManifest => derived(parameter()?),
+        K::SavedItem => parameter()?
+            .split_once('.')
             .is_some_and(|(collection, target)| derived(collection) && derived(target)),
-        K::RemindersV1 => {
+        K::Reminder => {
             let id = parameter()?;
             !id.is_empty()
                 && id
                     .bytes()
                     .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
         }
-        K::DraftV1 => {
-            let mut parts = parameter()?.split(':');
+        K::Draft => {
+            let mut parts = parameter()?.split('.');
             let kind = parts.next();
             let target = parts.next();
             let slot = parts.next();
@@ -114,9 +114,9 @@ pub fn validate_account_data_key(key: &str) -> Result<()> {
                     _ => false,
                 }
         }
-        K::SidecarViewStateV1 => {
-            let (controller, coordinates) = parameter()?.split_once(':').ok_or_else(invalid)?;
-            let (realm, strand) = coordinates.rsplit_once(":ak:strand:").ok_or_else(invalid)?;
+        K::SidecarViewState => {
+            let (controller, coordinates) = parameter()?.split_once('.').ok_or_else(invalid)?;
+            let (realm, strand) = coordinates.rsplit_once(".ak:strand:").ok_or_else(invalid)?;
             derived(controller)
                 && RealmId::new(realm.to_owned()).is_ok()
                 && StrandId::new(format!("ak:strand:{strand}")).is_ok()
@@ -374,7 +374,7 @@ mod tests {
 
     #[test]
     fn account_data_value_accepts_registered_multi_segment_private_key() {
-        let account_data_key = "ak.saved.v1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA";
+        let account_data_key = "ak.saved_item.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA";
         let envelope = seal_account_data_value_with_nonce(
             &[17u8; 32],
             &actor(),
@@ -398,11 +398,11 @@ mod tests {
             "ak.contacts.realm",
             "ak.contacts.actor.raw",
             "ak.notifications.inbox.raw",
-            "ak.saved.v1:a:b",
-            "ak.scheduled_send.v1:id",
+            "ak.saved_item.a.b",
+            "ak.scheduled_send.id",
             "ak.tags.realm.x",
-            "ak.sidecar.view_state.v1:missing",
-            "ak.draft.v1:message:bad:compose",
+            "ak.sidecar.view_state.missing",
+            "ak.draft.message.bad.compose",
         ] {
             assert!(
                 derive_account_data_value_key(&[0; 32], &actor(), key).is_err(),

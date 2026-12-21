@@ -969,7 +969,7 @@ fn high_profile() -> FreshnessProfile {
         risk_tier: crate::binding::DidFreshnessRiskTier::High,
         did_method_selector: vec!["*".to_owned()],
         fresh_for_ms: Some(3_600_000),
-        hard_expiry_ms: Some(86_400_000),
+        hard_ttl_ms: Some(86_400_000),
     }
 }
 

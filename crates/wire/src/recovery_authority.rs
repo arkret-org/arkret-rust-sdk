@@ -278,7 +278,7 @@ fn recovery_completion_attestation_signing_bytes(
         "new_device_generation": &body.new_device_generation,
         "completed_at": crate::canonical::format_timestamp_canonical(body.completed_at),
     });
-    Ok(arkret_canonical::canonical::canonical_json_bytes(&value)?)
+    Ok(arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_COMPLETION_ATTESTATION_SIGNATURE_V1, &value)?)
 }
 
 #[cfg(test)]

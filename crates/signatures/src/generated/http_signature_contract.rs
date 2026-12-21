@@ -58,11 +58,11 @@ const SERVICE_TO_SERVICE_V1_CONDITIONAL_COMPONENTS:
     },
     HttpSignatureConditionalComponentDescriptor {
         component: "provider-id",
-        condition: "the operation requires MIMI provider authentication",
+        condition: "every MIMI POST including ak.open.mimi.identifier.read.lookup.v1",
     },
     HttpSignatureConditionalComponentDescriptor {
         component: "mimi-room-uri",
-        condition: "the MIMI provider operation addresses a room",
+        condition: "MIMI strand update, strand notify, message submit or key material request",
     },
 ];
 const CLIENT_SESSION_POP_V1_CONDITIONAL_COMPONENTS:
@@ -174,6 +174,7 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.peer.mimi.strand.command.notify.v1",
             "ak.peer.mimi.strand.command.update.v1",
             "ak.peer.mls.claim_finality.read.resolve.v1",
+            "ak.peer.mls.join_finality.read.resolve.v1",
             "ak.peer.mls.group_state_material.read.resolve.v1",
             "ak.peer.mls.recovery_scope.command.reconcile.v1",
             "ak.peer.mls.removal_target.read.resolve.v1",

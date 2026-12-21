@@ -23,7 +23,6 @@ use arkret_wire::{
 };
 pub use organization_genesis::*;
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 
 /// Account delivery and ordinary Station replication have distinct selectors.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

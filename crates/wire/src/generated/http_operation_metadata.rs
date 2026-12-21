@@ -2,7 +2,7 @@
 // Generator: tools/generate-http-operation-metadata.py
 // Input: registry/contract-registry.json
 // Input: openapi/arkret-service-api.openapi.yaml
-// Entries: operations=193, response_shapes=33, default_responses=3, idempotency_carriers=32
+// Entries: operations=194, response_shapes=33, default_responses=4, idempotency_carriers=35
 
 // Used by:
 // - ak.self.recovery_session.proof.command.submit.v1
@@ -611,6 +611,7 @@ const RESPONSES_200_B6FA66FCDFEC: &[HttpResponseDescriptor] = &[
 // - ak.peer.current_state.read.exact.v1
 // - ak.peer.mimi.consent.command.update.v1
 // - ak.peer.mls.group_state_material.read.resolve.v1
+// - ak.peer.mls.join_finality.read.resolve.v1
 // - ak.peer.mls.recovery_scope.command.reconcile.v1
 // - ak.peer.mls.removal_target.read.resolve.v1
 // - ak.peer.realm_actor.material.read.resolve.v1
@@ -1098,6 +1099,7 @@ impl ServiceOperationId {
             Self::PeerMimiStrandCommandUpdateV1 => RESPONSES_200_FE702134D355,
             Self::PeerMlsClaimFinalityReadResolveV1 => RESPONSES_200_FE702134D355,
             Self::PeerMlsGroupStateMaterialReadResolveV1 => RESPONSES_200_C1DE4475F324,
+            Self::PeerMlsJoinFinalityReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::PeerMlsRecoveryScopeCommandReconcileV1 => RESPONSES_200_C1DE4475F324,
             Self::PeerMlsRemovalTargetReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::PeerMlsRosterAuthorityReadResolveV1 => RESPONSES_200_6E00FF76980C,
@@ -1227,6 +1229,7 @@ impl ServiceOperationId {
     pub fn http_default_response(self) -> Option<HttpDefaultResponseDescriptor> {
         match self {
             Self::PeerMlsClaimFinalityReadResolveV1 => Some(default_problem()),
+            Self::PeerMlsJoinFinalityReadResolveV1 => Some(default_problem()),
             Self::SelfKeysKeypackageDisposalReadResolveV1 => Some(default_problem()),
             Self::SelfMlsJoinReceiptCommandIssueV1 => Some(default_problem()),
             _ => None,
@@ -1266,7 +1269,16 @@ impl ServiceOperationId {
             Self::PeerMimiConsentCommandRequestV1 => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
+            Self::PeerMimiConsentCommandUpdateV1 => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
             Self::PeerMimiKeyMaterialExchangeRequestV1 => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            Self::PeerMimiMessageCommandSubmitV1 => {
+                Some(IdempotencyCarrier::Header("Idempotency-Key"))
+            }
+            Self::PeerMimiStrandCommandUpdateV1 => {
                 Some(IdempotencyCarrier::Header("Idempotency-Key"))
             }
             Self::SelfAccountDataEntryCommandDismissV1 => {

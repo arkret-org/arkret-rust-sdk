@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: profiles/conformance-profiles.json
-// Entries: profile_ids=75
+// Entries: profile_ids=73
 
 use serde::{Deserialize, Serialize};
 
@@ -69,9 +69,7 @@ pub enum ProfileId {
     PushGatewayBlindWakeupV1,
     PushGatewayV1,
     PushGatewayVisibleNotificationV1,
-    SearchBlindIndexV1,
     SearchClientIndexV1,
-    SearchForwardPrivateV1,
     SidecarV1,
     SignalMessageStreamV1,
     SignalPeerRelayV1,
@@ -186,9 +184,7 @@ impl ProfileId {
         Self::PushGatewayBlindWakeupV1,
         Self::PushGatewayV1,
         Self::PushGatewayVisibleNotificationV1,
-        Self::SearchBlindIndexV1,
         Self::SearchClientIndexV1,
-        Self::SearchForwardPrivateV1,
         Self::SidecarV1,
         Self::SignalMessageStreamV1,
         Self::SignalPeerRelayV1,
@@ -280,9 +276,7 @@ impl ProfileId {
     pub const PUSH_GATEWAY_V1: &'static str = "ak.profile.push_gateway.v1";
     pub const PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1: &'static str =
         "ak.profile.push_gateway.visible_notification.v1";
-    pub const SEARCH_BLIND_INDEX_V1: &'static str = "ak.profile.search.blind_index.v1";
     pub const SEARCH_CLIENT_INDEX_V1: &'static str = "ak.profile.search.client_index.v1";
-    pub const SEARCH_FORWARD_PRIVATE_V1: &'static str = "ak.profile.search.forward_private.v1";
     pub const SIDECAR_V1: &'static str = "ak.profile.sidecar.v1";
     pub const SIGNAL_MESSAGE_STREAM_V1: &'static str = "ak.profile.signal_message_stream.v1";
     pub const SIGNAL_PEER_RELAY_V1: &'static str = "ak.profile.signal_peer_relay.v1";
@@ -361,9 +355,7 @@ impl ProfileId {
             Self::PushGatewayBlindWakeupV1 => Self::PUSH_GATEWAY_BLIND_WAKEUP_V1,
             Self::PushGatewayV1 => Self::PUSH_GATEWAY_V1,
             Self::PushGatewayVisibleNotificationV1 => Self::PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1,
-            Self::SearchBlindIndexV1 => Self::SEARCH_BLIND_INDEX_V1,
             Self::SearchClientIndexV1 => Self::SEARCH_CLIENT_INDEX_V1,
-            Self::SearchForwardPrivateV1 => Self::SEARCH_FORWARD_PRIVATE_V1,
             Self::SidecarV1 => Self::SIDECAR_V1,
             Self::SignalMessageStreamV1 => Self::SIGNAL_MESSAGE_STREAM_V1,
             Self::SignalPeerRelayV1 => Self::SIGNAL_PEER_RELAY_V1,
@@ -441,9 +433,7 @@ impl ProfileId {
             Self::PushGatewayBlindWakeupV1 => ProfileRole::Gateway,
             Self::PushGatewayV1 => ProfileRole::Gateway,
             Self::PushGatewayVisibleNotificationV1 => ProfileRole::Gateway,
-            Self::SearchBlindIndexV1 => ProfileRole::Server,
             Self::SearchClientIndexV1 => ProfileRole::Client,
-            Self::SearchForwardPrivateV1 => ProfileRole::Server,
             Self::SidecarV1 => ProfileRole::Server,
             Self::SignalMessageStreamV1 => ProfileRole::Client,
             Self::SignalPeerRelayV1 => ProfileRole::Server,
@@ -538,9 +528,7 @@ impl ProfileId {
             Self::PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1 => {
                 Some(Self::PushGatewayVisibleNotificationV1)
             }
-            Self::SEARCH_BLIND_INDEX_V1 => Some(Self::SearchBlindIndexV1),
             Self::SEARCH_CLIENT_INDEX_V1 => Some(Self::SearchClientIndexV1),
-            Self::SEARCH_FORWARD_PRIVATE_V1 => Some(Self::SearchForwardPrivateV1),
             Self::SIDECAR_V1 => Some(Self::SidecarV1),
             Self::SIGNAL_MESSAGE_STREAM_V1 => Some(Self::SignalMessageStreamV1),
             Self::SIGNAL_PEER_RELAY_V1 => Some(Self::SignalPeerRelayV1),

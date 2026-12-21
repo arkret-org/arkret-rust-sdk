@@ -5,8 +5,8 @@ use super::*;
 pub(super) struct RecipientMlsDurableReceiptWire {
     pub(super) domain: NonEmptyString,
     pub(super) claim_id: KeypackageClaimId,
-    #[serde(with = "arkret_wire::claim_request_id")]
-    pub(super) claim_request_id: Base64UrlString,
+    #[serde(with = "arkret_wire::claim_request_token")]
+    pub(super) claim_request_token: Base64UrlString,
 
     pub(super) keypackage_ref: NonEmptyString,
     #[serde(
@@ -120,7 +120,7 @@ impl Serialize for RecipientMlsDurableReceipt {
         RecipientMlsDurableReceiptWire {
             claim_id: self.claim_id.clone(),
             domain: self.domain.clone(),
-            claim_request_id: self.claim_request_id.clone(),
+            claim_request_token: self.claim_request_token.clone(),
             keypackage_ref: self.keypackage_ref.clone(),
             recipient_account_id,
             recipient_actor_id,
@@ -186,7 +186,7 @@ impl<'de> Deserialize<'de> for RecipientMlsDurableReceipt {
         let receipt = Self {
             domain: wire.domain,
             claim_id: wire.claim_id,
-            claim_request_id: wire.claim_request_id,
+            claim_request_token: wire.claim_request_token,
             keypackage_ref: wire.keypackage_ref,
             recipient,
             recipient_id: wire.recipient_id,

@@ -276,6 +276,24 @@ impl SelfRealmJoinPrepareResponseBody {
 
 impl PeerRealmJoinBootstrapRequestBody {
     pub fn validate_selectors(&self) -> Result<()> {
+        match (&self.cursor, &self.snapshot_id, self.governance_generation) {
+            (None, None, None) => (),
+            (Some(cursor), Some(_), Some(_))
+                if self.content_intent.is_none()
+                    && cursor.strip_prefix("ak:cursor:").is_some_and(|s| {
+                        (1..=5462).contains(&s.len())
+                            && s.bytes()
+                                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+                    }) =>
+            {
+                ()
+            }
+            _ => {
+                return Err(WireError::Protocol(
+                    "incomplete or mixed bootstrap continuation".into(),
+                ));
+            }
+        }
         if let Some(stream) = &self.history_stream_ref
             && (stream.realm_id() != Some(&self.realm_id)
                 || !matches!(stream, StreamRef::Realm { .. }))
@@ -330,12 +348,10 @@ impl PeerRealmJoinBootstrapRequestBody {
     }
 }
 
-/// The verified current authority answers a bootstrap with one signed snapshot
-/// with the authorized stream heads supplied by that signed snapshot.
+/// Local assembled result. Persist all pages. Peer transport uses PeerBootstrapFirst
+/// followed by PeerBootstrapPage, never this storage representation.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-// Field declaration order is byte-for-byte the `properties` order of
-// `realm-join-intake.schema.json#/$defs/peer_bootstrap_response_body`.
 pub struct PeerRealmJoinBootstrapResponseBody {
     pub request_id: RequestId,
     pub authority_bundle: RealmAuthorityBundle,
@@ -345,6 +361,7 @@ pub struct PeerRealmJoinBootstrapResponseBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub producer_signer_fact: Option<crate::authority_commit::HistoricalProducerSignerFact>,
+    #[serde(with = "arkret_wire::stored_snapshot")]
     pub snapshot: RealmStateSnapshot,
 }
 
@@ -483,11 +500,34 @@ impl OwnedAgentContentResponseBody {
     }
 }
 
-/// Both registered forms of the authenticated peer bootstrap response.
+/// First member response carries evidence once. Page-only replies cannot create authority.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeerBootstrapFirst {
+    pub request_id: RequestId,
+    pub authority_bundle: RealmAuthorityBundle,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub producer_signer_fact: Option<crate::authority_commit::HistoricalProducerSignerFact>,
+    pub snapshot: arkret_wire::SnapshotFirst,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeerBootstrapPage {
+    pub request_id: RequestId,
+    pub snapshot_page: arkret_wire::SnapshotPage,
+}
+
+/// All registered forms of the authenticated peer bootstrap response.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum PeerRealmJoinBootstrapOutcome {
-    Snapshot(Box<PeerRealmJoinBootstrapResponseBody>),
+    Snapshot(Box<PeerBootstrapFirst>),
+    Page(Box<PeerBootstrapPage>),
     Content(Box<OwnedAgentContentResponseBody>),
 }
 

@@ -37,14 +37,12 @@ fn authority() -> MimiDirectoryAuthority {
     authority_with(document())
 }
 fn sign(mut directory: ProviderDirectory) -> ProviderDirectory {
-    directory.proof.0.payload_digest = Some(directory.payload_digest().unwrap());
-    let jws = arkret_signatures::sign_ed25519_detached_jws(
-        &key(),
-        &directory.proof_binding_bytes().unwrap(),
-    )
-    .unwrap();
-    directory.proof.0.signature = Some(jws.split_once("..").unwrap().1.to_owned());
-    directory.proof.0.jws = None;
+    directory.proof.payload_digest = directory.payload_digest().unwrap();
+    use ed25519_dalek::Signer;
+    let sig = key().sign(&directory.proof_binding_bytes().unwrap());
+    directory.proof.signature =
+        arkret_wire::Base64UrlString::new(arkret_canonical::base64url_encode(sig.to_bytes()))
+            .unwrap();
     directory
 }
 fn directory() -> ProviderDirectory {
@@ -136,7 +134,8 @@ fn projection_only_and_adjacent_context_signatures_are_not_directory_proofs() {
         &value.unsigned_projection_bytes().unwrap(),
     )
     .unwrap();
-    value.proof.0.signature = Some(jws.split_once("..").unwrap().1.to_owned());
+    value.proof.signature =
+        arkret_wire::Base64UrlString::new(jws.split_once("..").unwrap().1).unwrap();
     assert!(!accepts(value));
     let mut value = directory();
     let mut binding: serde_json::Value =
@@ -147,7 +146,8 @@ fn projection_only_and_adjacent_context_signatures_are_not_directory_proofs() {
         &arkret_canonical::canonical_json_bytes(&binding).unwrap(),
     )
     .unwrap();
-    value.proof.0.signature = Some(jws.split_once("..").unwrap().1.to_owned());
+    value.proof.signature =
+        arkret_wire::Base64UrlString::new(jws.split_once("..").unwrap().1).unwrap();
     assert!(!accepts(value));
 }
 
@@ -197,11 +197,11 @@ fn current_assertion_authority_and_requested_bindings_are_independent() {
 fn fresh_signed_metadata_is_required_and_cannot_be_rewritten() {
     for seconds in [-301, 1] {
         let mut value = directory();
-        value.proof.0.created_at = now() + jiff::SignedDuration::from_secs(seconds);
+        value.proof.created_at = now() + jiff::SignedDuration::from_secs(seconds);
         assert!(!accepts(sign(value)));
     }
     let mut value = directory();
-    value.proof.0.created_at = now() - jiff::SignedDuration::from_secs(300);
+    value.proof.created_at = now() - jiff::SignedDuration::from_secs(300);
     assert!(accepts(sign(value)));
 }
 

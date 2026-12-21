@@ -415,7 +415,7 @@ fn independently_signed_recovery_source() -> (
             )
             .unwrap(),
             authorization_ref: authorization.clone(),
-            revision: CurrentRevision {
+            revision_anchor: CurrentRevision {
                 commit_id: authorization.commit_id,
                 stream_position: 2,
             },

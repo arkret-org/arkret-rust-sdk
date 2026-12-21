@@ -1255,7 +1255,10 @@ fn generate_profile_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         })
         .collect::<Result<Vec<_>>>()?;
     let profile_pattern = Regex::new(r"ak\.profile\.[A-Za-z0-9_.-]+\.v[0-9]+")?;
-    let source_text = serde_json::to_string(&artifact.value)?;
+    // A candidate alone does not introduce a claimable implementation role.
+    let mut claims = artifact.value.clone();
+    claims.as_object_mut().context("profile document must be an object")?.remove("candidate_profiles");
+    let source_text = serde_json::to_string(&claims)?;
     let body_ids = profile_pattern
         .find_iter(&source_text)
         .map(|matched| matched.as_str().to_owned())

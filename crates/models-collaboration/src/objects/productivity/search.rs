@@ -4,17 +4,12 @@ use super::*;
 pub enum SearchProfileRef {
     #[serde(rename = "ak.profile.search.client_index.v1")]
     ClientIndex,
-    #[serde(rename = "ak.profile.search.blind_index.v1")]
-    BlindIndex,
-    #[serde(rename = "ak.profile.search.forward_private.v1")]
-    ForwardPrivate,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SearchDataClass {
     EncryptedIndex,
-    BlindTokens,
     Plaintext,
     ReversibleSummary,
 }
@@ -24,14 +19,6 @@ pub enum SearchDataClass {
 pub enum SearchRevocationBehavior {
     FailClosed,
     DropStale,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SearchLeakageClass {
-    DeterministicToken,
-    ForwardPrivate,
-    AccessHiding,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,18 +39,6 @@ pub struct SearchPolicy {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub revocation_behavior: Option<SearchRevocationBehavior>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub leakage_class: Option<SearchLeakageClass>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub token_rotation_cadence_ms: Option<u64>,
 }
 
 impl SearchPolicy {
@@ -76,58 +51,43 @@ impl SearchPolicy {
                 "search_policy.data_classes must not be empty".to_owned(),
             ));
         }
-        let forward_private_enabled = self
-            .enabled_profile_refs
-            .contains(&SearchProfileRef::ForwardPrivate);
-        if forward_private_enabled
-            && !self
-                .enabled_profile_refs
-                .contains(&SearchProfileRef::BlindIndex)
-        {
-            return Err(WireError::Protocol(
-                "search_policy forward_private profile requires the blind_index profile".to_owned(),
-            ));
-        }
-        let leakage_class = self
-            .leakage_class
-            .unwrap_or(SearchLeakageClass::DeterministicToken);
-        if leakage_class == SearchLeakageClass::AccessHiding {
-            return Err(WireError::Protocol(
-                "search_policy.leakage_class access_hiding requires an explicit access-hiding profile"
-                    .to_owned(),
-            ));
-        }
-        if forward_private_enabled && leakage_class != SearchLeakageClass::ForwardPrivate {
-            return Err(WireError::Protocol(
-                "search_policy forward_private profile requires leakage_class forward_private"
-                    .to_owned(),
-            ));
-        }
-        if leakage_class == SearchLeakageClass::ForwardPrivate && !forward_private_enabled {
-            return Err(WireError::Protocol(
-                "search_policy leakage_class forward_private requires the forward_private profile"
-                    .to_owned(),
-            ));
-        }
-        if forward_private_enabled && self.token_rotation_cadence_ms.is_none() {
-            return Err(WireError::Protocol(
-                "search_policy forward_private profile requires token_rotation_cadence_ms"
-                    .to_owned(),
-            ));
-        }
         Ok(())
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EncryptedShardRef {
     pub shard_key: String,
     pub blob_ref: BlobRef,
+    pub format_id: String,
+    pub key_base64url: String,
+    pub nonce_base64url: String,
+}
+
+impl std::fmt::Debug for EncryptedShardRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EncryptedShardRef")
+            .field("format_id", &self.format_id)
+            .finish_non_exhaustive()
+    }
 }
 
 impl EncryptedShardRef {
     pub fn validate(&self) -> Result<()> {
+        if !self.format_id.starts_with(|c: char| c.is_ascii_lowercase())
+            || self.format_id.len() > 64
+            || !self
+                .format_id
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
+            || arkret_canonical::base64url_decode(&self.key_base64url)?.len() != 32
+            || arkret_canonical::base64url_decode(&self.nonce_base64url)?.len() != 24
+        {
+            return Err(WireError::Protocol(
+                "invalid private shard format or key material".into(),
+            ));
+        }
         if !looks_derived_key(&self.shard_key) {
             return Err(WireError::Protocol(
                 "encrypted shard shard_key must be an opaque derived key".to_owned(),

@@ -14,10 +14,11 @@
 //! Move.
 
 use arkret_models_kernel::governance::realm_join_intake::{
-    PeerRealmJoinBootstrapRequestBody, PeerRealmJoinBootstrapResponseBody,
-    PeerRealmJoinPreviewRequestBody, PeerRealmJoinPreviewResponseBody,
-    SelfRealmJoinPrepareRequestBody, SelfRealmJoinPrepareResponseBody,
-    SelfRealmJoinPreviewRequestBody, SelfRealmJoinPreviewResponseBody,
+    PeerBootstrapFirst, PeerBootstrapPage, PeerRealmJoinBootstrapRequestBody,
+    PeerRealmJoinBootstrapResponseBody, PeerRealmJoinPreviewRequestBody,
+    PeerRealmJoinPreviewResponseBody, SelfRealmJoinPrepareRequestBody,
+    SelfRealmJoinPrepareResponseBody, SelfRealmJoinPreviewRequestBody,
+    SelfRealmJoinPreviewResponseBody,
 };
 use arkret_wire::ServiceOperationId as Operation;
 
@@ -80,9 +81,51 @@ impl Client {
         &self,
         request: &PeerRealmJoinBootstrapRequestBody,
     ) -> Result<PeerRealmJoinBootstrapResponseBody> {
-        let outcome: PeerRealmJoinBootstrapResponseBody = self
+        request.validate_selectors()?;
+        if request.cursor.is_some() || request.content_intent.is_some() {
+            return Err(crate::Error::Protocol(
+                "expected initial membership bootstrap".into(),
+            ));
+        }
+        let first: PeerBootstrapFirst = self
             .send_operation(Operation::PeerRealmJoinReadBootstrapV1, request)
             .await?;
+        if first.request_id != request.request_id
+            || first.snapshot.manifest.realm_id != request.realm_id
+        {
+            return Err(crate::Error::Protocol(
+                "wrong bootstrap request or realm".into(),
+            ));
+        }
+        let generation = first.snapshot.manifest.governance_generation;
+        let mut assembly = first.snapshot.start()?;
+        while let Some((id, cursor)) = assembly.continuation()? {
+            let mut continuation = request.clone();
+            continuation.cursor = Some(cursor.to_owned());
+            continuation.snapshot_id = Some(id.clone());
+            continuation.governance_generation = Some(generation);
+            let response: PeerBootstrapPage = self
+                .send_operation(Operation::PeerRealmJoinReadBootstrapV1, &continuation)
+                .await?;
+            if response.request_id != continuation.request_id {
+                return Err(crate::Error::Protocol(
+                    "wrong bootstrap continuation request".into(),
+                ));
+            }
+            assembly.push(response.snapshot_page)?;
+        }
+        let outcome = PeerRealmJoinBootstrapResponseBody {
+            request_id: first.request_id,
+            authority_bundle: first.authority_bundle,
+            producer_signer_fact: first.producer_signer_fact,
+            snapshot: assembly.finish()?,
+        };
+        outcome.validate_genesis_producer_fact()?;
+        if request.history_stream_ref.is_some() {
+            request.validate_history_snapshot(&outcome.snapshot)?;
+        } else {
+            outcome.snapshot.require_full_recovery()?;
+        }
         Ok(outcome)
     }
 }

@@ -65,6 +65,10 @@ impl MlsCreatorBootstrapReadyReceipt {
 #[serde(deny_unknown_fields)]
 pub struct MlsCreatorBootstrapVerifiedAbsence {
     pub(super) accepted_create: Box<MlsCreatorBootstrapAcceptedCreate>,
+    #[serde(
+        serialize_with = "arkret_wire::stored_snapshot::serialize",
+        deserialize_with = "restore_boxed_snapshot"
+    )]
     pub(super) current_snapshot: Box<arkret_wire::RealmStateSnapshot>,
 }
 
@@ -518,6 +522,10 @@ pub enum MlsCreatorBootstrapRecord {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         closed_attempts: Vec<MlsCreatorBootstrapRejection>,
         accepted_create: Box<MlsCreatorBootstrapAcceptedCreate>,
+        #[serde(
+            serialize_with = "arkret_wire::stored_snapshot::serialize",
+            deserialize_with = "restore_boxed_snapshot"
+        )]
         genesis_absence: Box<arkret_wire::RealmStateSnapshot>,
     },
     GovernanceResultPinned {
@@ -525,6 +533,10 @@ pub enum MlsCreatorBootstrapRecord {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         closed_attempts: Vec<MlsCreatorBootstrapRejection>,
         accepted_create: Box<MlsCreatorBootstrapAcceptedCreate>,
+        #[serde(
+            serialize_with = "arkret_wire::stored_snapshot::serialize",
+            deserialize_with = "restore_boxed_snapshot"
+        )]
         genesis_absence: Box<arkret_wire::RealmStateSnapshot>,
         governance_evidence: Box<MlsCreatorBootstrapGovernanceEvidence>,
     },
@@ -533,6 +545,10 @@ pub enum MlsCreatorBootstrapRecord {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         closed_attempts: Vec<MlsCreatorBootstrapRejection>,
         accepted_create: Box<MlsCreatorBootstrapAcceptedCreate>,
+        #[serde(
+            serialize_with = "arkret_wire::stored_snapshot::serialize",
+            deserialize_with = "restore_boxed_snapshot"
+        )]
         genesis_absence: Box<arkret_wire::RealmStateSnapshot>,
         governance_evidence: Box<MlsCreatorBootstrapGovernanceEvidence>,
         epoch_zero: Box<MlsCreatorBootstrapEpochZero>,
@@ -542,6 +558,10 @@ pub enum MlsCreatorBootstrapRecord {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         closed_attempts: Vec<MlsCreatorBootstrapRejection>,
         accepted_create: Box<MlsCreatorBootstrapAcceptedCreate>,
+        #[serde(
+            serialize_with = "arkret_wire::stored_snapshot::serialize",
+            deserialize_with = "restore_boxed_snapshot"
+        )]
         genesis_absence: Box<arkret_wire::RealmStateSnapshot>,
         governance_evidence: Box<MlsCreatorBootstrapGovernanceEvidence>,
         epoch_zero: Box<MlsCreatorBootstrapEpochZero>,
@@ -552,6 +572,10 @@ pub enum MlsCreatorBootstrapRecord {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         closed_attempts: Vec<MlsCreatorBootstrapRejection>,
         accepted_create: Box<MlsCreatorBootstrapAcceptedCreate>,
+        #[serde(
+            serialize_with = "arkret_wire::stored_snapshot::serialize",
+            deserialize_with = "restore_boxed_snapshot"
+        )]
         genesis_absence: Box<arkret_wire::RealmStateSnapshot>,
         governance_evidence: Box<MlsCreatorBootstrapGovernanceEvidence>,
         epoch_zero: Box<MlsCreatorBootstrapEpochZero>,
@@ -563,6 +587,10 @@ pub enum MlsCreatorBootstrapRecord {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         closed_attempts: Vec<MlsCreatorBootstrapRejection>,
         accepted_create: Box<MlsCreatorBootstrapAcceptedCreate>,
+        #[serde(
+            serialize_with = "arkret_wire::stored_snapshot::serialize",
+            deserialize_with = "restore_boxed_snapshot"
+        )]
         genesis_absence: Box<arkret_wire::RealmStateSnapshot>,
         governance_evidence: Box<MlsCreatorBootstrapGovernanceEvidence>,
         epoch_zero: Box<MlsCreatorBootstrapEpochZero>,
@@ -575,6 +603,10 @@ pub enum MlsCreatorBootstrapRecord {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         closed_attempts: Vec<MlsCreatorBootstrapRejection>,
         accepted_create: Box<MlsCreatorBootstrapAcceptedCreate>,
+        #[serde(
+            serialize_with = "arkret_wire::stored_snapshot::serialize",
+            deserialize_with = "restore_boxed_snapshot"
+        )]
         genesis_absence: Box<arkret_wire::RealmStateSnapshot>,
         governance_evidence: Box<MlsCreatorBootstrapGovernanceEvidence>,
         epoch_zero: Box<MlsCreatorBootstrapEpochZero>,
@@ -598,4 +630,10 @@ pub enum MlsCreatorBootstrapRecord {
         intent: Box<MlsCreatorBootstrapIntent>,
         diagnostic: Box<MlsCreatorBootstrapQuarantine>,
     },
+}
+
+fn restore_boxed_snapshot<'de, D: serde::Deserializer<'de>>(
+    de: D,
+) -> std::result::Result<Box<arkret_wire::RealmStateSnapshot>, D::Error> {
+    arkret_wire::stored_snapshot::deserialize(de).map(Box::new)
 }

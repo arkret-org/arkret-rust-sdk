@@ -211,7 +211,7 @@ mod tests {
             envelope_digest: call_invitation_envelope_digest(envelope).unwrap(),
             expires_at: envelope.expires_at,
             proof: CallInvitationProof {
-                verification_method: envelope.proof.verification_method.to_string(),
+                verification_method: envelope.proof.verification_method.clone(),
                 signature: String::new(),
             },
         };
@@ -269,7 +269,7 @@ mod tests {
             evaluated_at: now(),
             expires_at: now() + jiff::SignedDuration::from_secs(30),
             proof: CallInvitationAdmissionProof {
-                verification_method: method.to_string(),
+                verification_method: method.clone(),
                 signature: String::new(),
             },
         };

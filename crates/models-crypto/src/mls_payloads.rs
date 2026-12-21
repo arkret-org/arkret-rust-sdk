@@ -505,7 +505,7 @@ pub struct MlsCommitPayload {
     next_epoch: u64,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    covers_key_access_revision: u64,
+    covered_key_access_revision: u64,
     commit_base64url: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     commit_message_ref: Option<BlobRef>,
@@ -528,7 +528,7 @@ struct MlsCommitPayloadWire {
     #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
     next_epoch: u64,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    covers_key_access_revision: u64,
+    covered_key_access_revision: u64,
     commit_base64url: String,
     #[serde(
         default,
@@ -559,7 +559,7 @@ impl<'de> Deserialize<'de> for MlsCommitPayload {
             base_group_state_ref: wire.base_group_state_ref,
             previous_epoch: wire.previous_epoch,
             next_epoch: wire.next_epoch,
-            covers_key_access_revision: wire.covers_key_access_revision,
+            covered_key_access_revision: wire.covered_key_access_revision,
             commit_base64url: wire.commit_base64url,
             commit_message_ref: wire.commit_message_ref,
             commit_digest,
@@ -576,7 +576,7 @@ impl<'de> Deserialize<'de> for MlsCommitPayload {
 impl MlsCommitPayload {
     pub fn new(
         base_group_state_ref: EventId,
-        covers_key_access_revision: u64,
+        covered_key_access_revision: u64,
         commit: &MlsCommitEnvelope,
         governance_binding: MlsGovernanceBindingPayload,
         group_info_ref: BlobRef,
@@ -593,7 +593,7 @@ impl MlsCommitPayload {
             base_group_state_ref,
             previous_epoch: governance_binding.previous_epoch(),
             next_epoch: governance_binding.next_epoch(),
-            covers_key_access_revision,
+            covered_key_access_revision,
             commit_base64url: commit.commit.clone(),
             commit_message_ref: None,
             commit_digest: commit.commit_digest.clone(),
@@ -619,7 +619,7 @@ impl MlsCommitPayload {
         if self.previous_epoch != self.governance_binding.previous_epoch()
             || self.next_epoch != self.governance_binding.next_epoch()
             || self.governance_binding.base_group_state_ref() != Some(&self.base_group_state_ref)
-            || self.covers_key_access_revision < self.governance_binding.key_access_revision()
+            || self.covered_key_access_revision < self.governance_binding.key_access_revision()
         {
             return protocol("MLS Commit coordinates differ from governance_binding");
         }
@@ -666,8 +666,8 @@ impl MlsCommitPayload {
     pub const fn next_epoch(&self) -> u64 {
         self.next_epoch
     }
-    pub const fn covers_key_access_revision(&self) -> u64 {
-        self.covers_key_access_revision
+    pub const fn covered_key_access_revision(&self) -> u64 {
+        self.covered_key_access_revision
     }
     pub fn commit_base64url(&self) -> &str {
         &self.commit_base64url

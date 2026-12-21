@@ -817,7 +817,10 @@ impl KeyBackup {
             .and_then(Value::as_object_mut)
             .ok_or_else(|| WireError::Protocol("missing key backup signature_proof".to_owned()))?
             .remove("signature");
-        Ok(arkret_canonical::canonical_json_bytes(&value)?)
+        Ok(arkret_canonical::canonical::signature_transcript(
+            arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_SIGNATURE_V1,
+            &value,
+        )?)
     }
 }
 

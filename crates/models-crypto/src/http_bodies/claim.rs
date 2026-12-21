@@ -4,8 +4,8 @@ use super::*;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesClaimRequestBody {
-    #[serde(with = "arkret_wire::claim_request_id")]
-    pub claim_request_id: Base64UrlString,
+    #[serde(with = "arkret_wire::claim_request_token")]
+    pub claim_request_token: Base64UrlString,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -117,7 +117,7 @@ pub struct KeyPackagesClaimRequestBody {
 impl KeyPackagesClaimRequestBody {
     pub fn unsigned_request(&self) -> PeerKeyPackagesClaimFields {
         PeerKeyPackagesClaimFields {
-            claim_request_id: self.claim_request_id.clone(),
+            claim_request_token: self.claim_request_token.clone(),
             target_account_id: self.target_account_id.clone(),
             target_actor_id: self.target_actor_id.clone(),
             requester_account_id: self.requester_account_id.clone(),
@@ -224,8 +224,8 @@ pub(super) fn validate_key_packages_claim_request_shape(
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeyPackageClaimReceipt {
-    #[serde(with = "arkret_wire::claim_request_id")]
-    pub claim_request_id: Base64UrlString,
+    #[serde(with = "arkret_wire::claim_request_token")]
+    pub claim_request_token: Base64UrlString,
     pub request_digest: Hash,
     pub claims_digest: Hash,
     pub source_id: DidCoreId,
@@ -247,8 +247,8 @@ pub struct PeerKeyPackageClaimReceipt {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesClaimResponseBody {
-    #[serde(with = "arkret_wire::claim_request_id")]
-    pub claim_request_id: Base64UrlString,
+    #[serde(with = "arkret_wire::claim_request_token")]
+    pub claim_request_token: Base64UrlString,
     #[serde(deserialize_with = "deserialize_keypackage_nonempty")]
     pub claims: Vec<KeyPackageClaimRecord>,
     pub claim_receipt: PeerKeyPackageClaimReceipt,
@@ -273,7 +273,7 @@ impl KeyPackagesClaimResponseBody {
         let digest = arkret_canonical::canonical_sha256(original)
             .map_err(|_| PeerKeyPackageClaimShapeError::InvalidClaimOutcome)?;
         if receipt.request_digest.as_str() != digest
-            || receipt.claim_request_id != original.claim_request_id
+            || receipt.claim_request_token != original.claim_request_token
             || receipt.source_id != original.service_binding.source_id
             || receipt.destination_id != original.service_binding.destination_id
             || receipt.expires_at > original.expires_at
@@ -293,7 +293,7 @@ impl KeyPackagesClaimResponseBody {
     /// cannot express by itself.
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
         validate_key_packages_claim_outcome_shape(
-            &self.claim_request_id,
+            &self.claim_request_token,
             &self.claims,
             &self.claim_receipt,
         )
@@ -301,12 +301,12 @@ impl KeyPackagesClaimResponseBody {
 }
 
 pub(super) fn validate_key_packages_claim_outcome_shape(
-    claim_request_id: &Base64UrlString,
+    claim_request_token: &Base64UrlString,
     claims: &[KeyPackageClaimRecord],
     receipt: &PeerKeyPackageClaimReceipt,
 ) -> Result<(), PeerKeyPackageClaimShapeError> {
     if claims.is_empty()
-        || claim_request_id != &receipt.claim_request_id
+        || claim_request_token != &receipt.claim_request_token
         || receipt.claimed_at >= receipt.expires_at
         || claims
             .iter()
@@ -347,14 +347,14 @@ pub struct KeyPackagesClaimQueryRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeyPackagesClaimQueryRequestBody {
-    #[serde(with = "arkret_wire::claim_request_id")]
-    pub claim_request_id: Base64UrlString,
+    #[serde(with = "arkret_wire::claim_request_token")]
+    pub claim_request_token: Base64UrlString,
     pub request_digest: Hash,
 }
 
 impl PeerKeyPackagesClaimQueryRequestBody {
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
-        if !(22..=128).contains(&self.claim_request_id.as_str().len()) {
+        if !(22..=128).contains(&self.claim_request_token.as_str().len()) {
             return Err(PeerKeyPackageClaimShapeError::InvalidClaimRequestId);
         }
         Ok(())

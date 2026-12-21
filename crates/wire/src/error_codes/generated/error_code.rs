@@ -1117,7 +1117,7 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "An optimistic concurrency precondition failed because the authority-committed current state or stream head no longer equals the submitted expectation. The caller must read current state and create a new signed Event; exact retry retains the original identity.",
+        description: "Private CAS conflict for registered account data, push installation or Agent settlement operations. Only the corresponding account data contract may disclose current_entry to its authorized owner. Shared stream submissions use failed_precondition.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ClaimFailed,

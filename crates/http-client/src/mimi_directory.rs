@@ -77,7 +77,6 @@ impl DirectoryReadBinding {
         }
         let (controller, fragment) = directory
             .proof
-            .0
             .verification_method
             .as_str()
             .split_once('#')
@@ -90,7 +89,7 @@ impl DirectoryReadBinding {
             &self.service_id,
         )
         .map_err(protocol)?;
-        let age = now.duration_since(directory.proof.0.created_at);
+        let age = now.duration_since(directory.proof.created_at);
         if age < jiff::SignedDuration::ZERO || age > self.max_age {
             return Err(protocol(
                 "directory proof is outside the explicit freshness window",
@@ -168,10 +167,11 @@ impl MimiDirectoryAuthority {
         now: Timestamp,
     ) -> Result<VerifiedProviderDirectory> {
         let bytes = self.binding.validate(&directory, provider, features, now)?;
-        arkret_signatures::service_resolution::verify_service_payload_proof(
+        arkret_signatures::service_resolution::verify_provider_directory_signature(
             &self.binding.service_id,
             &self.document,
-            &directory.proof.0,
+            &directory.proof.verification_method,
+            directory.proof.signature.as_str(),
             &bytes,
         )
         .map_err(protocol)?;

@@ -532,6 +532,7 @@ fn validate_present_current_states_for_scope(
             effective_stream_head,
             current_state: entry,
             attribution: None,
+            carrier_event_ref: None,
         } = result
         else {
             unreachable!("present results validated above")

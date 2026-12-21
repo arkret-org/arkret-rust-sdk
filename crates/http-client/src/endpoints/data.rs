@@ -730,7 +730,7 @@ impl Client {
         self.send_operation_with_options(
             Operation::SelfKeysKeypackagesCommandClaimV1,
             request,
-            &ClientRequestOptions::new().idempotency_key(request.claim_request_id.as_str()),
+            &ClientRequestOptions::new().idempotency_key(request.claim_request_token.as_str()),
         )
         .await
     }

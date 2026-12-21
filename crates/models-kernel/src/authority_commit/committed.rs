@@ -46,10 +46,6 @@ impl CommittedEventSubmission {
         self.event_submission.validate()?;
         if self.event_submission.approval_signatures.is_some()
             || self.event_submission.mls_join_admission_receipt.is_some()
-            || self
-                .event_submission
-                .mls_join_timeout_compensation
-                .is_some()
         {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,
@@ -369,11 +365,9 @@ impl MembershipCompensationUnitSubmission {
     pub fn validate(&self) -> Result<()> {
         self.event_submission.validate()?;
         self.membership_compensation_evidence.validate()?;
-        let comp = &self
-            .membership_compensation_evidence
-            .mls_join_timeout_compensation;
+
         let event = &self.event_submission.event;
-        // The executor signs this distinct Event after escrow. The private
+        // The executor signs this distinct Event after expiry. The private
         // opening commits its full envelope, including that producer proof.
         event.verify_event_id_matches_content_with_digest_suite(
             event.event_id.digest_suite_code().digest_suite(),
@@ -384,11 +378,8 @@ impl MembershipCompensationUnitSubmission {
                 != Some(arkret_wire::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1)
             || event.producer_proof.is_none()
             || !event.payload.contains_key("member_actor_id")
-            // A leave envelope is neither an MLS Remove Proposal nor a Commit.
-            // Only the authority holding the MLS original can check that digest.
-            || comp.remove_proposal_or_commit_digest.as_str()
-                == arkret_canonical::canonical_sha256(event)?
-            || event.scope_ref.as_realm_scope() != Some(&comp.realm_id)
+            || event.scope_ref.as_realm_scope().is_none()
+            || event.payload.get("member_actor_id") != Some(&serde_json::to_value(&event.actor_id)?)
             || event
                 .payload
                 .get("membership")
@@ -396,7 +387,7 @@ impl MembershipCompensationUnitSubmission {
                 != Some("leave")
         {
             return Err(WireError::Protocol(
-                "compensation must execute the G-escrowed mls_join_timeout_compensation".into(),
+                "compensation must execute the reserved self leave".into(),
             ));
         }
         Ok(())
@@ -672,13 +663,6 @@ pub fn validate_producer_agent_evidence_presence(
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerAuthorityForwardEventRequestBody {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub claim_issuer_resolution:
-        Option<Box<arkret_models_identity::AuthenticatedServiceResolution>>,
     #[serde(rename = "submission_kind")]
     pub branch: AuthorityForwardBranch,
     /// Authenticated lineage origin for session-based forwarding. Absence

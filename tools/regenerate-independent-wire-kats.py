@@ -93,7 +93,7 @@ def native_backup_unlock(_data):
     for manager in (False, True):
         name = 'manager' if manager else 'device'
         challenge = {
-            'challenge_id': 'AAAAAAAAAAAAAAAAAAAAAA',
+            'challenge_token': 'AAAAAAAAAAAAAAAAAAAAAA',
             'challenge': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
             'operation': 'ak.self.keys.backup.command.unlock.v1',
             'backup_id': admission['backup_id'], 'audience': 'https://station.example',
@@ -115,7 +115,7 @@ def native_backup_unlock(_data):
                   else fixture['native_packet']['signature_proof']['verification_method'])
         proof.update(schema='ak.schema.key_backup_unlock_proof.v1', backup_kind='secret_storage',
                      signature_proof={'verification_method': method, 'signature_algorithm': 'Ed25519'})
-        transcript = canonical(proof)
+        transcript = b'ak.key_backup_unlock_proof_signature.v1\n' + canonical(proof)
         key = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(fixture['test_material'][name + '_seed_hex']))
         result['cases'][name] = {'challenge': challenge, 'preimage_utf8': transcript.decode(),
                                  'transcript_digest': digest(transcript), 'signature': b64(key.sign(transcript))}

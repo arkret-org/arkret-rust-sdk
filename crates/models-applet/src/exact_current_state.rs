@@ -222,6 +222,7 @@ pub enum ExactCurrentStateSelector {
     AppletRegistration(AppletRegistrationExactCurrentSelector),
     Policy(PolicyExactCurrentSelector),
     CalendarScheduleSource(CalendarScheduleSourceExactSelector),
+    MessageRevision(MessageRevisionSelector),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -541,7 +542,8 @@ impl ExactCurrentStateSelector {
             | Self::Policy(_)
             | Self::AppletRegistration(_)
             | Self::CapabilityGrant(_)
-            | Self::CalendarScheduleSource(_) => Ok(()),
+            | Self::CalendarScheduleSource(_)
+            | Self::MessageRevision(_) => Ok(()),
         }
     }
 }
@@ -679,3 +681,24 @@ mod calendar_current_pair_tests;
 
 mod projection;
 pub use projection::*;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum MessageRevisionSelector {
+    MessageRevision { message_id: arkret_wire::MessageId },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum MessageRevisionValue {
+    Create(Box<arkret_models_collaboration::events_payloads::message::MessageCreatePayload>),
+    Revise(Box<arkret_models_collaboration::events_payloads::message::MessageRevisePayload>),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CurrentMessageRevision {
+    pub selector: MessageRevisionSelector,
+    pub revision: CurrentRevision,
+    pub value: MessageRevisionValue,
+}

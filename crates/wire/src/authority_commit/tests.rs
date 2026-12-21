@@ -1641,6 +1641,46 @@ fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
     let wire = serde_json::to_value(&snapshot).unwrap();
     assert!(wire["history_basis"].get("anchor_position").is_none());
     assert!(wire["history_basis"].get("anchor_commit_id").is_none());
+    assert!(wire.get("current_state_entries").is_none());
+    assert_eq!(wire["total_entry_count"], "0");
+    let mut manifest: SnapshotManifest = serde_json::from_value(wire.clone()).unwrap();
+    let core = crate::canonical::unsigned_value(&manifest, &["snapshot_id", "signature"]).unwrap();
+    manifest.snapshot_id = RealmSnapshotId::from_digest(arkret_canonical::sha256_bytes(
+        crate::canonical::canonical_json_bytes(&core).unwrap(),
+    ));
+    let page = SnapshotPage {
+        snapshot_id: manifest.snapshot_id.clone(),
+        page_index: 0,
+        entries: vec![],
+        next_cursor: None,
+    };
+    let first = SnapshotFirst {
+        manifest: manifest.clone(),
+        page: None,
+        next_cursor: Some("ak:cursor:YWJj".into()),
+    };
+    assert!(first.clone().start().unwrap().finish().is_err());
+    let mut state = first.clone().start().unwrap();
+    assert_eq!(
+        state.continuation().unwrap().unwrap().0,
+        &manifest.snapshot_id
+    );
+    let mut wrong = page.clone();
+    wrong.snapshot_id = RealmSnapshotId::from_digest([99; 32]);
+    assert!(state.push(wrong).is_err());
+    state.push(page.clone()).unwrap();
+    assert!(state.push(page.clone()).is_err());
+    let completed = state.finish().unwrap();
+    assert_eq!(completed.snapshot_id, manifest.snapshot_id);
+    let mut altered = first.clone();
+    altered.manifest.total_entry_count = 1;
+    assert!(altered.start().is_err());
+    let mut mixed = first;
+    mixed.page = Some(page);
+    assert!(mixed.start().is_err());
+    assert_eq!(snapshot_weight(0, 16, true).unwrap(), 150_857_264);
+    assert!(snapshot_weight(0, 17, false).is_err());
+    assert!(snapshot_weight(u64::MAX, 1, false).is_err());
     let decoded: RealmStateSnapshot = serde_json::from_value(wire.clone()).unwrap();
     assert_eq!(decoded, snapshot);
     let mut redundant = wire;

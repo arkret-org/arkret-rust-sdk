@@ -1,9 +1,9 @@
 use super::*;
 
 #[test]
-fn claim_request_id_bounds_apply_in_both_directions() {
+fn claim_request_token_bounds_apply_in_both_directions() {
     #[derive(serde::Serialize, serde::Deserialize)]
-    struct Claim(#[serde(with = "claim_request_id")] Base64UrlString);
+    struct Claim(#[serde(with = "claim_request_token")] Base64UrlString);
 
     for (length, accepted) in [(21, false), (22, true), (128, true), (129, false)] {
         let value = "A".repeat(length);

@@ -44,11 +44,11 @@ pub struct CallRecordingArtifact {
     )]
     #[serde(rename = "recording_initiator_capability_grant_id")]
     pub recording_initiator_capability_ref: Option<GrantId>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub deletion_audit: Option<CallRecordingDeletionAudit>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: Timestamp,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/call_state_payload`.

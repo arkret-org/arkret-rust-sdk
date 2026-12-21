@@ -147,7 +147,7 @@ pub struct AccountSubscribeFrame {
     pub cursor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub realms: Option<AccountSubscribeRealms>,
+    pub realms_page: Option<AccountSubscribeRealms>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub to_device: Option<DeviceMessagesGetResponseBody>,
@@ -291,7 +291,7 @@ impl AccountSubscribeFrame {
         if self.reconnect_after_ms == Some(0) {
             return Err(protocol_error("reconnect_after_ms must be positive"));
         }
-        if let Some(realms) = &self.realms {
+        if let Some(realms) = &self.realms_page {
             realms.validate()?;
         }
         if let Some(messages) = &self.to_device {
@@ -334,7 +334,7 @@ impl AccountSubscribeFrame {
         }
         let has_data = self.sidecar_windows.is_some()
             || self.sidecar_admissions.is_some()
-            || self.realms.is_some()
+            || self.realms_page.is_some()
             || self.to_device.is_some()
             || self.device_lists.is_some()
             || self.account_data.is_some()

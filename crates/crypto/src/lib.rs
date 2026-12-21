@@ -31,6 +31,8 @@ pub mod identity_root;
 pub mod key_commitment;
 #[cfg(feature = "aead")]
 pub mod mls_exporter;
+#[cfg(feature = "account-data")]
+pub mod search_shard;
 #[cfg(feature = "secret-share")]
 pub mod secret_share;
 #[cfg(feature = "sframe")]

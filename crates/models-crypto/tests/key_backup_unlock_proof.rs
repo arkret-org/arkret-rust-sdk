@@ -23,7 +23,7 @@ fn unlock_proof_roundtrips_both_closed_authority_branches() {
     let object = current.as_object_mut().unwrap();
     object.remove("recovery_session_id");
     object.insert("kind".into(), "current_device".into());
-    object.insert("challenge_id".into(), "AAAAAAAAAAAAAAAAAAAAAA".into());
+    object.insert("challenge_token".into(), "AAAAAAAAAAAAAAAAAAAAAA".into());
 
     for input in [recovery, current] {
         let proof: AccountKeyBackupUnlockProof = serde_json::from_value(input.clone()).unwrap();
@@ -56,7 +56,7 @@ fn unlock_proof_rejects_unknown_and_cross_branch_fields() {
 
     let mut current = recovery_fixture();
     current["kind"] = Value::String("current_device".into());
-    current["challenge_id"] = Value::String("AAAAAAAAAAAAAAAAAAAAAA".into());
+    current["challenge_token"] = Value::String("AAAAAAAAAAAAAAAAAAAAAA".into());
     current["nonce"] = Value::String("BBBBBBBBBBBBBBBBBBBBBB".into());
     assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(current).is_err());
 }
@@ -64,7 +64,7 @@ fn unlock_proof_rejects_unknown_and_cross_branch_fields() {
 #[test]
 fn delete_intent_transcript_includes_exact_challenge_and_null_reason() {
     let challenge: KeysBackupsDeleteChallenge = serde_json::from_value(json!({
-        "challenge_id": "AAAAAAAAAAAAAAAAAAAAAA",
+        "challenge_token": "AAAAAAAAAAAAAAAAAAAAAA",
         "challenge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "operation": "ak.self.keys.backup.command.erase.v1",
         "account_id": {
@@ -93,7 +93,7 @@ fn delete_intent_transcript_includes_exact_challenge_and_null_reason() {
     let expected = arkret_canonical::canonical_sha256(&transcript).unwrap();
     assert_eq!(
         challenge.delete_intent_digest(None).unwrap().as_str(),
-        "sha256:050593c51a57078ce920013dfe179876ebd28eb75f282854ed67fec96127a8ce"
+        "sha256:85f356a3b5251d04ab4b2303a139e0ba7aa3bd97aec871d517d51c1562ed3886"
     );
     assert_eq!(
         expected,

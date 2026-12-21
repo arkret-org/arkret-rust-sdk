@@ -704,3 +704,11 @@ mod tests;
 
 mod digest;
 pub use digest::*;
+
+/// Sign exactly one generated domain prefix (including its registered separator)
+/// followed by the canonical projection supplied by the carrier.
+pub fn signature_transcript<T: Serialize + ?Sized>(prefix: &[u8], value: &T) -> Result<Vec<u8>> {
+    let mut bytes = prefix.to_vec();
+    bytes.extend_from_slice(&canonical_json_bytes(value)?);
+    Ok(bytes)
+}

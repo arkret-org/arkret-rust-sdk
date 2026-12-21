@@ -38,8 +38,8 @@ fn deserialize_key_method<'de, D: serde::Deserializer<'de>>(
 pub struct KeyPackageClaimAttestation {
     pub issuer_station_id: DidCoreId,
     pub source_station_id: DidCoreId,
-    #[serde(with = "crate::claim_request_id")]
-    pub claim_request_id: Base64UrlString,
+    #[serde(with = "crate::claim_request_token")]
+    pub claim_request_token: Base64UrlString,
     pub request_digest: Hash,
     pub claim_id: KeypackageClaimId,
     pub intended_scope: ScopeRef,
@@ -88,7 +88,7 @@ impl KeyPackageClaimAttestation {
         let invalid = || WireError::Protocol("inconsistent KeyPackage claim attestation".into());
         if (self.leaf_allocation_digest.is_some() && self.target_membership_commit_id.is_none())
             || self.claimed_at >= self.expires_at
-            || !(22..=128).contains(&self.claim_request_id.as_str().len())
+            || !(22..=128).contains(&self.claim_request_token.as_str().len())
             || self.intended_scope.canonical_mls_group_id()? != self.mls_group_id
             || matches!(self.requester_actor_id, ActorId::Service { .. })
         {
@@ -354,6 +354,12 @@ pub struct MlsJoinReservation {
         deserialize_with = "deserialize_claim_max_count"
     )]
     pub post_join_claim_max_count: Option<u8>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub timeout_authorization: Option<MlsTimeoutAuthorization>,
     pub signature: KeyOperationSignature,
 }
 
@@ -374,8 +380,8 @@ pub struct MlsJoinReceiptIssueRequestBody {
     pub event: Event,
     pub reservation: Box<MlsJoinReservation>,
     pub commitment: Box<MlsJoinCommitment>,
-    #[serde(with = "crate::claim_request_id")]
-    pub claim_request_id: Base64UrlString,
+    #[serde(with = "crate::claim_request_token")]
+    pub claim_request_token: Base64UrlString,
 }
 
 impl MlsJoinReceiptIssueRequestBody {
@@ -421,6 +427,20 @@ impl MlsJoinDeviceCheck {
 impl MlsJoinReservation {
     /// Bind the original producer proof as well as the content-addressed membership proposal.
     pub fn verify_member_event(&self, event: &Event) -> Result<()> {
+        if self.timeout_authorization.is_some()
+            && (event.actor_id != self.target.actor_id
+                || self.target.actor_id.as_account_id().is_none()
+                || self.signature.kid.as_str() != self.target.verification_method.as_str())
+        {
+            return Err(WireError::Protocol(
+                "timeout authorization requires the original account and method".into(),
+            ));
+        }
+        if self.timeout_authorization.is_some() != self.post_join_claim_max_count.is_some() {
+            return Err(WireError::Protocol(
+                "timeout authorization must match single-use admission".into(),
+            ));
+        }
         if self.post_join_claim_max_count.is_some_and(|count| {
             count != 1
                 || !Uuid::parse_str(&self.admission_id)
@@ -588,120 +608,36 @@ impl MlsJoinAdmissionReceipt {
 
 use uuid::Uuid;
 
-/// G-escrowed pre-signed MLS join timeout compensation (`ak.mls_join_timeout_compensation.v1`).
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MlsTimeoutAuthorization {
+    LeaveIfNoAdmittedAddAndNoActiveLeaf,
+}
+
+/// Governor-private execution evidence. Authority comes from the signed reservation.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MlsJoinTimeoutCompensation {
-    pub realm_id: RealmId,
     pub join_commit_id: StreamCommitId,
-    pub allocated_leaf_index: u64,
-    pub keypackage_ref: Hash,
-    pub claim_id: KeypackageClaimId,
-    pub remove_proposal_or_commit_digest: Hash,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub governance_generation: u64,
+    pub group_state_event_id: EventId,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub expires_at: Timestamp,
-    pub verification_method: DidUrl,
-    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
-    pub signature: Base64UrlString,
+    pub checked_at: Timestamp,
+    pub admitted_add_count: u8,
+    pub active_leaf_count: u8,
 }
 
 impl MlsJoinTimeoutCompensation {
-    /// RFC 9420 Proposal with type remove (3), followed by the uint32 leaf index.
-    pub fn remove_proposal_digest(index: u32) -> Result<Hash> {
-        let mut proposal = [0u8; 6];
-        proposal[1] = 3;
-        proposal[2..].copy_from_slice(&index.to_be_bytes());
-        Ok(Hash::new(arkret_canonical::sha256_digest(proposal))?)
-    }
-
-    pub fn verify_post_join_claim(
-        &self,
-        receipt: &MlsJoinAdmissionReceipt,
-        join: &StreamCommitId,
-        claim: &KeyPackageClaimAttestation,
-        now: Timestamp,
-    ) -> Result<()> {
-        self.validate_post_join_binding(receipt, claim)?;
-        if &self.join_commit_id != join
-            || claim.claimed_at > now
-            || now >= claim.expires_at
-            || now >= self.expires_at
-        {
-            return Err(WireError::Protocol(
-                "escrow is not live for the accepted membership".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub(crate) fn validate_post_join_binding(
-        &self,
-        receipt: &MlsJoinAdmissionReceipt,
-        claim: &KeyPackageClaimAttestation,
-    ) -> Result<()> {
-        receipt.validate_linkage()?;
-        self.validate_shape()?;
-        let r = &receipt.reservation;
-        if r.post_join_claim_max_count != Some(1)
-            || self.realm_id != r.realm_id
-            || self.expires_at != r.expires_at
-            || claim.leaf_allocation_digest.is_some()
-            || claim.target_membership_commit_id.as_ref() != Some(&self.join_commit_id)
-            || claim.actor_id != r.target.actor_id
-            || claim.endpoint != r.target.endpoint
-            || claim.authorization_event_ref != r.target.authorization_event_ref
-            || claim.requester_actor_id != r.committer.actor_id
-            || claim.source_station_id != r.issuer_station_id
-            || claim.mls_group_id != r.effective_scope.canonical_mls_group_id()?
-            || claim.intended_scope != r.effective_scope
-            || self.claim_id != claim.claim_id
-            || self.keypackage_ref.as_str() != claim.keypackage_ref.as_str()
-            || claim.claimed_at < receipt.receipt.issued_at
-            || claim.claimed_at >= claim.expires_at
-            || claim.claimed_at >= self.expires_at
-        {
-            return Err(WireError::Protocol(
-                "escrow differs from the live post-join claim".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    /// Verify the RFC 9420 Remove proposal branch against the independently
-    /// allocated leaf. Generic carriers also transport Commit digests, whose
-    /// preimage is not derivable from a leaf index.
-    pub fn verify_remove_proposal(&self, expected_leaf: u32) -> Result<()> {
-        self.validate_shape()?;
-        if self.allocated_leaf_index != u64::from(expected_leaf)
-            || self.remove_proposal_or_commit_digest != Self::remove_proposal_digest(expected_leaf)?
-        {
-            return Err(WireError::Protocol(
-                "timeout compensation differs from the allocated Remove proposal".into(),
-            ));
-        }
-        Ok(())
-    }
-
     pub fn validate_shape(&self) -> Result<()> {
-        if self.allocated_leaf_index > u64::from(u32::MAX)
-            || !self.keypackage_ref.as_str().starts_with("sha256:")
-            || !self
-                .remove_proposal_or_commit_digest
-                .as_str()
-                .starts_with("sha256:")
-            || !arkret_canonical::serde_helpers::signature_64::valid(self.signature.as_str())
-        {
+        if self.admitted_add_count != 0 || self.active_leaf_count != 0 {
             return Err(WireError::Protocol(
-                "invalid MlsJoinTimeoutCompensation shape".into(),
+                "timeout requires zero admitted Adds and zero active leaves".into(),
             ));
         }
         Ok(())
-    }
-
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        self.validate_shape()?;
-        signing_bytes(self, DomainPrefix::AK_MLS_JOIN_TIMEOUT_COMPENSATION_V1)
     }
 }
 
@@ -711,6 +647,7 @@ impl MlsJoinTimeoutCompensation {
 pub enum MlsJoinClaimTerminalOutcome {
     AdmittedAdd,
     CompensatedTimeoutRemove,
+    Superseded,
 }
 
 /// G-signed verifiable join-claim terminal outcome (`ak.mls_join_claim_terminal_receipt.v1`).
@@ -755,5 +692,65 @@ impl MlsJoinClaimTerminalReceipt {
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
         self.validate_shape()?;
         signing_bytes(self, DomainPrefix::AK_MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1)
+    }
+}
+
+/// The reservation issuer queries its own accepted membership and attested claim.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MlsJoinFinalityRequestBody {
+    pub join_commit_id: StreamCommitId,
+    #[serde(deserialize_with = "crate::deserialize_bounded_non_typed_identifier")]
+    pub admission_id: String,
+    pub claim_attestation: KeyPackageClaimAttestation,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum MlsJoinFinalityResponseBody {
+    Terminal {
+        terminal_receipt: Box<MlsJoinClaimTerminalReceipt>,
+    },
+    Pending {
+        pending: ClaimFinalityPending,
+    },
+}
+
+impl MlsJoinFinalityRequestBody {
+    pub fn validate(&self) -> Result<()> {
+        self.claim_attestation.validate_shape()?;
+        if self.claim_attestation.target_membership_commit_id.as_ref() != Some(&self.join_commit_id)
+            || !Uuid::parse_str(&self.admission_id)
+                .is_ok_and(|id| id.to_string() == self.admission_id)
+        {
+            return Err(WireError::Protocol(
+                "join finality requires the original reservation and membership".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl MlsJoinFinalityResponseBody {
+    /// Structural binding only. The caller authenticates the governor before disposal.
+    pub fn validate_for_request(&self, request: &MlsJoinFinalityRequestBody) -> Result<()> {
+        request.validate()?;
+        if let Self::Terminal {
+            terminal_receipt: receipt,
+        } = self
+        {
+            receipt.validate_shape()?;
+            let claim = &request.claim_attestation;
+            if receipt.join_commit_id != request.join_commit_id
+                || receipt.claim_id != claim.claim_id
+                || receipt.keypackage_ref.as_str() != claim.keypackage_ref.as_str()
+                || Some(&receipt.realm_id) != claim.intended_scope.as_realm_scope()
+            {
+                return Err(WireError::Protocol(
+                    "terminal receipt does not cover the requested claim".into(),
+                ));
+            }
+        }
+        Ok(())
     }
 }

@@ -702,7 +702,7 @@ fn account_frame_field_order_matches_the_schema() {
     let frame: AccountSubscribeFrame = serde_json::from_value(json!({
         "kind": "delta",
         "cursor": "ak:cursor:abc",
-        "realms": {},
+        "realms_page": {},
         "to_device": {"deliveries": [], "has_more": false},
         "device_lists": {"changed_ids": [], "left_ids": []},
         "account_data": {"events": []},

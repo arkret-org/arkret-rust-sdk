@@ -43,7 +43,11 @@ fn every_present_false_or_timestamp_member_remains_in_the_exact_signed_envelope(
         .remove("signature");
     assert!(
         decoded.signing_payload_bytes().unwrap()
-            == arkret_canonical::canonical_json_bytes(&wire).unwrap(),
+            == [
+                b"ak.key_backup_signature.v1\n".as_slice(),
+                &arkret_canonical::canonical_json_bytes(&wire).unwrap()
+            ]
+            .concat(),
         "signature transcript changed its member set"
     );
 }

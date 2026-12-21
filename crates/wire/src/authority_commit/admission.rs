@@ -313,20 +313,6 @@ pub struct EventAdmissionSubmission {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
-    pub post_join_claim_attestation: Option<Box<crate::KeyPackageClaimAttestation>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
-    pub mls_join_timeout_compensation: Option<Box<crate::MlsJoinTimeoutCompensation>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
         deserialize_with = "crate::serde_helpers::deserialize_non_null_optional"
     )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
@@ -367,14 +353,6 @@ where
 impl EventAdmissionSubmission {
     /// Public first admission never carries the later private escrow.
     pub fn validate_initial_admission(&self) -> Result<()> {
-        if self.mls_join_timeout_compensation.is_some()
-            || self.post_join_claim_attestation.is_some()
-        {
-            return Err(WireError::ProtocolCode {
-                code: crate::ErrorCode::SchemaViolation,
-                message: "private escrow cannot accompany first admission".into(),
-            });
-        }
         self.validate()
     }
 
@@ -384,8 +362,6 @@ impl EventAdmissionSubmission {
             event,
             approval_signatures: None,
             mls_join_admission_receipt: None,
-            post_join_claim_attestation: None,
-            mls_join_timeout_compensation: None,
             mls_group_state_material: None,
             recovery_policy_approval: None,
             agent_runtime_key_claim: None,
@@ -456,39 +432,10 @@ impl EventAdmissionSubmission {
                 "approval_signatures must be omitted or non-empty".to_owned(),
             ));
         }
-        // The first membership submission establishes J. A claim and its
-        // escrowed compensation can only name that accepted Commit later.
-        if self.mls_join_timeout_compensation.is_some()
-            != self.post_join_claim_attestation.is_some()
-            || (self.post_join_claim_attestation.is_some()
-                && self.mls_join_admission_receipt.is_none())
-        {
-            return Err(WireError::ProtocolCode {
-                code: crate::ErrorCode::SchemaViolation,
-                message: "private escrow requires the original receipt, compensation and post-join claim together".into(),
-            });
-        }
         if let Some(receipt) = &self.mls_join_admission_receipt {
             receipt.validate_linkage()?;
             let r = &receipt.reservation;
             r.verify_member_event(&self.event)?;
-            if let (Some(comp), Some(claim)) = (
-                &self.mls_join_timeout_compensation,
-                &self.post_join_claim_attestation,
-            ) {
-                comp.validate_post_join_binding(receipt, claim)?;
-                if self
-                    .event
-                    .producer_proof
-                    .as_ref()
-                    .is_none_or(|proof| proof.verification_method != comp.verification_method)
-                    || receipt.commitment.claim_attestation.is_some()
-                {
-                    return Err(WireError::Protocol(
-                        "timeout compensation differs from the winning reservation".into(),
-                    ));
-                }
-            }
         }
         Ok(())
     }

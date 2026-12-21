@@ -147,15 +147,78 @@ impl Client {
         subject: &arkret_wire::ActorId,
     ) -> Result<arkret_models_kernel::governance::authorization::EffectiveGrantSnapshot> {
         subject.validate()?;
-        self.send_operation(
-            Operation::SelfAuthzEffectiveGrantReadResolveV1,
-            &arkret_wire::EffectiveGrantsRequestBody {
-                realm_id: realm.clone(),
-                subject_actor_id: Some(subject.clone()),
-                evaluation_at: None,
-            },
-        )
-        .await
+        let mut request = arkret_wire::EffectiveGrantsRequestBody {
+            realm_id: realm.clone(),
+            subject_actor_id: Some(subject.clone()),
+            evaluation_at: None,
+            cursor: None,
+            limit: None,
+        };
+        let mut result = self.effective_grants_page(&request).await?;
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(cursor) = result.next_cursor.take() {
+            if !seen.insert(cursor.clone()) {
+                return Err(crate::Error::Protocol(
+                    "repeated effective grant cursor".into(),
+                ));
+            }
+            request.cursor = Some(cursor);
+            let next = self.effective_grants_page(&request).await?;
+            if result.state_digest != next.state_digest
+                || result.evaluated_at != next.evaluated_at
+                || next.grants.is_empty()
+                || result
+                    .grants
+                    .last()
+                    .zip(next.grants.first())
+                    .is_some_and(|(a, b)| a.grant.id.as_str() >= b.grant.id.as_str())
+            {
+                return Err(crate::Error::Protocol(
+                    "effective grant cut or order changed".into(),
+                ));
+            }
+            result.grants.extend(next.grants);
+            result.next_cursor = next.next_cursor;
+            result.has_more = next.has_more;
+        }
+        Ok(result)
+    }
+
+    /// Each continuation must preserve the original scope, digest and evaluation cut.
+    pub async fn effective_grants_page(
+        &self,
+        request: &arkret_wire::EffectiveGrantsRequestBody,
+    ) -> Result<arkret_models_kernel::governance::authorization::EffectiveGrantSnapshot> {
+        if let Some(actor) = &request.subject_actor_id {
+            actor.validate()?;
+        }
+        let limit = request.limit.unwrap_or(100);
+        if !(1..=200).contains(&limit) {
+            return Err(crate::Error::Protocol("invalid grant page limit".into()));
+        }
+        let page: arkret_models_kernel::governance::authorization::EffectiveGrantSnapshot = self
+            .send_operation(Operation::SelfAuthzEffectiveGrantReadResolveV1, request)
+            .await?;
+        if page.grants.len() > usize::from(limit)
+            || page
+                .grants
+                .windows(2)
+                .any(|pair| pair[0].grant.id.as_str() >= pair[1].grant.id.as_str())
+            || page.has_more != page.next_cursor.is_some()
+            || (page.has_more && page.grants.is_empty())
+            || page
+                .next_cursor
+                .as_ref()
+                .is_some_and(|c| c.is_empty() || Some(c) == request.cursor.as_ref())
+            || request
+                .evaluation_at
+                .is_some_and(|t| t != page.evaluated_at)
+        {
+            return Err(crate::Error::Protocol(
+                "invalid effective grant page".into(),
+            ));
+        }
+        Ok(page)
     }
 
     pub async fn realm_actor_material(

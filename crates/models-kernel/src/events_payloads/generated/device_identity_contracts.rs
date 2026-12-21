@@ -2,7 +2,6 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/account-operations.schema.json
 // Input: schemas/applet-install-plan.schema.json
-// Input: schemas/capability-grant.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/time.schema.json

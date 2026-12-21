@@ -689,11 +689,23 @@ fn validate(inputs: &SpecInputs) -> Result<()> {
     if session_policy.applies_to_operation_id_prefix != "ak.self." {
         bail!("high-security session policy must apply to ak.self.* operations");
     }
-    if inputs.deployment_probes.probes.len() != 1
-        || inputs.deployment_probes.probes[0].probe_id
-            != "deployment_probe.tls.pq_hybrid_x25519mlkem768.v1"
-    {
-        bail!("deployment probe registry does not contain the one closed Arkret v1 TLS probe");
+    let probes = &inputs.deployment_probes.probes;
+    let mut expected = std::collections::BTreeSet::from([
+        "deployment_probe.tls.pq_hybrid_x25519mlkem768.v1",
+        "deployment_probe.trusted_proxy.v1",
+        "deployment_probe.tls_identity.v1",
+        "deployment_probe.outbound_policy.v1",
+    ]);
+    for row in probes {
+        let pq = row.probe_id == "deployment_probe.tls.pq_hybrid_x25519mlkem768.v1";
+        if !expected.remove(row.probe_id.as_str()) || row.tls.is_some() != pq
+            || (pq && row.probe.kind != "tls_negotiated_group")
+            || (!pq && (row.probe.kind != "isolated_assertions" || row.probe.required_assertions.is_empty())) {
+            bail!("unexpected or incomplete deployment probe {}", row.probe_id);
+        }
+    }
+    if !expected.is_empty() {
+        bail!("missing deployment probes: {expected:?}");
     }
 
     let event_kinds = inputs
@@ -1433,7 +1445,7 @@ pub const HIGH_SECURITY_SESSION_OPERATION_PREFIX: &str = {};
 
 pub const PQ_HYBRID_TLS_REQUIRED_GROUP: &str = {};"#,
         rust_string(&session_policy.applies_to_operation_id_prefix),
-        rust_string(&inputs.deployment_probes.probes[0].tls.required_named_group),
+        rust_string(&inputs.deployment_probes.probes.iter().find_map(|row| row.tls.as_ref()).expect("validated PQ probe").required_named_group),
     )
     .expect("write to String");
     output

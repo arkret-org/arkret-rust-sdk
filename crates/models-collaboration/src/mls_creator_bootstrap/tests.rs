@@ -418,7 +418,7 @@ fn absence_snapshot(
     let head = root.current_assertion.realm_stream_head.clone();
     let signature = root.current_assertion.signature.clone();
     // Structural fixture only; the host must authenticate this carrier.
-    arkret_wire::RealmStateSnapshot {
+    let mut snapshot = arkret_wire::RealmStateSnapshot {
         purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
         history_basis: None,
         snapshot_id: arkret_wire::RealmSnapshotId::from_digest([3; 32]),
@@ -435,7 +435,14 @@ fn absence_snapshot(
         },
         created_at: root.current_assertion.signature.created_at,
         signature,
-    }
+    };
+    let mut unsigned = serde_json::to_value(&snapshot).unwrap();
+    unsigned.as_object_mut().unwrap().remove("snapshot_id");
+    unsigned.as_object_mut().unwrap().remove("signature");
+    snapshot.snapshot_id = arkret_wire::RealmSnapshotId::from_digest(
+        arkret_canonical::sha256_bytes(arkret_canonical::canonical_json_bytes(&unsigned).unwrap()),
+    );
+    snapshot
 }
 
 fn device_query_fixture(
@@ -545,7 +552,7 @@ fn agent_creator_fixture() -> (
                 stream_ref: create.covering_commit.stream_ref.clone(),
                 stream_position: 0,
             },
-            revision: arkret_wire::CurrentRevision {
+            revision_anchor: arkret_wire::CurrentRevision {
                 commit_id: create.covering_commit.commit_id.clone(),
                 stream_position: 0,
             },

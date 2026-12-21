@@ -257,23 +257,23 @@ pub fn parse_realm_remark_account_data_key(key: &str) -> Result<RealmId> {
 pub fn reminder_account_data_key(id: &str) -> Result<String> {
     validate_key_segment("reminder id", id)?;
     Ok(format!(
-        "{accountdatakey_reminders_v1}:{id}",
-        accountdatakey_reminders_v1 = AccountDataKey::REMINDERS_V1
+        "{accountdatakey_reminders_v1}.{id}",
+        accountdatakey_reminders_v1 = AccountDataKey::REMINDER
     ))
 }
 
 pub fn scheduled_send_account_data_key(scheduled_send_id: &ScheduledSendId) -> String {
     format!(
-        "{accountdatakey_scheduled_send_v1}:{scheduled_send_id}",
-        accountdatakey_scheduled_send_v1 = AccountDataKey::SCHEDULED_SEND_V1
+        "{accountdatakey_scheduled_send_v1}.{scheduled_send_id}",
+        accountdatakey_scheduled_send_v1 = AccountDataKey::SCHEDULED_SEND
     )
 }
 
 pub fn snooze_account_data_key(namespace_key: &[u8], target_ref: &str) -> Result<String> {
     Ok(format!(
-        "{accountdatakey_snooze_v1}:{}",
+        "{accountdatakey_snooze_v1}.{}",
         target_key(namespace_key, target_ref)?,
-        accountdatakey_snooze_v1 = AccountDataKey::SNOOZE_V1
+        accountdatakey_snooze_v1 = AccountDataKey::SNOOZE
     ))
 }
 
@@ -285,8 +285,8 @@ pub fn saved_account_data_key(
     let collection_key = collection_key(namespace_key, collection_title)?;
     let target_key = saved_target_key(namespace_key, &collection_key, target_ref)?;
     Ok(format!(
-        "{accountdatakey_saved_v1}:{collection_key}:{target_key}",
-        accountdatakey_saved_v1 = AccountDataKey::SAVED_V1
+        "{accountdatakey_saved_v1}.{collection_key}.{target_key}",
+        accountdatakey_saved_v1 = AccountDataKey::SAVED_ITEM
     ))
 }
 
@@ -302,9 +302,9 @@ pub fn draft_account_data_key(
         DraftKind::StrandField => "strand_field",
     };
     Ok(format!(
-        "{accountdatakey_draft_v1}:{kind}:{}:{draft_slot}",
+        "{accountdatakey_draft_v1}.{kind}.{}.{draft_slot}",
         target_key(namespace_key, target_ref)?,
-        accountdatakey_draft_v1 = AccountDataKey::DRAFT_V1
+        accountdatakey_draft_v1 = AccountDataKey::DRAFT
     ))
 }
 
@@ -313,17 +313,18 @@ pub fn search_index_manifest_account_data_key(
     scope_ref: &ScopeRef,
 ) -> Result<String> {
     scope_ref.validate_chat()?;
-    let namespace = AccountDataKey::SEARCH_INDEX_MANIFEST_V1;
-    let suffix = derive_account_data_key(namespace_key, &(namespace, scope_ref))?;
-    Ok(format!("{namespace}:{suffix}"))
+    let namespace = AccountDataKey::SEARCH_INDEX_MANIFEST;
+    let suffix =
+        derive_account_data_key(namespace_key, &("ak.search.index_manifest.v1", scope_ref))?;
+    Ok(format!("{namespace}.{suffix}"))
 }
 
 pub fn file_transfer_account_data_key(namespace_key: &[u8], transfer_id: &str) -> Result<String> {
     validate_file_transfer_id(transfer_id)?;
     Ok(format!(
-        "{accountdatakey_file_transfer_v1}:{}",
+        "{accountdatakey_file_transfer_v1}.{}",
         base64url_encode(hmac_sha256(namespace_key, transfer_id.as_bytes())),
-        accountdatakey_file_transfer_v1 = AccountDataKey::FILE_TRANSFER_V1
+        accountdatakey_file_transfer_v1 = AccountDataKey::FILE_TRANSFER
     ))
 }
 

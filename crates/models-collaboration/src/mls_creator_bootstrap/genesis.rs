@@ -93,6 +93,7 @@ impl MlsCreatorBootstrapDeviceAuthority {
 #[serde(deny_unknown_fields)]
 pub struct MlsCreatorBootstrapGovernanceEvidence {
     pub(super) accepted_create: MlsCreatorBootstrapAcceptedCreate,
+    #[serde(with = "arkret_wire::stored_snapshot")]
     pub(super) genesis_absence: arkret_wire::RealmStateSnapshot,
     pub(super) creator_authority: MlsCreatorBootstrapEndpointAuthority,
     pub(super) canonical_proposal_bytes: Vec<u8>,

@@ -396,7 +396,15 @@ pub struct DeploymentProbeRegistry {
 #[derive(Debug, Deserialize)]
 pub struct DeploymentProbe {
     pub probe_id: String,
-    pub tls: DeploymentProbeTls,
+    pub tls: Option<DeploymentProbeTls>,
+    pub probe: ProbeContract,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProbeContract {
+    pub kind: String,
+    #[serde(default)]
+    pub required_assertions: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]

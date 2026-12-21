@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=34, special_forms=15, actions=145, approval_carriers=4, schemas=237,
+// Entries: id_kinds=34, special_forms=15, actions=144, approval_carriers=4, schemas=238,
 // account_data_patterns=23
 
 use serde::{Deserialize, Serialize};
@@ -1058,26 +1058,9 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
             "mls_join_timeout_compensation_exact",
             "accepted_join_event_is_current_membership_head",
             "destination_single_use_cas",
-        ],
-        target_event_kinds: &[event_kind_str::MEMBER_STATE],
-        grant_authority_actions: &[],
-        profile: Some("ak.profile.membership_join_compensation.v1"),
-        root_control_only: false,
-        subject_only: false,
-        event_mapping_kind: "scope_suffix_variant",
-        approval_requirement_eligibility: ApprovalRequirementEligibility::EventSubmissionCarrier,
-        approval_evidence_carrier_id: Some("event_admission_submission.approval_signatures"),
-        approver_capability_action: None,
-    },
-    CapabilityActionDescriptor {
-        action: CapabilityActionId::MemberCompensateRemove,
-        category: "membership",
-        risk_tier: CapabilityRiskTier::High,
-        required_constraints: &[],
-        required_evaluator_checks: &[
-            "mls_join_timeout_compensation_exact",
-            "accepted_join_event_is_current_membership_head",
-            "destination_single_use_cas",
+            "signed_timeout_authorization_only",
+            "no_admitted_add_and_no_active_leaf",
+            "current_governor_only",
         ],
         target_event_kinds: &[event_kind_str::MEMBER_STATE],
         grant_authority_actions: &[],
@@ -2359,7 +2342,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         required_evaluator_checks: &[],
         target_event_kinds: &[event_kind_str::REALM_SEARCH_POLICY],
         grant_authority_actions: &[],
-        profile: Some("ak.profile.search.blind_index.v1"),
+        profile: Some("ak.profile.search.client_index.v1"),
         root_control_only: false,
         subject_only: false,
         event_mapping_kind: "same_name",
@@ -3577,6 +3560,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/media-service-binding-operations.schema.json",
     },
     SchemaDescriptor {
+        schema_id: SchemaId::MEDIA_SFU_ANSWER_BINDING_V1,
+        file: "schemas/media-service-binding-operations.schema.json",
+    },
+    SchemaDescriptor {
         schema_id: SchemaId::MEMBER_IDENTITY_V1,
         file: "schemas/member-identity.schema.json",
     },
@@ -4172,7 +4159,7 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
-        key_pattern: "ak.draft.v1:<kind>:<target_key>:<slot_key>",
+        key_pattern: "ak.draft.<kind>.<target_key>.<slot_key>",
         scope: "principal_private_draft_state",
         storage: "encrypted_account_data",
         plaintext_schema: None,
@@ -4183,7 +4170,7 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
-        key_pattern: "ak.file_transfer.v1:<transfer_key>",
+        key_pattern: "ak.file_transfer.<transfer_key>",
         scope: "principal_private_file_transfer_state",
         storage: "encrypted_account_data",
         plaintext_schema: None,
@@ -4251,7 +4238,7 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
-        key_pattern: "ak.read_receipt.preferences",
+        key_pattern: "ak.read_receipt.preference",
         scope: "principal_private_preference",
         storage: "encrypted_account_data",
         plaintext_schema: None,
@@ -4264,7 +4251,7 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
-        key_pattern: "ak.reminders.v1:<id>",
+        key_pattern: "ak.reminder.<id>",
         scope: "principal_private_productivity_state",
         storage: "encrypted_account_data",
         plaintext_schema: None,
@@ -4275,7 +4262,7 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
-        key_pattern: "ak.saved.v1:<collection_key>:<target_key>",
+        key_pattern: "ak.saved_item.<collection_key>.<target_key>",
         scope: "principal_private_productivity_state",
         storage: "encrypted_account_data",
         plaintext_schema: None,
@@ -4286,7 +4273,7 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
-        key_pattern: "ak.scheduled_send.v1:<scheduled_send_id>",
+        key_pattern: "ak.scheduled_send.<scheduled_send_id>",
         scope: "principal_private_productivity_state",
         storage: "encrypted_account_data",
         plaintext_schema: None,
@@ -4299,7 +4286,7 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
-        key_pattern: "ak.search.index_manifest.v1:<scope_key>",
+        key_pattern: "ak.search.index_manifest.<scope_key>",
         scope: "principal_private_search_state",
         storage: "encrypted_account_data",
         plaintext_schema: None,
@@ -4312,7 +4299,7 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
-        key_pattern: "ak.sidecar.view_state.v1:<controller_account_key>:<target_realm_id>:<target_strand_id>",
+        key_pattern: "ak.sidecar.view_state.<controller_account_key>.<target_realm_id>.<target_strand_id>",
         scope: "controller_private_preference",
         storage: "encrypted_account_data",
         plaintext_schema: None,
@@ -4323,7 +4310,7 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
-        key_pattern: "ak.snooze.v1:<target_key>",
+        key_pattern: "ak.snooze.<target_key>",
         scope: "principal_private_productivity_state",
         storage: "encrypted_account_data",
         plaintext_schema: None,

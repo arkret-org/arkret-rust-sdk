@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=193
+// Entries: operations=194
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -130,12 +130,14 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::DeviceRevocationPending),
         OperationSpecificError::Code(ErrorCode::DeviceRevoked),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
     ],
     // ak.gate.account.device_pairing.command.approve.v1
     &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     // ak.gate.account.device_pairing.command.claim_code.v1
@@ -323,6 +325,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::ParticipantIdUnrecognised),
         OperationSpecificError::Reason(ReasonCode::ParticipantBindingInvalid),
         OperationSpecificError::Reason(ReasonCode::CallParticipantRemoved),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::RecordingConsentRequired),
         OperationSpecificError::Reason(ReasonCode::TranscriptionDenied),
     ],
@@ -389,6 +392,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::RealmFrozen),
         OperationSpecificError::Reason(ReasonCode::RecordingDenied),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
         OperationSpecificError::Code(ErrorCode::SourceRefsUnverifiable),
         OperationSpecificError::Reason(ReasonCode::SpaceParentCycle),
         OperationSpecificError::Code(ErrorCode::TrackDisabled),
@@ -460,6 +464,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     // ak.peer.mimi.key_material.exchange.request.v1
     &[
@@ -488,6 +494,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::MimiGovernanceBindingMissing),
         OperationSpecificError::Reason(ReasonCode::MimiObserverWriteForbidden),
         OperationSpecificError::Reason(ReasonCode::MimiPolicyRevisionMismatch),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     // ak.peer.mimi.strand.command.notify.v1
     &[
@@ -503,10 +510,12 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::MimiRoomBindingEventInvalid),
         OperationSpecificError::Code(ErrorCode::SignatureWindowInvalid),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
         OperationSpecificError::Reason(ReasonCode::MimiGovernanceBindingMismatch),
         OperationSpecificError::Reason(ReasonCode::MimiGovernanceBindingMissing),
         OperationSpecificError::Reason(ReasonCode::MimiPolicyRevisionMismatch),
         OperationSpecificError::Reason(ReasonCode::MimiRoomStateIncompatible),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
     // ak.peer.mls.claim_finality.read.resolve.v1
     &[],
@@ -520,6 +529,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Reason(ReasonCode::EpochUpdateRequired),
     ],
+    // ak.peer.mls.join_finality.read.resolve.v1
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.peer.mls.recovery_scope.command.reconcile.v1
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
@@ -712,6 +723,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::AgentRequestedScopeCommitmentInvalid),
         OperationSpecificError::Reason(ReasonCode::AgentKeyScopeReauthorizationRequired),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
         OperationSpecificError::Reason(ReasonCode::AgentPcrGenesisDeclarationConflict),
         OperationSpecificError::Reason(ReasonCode::AgentProvisioningAlreadyDeclared),
         OperationSpecificError::Reason(ReasonCode::AgentGrantExceedsKeyScope),
@@ -740,6 +752,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::ApprovalCarrierUnregistered),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
     ],
     // ak.self.applet.command.revoke.v1
     &[
@@ -748,6 +761,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
     ],
     // ak.self.applet.configuration.command.submit.v1
     &[
@@ -846,6 +860,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::ParticipantIdUnrecognised),
         OperationSpecificError::Reason(ReasonCode::ParticipantBindingInvalid),
         OperationSpecificError::Reason(ReasonCode::CallParticipantRemoved),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::RecordingConsentRequired),
         OperationSpecificError::Reason(ReasonCode::TranscriptionDenied),
     ],
@@ -879,6 +894,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::SourceRefsUnverifiable),
         OperationSpecificError::Code(ErrorCode::ContactLineageConflict),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
     ],
     // ak.self.contact.command.request.v1
     &[
@@ -888,6 +904,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::SourceRefsUnverifiable),
         OperationSpecificError::Code(ErrorCode::ContactLineageConflict),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
     ],
     // ak.self.contact.command.respond.v1
     &[
@@ -896,6 +913,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::SourceRefsUnverifiable),
         OperationSpecificError::Code(ErrorCode::ContactLineageConflict),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
     ],
     // ak.self.contact.command.tombstone.v1
     &[
@@ -903,6 +921,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::SourceRefsUnverifiable),
         OperationSpecificError::Code(ErrorCode::ContactLineageConflict),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
     ],
     // ak.self.contact.prestate.read.resolve.v1
     &[],
@@ -913,6 +932,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::ContactLineageConflict),
         OperationSpecificError::Code(ErrorCode::ContactScopeStale),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
     ],
     // ak.self.current_state.read.exact.v1
     &[
@@ -982,6 +1002,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::RecoveryProofKindUnknown),
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
         OperationSpecificError::Reason(ReasonCode::SpaceParentCycle),
         OperationSpecificError::Code(ErrorCode::TrackDisabled),
         OperationSpecificError::Reason(ReasonCode::UnknownEventKind),
@@ -1250,6 +1271,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::AgentDeactivated),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
+        OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
     ],
     // ak.self.sidecar.read.list.v1
     &[

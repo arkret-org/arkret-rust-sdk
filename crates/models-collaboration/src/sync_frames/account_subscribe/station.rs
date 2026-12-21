@@ -77,7 +77,7 @@ pub struct StationCasAccountDataRemoval {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub entry_id: Option<String>,
+    pub dismiss_entry_key: Option<String>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

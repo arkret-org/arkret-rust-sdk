@@ -2,6 +2,7 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/common-ids.schema.json
+// Input: schemas/decimal-integers.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/realm-join-intake.schema.json
 // Input: schemas/stream-commit.schema.json
@@ -26,6 +27,15 @@ pub struct PeerRealmJoinBootstrapRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub content_intent: Option<OwnedAgentContentIntent>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub snapshot_id: Option<arkret_wire::RealmSnapshotId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub cursor: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(with = "arkret_canonical::serde_helpers::optional_uint64_decimal")]
+    pub governance_generation: Option<u64>,
 }
 
 /// Counterpart: `realm-join-intake.schema.json#/$defs/owned_agent_content_intent`.

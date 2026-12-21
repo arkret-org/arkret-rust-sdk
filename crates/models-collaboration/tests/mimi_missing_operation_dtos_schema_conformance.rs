@@ -81,8 +81,7 @@ fn key_material_reuses_closed_native_claim_without_a_second_mimi_carrier() {
         assert!(!schema_accepts_from(schema, request_fragment, &legacy));
         assert!(serde_json::from_value::<KeyPackagesClaimRequestBody>(legacy).is_err());
     }
-    let pending =
-        json!({"claim_request_id": parsed.claim_request_id, "state":"pending", "retry_after_ms":1});
+    let pending = json!({"claim_request_token": parsed.claim_request_token, "state":"pending", "retry_after_ms":1});
     assert!(schema_accepts_from(
         schema,
         "peer_keypackages_claim_command_response_body",
@@ -92,7 +91,7 @@ fn key_material_reuses_closed_native_claim_without_a_second_mimi_carrier() {
         .unwrap()
         .validate_command_shape()
         .unwrap();
-    let unknown = json!({"claim_request_id": parsed.claim_request_id, "state":"unknown"});
+    let unknown = json!({"claim_request_token": parsed.claim_request_token, "state":"unknown"});
     assert!(!schema_accepts_from(
         schema,
         "peer_keypackages_claim_command_response_body",

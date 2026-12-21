@@ -28,29 +28,29 @@ pub fn validate_private_account_data_key(key: &str) -> Result<()> {
             ))
         };
     }
-    if let Some(id) = key.strip_prefix("ak.reminders.v1:") {
+    if let Some(id) = key.strip_prefix("ak.reminder.") {
         return if !id.is_empty() && !contains_raw_object_ref(id) {
             Ok(())
         } else {
             private_key_error()
         };
     }
-    if let Some(scheduled_send_id) = key.strip_prefix("ak.scheduled_send.v1:") {
+    if let Some(scheduled_send_id) = key.strip_prefix("ak.scheduled_send.") {
         return ScheduledSendId::new(scheduled_send_id.to_owned())
             .map(|_| ())
             .map_err(|_| {
                 WireError::Protocol("scheduled-send key must end with scheduled_send_id".to_owned())
             });
     }
-    if let Some(target_key) = key.strip_prefix("ak.snooze.v1:") {
+    if let Some(target_key) = key.strip_prefix("ak.snooze.") {
         return if looks_derived_key(target_key) {
             Ok(())
         } else {
             private_key_error()
         };
     }
-    if let Some(rest) = key.strip_prefix("ak.saved.v1:") {
-        let parts = rest.split(':').collect::<Vec<_>>();
+    if let Some(rest) = key.strip_prefix("ak.saved_item.") {
+        let parts = rest.split('.').collect::<Vec<_>>();
         return if matches!(parts.as_slice(), [collection_key, target_key] if looks_derived_key(collection_key) && looks_derived_key(target_key))
         {
             Ok(())
@@ -58,8 +58,8 @@ pub fn validate_private_account_data_key(key: &str) -> Result<()> {
             private_key_error()
         };
     }
-    if let Some(rest) = key.strip_prefix("ak.draft.v1:") {
-        let parts = rest.split(':').collect::<Vec<_>>();
+    if let Some(rest) = key.strip_prefix("ak.draft.") {
+        let parts = rest.split('.').collect::<Vec<_>>();
         return if matches!(parts.as_slice(), ["message" | "strand_field", target_key, slot_key] if looks_derived_key(target_key) && !slot_key.is_empty() && !contains_raw_object_ref(slot_key))
         {
             Ok(())
@@ -67,14 +67,14 @@ pub fn validate_private_account_data_key(key: &str) -> Result<()> {
             private_key_error()
         };
     }
-    if let Some(scope_key) = key.strip_prefix("ak.search.index_manifest.v1:") {
+    if let Some(scope_key) = key.strip_prefix("ak.search.index_manifest.") {
         return if looks_derived_key(scope_key) {
             Ok(())
         } else {
             private_key_error()
         };
     }
-    if let Some(transfer_key) = key.strip_prefix("ak.file_transfer.v1:") {
+    if let Some(transfer_key) = key.strip_prefix("ak.file_transfer.") {
         return if looks_derived_key(transfer_key) && !contains_raw_object_ref(transfer_key) {
             Ok(())
         } else {

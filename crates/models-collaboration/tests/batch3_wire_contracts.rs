@@ -1,6 +1,6 @@
 use arkret_canonical::DigestSuite;
 use arkret_models_collaboration::events_payloads::agent::AgentParticipationSetPayload;
-use arkret_models_collaboration::objects::productivity::BlindIndexQuery;
+use arkret_models_collaboration::objects::productivity::SearchProfileRef;
 use arkret_models_identity::AgentParticipationView;
 use arkret_wire::{
     ActorPrivateEventSubmitResponseBody, CommitStreamHead, EventId, RealmId, StreamCommitId,
@@ -9,26 +9,14 @@ use arkret_wire::{
 use serde_json::json;
 
 #[test]
-fn blind_index_query_uses_uint64_decimal_epoch_and_safe_int_generation() {
-    let realm_id = RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [1; 32]));
-    let valid = json!({
-        "effective_scope": {"kind": "realm", "realm_id": realm_id},
-        "epoch": u64::MAX.to_string(),
-        "index_generation": 9_007_199_254_740_991_u64,
-        "blind_tokens": ["0123456789abcdef0123456789abcdef"]
-    });
-    let parsed: BlindIndexQuery = serde_json::from_value(valid.clone()).unwrap();
-    parsed.validate().unwrap();
-    assert_eq!(parsed.epoch, u64::MAX);
-    assert_eq!(serde_json::to_value(&parsed).unwrap(), valid);
-
-    let mut bad_num_epoch = valid.clone();
-    bad_num_epoch["epoch"] = json!(7);
-    assert!(serde_json::from_value::<BlindIndexQuery>(bad_num_epoch).is_err());
-
-    let mut bad_gen = valid;
-    bad_gen["index_generation"] = json!(9_007_199_254_740_992_u64);
-    assert!(serde_json::from_value::<BlindIndexQuery>(bad_gen).is_err());
+fn candidate_profiles_cannot_be_claimed() {
+    for name in [
+        "ak.profile.search.blind_index.v1",
+        "ak.profile.search.forward_private.v1",
+    ] {
+        assert!(serde_json::from_value::<SearchProfileRef>(json!(name)).is_err());
+    }
+    serde_json::from_value::<SearchProfileRef>(json!("ak.profile.search.client_index.v1")).unwrap();
 }
 
 #[test]

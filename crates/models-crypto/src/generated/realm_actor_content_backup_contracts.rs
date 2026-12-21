@@ -283,7 +283,7 @@ pub enum RealmActorBackupUnlockChallengePurpose {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmActorBackupUnlockChallenge {
-    pub challenge_id: arkret_wire::Base64UrlString,
+    pub challenge_token: arkret_wire::Base64UrlString,
     pub challenge: arkret_wire::Base64UrlString,
     pub operation: RealmActorBackupUnlockChallengeOperation,
     pub backup_id: arkret_wire::BackupId,
@@ -433,7 +433,7 @@ pub struct RealmActorDeviceKeyBackupUnlockProof {
     pub kind: RealmActorBackupUnlockChallengeKind,
     pub audience: arkret_wire::NonEmptyString,
     pub service_id: arkret_wire::DidCoreId,
-    pub challenge_id: arkret_wire::Base64UrlString,
+    pub challenge_token: arkret_wire::Base64UrlString,
     pub realm_actor_id: arkret_wire::RealmActorId,
     pub effective_scope: arkret_wire::ScopeRef,
     pub manager_ref: arkret_wire::CommittedEventRef,
@@ -468,7 +468,7 @@ pub struct RealmActorManagerKeyBackupUnlockProof {
     pub kind: RealmActorBackupUnlockChallengeKind,
     pub audience: arkret_wire::NonEmptyString,
     pub service_id: arkret_wire::DidCoreId,
-    pub challenge_id: arkret_wire::Base64UrlString,
+    pub challenge_token: arkret_wire::Base64UrlString,
     pub realm_actor_id: arkret_wire::RealmActorId,
     pub effective_scope: arkret_wire::ScopeRef,
     pub manager_ref: arkret_wire::CommittedEventRef,

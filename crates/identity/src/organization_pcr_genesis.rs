@@ -399,8 +399,6 @@ pub fn verify_organization_genesis_signer_fact(
         event: full.event.clone(),
         approval_signatures: fact.approval_signatures.clone(),
         mls_join_admission_receipt: None,
-        mls_join_timeout_compensation: None,
-        post_join_claim_attestation: None,
         mls_group_state_material: None,
         recovery_policy_approval: None,
         agent_runtime_key_claim: None,

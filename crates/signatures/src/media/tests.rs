@@ -51,8 +51,10 @@ fn token_request() -> CallMediaTokenExchangeRequestBody {
                 nonce: arkret_canonical::base64url_encode([18u8; 32]),
                 proof: Some(
                     arkret_models_collaboration::call_invitation::CallVoluntaryJoinProof {
-                        verification_method: "did:webvh:z6mkfixturealice:alice.example#device"
-                            .to_owned(),
+                        verification_method: arkret_wire::DidUrl::new(
+                            "did:webvh:z6mkfixturealice:alice.example#device",
+                        )
+                        .unwrap(),
                         signature: "test-unused-intent-proof".to_owned(),
                     },
                 ),

@@ -63,9 +63,10 @@ impl MembershipCompensationSignerFact {
             ));
         }
         match &self.executor_signer_fact {
-            CompensationExecutorSignerFact::AccountDevice(f) => {
-                f.validate_event_binding(event, suite)
-            }
+            // The shared historical fact union is wider than this authorization.
+            CompensationExecutorSignerFact::AccountDevice(_) => Err(WireError::Protocol(
+                "timeout leave requires the governing Station executor".into(),
+            )),
             CompensationExecutorSignerFact::Station(f) => {
                 event.verify_producer_proof_self_consistency(suite)?;
                 if f.event_id != event.event_id
@@ -148,18 +149,16 @@ impl MembershipCompensationOpening {
                 .commitment
                 .claim_attestation
                 .is_some()
-            || self
-                .member_event
-                .producer_proof
-                .as_ref()
-                .is_none_or(|proof| proof.verification_method != comp.verification_method)
+            || reservation.timeout_authorization.is_none()
+            || reservation.target.actor_id != self.member_event.actor_id
+            || comp.governance_generation < reservation.governance_generation
             || comp.join_commit_id != self.join_commit_ref
-            || Some(&comp.realm_id) != self.member_event.scope_ref.as_realm_scope()
+            || Some(&reservation.realm_id) != self.member_event.scope_ref.as_realm_scope()
             || reduction.actor_id != self.member_event.actor_id
             || reduction.scope_ref != self.member_event.scope_ref
             || reduction.payload.get("member_actor_id")
                 != Some(&serde_json::to_value(&reservation.target.actor_id)?)
-            || comp.expires_at != reservation.expires_at
+            || comp.checked_at < reservation.expires_at
         {
             return Err(WireError::Protocol(
                 "compensation differs from its original admission or timeout evidence".into(),

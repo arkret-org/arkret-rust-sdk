@@ -1054,7 +1054,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
                 ),
             )
             .unwrap(),
-            revision: arkret_wire::CurrentRevision {
+            revision_anchor: arkret_wire::CurrentRevision {
                 commit_id: authorization.commit_id.clone(),
                 stream_position: authorization.stream_position,
             },
@@ -1365,10 +1365,9 @@ fn private_compensation_opening_matches_governor_commitment() {
     );
     let mut wrong_digest = opening.clone();
     let unit = &mut wrong_digest.compensation_submission;
-    let leave = arkret_canonical::canonical_sha256(&unit.event_submission.event).unwrap();
     unit.membership_compensation_evidence
         .mls_join_timeout_compensation
-        .remove_proposal_or_commit_digest = arkret_wire::Hash::new(leave).unwrap();
+        .active_leaf_count = 1;
     assert!(wrong_digest.basis_digest().is_err());
     let mut changed_id = opening.clone();
     changed_id
@@ -1395,7 +1394,7 @@ fn private_compensation_opening_matches_governor_commitment() {
         .compensation_submission
         .membership_compensation_evidence
         .mls_join_timeout_compensation
-        .expires_at = opening.mls_join_admission_receipt.receipt.issued_at;
+        .checked_at = opening.mls_join_admission_receipt.receipt.issued_at;
     assert!(opening.basis_digest().is_err());
 }
 

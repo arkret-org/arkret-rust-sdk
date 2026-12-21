@@ -437,15 +437,16 @@ impl Client {
         &self,
         stream_ref: &StreamRef,
     ) -> Result<RealmStateSnapshot> {
-        let snapshot: RealmStateSnapshot = self
+        let first: arkret_wire::SnapshotFirst = self
             .send_operation(
                 Operation::SelfRealmStateSnapshotHeadReadResolveV1,
                 &arkret_wire::SnapshotHeadRequestBody {
                     stream_ref: stream_ref.clone(),
-                    include_authority_signatures: None,
+                    include_authority_signatures: Some(true),
                 },
             )
             .await?;
+        let snapshot = self.collect_snapshot(first).await?;
         if snapshot.current_state_entries.iter().any(|entry| {
             matches!(
                 entry,
@@ -494,9 +495,16 @@ impl Client {
         stream_ref: &StreamRef,
         snapshot_id: &RealmSnapshotId,
     ) -> Result<RealmStateSnapshot> {
-        let snapshot: RealmStateSnapshot = self
-            .send_json(self.realm_state_snapshot_by_ref_request(snapshot_id)?)
+        let first: arkret_wire::SnapshotFirst = self
+            .send_json(
+                self.realm_state_snapshot_by_ref_request(snapshot_id)?
+                    .query(&[("include_authority_signatures", "true")]),
+            )
             .await?;
+        if &first.manifest.snapshot_id != snapshot_id {
+            return Err(Error::Protocol("snapshot reference mismatch".into()));
+        }
+        let snapshot = self.collect_snapshot(first).await?;
         snapshot
             .validate_purpose()
             .map_err(|e| Error::Protocol(e.to_string()))?;
@@ -527,6 +535,21 @@ impl Client {
             ));
         }
         Ok(snapshot)
+    }
+
+    async fn collect_snapshot(
+        &self,
+        first: arkret_wire::SnapshotFirst,
+    ) -> Result<RealmStateSnapshot> {
+        let mut assembly = first.start()?;
+        while let Some((id, cursor)) = assembly.continuation()? {
+            let request = self
+                .realm_state_snapshot_by_ref_request(id)?
+                .query(&[("cursor", cursor), ("include_authority_signatures", "true")]);
+            let page: arkret_wire::SnapshotPage = self.send_json(request).await?;
+            assembly.push(page)?;
+        }
+        Ok(assembly.finish()?)
     }
 
     fn realm_state_snapshot_by_ref_request(

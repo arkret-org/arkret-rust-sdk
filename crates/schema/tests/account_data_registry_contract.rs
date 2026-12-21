@@ -19,29 +19,29 @@ fn account_data_schema_metadata_preserves_the_storage_branch() {
     }
     for (key, expected) in [
         (
-            "ak.sidecar.view_state.v1:",
+            "ak.sidecar.view_state.",
             "schemas/sidecar-view-state.schema.json",
         ),
-        ("ak.draft.v1:", "schemas/draft-sync.schema.json"),
-        ("ak.file_transfer.v1:", "schemas/file-transfer.schema.json"),
+        ("ak.draft.", "schemas/draft-sync.schema.json"),
+        ("ak.file_transfer.", "schemas/file-transfer.schema.json"),
         (
             "ak.notifications.inbox.",
             "schemas/account-preferences.schema.json#/$defs/notification_inbox",
         ),
         (
-            "ak.reminders.v1:",
+            "ak.reminder.",
             "schemas/personal-productivity.schema.json#/$defs/reminder",
         ),
         (
-            "ak.saved.v1:",
+            "ak.saved_item.",
             "schemas/personal-productivity.schema.json#/$defs/saved_item",
         ),
         (
-            "ak.scheduled_send.v1:",
+            "ak.scheduled_send.",
             "schemas/personal-productivity.schema.json#/$defs/scheduled_send",
         ),
         (
-            "ak.snooze.v1:",
+            "ak.snooze.",
             "schemas/personal-productivity.schema.json#/$defs/snooze",
         ),
     ] {
@@ -98,7 +98,7 @@ fn encrypted_value_schema_defs_branches_resolve_and_reject_cross_key_payloads() 
         Err(SchemaError::Validation(issue)) if issue.keyword == "additionalProperties"
     ));
 
-    let reminder_schema = "ak.reminders.v1:<id>";
+    let reminder_schema = "ak.reminder.<id>";
     assert!(
         matches!(
             registry.validate_value(reminder_schema, &valid_inbox),

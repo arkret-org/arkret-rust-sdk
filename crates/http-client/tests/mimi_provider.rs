@@ -48,7 +48,7 @@ fn key_material_request_at(
     let device = "ak:device:0198ff00-0000-7000-8000-000000000001";
     let method = format!("did:web:alice.example#{device}");
     let mut request: arkret_models_crypto::KeyPackagesClaimRequestBody = serde_json::from_value(json!({
-        "claim_request_id":"AAAAAAAAAAAAAAAAAAAAAQ",
+        "claim_request_token":"AAAAAAAAAAAAAAAAAAAAAQ",
         "target_account_id":AccountId::new(core("bob"),core("destination")),
         "requester_account_id":AccountId::new(core("alice"),core("source")),
         "target_device_ids":["ak:device:0198ff00-0000-7000-8000-000000000002"],
@@ -131,7 +131,9 @@ fn update_consent() -> MimiUpdateConsentRequestBody {
         reason: None,
         expires_at: None,
     };
-    let proof = v.signature.unsigned_with_digest(v.payload_digest().unwrap());
+    let proof = v
+        .signature
+        .unsigned_with_digest(v.payload_digest().unwrap());
     let transcript = v.unsigned_signature_binding_bytes(&proof).unwrap();
     let signature = SigningKey::from_bytes(&[4; 32]).sign(&transcript);
     v.signature.signature = Some(arkret_canonical::base64url_encode(signature.to_bytes()));
@@ -151,6 +153,9 @@ struct Captured {
 impl Captured {
     fn verify(&self, room: bool) -> bool {
         let mut conditions = vec!["content-digest", "provider-id"];
+        if self.header("idempotency-key").is_some() {
+            conditions.push("idempotency-key");
+        }
         if room {
             conditions.push("mimi-room-uri");
         }
@@ -274,7 +279,7 @@ fn server(responses: Vec<(u16, Value)>) -> (Client, std::thread::JoinHandle<Vec<
     (client, handle)
 }
 #[tokio::test]
-async fn non_replayable_operations_are_signed_once_even_on_transient_failure() {
+async fn only_registered_idempotent_mutations_retry_on_transient_failure() {
     for operation in [0, 2, 3, 4, 5] {
         let (client, handle) = server(vec![(503, json!({}))]);
         let client = client
@@ -289,7 +294,21 @@ async fn non_replayable_operations_are_signed_once_even_on_transient_failure() {
         };
         assert!(failed);
         let captured = handle.join().unwrap();
-        assert_eq!(captured.len(), 1, "operation {operation}");
+        let retryable = matches!(operation, 0 | 2);
+        assert_eq!(
+            captured.len(),
+            if retryable { 3 } else { 1 },
+            "operation {operation}"
+        );
+        for attempt in &captured {
+            assert_eq!(attempt.header("idempotency-key").is_some(), retryable);
+            assert_eq!(
+                attempt.header("idempotency-key"),
+                captured[0].header("idempotency-key")
+            );
+            assert_eq!(attempt.body, captured[0].body);
+            assert!(attempt.verify(matches!(operation, 2 | 3)));
+        }
         let request = &captured[0];
         assert!(
             request.verify(matches!(operation, 2 | 3)),
@@ -607,8 +626,7 @@ async fn identifier_receipt_binds_commitment_multiplicity_without_imposing_order
 #[tokio::test]
 async fn key_material_retries_only_the_original_native_claim_and_signs_all_bindings() {
     let request = key_material_request();
-    let pending =
-        json!({"claim_request_id":request.claim_request_id,"state":"pending","retry_after_ms":1});
+    let pending = json!({"claim_request_token":request.claim_request_token,"state":"pending","retry_after_ms":1});
     let (client, handle) = server(vec![
         (503, json!({"error":"temporarily_unavailable"})),
         (200, pending),
@@ -635,7 +653,7 @@ async fn key_material_retries_only_the_original_native_claim_and_signs_all_bindi
         assert_eq!(sent.header("provider-id"), Some(core("source").as_str()));
         assert_eq!(
             sent.header("idempotency-key"),
-            Some(request.claim_request_id.as_str())
+            Some(request.claim_request_token.as_str())
         );
         assert!(sent.header("authorization").is_none());
         for name in [

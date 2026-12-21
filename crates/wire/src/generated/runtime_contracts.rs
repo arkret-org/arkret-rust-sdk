@@ -384,6 +384,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::PeerSignalCommandRelayV1,
             ServiceOperationId::PeerMlsRecoveryScopeCommandReconcileV1,
             ServiceOperationId::PeerMlsClaimFinalityReadResolveV1,
+            ServiceOperationId::PeerMlsJoinFinalityReadResolveV1,
             ServiceOperationId::PeerCurrentStateReadExactV1,
         ],
     },

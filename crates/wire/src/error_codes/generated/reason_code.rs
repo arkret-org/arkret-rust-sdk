@@ -58,7 +58,6 @@ pub enum ReasonCode {
     ChallengeProofInvalid,
     ClaimInvalid,
     ConsentRevoked,
-    ConsentWithdrawn,
     CrossDomainReplayRejected,
     CrossRealmStructuralRelation,
     DecryptionPending,
@@ -252,6 +251,7 @@ pub enum ReasonCode {
     SpaceParentMismatch,
     SpaceParentUnreadable,
     SpaceRealmMismatch,
+    StateEntryLimitExceeded,
     StrandAlreadyTerminal,
     StrandNotActive,
     StrandNotArchived,
@@ -354,7 +354,6 @@ impl ReasonCode {
     pub const CHALLENGE_PROOF_INVALID: &'static str = "challenge_proof_invalid";
     pub const CLAIM_INVALID: &'static str = "claim_invalid";
     pub const CONSENT_REVOKED: &'static str = "consent_revoked";
-    pub const CONSENT_WITHDRAWN: &'static str = "consent_withdrawn";
     pub const CROSS_DOMAIN_REPLAY_REJECTED: &'static str = "cross_domain_replay_rejected";
     pub const CROSS_REALM_STRUCTURAL_RELATION: &'static str = "cross_realm_structural_relation";
     pub const DECRYPTION_PENDING: &'static str = "decryption_pending";
@@ -586,6 +585,7 @@ impl ReasonCode {
     pub const SPACE_PARENT_MISMATCH: &'static str = "space_parent_mismatch";
     pub const SPACE_PARENT_UNREADABLE: &'static str = "space_parent_unreadable";
     pub const SPACE_REALM_MISMATCH: &'static str = "space_realm_mismatch";
+    pub const STATE_ENTRY_LIMIT_EXCEEDED: &'static str = "state_entry_limit_exceeded";
     pub const STRAND_ALREADY_TERMINAL: &'static str = "strand_already_terminal";
     pub const STRAND_NOT_ACTIVE: &'static str = "strand_not_active";
     pub const STRAND_NOT_ARCHIVED: &'static str = "strand_not_archived";
@@ -682,7 +682,6 @@ impl ReasonCode {
             Self::ChallengeProofInvalid => Self::CHALLENGE_PROOF_INVALID,
             Self::ClaimInvalid => Self::CLAIM_INVALID,
             Self::ConsentRevoked => Self::CONSENT_REVOKED,
-            Self::ConsentWithdrawn => Self::CONSENT_WITHDRAWN,
             Self::CrossDomainReplayRejected => Self::CROSS_DOMAIN_REPLAY_REJECTED,
             Self::CrossRealmStructuralRelation => Self::CROSS_REALM_STRUCTURAL_RELATION,
             Self::DecryptionPending => Self::DECRYPTION_PENDING,
@@ -918,6 +917,7 @@ impl ReasonCode {
             Self::SpaceParentMismatch => Self::SPACE_PARENT_MISMATCH,
             Self::SpaceParentUnreadable => Self::SPACE_PARENT_UNREADABLE,
             Self::SpaceRealmMismatch => Self::SPACE_REALM_MISMATCH,
+            Self::StateEntryLimitExceeded => Self::STATE_ENTRY_LIMIT_EXCEEDED,
             Self::StrandAlreadyTerminal => Self::STRAND_ALREADY_TERMINAL,
             Self::StrandNotActive => Self::STRAND_NOT_ACTIVE,
             Self::StrandNotArchived => Self::STRAND_NOT_ARCHIVED,
@@ -1020,7 +1020,6 @@ impl ReasonCode {
             Self::CHALLENGE_PROOF_INVALID => Self::ChallengeProofInvalid,
             Self::CLAIM_INVALID => Self::ClaimInvalid,
             Self::CONSENT_REVOKED => Self::ConsentRevoked,
-            Self::CONSENT_WITHDRAWN => Self::ConsentWithdrawn,
             Self::CROSS_DOMAIN_REPLAY_REJECTED => Self::CrossDomainReplayRejected,
             Self::CROSS_REALM_STRUCTURAL_RELATION => Self::CrossRealmStructuralRelation,
             Self::DECRYPTION_PENDING => Self::DecryptionPending,
@@ -1256,6 +1255,7 @@ impl ReasonCode {
             Self::SPACE_PARENT_MISMATCH => Self::SpaceParentMismatch,
             Self::SPACE_PARENT_UNREADABLE => Self::SpaceParentUnreadable,
             Self::SPACE_REALM_MISMATCH => Self::SpaceRealmMismatch,
+            Self::STATE_ENTRY_LIMIT_EXCEEDED => Self::StateEntryLimitExceeded,
             Self::STRAND_ALREADY_TERMINAL => Self::StrandAlreadyTerminal,
             Self::STRAND_NOT_ACTIVE => Self::StrandNotActive,
             Self::STRAND_NOT_ARCHIVED => Self::StrandNotArchived,
@@ -1382,7 +1382,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_STATUS_BINDING_ROLLBACK,
         applies_to: &["account_status", "service_call", "state_resolution"],
-        description: "A Station received an otherwise valid AccountStatusRecord whose binding_version is lower than the durable floor for the same Account Authority and account. The receiver MUST return failed_precondition with this reason, perform zero replica/outbox/erasure-intent writes, and MUST NOT retry the same record. See zh/identity/account-lifecycle.md §3.",
+        description: "A Station received an otherwise valid AccountStatusRecord whose binding_revision is lower than the durable floor for the same Account Authority and account. The receiver MUST return failed_precondition with this reason, perform zero replica/outbox/erasure-intent writes, and MUST NOT retry the same record. See zh/identity/account-lifecycle.md §3.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ACCOUNT_STATUS_RECORD_FORK,
@@ -1597,7 +1597,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::CHALLENGE_EXPIRED,
         applies_to: &["event_envelope", "auth_decision"],
-        description: "A challenge proof was submitted whose issuance is older than `max_proof_age_ms`. The reducer MUST reject with failed_precondition and MUST NOT auto-renew; the applicant must obtain a fresh challenge_id. See zh/governance/join-policy.md §3.1 and §4.",
+        description: "A challenge proof was submitted whose issuance is older than `max_proof_age_ms`. The reducer MUST reject with failed_precondition and MUST NOT auto-renew; the applicant must obtain a fresh challenge_token. See zh/governance/join-policy.md §3.1 and §4.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CHALLENGE_FAILED,
@@ -1618,11 +1618,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::CONSENT_REVOKED,
         applies_to: &["auth_decision"],
         description: "Authorization outcome when a cached consent decision is re-evaluated and the underlying consent has been revoked; the stale cache entry MUST NOT authorize the action. See zh/conformance/conformance-vectors.md §3.5 (ak.vector.consent.cache_invalidation.v1).",
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::CONSENT_WITHDRAWN,
-        applies_to: &["event_envelope", "state_resolution"],
-        description: "Required recording or transcription consent was withdrawn.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::CROSS_DOMAIN_REPLAY_REJECTED,
@@ -1707,7 +1702,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED,
         applies_to: &["service_call"],
-        description: "A backend media SDK supplied an SFrame / frame encryption key from a source other than the Arkret MLS exporter (label `ak.rtc-frame-key/v1`). Clients MUST reject and refuse to publish / subscribe media. Closes the attack where backend cloud key escrow could intercept ostensibly-E2EE media. See zh/crypto-media/media-service-binding.md §8.1.",
+        description: "A backend media SDK supplied an SFrame / frame encryption key from a source other than the Arkret MLS exporter (label `ak.rtc-frame-key-v1`). Clients MUST reject and refuse to publish / subscribe media. Closes the attack where backend cloud key escrow could intercept ostensibly-E2EE media. See zh/crypto-media/media-service-binding.md §8.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::E2EE_REQUIRED,
@@ -2350,8 +2345,8 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECORDING_CONSENT_REQUIRED,
-        applies_to: &["service_call", "event_envelope"],
-        description: "A capture attempted to enter or stay in recording/transcribing without the consent evidence its Realm requires. The reachable trigger is the per-participant consent acknowledgment profile of zh/crypto-media/call-state.md §5.2: a recorded party has no current device-signed acknowledgment, or membership, device or capture epoch changed and the acknowledgment was not re-acquired. This code is NOT how a producer-declared consent value is refused: `call_recording_start_payload.capture_metadata.retention.consent_confirmed` is `const: true`, so any other value is `schema_violation` before the reducer runs, and the capture-kind start-event ref is stamped by the reducer because the payload MUST NOT carry it. Reducer MUST reject before either capture FSM or result current state is written.",
+        applies_to: &["service_call"],
+        description: "After authentication and disclosure checks, capture blob upload or capture media token exchange lacks the matching accepted Start segment. Return HTTP 409 failed_precondition. An absent or false visible_notice or consent_confirmed on Start fails earlier with HTTP 422 schema_violation.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::RECORDING_DENIED,
@@ -2556,7 +2551,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::SNAPSHOT_CAPACITY_EXCEEDED,
         applies_to: &["event_envelope", "auth_decision"],
-        description: "The candidate StreamCommit would make the maximal-disclosure, current governance Station-signed inline Realm State Snapshot exceed 8 MiB of complete RFC 8785 canonical signed bytes. Every operation branch that first admits an Event and signs a StreamCommit rechecks the final durable cut in the same transaction; overflow returns top-level failed_precondition (HTTP 409) with this reason_code and zero Event, StreamCommit, typed current, and snapshot writes. Exact 8 MiB is allowed. See zh/conformance/scalability-constraints.md section 4.1 and fixtures/scalability-limits-fixture.json.",
+        description: "Candidate atomic charged snapshot weight or required first response exceeds the admission budget. HTTP 409 failed_precondition with this reason and zero writes. See scalability-constraints section 4.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::SPACE_ALREADY_TERMINAL,
@@ -2597,6 +2592,11 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         code: ReasonCode::SPACE_REALM_MISMATCH,
         applies_to: &["event_envelope", "auth_decision"],
         description: "A verified canonical Space parent or Board/List/Strand placement crosses actual Realm identities. Reject with failed_precondition after target readability and evidence checks; no profile exception or automatic Realm rewrite.",
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::STATE_ENTRY_LIMIT_EXCEEDED,
+        applies_to: &["event_envelope", "auth_decision"],
+        description: "Candidate current row exceeds a row or call admission bound. HTTP 409 failed_precondition with this reason and zero writes.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::STRAND_ALREADY_TERMINAL,
@@ -2646,7 +2646,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::TRANSCRIPTION_ARTIFACT_PIPELINE_BYPASSED,
         applies_to: &["service_call"],
-        description: "A backend attempted to deliver a transcription artifact outside the Arkret-side blob pipeline, or used a key not derived from the MLS-Exporter label `ak.rtc-transcript-key/v1` (e.g. reused the SFrame / recording label or an empty Context). Clients MUST fail closed. See zh/crypto-media/call-state.md §5.1 and zh/crypto-media/media-service-binding.md §8.1.",
+        description: "A backend attempted to deliver a transcription artifact outside the Arkret-side blob pipeline, or used a key not derived from the MLS-Exporter label `ak.rtc-transcript-key-v1` (e.g. reused the SFrame / recording label or an empty Context). Clients MUST fail closed. See zh/crypto-media/call-state.md §5.1 and zh/crypto-media/media-service-binding.md §8.1.",
     },
     ReasonCodeDescriptor {
         code: ReasonCode::TRANSCRIPTION_DENIED,

@@ -63,6 +63,21 @@ impl Client {
                 "MIMI operation requires source and destination Service identities".into(),
             )
         })?;
+        let target = target.into();
+        let idempotency = match target.operation {
+            Operation::PeerMimiConsentCommandRequestV1
+            | Operation::PeerMimiConsentCommandUpdateV1
+            | Operation::PeerMimiStrandCommandUpdateV1 => Some(
+                arkret_canonical::canonical_sha256(&(
+                    destination,
+                    target.path.as_ref(),
+                    if room_scoped { room.as_ref() } else { None },
+                    request,
+                ))
+                .map_err(|e| Error::Protocol(e.to_string()))?,
+            ),
+            _ => None,
+        };
         let mut builder = self
             .canonical_json_body(self.service_request(target)?, request)?
             .header(HEADER_SOURCE_SERVICE_ID, source.as_str())
@@ -73,6 +88,9 @@ impl Client {
                 Error::Protocol("room-scoped MIMI operation requires a canonical room URI".into())
             })?;
             builder = builder.header("MIMI-Room-URI", room.as_str());
+        }
+        if let Some(key) = idempotency {
+            builder = builder.header(crate::HEADER_IDEMPOTENCY_KEY, key);
         }
         if replay_safe {
             self.send_json_protocol_replay_safe_for_scenario(
@@ -86,8 +104,7 @@ impl Client {
         }
     }
 
-    /// This creates an opaque correlation. An uncertain outcome requires
-    /// manual confirmation; a second call is a new correlation, not recovery.
+    /// The same canonical request preserves the outer retry key and consent correlation.
     pub async fn mimi_request_consent(
         &self,
         request: &MimiRequestConsentRequestBody,
@@ -179,7 +196,7 @@ impl Client {
             .header("MIMI-Room-URI", room.as_str())
             .header(
                 crate::HEADER_IDEMPOTENCY_KEY,
-                request.claim_request_id.as_str(),
+                request.claim_request_token.as_str(),
             )
             .header("Source-Trust-Domain", source_trust_domain.as_str())
             .header(
@@ -195,7 +212,7 @@ impl Client {
         outcome
             .validate_command_shape()
             .map_err(|error| Error::Protocol(error.to_string()))?;
-        if outcome.claim_request_id != request.claim_request_id {
+        if outcome.claim_request_token != request.claim_request_token {
             return Err(Error::Protocol(
                 "MIMI result does not identify the original native claim".into(),
             ));
@@ -320,7 +337,12 @@ impl Client {
             .header(HEADER_SOURCE_SERVICE_ID, source.as_str())
             .header(HEADER_DESTINATION_SERVICE_ID, destination.as_str())
             .header("Provider-ID", source.as_str())
-            .header("MIMI-Room-URI", room.as_str());
+            .header("MIMI-Room-URI", room.as_str())
+            .header(
+                crate::HEADER_IDEMPOTENCY_KEY,
+                arkret_canonical::canonical_sha256(&(destination, strand_id, room, request))
+                    .map_err(|e| Error::Protocol(e.to_string()))?,
+            );
         let outcome: MimiSubmitMessageResponseBody = self
             .send_json_protocol_replay_safe_for_scenario(
                 builder,

@@ -504,8 +504,8 @@
                 "type": "Option<u64>",
                 "attributes": []
               },
-              "hard_expiry_ms": {
-                "name": "hard_expiry_ms",
+              "hard_ttl_ms": {
+                "name": "hard_ttl_ms",
                 "visibility": "pub",
                 "type": "Option<u64>",
                 "attributes": []
@@ -8867,6 +8867,30 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "snapshot_id": {
+                "name": "snapshot_id",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::RealmSnapshotId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "cursor": {
+                "name": "cursor",
+                "visibility": "pub",
+                "type": "Option<String>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "governance_generation": {
+                "name": "governance_generation",
+                "visibility": "pub",
+                "type": "Option<u64>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }
@@ -11748,8 +11772,8 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
-              "challenge_id": {
-                "name": "challenge_id",
+              "challenge_token": {
+                "name": "challenge_token",
                 "visibility": "pub",
                 "type": "Option<String>",
                 "attributes": [
@@ -18057,8 +18081,8 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "challenge_id": {
-                "name": "challenge_id",
+              "challenge_token": {
+                "name": "challenge_token",
                 "visibility": "pub",
                 "type": "arkret_wire::Base64UrlString",
                 "attributes": []
@@ -18679,8 +18703,8 @@
                 "type": "arkret_wire::DidCoreId",
                 "attributes": []
               },
-              "challenge_id": {
-                "name": "challenge_id",
+              "challenge_token": {
+                "name": "challenge_token",
                 "visibility": "pub",
                 "type": "arkret_wire::Base64UrlString",
                 "attributes": []
@@ -18836,8 +18860,8 @@
                 "type": "arkret_wire::DidCoreId",
                 "attributes": []
               },
-              "challenge_id": {
-                "name": "challenge_id",
+              "challenge_token": {
+                "name": "challenge_token",
                 "visibility": "pub",
                 "type": "arkret_wire::Base64UrlString",
                 "attributes": []
@@ -22826,12 +22850,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/productivity/file_transfer.rs::BlindIndexQuery",
-      "schema": "search-service.schema.json#/$defs/blind_index_query",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/productivity/remarks.rs::ContactRemark",
       "schema": "contact-remark.schema.json",
       "category": "domain_semantics",
@@ -23908,7 +23926,7 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshot",
+      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::SnapshotManifest",
       "schema": "realm-state-snapshot.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
@@ -25386,12 +25404,47 @@
       "schema": "device-pairing.schema.json#/$defs/device_pairing_candidate_pop",
       "reason": "Hand-authored signed protocol carrier with domain-separated RFC 8785 JCS transcript and signature verification helpers.",
       "category": "domain_semantics"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/snapshot_pages.rs::SnapshotPage",
+      "schema": "realm-state-snapshot.schema.json#/$defs/snapshot_page",
+      "category": "domain_semantics",
+      "reason": "Page order, canonical byte budget and digest linkage are checked by the snapshot assembler."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/snapshot_pages.rs::SnapshotFirst",
+      "schema": "realm-state-snapshot.schema.json#/$defs/signed_snapshot_first_response_body",
+      "category": "domain_semantics",
+      "reason": "Page order, canonical byte budget and digest linkage are checked by the snapshot assembler."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentMessageRevision",
+      "schema": "current-state.schema.json#/$defs/current_message_revision",
+      "category": "domain_semantics",
+      "reason": "Exact message reads validate the target identifier and carrier against the requested stream and revision."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/interop.rs::ProviderDirectoryProof",
+      "schema": "mimi-interop.schema.json#/$defs/provider_directory_proof",
+      "category": "domain_semantics",
+      "reason": "Separate raw Ed25519 directory proof covers digest and freshness under the provider assertion method."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinFinalityRequestBody",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_join_finality_request_body",
+      "category": "domain_semantics",
+      "reason": "The admission UUID and attested membership must identify the exact same accepted join."
     }
   ],
   "retained_exemptions": [
     {
       "rust_type": "crates/models-identity/src/handle.rs::Handle",
       "reason": "struct-level serde conversion/transparent representation is not an object field set",
+      "category": "domain_semantics"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshot",
+      "reason": "Local materialized state has custom serialization to SnapshotManifest. Its expanded rows never appear in the manifest.",
       "category": "domain_semantics"
     }
   ]

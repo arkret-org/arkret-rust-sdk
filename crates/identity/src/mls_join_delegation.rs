@@ -1,30 +1,10 @@
-//! Verification for G-escrowed pre-signed MLS join timeout compensation
-//! (`ak.mls_join_timeout_compensation.v1`) and governor-signed claim terminal
-//! disposal receipts (`ak.mls_join_claim_terminal_receipt.v1`).
+//! Verification of reserved admission and governor terminal receipts.
 use arkret_canonical::Timestamp;
 use arkret_signatures::{PublicKeyMaterial, verify_ed25519_raw_transcript_signature};
-use arkret_wire::{
-    EventAdmissionSubmission, MlsJoinClaimTerminalReceipt, MlsJoinTimeoutCompensation, WireError,
-};
-
-/// Verify the joiner/committer device signature and window on a G-escrowed
-/// `MlsJoinTimeoutCompensation` carried by an `EventAdmissionSubmission`.
-pub fn verify_mls_join_delegation_author(
-    submission: &EventAdmissionSubmission,
-    author_key: &[u8; 32],
-    now: Timestamp,
-) -> Result<(), WireError> {
-    if submission.mls_join_timeout_compensation.is_none() {
-        return Err(WireError::Protocol(
-            "missing escrowed timeout compensation".into(),
-        ));
-    }
-    verify_reserved_membership_author(submission, author_key, now)
-}
+use arkret_wire::{EventAdmissionSubmission, MlsJoinClaimTerminalReceipt, WireError};
 
 /// Verify the original Human author and the live, single-use reservation.
 /// Before the join Commit exists the receipt alone binds this submission.
-/// Any attached compensation must also verify under the original author key.
 pub fn verify_reserved_membership_author(
     submission: &EventAdmissionSubmission,
     author_key: &[u8; 32],
@@ -70,34 +50,12 @@ pub fn verify_reserved_membership_author(
         },
     )
     .map_err(|e| WireError::Protocol(e.to_string()))?;
-    if let Some(compensation) = submission.mls_join_timeout_compensation.as_deref() {
-        compensation.verify_post_join_claim(
-            receipt,
-            &compensation.join_commit_id,
-            submission
-                .post_join_claim_attestation
-                .as_deref()
-                .ok_or_else(required)?,
-            now,
-        )?;
-        verify_mls_join_timeout_compensation_signature(compensation, author_key)?;
-    }
-    Ok(())
-}
-
-/// Verify a standalone `MlsJoinTimeoutCompensation` signature against the
-/// resolved author Ed25519 verifying key.
-pub fn verify_mls_join_timeout_compensation_signature(
-    compensation: &MlsJoinTimeoutCompensation,
-    author_key: &[u8; 32],
-) -> Result<(), WireError> {
-    let key = PublicKeyMaterial::Ed25519Raw {
-        bytes: author_key.to_vec(),
-    };
     verify_ed25519_raw_transcript_signature(
-        &compensation.signing_bytes()?,
-        compensation.signature.as_str(),
-        &key,
+        &receipt.reservation.signing_bytes()?,
+        receipt.reservation.signature.signature.as_str(),
+        &PublicKeyMaterial::Ed25519Raw {
+            bytes: author_key.to_vec(),
+        },
     )
     .map_err(|e| WireError::Protocol(e.to_string()))
 }

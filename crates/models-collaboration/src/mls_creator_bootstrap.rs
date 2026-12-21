@@ -282,6 +282,7 @@ pub enum MlsCreatorBootstrapAuthority {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MlsCreatorBootstrapOwnStationCut {
+    #[serde(with = "arkret_wire::stored_snapshot")]
     snapshot: arkret_wire::RealmStateSnapshot,
     realm_genesis: arkret_models_kernel::events_payloads::realm::RealmGenesis,
     account_id: arkret_wire::AccountId,

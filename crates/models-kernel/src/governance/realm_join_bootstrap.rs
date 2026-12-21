@@ -314,7 +314,7 @@ mod tests {
     }
 
     fn snapshot(realm: &RealmId, floors: Vec<CommitStreamHead>) -> RealmStateSnapshot {
-        RealmStateSnapshot {
+        let mut snapshot = RealmStateSnapshot {
             purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
             history_basis: None,
             snapshot_id: RealmSnapshotId::from_digest([0x44; 32]),
@@ -328,7 +328,14 @@ mod tests {
             },
             created_at: arkret_canonical::Timestamp::from_parts(1_800_000_003, 0).unwrap(),
             signature: signature(DetachedSignatureContext::RealmSnapshot),
-        }
+        };
+        let unsigned =
+            arkret_canonical::canonical::unsigned_value(&snapshot, &["snapshot_id", "signature"])
+                .unwrap();
+        snapshot.snapshot_id = RealmSnapshotId::from_digest(arkret_canonical::sha256_bytes(
+            arkret_canonical::canonical_json_bytes(&unsigned).unwrap(),
+        ));
+        snapshot
     }
 
     fn outcome(
@@ -379,7 +386,8 @@ mod tests {
         assert!(serde_json::from_value::<PeerRealmJoinBootstrapResponseBody>(unknown).is_err());
 
         let mut redundant = value.clone();
-        redundant["visible_stream_heads"] = value["snapshot"]["visible_stream_heads"].clone();
+        redundant["visible_stream_heads"] =
+            value["snapshot"]["manifest"]["visible_stream_heads"].clone();
         assert!(serde_json::from_value::<PeerRealmJoinBootstrapResponseBody>(redundant).is_err());
         let mut missing = value;
         missing.as_object_mut().unwrap().remove("snapshot");

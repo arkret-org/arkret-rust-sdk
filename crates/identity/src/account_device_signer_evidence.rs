@@ -408,7 +408,7 @@ pub fn verify_forwarded_account_device_signer_fact(
         key: arkret_models_identity::ResolvedSignerKey {
             public_key_base64url: recovered.signing_key_base64url,
             authorization_ref: source.authorization_ref.clone(),
-            revision: source.revision.clone(),
+            revision_anchor: source.revision.clone(),
             governance_generation: source.governance_generation,
         },
         accepted_at: source.accepted_at,

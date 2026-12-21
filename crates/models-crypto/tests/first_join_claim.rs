@@ -269,48 +269,59 @@ fn directed_acceptance_binds_the_complete_envelope_account_without_a_payload_mir
 }
 
 #[test]
-fn post_join_escrow_binds_real_claim_and_winning_join() {
+fn timeout_cut_binds_single_use_reservation_and_requires_no_add_or_leaf() {
     let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
     let a = &fixture["post_join_allocation"];
     let receipt: arkret_wire::MlsJoinAdmissionReceipt =
         serde_json::from_value(a["claim"]["mls_join_admission_receipt"].clone()).unwrap();
-    let mut claim: arkret_wire::KeyPackageClaimAttestation =
-        serde_json::from_value(a["claim_outcome"]["claims"][0]["claim_attestation"].clone())
-            .unwrap();
-    let mut escrow:arkret_wire::MlsJoinTimeoutCompensation=serde_json::from_value(a["compensation_forward"]["atomic_submission"]["membership_compensation_evidence"]["mls_join_timeout_compensation"].clone()).unwrap();
-    let join = claim.target_membership_commit_id.clone().unwrap();
-    escrow
-        .verify_post_join_claim(&receipt, &join, &claim, claim.claimed_at)
+    assert!(receipt.reservation.timeout_authorization.is_some());
+    let raw = &a["compensation_forward"]["atomic_submission"]["membership_compensation_evidence"]["mls_join_timeout_compensation"];
+    let mut cut: arkret_wire::MlsJoinTimeoutCompensation =
+        serde_json::from_value(raw.clone()).unwrap();
+    cut.validate_shape().unwrap();
+    assert_eq!(
+        serde_json::to_value(&cut.join_commit_id).unwrap(),
+        a["claim"]["target_membership_commit_id"]
+    );
+    assert!(cut.checked_at >= receipt.reservation.expires_at);
+    cut.active_leaf_count = 1;
+    assert!(cut.validate_shape().is_err());
+    cut.active_leaf_count = 0;
+    cut.admitted_add_count = 1;
+    assert!(cut.validate_shape().is_err());
+    let mut legacy = raw.clone();
+    legacy["claim_id"] = serde_json::json!("retired");
+    assert!(serde_json::from_value::<arkret_wire::MlsJoinTimeoutCompensation>(legacy).is_err());
+}
+
+#[test]
+fn original_issuer_query_binds_all_three_join_outcomes() {
+    assert_eq!(
+        arkret_wire::ServiceOperationId::PeerMlsJoinFinalityReadResolveV1.as_str(),
+        "ak.peer.mls.join_finality.read.resolve.v1"
+    );
+    use arkret_wire::{MlsJoinFinalityRequestBody, MlsJoinFinalityResponseBody};
+    let f = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
+    let a = &f["post_join_allocation"];
+    let request: MlsJoinFinalityRequestBody = serde_json::from_value(serde_json::json!({
+        "join_commit_id":a["accepted_join_ref"],
+        "admission_id":a["claim"]["mls_join_admission_receipt"]["reservation"]["admission_id"],
+        "claim_attestation":a["claim_outcome"]["claims"][0]["claim_attestation"]
+    }))
+    .unwrap();
+    request.validate().unwrap();
+    for name in ["admitted_add", "compensated_timeout_remove", "superseded"] {
+        let response: MlsJoinFinalityResponseBody = serde_json::from_value(serde_json::json!({
+            "terminal_receipt":a["join_claim_terminal_receipts"][name]
+        }))
         .unwrap();
+        response.validate_for_request(&request).unwrap();
+        let mut other = request.clone();
+        other.join_commit_id = arkret_wire::StreamCommitId::from_digest([42; 32]);
+        assert!(response.validate_for_request(&other).is_err());
+    }
     assert!(
-        escrow
-            .verify_post_join_claim(&receipt, &join, &claim, escrow.expires_at)
-            .is_err()
-    );
-    claim.target_membership_commit_id = None;
-    assert!(
-        escrow
-            .verify_post_join_claim(&receipt, &join, &claim, claim.claimed_at)
-            .is_err()
-    );
-    claim.target_membership_commit_id = Some(join.clone());
-    escrow.verify_remove_proposal(1).unwrap();
-    assert!(escrow.verify_remove_proposal(2).is_err());
-    let mut wrong_leaf = escrow.clone();
-    wrong_leaf.allocated_leaf_index = 2;
-    assert!(wrong_leaf.verify_remove_proposal(1).is_err());
-    assert!(wrong_leaf.verify_remove_proposal(2).is_err());
-    wrong_leaf.allocated_leaf_index = u64::from(u32::MAX) + 1;
-    assert!(wrong_leaf.validate_shape().is_err());
-    let mut other_digest = escrow.clone();
-    other_digest.remove_proposal_or_commit_digest = escrow.keypackage_ref.clone();
-    other_digest.validate_shape().unwrap();
-    assert!(other_digest.verify_remove_proposal(1).is_err());
-    escrow.keypackage_ref =
-        arkret_wire::MlsJoinTimeoutCompensation::remove_proposal_digest(0).unwrap();
-    assert!(
-        escrow
-            .verify_post_join_claim(&receipt, &join, &claim, claim.claimed_at)
+        serde_json::from_value::<MlsJoinFinalityResponseBody>(serde_json::json!({"pending":false}))
             .is_err()
     );
 }

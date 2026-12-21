@@ -138,7 +138,7 @@ fn mls_commit_payload_matches_registered_event_schema() {
     assert!(value.get("expected_prev_epoch").is_none());
     assert_eq!(value["previous_epoch"], "0");
     assert_eq!(value["next_epoch"], "1");
-    assert_eq!(value["covers_key_access_revision"], "0");
+    assert_eq!(value["covered_key_access_revision"], "0");
     assert_eq!(
         value["commit_base64url"],
         base64url::base64url_encode(commit_bytes)

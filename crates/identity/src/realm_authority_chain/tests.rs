@@ -1260,7 +1260,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
                 },
                 stream_position: 2,
             },
-            revision: arkret_wire::CurrentRevision {
+            revision_anchor: arkret_wire::CurrentRevision {
                 commit_id: StreamCommitId::from_digest([74; 32]),
                 stream_position: 3,
             },
@@ -1339,7 +1339,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
         .unwrap();
     assert_eq!(verified.fact(), &fact);
     let mut alternate = fact.clone();
-    alternate.key.revision.stream_position += 1;
+    alternate.key.revision_anchor.stream_position += 1;
     assert!(
         crate::account_device_signer_evidence::verify_historical_account_device_committed_event(
             &accepted,
@@ -1518,7 +1518,7 @@ fn human_original_fact_is_frozen_before_commit_identity_and_governance_signature
     wrong_source
         .producer_signer_fact
         .key
-        .revision
+        .revision_anchor
         .stream_position += 1;
     assert!(
         crate::account_device_signer_evidence::verify_invite_delivery_account_device_signer(

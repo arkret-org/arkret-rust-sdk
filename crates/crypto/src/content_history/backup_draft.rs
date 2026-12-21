@@ -143,7 +143,10 @@ impl RealmActorContentRootBackupDraft {
             value["supersedes_id"] = serde_json::to_value(id)?;
             value["supersedes_digest"] = serde_json::to_value(digest)?;
         }
-        let transcript = canonical_json_bytes(&value)?;
+        let transcript = arkret_canonical::canonical::signature_transcript(
+            arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_SIGNATURE_V1,
+            &value,
+        )?;
         let signature = sign(&transcript)?;
         if signature.len() != 64 {
             return Err(Error::Protocol(
@@ -390,7 +393,10 @@ impl ContentRootBackupDraft {
             object.insert("supersedes_id".into(), json!(id));
             object.insert("supersedes_digest".into(), json!(digest));
         }
-        let signed_bytes = canonical_json_bytes(&value)?;
+        let signed_bytes = arkret_canonical::canonical::signature_transcript(
+            arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_SIGNATURE_V1,
+            &value,
+        )?;
         let signature = sign(&signed_bytes)?;
         if signature.len() != 64 {
             return Err(Error::Protocol(

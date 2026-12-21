@@ -9,7 +9,7 @@
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
 // Entries: proof_contexts=32, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=83, aead_profiles=2
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=90, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -261,12 +261,14 @@ pub enum DomainSeparationId {
     AgentBirthAnchorBindingV1,
     AgentAuthorityStateEvidenceV1,
     AgentRequestedScopeDisclosureProofV1,
+    AgentSessionGrantRequestSignatureV1,
     AppletConfigurationOutcomeV1,
     AppletManagedActorAuthoringRequestProofV1,
     ApprovalSignatureV1,
     CallInvitationAdmissionV1,
     CallInvitationV1,
     CallVoluntaryJoinV1,
+    CompletionAttestationSignatureV1,
     ConsentCurrentReadV1,
     ContactComparisonPeerV1,
     ContactComparisonReaderV1,
@@ -300,6 +302,9 @@ pub enum DomainSeparationId {
     IdentityRecoveryProofV1,
     IdentityRecoveryReceiptSignatureV1,
     IdentityCreationControlProofV1,
+    KeyBackupActiveSeriesSignatureV1,
+    KeyBackupSignatureV1,
+    KeyBackupUnlockProofSignatureV1,
     KeyTransparencyLeafV1,
     KeyTransparencyLogHeadV1,
     KeypackageClaimTerminalReceiptV1,
@@ -307,6 +312,9 @@ pub enum DomainSeparationId {
     KeypackagePeerClaimAuthorizationV1,
     KeypackagePeerClaimReceiptV1,
     KeypackageClaimAttestationV1,
+    MediaBackendTokenV1,
+    MediaParticipantBindingV1,
+    MediaSfuAnswerV1,
     MlsRecipientDurableReceiptV1,
     MlsClaimFinalityV1,
     MlsJoinAdmissionReceiptV1,
@@ -314,7 +322,6 @@ pub enum DomainSeparationId {
     MlsJoinCommitmentV1,
     MlsJoinDeviceCheckV1,
     MlsJoinReservationV1,
-    MlsJoinTimeoutCompensationV1,
     MlsLeafAllocationV1,
     MlsRosterAuthorityManifestV1,
     MlsRosterInstallationManifestV1,
@@ -348,12 +355,14 @@ impl DomainSeparationId {
         Self::AgentBirthAnchorBindingV1,
         Self::AgentAuthorityStateEvidenceV1,
         Self::AgentRequestedScopeDisclosureProofV1,
+        Self::AgentSessionGrantRequestSignatureV1,
         Self::AppletConfigurationOutcomeV1,
         Self::AppletManagedActorAuthoringRequestProofV1,
         Self::ApprovalSignatureV1,
         Self::CallInvitationAdmissionV1,
         Self::CallInvitationV1,
         Self::CallVoluntaryJoinV1,
+        Self::CompletionAttestationSignatureV1,
         Self::ConsentCurrentReadV1,
         Self::ContactComparisonPeerV1,
         Self::ContactComparisonReaderV1,
@@ -387,6 +396,9 @@ impl DomainSeparationId {
         Self::IdentityRecoveryProofV1,
         Self::IdentityRecoveryReceiptSignatureV1,
         Self::IdentityCreationControlProofV1,
+        Self::KeyBackupActiveSeriesSignatureV1,
+        Self::KeyBackupSignatureV1,
+        Self::KeyBackupUnlockProofSignatureV1,
         Self::KeyTransparencyLeafV1,
         Self::KeyTransparencyLogHeadV1,
         Self::KeypackageClaimTerminalReceiptV1,
@@ -394,6 +406,9 @@ impl DomainSeparationId {
         Self::KeypackagePeerClaimAuthorizationV1,
         Self::KeypackagePeerClaimReceiptV1,
         Self::KeypackageClaimAttestationV1,
+        Self::MediaBackendTokenV1,
+        Self::MediaParticipantBindingV1,
+        Self::MediaSfuAnswerV1,
         Self::MlsRecipientDurableReceiptV1,
         Self::MlsClaimFinalityV1,
         Self::MlsJoinAdmissionReceiptV1,
@@ -401,7 +416,6 @@ impl DomainSeparationId {
         Self::MlsJoinCommitmentV1,
         Self::MlsJoinDeviceCheckV1,
         Self::MlsJoinReservationV1,
-        Self::MlsJoinTimeoutCompensationV1,
         Self::MlsLeafAllocationV1,
         Self::MlsRosterAuthorityManifestV1,
         Self::MlsRosterInstallationManifestV1,
@@ -436,6 +450,8 @@ impl DomainSeparationId {
         "ak.agent_authority_state_evidence.v1";
     pub const AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1: &'static str =
         "ak.agent_requested_scope_disclosure_proof.v1";
+    pub const AGENT_SESSION_GRANT_REQUEST_SIGNATURE_V1: &'static str =
+        "ak.agent_session_grant_request_signature.v1";
     pub const APPLET_CONFIGURATION_OUTCOME_V1: &'static str = "ak.applet.configuration_outcome.v1";
     pub const APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1: &'static str =
         "ak.applet_managed_actor_authoring_request_proof.v1";
@@ -443,6 +459,8 @@ impl DomainSeparationId {
     pub const CALL_INVITATION_ADMISSION_V1: &'static str = "ak.call.invitation.admission.v1";
     pub const CALL_INVITATION_V1: &'static str = "ak.call.invitation.v1";
     pub const CALL_VOLUNTARY_JOIN_V1: &'static str = "ak.call.voluntary_join.v1";
+    pub const COMPLETION_ATTESTATION_SIGNATURE_V1: &'static str =
+        "ak.completion_attestation_signature.v1";
     pub const CONSENT_CURRENT_READ_V1: &'static str = "ak.consent.current_read.v1";
     pub const CONTACT_COMPARISON_PEER_V1: &'static str = "ak.contact.comparison.peer.v1";
     pub const CONTACT_COMPARISON_READER_V1: &'static str = "ak.contact.comparison.reader.v1";
@@ -501,6 +519,11 @@ impl DomainSeparationId {
         "ak.identity.recovery_receipt.signature.v1";
     pub const IDENTITY_CREATION_CONTROL_PROOF_V1: &'static str =
         "ak.identity_creation_control_proof.v1";
+    pub const KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1: &'static str =
+        "ak.key_backup_active_series_signature.v1";
+    pub const KEY_BACKUP_SIGNATURE_V1: &'static str = "ak.key_backup_signature.v1";
+    pub const KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1: &'static str =
+        "ak.key_backup_unlock_proof_signature.v1";
     pub const KEY_TRANSPARENCY_LEAF_V1: &'static str = "ak.key_transparency_leaf.v1";
     pub const KEY_TRANSPARENCY_LOG_HEAD_V1: &'static str = "ak.key_transparency_log_head.v1";
     pub const KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1: &'static str =
@@ -511,6 +534,9 @@ impl DomainSeparationId {
     pub const KEYPACKAGE_PEER_CLAIM_RECEIPT_V1: &'static str =
         "ak.keypackage.peer_claim_receipt.v1";
     pub const KEYPACKAGE_CLAIM_ATTESTATION_V1: &'static str = "ak.keypackage_claim_attestation.v1";
+    pub const MEDIA_BACKEND_TOKEN_V1: &'static str = "ak.media.backend_token.v1";
+    pub const MEDIA_PARTICIPANT_BINDING_V1: &'static str = "ak.media.participant_binding.v1";
+    pub const MEDIA_SFU_ANSWER_V1: &'static str = "ak.media.sfu_answer.v1";
     pub const MLS_RECIPIENT_DURABLE_RECEIPT_V1: &'static str =
         "ak.mls.recipient_durable_receipt.v1";
     pub const MLS_CLAIM_FINALITY_V1: &'static str = "ak.mls_claim_finality.v1";
@@ -520,8 +546,6 @@ impl DomainSeparationId {
     pub const MLS_JOIN_COMMITMENT_V1: &'static str = "ak.mls_join_commitment.v1";
     pub const MLS_JOIN_DEVICE_CHECK_V1: &'static str = "ak.mls_join_device_check.v1";
     pub const MLS_JOIN_RESERVATION_V1: &'static str = "ak.mls_join_reservation.v1";
-    pub const MLS_JOIN_TIMEOUT_COMPENSATION_V1: &'static str =
-        "ak.mls_join_timeout_compensation.v1";
     pub const MLS_LEAF_ALLOCATION_V1: &'static str = "ak.mls_leaf_allocation.v1";
     pub const MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static str =
         "ak.mls_roster_authority_manifest.v1";
@@ -574,6 +598,9 @@ impl DomainSeparationId {
             Self::AgentRequestedScopeDisclosureProofV1 => {
                 Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1
             }
+            Self::AgentSessionGrantRequestSignatureV1 => {
+                Self::AGENT_SESSION_GRANT_REQUEST_SIGNATURE_V1
+            }
             Self::AppletConfigurationOutcomeV1 => Self::APPLET_CONFIGURATION_OUTCOME_V1,
             Self::AppletManagedActorAuthoringRequestProofV1 => {
                 Self::APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1
@@ -582,6 +609,7 @@ impl DomainSeparationId {
             Self::CallInvitationAdmissionV1 => Self::CALL_INVITATION_ADMISSION_V1,
             Self::CallInvitationV1 => Self::CALL_INVITATION_V1,
             Self::CallVoluntaryJoinV1 => Self::CALL_VOLUNTARY_JOIN_V1,
+            Self::CompletionAttestationSignatureV1 => Self::COMPLETION_ATTESTATION_SIGNATURE_V1,
             Self::ConsentCurrentReadV1 => Self::CONSENT_CURRENT_READ_V1,
             Self::ContactComparisonPeerV1 => Self::CONTACT_COMPARISON_PEER_V1,
             Self::ContactComparisonReaderV1 => Self::CONTACT_COMPARISON_READER_V1,
@@ -639,6 +667,9 @@ impl DomainSeparationId {
                 Self::IDENTITY_RECOVERY_RECEIPT_SIGNATURE_V1
             }
             Self::IdentityCreationControlProofV1 => Self::IDENTITY_CREATION_CONTROL_PROOF_V1,
+            Self::KeyBackupActiveSeriesSignatureV1 => Self::KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1,
+            Self::KeyBackupSignatureV1 => Self::KEY_BACKUP_SIGNATURE_V1,
+            Self::KeyBackupUnlockProofSignatureV1 => Self::KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1,
             Self::KeyTransparencyLeafV1 => Self::KEY_TRANSPARENCY_LEAF_V1,
             Self::KeyTransparencyLogHeadV1 => Self::KEY_TRANSPARENCY_LOG_HEAD_V1,
             Self::KeypackageClaimTerminalReceiptV1 => Self::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1,
@@ -648,6 +679,9 @@ impl DomainSeparationId {
             }
             Self::KeypackagePeerClaimReceiptV1 => Self::KEYPACKAGE_PEER_CLAIM_RECEIPT_V1,
             Self::KeypackageClaimAttestationV1 => Self::KEYPACKAGE_CLAIM_ATTESTATION_V1,
+            Self::MediaBackendTokenV1 => Self::MEDIA_BACKEND_TOKEN_V1,
+            Self::MediaParticipantBindingV1 => Self::MEDIA_PARTICIPANT_BINDING_V1,
+            Self::MediaSfuAnswerV1 => Self::MEDIA_SFU_ANSWER_V1,
             Self::MlsRecipientDurableReceiptV1 => Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1,
             Self::MlsClaimFinalityV1 => Self::MLS_CLAIM_FINALITY_V1,
             Self::MlsJoinAdmissionReceiptV1 => Self::MLS_JOIN_ADMISSION_RECEIPT_V1,
@@ -655,7 +689,6 @@ impl DomainSeparationId {
             Self::MlsJoinCommitmentV1 => Self::MLS_JOIN_COMMITMENT_V1,
             Self::MlsJoinDeviceCheckV1 => Self::MLS_JOIN_DEVICE_CHECK_V1,
             Self::MlsJoinReservationV1 => Self::MLS_JOIN_RESERVATION_V1,
-            Self::MlsJoinTimeoutCompensationV1 => Self::MLS_JOIN_TIMEOUT_COMPENSATION_V1,
             Self::MlsLeafAllocationV1 => Self::MLS_LEAF_ALLOCATION_V1,
             Self::MlsRosterAuthorityManifestV1 => Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1,
             Self::MlsRosterInstallationManifestV1 => Self::MLS_ROSTER_INSTALLATION_MANIFEST_V1,
@@ -714,6 +747,9 @@ impl DomainSeparationId {
             Self::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1 => {
                 Some(Self::AgentRequestedScopeDisclosureProofV1)
             }
+            Self::AGENT_SESSION_GRANT_REQUEST_SIGNATURE_V1 => {
+                Some(Self::AgentSessionGrantRequestSignatureV1)
+            }
             Self::APPLET_CONFIGURATION_OUTCOME_V1 => Some(Self::AppletConfigurationOutcomeV1),
             Self::APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_PROOF_V1 => {
                 Some(Self::AppletManagedActorAuthoringRequestProofV1)
@@ -722,6 +758,9 @@ impl DomainSeparationId {
             Self::CALL_INVITATION_ADMISSION_V1 => Some(Self::CallInvitationAdmissionV1),
             Self::CALL_INVITATION_V1 => Some(Self::CallInvitationV1),
             Self::CALL_VOLUNTARY_JOIN_V1 => Some(Self::CallVoluntaryJoinV1),
+            Self::COMPLETION_ATTESTATION_SIGNATURE_V1 => {
+                Some(Self::CompletionAttestationSignatureV1)
+            }
             Self::CONSENT_CURRENT_READ_V1 => Some(Self::ConsentCurrentReadV1),
             Self::CONTACT_COMPARISON_PEER_V1 => Some(Self::ContactComparisonPeerV1),
             Self::CONTACT_COMPARISON_READER_V1 => Some(Self::ContactComparisonReaderV1),
@@ -791,6 +830,13 @@ impl DomainSeparationId {
                 Some(Self::IdentityRecoveryReceiptSignatureV1)
             }
             Self::IDENTITY_CREATION_CONTROL_PROOF_V1 => Some(Self::IdentityCreationControlProofV1),
+            Self::KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1 => {
+                Some(Self::KeyBackupActiveSeriesSignatureV1)
+            }
+            Self::KEY_BACKUP_SIGNATURE_V1 => Some(Self::KeyBackupSignatureV1),
+            Self::KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1 => {
+                Some(Self::KeyBackupUnlockProofSignatureV1)
+            }
             Self::KEY_TRANSPARENCY_LEAF_V1 => Some(Self::KeyTransparencyLeafV1),
             Self::KEY_TRANSPARENCY_LOG_HEAD_V1 => Some(Self::KeyTransparencyLogHeadV1),
             Self::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1 => {
@@ -802,6 +848,9 @@ impl DomainSeparationId {
             }
             Self::KEYPACKAGE_PEER_CLAIM_RECEIPT_V1 => Some(Self::KeypackagePeerClaimReceiptV1),
             Self::KEYPACKAGE_CLAIM_ATTESTATION_V1 => Some(Self::KeypackageClaimAttestationV1),
+            Self::MEDIA_BACKEND_TOKEN_V1 => Some(Self::MediaBackendTokenV1),
+            Self::MEDIA_PARTICIPANT_BINDING_V1 => Some(Self::MediaParticipantBindingV1),
+            Self::MEDIA_SFU_ANSWER_V1 => Some(Self::MediaSfuAnswerV1),
             Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1 => Some(Self::MlsRecipientDurableReceiptV1),
             Self::MLS_CLAIM_FINALITY_V1 => Some(Self::MlsClaimFinalityV1),
             Self::MLS_JOIN_ADMISSION_RECEIPT_V1 => Some(Self::MlsJoinAdmissionReceiptV1),
@@ -809,7 +858,6 @@ impl DomainSeparationId {
             Self::MLS_JOIN_COMMITMENT_V1 => Some(Self::MlsJoinCommitmentV1),
             Self::MLS_JOIN_DEVICE_CHECK_V1 => Some(Self::MlsJoinDeviceCheckV1),
             Self::MLS_JOIN_RESERVATION_V1 => Some(Self::MlsJoinReservationV1),
-            Self::MLS_JOIN_TIMEOUT_COMPENSATION_V1 => Some(Self::MlsJoinTimeoutCompensationV1),
             Self::MLS_LEAF_ALLOCATION_V1 => Some(Self::MlsLeafAllocationV1),
             Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1 => Some(Self::MlsRosterAuthorityManifestV1),
             Self::MLS_ROSTER_INSTALLATION_MANIFEST_V1 => {
@@ -972,9 +1020,9 @@ impl ExporterLabelId {
     pub const EPOCH_CONTENT_ROOT_V1: &'static str = "ak.epoch-content-root-v1";
     pub const REACTION_ROUTING_ROOT_V1: &'static str = "ak.reaction-routing-root-v1";
     pub const REACTION_ROUTING_V1: &'static str = "ak.reaction-routing-v1";
-    pub const RTC_FRAME_KEY_V1: &'static str = "ak.rtc-frame-key/v1";
-    pub const RTC_RECORDING_KEY_V1: &'static str = "ak.rtc-recording-key/v1";
-    pub const RTC_TRANSCRIPT_KEY_V1: &'static str = "ak.rtc-transcript-key/v1";
+    pub const RTC_FRAME_KEY_V1: &'static str = "ak.rtc-frame-key-v1";
+    pub const RTC_RECORDING_KEY_V1: &'static str = "ak.rtc-recording-key-v1";
+    pub const RTC_TRANSCRIPT_KEY_V1: &'static str = "ak.rtc-transcript-key-v1";
     pub const SIGNAL_ROOT_V1: &'static str = "ak.signal-root-v1";
     pub const SIGNAL_V1: &'static str = "ak.signal-v1";
 
@@ -1314,7 +1362,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "series_pointer_revision",
             "series_tail_mutation_revision",
             "reason?",
-            "challenge_id",
+            "challenge_token",
             "challenge",
             "audience",
             "service_id",
@@ -1602,7 +1650,7 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         forbid_reuse_with: &[
             "ak.reaction-routing-root-v1",
             "ak.signal-root-v1",
-            "ak.rtc-frame-key/v1",
+            "ak.rtc-frame-key-v1",
         ],
     },
     ExporterLabelDescriptor {
@@ -1651,14 +1699,19 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         id: ExporterLabelId::ReactionRoutingV1,
         label: "ak.reaction-routing-v1",
         primitive: Some("ExpandWithLabel"),
-        context_fields: &["effective_scope", "target_ref", "routing_window"],
+        context_fields: &[
+            "effective_scope",
+            "target_ref",
+            "actor_id",
+            "routing_window",
+        ],
         output_bytes: "32",
         empty_context_forbidden: true,
         forbid_reuse_with: &["ak.signal-v1"],
     },
     ExporterLabelDescriptor {
         id: ExporterLabelId::RtcFrameKeyV1,
-        label: "ak.rtc-frame-key/v1",
+        label: "ak.rtc-frame-key-v1",
         primitive: Some("MLS-Exporter"),
         context_fields: &[
             "frame_key_kind",
@@ -1669,11 +1722,11 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         ],
         output_bytes: "32",
         empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.rtc-recording-key/v1", "ak.rtc-transcript-key/v1"],
+        forbid_reuse_with: &["ak.rtc-recording-key-v1", "ak.rtc-transcript-key-v1"],
     },
     ExporterLabelDescriptor {
         id: ExporterLabelId::RtcRecordingKeyV1,
-        label: "ak.rtc-recording-key/v1",
+        label: "ak.rtc-recording-key-v1",
         primitive: Some("MLS-Exporter"),
         context_fields: &[
             "scope_ref",
@@ -1683,11 +1736,11 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         ],
         output_bytes: "32",
         empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.rtc-frame-key/v1", "ak.rtc-transcript-key/v1"],
+        forbid_reuse_with: &["ak.rtc-frame-key-v1", "ak.rtc-transcript-key-v1"],
     },
     ExporterLabelDescriptor {
         id: ExporterLabelId::RtcTranscriptKeyV1,
-        label: "ak.rtc-transcript-key/v1",
+        label: "ak.rtc-transcript-key-v1",
         primitive: Some("MLS-Exporter"),
         context_fields: &[
             "scope_ref",
@@ -1697,7 +1750,7 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         ],
         output_bytes: "32",
         empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.rtc-frame-key/v1", "ak.rtc-recording-key/v1"],
+        forbid_reuse_with: &["ak.rtc-frame-key-v1", "ak.rtc-recording-key-v1"],
     },
     ExporterLabelDescriptor {
         id: ExporterLabelId::SignalRootV1,

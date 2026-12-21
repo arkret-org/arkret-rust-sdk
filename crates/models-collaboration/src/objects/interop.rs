@@ -3,8 +3,7 @@
 use std::collections::BTreeMap;
 
 use arkret_wire::{
-    DidCoreId, Hash, MimiRoomUri, MimiUri, MlsGroupId, PayloadProof, ProofContextId, RealmId,
-    StrandId,
+    DidCoreId, Hash, MimiRoomUri, MimiUri, MlsGroupId, ProofContextId, RealmId, StrandId,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -40,8 +39,16 @@ pub struct ProviderDirectoryEndpoint {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(transparent)]
-pub struct ProviderDirectoryProof(pub PayloadProof);
+#[serde(deny_unknown_fields)]
+pub struct ProviderDirectoryProof {
+    pub verification_method: arkret_wire::DidUrl,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    #[cfg_attr(feature="openapi", salvo(schema(value_type=String)))]
+    pub created_at: arkret_canonical::Timestamp,
+    pub payload_digest: Hash,
+    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
+    pub signature: arkret_wire::Base64UrlString,
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -97,13 +104,7 @@ impl ProviderDirectory {
     /// Signing only the projection would leave freshness unauthenticated.
     pub fn proof_binding_bytes(&self) -> arkret_wire::Result<Vec<u8>> {
         let expected_digest = self.payload_digest()?;
-        if self
-            .proof
-            .0
-            .payload_digest
-            .as_ref()
-            .is_some_and(|digest| digest != &expected_digest)
-        {
+        if self.proof.payload_digest != expected_digest {
             return Err(arkret_wire::WireError::Protocol(
                 "MIMI directory projection digest mismatch".into(),
             ));
@@ -116,12 +117,12 @@ impl ProviderDirectory {
         );
         object.insert(
             "verification_method".into(),
-            serde_json::to_value(&self.proof.0.verification_method)?,
+            serde_json::to_value(&self.proof.verification_method)?,
         );
         object.insert(
             "created_at".into(),
             Value::String(arkret_canonical::format_timestamp_canonical(
-                self.proof.0.created_at,
+                self.proof.created_at,
             )),
         );
         Ok(arkret_canonical::canonical_json_bytes(&binding)?)
@@ -200,7 +201,10 @@ impl ProviderDirectory {
                 "MIMI directory capabilities or endpoint rows are invalid",
             ));
         }
-        self.proof.0.validate_production()?;
+        if !arkret_canonical::serde_helpers::signature_64::valid(self.proof.signature.as_str()) {
+            return Err(invalid("invalid directory signature"));
+        }
+        self.proof_binding_bytes()?;
         Ok(())
     }
 }

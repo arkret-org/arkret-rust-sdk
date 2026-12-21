@@ -66,8 +66,7 @@ fn keypackage_family_arrays_and_retry_minima_match_schema() {
     }
     serde_json::from_value::<Failure>(json!({"reason_code":"not_found","retry_after_ms":1}))
         .unwrap();
-    let pending =
-        json!({"claim_request_id":"AAAAAAAAAAAAAAAAAAAAAQ","state":"pending","retry_after_ms":1});
+    let pending = json!({"claim_request_token":"AAAAAAAAAAAAAAAAAAAAAQ","state":"pending","retry_after_ms":1});
     serde_json::from_value::<PeerKeyPackagesClaimQueryResponseBody>(pending.clone())
         .unwrap()
         .validate_shape()
@@ -206,7 +205,7 @@ fn consume_receipt_coordinates_have_one_nested_carrier() {
     let parsed: KeyPackageConsumeReceipt = serde_json::from_value(receipt.clone()).unwrap();
     parsed.validate_shape().unwrap();
     for forbidden in [
-        "claim_request_id",
+        "claim_request_token",
         "claim_id",
         "keypackage_ref",
         "welcome_delivery_id",
@@ -562,7 +561,7 @@ fn keypackage_optional_members_preserve_absence_and_reject_null() {
     signed_revoke["signature"] = signature;
     assert!(serde_json::from_value::<KeyPackagesRevokeRequestBody>(signed_revoke).is_err());
 
-    let unknown = json!({"claim_request_id":"AAAAAAAAAAAAAAAAAAAAAQ","state":"unknown"});
+    let unknown = json!({"claim_request_token":"AAAAAAAAAAAAAAAAAAAAAQ","state":"unknown"});
     serde_json::from_value::<PeerKeyPackagesClaimQueryResponseBody>(unknown.clone())
         .unwrap()
         .validate_shape()
@@ -577,8 +576,7 @@ fn keypackage_optional_members_preserve_absence_and_reject_null() {
             "error_code",
         ],
     );
-    let pending =
-        json!({"claim_request_id":"AAAAAAAAAAAAAAAAAAAAAQ","state":"pending","retry_after_ms":100});
+    let pending = json!({"claim_request_token":"AAAAAAAAAAAAAAAAAAAAAQ","state":"pending","retry_after_ms":100});
     serde_json::from_value::<PeerKeyPackagesClaimQueryResponseBody>(pending.clone())
         .unwrap()
         .validate_shape()
@@ -593,7 +591,7 @@ fn terminal_receipt_optional_refs_follow_the_terminal_state() {
 
     let mut receipt = json!({
         "domain": DomainSeparationId::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1,
-        "claim_request_id":"AAAAAAAAAAAAAAAAAAAAAQ",
+        "claim_request_token":"AAAAAAAAAAAAAAAAAAAAAQ",
         "request_digest":"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
         "terminal_state":"never_claimed",
         "source_id":"ak:did_core:webvh:z6mkfixtureservice",

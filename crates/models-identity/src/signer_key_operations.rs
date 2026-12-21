@@ -421,7 +421,7 @@ pub struct ResolvedSignerKey {
     pub public_key_base64url: Base64UrlString,
     pub authorization_ref: CommittedEventRef,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-    pub revision: CurrentRevision,
+    pub revision_anchor: CurrentRevision,
     /// Governance generation verified by `revision.commit_id`.
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
@@ -431,15 +431,15 @@ pub struct ResolvedSignerKey {
 impl ResolvedSignerKey {
     pub fn validate(&self) -> Result<()> {
         validate_ed25519_public_key(self.public_key_base64url.as_str())?;
-        if self.authorization_ref.commit_id == self.revision.commit_id
-            && self.authorization_ref.stream_position != self.revision.stream_position
+        if self.authorization_ref.commit_id == self.revision_anchor.commit_id
+            && self.authorization_ref.stream_position != self.revision_anchor.stream_position
         {
             return Err(self_signer_error(
                 ErrorCode::StateMismatch,
                 "resolved signing key authorization and its revision name one commit at two stream positions",
             ));
         }
-        if self.authorization_ref.stream_position > self.revision.stream_position {
+        if self.authorization_ref.stream_position > self.revision_anchor.stream_position {
             return Err(self_signer_error(
                 ErrorCode::StateMismatch,
                 "resolved signing key is not covered by its authority-stream revision",
@@ -527,7 +527,7 @@ impl ResolvedSignerKey {
         let resolved = Self {
             public_key_base64url: key.public_key_base64url,
             authorization_ref,
-            revision,
+            revision_anchor: revision,
             governance_generation,
         };
         resolved.validate_for_selector(selector, realm_id)?;

@@ -59,6 +59,7 @@ pub enum ExactCurrentState {
     AppletRegistration(CurrentAppletRegistration),
     Policy(CurrentPolicy),
     CalendarScheduleSource(CurrentCalendarScheduleSource),
+    MessageRevision(CurrentMessageRevision),
 }
 
 impl ExactCurrentState {
@@ -89,6 +90,7 @@ impl ExactCurrentState {
             Self::CapabilityGrant(entry) => &entry.revision,
             Self::Policy(entry) => &entry.revision,
             Self::CalendarScheduleSource(entry) => &entry.revision,
+            Self::MessageRevision(entry) => &entry.revision,
         }
     }
 
@@ -114,6 +116,13 @@ impl ExactCurrentState {
         }
         if let (Self::Policy(entry), ExactCurrentStateSelector::Policy(selector)) =
             (self, requested)
+        {
+            return &entry.selector == selector;
+        }
+        if let (
+            Self::MessageRevision(entry),
+            ExactCurrentStateSelector::MessageRevision(selector),
+        ) = (self, requested)
         {
             return &entry.selector == selector;
         }
@@ -155,7 +164,7 @@ impl ExactCurrentState {
 
     pub(super) fn validate_value(&self, realm_id: &RealmId) -> Result<()> {
         match self {
-            Self::MemberJoinOrigin(_) | Self::StrandWatch(_) => Ok(()),
+            Self::MemberJoinOrigin(_) | Self::StrandWatch(_) | Self::MessageRevision(_) => Ok(()),
             Self::Sidecar(entry) => {
                 if &entry.realm_id != realm_id
                     || matches!(&entry.value, SidecarExactValue::Sidecar(value) if &value.id != realm_id)
@@ -285,6 +294,12 @@ pub enum ExactCurrentStateReadResponseBody {
         governance_generation: u64,
         effective_stream_head: CommitStreamHead,
         current_state: ExactCurrentState,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
+        carrier_event_ref: Option<arkret_wire::CommittedEventRef>,
     },
     NeverWritten {
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
@@ -379,8 +394,38 @@ impl ExactCurrentStateReadResponseBody {
             Self::Present {
                 current_state: entry,
                 attribution,
+                carrier_event_ref,
                 ..
             } => {
+                match (entry, carrier_event_ref) {
+                    (ExactCurrentState::MessageRevision(row), Some(carrier)) => {
+                        let MessageRevisionSelector::MessageRevision { message_id } = &row.selector;
+                        let target_matches = match &row.value {
+                            MessageRevisionValue::Create(_) => {
+                                &arkret_wire::MessageId::from_event_id(&carrier.event_id)
+                                    == message_id
+                            }
+                            MessageRevisionValue::Revise(payload) => {
+                                &payload.message_id == message_id
+                            }
+                        };
+                        if !target_matches
+                            || carrier.stream_ref != request.stream_ref
+                            || carrier.commit_id != row.revision.commit_id
+                            || carrier.stream_position != row.revision.stream_position
+                        {
+                            return Err(WireError::Protocol(
+                                "message carrier differs from exact revision".into(),
+                            ));
+                        }
+                    }
+                    (ExactCurrentState::MessageRevision(_), None) | (_, Some(_)) => {
+                        return Err(WireError::Protocol(
+                            "carrier required only for message revisions".into(),
+                        ));
+                    }
+                    _ => (),
+                }
                 match entry {
                     ExactCurrentState::MemberJoinOrigin(row) => {
                         row.value.validate_attribution(attribution.as_ref())?

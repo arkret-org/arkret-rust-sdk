@@ -179,7 +179,7 @@ pub fn export_registered_secret(
     Ok(key)
 }
 
-/// Exporter `Context` for `ak.rtc-transcript-key/v1`.
+/// Exporter `Context` for `ak.rtc-transcript-key-v1`.
 ///
 /// Identical in shape to [`CallRecordingEncryptionContext`] except for the terminal
 /// event coordinate. They are separate types on purpose: the registry forbids
@@ -243,6 +243,7 @@ pub fn derive_rtc_transcript_key(
 /// routing key's.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ReactionRoutingKeyContext {
+    pub actor_id: arkret_wire::ActorId,
     pub effective_scope: ScopeRef,
     pub target_ref: MessageId,
     #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
@@ -279,6 +280,10 @@ pub fn derive_reaction_routing_key(
     if routing_root.len() != MLS_HASH_LEN {
         return Err(Error::Crypto("invalid reaction routing root width".into()));
     }
+    context
+        .actor_id
+        .validate()
+        .map_err(|e| Error::Protocol(e.to_string()))?;
     let bytes = canonical_json_bytes(context)?;
     expand_with_registered_label(
         routing_root,
@@ -408,6 +413,10 @@ mod tests {
 
     fn routing_context() -> ReactionRoutingKeyContext {
         ReactionRoutingKeyContext {
+            actor_id: arkret_wire::ActorId::account(arkret_wire::AccountId::new(
+                arkret_wire::DidCoreId::new("ak:did_core:web:exporter.example").unwrap(),
+                arkret_wire::DidCoreId::new("ak:did_core:web:station.example").unwrap(),
+            )),
             effective_scope: scope(),
             target_ref: MessageId::from_event_id(&EventId::from_digest(
                 DigestSuite::Sha256,
@@ -434,11 +443,11 @@ mod tests {
     #[test]
     fn mls_exporter_from_secret_matches_the_crypto_primitive() {
         let derived =
-            mls_exporter_from_secret(&[11; 32], "ak.rtc-frame-key/v1", b"ctx", MLS_HASH_LEN)
+            mls_exporter_from_secret(&[11; 32], "ak.rtc-frame-key-v1", b"ctx", MLS_HASH_LEN)
                 .unwrap();
         let expected = arkret_crypto::mls_exporter::mls_exporter_from_secret(
             &[11; 32],
-            "ak.rtc-frame-key/v1",
+            "ak.rtc-frame-key-v1",
             b"ctx",
             MLS_HASH_LEN,
         )
@@ -477,6 +486,17 @@ mod tests {
         let base = derive_reaction_routing_key(&root, &routing_context()).unwrap();
         assert_eq!(base.len(), REACTION_ROUTING_KEY_LEN);
 
+        let mut other_station = routing_context();
+        other_station.actor_id = arkret_wire::ActorId::account(arkret_wire::AccountId::new(
+            arkret_wire::DidCoreId::new("ak:did_core:web:exporter.example").unwrap(),
+            arkret_wire::DidCoreId::new("ak:did_core:web:other.example").unwrap(),
+        ));
+        assert_ne!(
+            base.as_slice(),
+            derive_reaction_routing_key(&root, &other_station)
+                .unwrap()
+                .as_slice()
+        );
         let mut other_window = routing_context();
         other_window.routing_window += 1;
         assert_ne!(
@@ -504,7 +524,15 @@ mod tests {
         let object = value.as_object().unwrap();
         let mut keys = object.keys().cloned().collect::<Vec<_>>();
         keys.sort();
-        assert_eq!(keys, ["effective_scope", "routing_window", "target_ref"]);
+        assert_eq!(
+            keys,
+            [
+                "actor_id",
+                "effective_scope",
+                "routing_window",
+                "target_ref"
+            ]
+        );
     }
 
     #[test]

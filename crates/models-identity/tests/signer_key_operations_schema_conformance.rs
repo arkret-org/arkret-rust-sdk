@@ -114,7 +114,7 @@ fn historical_request_and_station_response_match_the_published_schema() {
                     },
                     "stream_position": 7
                 },
-                "revision": {
+                "revision_anchor": {
                     "commit_id": "ak:stream_commit:AQPhm6Di_JMyu-JM932ww_EvyQU0dIIEO2ykFmYb9nD5",
                     "stream_position": 15
                 },
@@ -132,7 +132,7 @@ fn historical_request_and_station_response_match_the_published_schema() {
     let wrong: SignerKeyQueryResponseWire = serde_json::from_value(wrong_branch).unwrap();
     assert!(wrong.bind(&request).is_err());
     let mut invalid_revision = outcome.clone();
-    invalid_revision["resolutions"][0]["key"]["revision"]["stream_position"] = 6.into();
+    invalid_revision["resolutions"][0]["key"]["revision_anchor"]["stream_position"] = 6.into();
     let wrong: SignerKeyQueryResponseWire = serde_json::from_value(invalid_revision).unwrap();
     assert!(wrong.bind(&request).is_err());
     let mut echo = outcome.clone();

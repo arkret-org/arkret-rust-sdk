@@ -145,6 +145,30 @@ fn verify_document_signature(
     )
 }
 
+/// MIMI directory proofs sign the complete canonical binding directly.
+pub fn verify_provider_directory_signature(
+    expected: &DidCoreId,
+    document: &W3cDidDocument,
+    method: &DidUrl,
+    signature: &str,
+    bytes: &[u8],
+) -> arkret_wire::Result<()> {
+    verify_full_to_core_binding(&document.id, expected)?;
+    if !method.as_str().starts_with(&format!("{}#", document.id)) {
+        return Err(arkret_wire::WireError::Protocol(
+            "unexpected directory signer".into(),
+        ));
+    }
+    require_assertion_method(document, method)?;
+    let value = lookup_key_material(document, method)?;
+    crate::proof::verify_ed25519_raw_transcript_signature(
+        bytes,
+        signature,
+        &PublicKeyMaterial::Ed25519Multibase { value },
+    )
+    .map_err(|e| arkret_wire::WireError::Protocol(e.to_string()))
+}
+
 fn verify_document_detached_jws(
     document: &W3cDidDocument,
     verification_method: &DidUrl,

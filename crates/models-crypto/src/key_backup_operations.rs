@@ -216,7 +216,7 @@ impl KeysBackupsIssueUnlockChallengeRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeysBackupsUnlockChallenge {
-    pub challenge_id: Base64UrlString,
+    pub challenge_token: Base64UrlString,
     pub challenge: Base64UrlString,
     pub operation: String,
     pub account_id: AccountId,
@@ -273,7 +273,7 @@ impl KeysBackupsUnlockChallenge {
         object.insert("kind".into(), serde_json::json!("current_device"));
         object.insert("backup_kind".into(), serde_json::json!("secret_storage"));
         object.insert("signature_proof".into(), serde_json::json!({"verification_method":verification_method,"signature_algorithm":"Ed25519"}));
-        let signature = sign(&arkret_canonical::canonical_json_bytes(&value)?)?;
+        let signature = sign(&arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1, &value)?)?;
         if signature.len() != 64 {
             return Err(arkret_wire::WireError::Protocol(
                 "backup unlock requires an actual Ed25519 signature".into(),
@@ -305,7 +305,7 @@ impl KeysBackupsUnlockChallenge {
             || self.operation != arkret_wire::ServiceOperationId::SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1
             || self.service_id != self.account_id.station_id
             || !is_canonical_backup_challenge(&self.challenge)
-            || !(22..=128).contains(&self.challenge_id.as_str().len())
+            || !(22..=128).contains(&self.challenge_token.as_str().len())
             || self.expires_at <= self.issued_at
             || self.expires_at - self.issued_at > jiff::SignedDuration::from_secs(300)
         {
@@ -322,7 +322,7 @@ impl KeysBackupsUnlockChallenge {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum KeyBackupUnlockAuthority {
     CurrentDevice {
-        challenge_id: Base64UrlString,
+        challenge_token: Base64UrlString,
     },
     RecoverySession {
         recovery_session_id: RecoverySessionId,
@@ -405,7 +405,7 @@ impl<'de> Deserialize<'de> for AccountKeyBackupUnlockProof {
             "content_history",
             "schema",
             "kind",
-            "challenge_id",
+            "challenge_token",
             "recovery_session_id",
             "account_id",
             "requesting_device_id",
@@ -427,11 +427,11 @@ impl<'de> Deserialize<'de> for AccountKeyBackupUnlockProof {
         }
         match object.get("kind").and_then(serde_json::Value::as_str) {
             Some("current_device")
-                if object.contains_key("challenge_id")
+                if object.contains_key("challenge_token")
                     && !object.contains_key("recovery_session_id") => {}
             Some("recovery_session")
                 if object.contains_key("recovery_session_id")
-                    && !object.contains_key("challenge_id") => {}
+                    && !object.contains_key("challenge_token") => {}
             _ => {
                 return Err(D::Error::custom(
                     "unlock proof authority branch is incomplete or mixed",
@@ -487,8 +487,8 @@ impl AccountKeyBackupUnlockProof {
                 "invalid exact backup unlock binding".to_owned(),
             ));
         }
-        if let KeyBackupUnlockAuthority::CurrentDevice { challenge_id } = &self.authority
-            && (!(22..=128).contains(&challenge_id.as_str().len())
+        if let KeyBackupUnlockAuthority::CurrentDevice { challenge_token } = &self.authority
+            && (!(22..=128).contains(&challenge_token.as_str().len())
                 || self.expires_at - self.issued_at > jiff::SignedDuration::from_secs(300))
         {
             return Err(arkret_wire::WireError::Protocol(
@@ -504,7 +504,7 @@ impl AccountKeyBackupUnlockProof {
     ) -> arkret_wire::Result<()> {
         self.validate()?;
         challenge.validate_for_request(&challenge.request_body(), &challenge.backup_id)?;
-        if !matches!(&self.authority, KeyBackupUnlockAuthority::CurrentDevice { challenge_id } if challenge_id == &challenge.challenge_id)
+        if !matches!(&self.authority, KeyBackupUnlockAuthority::CurrentDevice { challenge_token } if challenge_token == &challenge.challenge_token)
         {
             return Err(arkret_wire::WireError::Protocol(
                 "unlock proof uses another challenge authority".into(),
@@ -535,7 +535,7 @@ impl AccountKeyBackupUnlockProof {
                 arkret_wire::WireError::Protocol("missing unlock signature_proof".to_owned())
             })?
             .remove("signature");
-        arkret_canonical::canonical_json_bytes(&unsigned).map_err(Into::into)
+        arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1, &unsigned).map_err(Into::into)
     }
 }
 
@@ -573,7 +573,7 @@ impl KeysBackupsIssueDeleteChallengeRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeysBackupsDeleteChallenge {
-    pub challenge_id: Base64UrlString,
+    pub challenge_token: Base64UrlString,
     pub challenge: Base64UrlString,
     pub operation: String,
     pub account_id: AccountId,
@@ -629,7 +629,7 @@ impl KeysBackupsDeleteChallenge {
             || self.series_pointer_revision == 0
             || self.series_tail_mutation_revision > i64::MAX as u64
             || !is_canonical_backup_challenge(&self.challenge)
-            || !(22..=128).contains(&self.challenge_id.as_str().len())
+            || !(22..=128).contains(&self.challenge_token.as_str().len())
             || self.expires_at <= self.issued_at
             || self.expires_at - self.issued_at > jiff::SignedDuration::from_secs(300)
         {
@@ -814,7 +814,7 @@ impl KeysBackupsDeleteChallenge {
 #[serde(deny_unknown_fields)]
 pub struct KeysBackupsDeleteRequestBody {
     pub request_id: RequestId,
-    pub challenge_id: Base64UrlString,
+    pub challenge_token: Base64UrlString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<AuditReasonText>,
@@ -823,9 +823,9 @@ pub struct KeysBackupsDeleteRequestBody {
 
 impl KeysBackupsDeleteRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        if !(22..=128).contains(&self.challenge_id.as_str().len()) {
+        if !(22..=128).contains(&self.challenge_token.as_str().len()) {
             return Err(arkret_wire::WireError::Protocol(
-                "backup delete challenge_id must contain 22 to 128 base64url characters".into(),
+                "backup delete challenge_token must contain 22 to 128 base64url characters".into(),
             ));
         }
         self.proof.validate_shape()
@@ -842,7 +842,7 @@ mod unlock_proof_wire_tests {
         json!({
             "schema": AccountKeyBackupUnlockProof::SCHEMA,
             "kind": "current_device",
-            "challenge_id": "AAAAAAAAAAAAAAAAAAAAAA",
+            "challenge_token": "AAAAAAAAAAAAAAAAAAAAAA",
             "account_id": {
                 "principal_id": "ak:did_core:web:alice.example",
                 "station_id": "ak:did_core:web:station.example"
@@ -873,7 +873,7 @@ mod unlock_proof_wire_tests {
 
         let mut recovery = proof();
         recovery["kind"] = json!("recovery_session");
-        recovery.as_object_mut().unwrap().remove("challenge_id");
+        recovery.as_object_mut().unwrap().remove("challenge_token");
         recovery["recovery_session_id"] =
             json!("ak:recovery_session:0198ff00-0000-7000-8000-00000000000c");
         let parsed: AccountKeyBackupUnlockProof = serde_json::from_value(recovery.clone()).unwrap();
@@ -892,7 +892,7 @@ mod unlock_proof_wire_tests {
         assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(mixed).is_err());
 
         let mut missing = proof();
-        missing.as_object_mut().unwrap().remove("challenge_id");
+        missing.as_object_mut().unwrap().remove("challenge_token");
         assert!(serde_json::from_value::<AccountKeyBackupUnlockProof>(missing).is_err());
 
         let mut retired_nonce = proof();

@@ -53,8 +53,7 @@ pub use arkret_identity::contact_authorization;
 #[cfg(feature = "extension-realm-actor")]
 pub use arkret_identity::managed_actor_authoring;
 pub use arkret_identity::mls_join_delegation::{
-    verify_mls_join_claim_terminal_receipt, verify_mls_join_delegation_author,
-    verify_mls_join_timeout_compensation_signature,
+    verify_mls_join_claim_terminal_receipt, verify_reserved_membership_author,
 };
 #[cfg(all(feature = "extension-call", feature = "client"))]
 pub mod call_recording;
@@ -84,7 +83,7 @@ pub use arkret_canonical::multibase::{
     sha256_multihash_base58btc,
 };
 pub use arkret_crypto as crypto;
-pub use arkret_crypto::{account_data_crypto, identity_root};
+pub use arkret_crypto::{account_data_crypto, identity_root, search_shard};
 pub use arkret_egress_policy as network_policy;
 pub use arkret_event_draft::{
     AppletBridgeErrorBuilder, EVENT_PAYLOAD_BINDINGS, EventAuthoringContext, EventContentDraft,

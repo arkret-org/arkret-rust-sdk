@@ -91,8 +91,11 @@ impl CallServiceHistoricalSignerFact {
                 "Call signer fact differs from its original producer or Event".into(),
             ));
         }
-        let payload: CallStateServiceRoleProbe =
-            serde_json::from_value(serde_json::to_value(&event.payload)?)?;
+        let raw = serde_json::to_value(&event.payload)?;
+        let only_roster = raw
+            .as_object()
+            .is_some_and(|m| m.len() == 2 && m.contains_key("roster_delta"));
+        let payload: CallStateServiceRoleProbe = serde_json::from_value(raw)?;
         let assigned = self.key.media_assignment_ref.is_some();
         let has_any = payload.state_transition.is_some()
             || payload.focus.is_some()
@@ -105,10 +108,11 @@ impl CallServiceHistoricalSignerFact {
                 ErrorCode::SchemaViolation.as_str().to_owned(),
             ));
         }
-        let matches_role = if payload.focus.is_some()
-            || payload.roster_delta.is_some()
-            || payload.moderation_delta.is_some()
-        {
+        let matches_role = if let Some(delta) = &payload.roster_delta {
+            // The governor checks loss of eligibility and the original endpoint
+            // generation under the roster lock. Replicas verify the signed shape.
+            !assigned && only_roster && native_roster_leave(delta)
+        } else if payload.focus.is_some() || payload.moderation_delta.is_some() {
             false
         } else if let Some(state) = &payload.state_transition {
             !assigned
@@ -411,4 +415,45 @@ impl PeerStreamScanResponseBody {
         }
         Ok(())
     }
+}
+
+fn native_roster_leave(value: &serde_json::Value) -> bool {
+    #[derive(Deserialize)]
+    #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
+    enum NativeDelta {
+        Leave {
+            actor_id: ActorId,
+            endpoint: arkret_wire::EndpointId,
+            expected_commit_id: arkret_wire::StreamCommitId,
+        },
+    }
+    match serde_json::from_value::<NativeDelta>(value.clone()) {
+        Ok(NativeDelta::Leave {
+            actor_id,
+            endpoint: _endpoint,
+            expected_commit_id: _commit,
+        }) => actor_id.validate().is_ok(),
+        Err(_) => false,
+    }
+}
+
+#[test]
+fn native_roster_leave_requires_exact_source_and_closed_delta() {
+    let mut delta = serde_json::json!({
+        "operation":"leave",
+        "actor_id":ActorId::account(arkret_wire::AccountId::new(
+            "ak:did_core:web:alice.example".parse().unwrap(),
+            "ak:did_core:web:home.example".parse().unwrap())),
+        "endpoint":{"kind":"device","device_id":"ak:device:0198ff00-0000-7000-8000-000000000001"},
+        "expected_commit_id":arkret_wire::StreamCommitId::from_digest([9;32])
+    });
+    assert!(native_roster_leave(&delta));
+    delta["operation"] = serde_json::json!("join");
+    assert!(!native_roster_leave(&delta));
+    delta["operation"] = serde_json::json!("leave");
+    delta["media"] = serde_json::json!({});
+    assert!(!native_roster_leave(&delta));
+    delta.as_object_mut().unwrap().remove("media");
+    delta.as_object_mut().unwrap().remove("expected_commit_id");
+    assert!(!native_roster_leave(&delta));
 }

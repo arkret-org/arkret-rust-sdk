@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=193
+// Entries: registered=194
 
 use serde::{Deserialize, Serialize};
 
@@ -81,6 +81,7 @@ pub enum ServiceOperationId {
     PeerMimiStrandCommandUpdateV1,
     PeerMlsClaimFinalityReadResolveV1,
     PeerMlsGroupStateMaterialReadResolveV1,
+    PeerMlsJoinFinalityReadResolveV1,
     PeerMlsRecoveryScopeCommandReconcileV1,
     PeerMlsRemovalTargetReadResolveV1,
     PeerMlsRosterAuthorityReadResolveV1,
@@ -277,6 +278,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_MIMI_STRAND_COMMAND_UPDATE_V1,
     ServiceOperationId::PEER_MLS_CLAIM_FINALITY_READ_RESOLVE_V1,
     ServiceOperationId::PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1,
+    ServiceOperationId::PEER_MLS_JOIN_FINALITY_READ_RESOLVE_V1,
     ServiceOperationId::PEER_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1,
     ServiceOperationId::PEER_MLS_REMOVAL_TARGET_READ_RESOLVE_V1,
     ServiceOperationId::PEER_MLS_ROSTER_AUTHORITY_READ_RESOLVE_V1,
@@ -513,6 +515,7 @@ impl ServiceOperationId {
         Self::PeerMimiStrandCommandUpdateV1,
         Self::PeerMlsClaimFinalityReadResolveV1,
         Self::PeerMlsGroupStateMaterialReadResolveV1,
+        Self::PeerMlsJoinFinalityReadResolveV1,
         Self::PeerMlsRecoveryScopeCommandReconcileV1,
         Self::PeerMlsRemovalTargetReadResolveV1,
         Self::PeerMlsRosterAuthorityReadResolveV1,
@@ -768,6 +771,8 @@ impl ServiceOperationId {
         "ak.peer.mls.claim_finality.read.resolve.v1";
     pub const PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1: &'static str =
         "ak.peer.mls.group_state_material.read.resolve.v1";
+    pub const PEER_MLS_JOIN_FINALITY_READ_RESOLVE_V1: &'static str =
+        "ak.peer.mls.join_finality.read.resolve.v1";
     pub const PEER_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1: &'static str =
         "ak.peer.mls.recovery_scope.command.reconcile.v1";
     pub const PEER_MLS_REMOVAL_TARGET_READ_RESOLVE_V1: &'static str =
@@ -1114,6 +1119,7 @@ impl ServiceOperationId {
             Self::PeerMlsGroupStateMaterialReadResolveV1 => {
                 Self::PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1
             }
+            Self::PeerMlsJoinFinalityReadResolveV1 => Self::PEER_MLS_JOIN_FINALITY_READ_RESOLVE_V1,
             Self::PeerMlsRecoveryScopeCommandReconcileV1 => {
                 Self::PEER_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1
             }
@@ -1497,6 +1503,9 @@ impl ServiceOperationId {
             }
             Self::PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1 => {
                 Some(Self::PeerMlsGroupStateMaterialReadResolveV1)
+            }
+            Self::PEER_MLS_JOIN_FINALITY_READ_RESOLVE_V1 => {
+                Some(Self::PeerMlsJoinFinalityReadResolveV1)
             }
             Self::PEER_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1 => {
                 Some(Self::PeerMlsRecoveryScopeCommandReconcileV1)
@@ -3232,7 +3241,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
+        idempotency_mechanism: Some("idempotency_key"),
         retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_update_consent_request_body",
@@ -3240,7 +3249,9 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_update_consent_response_body",
         ),
-        uncertain_outcome: None,
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.peer.mimi.consent.command.update.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
+        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Dynamic(
@@ -3307,7 +3318,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("canonical_hash"),
+        idempotency_mechanism: Some("idempotency_key"),
         retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_submit_message_request_body",
@@ -3315,7 +3326,9 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_submit_message_response_body",
         ),
-        uncertain_outcome: None,
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.peer.mimi.message.command.submit.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
+        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Dynamic(
@@ -3355,15 +3368,17 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("none"),
-        retry_safe: Some(false),
+        idempotency_mechanism: Some("idempotency_key"),
+        retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_room_update_request_body",
         ),
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_room_update_response_body",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"manual_confirmation\"}"),
+        uncertain_outcome: Some(
+            "{\"operation_id\":\"ak.peer.mimi.strand.command.update.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
+        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::Branched,
             target: None,
@@ -3405,6 +3420,24 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialResponseBody",
+        ),
+        uncertain_outcome: None,
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::PeerMlsJoinFinalityReadResolveV1,
+        http_method: "POST",
+        http_path: "/_arkret/peer/mls/join-finality/resolve",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/mls_join_finality_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/mls_join_finality_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: None,
@@ -5485,7 +5518,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/authority-commit-operations.schema.json#/$defs/snapshot_head_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/realm-state-snapshot.schema.json#/$defs/self_realm_state_snapshot_view",
+            "schemas/realm-state-snapshot.schema.json#/$defs/self_snapshot_first_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: None,
@@ -5501,7 +5534,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some(
-            "schemas/realm-state-snapshot.schema.json#/$defs/self_realm_state_snapshot_view",
+            "schemas/realm-state-snapshot.schema.json#/$defs/self_snapshot_read_response_body",
         ),
         uncertain_outcome: None,
         durable_effect: None,

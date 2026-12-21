@@ -704,9 +704,11 @@ fn a_member_that_joined_from_a_welcome_adds_the_next_member() {
     .unwrap();
     // A duplicate Welcome is not an accepted removal followed by a new Add.
     // Rejection must leave the installed group usable for the next commit.
-    assert!(bob_group
-        .rejoin_after_verified_removal(identity(&bob, 2), &queued, &first_view)
-        .is_err());
+    assert!(
+        bob_group
+            .rejoin_after_verified_removal(identity(&bob, 2), &queued, &first_view)
+            .is_err()
+    );
     assert_eq!(bob_group.epoch(), 1);
     #[cfg(feature = "test-utils")]
     let alice_epoch_one = {
@@ -759,7 +761,7 @@ fn a_member_that_joined_from_a_welcome_adds_the_next_member() {
         changed.event.payload.get_mut("governance_binding").unwrap()["key_access_revision"] =
             serde_json::json!(1);
         changed.event.payload.insert(
-            "covers_key_access_revision".to_owned(),
+            "covered_key_access_revision".to_owned(),
             serde_json::json!(1),
         );
         let mut rejected = ArkretMlsGroup::restore_from_state_record(&alice_epoch_one).unwrap();

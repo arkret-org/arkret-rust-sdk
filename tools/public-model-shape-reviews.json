@@ -33,9 +33,10 @@
       "owners": [
         "crates/models-collaboration/src/generated/call_invitation_contracts.rs::CallInvitationAdmissionProof",
         "crates/models-collaboration/src/generated/call_invitation_contracts.rs::CallInvitationProof",
-        "crates/models-collaboration/src/generated/call_invitation_contracts.rs::CallVoluntaryJoinProof"
+        "crates/models-collaboration/src/generated/call_invitation_contracts.rs::CallVoluntaryJoinProof",
+        "crates/models-collaboration/src/generated/call_invitation_contracts.rs::ConsentCurrentReadProof"
       ],
-      "reason": "Invitation, holder admission and voluntary join use separate registered signing transcripts."
+      "reason": "Invitation, holder admission, consent read and voluntary join use distinct registered signing transcripts."
     },
     {
       "owners": [
@@ -73,6 +74,13 @@
         "crates/models-collaboration/src/objects/media.rs::CallMediaDesiredMedia"
       ],
       "reason": "Participant media describes committed participant state. Desired media is an unaccepted client preference for acquiring a media lease. They have different authority and lifetimes."
+    },
+    {
+      "owners": [
+        "crates/wire/src/authority_commit/snapshots.rs::RealmSnapshotHistoryBasis",
+        "crates/wire/src/authority_commit/snapshots.rs::RealmSnapshotHistoryBasisWire"
+      ],
+      "reason": "The wire decoder derives the local history anchors from a matching authenticated head before use."
     }
   ]
 }

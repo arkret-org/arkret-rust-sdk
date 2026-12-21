@@ -18,8 +18,8 @@ pub enum KeyPackageClaimTerminalState {
 #[serde(deny_unknown_fields)]
 pub struct KeyPackageClaimTerminalReceipt {
     pub domain: NonEmptyString,
-    #[serde(with = "arkret_wire::claim_request_id")]
-    pub claim_request_id: Base64UrlString,
+    #[serde(with = "arkret_wire::claim_request_token")]
+    pub claim_request_token: Base64UrlString,
     pub request_digest: Hash,
     pub terminal_state: KeyPackageClaimTerminalState,
     #[serde(
@@ -54,7 +54,7 @@ impl PeerKeyPackagesClaimQueryState {
 impl KeyPackageClaimTerminalReceipt {
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
         if self.domain.as_str() != DomainSeparationId::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1
-            || !(22..=128).contains(&self.claim_request_id.as_str().len())
+            || !(22..=128).contains(&self.claim_request_token.as_str().len())
             || self
                 .signature
                 .signature_algorithm
@@ -96,8 +96,8 @@ impl KeyPackageClaimTerminalReceipt {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerKeyPackagesClaimQueryResponseBody {
-    #[serde(with = "arkret_wire::claim_request_id")]
-    pub claim_request_id: Base64UrlString,
+    #[serde(with = "arkret_wire::claim_request_token")]
+    pub claim_request_token: Base64UrlString,
     pub state: PeerKeyPackagesClaimQueryState,
     #[serde(
         default,
@@ -143,13 +143,13 @@ impl PeerKeyPackagesClaimQueryResponseBody {
     }
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
         if let Some(outcome) = &self.claim_outcome
-            && (outcome.claim_request_id != self.claim_request_id
+            && (outcome.claim_request_token != self.claim_request_token
                 || outcome.validate_shape().is_err())
         {
             return Err(PeerKeyPackageClaimShapeError::InvalidQueryOutcome);
         }
         if let Some(receipt) = &self.consume_receipt
-            && (receipt.recipient_durable_receipt.claim_request_id != self.claim_request_id
+            && (receipt.recipient_durable_receipt.claim_request_token != self.claim_request_token
                 || receipt.validate_shape().is_err())
         {
             return Err(PeerKeyPackageClaimShapeError::InvalidQueryOutcome);
@@ -157,7 +157,7 @@ impl PeerKeyPackagesClaimQueryResponseBody {
         if let Some(receipt) = &self.terminal_receipt {
             let expected = self.state.terminal_state();
             if receipt.validate_shape().is_err()
-                || receipt.claim_request_id != self.claim_request_id
+                || receipt.claim_request_token != self.claim_request_token
                 || expected != Some(receipt.terminal_state)
             {
                 return Err(PeerKeyPackageClaimShapeError::InvalidQueryOutcome);
@@ -244,7 +244,7 @@ pub enum PeerKeyPackageClaimErrorCode {
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum PeerKeyPackageClaimShapeError {
-    #[error("claim_request_id must encode at least 128 bits and be at most 128 characters")]
+    #[error("claim_request_token must encode at least 128 bits and be at most 128 characters")]
     InvalidClaimRequestId,
     #[error("intended_scope must match the canonical MLS group ID")]
     InvalidEffectiveScope,
@@ -413,7 +413,7 @@ pub(super) fn validate_peer_claim_fields(
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidDirectConversationFields);
     }
-    if !(22..=128).contains(&request.claim_request_id.as_str().len()) {
+    if !(22..=128).contains(&request.claim_request_token.as_str().len()) {
         return Err(PeerKeyPackageClaimShapeError::InvalidClaimRequestId);
     }
     if request.timeout_ms == Some(0) {
@@ -637,7 +637,7 @@ pub fn keypackage_claim_authorization_signing_bytes(
 
 #[derive(Serialize)]
 pub(super) struct PeerKeyPackageClaimReceiptUnsigned<'a> {
-    pub(super) claim_request_id: &'a Base64UrlString,
+    pub(super) claim_request_token: &'a Base64UrlString,
     pub(super) request_digest: &'a Hash,
     pub(super) claims_digest: &'a Hash,
     pub(super) source_id: &'a DidCoreId,
@@ -654,7 +654,7 @@ pub fn peer_keypackage_claim_receipt_signing_bytes(
     receipt: &PeerKeyPackageClaimReceipt,
 ) -> arkret_canonical::Result<Vec<u8>> {
     let unsigned = PeerKeyPackageClaimReceiptUnsigned {
-        claim_request_id: &receipt.claim_request_id,
+        claim_request_token: &receipt.claim_request_token,
         request_digest: &receipt.request_digest,
         claims_digest: &receipt.claims_digest,
         source_id: &receipt.source_id,
@@ -674,7 +674,7 @@ pub fn peer_keypackage_claim_receipt_signing_bytes(
 pub struct RecipientMlsDurableReceipt {
     pub claim_id: KeypackageClaimId,
     pub domain: NonEmptyString,
-    pub claim_request_id: Base64UrlString,
+    pub claim_request_token: Base64UrlString,
     pub keypackage_ref: NonEmptyString,
     pub recipient: RecipientMlsDurableSigner,
     pub recipient_id: DidCoreId,

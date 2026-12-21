@@ -219,7 +219,6 @@ fn body_digest_for_event(event: &Event, bundles: &[EndpointAuthBundleEntry]) -> 
         AuthorityForwardBranch, PeerAuthorityForwardEventRequestBody, authority_forward_body_digest,
     };
     authority_forward_body_digest(&PeerAuthorityForwardEventRequestBody {
-        claim_issuer_resolution: None,
         endpoint_auth_bundles: bundles.to_vec(),
         service_resolutions: vec![],
         branch: AuthorityForwardBranch::AuthorityForward,
@@ -1026,7 +1025,6 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
         AuthorityForwardBranch, PeerAuthorityForwardEventRequestBody, authority_forward_body_digest,
     };
     let mut body = PeerAuthorityForwardEventRequestBody {
-        claim_issuer_resolution: None,
         endpoint_auth_bundles: vec![entry.clone()],
         service_resolutions: vec![station.service_resolution.clone()],
         branch: AuthorityForwardBranch::AuthorityForward,
@@ -1084,7 +1082,11 @@ fn compensated_membership_uses_the_executor_key_frozen_by_governance() {
     verify(original.clone()).unwrap();
     let mut wrong = original;
     wrong["committed_event"]["producer_signer_fact"]["executor_signer_fact"]["public_key_base64url"] =
-        fixture["compensation_replica"]["source_governor_public_key"].clone();
+        serde_json::json!(arkret_canonical::base64url_encode(
+            ed25519_dalek::SigningKey::from_bytes(&[95; 32])
+                .verifying_key()
+                .to_bytes()
+        ));
     assert!(verify(wrong).is_err());
 }
 

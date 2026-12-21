@@ -45,7 +45,6 @@ pub(super) fn call_capture_failure_reason_code_is_valid(value: &str) -> bool {
             | CallCaptureFailureReasonCode::MEDIA_SOURCE_UNAVAILABLE
             | CallCaptureFailureReasonCode::STORAGE_FAILED
             | CallCaptureFailureReasonCode::POLICY_REVOKED
-            | CallCaptureFailureReasonCode::CONSENT_WITHDRAWN
             | CallCaptureFailureReasonCode::INTEGRITY_FAILED
     ) || value.strip_prefix("x_").is_some_and(|extension| {
         (1..=62).contains(&extension.len())
