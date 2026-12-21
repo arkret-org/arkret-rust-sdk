@@ -1222,7 +1222,7 @@ fn historical_first_close_requires_the_full_signed_control_result() {
         requester: peer,
         trust_domain_id: domain(),
         initial_contact_round_id: Some(fixture.wire.round.contact_round_id.clone()),
-        known_version: 1,
+        known_revision: 1,
         grant_event_refs: vec![
             material.historical_intervals[0]
                 .grant
@@ -1238,6 +1238,16 @@ fn historical_first_close_requires_the_full_signed_control_result() {
                 },
             ),
     };
+    let mut wire = serde_json::to_value(&request).unwrap();
+    assert_eq!(wire["known_revision"], 1);
+    assert!(wire.get("known_version").is_none());
+    let revision = wire
+        .as_object_mut()
+        .unwrap()
+        .remove("known_revision")
+        .unwrap();
+    wire["known_version"] = revision;
+    assert!(serde_json::from_value::<PeerContactSubmitRequestBody>(wire).is_err());
     let request_digest = Hash::new(arkret_canonical::canonical_sha256(&request).unwrap()).unwrap();
     let control_material_digest = peer_contact_control_result_digest(
         &request_digest,

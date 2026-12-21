@@ -498,7 +498,7 @@ pub fn verify_contact_current_refresh_response(
         requester,
         trust_domain_id,
         initial_contact_round_id,
-        known_version,
+        known_revision,
         grant_event_refs,
         contact_address,
         ..
@@ -525,7 +525,7 @@ pub fn verify_contact_current_refresh_response(
             .len()
             > 2 * 1024 * 1024
         || grant_event_refs.len() > 5
-        || *known_version > 9_007_199_254_740_991
+        || *known_revision > 9_007_199_254_740_991
     {
         return Err(invalid("current recovery exceeds contract budget"));
     }
@@ -551,7 +551,7 @@ pub fn verify_contact_current_refresh_response(
         || control_receipt.issuer_id != *contact_address.recipient.delivery_station_id()
         || control_receipt.recipient_id != control_receipt.issuer_id
         || control_receipt.received_at > observed_at
-        || proof.revision < *known_version
+        || proof.revision < *known_revision
         || initial_contact_round_id
             .as_ref()
             .is_some_and(|root| Some(root) != proof.initial_contact_round_id.as_ref())
