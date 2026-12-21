@@ -378,7 +378,7 @@ mod tests {
                 .is_ok(),
                 case["valid"].as_bool().unwrap(),
                 "{}",
-                case["name"]
+                case["case_id"]
             );
         }
     }

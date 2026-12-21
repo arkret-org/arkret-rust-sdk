@@ -65,7 +65,7 @@ fn key_material_reuses_closed_native_claim_without_a_second_mimi_carrier() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "local_and_remote_claim_share_closed_authorization_carrier")
+        .find(|case| case["case_id"] == "local_and_remote_claim_share_closed_authorization_carrier")
         .unwrap()["instance"]
         .clone();
     request["required_capabilities"] = json!(["mimi.content.v1"]);

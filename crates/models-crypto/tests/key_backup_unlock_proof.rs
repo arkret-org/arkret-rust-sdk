@@ -11,7 +11,7 @@ fn recovery_fixture() -> Value {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "key_backup_unlock_proof_valid")
+        .find(|case| case["case_id"] == "key_backup_unlock_proof_valid")
         .unwrap()["instance"]
         .clone()
 }

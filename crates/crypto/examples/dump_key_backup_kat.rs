@@ -18,7 +18,7 @@ fn main() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "unlock_proof")
+        .find(|case| case["case_id"] == "unlock_proof")
         .expect("current unlock proof case");
     let envelope = &case["envelope"];
     let transcript = &case["crypto_transcript"];

@@ -980,7 +980,7 @@ fn relation_current_carrier_reuses_the_exact_primary_domain_and_closed_value() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "authorized_relation_present_snapshot_carrier")
+        .find(|case| case["case_id"] == "authorized_relation_present_snapshot_carrier")
         .unwrap()["value"]["current_state"]
         .clone();
     let row: CurrentState = serde_json::from_value(entry.clone()).unwrap();
@@ -1000,7 +1000,7 @@ fn relation_current_carrier_reuses_the_exact_primary_domain_and_closed_value() {
             .as_array()
             .unwrap()
             .iter()
-            .find(|case| case["name"] == "authorized_relation_present_snapshot_carrier")
+            .find(|case| case["case_id"] == "authorized_relation_present_snapshot_carrier")
             .unwrap()["value"]["effective_stream_head"]["stream_ref"]["realm_id"]
             .clone(),
     )

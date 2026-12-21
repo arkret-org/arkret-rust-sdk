@@ -15,7 +15,7 @@ fn canonical_spec_scope_vectors_are_consumed_without_cross_pair_expansion() {
             parsed.is_ok(),
             case["valid"].as_bool().unwrap(),
             "{}",
-            case["name"]
+            case["case_id"]
         );
         if let Ok(scopes) = parsed {
             let scope: ScopeRef = serde_json::from_value(case["scope"].clone()).unwrap();
@@ -25,7 +25,7 @@ fn canonical_spec_scope_vectors_are_consumed_without_cross_pair_expansion() {
                 scopes.permits(&scope, &actions),
                 case["permits"].as_bool().unwrap(),
                 "{}",
-                case["name"]
+                case["case_id"]
             );
             assert!(!scopes.permits(&scope, &[]));
             assert_eq!(serde_json::to_value(scopes).unwrap(), case["scopes"]);

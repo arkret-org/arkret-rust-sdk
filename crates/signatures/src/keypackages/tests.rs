@@ -49,7 +49,7 @@ fn consume_signer_rejects_invalid_digest_and_substituted_method_before_signing()
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+        .find(|case| case["case_id"] == "consume_receipt_single_source_coordinates")
         .unwrap();
     let mut receipt: RecipientMlsDurableReceipt =
         serde_json::from_value(case["signed_receipt"]["recipient_durable_receipt"].clone())

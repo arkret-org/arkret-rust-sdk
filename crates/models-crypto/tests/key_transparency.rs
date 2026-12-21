@@ -15,7 +15,7 @@ fn evidence(fixture: &Value, name: &str) -> Value {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == name)
+        .find(|case| case["case_id"] == name)
         .unwrap()["instance"]
         .clone()
 }

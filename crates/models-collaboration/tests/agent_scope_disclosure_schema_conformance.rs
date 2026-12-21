@@ -17,7 +17,7 @@ fn fixture() -> Value {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "agent_requested_scope_privacy")
+        .find(|case| case["case_id"] == "agent_requested_scope_privacy")
         .unwrap()["disclosure"]
         .clone()
 }

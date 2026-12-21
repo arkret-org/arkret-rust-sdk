@@ -16,7 +16,7 @@ fn consume_fixture() -> KeyPackageConsumeReceipt {
             .as_array()
             .unwrap()
             .iter()
-            .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+            .find(|case| case["case_id"] == "consume_receipt_single_source_coordinates")
             .unwrap()["signed_receipt"]
             .clone(),
     )

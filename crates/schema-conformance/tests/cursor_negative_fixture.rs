@@ -24,14 +24,16 @@ fn cursor_negative_fixture_cases_all_reject() {
         .as_array()
         .expect("fixture vectors must be an array");
     assert_eq!(vectors.len(), 1, "fixture carries exactly one vector");
-    let vector = &vectors[0];
+    let [vector] = vectors.as_slice() else {
+        unreachable!()
+    };
     assert_eq!(vector["vector_id"].as_str(), Some(VECTOR_ID));
 
     let cases = vector["cases"].as_array().expect("vector cases");
     assert_eq!(cases.len(), 15, "case inventory pinned to the spec fixture");
 
     for case in cases {
-        let name = case["name"].as_str().expect("case name");
+        let name = case["case_id"].as_str().expect("case_id");
         let token = case["input_cursor"].as_str().expect("case input_cursor");
         let reason = case["expected_reason_code"]
             .as_str()
@@ -63,30 +65,34 @@ fn cursor_negative_fixture_cases_all_reject() {
 fn cursor_negative_fixture_case_inventory_is_pinned() {
     let fixture =
         spec_json_artifact(FIXTURE_PATH).expect("embedded cursor-negative fixture must load");
-    let names: Vec<String> = fixture["vectors"][0]["cases"]
+    let [vector] = fixture["vectors"].as_array().unwrap().as_slice() else {
+        panic!("expected one cursor vector");
+    };
+    assert_eq!(vector["vector_id"], VECTOR_ID);
+    let mut names: Vec<String> = vector["cases"]
         .as_array()
         .expect("vector cases")
         .iter()
-        .map(|case| case["name"].as_str().expect("case name").to_owned())
+        .map(|case| case["case_id"].as_str().expect("case_id").to_owned())
         .collect();
-    assert_eq!(
-        names,
-        [
-            "oversized_token",
-            "invalid_base64url",
-            "malformed_json",
-            "duplicate_json_key",
-            "non_nfc_string",
-            "inline_positions_rejected",
-            "unknown_public_field_rejected",
-            "unsupported_version",
-            "handle_too_short",
-            "non_canonical_timestamp",
-            "negative_ttl",
-            "stream_ttl_exceeds_cap",
-            "barrier_ttl_exceeds_cap",
-            "expired",
-            "missing_millisecond_fraction",
-        ]
-    );
+    names.sort();
+    let mut expected = [
+        "oversized_token",
+        "invalid_base64url",
+        "malformed_json",
+        "duplicate_json_key",
+        "non_nfc_string",
+        "inline_positions_rejected",
+        "unknown_public_field_rejected",
+        "unsupported_version",
+        "handle_too_short",
+        "non_canonical_timestamp",
+        "negative_ttl",
+        "stream_ttl_exceeds_cap",
+        "barrier_ttl_exceeds_cap",
+        "expired",
+        "missing_millisecond_fraction",
+    ];
+    expected.sort();
+    assert_eq!(names, expected);
 }

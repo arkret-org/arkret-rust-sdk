@@ -256,7 +256,7 @@ fn replicated_mls_commit_requires_only_its_immutable_genesis_ref() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "mls_commit_item_with_welcomes_valid")
+        .find(|case| case["case_id"] == "mls_commit_item_with_welcomes_valid")
         .unwrap()["instance"]
         .clone();
     let parsed: CommittedEventSubmission = serde_json::from_value(item.clone()).unwrap();
@@ -676,7 +676,7 @@ fn mls_approval_supplement_matches_normative_transcript() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == approval["source_replication_case"])
+        .find(|case| case["case_id"] == approval["source_replication_case"])
         .unwrap()["instance"];
     let mut body = json!({"commit_event":replica["event_submission"]["event"],
         "welcomes":replica["welcomes"], "mls_group_state_material":approval["mls_group_state_material"], "idempotency_key":approval["short_key"]});
@@ -1150,7 +1150,7 @@ fn organization_bootstrap_reuses_the_existing_forward_without_a_human_descriptor
             .as_array()
             .unwrap()
             .iter()
-            .find(|case| case["name"] == name)
+            .find(|case| case["case_id"] == name)
             .unwrap()["complete_wire_event"]
             .clone()
     };

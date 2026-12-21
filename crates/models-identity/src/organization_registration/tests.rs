@@ -394,7 +394,7 @@ fn embedded_organization_registration_fixture_has_19_typed_schema_cases() {
             accepted,
             case["expect_valid"].as_bool().unwrap(),
             "typed schema drift in fixture case {}",
-            case["name"]
+            case["case_id"]
         );
     }
 }

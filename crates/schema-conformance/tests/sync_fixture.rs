@@ -62,7 +62,7 @@ fn cases<'a>(fixture: &'a Value, key: &str) -> &'a Vec<Value> {
 }
 
 fn name(case: &Value) -> &str {
-    case["name"].as_str().expect("every case is named")
+    case["case_id"].as_str().expect("every case is named")
 }
 
 fn expected(case: &Value) -> &str {

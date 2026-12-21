@@ -121,7 +121,7 @@ fn owned_agent_canonical_carriers_match_spec() {
             accepted,
             case["valid"].as_bool().unwrap(),
             "{}",
-            case["name"]
+            case["case_id"]
         );
     }
 }

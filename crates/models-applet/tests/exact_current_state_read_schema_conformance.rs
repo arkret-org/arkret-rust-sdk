@@ -45,7 +45,7 @@ fn moderation_outcome(fixture: &Value) -> Value {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "authorized_moderation_present")
+        .find(|case| case["case_id"] == "authorized_moderation_present")
         .expect("the formal fixture must include an authorized moderation result")["value"]
         .clone()
 }
@@ -140,7 +140,7 @@ fn formal_fixture_round_trips_through_strong_types() {
         ));
         let outcome: ExactCurrentStateReadResponseBody =
             serde_json::from_value(value.clone()).unwrap();
-        let request = if case["name"] == "authorized_relation_never_written" {
+        let request = if case["case_id"] == "authorized_relation_never_written" {
             relation_request.clone()
         } else if value["status"] == "member_cleanup_basis" {
             serde_json::from_value(json!({"stream_ref":{"kind":"realm","realm_id":value["realm_id"]},"selector":value["selector"]})).unwrap()

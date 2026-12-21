@@ -11,7 +11,7 @@ fn attachment_dependencies_use_registered_slots_and_reject_conflicting_reference
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "stream_valid")
+        .find(|case| case["case_id"] == "descriptor_cases_stream_valid")
         .unwrap()["descriptor"]
         .clone();
     let block: super::ContentBlock = serde_json::from_value(json!({

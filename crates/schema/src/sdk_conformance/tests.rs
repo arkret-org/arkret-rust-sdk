@@ -200,7 +200,7 @@ fn fixture_schema_cases_match_the_published_schema() {
         assert_eq!(
             accepted, expect_valid,
             "fixture case {} drifted: {validation:?}",
-            case["name"],
+            case["case_id"],
         );
     }
 }
@@ -262,7 +262,7 @@ fn formal_contract_digest_and_vector_evidence_are_generated_from_artifacts() {
             .as_array()
             .unwrap()
             .iter()
-            .find(|case| case["name"] == "valid_signed_artifact_bound_claim")
+            .find(|case| case["case_id"] == "valid_signed_artifact_bound_claim")
             .unwrap()["instance"]
             .clone(),
     )

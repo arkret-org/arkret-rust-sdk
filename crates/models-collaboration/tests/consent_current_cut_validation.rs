@@ -15,7 +15,7 @@ fn fixtures() -> (ConsentCurrentReadRequestBody, Value, Timestamp) {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "empty_current_keeps_revision")
+        .find(|case| case["case_id"] == "empty_current_keeps_revision")
         .unwrap();
     let kats = spec_json_artifact("fixtures/crypto-signature-fixture.json").unwrap();
     let signed = kats["domain_separation_kats"]

@@ -71,7 +71,7 @@ fn ak_sdk_024_runs_all_bootstrap_vector_cases_before_side_effects() {
     assert_eq!(cases.len(), 12);
     let actual_names: std::collections::BTreeSet<&str> = cases
         .iter()
-        .map(|case| case["name"].as_str().unwrap())
+        .map(|case| case["case_id"].as_str().unwrap())
         .collect();
     let expected_names: std::collections::BTreeSet<&str> = [
         "applet_ping_non_canonical",
@@ -120,16 +120,16 @@ fn ak_sdk_024_runs_all_bootstrap_vector_cases_before_side_effects() {
             route_cache_writes += 1;
         }
 
-        assert_eq!(outcome, expected_outcome, "{}", case["name"]);
+        assert_eq!(outcome, expected_outcome, "{}", case["case_id"]);
         assert_eq!(
             route_cache_writes, case["expected"]["route_cache_writes"],
             "{}",
-            case["name"]
+            case["case_id"]
         );
         assert_eq!(
             business_requests, case["expected"]["business_requests"],
             "{}",
-            case["name"]
+            case["case_id"]
         );
     }
 }

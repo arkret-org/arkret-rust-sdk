@@ -61,7 +61,7 @@ fn every_formal_case_has_matching_schema_and_sdk_decisions_without_losing_option
     let mut registry =
         arkret_schema_conformance::schema_registry_from_spec_artifacts(&artifacts).unwrap();
     for case in cases {
-        let name = case["name"].as_str().unwrap();
+        let name = case["case_id"].as_str().unwrap();
         let reference = case["schema_ref"].as_str().unwrap();
         let (file, fragment) = reference.split_once('#').unwrap();
         let schema: Value =

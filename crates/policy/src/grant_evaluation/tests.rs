@@ -308,7 +308,7 @@ fn formal_constraint_matrix_preserves_unknown_refusals() {
     assert_eq!(cases.len(), 44);
     let target = realm();
     for case in cases {
-        let name = case["name"].as_str().unwrap();
+        let name = case["case_id"].as_str().unwrap();
         let action = case["action"].as_str().unwrap();
         assert!(case["facts"].as_object().unwrap().is_empty(), "{name}");
         let facts = OperationFacts::default();

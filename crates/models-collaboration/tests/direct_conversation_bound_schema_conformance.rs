@@ -36,7 +36,7 @@ fn fixture_payload() -> Value {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "single_binding_value")
+        .find(|case| case["case_id"] == "single_binding_value")
         .unwrap()["instance"]["binding"]
         .clone()
 }

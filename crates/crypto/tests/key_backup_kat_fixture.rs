@@ -26,7 +26,7 @@ fn unlock_proof_kat_opens_to_the_declared_canonical_plaintext() {
         .as_array()
         .expect("fixture cases")
         .iter()
-        .find(|case| case["name"].as_str() == Some("unlock_proof"))
+        .find(|case| case["case_id"].as_str() == Some("unlock_proof"))
         .expect("unlock_proof case present");
     assert_eq!(case["vector_id"].as_str(), Some(UNLOCK_PROOF_VECTOR_ID));
 

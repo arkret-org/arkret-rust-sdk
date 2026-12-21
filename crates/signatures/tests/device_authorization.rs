@@ -50,7 +50,7 @@ fn device_possession_canonical_milliseconds_verify_after_wire_roundtrip() {
                     .as_array()
                     .unwrap()
                     .iter()
-                    .find(|case| case["name"] == "single_submit_recovery_receipt")
+                    .find(|case| case["case_id"] == "single_submit_recovery_receipt")
                     .unwrap();
                 value = case["instance"]["recovery_unit"]["events"][1]["event"]["payload"].clone();
                 account = serde_json::from_value(

@@ -168,7 +168,7 @@ fn human_current_privacy_fixture_matches_sdk_and_schema() {
             assert!(
                 serde_json::from_value::<SignerKeyResolutionWire>(instance).is_err(),
                 "{}",
-                case["name"]
+                case["case_id"]
             );
         }
     }

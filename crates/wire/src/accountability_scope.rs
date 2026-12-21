@@ -116,7 +116,7 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .find(|case| case["name"] == "accountability_scope_set")
+            .find(|case| case["case_id"] == "accountability_scope_set")
             .unwrap();
         let set = AccountabilityScopeSet::normalize([
             AccountabilityScopeKind::Employment,

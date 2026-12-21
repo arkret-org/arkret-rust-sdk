@@ -16,7 +16,7 @@ fn published_history_coverage() {
     let cases = cases();
     assert!(cases.len() >= 10);
     for case in cases {
-        let name = case["name"].as_str().unwrap();
+        let name = case["case_id"].as_str().unwrap();
         let entries = case["did_log_entries"].as_array().unwrap();
         let records = case["did_witness_json"].as_array().unwrap();
         let did = Did::new(entries[0]["state"]["id"].as_str().unwrap()).unwrap();
@@ -75,7 +75,7 @@ fn published_history_coverage() {
 fn online_normalizes_only_matched_originals_while_frozen_requires_log_order() {
     let case = cases()
         .into_iter()
-        .find(|v| v["name"] == "partial_rotation")
+        .find(|v| v["case_id"] == "coverage_cases_partial_rotation")
         .unwrap();
     let entries = case["did_log_entries"].as_array().unwrap();
     let records = case["did_witness_json"].as_array().unwrap();

@@ -75,7 +75,7 @@ fn sdk_models_follow_the_formal_protocol_simplification_shape_vectors() {
             parsed.is_ok(),
             case["expect_valid"].as_bool().unwrap(),
             "{}: {parsed:?}",
-            case["name"]
+            case["case_id"]
         );
     }
 }

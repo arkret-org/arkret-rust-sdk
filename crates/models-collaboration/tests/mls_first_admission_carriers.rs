@@ -20,7 +20,7 @@ fn original_source() -> Value {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "mls_commit_item_with_welcomes_valid")
+        .find(|case| case["case_id"] == "mls_commit_item_with_welcomes_valid")
         .unwrap()["instance"]
         .clone()
 }

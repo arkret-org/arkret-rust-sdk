@@ -20,14 +20,14 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "consume_single_claim")
+        .find(|case| case["case_id"] == "consume_single_claim")
         .unwrap();
     let mut receipt: RecipientMlsDurableReceipt = serde_json::from_value(
         fixture["cases"]
             .as_array()
             .unwrap()
             .iter()
-            .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+            .find(|case| case["case_id"] == "consume_receipt_single_source_coordinates")
             .unwrap()["signed_receipt"]["recipient_durable_receipt"]
             .clone(),
     )
@@ -439,7 +439,7 @@ fn durable_fixture() -> arkret_models_crypto::RecipientMlsDurableReceipt {
             .as_array()
             .unwrap()
             .iter()
-            .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+            .find(|case| case["case_id"] == "consume_receipt_single_source_coordinates")
             .unwrap()["signed_receipt"]["recipient_durable_receipt"]
             .clone(),
     )

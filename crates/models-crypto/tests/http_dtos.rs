@@ -19,7 +19,7 @@ fn keypackage_family_arrays_and_retry_minima_match_schema() {
     let cases = fixture["cases"].as_array().unwrap();
     let upload = &cases
         .iter()
-        .find(|case| case["name"] == "upload_batch_required_fields")
+        .find(|case| case["case_id"] == "upload_batch_required_fields")
         .unwrap()["unsigned_request"]["keypackages"][0];
     serde_json::from_value::<KeyPackageUploadEntry>(upload.clone()).unwrap();
     for field in ["cipher_suites", "capabilities"] {
@@ -39,7 +39,7 @@ fn keypackage_family_arrays_and_retry_minima_match_schema() {
     }
     let revoke = &cases
         .iter()
-        .find(|case| case["name"] == "revoke_with_reason")
+        .find(|case| case["case_id"] == "revoke_with_reason")
         .unwrap()["unsigned_request"];
     serde_json::from_value::<KeyPackagesRevokeRequestBody>(revoke.clone()).unwrap();
     let outcome = json!({"accepted_count":1,"keypackage_refs":[revoke["keypackage_refs"][0]]});
@@ -199,7 +199,7 @@ fn consume_receipt_coordinates_have_one_nested_carrier() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+        .find(|case| case["case_id"] == "consume_receipt_single_source_coordinates")
         .unwrap()["signed_receipt"]
         .clone();
 
@@ -275,7 +275,7 @@ fn consume_command_is_the_signed_durable_receipt() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+        .find(|case| case["case_id"] == "consume_receipt_single_source_coordinates")
         .unwrap()["signed_receipt"]["recipient_durable_receipt"]
         .clone();
     let parsed: RecipientMlsDurableReceipt = serde_json::from_value(request.clone()).unwrap();
@@ -448,7 +448,7 @@ fn durable_recipient_receipt_rejects_retired_members_and_null() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "consume_receipt_single_source_coordinates")
+        .find(|case| case["case_id"] == "consume_receipt_single_source_coordinates")
         .unwrap()["signed_receipt"]["recipient_durable_receipt"]
         .clone();
     let receipt = &request;
@@ -497,7 +497,7 @@ fn claim_query_request_carries_only_the_typed_claim_id() {
             .unwrap();
     let cases = fixture["schema_validation_cases"].as_array().unwrap();
     let instance =
-        |name: &str| cases.iter().find(|case| case["name"] == name).unwrap()["instance"].clone();
+        |name: &str| cases.iter().find(|case| case["case_id"] == name).unwrap()["instance"].clone();
     let valid: KeyPackagesClaimQueryRequestBody =
         serde_json::from_value(instance("keypackages_claim_query_request_valid")).unwrap();
     assert_eq!(
@@ -554,7 +554,7 @@ fn keypackage_optional_members_preserve_absence_and_reject_null() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "revoke_with_reason")
+        .find(|case| case["case_id"] == "revoke_with_reason")
         .unwrap()["unsigned_request"]
         .clone();
     check::<KeyPackagesRevokeRequestBody>(revoke.clone(), &["reason"]);
@@ -642,7 +642,7 @@ fn keypackage_upload_identity_matches_registered_schema_before_publication() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["name"] == "upload_batch_required_fields")
+        .find(|case| case["case_id"] == "upload_batch_required_fields")
         .unwrap()["unsigned_request"]
         .clone();
     let entry = unsigned["keypackages"][0].clone();

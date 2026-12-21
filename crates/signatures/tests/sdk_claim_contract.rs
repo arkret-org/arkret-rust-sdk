@@ -68,7 +68,7 @@ fn published_claim_fixture_uses_real_signature_and_distinct_negative_failures() 
             "governance_binding_mismatch",
         ),
     ] {
-        let case = cases.iter().find(|case| case["name"] == name).unwrap();
+        let case = cases.iter().find(|case| case["case_id"] == name).unwrap();
         let claim: SdkConformanceClaim = serde_json::from_value(case["instance"].clone()).unwrap();
         let result = claim.validate_against_contract(
             &contract,

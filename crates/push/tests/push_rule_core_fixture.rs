@@ -42,7 +42,7 @@ fn push_rule_core_fixture_cases_all_match_shared_core() {
     assert_eq!(cases.len(), 13, "case inventory pinned to the spec fixture");
 
     for case in cases {
-        let name = case["name"].as_str().expect("case name");
+        let name = case["case_id"].as_str().expect("case name");
         let level = WatchLevel::from_wire(case["watch_level"].as_str().expect("watch_level"))
             .unwrap_or_else(|| panic!("case {name}: unknown watch_level"));
         let ctx = context_from_event(&case["event"]);
@@ -116,7 +116,7 @@ fn push_rule_core_fixture_case_inventory_is_pinned() {
         .as_array()
         .expect("cases array")
         .iter()
-        .map(|case| case["name"].as_str().expect("case name"))
+        .map(|case| case["case_id"].as_str().expect("case name"))
         .collect();
     assert_eq!(
         names,

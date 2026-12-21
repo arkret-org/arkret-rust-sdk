@@ -8,7 +8,7 @@ fn native_webvh_deactivation_contract_cases() {
     let cases = fixture["deactivation_kats"].as_array().unwrap();
     assert_eq!(cases.len(), 4);
     for case in cases {
-        let name = case["name"].as_str().unwrap();
+        let name = case["case_id"].as_str().unwrap();
         let did = Did::new(case["did"].as_str().unwrap().to_owned()).unwrap();
         let entries = case["entries"].as_array().unwrap();
         let error = verify_did_webvh_v1_chain(&did, entries).unwrap_err();

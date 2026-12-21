@@ -705,13 +705,13 @@ fn registered_issuer_path_vectors_run_on_current_grant_records() {
             Ok(_) => "path_satisfied",
             Err(AuthorityError::Unproved | AuthorityError::UnprovedPath) => "unknown",
             Err(AuthorityError::Coverage | AuthorityError::PathMismatch) => "unsatisfied",
-            Err(error) => panic!("unexpected error for {}: {error}", case["name"]),
+            Err(error) => panic!("unexpected error for {}: {error}", case["case_id"]),
         };
         assert_eq!(
             outcome,
             case["expected"]["current"].as_str().unwrap(),
             "{}",
-            case["name"]
+            case["case_id"]
         );
         count += 1;
     }

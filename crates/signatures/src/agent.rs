@@ -360,7 +360,7 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .find(|case| case["name"] == "agent_requested_scope_privacy")
+            .find(|case| case["case_id"] == "agent_requested_scope_privacy")
             .unwrap();
         let disclosure: AgentRequestedScopeDisclosure =
             serde_json::from_value(case["disclosure"].clone()).unwrap();
@@ -416,7 +416,7 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .find(|case| case["name"] == "target_bound_runtime_key_claim")
+            .find(|case| case["case_id"] == "target_bound_runtime_key_claim")
             .expect("target_bound_runtime_key_claim case");
         let claim: AgentRuntimeKeyClaim =
             serde_json::from_value(vector_case["instance"].clone()).unwrap();
