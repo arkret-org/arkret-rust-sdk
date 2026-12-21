@@ -283,7 +283,10 @@ pub fn verify_jws_with_document_relationship(
         .map_err(|source| BindingVerifyError::Proof { source })
 }
 
-pub(crate) fn verify_native_with_document_relationship(
+/// Verify an exact native Ed25519 transcript against the authorized relationship
+/// in a pinned authority document. Callers select the authority and enforce
+/// their operation's controller, time and trust requirements before verification.
+pub fn verify_native_with_document_relationship(
     canonical_bytes: &[u8],
     signature: &str,
     verification_method: &DidUrl,
