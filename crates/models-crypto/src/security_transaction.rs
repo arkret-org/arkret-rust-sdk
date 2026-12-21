@@ -729,8 +729,6 @@ pub struct SecurityRotationAaApproval {
     pub station_id: DidCoreId,
     pub account_id: AccountId,
     pub authorizing_device_id: DeviceId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub device_generation: u64,
     pub transaction_id: TransactionId,
     pub prepared_plan_digest: Hash,
@@ -762,7 +760,8 @@ impl SecurityRotationAaApproval {
 
     pub fn validate_structural(&self) -> Result<()> {
         self.account_id.validate()?;
-        if self.station_id != self.account_id.station_id
+        if !(1..=9_007_199_254_740_991).contains(&self.device_generation)
+            || self.station_id != self.account_id.station_id
             || self.expires_at <= self.issued_at
             || (self.purpose
                 == SecurityRotationAaApprovalPurpose::SecurityRotationContinueIrreversiblePrefix)

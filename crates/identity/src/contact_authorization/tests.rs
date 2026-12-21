@@ -1223,7 +1223,7 @@ fn historical_first_close_requires_the_full_signed_control_result() {
         trust_domain_id: domain(),
         initial_contact_round_id: Some(fixture.wire.round.contact_round_id.clone()),
         known_revision: 1,
-        grant_event_refs: vec![
+        grant_event_ids: vec![
             material.historical_intervals[0]
                 .grant
                 .event()

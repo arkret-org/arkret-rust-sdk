@@ -115,6 +115,15 @@ fn rotation_continuation_binds_the_remaining_work_and_deadline() {
         signature: Base64UrlString::new("A".repeat(86)).unwrap(),
     };
     request.validate_response(&approval).unwrap();
+    let mut wire = serde_json::to_value(&approval).unwrap();
+    assert_eq!(wire["device_generation"], 42);
+    wire["device_generation"] = serde_json::json!("42");
+    assert!(serde_json::from_value::<SecurityRotationAaApproval>(wire).is_err());
+    for generation in [0, 9_007_199_254_740_992] {
+        let mut invalid = approval.clone();
+        invalid.device_generation = generation;
+        assert!(invalid.validate_structural().is_err());
+    }
     assert_eq!(
         approval.request_intent_digest,
         basis.request_intent_digest(&approval).unwrap()

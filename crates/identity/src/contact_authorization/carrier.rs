@@ -499,7 +499,7 @@ pub fn verify_contact_current_refresh_response(
         trust_domain_id,
         initial_contact_round_id,
         known_revision,
-        grant_event_refs,
+        grant_event_ids,
         contact_address,
         ..
     } = request
@@ -524,7 +524,7 @@ pub fn verify_contact_current_refresh_response(
             .map_err(invalid)?
             .len()
             > 2 * 1024 * 1024
-        || grant_event_refs.len() > 5
+        || grant_event_ids.len() > 5
         || *known_revision > 9_007_199_254_740_991
     {
         return Err(invalid("current recovery exceeds contract budget"));
@@ -558,8 +558,8 @@ pub fn verify_contact_current_refresh_response(
         || material
             .historical_intervals
             .iter()
-            .any(|i| !grant_event_refs.contains(&i.grant.event().event_id))
-        || grant_event_refs.iter().any(|grant| {
+            .any(|i| !grant_event_ids.contains(&i.grant.event().event_id))
+        || grant_event_ids.iter().any(|grant| {
             !material
                 .historical_intervals
                 .iter()

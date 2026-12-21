@@ -393,7 +393,7 @@ pub enum PeerContactSubmitRequestBody {
         )]
         initial_contact_round_id: Option<Hash>,
         known_revision: u64,
-        grant_event_refs: Vec<EventId>,
+        grant_event_ids: Vec<EventId>,
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
         contact_address: PeerContactAddress,
     },
