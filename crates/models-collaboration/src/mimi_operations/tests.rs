@@ -26,15 +26,15 @@ fn holder_actor_id() -> ActorId {
 fn fixture_proof() -> PayloadProof {
     PayloadProof {
         verification_method: DidUrl::new("did:web:alice.example#device-1").unwrap(),
-        payload_digest: Some(Hash::new(format!("sha256:{}", "ab".repeat(32))).unwrap()),
+        payload_digest: None,
         created_at: Timestamp::from_parts(1_800_000_000, 0).unwrap(),
         domain: Some("ak:trust_domain:station.example".to_owned()),
         audience: Some(Audience::Single(
             "ak:did_core:web:station.example".to_owned(),
         )),
         proof_purpose: None,
-        signature: None,
-        jws: Some("eyJhbGciOiJFZERTQSJ9..c2ln".to_owned()),
+        signature: Some(arkret_canonical::base64url_encode([7; 64])),
+        jws: None,
     }
 }
 
@@ -145,7 +145,16 @@ fn request_consent_transcript_binds_the_holder_and_purpose() {
     let bytes = unsigned
         .unsigned_proof_binding_bytes(&proof.unsigned())
         .expect("canonical transcript");
-    let transcript: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(
+        unsigned.proof_binding_bytes(&fixture_proof()).unwrap(),
+        bytes
+    );
+    let prefix = format!(
+        "{}\n",
+        ProofContextId::MIMI_REQUEST_CONSENT_REQUEST_PROOF_V1
+    );
+    let transcript: Value =
+        serde_json::from_slice(bytes.strip_prefix(prefix.as_bytes()).unwrap()).unwrap();
     assert_eq!(
         transcript["context"],
         json!(ProofContextId::MIMI_REQUEST_CONSENT_REQUEST_PROOF_V1)
@@ -380,7 +389,10 @@ fn update_consent_transcript_binds_the_correlation_and_decision() {
     let bytes = body
         .unsigned_signature_binding_bytes(&proof.unsigned())
         .expect("canonical transcript");
-    let transcript: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body.signature_binding_bytes().unwrap(), bytes);
+    let prefix = format!("{}\n", ProofContextId::MIMI_UPDATE_CONSENT_REQUEST_PROOF_V1);
+    let transcript: Value =
+        serde_json::from_slice(bytes.strip_prefix(prefix.as_bytes()).unwrap()).unwrap();
     assert_eq!(
         transcript["context"],
         json!(ProofContextId::MIMI_UPDATE_CONSENT_REQUEST_PROOF_V1)
@@ -392,7 +404,7 @@ fn update_consent_transcript_binds_the_correlation_and_decision() {
     assert_eq!(transcript["consent_id"], json!(body.consent_id));
     assert_eq!(transcript["decision"], json!("accept"));
 
-    // The carried proof's digest is part of the transcript contract: a
+    // The signing input's digest is part of the transcript contract: a
     // digest that no longer matches the unsigned body is refused rather
     // than silently re-derived.
     let mut stale = proof;
@@ -401,4 +413,20 @@ fn update_consent_transcript_binds_the_correlation_and_decision() {
         body.unsigned_signature_binding_bytes(&stale.unsigned())
             .is_err()
     );
+}
+
+#[test]
+fn consent_rejects_extra_digest_and_alternate_signature_encodings() {
+    let request: MimiRequestConsentRequestBody =
+        serde_json::from_value(request_consent_value()).unwrap();
+    let mut proof = fixture_proof();
+    proof.payload_digest = Some(request.payload_digest().unwrap());
+    assert!(request.proof_binding_bytes(&proof).is_err());
+    proof.payload_digest = None;
+    let signature = proof.signature.take().unwrap();
+    proof.jws = Some(format!("eyJhbGciOiJFZERTQSJ9..{signature}"));
+    assert!(request.proof_binding_bytes(&proof).is_err());
+    proof.jws = None;
+    proof.signature = Some(arkret_canonical::base64url_encode([0; 63]));
+    assert!(request.proof_binding_bytes(&proof).is_err());
 }

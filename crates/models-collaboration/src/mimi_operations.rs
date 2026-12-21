@@ -122,8 +122,7 @@ impl MimiRequestConsentRequestBody {
     }
 
     pub fn proof_binding_bytes(&self, proof: &PayloadProof) -> Result<Vec<u8>> {
-        proof.validate_production()?;
-        self.unsigned_proof_binding_bytes(&proof.unsigned())
+        self.unsigned_proof_binding_bytes(&consent_metadata(proof, self.payload_digest()?)?)
     }
 
     /// Construct the signing preimage before a signature exists.
@@ -280,8 +279,10 @@ impl MimiUpdateConsentRequestBody {
     /// Canonical `ak.mimi_update_consent_request_proof.v1` transcript shared by
     /// MIMI consent proof producers and verifiers.
     pub fn signature_binding_bytes(&self) -> Result<Vec<u8>> {
-        self.signature.validate_production()?;
-        self.unsigned_signature_binding_bytes(&self.signature.unsigned())
+        self.unsigned_signature_binding_bytes(&consent_metadata(
+            &self.signature,
+            self.payload_digest()?,
+        )?)
     }
 
     /// Bind unsigned proof metadata before finalizing the request signature.
@@ -321,6 +322,23 @@ fn mimi_payload_digest(unsigned_body: &Value) -> Result<Hash> {
     Hash::new(canonical::canonical_sha256(unsigned_body)?).map_err(Into::into)
 }
 
+// MIMI §5.1 transmits only signer metadata and the raw signature. The
+// receiving Station computes the digest over the unsigned request itself.
+fn consent_metadata(proof: &PayloadProof, digest: Hash) -> Result<UnsignedPayloadProof> {
+    if proof.payload_digest.is_some()
+        || proof.jws.is_some()
+        || proof.proof_purpose.is_some()
+        || !proof
+            .signature
+            .as_deref()
+            .is_some_and(arkret_wire::is_raw_ed25519_signature)
+    {
+        return Err(WireError::Protocol("invalid MIMI consent signature".into()));
+    }
+    proof.validate_production()?;
+    Ok(proof.unsigned_with_digest(digest))
+}
+
 /// Canonical MIMI actor-proof transcript
 /// (`extensions/mimi-interop.md` section 5.1).
 ///
@@ -338,14 +356,18 @@ fn mimi_proof_binding_bytes(
     payload_digest: &Hash,
     proof: &UnsignedPayloadProof,
 ) -> Result<Vec<u8>> {
-    arkret_wire::service_operation_proof_binding_bytes(
+    let binding = arkret_wire::service_operation_proof_binding_bytes(
         context,
         operation_id,
         issuer,
         targets,
         payload_digest,
         proof,
-    )
+    )?;
+    let mut transcript = context.as_bytes().to_vec();
+    transcript.push(b'\n');
+    transcript.extend(binding);
+    Ok(transcript)
 }
 
 #[cfg(test)]
