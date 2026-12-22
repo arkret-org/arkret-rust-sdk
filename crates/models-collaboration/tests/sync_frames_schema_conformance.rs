@@ -826,6 +826,7 @@ fn account_sync_rejects_retired_partial_and_event_state_carriers() {
 fn events_frame_top_level_order_matches_the_schema() {
     let frame = CommittedEventSubscribeFrame {
         stream_heads: None,
+        anchored_stream_commits: None,
         kind: CommittedEventSubscribeFrameKind::Dropped,
         stream_ref: Some(arkret_wire::StreamRef::Realm {
             realm_id: REALM_A.parse().unwrap(),
@@ -837,7 +838,7 @@ fn events_frame_top_level_order_matches_the_schema() {
     frame.validate().unwrap();
     let expected = members_at(&schema_text(EVENTS_FRAME), &["properties"])
         .into_iter()
-        .filter(|key| key != "payload" && key != "stream_heads")
+        .filter(|key| key != "payload" && key != "stream_heads" && key != "anchored_stream_commits")
         .collect::<Vec<_>>();
     assert_eq!(declaration_order(&frame), expected);
 }
@@ -941,14 +942,15 @@ fn the_events_trace_refuses_a_frame_after_a_terminal_one() {
 }
 
 #[test]
-fn catchup_complete_requires_replayed_data_first() {
+fn events_empty_catchup_needs_no_anchor() {
     let mut trace = CommittedEventStreamTrace::new(true, Some("ak:cursor:abc".to_owned()));
     let complete = CommittedEventSubscribeFrame::from_ndjson_line(
         &json!({"kind": "catchup_complete", "cursor": "ak:cursor:ZGVm"}).to_string(),
     )
     .unwrap()
     .unwrap();
-    assert!(trace.push(&complete).is_err());
+    trace.push(&complete).unwrap();
+    trace.finish().unwrap();
 }
 
 // ---------------------------------------------------------------------------

@@ -39,10 +39,23 @@ fn strand_tracks_update_accepts_configuration_leaf_patch() {
         "tracks.discussion.primary": {"$op": "set", "value": true}
     }))
     .unwrap();
-    let payload = StrandPatchPayload::for_strand(strand_id, patch)
-        .unwrap()
-        .to_value()
-        .unwrap();
+    // Track configuration belongs to the dedicated operation only.
+    assert!(StrandPatchPayload::for_strand(strand_id.clone(), patch.clone()).is_err());
+    let mut configuration = StrandPatchPayload {
+        strand_id,
+        patch,
+        expected_state_digest: None,
+        expected_synthesis_commit_id: None,
+        participant_authority_digest: None,
+        audience_revision: None,
+    };
+    configuration.validate_tracks_update().unwrap();
+    let payload = serde_json::to_value(&configuration).unwrap();
+    configuration.patch = serde_json::from_value(json!({
+        "tracks.synthesis.content": {"$op":"unset"}
+    }))
+    .unwrap();
+    assert!(configuration.validate_tracks_update().is_err());
 
     assert_eq!(
         payload["strand_id"],

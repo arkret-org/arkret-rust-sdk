@@ -73,6 +73,13 @@ pub struct LocalDidCoreIdentity {
 
 impl LocalDidCoreIdentity {
     pub fn validate(&self) -> Result<()> {
+        if self.registration_key.service_kind() == &ServiceKind::Station
+            && self.did.method() != "webvh"
+        {
+            return Err(IdentityError::Protocol(
+                "Station identity requires did:webvh".to_owned(),
+            ));
+        }
         if self.signing_key_refs.is_empty()
             || !self.signing_key_refs.contains(&self.active_signing_key_ref)
             || self

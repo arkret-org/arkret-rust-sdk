@@ -296,6 +296,11 @@ pub fn verify_current_service_resolution(
     if resolution.service_kind != expected_kind {
         return Err(IdentityError::Protocol("service kind mismatch".to_owned()));
     }
+    if expected_kind == "station" && resolution.normalized_did_document.id.method() != "webvh" {
+        return Err(IdentityError::Protocol(
+            "Station identity requires did:webvh".to_owned(),
+        ));
+    }
     let current_document = &current.document;
     require_same_document(current_document, &resolution.normalized_did_document)?;
     if current_document.id.method() == "web" {

@@ -162,6 +162,89 @@ pub struct InviteLocatorRevokeResponseBody {
     pub revoked_at: Timestamp,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum InviteLocatorListState {
+    Active,
+    ConsumedRevocable,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct InviteLocatorListEntry {
+    pub locator_id: InviteLocatorId,
+    #[serde(with = "canonical_timestamp")]
+    pub issued_at: Timestamp,
+    #[serde(with = "canonical_timestamp")]
+    pub expires_at: Timestamp,
+    pub single_use: bool,
+    pub state: InviteLocatorListState,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub display_hint: Option<PrincipalLocatorDisplayHint>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct InviteLocatorListResponseBody {
+    pub locators: Vec<InviteLocatorListEntry>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+}
+
+impl InviteLocatorListResponseBody {
+    pub fn validate(&self, limit: u32) -> Result<()> {
+        arkret_wire::cursor::validate_page_boundary(
+            self.locators.len(),
+            64,
+            self.has_more,
+            self.next_cursor.as_deref(),
+        )?;
+        if !(1..=64).contains(&limit)
+            || self.locators.len() > limit as usize
+            || (self.has_more && self.locators.is_empty())
+        {
+            return Err(WireError::Protocol("invalid locator page boundary".into()));
+        }
+        let mut previous = None;
+        let mut seen = std::collections::BTreeSet::new();
+        let mut active = 0;
+        for row in &self.locators {
+            let key = (row.expires_at, row.locator_id.as_str());
+            if previous.is_some_and(|last| key <= last)
+                || !seen.insert(key.1)
+                || row.issued_at >= row.expires_at
+                || (!row.single_use && row.state == InviteLocatorListState::ConsumedRevocable)
+            {
+                return Err(WireError::Protocol("invalid manageable locator".into()));
+            }
+            previous = Some(key);
+            if let Some(hint) = &row.display_hint {
+                hint.validate_minimal()?;
+            }
+            if row.state == InviteLocatorListState::Active {
+                active += 1;
+                if active > 16 {
+                    return Err(WireError::Protocol("locator quota exceeded".into()));
+                }
+            }
+        }
+        arkret_wire::cursor::validate_self_read_page_bytes(self)?;
+        Ok(())
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InviteAddress {

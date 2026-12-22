@@ -370,7 +370,21 @@ impl Client {
         &self,
         req: &AccountHandoffRequestBody,
     ) -> Result<AccountHandoffResponseBody> {
-        let outcome: AccountHandoffResponseBody = self
+        let mut bound = self.clone();
+        let Some(crate::Auth::Dpop(auth)) = &mut bound.auth else {
+            return Err(Error::Protocol("handoff creation requires DPoP".into()));
+        };
+        if auth.access_token().is_some() {
+            return Err(Error::Protocol(
+                "handoff creation forbids Authorization".into(),
+            ));
+        }
+        let proof = auth.proof.clone();
+        let digest = req.canonical_request_digest()?;
+        auth.proof = std::sync::Arc::new(move |attempt| {
+            proof(attempt.canonical_request_digest(digest.clone()))
+        });
+        let outcome: AccountHandoffResponseBody = bound
             .send_operation(
                 Operation::GateAccountAuthenticationHandoffExchangeCreateV1,
                 req,
@@ -546,7 +560,11 @@ impl Client {
     ) -> Result<Response> {
         // Long-lived NDJSON stream — exempt from the per-request default
         // total timeout (see `DEFAULT_REQUEST_TIMEOUT`).
-        let builder = self.account_subscribe_parameters(request, "application/x-ndjson")?;
+        // Typed durable account consumers retain original commits, including
+        // predecessor evidence needed by independent signer resolution.
+        let mut originals = request.clone();
+        originals.include_authority_signatures = Some(true);
+        let builder = self.account_subscribe_parameters(&originals, "application/x-ndjson")?;
         self.send_response(self.apply_request_options(builder, options)?)
             .await
     }
@@ -619,7 +637,11 @@ impl Client {
             }
         }
 
-        let builder = self.account_subscribe_parameters(request, "application/x-ndjson")?;
+        // Typed durable account consumers retain original commits, including
+        // predecessor evidence needed by independent signer resolution.
+        let mut originals = request.clone();
+        originals.include_authority_signatures = Some(true);
+        let builder = self.account_subscribe_parameters(&originals, "application/x-ndjson")?;
         let response = self
             .send_response(self.apply_request_options(builder, options)?)
             .await?;

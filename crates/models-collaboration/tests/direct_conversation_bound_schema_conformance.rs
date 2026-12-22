@@ -209,7 +209,7 @@ fn forwarding_digest_retains_all_four_originals_and_the_founding_basis() {
         .map(|i| json!({"event":{"event_id":i,"producer_proof":{"signature":format!("sig-{i}")}}}))
         .collect::<Vec<_>>();
     let mut carrier = json!({"submission_kind":"authority_forward","direct_conversation_founding_forward":{
-        "unit":{"events":events},"founding_authority_evidence":{"round":1},"producer_device_evidences":[{"proof":1},{"proof":2},{"proof":3},{"proof":4}]},
+        "unit":{"events":events},"founding_authority_evidence":{"round":1},"producer_device_evidence":{"proof":1}},
         "service_resolutions":[{"version":"origin"}],"endpoint_auth_bundles":[{"bundle":"pinned"}]});
     let digest = authority_forward_body_digest(&carrier).unwrap();
     let retry = authority_forward_retry_bytes(&carrier).unwrap();
@@ -221,13 +221,12 @@ fn forwarding_digest_retains_all_four_originals_and_the_founding_basis() {
     unsigned["direct_conversation_founding_forward"]
         .as_object_mut()
         .unwrap()
-        .remove("producer_device_evidences");
+        .remove("producer_device_evidence");
     assert_eq!(
         digest.as_str(),
         arkret_canonical::canonical_sha256(&unsigned).unwrap()
     );
-    carrier["direct_conversation_founding_forward"]["producer_device_evidences"][2]["proof"] =
-        json!(1);
+    carrier["direct_conversation_founding_forward"]["producer_device_evidence"]["proof"] = json!(2);
     assert_ne!(authority_forward_retry_bytes(&carrier).unwrap(), retry);
     for field in ["service_resolutions", "endpoint_auth_bundles"] {
         let mut missing = carrier.clone();

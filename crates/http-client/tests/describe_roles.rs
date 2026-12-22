@@ -17,7 +17,12 @@ use ed25519_dalek::SigningKey;
 
 fn description(kind: ServiceKind) -> ServiceDescribe {
     let mut description = ServiceDescribe::development(
-        Did::new("did:web:directory.example").unwrap(),
+        Did::new(if kind == ServiceKind::Station {
+            "did:webvh:z6mkfixture:directory.example"
+        } else {
+            "did:web:directory.example"
+        })
+        .unwrap(),
         TrustDomainId::new("ak:trust_domain:directory.example").unwrap(),
         kind,
         Vec::new(),

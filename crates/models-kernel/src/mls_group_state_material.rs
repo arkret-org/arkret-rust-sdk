@@ -275,8 +275,6 @@ mod tests {
             target_epoch: request.target_epoch,
             caller_actor_id: request.caller_actor_id.clone(),
             cursor: None,
-            installation_nonce: None,
-            full_manifest_digest: None,
         };
         roster.validate().unwrap();
         assert_eq!(request.effective_scope, roster.effective_scope);

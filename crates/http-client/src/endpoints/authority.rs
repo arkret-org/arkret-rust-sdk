@@ -106,8 +106,12 @@ impl Client {
         request: &StreamScanRequestBody,
     ) -> Result<StreamScanResponseBody> {
         request.validate()?;
+        // This API returns originals for independent producer and audit checks.
+        let builder = self
+            .operation_request(Operation::SelfCommittedEventReadScanV1)?
+            .query(&[("include_authority_signatures", "true")]);
         let outcome: StreamScanResponseBody = self
-            .send_operation(Operation::SelfCommittedEventReadScanV1, request)
+            .send_json(self.canonical_json_body(builder, request)?)
             .await?;
         outcome.validate_for_request(request)?;
         Ok(outcome)

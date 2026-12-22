@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: profiles/conformance-profiles.json
-// Entries: profile_ids=73
+// Entries: profile_ids=74
 
 use serde::{Deserialize, Serialize};
 
@@ -31,6 +31,7 @@ pub enum ProfileId {
     ConstraintEncryptionRequirementV1,
     ConstraintResourceLimitV1,
     ConstraintVisibilityControlV1,
+    ContactDeviceVerificationV1,
     CoreEventStoreV1,
     DirectConversationRealmV1,
     DirectConversationRepairV1,
@@ -146,6 +147,7 @@ impl ProfileId {
         Self::ConstraintEncryptionRequirementV1,
         Self::ConstraintResourceLimitV1,
         Self::ConstraintVisibilityControlV1,
+        Self::ContactDeviceVerificationV1,
         Self::CoreEventStoreV1,
         Self::DirectConversationRealmV1,
         Self::DirectConversationRepairV1,
@@ -227,6 +229,8 @@ impl ProfileId {
         "ak.profile.constraint.resource_limit.v1";
     pub const CONSTRAINT_VISIBILITY_CONTROL_V1: &'static str =
         "ak.profile.constraint.visibility_control.v1";
+    pub const CONTACT_DEVICE_VERIFICATION_V1: &'static str =
+        "ak.profile.contact_device_verification.v1";
     pub const CORE_EVENT_STORE_V1: &'static str = "ak.profile.core_event_store.v1";
     pub const DIRECT_CONVERSATION_REALM_V1: &'static str =
         "ak.profile.direct_conversation_realm.v1";
@@ -315,6 +319,7 @@ impl ProfileId {
             Self::ConstraintEncryptionRequirementV1 => Self::CONSTRAINT_ENCRYPTION_REQUIREMENT_V1,
             Self::ConstraintResourceLimitV1 => Self::CONSTRAINT_RESOURCE_LIMIT_V1,
             Self::ConstraintVisibilityControlV1 => Self::CONSTRAINT_VISIBILITY_CONTROL_V1,
+            Self::ContactDeviceVerificationV1 => Self::CONTACT_DEVICE_VERIFICATION_V1,
             Self::CoreEventStoreV1 => Self::CORE_EVENT_STORE_V1,
             Self::DirectConversationRealmV1 => Self::DIRECT_CONVERSATION_REALM_V1,
             Self::DirectConversationRepairV1 => Self::DIRECT_CONVERSATION_REPAIR_V1,
@@ -395,6 +400,7 @@ impl ProfileId {
             Self::ConstraintEncryptionRequirementV1 => ProfileRole::Admin,
             Self::ConstraintResourceLimitV1 => ProfileRole::Admin,
             Self::ConstraintVisibilityControlV1 => ProfileRole::Admin,
+            Self::ContactDeviceVerificationV1 => ProfileRole::Client,
             Self::CoreEventStoreV1 => ProfileRole::Server,
             Self::DirectConversationRealmV1 => ProfileRole::Admin,
             Self::DirectConversationRepairV1 => ProfileRole::Server,
@@ -482,6 +488,7 @@ impl ProfileId {
             }
             Self::CONSTRAINT_RESOURCE_LIMIT_V1 => Some(Self::ConstraintResourceLimitV1),
             Self::CONSTRAINT_VISIBILITY_CONTROL_V1 => Some(Self::ConstraintVisibilityControlV1),
+            Self::CONTACT_DEVICE_VERIFICATION_V1 => Some(Self::ContactDeviceVerificationV1),
             Self::CORE_EVENT_STORE_V1 => Some(Self::CoreEventStoreV1),
             Self::DIRECT_CONVERSATION_REALM_V1 => Some(Self::DirectConversationRealmV1),
             Self::DIRECT_CONVERSATION_REPAIR_V1 => Some(Self::DirectConversationRepairV1),

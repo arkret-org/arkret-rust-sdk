@@ -33,39 +33,34 @@ fn account_binding_receipt_rejects_portable_proofs() {
 fn realm_authority_handoff_request_body() -> AccountHandoffRequestBody {
     AccountHandoffRequestBody {
         request_id: RequestId::new("ak:request:019b0000-0000-7000-8000-000000000001").unwrap(),
-        proof: AccountHandoffAuthenticationProof {
-            proof_kind: AccountHandoffAuthenticationProofKind::OidcCodeExchange,
-            challenge: "challenge-0123456789".to_owned(),
-            request_canonical_digest: Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap(),
-            audience_id: DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
-            issuer_uri: "https://auth.example".to_owned(),
-            client_id: "arkret-client".to_owned(),
-            redirect_uri: "https://client.example/callback".to_owned(),
-            state: "state-0123456789".to_owned(),
-            nonce: "nonce-0123456789".to_owned(),
-            authorization_code: "authorization-code".to_owned(),
-            code_verifier: "v".repeat(43),
-            signature: "signature-one".to_owned(),
-        },
+        proof_kind: AccountHandoffAuthenticationProofKind::OidcCodeExchange,
+        challenge: "challenge-0123456789".to_owned(),
+        audience_id: DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
+        issuer_uri: "https://auth.example".to_owned(),
+        client_id: "arkret-client".to_owned(),
+        redirect_uri: "https://client.example/callback".to_owned(),
+        state: "state-0123456789".to_owned(),
+        nonce: "nonce-0123456789".to_owned(),
+        authorization_code: "authorization-code".to_owned(),
+        code_verifier: "v".repeat(43),
     }
 }
 
 #[test]
-fn handoff_request_digest_omits_digest_and_signature_fields() {
+fn handoff_digest_binds_all_flat_request_fields() {
     let first = realm_authority_handoff_request_body();
-    let mut second = first.clone();
-    second.proof.request_canonical_digest =
-        Hash::new(format!("sha256:{}", "f".repeat(64))).unwrap();
-    second.proof.signature = "signature-two".to_owned();
-
+    let expected = first.canonical_request_digest().unwrap();
+    let mut value = serde_json::to_value(&first).unwrap();
     assert_eq!(
-        first.canonical_request_digest().unwrap(),
-        second.canonical_request_digest().unwrap()
+        expected.as_str(),
+        canonical::canonical_sha256(&value).unwrap()
     );
-    assert_ne!(
-        first.proof.canonical_signing_bytes().unwrap(),
-        second.proof.canonical_signing_bytes().unwrap()
-    );
+    assert!(value.get("proof").is_none());
+    let mut changed = first.clone();
+    changed.authorization_code.push('2');
+    assert_ne!(expected, changed.canonical_request_digest().unwrap());
+    value["signature"] = json!("unsupported");
+    assert!(serde_json::from_value::<AccountHandoffRequestBody>(value).is_err());
 }
 
 #[test]

@@ -186,9 +186,9 @@ fn missing_native_history_wrong_role_and_endpoint_tampering_are_rejected() {
         verify_authenticated_service_resolution_history(&altered, &new.service_id, now()).is_err()
     );
 }
-fn web_resolution(endpoint: &str) -> AuthenticatedServiceResolution {
+fn web_resolution(endpoint: &str, kind: &str) -> AuthenticatedServiceResolution {
     let did = Did::new("did:web:station.example").unwrap();
-    let document:W3cDidDocument=serde_json::from_value(json!({"id":did,"verificationMethod":[],"service":[{"id":format!("{did}#service"),"type":"ArkretService","service_kind":"station","serviceEndpoint":endpoint}]})).unwrap();
+    let document:W3cDidDocument=serde_json::from_value(json!({"id":did,"verificationMethod":[],"service":[{"id":format!("{did}#service"),"type":"ArkretService","service_kind":kind,"serviceEndpoint":endpoint}]})).unwrap();
     let digest = arkret_models_identity::normalized_did_document_digest(&document).unwrap();
     let version = format!(
         "synthetic-jcs-sha256:{}",
@@ -196,7 +196,7 @@ fn web_resolution(endpoint: &str) -> AuthenticatedServiceResolution {
     );
     AuthenticatedServiceResolution {
         service_id: arkret_wire::project_did_to_core_id(&did).unwrap(),
-        service_kind: "station".to_owned(),
+        service_kind: kind.to_owned(),
         method_history_evidence: ResolutionMethodHistoryEvidence::DidWebDocument {
             boundary: ResolutionMethodEvidenceBoundary {
                 from_method_history_head: digest.to_string(),
@@ -216,11 +216,28 @@ fn web_resolution(endpoint: &str) -> AuthenticatedServiceResolution {
 }
 #[test]
 fn did_web_endpoint_updates_do_not_claim_historical_authority() {
-    let old = web_resolution("https://old.example/");
-    let new = web_resolution("https://new.example/");
+    let station = web_resolution("https://station.example/", "station");
+    assert!(
+        verify_current_service_resolution(
+            &station,
+            &station.service_id,
+            "station",
+            &current(&station),
+            now()
+        )
+        .is_err()
+    );
+    let old = web_resolution("https://old.example/", "applet_service");
+    let new = web_resolution("https://new.example/", "applet_service");
     verify_service_resolution_floor(&new, &floor(&old)).unwrap();
-    verify_current_service_resolution(&new, &new.service_id, "station", &current(&new), now())
-        .unwrap();
+    verify_current_service_resolution(
+        &new,
+        &new.service_id,
+        "applet_service",
+        &current(&new),
+        now(),
+    )
+    .unwrap();
     assert!(verify_authenticated_service_resolution_history(&new, &new.service_id, now()).is_err());
     let mut duplicate = new.clone();
     let mut projection = serde_json::to_value(&duplicate.normalized_did_document).unwrap();

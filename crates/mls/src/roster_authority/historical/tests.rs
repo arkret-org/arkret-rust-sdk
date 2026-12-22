@@ -252,8 +252,6 @@ fn fixture_with_group() -> (Fixture, crate::ArkretMlsGroup) {
     );
     let original = signed_event(original, native_seed);
     let request = MlsMemberRosterAuthorityReadRequestBody {
-        installation_nonce: None,
-        full_manifest_digest: None,
         effective_scope: scope.clone(),
         target_commit_event_ref: genesis.event.event_id.clone(),
         target_epoch: 0,
@@ -296,7 +294,6 @@ fn fixture_with_group() -> (Fixture, crate::ArkretMlsGroup) {
     let pages = vec![MlsSelfRosterAuthorityReadResponseBody {
         roster: MlsRosterAuthorityReadResponseBody {
             endpoint_auth_bundles: vec![writer().endpoint_auth_bundle],
-            installation: None,
             manifest,
             page_index: 0,
             records,

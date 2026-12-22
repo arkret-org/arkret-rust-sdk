@@ -431,6 +431,18 @@ impl ServiceDescribe {
     /// - `verified_profiles` MUST be empty when `development_mode = true`.
     pub fn validate(&self) -> Result<()> {
         debug_assert_eq!(self.protocol_version, ServiceProtocolVersion::V1);
+        if self.service_kind == ServiceKind::Station
+            && !self
+                .service_resolution
+                .did
+                .as_str()
+                .starts_with("did:webvh:")
+        {
+            return Err(WireError::Protocol(format!(
+                "Station identity requires did:webvh ({})",
+                ErrorCode::SCHEMA_VIOLATION
+            )));
+        }
         if project_did_to_core_id(&self.service_resolution.did)? != self.service_id
             || self.service_resolution.method_history_head.is_empty()
             || self.service_resolution.version_id.is_empty()

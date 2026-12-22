@@ -268,6 +268,11 @@ pub fn verify_authenticated_service_resolution_history(
         .validate_shape(expected_service_id, now)
         .map_err(wire)?;
     let did = &resolution.normalized_did_document.id;
+    if resolution.service_kind == "station" && did.method() != "webvh" {
+        return Err(IdentityError::Protocol(
+            "Station history requires did:webvh".to_owned(),
+        ));
+    }
     let coordinates = resolution.method_history_evidence.boundary();
     match &resolution.method_history_evidence {
         ResolutionMethodHistoryEvidence::WebvhLog {
@@ -509,6 +514,9 @@ mod immutable_service_history_tests {
             at,
         )
         .unwrap();
+        let mut station = resolution.clone();
+        station.service_kind = "station".to_owned();
+        assert!(verify_authenticated_service_resolution_history(&station, &service, at).is_err());
         let historical = authenticated_service_document_at(&resolution, &service, at).unwrap();
         let method = arkret_wire::DidUrl::new(format!("{did}#{multibase}")).unwrap();
         let material = crate::public_key_material_from_document(&historical, &method).unwrap();

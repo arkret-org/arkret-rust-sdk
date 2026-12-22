@@ -698,7 +698,7 @@ mod tests {
     #[test]
     fn runtime_connection_binds_both_deliveries_and_the_local_key() {
         let agent = "z6MksUjeM2FVUnipsFW6Q4p9TZe6eXooex5LBzAWe988QSPG";
-        let station_id = "ak:did_core:web:station.example";
+        let station_id = "ak:did_core:webvh:z6mkfixture";
         let target_json = json!({
             "station_base_url": "https://station.example/a/",
             "account_authority_base_url": "https://account.example/b/",
@@ -725,7 +725,7 @@ mod tests {
             arkret_wire::DidUrl::new(format!("did:key:{agent}#{agent}")).unwrap();
         assert!(redirected.require_target(&target).is_err());
         let mut station = arkret_models_discovery::ServiceDescribe::development(
-            arkret_wire::Did::new("did:web:station.example").unwrap(),
+            arkret_wire::Did::new("did:webvh:z6mkfixture:station.example").unwrap(),
             arkret_wire::TrustDomainId::new("ak:trust_domain:station.example").unwrap(),
             arkret_wire::ServiceKind::Station,
             vec![],

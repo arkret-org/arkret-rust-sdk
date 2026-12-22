@@ -1,6 +1,6 @@
 use arkret_models_kernel::governance::invite_addressing::{
     InviteDeliveryResponseBody, InviteLocatorIssueRequestBody, InviteLocatorIssueResponseBody,
-    InviteLocatorResolveRequestBody, InviteLocatorRevokeRequestBody,
+    InviteLocatorListResponseBody, InviteLocatorResolveRequestBody, InviteLocatorRevokeRequestBody,
     InviteLocatorRevokeResponseBody, PrincipalLocator, SelfInviteDispatchRequestBody,
 };
 use arkret_wire::ServiceOperationId as Operation;
@@ -63,7 +63,21 @@ impl Client {
         .await
     }
 
-    /// Revoke one owned locator; retries retain the first revocation timestamp.
+    /// Read one live page of this account's manageable links.
+    pub async fn list_invite_locators(
+        &self,
+        query: &arkret_wire::cursor::PageQuery,
+    ) -> Result<InviteLocatorListResponseBody> {
+        query.validate(64)?;
+        let request = self
+            .operation_request(Operation::SelfInviteLocatorReadListV1)?
+            .query(query);
+        let page: InviteLocatorListResponseBody = self.send_json(request).await?;
+        page.validate(query.limit.unwrap_or(32))?;
+        Ok(page)
+    }
+
+    /// Revoke one owned locator. Retries retain the first revocation timestamp.
     pub async fn revoke_invite_locator(
         &self,
         request: &InviteLocatorRevokeRequestBody,

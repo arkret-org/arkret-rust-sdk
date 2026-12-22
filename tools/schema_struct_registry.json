@@ -1636,6 +1636,14 @@
       "schema": "agent-operations.schema.json#/$defs/agent_provision_request_body"
     },
     {
+      "rust_type": "crates/models-collaboration/src/authority_commit.rs::FoundingUnitDeviceAuthorization",
+      "schema": "authority-commit-operations.schema.json#/$defs/founding_unit_device_authorization"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/authority_commit.rs::FoundingUnitDeviceEvidence",
+      "schema": "authority-commit-operations.schema.json#/$defs/founding_unit_device_evidence"
+    },
+    {
       "rust_type": "crates/models-collaboration/src/authority_commit.rs::DirectConversationFoundingForward",
       "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_forward"
     },
@@ -2473,6 +2481,10 @@
       "schema": "committed-event-subscribe-frame.schema.json#/$defs/epoch_rotation_payload"
     },
     {
+      "rust_type": "crates/models-collaboration/src/sync_frames/committed_event_subscribe/segments.rs::AnchoredStreamCommit",
+      "schema": "committed-event-subscribe-frame.schema.json#/$defs/anchored_stream_commit"
+    },
+    {
       "rust_type": "crates/models-collaboration/src/sync_frames/committed_event_subscribe.rs::CommittedEventSubscribeFrame",
       "schema": "committed-event-subscribe-frame.schema.json"
     },
@@ -2618,10 +2630,6 @@
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountDataPage",
       "schema": "account-data-operations.schema.json#/$defs/account_data_page"
-    },
-    {
-      "rust_type": "crates/models-identity/src/account.rs::AccountHandoffAuthenticationProof",
-      "schema": "account-operations.schema.json#/$defs/account_handoff_authentication_proof"
     },
     {
       "rust_type": "crates/models-identity/src/account.rs::AccountHandoffRequestBody",
@@ -3237,6 +3245,30 @@
     {
       "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorRevokeResponseBody",
       "schema": "principal-locator.schema.json#/$defs/invite_locator_revoke_response_body"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorListEntry",
+      "schema": "principal-locator.schema.json#/$defs/invite_locator_list_entry"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorListResponseBody",
+      "schema": "principal-locator.schema.json#/$defs/invite_locator_list_response_body"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideSelector",
+      "schema": "current-state.schema.json#/$defs/current_actor_profile_realm_override/properties/selector"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideEntry",
+      "schema": "current-state.schema.json#/$defs/actor_profile_realm_override_entry"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideValue",
+      "schema": "current-state.schema.json#/$defs/actor_profile_realm_override_value"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentActorProfileRealmOverride",
+      "schema": "current-state.schema.json#/$defs/current_actor_profile_realm_override"
     },
     {
       "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmLinkPayload",
@@ -4120,14 +4152,6 @@
     {
       "rust_type": "crates/push/src/push.rs::PushRule",
       "schema": "push-rules.schema.json#/$defs/push_rule"
-    },
-    {
-      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterInstallationManifest",
-      "schema": "mls-roster-authority.schema.json#/$defs/roster_installation_manifest"
-    },
-    {
-      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterInstallationSource",
-      "schema": "mls-roster-authority.schema.json#/$defs/roster_installation_source"
     },
     {
       "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterAuthorityReadResponseBody",

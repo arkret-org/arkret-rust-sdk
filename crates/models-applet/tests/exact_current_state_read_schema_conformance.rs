@@ -117,6 +117,55 @@ fn policy_current_rejects_submit_payload_wrappers_and_other_policy_identity() {
 }
 
 #[test]
+fn override_cleared_is_present_and_commit_order_is_required() {
+    use arkret_models_applet::exact_current_state::ExactCurrentState;
+    let cases = fixture();
+    let find = |id: &str| {
+        cases["valid_outcomes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["case_id"] == id)
+            .unwrap()["value"]
+            .clone()
+    };
+    let present = find("override_cleared_present");
+    let request: ExactCurrentStateReadRequestBody =
+        serde_json::from_value(moderation_request(&present)).unwrap();
+    let cleared: ExactCurrentStateReadResponseBody = serde_json::from_value(present).unwrap();
+    cleared.validate_for_request(&request, 4).unwrap();
+    let never: ExactCurrentStateReadResponseBody =
+        serde_json::from_value(find("override_never_written")).unwrap();
+    never.validate_for_request(&request, 4).unwrap();
+    let ExactCurrentStateReadResponseBody::Present {
+        current_state: ExactCurrentState::ActorProfileRealmOverride(row),
+        ..
+    } = cleared
+    else {
+        panic!("expected override")
+    };
+    let a = row.value.assertions[0].tag_id.event_id().clone();
+    let b = row.value.assertions[1].tag_id.event_id().clone();
+    assert!(row.fold_in_commit_order(&Default::default()).is_err());
+    assert_eq!(
+        row.fold_in_commit_order(&[(a.clone(), 11), (b.clone(), 12)].into())
+            .unwrap(),
+        json!({})
+    );
+    // An unset cannot target a field before its first accepted write.
+    let reversed = [(a, 12), (b, 11)].into();
+    assert!(row.fold_in_commit_order(&reversed).is_err());
+    // Two sets are legal in either order. The lower dot wins if committed last.
+    let mut row = row;
+    row.value.assertions[1].value.patch =
+        serde_json::from_value(json!({"display_name":"Bob"})).unwrap();
+    assert_eq!(
+        row.fold_in_commit_order(&reversed).unwrap(),
+        json!({"display_name":"Alice"})
+    );
+}
+
+#[test]
 fn formal_fixture_round_trips_through_strong_types() {
     let fixture = fixture();
     let request_value = fixture["request"].clone();
@@ -142,6 +191,8 @@ fn formal_fixture_round_trips_through_strong_types() {
             serde_json::from_value(value.clone()).unwrap();
         let request = if case["case_id"] == "authorized_relation_never_written" {
             relation_request.clone()
+        } else if value["status"] == "never_written" {
+            serde_json::from_value(json!({"stream_ref":value["effective_stream_head"]["stream_ref"],"selector":value["selector"]})).unwrap()
         } else if value["status"] == "member_cleanup_basis" {
             serde_json::from_value(json!({"stream_ref":{"kind":"realm","realm_id":value["realm_id"]},"selector":value["selector"]})).unwrap()
         } else {

@@ -7,6 +7,89 @@ use serde::{Deserialize, Serialize};
 
 use crate::objects::direct_conversation::DirectConversationFoundingAuthorityEvidence;
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FoundingUnitDeviceAuthorization {
+    pub event_ids: [arkret_wire::EventId; 4],
+    pub verification_method: arkret_wire::DidUrl,
+    pub destination_service_id: arkret_wire::DidCoreId,
+    pub forward_body_digest: arkret_wire::Hash,
+    pub authorization_ref: arkret_wire::CommittedEventRef,
+    pub revision: arkret_wire::CurrentRevision,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub governance_generation: u64,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub accepted_at: arkret_canonical::Timestamp,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FoundingUnitDeviceEvidence {
+    pub endpoint_liveness_attestation: arkret_models_crypto::EndpointLivenessAttestation,
+    pub service_resolution_index: u32,
+    pub founding_unit_device_authorization: FoundingUnitDeviceAuthorization,
+}
+
+impl FoundingUnitDeviceEvidence {
+    pub fn from_first(
+        first: ForwardAccountDeviceSignerEvidence,
+        event_ids: [arkret_wire::EventId; 4],
+    ) -> Result<Self> {
+        let a = first.event_authorization;
+        if first.service_resolution_index != 0 || a.event_id != event_ids[0] {
+            return Err(WireError::Protocol(
+                "invalid Direct first authorization".into(),
+            ));
+        }
+        Ok(Self {
+            endpoint_liveness_attestation: first.endpoint_liveness_attestation,
+            service_resolution_index: 0,
+            founding_unit_device_authorization: FoundingUnitDeviceAuthorization {
+                event_ids,
+                verification_method: a.verification_method,
+                destination_service_id: a.destination_service_id,
+                forward_body_digest: a.forward_body_digest,
+                authorization_ref: a.authorization_ref,
+                revision: a.revision,
+                governance_generation: a.governance_generation,
+                accepted_at: a.accepted_at,
+            },
+        })
+    }
+
+    pub fn for_event(&self, index: usize) -> Result<ForwardAccountDeviceSignerEvidence> {
+        let a = &self.founding_unit_device_authorization;
+        if self.service_resolution_index != 0
+            || a.event_ids
+                .iter()
+                .enumerate()
+                .any(|(i, id)| a.event_ids[..i].contains(id))
+        {
+            return Err(WireError::Protocol(
+                "invalid Direct authorization dictionary or IDs".into(),
+            ));
+        }
+        Ok(ForwardAccountDeviceSignerEvidence {
+            endpoint_liveness_attestation: self.endpoint_liveness_attestation.clone(),
+            service_resolution_index: self.service_resolution_index,
+            event_authorization: arkret_models_identity::AccountDeviceEventAuthorization {
+                event_id: a
+                    .event_ids
+                    .get(index)
+                    .ok_or_else(|| WireError::Protocol("invalid Direct event index".into()))?
+                    .clone(),
+                verification_method: a.verification_method.clone(),
+                destination_service_id: a.destination_service_id.clone(),
+                forward_body_digest: a.forward_body_digest.clone(),
+                authorization_ref: a.authorization_ref.clone(),
+                revision: a.revision.clone(),
+                governance_generation: a.governance_generation,
+                accepted_at: a.accepted_at,
+            },
+        })
+    }
+}
+
 /// Cross-station forwarding of the four original Direct Conversation Events.
 /// Idempotency belongs to the transport and is absent from the founding unit.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -19,7 +102,7 @@ pub struct DirectConversationFoundingForward<U = DirectConversationFoundingUnitS
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub producer_device_evidences: Option<[ForwardAccountDeviceSignerEvidence; 4]>,
+    pub producer_device_evidence: Option<FoundingUnitDeviceEvidence>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -65,15 +148,15 @@ fn deserialize_direct_resolutions<'de, D: serde::Deserializer<'de>>(
     de: D,
 ) -> std::result::Result<Vec<AuthenticatedServiceResolution>, D::Error> {
     let rows = Vec::deserialize(de)?;
-    if !(1..=4).contains(&rows.len()) {
+    if rows.len() != 1 {
         return Err(serde::de::Error::custom(
-            "direct founding requires 1..=4 service resolutions when present",
+            "direct founding requires exactly one service resolution when present",
         ));
     }
     Ok(rows)
 }
 
-/// Freeze the request before the origin signs the four per-event authorizations.
+/// Freeze the request before attaching the shared Device authorization.
 /// Neither the transport key nor a placeholder signature participates.
 pub fn direct_founding_device_forward_body_digest(
     unit: &DirectConversationFoundingHttpBody,
@@ -88,7 +171,7 @@ pub fn direct_founding_device_forward_body_digest(
         direct_conversation_founding_forward: DirectConversationFoundingForward {
             unit: unit.clone(),
             founding_authority_evidence: founding_authority_evidence.clone(),
-            producer_device_evidences: None,
+            producer_device_evidence: None,
             producer_agent_evidence: None,
         },
         service_resolutions: service_resolutions.to_vec(),
@@ -105,7 +188,7 @@ impl<U> PeerAuthorityForwardDirectConversationRequestBody<U> {
             direct_conversation_founding_forward: DirectConversationFoundingForward {
                 unit,
                 founding_authority_evidence: forward.founding_authority_evidence,
-                producer_device_evidences: forward.producer_device_evidences,
+                producer_device_evidence: forward.producer_device_evidence,
                 producer_agent_evidence: forward.producer_agent_evidence,
             },
             service_resolutions: self.service_resolutions,
@@ -157,7 +240,7 @@ impl DirectConversationFoundingForward {
             || owner.station_id == account.station_id
             || events[0].semantic_refs.as_slice()
                 != [self.founding_authority_evidence.founding_ref()]
-            || self.producer_device_evidences.is_some() == self.producer_agent_evidence.is_some()
+            || self.producer_device_evidence.is_some() == self.producer_agent_evidence.is_some()
         {
             return Err(invalid());
         }
@@ -166,9 +249,11 @@ impl DirectConversationFoundingForward {
             event.verify_event_id_matches_content_with_digest_suite(suite)?;
             event.verify_producer_proof_self_consistency(suite)?;
             let device = self
-                .producer_device_evidences
+                .producer_device_evidence
                 .as_ref()
-                .map(|rows| &rows[index]);
+                .map(|unit| unit.for_event(index))
+                .transpose()?;
+            let device = device.as_ref();
             if event.executed_by.is_some() || event.applet_id.is_some() {
                 return Err(invalid());
             }
@@ -216,20 +301,21 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
         let forward = &self.direct_conversation_founding_forward;
         forward.validate()?;
         let mut ids = Vec::with_capacity(4);
-        if let Some(devices) = &forward.producer_device_evidences {
+        if let Some(evidence) = &forward.producer_device_evidence {
             validate_forward_resolution_order(
-                devices.iter().map(|row| row.service_resolution_index),
+                std::iter::once(evidence.service_resolution_index),
                 &self.service_resolutions,
             )?;
             let digest = authority_forward_body_digest(&self.http_body())?;
-            for (index, device) in devices.iter().enumerate() {
+            for index in 0..4 {
+                let device = evidence.for_event(index)?;
                 let signer = forward.unit.events[index]
                     .event
                     .account_device_producer()?
                     .ok_or_else(|| {
                         WireError::Protocol("missing direct founding device signer".into())
                     })?;
-                let bundle_id = &device.endpoint_liveness_attestation.endpoint_bundle_id;
+                let bundle_id = &evidence.endpoint_liveness_attestation.endpoint_bundle_id;
                 let entry = self
                     .endpoint_auth_bundles
                     .iter()
@@ -244,13 +330,7 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
                     &self.service_resolutions,
                 )?;
                 let source = &device.event_authorization;
-                if source.forward_body_digest != digest
-                    || devices[..index].iter().any(|prior| {
-                        let other = &prior.event_authorization;
-                        other.authorization_ref == source.authorization_ref
-                            && other.accepted_at != source.accepted_at
-                    })
-                {
+                if source.forward_body_digest != digest {
                     return Err(WireError::Protocol("direct founding evidence does not bind its original authorization and complete forwarding request".into()));
                 }
                 ids.push(bundle_id);

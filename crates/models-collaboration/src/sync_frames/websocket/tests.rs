@@ -317,6 +317,7 @@ fn a_drain_moves_the_connection_out_of_ready_but_keeps_per_channel_cursors() {
             payload: WebSocketChannelControlPayload::Events(Box::new(
                 CommittedEventSubscribeFrame {
                     stream_heads: None,
+                    anchored_stream_commits: None,
                     kind: CommittedEventSubscribeFrameKind::Checkpoint,
                     stream_ref: None,
                     cursor: Some("ak:cursor:abc".to_owned()),
@@ -353,6 +354,7 @@ fn a_control_payload_may_not_be_a_positional_frame() {
 
     let payload = WebSocketChannelControlPayload::Events(Box::new(CommittedEventSubscribeFrame {
         stream_heads: None,
+        anchored_stream_commits: None,
         kind: CommittedEventSubscribeFrameKind::Heartbeat,
         stream_ref: None,
         cursor: None,
@@ -485,6 +487,7 @@ fn a_channel_rejects_control_payload_from_another_operation() {
         channel_id: "signal-1".to_owned(),
         payload: WebSocketChannelControlPayload::Events(Box::new(CommittedEventSubscribeFrame {
             stream_heads: None,
+            anchored_stream_commits: None,
             kind: CommittedEventSubscribeFrameKind::Checkpoint,
             stream_ref: None,
             cursor: Some("ak:cursor:ZXZlbnRzLWN1cnNvci0wMDAx".to_owned()),

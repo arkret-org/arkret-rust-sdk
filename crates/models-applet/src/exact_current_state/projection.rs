@@ -49,6 +49,7 @@ pub struct CurrentModerationState {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ExactCurrentState {
+    ActorProfileRealmOverride(CurrentActorProfileRealmOverride),
     MemberJoinOrigin(CurrentMemberJoinOrigin),
     Sidecar(SidecarExactCurrentState),
     Relation(CurrentRelation),
@@ -80,6 +81,7 @@ impl ExactCurrentState {
 
     pub(super) fn revision(&self) -> &CurrentRevision {
         match self {
+            Self::ActorProfileRealmOverride(entry) => &entry.revision,
             Self::MemberJoinOrigin(entry) => &entry.revision,
             Self::Sidecar(entry) => &entry.revision,
             Self::Relation(entry) => &entry.revision,
@@ -149,6 +151,8 @@ impl ExactCurrentState {
         }
         matches!(
             (self, requested),
+            (Self::ActorProfileRealmOverride(entry),ExactCurrentStateSelector::ActorProfileRealmOverride(selector)) if &entry.selector==selector
+        ) || matches!((self,requested),
             (Self::StrandWatch(entry),ExactCurrentStateSelector::StrandWatch(selector)) if &entry.selector==selector
         ) || matches!((self,requested),
             (Self::Relation(entry), ExactCurrentStateSelector::Relation(selector))
@@ -164,6 +168,7 @@ impl ExactCurrentState {
 
     pub(super) fn validate_value(&self, realm_id: &RealmId) -> Result<()> {
         match self {
+            Self::ActorProfileRealmOverride(entry) => entry.validate(),
             Self::MemberJoinOrigin(_) | Self::StrandWatch(_) | Self::MessageRevision(_) => Ok(()),
             Self::Sidecar(entry) => {
                 if &entry.realm_id != realm_id
@@ -260,6 +265,7 @@ impl ExactCurrentState {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum NeverWrittenExactCurrentSelector {
+    ActorProfileRealmOverride(ActorProfileRealmOverrideSelector),
     Sidecar(SidecarExactSelector),
     AppletRegistration(AppletRegistrationExactCurrentSelector),
     Policy(PolicyExactCurrentSelector),
@@ -368,6 +374,7 @@ impl ExactCurrentStateReadResponseBody {
                 if matches!(
                     selector,
                     NeverWrittenExactCurrentSelector::AppletRegistration(_)
+                        | NeverWrittenExactCurrentSelector::ActorProfileRealmOverride(_)
                         | NeverWrittenExactCurrentSelector::AgentInteraction(_)
                         | NeverWrittenExactCurrentSelector::Policy(_)
                 ) && !matches!(head.stream_ref, StreamRef::Realm { .. })
@@ -381,6 +388,7 @@ impl ExactCurrentStateReadResponseBody {
                         (&request.selector, selector),
                         (ExactCurrentStateSelector::Relation(requested), NeverWrittenExactCurrentSelector::Relation(actual)) if requested == actual
                     )
+                    && !matches!((&request.selector,selector),(ExactCurrentStateSelector::ActorProfileRealmOverride(requested),NeverWrittenExactCurrentSelector::ActorProfileRealmOverride(actual)) if requested==actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::StrandWatch(requested),NeverWrittenExactCurrentSelector::StrandWatch(actual)) if requested==actual)
                     && !matches!((&request.selector, selector), (ExactCurrentStateSelector::AgentInteraction(requested), NeverWrittenExactCurrentSelector::AgentInteraction(actual)) if requested == actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::AppletRegistration(requested),NeverWrittenExactCurrentSelector::AppletRegistration(actual)) if requested==actual)

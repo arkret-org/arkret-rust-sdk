@@ -939,6 +939,7 @@ fn generate_security_strings(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let digests = sorted_rows(digest_artifact.array("suites")?, "canonical_id")?;
     let signatures = sorted_rows(signature_artifact.array("algorithms")?, "canonical_id")?;
     let hpke = sorted_rows(hpke_artifact.array("suites")?, "canonical_id")?;
+    let surfaces = sorted_rows(hpke_artifact.array("surface_profiles")?, "surface_id")?;
     let mls = sorted_rows(mls_artifact.array("ciphersuites")?, "canonical_id")?;
     let mls_extensions = sorted_rows(extension_artifact.array("extensions")?, "name")?;
     let domains = sorted_rows(proof_artifact.array("domain_separations")?, "domain")?;
@@ -992,6 +993,32 @@ fn generate_security_strings(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         "canonical_id",
         &["ak.hpke_"],
     )?;
+    emit_id_enum(&mut output, "HpkeSurfaceId", &surfaces, "surface_id", &[])?;
+    output.push_str(
+        "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct HpkeSurfaceDescriptor {\n    pub id: HpkeSurfaceId,\n    pub schema_ref: &'static str,\n    pub selector_field: Option<&'static str>,\n    pub selector_required: bool,\n    pub default_hpke_suite: HpkeSuiteId,\n    pub allowed_hpke_suites: &'static [HpkeSuiteId],\n    pub hpke_info: &'static str,\n    pub hpke_aad: &'static str,\n    pub info_equals_aad: bool,\n    pub vector_id: &'static str,\n}\n\npub const HPKE_SURFACES: &[HpkeSurfaceDescriptor] = &[\n",
+    );
+    for row in &surfaces {
+        let suites = strings(row, "allowed_hpke_suites")?
+            .iter()
+            .map(|suite| format!("HpkeSuiteId::{}", variant(suite, &["ak.hpke_"])))
+            .collect::<Vec<_>>()
+            .join(", ");
+        writeln!(
+            output,
+            "    HpkeSurfaceDescriptor {{\n        id: HpkeSurfaceId::{},\n        schema_ref: {},\n        selector_field: {},\n        selector_required: {},\n        default_hpke_suite: HpkeSuiteId::{},\n        allowed_hpke_suites: &[{}],\n        hpke_info: {},\n        hpke_aad: {},\n        info_equals_aad: {},\n        vector_id: {},\n    }},",
+            variant(string(row, "surface_id")?, &[]),
+            rust_string(string(row, "schema_ref")?),
+            option_string(row.get("selector_field").and_then(Value::as_str)),
+            row["selector_required"],
+            variant(string(row, "default_hpke_suite")?, &["ak.hpke_"]),
+            suites,
+            rust_string(string(row, "hpke_info")?),
+            rust_string(string(row, "hpke_aad")?),
+            row["info_equals_aad"],
+            rust_string(string(row, "vector_id")?)
+        )?;
+    }
+    output.push_str("];\n\n");
     emit_id_enum(
         &mut output,
         "ExporterLabelId",

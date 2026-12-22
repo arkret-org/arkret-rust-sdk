@@ -21777,6 +21777,18 @@
       "reason": "Validate the controller and Agent account, the two frozen Event submissions, the scope commitment and the derived PCR identifier together."
     },
     {
+      "rust_type": "crates/models-collaboration/src/authority_commit.rs::FoundingUnitDeviceAuthorization",
+      "schema": "authority-commit-operations.schema.json#/$defs/founding_unit_device_authorization",
+      "category": "domain_semantics",
+      "reason": "Validate one Device authorization against the exact ordered four original Events and the unique service resolution for Direct founding."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/authority_commit.rs::FoundingUnitDeviceEvidence",
+      "schema": "authority-commit-operations.schema.json#/$defs/founding_unit_device_evidence",
+      "category": "domain_semantics",
+      "reason": "Validate one Device authorization against the exact ordered four original Events and the unique service resolution for Direct founding."
+    },
+    {
       "rust_type": "crates/models-collaboration/src/authority_commit.rs::DirectConversationFoundingForward",
       "schema": "authority-commit-operations.schema.json#/$defs/direct_conversation_founding_forward",
       "category": "domain_semantics",
@@ -23234,12 +23246,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-identity/src/account.rs::AccountHandoffAuthenticationProof",
-      "schema": "account-operations.schema.json#/$defs/account_handoff_authentication_proof",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-identity/src/account.rs::AccountHandoffRequestBody",
       "schema": "account-operations.schema.json#/$defs/account_handoff_request_body",
       "category": "domain_semantics",
@@ -24146,6 +24152,48 @@
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
     },
     {
+      "rust_type": "crates/models-collaboration/src/sync_frames/committed_event_subscribe/segments.rs::AnchoredStreamCommit",
+      "schema": "committed-event-subscribe-frame.schema.json#/$defs/anchored_stream_commit",
+      "category": "domain_semantics",
+      "reason": "Segment validation binds the original stream position, tenure and signature to each pending checkpoint."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorListEntry",
+      "schema": "principal-locator.schema.json#/$defs/invite_locator_list_entry",
+      "category": "domain_semantics",
+      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/invite_addressing.rs::InviteLocatorListResponseBody",
+      "schema": "principal-locator.schema.json#/$defs/invite_locator_list_response_body",
+      "category": "domain_semantics",
+      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideSelector",
+      "schema": "current-state.schema.json#/$defs/current_actor_profile_realm_override/properties/selector",
+      "category": "domain_semantics",
+      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideEntry",
+      "schema": "current-state.schema.json#/$defs/actor_profile_realm_override_entry",
+      "category": "domain_semantics",
+      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideValue",
+      "schema": "current-state.schema.json#/$defs/actor_profile_realm_override_value",
+      "category": "domain_semantics",
+      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentActorProfileRealmOverride",
+      "schema": "current-state.schema.json#/$defs/current_actor_profile_realm_override",
+      "category": "domain_semantics",
+      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
+    },
+    {
       "rust_type": "crates/models-kernel/src/governance/realm_governance.rs::RealmLinkPayload",
       "schema": "event-payload.schema.json#/$defs/realm_link_payload",
       "category": "domain_semantics",
@@ -24784,18 +24832,6 @@
       "schema": "push-rules.schema.json#/$defs/push_rule",
       "category": "domain_semantics",
       "reason": "Rule kind selects the permitted condition and pattern fields."
-    },
-    {
-      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterInstallationManifest",
-      "schema": "mls-roster-authority.schema.json#/$defs/roster_installation_manifest",
-      "category": "domain_semantics",
-      "reason": "A paged manifest requires cross-page roster and installation identity checks."
-    },
-    {
-      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterInstallationSource",
-      "schema": "mls-roster-authority.schema.json#/$defs/roster_installation_source",
-      "category": "domain_semantics",
-      "reason": "Installation evidence identifies the generation and the signed source at the exact installation cut."
     },
     {
       "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterAuthorityReadResponseBody",

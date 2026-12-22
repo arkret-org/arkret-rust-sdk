@@ -190,6 +190,53 @@ pub struct CommittedEventSubscribeFrame {
         skip_serializing_if = "Option::is_none"
     )]
     pub stream_heads: Option<Vec<arkret_wire::CommitStreamHead>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub anchored_stream_commits: Option<Vec<AnchoredStreamCommit>>,
+}
+
+mod segments;
+pub use segments::*;
+
+impl From<&arkret_wire::StreamCommit> for SelfReadCommit {
+    fn from(c: &arkret_wire::StreamCommit) -> Self {
+        Self {
+            event_id: c.event_ref.clone(),
+            commit_id: c.commit_id.clone(),
+            stream_ref: c.stream_ref.clone(),
+            stream_position: c.stream_position,
+            previous_commit_id: c.previous_commit_ref.clone(),
+            governance_generation: c.governance_generation,
+            authority_ref: c.authority_ref.clone(),
+            committed_at: c.committed_at,
+            producer_signer_fact_digest: c.producer_signer_fact_digest.clone(),
+        }
+    }
+}
+
+/// Preserve withheld originals because the undisclosed kind cannot be classified.
+pub fn may_omit_signature(row: &CommittedEventView) -> bool {
+    matches!(row, CommittedEventView::Full(full) if serde_json::to_value(&full.event.payload)
+        .is_ok_and(|payload| !full.event.kind.requires_authority_signature(&payload,None)))
+}
+
+impl CommittedEventSubscribeFrame {
+    pub fn project_ordinary_event(&mut self) {
+        if let Some(CommittedEventSubscribeFramePayload::CommittedEvent(row)) = &self.payload
+            && may_omit_signature(row)
+            && let CommittedEventView::Full(full) = row.as_ref()
+        {
+            self.payload = Some(CommittedEventSubscribeFramePayload::Projection(Box::new(
+                SelfReadEvent::Full {
+                    commit: (&full.commit).into(),
+                    event: Box::new(full.event.clone()),
+                },
+            )));
+        }
+    }
 }
 
 /// What a terminal frame tells the client to do next.
@@ -254,6 +301,32 @@ impl CommittedEventSubscribeFrame {
                     != heads.len())
         {
             return Err(protocol_error("invalid checkpoint stream heads"));
+        }
+        if let Some(anchors) = &self.anchored_stream_commits {
+            if !matches!(
+                self.kind,
+                CommittedEventSubscribeFrameKind::Checkpoint
+                    | CommittedEventSubscribeFrameKind::CatchupComplete
+            ) || self.stream_heads.is_some()
+                || !(1..=64).contains(&anchors.len())
+            {
+                return Err(protocol_error("invalid segment anchor boundary"));
+            }
+            let mut seen = std::collections::BTreeSet::new();
+            for anchor in anchors {
+                if anchor.stream_position > 9_007_199_254_740_991
+                    || !seen.insert((
+                        &anchor.stream_ref,
+                        anchor.governance_generation,
+                        anchor.stream_position,
+                    ))
+                    || !arkret_canonical::serde_helpers::signature_64::valid(
+                        anchor.signature.signature.as_str(),
+                    )
+                {
+                    return Err(protocol_error("invalid or repeated segment anchor"));
+                }
+            }
         }
         let has_stream = self.stream_ref.is_some();
         let has_cursor = self.cursor.is_some();
@@ -432,7 +505,8 @@ enum PayloadShape {
 #[derive(Clone, Debug)]
 pub struct CommittedEventStreamTrace {
     catchup: bool,
-    data_seen: bool,
+    segments: SegmentTrace,
+    signatures_requested: bool,
     first: bool,
     selected: Option<Vec<StreamRef>>,
     unanchored: u8,
@@ -449,8 +523,6 @@ pub enum CommittedEventStreamTraceError {
     InvalidBoundary,
     #[error("events frame `{kind}` requires a non-empty cursor")]
     MissingCursor { kind: &'static str },
-    #[error("catchup_complete arrived before any replayed frame")]
-    CatchupCompleteBeforeData,
     #[error("catchup_complete is forbidden when catchup=false")]
     UnexpectedCatchupComplete,
     #[error("events frame arrived after terminal `{terminal}`")]
@@ -481,7 +553,8 @@ impl CommittedEventStreamTrace {
     pub fn new(catchup: bool, resume_cursor: Option<String>) -> Self {
         Self {
             catchup,
-            data_seen: false,
+            segments: SegmentTrace::default(),
+            signatures_requested: false,
             first: true,
             selected: None,
             unanchored: 0,
@@ -490,6 +563,11 @@ impl CommittedEventStreamTrace {
             terminal: None,
             rejected: false,
         }
+    }
+
+    pub fn with_authority_signatures(mut self, required: bool) -> Self {
+        self.signatures_requested = required;
+        self
     }
 
     /// Bind initial boundary disclosure to the actual selector. An empty list
@@ -556,6 +634,14 @@ impl CommittedEventStreamTrace {
             self.rejected = true;
             return Err(CommittedEventStreamTraceError::InvalidBoundary);
         }
+        if self
+            .segments
+            .observe(frame, self.selected.as_deref(), self.signatures_requested)
+            .is_err()
+        {
+            self.rejected = true;
+            return Err(CommittedEventStreamTraceError::InvalidBoundary);
+        }
         self.first = false;
         if frame.kind == Kind::CommittedEvent {
             self.unanchored += 1;
@@ -565,23 +651,14 @@ impl CommittedEventStreamTrace {
                 self.rejected = true;
                 return Err(CommittedEventStreamTraceError::UnexpectedCatchupComplete);
             }
-            if !self.data_seen {
-                self.rejected = true;
-                return Err(CommittedEventStreamTraceError::CatchupCompleteBeforeData);
-            }
             self.catchup_complete_seen = true;
-        }
-        if matches!(
-            frame.kind,
-            CommittedEventSubscribeFrameKind::CommittedEvent
-                | CommittedEventSubscribeFrameKind::Checkpoint
-        ) {
-            self.data_seen = true;
         }
         match frame.kind {
             CommittedEventSubscribeFrameKind::Checkpoint
             | CommittedEventSubscribeFrameKind::CatchupComplete
-            | CommittedEventSubscribeFrameKind::Dropped => {
+            | CommittedEventSubscribeFrameKind::Dropped
+                if frame.kind != Kind::Dropped || self.unanchored == 0 =>
+            {
                 self.unanchored = 0;
                 self.resume_cursor = frame.cursor.clone()
             }

@@ -1,9 +1,5 @@
-use arkret_identity::{DidKeyResolver, DidResolver};
 use arkret_models_crypto::KeyOperationSignature;
-use arkret_models_identity::{
-    AuthenticatedServiceResolution, DidBindingEvidenceKind, DidBindingEvidenceReceipt,
-    ResolutionMethodEvidenceBoundary, ResolutionMethodHistoryEvidence,
-};
+use arkret_models_identity::{AuthenticatedServiceResolution, ResolutionMethodHistoryEvidence};
 use arkret_wire::{
     ActorId, Base64UrlString, BlobRef, Did, EndpointId, EventId, Hash, KeypackageClaimId,
     MlsGroupId, MlsWelcomeDeliveryId, NonEmptyString, RealmId, ScopeRef, project_did_to_core_id,
@@ -214,38 +210,11 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
 #[test]
 fn roster_station_signatures_require_historical_assertion_method() {
     let seed = [41_u8; 32];
-    let signer = ed25519_dalek::SigningKey::from_bytes(&seed);
-    let multibase =
-        arkret_canonical::ed25519_pubkey_to_did_key_multibase(signer.verifying_key().as_bytes());
-    let did = Did::new(format!("did:key:{multibase}")).unwrap();
-    let station = project_did_to_core_id(&did).unwrap();
-    let document = DidKeyResolver::new().resolve_did(&did).unwrap().document;
-    let head = arkret_canonical::sha256_digest(did.as_str().as_bytes());
-    let version = format!(
-        "synthetic-did-sha256:{}",
-        head.trim_start_matches("sha256:")
-    );
-    let resolution = AuthenticatedServiceResolution {
-        service_id: station.clone(),
-        service_kind: "station".to_owned(),
-        method_history_evidence: ResolutionMethodHistoryEvidence::DidKeyExpansion {
-            boundary: ResolutionMethodEvidenceBoundary {
-                from_method_history_head: head.clone(),
-                to_method_history_head: head,
-                from_version_id: version.clone(),
-                to_version_id: version,
-            },
-            evidence: DidBindingEvidenceReceipt {
-                kind: DidBindingEvidenceKind::AkDidBindingEvidenceV1,
-                method: "key".to_owned(),
-                document_digest: arkret_models_identity::normalized_did_document_digest(&document)
-                    .unwrap(),
-                method_proofs: vec![],
-            },
-        },
-        normalized_did_document: (&document).try_into().unwrap(),
-    };
-    let method = format!("{}#{multibase}", did.as_str());
+    let fixture = arkret_test_kit::service_identity::ServiceIdentityFixture::station(41);
+    let station = fixture.service_id;
+    let method = fixture.verification_method.to_string();
+    let resolution = fixture.resolution;
+    let document = resolution.normalized_did_document.to_w3c().unwrap();
     let bytes = b"ak.mls_roster_authority_manifest.v1\n{\"fixture\":true}";
     let signature =
         arkret_signatures::keypackages::sign_keypackage_signing_input(&seed, &method, bytes)
@@ -275,8 +244,6 @@ fn manifest() -> (
     let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
     let scope = ScopeRef::Realm { realm_id };
     let request = MlsRosterAuthorityReadRequestBody {
-        installation_nonce: None,
-        full_manifest_digest: None,
         effective_scope: scope,
         genesis_event_ref: event(),
         target_commit_event_ref: event(),
@@ -501,38 +468,10 @@ pub(super) fn signed_two_page_roster() -> (
     AuthenticatedServiceResolution,
 ) {
     let seed = [41_u8; 32];
-    let signer = ed25519_dalek::SigningKey::from_bytes(&seed);
-    let multibase =
-        arkret_canonical::ed25519_pubkey_to_did_key_multibase(signer.verifying_key().as_bytes());
-    let did = Did::new(format!("did:key:{multibase}")).unwrap();
-    let station = project_did_to_core_id(&did).unwrap();
-    let method = format!("{}#{multibase}", did.as_str());
-    let document = DidKeyResolver::new().resolve_did(&did).unwrap().document;
-    let head = arkret_canonical::sha256_digest(did.as_str().as_bytes());
-    let version = format!(
-        "synthetic-did-sha256:{}",
-        head.trim_start_matches("sha256:")
-    );
-    let resolution = AuthenticatedServiceResolution {
-        service_id: station.clone(),
-        service_kind: "station".to_owned(),
-        method_history_evidence: ResolutionMethodHistoryEvidence::DidKeyExpansion {
-            boundary: ResolutionMethodEvidenceBoundary {
-                from_method_history_head: head.clone(),
-                to_method_history_head: head,
-                from_version_id: version.clone(),
-                to_version_id: version,
-            },
-            evidence: DidBindingEvidenceReceipt {
-                kind: DidBindingEvidenceKind::AkDidBindingEvidenceV1,
-                method: "key".to_owned(),
-                document_digest: arkret_models_identity::normalized_did_document_digest(&document)
-                    .unwrap(),
-                method_proofs: vec![],
-            },
-        },
-        normalized_did_document: document.try_into().unwrap(),
-    };
+    let fixture = arkret_test_kit::service_identity::ServiceIdentityFixture::station(41);
+    let station = fixture.service_id;
+    let method = fixture.verification_method.to_string();
+    let resolution = fixture.resolution;
     let (mut request, mut manifest) = manifest();
     let genesis = request.genesis_event_ref.clone();
     let commit = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [12; 32]);
@@ -632,7 +571,6 @@ pub(super) fn signed_two_page_roster() -> (
     let pages = vec![
         MlsRosterAuthorityReadResponseBody {
             endpoint_auth_bundles: Vec::new(),
-            installation: None,
             manifest: manifest.clone(),
             page_index: 0,
             records: vec![records[0].clone()],
@@ -641,7 +579,6 @@ pub(super) fn signed_two_page_roster() -> (
         },
         MlsRosterAuthorityReadResponseBody {
             endpoint_auth_bundles: vec![entry],
-            installation: None,
             manifest,
             page_index: 1,
             records: vec![records[1].clone()],
@@ -657,8 +594,6 @@ fn roster_requests_and_signed_pages_share_the_opaque_cursor_bound() {
     let (mut request, mut pages, _) = signed_two_page_roster();
     let mut member =
         arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
-            installation_nonce: None,
-            full_manifest_digest: None,
             effective_scope: request.effective_scope.clone(),
             target_commit_event_ref: request.target_commit_event_ref.clone(),
             target_epoch: request.target_epoch,
@@ -721,8 +656,6 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
     verify_mls_self_roster_authority_pages(&projected, &request, governance, head).unwrap();
     let member =
         arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
-            installation_nonce: None,
-            full_manifest_digest: None,
             effective_scope: request.effective_scope.clone(),
             target_commit_event_ref: request.target_commit_event_ref.clone(),
             target_epoch: request.target_epoch,
@@ -733,19 +666,18 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
         verify_mls_member_roster_authority_pages(&projected, &member).unwrap(),
         request
     );
-    // A durable history prefix binds the frozen full manifest, but the
-    // ordinary complete-roster verifier must never install that prefix.
-    let mut frozen = member.clone();
-    frozen.full_manifest_digest = Some(
-        Hash::new(arkret_canonical::canonical_sha256(&projected[0].roster.manifest).unwrap())
-            .unwrap(),
+    assert!(verify_mls_member_roster_authority_pages(&projected[..1], &member).is_err());
+    let mut corrupted = projected.clone();
+    corrupted.last_mut().unwrap().roster.records = corrupted[0].roster.records.clone();
+    assert!(verify_mls_member_roster_authority_pages(&corrupted, &member).is_err());
+    let mut invalid = serde_json::to_value(&member).unwrap();
+    invalid["unregistered_selector"] = serde_json::json!(true);
+    assert!(
+        serde_json::from_value::<
+            arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+        >(invalid)
+        .is_err()
     );
-    verify_frozen_member_roster_prefix(&projected[..1], &frozen).unwrap();
-    assert!(verify_mls_member_roster_authority_pages(&projected[..1], &frozen).is_err());
-    verify_frozen_member_roster_prefix(&projected, &frozen).unwrap();
-    assert!(verify_frozen_member_roster_prefix(&projected[1..], &frozen).is_err());
-    frozen.full_manifest_digest = Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap());
-    assert!(verify_frozen_member_roster_prefix(&projected[..1], &frozen).is_err());
 
     let mut unexpected_genesis = serde_json::to_value(&member).unwrap();
     unexpected_genesis["genesis_event_id"] =
@@ -1266,7 +1198,7 @@ fn roster_pages_reject_wrong_claim_issuer_resolution_and_oversized_page() {
 }
 
 #[test]
-fn roster_did_key_closure_survives_canonical_wire_round_trip() {
+fn roster_webvh_closure_survives_canonical_wire_round_trip() {
     let (request, pages, resolution) = signed_two_page_roster();
     let wire = arkret_canonical::canonical_json_bytes(&pages).unwrap();
     let restored: Vec<MlsRosterAuthorityReadResponseBody> = serde_json::from_slice(&wire).unwrap();
@@ -1340,9 +1272,7 @@ fn source_signed_by_real_service_history() -> (
     account.station_id = resolution.service_id.clone();
     draft.producer.actor_id = ActorId::account(account);
     let signer = ed25519_dalek::SigningKey::from_bytes(&[41; 32]);
-    let key =
-        arkret_canonical::ed25519_pubkey_to_did_key_multibase(signer.verifying_key().as_bytes());
-    let method = format!("did:key:{key}#{key}");
+    let method = format!("{}#station-key", resolution.normalized_did_document.id);
     draft.verification_method = DidUrl::new(method.clone()).unwrap();
     let bytes = draft.signing_payload_bytes().unwrap();
     let signature = KeyOperationSignature {

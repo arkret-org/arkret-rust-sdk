@@ -142,15 +142,14 @@ pub use arkret_keystore::{
 };
 #[cfg(feature = "mls")]
 pub use arkret_mls::roster_authority::{
-    MlsHistoricalContentRosterMaterials, MlsRosterInstallationProjection,
-    VerifiedMlsHistoricalContentRoster, VerifiedMlsMemberRoster,
-    install_verified_member_roster_bindings, install_verified_mls_roster_bindings,
-    install_verified_mls_roster_bindings_with_recovery, install_verified_mls_self_roster_bindings,
+    MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,
+    VerifiedMlsMemberRoster, install_verified_member_roster_bindings,
+    install_verified_mls_roster_bindings, install_verified_mls_roster_bindings_with_recovery,
+    install_verified_mls_self_roster_bindings,
     install_verified_mls_self_roster_bindings_with_recovery, mls_roster_genesis_material_request,
     mls_roster_head_material_request, mls_roster_recovery_material_request,
-    replay_mls_roster_installation, verify_mls_current_roster_bindings,
-    verify_mls_recovery_roster_path, verify_mls_roster_recovery_record,
-    verify_mls_self_historical_content_roster,
+    verify_mls_current_roster_bindings, verify_mls_recovery_roster_path,
+    verify_mls_roster_recovery_record, verify_mls_self_historical_content_roster,
     verify_mls_self_historical_content_roster_with_verified,
 };
 #[cfg(feature = "mls")]
@@ -158,10 +157,10 @@ pub use arkret_mls::roster_authority::{
     MlsRemovalTargetsContext, VerifiedMlsRosterRecoveryRecord,
     mls_self_roster_authority_page_encoded_size, project_mls_self_roster_authority_page,
     project_mls_self_roster_authority_page_with_recovery, verified_sidecar_root_context,
-    verify_frozen_member_roster_prefix, verify_mls_claim_add_proposal,
-    verify_mls_member_roster_authority_pages, verify_mls_removal_targets,
-    verify_mls_roster_authority_manifest_signature, verify_mls_roster_authority_pages,
-    verify_mls_roster_authority_pages_with_recovery, verify_mls_self_roster_authority_pages,
+    verify_mls_claim_add_proposal, verify_mls_member_roster_authority_pages,
+    verify_mls_removal_targets, verify_mls_roster_authority_manifest_signature,
+    verify_mls_roster_authority_pages, verify_mls_roster_authority_pages_with_recovery,
+    verify_mls_self_roster_authority_pages,
 };
 pub use arkret_models_applet::applet::*;
 pub use arkret_models_applet::applet_audit_payload::*;

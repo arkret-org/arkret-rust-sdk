@@ -35,15 +35,6 @@ pub fn project_mls_self_roster_authority_page_with_recovery(
         resolution,
     )?;
     page.validate_selection(request)?;
-    if let Some(installation) = &page.installation {
-        verify_station_signature(
-            governance,
-            page.manifest.issued_at,
-            &installation.manifest.signature,
-            &installation.manifest.signing_bytes()?,
-            resolution,
-        )?;
-    }
     if page.records.is_empty()
         || page.records.len() > 256
         || page.page_index >= page.selected_page_count()
@@ -205,87 +196,6 @@ impl<'a> VerifiedMlsMemberRoster<'a> {
     pub fn peer_request(&self) -> &MlsRosterAuthorityReadRequestBody {
         &self.peer_request
     }
-
-    /// Compare the independently verified frozen full history with the exact
-    /// foreground installation. The caller must additionally replay the RFC
-    /// ancestry to prove the selection's purposes and completeness.
-    pub fn verify_frozen_history(&self, history: &Self) -> Result<(), WireError> {
-        use std::collections::BTreeMap;
-        let foreground = &self.pages[0];
-        let original = &history.pages[0];
-        let installation = foreground
-            .roster
-            .installation
-            .as_ref()
-            .ok_or_else(|| roster_error("MLS foreground has no signed installation"))?;
-        if self.request.installation_nonce.is_none()
-            || history.request.installation_nonce.is_some()
-            || history.request.full_manifest_digest.as_ref()
-                != Some(&installation.manifest.full_manifest_digest)
-            || original.roster.installation.is_some()
-            || foreground.manifest_signing_key != original.manifest_signing_key
-            || arkret_canonical::canonical_json_bytes(&foreground.roster.manifest)
-                .map_err(roster_error)?
-                != arkret_canonical::canonical_json_bytes(&original.roster.manifest)
-                    .map_err(roster_error)?
-        {
-            return Err(roster_error(
-                "MLS frozen history differs from the foreground cut",
-            ));
-        }
-        let full_records = history
-            .pages
-            .iter()
-            .flat_map(|page| &page.roster.records)
-            .collect::<Vec<_>>();
-        let add_keys = history
-            .pages
-            .iter()
-            .flat_map(|page| &page.add_signing_keys)
-            .map(|key| (&key.record_digest, key))
-            .collect::<BTreeMap<_, _>>();
-        let recovery_keys = history
-            .pages
-            .iter()
-            .flat_map(|page| page.recovery_signing_keys.iter().flatten())
-            .map(|key| (&key.record_digest, key))
-            .collect::<BTreeMap<_, _>>();
-        for page in self.pages {
-            let view = page
-                .roster
-                .installation
-                .as_ref()
-                .ok_or_else(|| roster_error("MLS installation page missing"))?;
-            for (source, record) in view.sources.iter().zip(&page.roster.records) {
-                let position = usize::try_from(source.record_index).map_err(roster_error)?;
-                let expected = full_records.get(position).ok_or_else(|| {
-                    roster_error("MLS installation source outside frozen history")
-                })?;
-                if arkret_canonical::canonical_json_bytes(record).map_err(roster_error)?
-                    != arkret_canonical::canonical_json_bytes(*expected).map_err(roster_error)?
-                {
-                    return Err(roster_error(
-                        "MLS installation source differs from its frozen original",
-                    ));
-                }
-            }
-            if page
-                .add_signing_keys
-                .iter()
-                .any(|key| add_keys.get(&key.record_digest).copied() != Some(key))
-                || page
-                    .recovery_signing_keys
-                    .iter()
-                    .flatten()
-                    .any(|key| recovery_keys.get(&key.record_digest).copied() != Some(key))
-            {
-                return Err(roster_error(
-                    "MLS installation source verification key differs from frozen history",
-                ));
-            }
-        }
-        Ok(())
-    }
 }
 
 /// Resolve a personal group's content basis using the home Station's signed
@@ -335,43 +245,6 @@ pub fn verify_mls_self_roster_authority_pages(
     governance: &DidCoreId,
     expected_head: &EventId,
 ) -> Result<(), WireError> {
-    verify_mls_self_roster_authority_prefix(pages, request, governance, expected_head, true)
-}
-
-/// Verify an ordered prefix of frozen full history before durably storing the
-/// next page. A prefix carries no roster-installation authority. A final page
-/// must also prove the whole signed manifest's count and ordered digest.
-pub fn verify_frozen_member_roster_prefix(
-    pages: &[MlsSelfRosterAuthorityReadResponseBody],
-    request: &arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
-) -> Result<(), WireError> {
-    if request.installation_nonce.is_some() || request.full_manifest_digest.is_none() {
-        return Err(roster_error(
-            "a durable history prefix requires an exact frozen full manifest",
-        ));
-    }
-    let first = pages
-        .first()
-        .ok_or_else(|| roster_error("self MLS history prefix has no pages"))?;
-    let manifest = &first.roster.manifest;
-    manifest.validate_for_member_request(request)?;
-    let peer = request.with_accepted_genesis(manifest.genesis_event_ref.clone());
-    verify_mls_self_roster_authority_prefix(
-        pages,
-        &peer,
-        &manifest.governance_station_id,
-        &manifest.authority_head_commit_event_ref,
-        false,
-    )
-}
-
-pub(super) fn verify_mls_self_roster_authority_prefix(
-    pages: &[MlsSelfRosterAuthorityReadResponseBody],
-    request: &MlsRosterAuthorityReadRequestBody,
-    governance: &DidCoreId,
-    expected_head: &EventId,
-    complete: bool,
-) -> Result<(), WireError> {
     let first = pages
         .first()
         .ok_or_else(|| roster_error("self MLS roster has no pages"))?;
@@ -400,14 +273,6 @@ pub(super) fn verify_mls_self_roster_authority_prefix(
             &page.roster.manifest.signing_bytes()?,
             &page.manifest_signing_key,
         )?;
-        if let Some(installation) = &page.roster.installation {
-            verify_self_station_signature(
-                governance,
-                &installation.manifest.signature,
-                &installation.manifest.signing_bytes()?,
-                &page.manifest_signing_key,
-            )?;
-        }
         let mut keys = page.add_signing_keys.iter();
         let recovery_count = page
             .roster
@@ -484,7 +349,7 @@ pub(super) fn verify_mls_self_roster_authority_prefix(
         .iter()
         .map(|page| page.roster.clone())
         .collect::<Vec<_>>();
-    verify_roster_page_set(&roster, complete, |_| Ok(()))
+    verify_roster_page_set(&roster, |_| Ok(()))
 }
 
 /// Exact self-wrapper budget for deterministic governance page partitioning.

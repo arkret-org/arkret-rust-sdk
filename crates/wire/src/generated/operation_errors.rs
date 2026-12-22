@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=194
+// Entries: operations=195
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -110,6 +110,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     // ak.gate.account.authentication_handoff.exchange.create.v1
     &[
+        OperationSpecificError::Code(ErrorCode::SignatureInvalid),
         OperationSpecificError::Reason(ReasonCode::ProofInvalid),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
     ],
@@ -1048,6 +1049,12 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     // ak.self.invite_locator.command.revoke.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    // ak.self.invite_locator.read.list.v1
+    &[
+        OperationSpecificError::Code(ErrorCode::CursorExpired),
+        OperationSpecificError::Code(ErrorCode::CursorIntegrityInvalid),
+        OperationSpecificError::Code(ErrorCode::CursorInvalid),
+    ],
     // ak.self.invite_receive_policy.resource.get.v1
     &[],
     // ak.self.invite_receive_policy.resource.replace.v1

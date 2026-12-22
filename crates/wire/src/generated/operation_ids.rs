@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=194
+// Entries: registered=195
 
 use serde::{Deserialize, Serialize};
 
@@ -154,6 +154,7 @@ pub enum ServiceOperationId {
     SelfIdentityResolutionAuditReadListV1,
     SelfInviteLocatorCommandIssueV1,
     SelfInviteLocatorCommandRevokeV1,
+    SelfInviteLocatorReadListV1,
     SelfInviteReceivePolicyResourceGetV1,
     SelfInviteReceivePolicyResourceReplaceV1,
     SelfInvitesCommandDispatchV1,
@@ -351,6 +352,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_IDENTITY_RESOLUTION_AUDIT_READ_LIST_V1,
     ServiceOperationId::SELF_INVITE_LOCATOR_COMMAND_ISSUE_V1,
     ServiceOperationId::SELF_INVITE_LOCATOR_COMMAND_REVOKE_V1,
+    ServiceOperationId::SELF_INVITE_LOCATOR_READ_LIST_V1,
     ServiceOperationId::SELF_INVITE_RECEIVE_POLICY_RESOURCE_GET_V1,
     ServiceOperationId::SELF_INVITE_RECEIVE_POLICY_RESOURCE_REPLACE_V1,
     ServiceOperationId::SELF_INVITES_COMMAND_DISPATCH_V1,
@@ -588,6 +590,7 @@ impl ServiceOperationId {
         Self::SelfIdentityResolutionAuditReadListV1,
         Self::SelfInviteLocatorCommandIssueV1,
         Self::SelfInviteLocatorCommandRevokeV1,
+        Self::SelfInviteLocatorReadListV1,
         Self::SelfInviteReceivePolicyResourceGetV1,
         Self::SelfInviteReceivePolicyResourceReplaceV1,
         Self::SelfInvitesCommandDispatchV1,
@@ -893,6 +896,8 @@ impl ServiceOperationId {
         "ak.self.invite_locator.command.issue.v1";
     pub const SELF_INVITE_LOCATOR_COMMAND_REVOKE_V1: &'static str =
         "ak.self.invite_locator.command.revoke.v1";
+    pub const SELF_INVITE_LOCATOR_READ_LIST_V1: &'static str =
+        "ak.self.invite_locator.read.list.v1";
     pub const SELF_INVITE_RECEIVE_POLICY_RESOURCE_GET_V1: &'static str =
         "ak.self.invite_receive_policy.resource.get.v1";
     pub const SELF_INVITE_RECEIVE_POLICY_RESOURCE_REPLACE_V1: &'static str =
@@ -1246,6 +1251,7 @@ impl ServiceOperationId {
             }
             Self::SelfInviteLocatorCommandIssueV1 => Self::SELF_INVITE_LOCATOR_COMMAND_ISSUE_V1,
             Self::SelfInviteLocatorCommandRevokeV1 => Self::SELF_INVITE_LOCATOR_COMMAND_REVOKE_V1,
+            Self::SelfInviteLocatorReadListV1 => Self::SELF_INVITE_LOCATOR_READ_LIST_V1,
             Self::SelfInviteReceivePolicyResourceGetV1 => {
                 Self::SELF_INVITE_RECEIVE_POLICY_RESOURCE_GET_V1
             }
@@ -1651,6 +1657,7 @@ impl ServiceOperationId {
             Self::SELF_INVITE_LOCATOR_COMMAND_REVOKE_V1 => {
                 Some(Self::SelfInviteLocatorCommandRevokeV1)
             }
+            Self::SELF_INVITE_LOCATOR_READ_LIST_V1 => Some(Self::SelfInviteLocatorReadListV1),
             Self::SELF_INVITE_RECEIVE_POLICY_RESOURCE_GET_V1 => {
                 Some(Self::SelfInviteReceivePolicyResourceGetV1)
             }
@@ -4911,6 +4918,22 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
             branch_contract_json: None,
         }),
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfInviteLocatorReadListV1,
+        http_method: "GET",
+        http_path: "/_arkret/self/invite-locators",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: None,
+        response_schema_ref: Some(
+            "schemas/principal-locator.schema.json#/$defs/invite_locator_list_response_body",
+        ),
+        uncertain_outcome: None,
+        durable_effect: None,
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfInviteReceivePolicyResourceGetV1,

@@ -211,6 +211,7 @@ impl MemberJoinOriginValue {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ExactCurrentStateSelector {
+    ActorProfileRealmOverride(ActorProfileRealmOverrideSelector),
     MemberJoinOrigin(MemberJoinOriginSelector),
     MemberCleanupBasis(MemberCleanupBasisSelector),
     Sidecar(SidecarExactSelector),
@@ -524,6 +525,7 @@ impl<'de> Deserialize<'de> for SidecarExactCurrentState {
 impl ExactCurrentStateSelector {
     pub fn validate(&self) -> Result<()> {
         match self {
+            Self::ActorProfileRealmOverride(_) => Ok(()),
             Self::Relation(selector) => selector.primary_conflict_domain.validate(),
             Self::StrandWatch(selector) => selector
                 .watcher_actor_id
@@ -579,11 +581,14 @@ pub struct ExactCurrentStateReadRequestBody {
 
 impl ExactCurrentStateReadRequestBody {
     pub fn validate(&self) -> Result<()> {
-        if matches!(self.selector, ExactCurrentStateSelector::Sidecar(_))
-            && !matches!(self.stream_ref, StreamRef::Realm { .. })
+        if matches!(
+            self.selector,
+            ExactCurrentStateSelector::Sidecar(_)
+                | ExactCurrentStateSelector::ActorProfileRealmOverride(_)
+        ) && !matches!(self.stream_ref, StreamRef::Realm { .. })
         {
             return Err(WireError::Protocol(
-                "exact-current Sidecar selector requires a Realm stream".into(),
+                "exact-current selector requires a Realm stream".into(),
             ));
         }
         self.selector.validate()
@@ -624,6 +629,90 @@ impl PeerExactCurrentStateReadRequestBody {
             },
             selector: self.selector.clone(),
         }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActorProfileRealmOverrideSelectorKind {
+    ActorProfileRealmOverride,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActorProfileRealmOverrideSelector {
+    pub kind: ActorProfileRealmOverrideSelectorKind,
+    pub actor_profile_id: arkret_wire::ActorProfileId,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActorProfileRealmOverrideEntry {
+    pub tag_id: CanonicalEventDot,
+    pub value: arkret_models_collaboration::events_payloads::ProfileRealmOverridePayload,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActorProfileRealmOverrideValue {
+    pub assertions: Vec<ActorProfileRealmOverrideEntry>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CurrentActorProfileRealmOverride {
+    pub selector: ActorProfileRealmOverrideSelector,
+    pub revision: CurrentRevision,
+    pub value: ActorProfileRealmOverrideValue,
+}
+
+impl CurrentActorProfileRealmOverride {
+    pub fn validate(&self) -> Result<()> {
+        let entries = &self.value.assertions;
+        if entries.is_empty()
+            || entries
+                .windows(2)
+                .any(|pair| pair[0].tag_id >= pair[1].tag_id)
+            || entries.iter().any(|item| {
+                item.tag_id.write_index() != 0
+                    || item.value.actor_profile_id != self.selector.actor_profile_id
+            })
+        {
+            return Err(WireError::Protocol(
+                "invalid profile override assertions".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Positions must come from verified commits in the requested Realm.
+    pub fn fold_in_commit_order(
+        &self,
+        positions: &std::collections::BTreeMap<EventId, u64>,
+    ) -> Result<serde_json::Value> {
+        self.validate()?;
+        let mut ordered = std::collections::BTreeMap::new();
+        for item in &self.value.assertions {
+            let position = positions
+                .get(item.tag_id.event_id())
+                .copied()
+                .ok_or_else(|| WireError::Protocol("missing override commit position".into()))?;
+            if ordered.insert(position, &item.value.patch).is_some() {
+                return Err(WireError::Protocol(
+                    "conflicting override commit positions".into(),
+                ));
+            }
+        }
+        if ordered.keys().next_back() != Some(&self.revision.stream_position) {
+            return Err(WireError::Protocol(
+                "profile override revision mismatch".into(),
+            ));
+        }
+        let mut result = serde_json::json!({});
+        for patch in ordered.values() {
+            result = patch.apply(&result)?;
+        }
+        Ok(result)
     }
 }
 

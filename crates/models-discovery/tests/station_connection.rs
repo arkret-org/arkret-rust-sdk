@@ -46,6 +46,37 @@ fn binding(value: &ServiceDescribe) -> Result<StationConnectionBinding, arkret_w
 }
 
 #[test]
+fn station_applet_operations_are_independent_of_install_and_external_service() {
+    use arkret_wire::ServiceOperationId as Op;
+    for (bundle, describe, install) in [
+        ("ak.operation_bundle.station.applet.v1", true, false),
+        ("ak.operation_bundle.station.applet_install.v1", false, true),
+    ] {
+        let mut station = description();
+        station.supported_operation_bundles = vec![bundle.to_owned()];
+        station.validate().unwrap();
+        assert_eq!(
+            station.supports_operation(Op::EdgeAppletReadDescribeV1),
+            describe
+        );
+        assert_eq!(
+            station.supports_operation(Op::SelfAppletCommandInstallV1),
+            install
+        );
+        assert!(!station.supports_operation(Op::EdgeAppletProtocolResourceGetV1));
+    }
+}
+
+#[test]
+fn station_rejects_non_webvh_identity() {
+    let mut value = description();
+    let did = Did::new("did:web:station.example").unwrap();
+    value.service_id = arkret_wire::project_did_to_core_id(&did).unwrap();
+    value.service_resolution.did = did;
+    assert!(binding(&value).is_err());
+}
+
+#[test]
 fn selected_origin_accepts_split_authority_without_history_verifier() {
     let pin = binding(&description()).unwrap();
     let restored: StationConnectionBinding =

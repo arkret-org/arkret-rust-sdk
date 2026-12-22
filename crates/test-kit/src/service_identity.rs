@@ -21,6 +21,19 @@ pub struct ServiceIdentityFixture {
 }
 
 impl ServiceIdentityFixture {
+    /// Deterministic Station with retained native history for signed test records.
+    pub fn station(seed: u8) -> Self {
+        Self::webvh(
+            &format!("https://station-{seed}.example/").parse().unwrap(),
+            seed.into(),
+            [seed; 32],
+            "station-key",
+            "2020-01-01T00:00:00Z".parse().unwrap(),
+            "2020-01-01T00:01:00Z".parse().unwrap(),
+        )
+        .expect("valid Station inception")
+    }
+
     /// Keep the RNG seed explicit so existing pinned native identities stay exact.
     pub fn webvh(
         endpoint: &url::Url,

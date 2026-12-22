@@ -336,8 +336,24 @@ pub fn validate_direct_conversation_event_order(
         EventKind::MemberState,
         EventKind::StrandCreate,
     ];
+    let first = &events[0].event;
     for (submission, kind) in events.iter().zip(expected) {
         submission.validate()?;
+        let event = &submission.event;
+        if event.actor_id != first.actor_id
+            || event
+                .producer_proof
+                .as_ref()
+                .map(|proof| &proof.verification_method)
+                != first
+                    .producer_proof
+                    .as_ref()
+                    .map(|proof| &proof.verification_method)
+        {
+            return Err(WireError::Protocol(
+                "Direct founding requires a single producer and method".into(),
+            ));
+        }
         if submission.event.kind != kind {
             return Err(WireError::Protocol(
                 "Direct Conversation founding Events must be realm.create, member.state, member.state, strand.create"
