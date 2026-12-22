@@ -209,7 +209,7 @@ fn forwarding_digest_retains_all_four_originals_and_the_founding_basis() {
         .map(|i| json!({"event":{"event_id":i,"producer_proof":{"signature":format!("sig-{i}")}}}))
         .collect::<Vec<_>>();
     let mut carrier = json!({"submission_kind":"authority_forward","direct_conversation_founding_forward":{
-        "unit":{"events":events},"founding_authority_evidence":{"round":1},"producer_device_evidences":[{"proof":1},{"proof":2},{"proof":3},{"proof":4}]},
+        "unit":{"events":events},"founding_authority_evidence":{"round":1},"producer_device_evidence":{"proof":3}},
         "service_resolutions":[{"version":"origin"}],"endpoint_auth_bundles":[{"bundle":"pinned"}]});
     let digest = authority_forward_body_digest(&carrier).unwrap();
     let retry = authority_forward_retry_bytes(&carrier).unwrap();
@@ -221,13 +221,12 @@ fn forwarding_digest_retains_all_four_originals_and_the_founding_basis() {
     unsigned["direct_conversation_founding_forward"]
         .as_object_mut()
         .unwrap()
-        .remove("producer_device_evidences");
+        .remove("producer_device_evidence");
     assert_eq!(
         digest.as_str(),
         arkret_canonical::canonical_sha256(&unsigned).unwrap()
     );
-    carrier["direct_conversation_founding_forward"]["producer_device_evidences"][2]["proof"] =
-        json!(1);
+    carrier["direct_conversation_founding_forward"]["producer_device_evidence"]["proof"] = json!(1);
     assert_ne!(authority_forward_retry_bytes(&carrier).unwrap(), retry);
     for field in ["service_resolutions", "endpoint_auth_bundles"] {
         let mut missing = carrier.clone();
@@ -259,4 +258,94 @@ fn forwarding_digest_retains_all_four_originals_and_the_founding_basis() {
     carrier["direct_conversation_founding_forward"]["founding_authority_evidence"]["round"] =
         json!(2);
     assert_ne!(authority_forward_body_digest(&carrier).unwrap(), digest);
+}
+
+#[test]
+fn one_device_authorization_projects_only_the_four_original_slots() {
+    use arkret_models_collaboration::authority_commit::FoundingUnitDeviceEvidence;
+    use serde_json::json;
+    // Wire-shape probe only. The live cross-Station suite verifies the keys
+    // and the original signature of every Event.
+    let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
+    let mut registry = schema_registry_from_spec_artifacts(&artifacts).unwrap();
+    let document: Value = serde_json::from_slice(
+        &fs::read(artifacts.join("schemas/authority-commit-operations.schema.json")).unwrap(),
+    )
+    .unwrap();
+    registry
+        .register_reference_document(document.clone())
+        .unwrap();
+    registry
+        .register_fragment(
+            "test:founding-proof",
+            document,
+            "#/$defs/founding_unit_device_evidence",
+        )
+        .unwrap();
+    let authorize = "ak:event:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e";
+    let commit = "ak:stream_commit:AQZBXVTWVjAw1AB1G37-fxN3fOirFR5uHbZgo1ykHoZZ";
+    let body = json!({
+        "endpoint_liveness_attestation": {
+            "endpoint_bundle_id":format!("ak:endpoint_bundle:sha256:{}", "b".repeat(64)),
+            "device_authorize_event_id":authorize,
+            "attested_at":"2026-09-25T10:00:00.000Z","expires_at":"2026-09-25T10:00:30.000Z",
+            "verification_method":"did:web:station.example#signing-1",
+            "signature":"A".repeat(86)
+        },
+        "service_resolution_index":0,
+        "founding_unit_device_authorization":{
+            "event_ids":[
+                "ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB",
+                "ak:event:AdP2S6y0Ms7yp9-GNvXZ3sVfvTEo8mtnV3G_RfApIOn0",
+                "ak:event:ARf0hBMoVkQqflOWgdkxNzM3DDLeIZcTJgfcuk16MrSh",
+                "ak:event:AQNy1zG98lAoTz0YOf-2Yp2-GXeJioPlyg8nW6qxW-OB"
+            ],
+            "verification_method":"did:web:author.example#device",
+            "destination_service_id":"ak:did_core:web:recipient.example",
+            "forward_body_digest":format!("sha256:{}", "a".repeat(64)),
+            "authorization_ref":{"event_id":authorize,"commit_id":commit,"stream_ref":{"kind":"realm","realm_id":"ak:realm:AfAnsJqSlM9bHVI7P1QBMOEW3p5P1PNQu7BBMpiSnD_e"},"stream_position":1},
+            "revision":{"commit_id":commit,"stream_position":1},
+            "governance_generation":"0","accepted_at":"2026-09-25T09:00:00.000Z"
+        }
+    });
+    registry
+        .validate_value("test:founding-proof", &body)
+        .unwrap();
+    let proof: FoundingUnitDeviceEvidence = serde_json::from_value(body.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&proof).unwrap(), body);
+    let ids = &proof.founding_unit_device_authorization.event_ids;
+    for (i, id) in ids.iter().enumerate() {
+        let slot = proof.for_slot(i, id).unwrap();
+        assert_eq!(&slot.event_authorization.event_id, id);
+        assert_eq!(
+            slot.endpoint_liveness_attestation,
+            proof.endpoint_liveness_attestation
+        );
+        assert!(proof.for_slot(i, &ids[(i + 1) % 4]).is_err());
+    }
+    assert!(proof.for_slot(4, &ids[0]).is_err());
+    let mut repeated = proof.clone();
+    repeated.founding_unit_device_authorization.event_ids[2] = ids[0].clone();
+    let mut extra = proof.clone();
+    extra.service_resolution_index = 1;
+    let mut transfer = proof.clone();
+    transfer
+        .endpoint_liveness_attestation
+        .owner_transfer_acceptance_intent_digest = Some(
+        proof
+            .founding_unit_device_authorization
+            .forward_body_digest
+            .clone(),
+    );
+    for invalid in [repeated, extra, transfer] {
+        assert!(invalid.for_slot(0, &ids[0]).is_err());
+        assert!(
+            registry
+                .validate_value(
+                    "test:founding-proof",
+                    &serde_json::to_value(invalid).unwrap()
+                )
+                .is_err()
+        );
+    }
 }

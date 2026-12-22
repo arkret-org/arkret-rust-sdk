@@ -169,7 +169,7 @@ pub(super) fn forward_business_value<T: Serialize>(
             .as_object_mut()
             .ok_or_else(|| WireError::Protocol("invalid direct founding carrier".into()))?;
         // The transport key belongs only to the local journal. Retry identity
-        // covers the complete HTTP entity, including all four attestations.
+        // covers the complete HTTP entity, including the unit attestation.
         if let Some(unit) = carrier
             .get_mut("unit")
             .and_then(serde_json::Value::as_object_mut)
@@ -177,7 +177,7 @@ pub(super) fn forward_business_value<T: Serialize>(
             unit.remove("idempotency_key");
         }
         if !for_retry {
-            carrier.remove("producer_device_evidences");
+            carrier.remove("producer_device_evidence");
         }
         return Ok(value);
     }

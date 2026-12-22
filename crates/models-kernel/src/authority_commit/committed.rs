@@ -336,8 +336,25 @@ pub fn validate_direct_conversation_event_order(
         EventKind::MemberState,
         EventKind::StrandCreate,
     ];
+    let method = events[0]
+        .event
+        .producer_proof
+        .as_ref()
+        .map(|proof| &proof.verification_method);
     for (submission, kind) in events.iter().zip(expected) {
         submission.validate()?;
+        if submission.event.actor_id != events[0].event.actor_id
+            || submission
+                .event
+                .producer_proof
+                .as_ref()
+                .map(|proof| &proof.verification_method)
+                != method
+        {
+            return Err(WireError::Protocol(
+                "Direct founding requires one actor and verification method".into(),
+            ));
+        }
         if submission.event.kind != kind {
             return Err(WireError::Protocol(
                 "Direct Conversation founding Events must be realm.create, member.state, member.state, strand.create"
