@@ -3015,7 +3015,7 @@ fn generate_forbidden_wire_fields(artifacts_dir: &Path) -> Result<GeneratedOutpu
         &[&artifact.source],
         &format!("forbidden_wire_fields={}", entries.len()),
     );
-    output.push_str("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireSelector {\n    pub document_kind: &'static str,\n    pub schema_ref: &'static str,\n    pub instance_pointer: &'static str,\n    pub except_instance_pointer: Option<&'static str>,\n    pub match_kind: &'static str,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireFieldDescriptor {\n    pub id: &'static str,\n    pub context: &'static str,\n    pub rejection_level: &'static str,\n    pub selectors: &'static [ForbiddenWireSelector],\n    pub match_kind: &'static str,\n    pub match_values: &'static [&'static str],\n    pub value_pointer: &'static str,\n}\n\npub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[\n");
+    output.push_str("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireSelector {\n    pub document_kind: &'static str,\n    pub schema_ref: &'static str,\n    pub instance_pointer: &'static str,\n    pub except_instance_pointer: Option<&'static str>,\n    pub match_kind: &'static str,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ForbiddenWireFieldDescriptor {\n    pub id: &'static str,\n    pub context: &'static str,\n    pub rejection_level: &'static str,\n    pub selectors: &'static [ForbiddenWireSelector],\n    pub match_kind: &'static str,\n    pub match_values: &'static [&'static str],\n}\n\npub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[\n");
     let definitions = artifact
         .value
         .get("context_definitions")
@@ -3056,15 +3056,9 @@ fn generate_forbidden_wire_fields(artifacts_dir: &Path) -> Result<GeneratedOutpu
         }
         writeln!(
             output,
-            "    ], match_kind: {}, match_values: {}, value_pointer: {} }},",
+            "    ], match_kind: {}, match_values: {} }},",
             rust_string(string(matcher, "kind")?),
-            string_slice(&strings(matcher, "values")?),
-            rust_string(
-                matcher
-                    .get("value_pointer")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-            )
+            string_slice(&strings(matcher, "values")?)
         )?;
     }
     output.push_str("];\n");

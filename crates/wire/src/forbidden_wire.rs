@@ -11,22 +11,26 @@ use serde_json::Value;
 use crate::generated::{FORBIDDEN_WIRE_FIELDS, ForbiddenWireFieldDescriptor};
 use crate::patch::patch_path_covers;
 
-/// Whether `path` hits a `hard_reject` registry entry in `context`.
-///
-/// `path` is a dotted payload or patch path (`metadata.fields.status`,
-/// `stage`, ...). An entry matches when its literal matcher equals the path or is a dotted
-/// ancestor of it, so a ban on `metadata.fields.status` also bans a write at
-/// `metadata.fields.status.anything`. Literal paths come from generated
-/// matcher values; the entry id is only an audit label.
-pub fn forbidden_wire_path_hard_reject(context: &str, path: &str) -> bool {
+/// Check a canonical patch entry against the update Event's owning schema.
+/// This also checks ancestor replacements of reserved paths.
+pub fn forbidden_patch_entry(kind: &crate::EventKind, path: &str, operation: &Value) -> bool {
+    let Some(schema) = kind.descriptor().and_then(|d| d.payload_schema_ref) else {
+        return false;
+    };
+    let schema = schema
+        .trim_start_matches("./")
+        .trim_start_matches("schemas/");
     FORBIDDEN_WIRE_FIELDS.iter().any(|entry| {
-        entry.context == context
-            && entry.rejection_level == "hard_reject"
-            && matches!(entry.match_kind, "field" | "path" | "patch_path")
+        entry.rejection_level == "hard_reject"
+            && entry.selectors.iter().any(|selector| {
+                selector.schema_ref == schema
+                    && selector.instance_pointer.is_empty()
+                    && selector.match_kind == "patch"
+            })
             && entry
                 .match_values
                 .iter()
-                .any(|value| patch_path_covers(value, path))
+                .any(|expected| matches_patch_entry(path, operation, expected))
     })
 }
 
@@ -44,8 +48,7 @@ pub fn forbidden_wire_violation(
         entry.rejection_level == "hard_reject"
             && entry.selectors.iter().any(|selector| {
                 let kind_matches = selector.document_kind == document_kind
-                    || selector.document_kind == "schema_instance"
-                    || (selector.document_kind == "wire" && document_kind != "executable_artifact");
+                    || selector.document_kind == "schema_instance";
                 kind_matches
                     && (selector.schema_ref == "*" || selector.schema_ref == schema_ref)
                     && at_pointer(value, selector.instance_pointer, &|root| {
@@ -135,17 +138,6 @@ fn matches_entry(
             "path" => at_pointer(value, &format!("/{}", expected.replace('.', "/")), &|_| {
                 true
             }),
-            "patch_path" => matches_patch(value, expected),
-            "value" => at_pointer(value, entry.value_pointer, &|v| {
-                v.as_str() == Some(*expected)
-            }),
-            "prefix" => at_pointer(value, entry.value_pointer, &|v| {
-                v.as_str().is_some_and(|s| s.starts_with(expected))
-            }),
-            "pattern" => at_pointer(value, entry.value_pointer, &|v| {
-                v.as_str()
-                    .is_some_and(|s| regex::Regex::new(expected).is_ok_and(|re| re.is_match(s)))
-            }),
             _ => false,
         });
     direct
@@ -162,23 +154,25 @@ fn matches_patch(value: &Value, expected: &str) -> bool {
         .get("patch")
         .and_then(Value::as_object)
         .is_some_and(|patch| {
-            patch.iter().any(|(path, operation)| {
-                if patch_path_covers(expected, path) {
-                    return true;
-                }
-                let Some(suffix) = expected.strip_prefix(&format!("{path}.")) else {
-                    return false;
-                };
-                let replacement = match operation.get("$op").and_then(Value::as_str) {
-                    Some("set" | "add") => operation.get("value"),
-                    Some(_) => None,
-                    None => Some(operation),
-                };
-                replacement.is_some_and(|v| {
-                    at_pointer(v, &format!("/{}", suffix.replace('.', "/")), &|_| true)
-                })
-            })
+            patch
+                .iter()
+                .any(|(path, operation)| matches_patch_entry(path, operation, expected))
         })
+}
+
+fn matches_patch_entry(path: &str, operation: &Value, expected: &str) -> bool {
+    if patch_path_covers(expected, path) {
+        return true;
+    }
+    let Some(suffix) = expected.strip_prefix(&format!("{path}.")) else {
+        return false;
+    };
+    let replacement = match operation.get("$op").and_then(Value::as_str) {
+        Some("set" | "add") => operation.get("value"),
+        Some(_) => None,
+        None => Some(operation),
+    };
+    replacement.is_some_and(|v| at_pointer(v, &format!("/{}", suffix.replace('.', "/")), &|_| true))
 }
 
 #[cfg(test)]
@@ -188,41 +182,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn owning_context_distinguishes_message_object_and_signed_payload() {
-        let value = json!({"track_name": "discussion"});
-        assert_eq!(
-            forbidden_wire_violation("materialized_object", "message.schema.json", &value)
-                .unwrap()
-                .id,
-            "track_name"
-        );
-        assert!(
-            forbidden_wire_violation(
-                "event_payload",
-                "event-payload.schema.json#/$defs/message_create_payload",
-                &value
-            )
-            .is_none()
-        );
-        assert!(
-            forbidden_wire_violation(
-                "materialized_object",
-                "message.schema.json",
-                &json!({"metadata": {"track_name": "custom"}})
-            )
-            .is_none()
-        );
+    fn sidecar_binding_exception_is_local_to_the_metadata_member() {
+        let schema = "event-payload.schema.json#/$defs/message_create_payload";
+        for (value, rejected) in [
+            (json!({"metadata":{"sidecar_exchange_binding":{}}}), false),
+            (
+                json!({"metadata":{"fields":{"sidecar_exchange_binding":{}}}}),
+                true,
+            ),
+            (json!({"metadata":{"fields":{"custom":true}}}), false),
+        ] {
+            assert_eq!(
+                forbidden_wire_violation("event_payload", schema, &value).is_some(),
+                rejected
+            );
+        }
     }
 
     #[test]
     fn payload_scope_guards_are_generated_for_all_kinds() {
-        assert!(
-            validate_event_payload_forbidden_fields(
-                &crate::EventKind::MessageCreate,
-                &json!({"message_id": "forbidden"})
-            )
-            .is_err()
-        );
         assert!(
             validate_event_payload_forbidden_fields(
                 &crate::EventKind::StrandCreate,
@@ -237,62 +215,47 @@ mod tests {
             )
             .is_ok()
         );
-        assert!(
-            forbidden_wire_violation(
-                "schema_instance",
-                "key-backup.schema.json",
-                &json!({"encryption": {"kdf": {"parameters": {"hash": "SHA256"}}}})
-            )
-            .is_some()
-        );
-        assert!(
-            forbidden_wire_violation(
-                "schema_instance",
-                "key-backup.schema.json",
-                &json!({"other": {"hash": "SHA256"}})
-            )
-            .is_none()
-        );
+        for patch in [
+            json!({"fields.rank":"a"}),
+            json!({"fields":{"$op":"set","value":{"rank":"a"}}}),
+        ] {
+            assert!(
+                validate_event_payload_forbidden_fields(
+                    &crate::EventKind::RelationUpdate,
+                    &json!({"patch":patch})
+                )
+                .is_err()
+            );
+        }
     }
 
     #[test]
-    fn dotted_payload_entries_match_exactly_and_cover_descendants() {
-        assert!(forbidden_wire_path_hard_reject(
-            "strand_payload",
-            "metadata.fields.status"
+    fn placement_requires_the_position_authority() {
+        for name in ["board_space_id", "list_space_id", "rank"] {
+            let fields = json!({(name):"value"});
+            assert!(
+                validate_event_payload_forbidden_fields(
+                    &crate::EventKind::StrandCreate,
+                    &json!({"object":{"metadata":{"fields":fields}}})
+                )
+                .is_err()
+            );
+            assert!(forbidden_patch_entry(
+                &crate::EventKind::StrandUpdate,
+                "metadata.fields",
+                &fields
+            ));
+        }
+        assert!(forbidden_patch_entry(
+            &crate::EventKind::SpaceUpdate,
+            "fields.rank",
+            &json!(1)
         ));
-        assert!(forbidden_wire_path_hard_reject(
-            "strand_payload",
-            "metadata.fields.status.detail"
+        assert!(!forbidden_patch_entry(
+            &crate::EventKind::SpaceUpdate,
+            "rank",
+            &json!(1)
         ));
-        assert!(!forbidden_wire_path_hard_reject(
-            "strand_payload",
-            "metadata.fields.jira_status"
-        ));
-        assert!(!forbidden_wire_path_hard_reject(
-            "strand_payload",
-            "metadata.title"
-        ));
-        // An ancestor of a registered path is not itself registered; callers
-        // that accept a whole-object set value must descend into it.
-        assert!(!forbidden_wire_path_hard_reject(
-            "strand_payload",
-            "metadata.fields"
-        ));
-    }
-
-    #[test]
-    fn patch_prefixed_entries_match_the_bare_path() {
-        assert!(forbidden_wire_path_hard_reject(
-            "strand_patch_payload",
-            "stage"
-        ));
-        assert!(forbidden_wire_path_hard_reject(
-            "strand_patch_payload",
-            "metadata.fields.assignee"
-        ));
-        // Contexts are pinned: a name forbidden in one context may be legal
-        // in another.
     }
 
     #[test]

@@ -55,7 +55,7 @@ impl TryFrom<SpacePatchPayloadWire> for SpacePatchPayload {
 impl SpacePatchPayload {
     pub fn validate(&self) -> Result<()> {
         validate_patch_semantic_safety(&self.patch)?;
-        for (path, _) in self.patch.iter() {
+        for (path, operation) in self.patch.iter() {
             let root = path.split('.').next().unwrap_or(path);
             if !matches!(
                 root,
@@ -69,7 +69,12 @@ impl SpacePatchPayload {
                     | "avatar_blob_ref"
                     | "encrypted_metadata"
             ) || reducer_managed_patch_reason("space", path).is_some()
-                || forbidden_wire::forbidden_wire_path_hard_reject("space_patch_payload", path)
+                || forbidden_wire::forbidden_patch_entry(
+                    &arkret_wire::EventKind::SpaceUpdate,
+                    path,
+                    &serde_json::to_value(operation)
+                        .map_err(|err| WireError::Protocol(err.to_string()))?,
+                )
             {
                 return Err(WireError::Protocol(format!(
                     "Space update patch path is forbidden: {path}"
