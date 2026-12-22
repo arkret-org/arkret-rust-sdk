@@ -81,6 +81,13 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
             },
             ForbiddenWireSelector {
                 document_kind: "schema_instance",
+                schema_ref: "event-payload.schema.json#/$defs/relation_replace_payload",
+                instance_pointer: "/relation",
+                except_instance_pointer: None,
+                match_kind: "root",
+            },
+            ForbiddenWireSelector {
+                document_kind: "schema_instance",
                 schema_ref: "event-payload.schema.json#/$defs/relation_update_payload",
                 instance_pointer: "",
                 except_instance_pointer: None,

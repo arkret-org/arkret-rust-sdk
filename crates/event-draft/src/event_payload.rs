@@ -365,7 +365,7 @@ event_payload_accessors! {
         event_spec::MessageRedact => (as_message_redact, MessageRedactPayload),
         event_spec::ReactionAdd => (as_reaction_add, ReactionPayload),
         event_spec::ReactionRemove => (as_reaction_remove, ReactionRemovePayload, ReactionRemovePayload::validate),
-        event_spec::StrandCreate => (as_strand_create, StrandCreatePayload, StrandCreatePayload::validate_media),
+        event_spec::StrandCreate => (as_strand_create, StrandCreatePayload, StrandCreatePayload::validate),
         event_spec::StrandUpdate => (as_strand_update, StrandPatchPayload, StrandPatchPayload::validate),
         event_spec::StrandStageSet => (as_strand_stage_set, StrandStageSetPayload),
         event_spec::StrandTracksUpdate => (as_strand_tracks_update, StrandPatchPayload, StrandPatchPayload::validate_tracks_update),

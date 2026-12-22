@@ -215,6 +215,22 @@ mod tests {
             )
             .is_ok()
         );
+        for kind in [
+            crate::EventKind::RelationCreate,
+            crate::EventKind::RelationReplace,
+        ] {
+            assert!(
+                validate_event_payload_forbidden_fields(
+                    &kind,
+                    &json!({"relation":{"fields":{"rank":"a"}}})
+                )
+                .is_err()
+            );
+            assert!(
+                validate_event_payload_forbidden_fields(&kind, &json!({"relation":{"rank":"a"}}))
+                    .is_ok()
+            );
+        }
         for patch in [
             json!({"fields.rank":"a"}),
             json!({"fields":{"$op":"set","value":{"rank":"a"}}}),

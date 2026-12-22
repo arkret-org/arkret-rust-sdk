@@ -99,7 +99,12 @@ pub struct StrandPatchPayload {
 }
 
 impl StrandCreatePayload {
-    pub fn validate_media(&self) -> Result<()> {
+    pub fn validate(&self) -> Result<()> {
+        if self.object.stage.is_some() || self.object.stage_changed_at.is_some() {
+            return Err(WireError::Protocol(
+                "Strand stage must be initialized by a stage transition".into(),
+            ));
+        }
         for block in self.object.content.iter().chain(
             self.object
                 .tracks
@@ -225,6 +230,27 @@ impl StrandPatchPayload {
         }
         self.patch.validate()?;
         for (path, op) in self.patch.iter() {
+            let root = path.split('.').next().unwrap_or(path);
+            if !(matches!(
+                root,
+                "schema_refs"
+                    | "agent_participation"
+                    | "metadata"
+                    | "encrypted_metadata"
+                    | "content"
+                    | "encrypted_content"
+            ) || matches!(
+                path.as_str(),
+                "topic"
+                    | "chat_rank"
+                    | "tracks.synthesis.content"
+                    | "tracks.synthesis.encrypted_content"
+            )) || arkret_wire::patch::reducer_managed_patch_reason("strand", path).is_some()
+            {
+                return Err(WireError::Protocol(format!(
+                    "Strand update patch path is forbidden: {path}"
+                )));
+            }
             if matches!(path.as_str(), "content" | "tracks.synthesis.content")
                 && let Some(value) = op.value()
             {
