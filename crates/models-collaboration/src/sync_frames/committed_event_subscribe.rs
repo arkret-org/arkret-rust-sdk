@@ -153,6 +153,79 @@ pub enum CommittedEventSubscribeFramePayload {
     Quarantined(QuarantinedPayload),
 }
 
+/// Original authority proof of the final commitment in one continuous segment.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnchoredStreamCommit {
+    pub stream_ref: StreamRef,
+    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    pub governance_generation: u64,
+    pub stream_position: u64,
+    pub commit_id: arkret_wire::StreamCommitId,
+    pub signature: arkret_wire::DetachedObjectSignature,
+}
+
+impl From<&arkret_wire::StreamCommit> for AnchoredStreamCommit {
+    fn from(commit: &arkret_wire::StreamCommit) -> Self {
+        Self {
+            stream_ref: commit.stream_ref.clone(),
+            governance_generation: commit.governance_generation,
+            stream_position: commit.stream_position,
+            commit_id: commit.commit_id.clone(),
+            signature: commit.signature.clone(),
+        }
+    }
+}
+
+impl From<&arkret_wire::StreamCommit> for SelfReadCommit {
+    fn from(c: &arkret_wire::StreamCommit) -> Self {
+        Self {
+            event_id: c.event_ref.clone(),
+            commit_id: c.commit_id.clone(),
+            stream_ref: c.stream_ref.clone(),
+            stream_position: c.stream_position,
+            previous_commit_id: c.previous_commit_ref.clone(),
+            governance_generation: c.governance_generation,
+            authority_ref: c.authority_ref.clone(),
+            committed_at: c.committed_at,
+            producer_signer_fact_digest: c.producer_signer_fact_digest.clone(),
+        }
+    }
+}
+
+impl SelfReadCommit {
+    /// Reattach only the original matching endpoint signature. This verifies
+    /// the content address; authentication remains with the authority verifier.
+    pub fn signed_terminal(
+        &self,
+        anchor: &AnchoredStreamCommit,
+    ) -> Result<arkret_wire::StreamCommit> {
+        if self.stream_ref != anchor.stream_ref
+            || self.stream_position != anchor.stream_position
+            || self.governance_generation != anchor.governance_generation
+            || self.commit_id != anchor.commit_id
+        {
+            return Err(protocol_error(
+                "segment tail does not match delivered commitment",
+            ));
+        }
+        let original = arkret_wire::StreamCommit {
+            event_ref: self.event_id.clone(),
+            commit_id: self.commit_id.clone(),
+            stream_ref: self.stream_ref.clone(),
+            stream_position: self.stream_position,
+            previous_commit_ref: self.previous_commit_id.clone(),
+            governance_generation: self.governance_generation,
+            authority_ref: self.authority_ref.clone(),
+            committed_at: self.committed_at,
+            producer_signer_fact_digest: self.producer_signer_fact_digest.clone(),
+            signature: anchor.signature.clone(),
+        };
+        original.validate_content_address()?;
+        Ok(original)
+    }
+}
+
 /// One frame of `ak.self.committed_event.stream.subscribe.v1`.
 // Field declaration order is byte-for-byte the `properties` order of
 // `committed-event-subscribe-frame.schema.json`.
@@ -190,6 +263,12 @@ pub struct CommittedEventSubscribeFrame {
         skip_serializing_if = "Option::is_none"
     )]
     pub stream_heads: Option<Vec<arkret_wire::CommitStreamHead>>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub anchored_stream_commits: Option<Vec<AnchoredStreamCommit>>,
 }
 
 /// What a terminal frame tells the client to do next.
@@ -254,6 +333,22 @@ impl CommittedEventSubscribeFrame {
                     != heads.len())
         {
             return Err(protocol_error("invalid checkpoint stream heads"));
+        }
+        if let Some(anchors) = &self.anchored_stream_commits {
+            let mut seen = std::collections::BTreeSet::new();
+            if !matches!(
+                self.kind,
+                CommittedEventSubscribeFrameKind::Checkpoint
+                    | CommittedEventSubscribeFrameKind::CatchupComplete
+            ) || self.stream_heads.is_some()
+                || !(1..=64).contains(&anchors.len())
+                || anchors.iter().any(|a| {
+                    a.stream_position > 9_007_199_254_740_991
+                        || !seen.insert((&a.stream_ref, a.stream_position))
+                })
+            {
+                return Err(protocol_error("invalid signed segment boundary"));
+            }
         }
         let has_stream = self.stream_ref.is_some();
         let has_cursor = self.cursor.is_some();
@@ -436,10 +531,20 @@ pub struct CommittedEventStreamTrace {
     first: bool,
     selected: Option<Vec<StreamRef>>,
     unanchored: u8,
+    require_originals: bool,
+    segments: Vec<Segment>,
+
     catchup_complete_seen: bool,
     resume_cursor: Option<String>,
     terminal: Option<CommittedEventSubscribeFrameKind>,
     rejected: bool,
+}
+
+#[derive(Clone, Debug)]
+struct Segment {
+    terminal: SelfReadCommit,
+    signature: Option<arkret_wire::DetachedObjectSignature>,
+    omitted: bool,
 }
 
 /// Why an events subscription trace was rejected.
@@ -485,6 +590,8 @@ impl CommittedEventStreamTrace {
             first: true,
             selected: None,
             unanchored: 0,
+            require_originals: false,
+            segments: Vec::new(),
             catchup_complete_seen: false,
             resume_cursor,
             terminal: None,
@@ -500,9 +607,102 @@ impl CommittedEventStreamTrace {
         trace
     }
 
+    pub fn require_originals(mut self, required: bool) -> Self {
+        self.require_originals = required;
+        self
+    }
+
+    /// Transport-level verification under the authenticated Station trust
+    /// model. Independent auditors use push_with_verifier for original proofs.
     pub fn push(
         &mut self,
         frame: &CommittedEventSubscribeFrame,
+    ) -> std::result::Result<(), CommittedEventStreamTraceError> {
+        self.push_with_verifier(frame, |_| Ok(()))
+    }
+
+    fn observe_segments(
+        &mut self,
+        frame: &CommittedEventSubscribeFrame,
+        verify: &mut impl FnMut(&arkret_wire::StreamCommit) -> Result<()>,
+    ) -> Result<()> {
+        use CommittedEventSubscribeFrameKind as Kind;
+        use CommittedEventSubscribeFramePayload as Payload;
+        if matches!(frame.kind, Kind::Checkpoint | Kind::CatchupComplete) {
+            let mut anchors = frame.anchored_stream_commits.iter().flatten();
+            for segment in self.segments.iter().filter(|s| s.omitted) {
+                let anchor = anchors
+                    .next()
+                    .ok_or_else(|| protocol_error("missing segment signature"))?;
+                if segment
+                    .signature
+                    .as_ref()
+                    .is_some_and(|signature| signature != &anchor.signature)
+                {
+                    return Err(protocol_error("segment changed a delivered signature"));
+                }
+                let original = segment.terminal.signed_terminal(anchor)?;
+                verify(&original)?;
+            }
+            if anchors.next().is_some() {
+                return Err(protocol_error("unexpected segment signature"));
+            }
+            self.segments.clear();
+            return Ok(());
+        }
+        let (terminal, signature) = match &frame.payload {
+            Some(Payload::CommittedEvent(view)) => {
+                let commit = view.commit();
+                commit.validate_content_address()?;
+                verify(commit)?;
+                (SelfReadCommit::from(commit), Some(commit.signature.clone()))
+            }
+            Some(Payload::Projection(view)) if !self.require_originals => {
+                view.commit().validate_content_address()?;
+                (view.commit().clone(), None)
+            }
+            Some(Payload::Projection(_)) => {
+                return Err(protocol_error("missing requested original"));
+            }
+            _ => return Ok(()),
+        };
+        if self
+            .selected
+            .as_ref()
+            .is_some_and(|s| !s.is_empty() && !s.contains(&terminal.stream_ref))
+        {
+            return Err(protocol_error("unselected stream"));
+        }
+        let mut omitted = signature.is_none();
+        if let Some(index) = self
+            .segments
+            .iter()
+            .rposition(|s| s.terminal.stream_ref == terminal.stream_ref)
+        {
+            let prior = &self.segments[index].terminal;
+            if terminal.stream_position != prior.stream_position + 1
+                || terminal.previous_commit_id.as_ref() != Some(&prior.commit_id)
+            {
+                return Err(protocol_error("discontinuous stream segment"));
+            }
+            if prior.governance_generation == terminal.governance_generation {
+                omitted |= self.segments.remove(index).omitted;
+            }
+        }
+        // Moving a continued segment to the back preserves terminal delivery
+        // order even when two streams interleave.
+        self.segments.push(Segment {
+            terminal,
+            signature,
+            omitted,
+        });
+        Ok(())
+    }
+
+    pub fn push_with_verifier(
+        &mut self,
+        frame: &CommittedEventSubscribeFrame,
+        mut verify: impl FnMut(&arkret_wire::StreamCommit) -> Result<()>,
     ) -> std::result::Result<(), CommittedEventStreamTraceError> {
         if self.rejected {
             return Err(CommittedEventStreamTraceError::TraceAlreadyRejected);
@@ -552,6 +752,7 @@ impl CommittedEventStreamTrace {
             || (frame.kind == Kind::CommittedEvent
                 && (frame.cursor.is_some() || self.unanchored >= 64))
             || (frame.kind == Kind::CatchupComplete && self.catchup_complete_seen)
+            || self.observe_segments(frame, &mut verify).is_err()
         {
             self.rejected = true;
             return Err(CommittedEventStreamTraceError::InvalidBoundary);
@@ -580,8 +781,7 @@ impl CommittedEventStreamTrace {
         }
         match frame.kind {
             CommittedEventSubscribeFrameKind::Checkpoint
-            | CommittedEventSubscribeFrameKind::CatchupComplete
-            | CommittedEventSubscribeFrameKind::Dropped => {
+            | CommittedEventSubscribeFrameKind::CatchupComplete => {
                 self.unanchored = 0;
                 self.resume_cursor = frame.cursor.clone()
             }
@@ -642,10 +842,63 @@ mod projection_tests {
         let checked: CommittedEventSubscribeFrame = serde_json::from_value(raw.clone()).unwrap();
         assert!(checked.read_projection(false).unwrap().is_some());
         assert!(checked.read_projection(true).is_err());
+        verify_checkpoint_boundaries(&checked);
         raw["payload"]["commit"]["governance_generation"] = serde_json::json!("4");
         let changed: CommittedEventSubscribeFrame = serde_json::from_value(raw.clone()).unwrap();
         assert!(changed.read_projection(false).is_err());
         raw["payload"]["commit"]["signature"] = serde_json::Value::Null;
         assert!(serde_json::from_value::<CommittedEventSubscribeFrame>(raw).is_err());
+    }
+
+    fn verify_checkpoint_boundaries(checked: &CommittedEventSubscribeFrame) {
+        let commit = checked.read_projection(false).unwrap().unwrap().commit();
+        let original=AnchoredStreamCommit {
+            stream_ref:commit.stream_ref.clone(),
+            governance_generation:commit.governance_generation,
+            stream_position:commit.stream_position,
+            commit_id:commit.commit_id.clone(),
+            signature:serde_json::from_value(serde_json::json!({
+                "verification_method":"did:web:example.org#sign",
+                "created_at":"2026-09-20T00:00:00.000Z",
+                "signature":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+            })).unwrap(),
+        };
+        let mut checkpoint: CommittedEventSubscribeFrame =
+            serde_json::from_value(serde_json::json!({
+                "kind":"checkpoint","cursor":"ak:cursor:YWJj"
+            }))
+            .unwrap();
+        let start = || CommittedEventStreamTrace::new(false, Some("ak:cursor:ZGVm".into()));
+        assert!(start().require_originals(true).push(checked).is_err());
+        let mut waiting = start();
+        waiting.push(checked).unwrap();
+        assert!(waiting.clone().finish().is_err());
+        assert!(waiting.clone().push(checked).is_err());
+        assert!(waiting.clone().push(&checkpoint).is_err());
+        checkpoint.anchored_stream_commits = Some(vec![original.clone(), original.clone()]);
+        assert!(checkpoint.validate().is_err());
+        checkpoint.anchored_stream_commits = Some(vec![original.clone()]);
+        assert!(start().push(&checkpoint).is_err());
+        let mut invalid = waiting.clone();
+        assert!(
+            invalid
+                .push_with_verifier(&checkpoint, |_| Err(protocol_error("unverified authority")))
+                .is_err()
+        );
+        assert_eq!(invalid.resume_cursor(), Some("ak:cursor:ZGVm"));
+        let mut wrong = checkpoint.clone();
+        wrong.anchored_stream_commits.as_mut().unwrap()[0].governance_generation += 1;
+        assert!(waiting.clone().push(&wrong).is_err());
+        let mut verified = false;
+        waiting
+            .push_with_verifier(&checkpoint, |tail| {
+                assert_eq!(&AnchoredStreamCommit::from(tail), &original);
+                verified = true;
+                Ok(())
+            })
+            .unwrap();
+        assert!(verified);
+        assert_eq!(waiting.resume_cursor(), checkpoint.cursor.as_deref());
+        waiting.finish().unwrap();
     }
 }

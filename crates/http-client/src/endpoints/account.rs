@@ -553,11 +553,15 @@ impl Client {
         accept: &str,
     ) -> Result<crate::request::PlannedRequest> {
         request.validate()?;
+        // The typed Account folder installs original CommittedEventView rows.
+        // Request their proofs before the first observation, including retries.
+        let mut request = request.clone();
+        request.include_authority_signatures.get_or_insert(true);
         let builder = self
             .request_unbounded(Operation::SelfAccountStreamSubscribeV1)?
             .header("accept", accept)
             .header("content-type", "application/json")
-            .body(arkret_canonical::canonical_json_bytes(request)?);
+            .body(arkret_canonical::canonical_json_bytes(&request)?);
         Ok(builder)
     }
 

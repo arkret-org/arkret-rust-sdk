@@ -537,7 +537,11 @@ fn account_subscribe_body_preserves_canonical_empty_filter_and_false() {
     let body = built.body().unwrap().as_bytes().unwrap();
     assert_eq!(
         body,
-        arkret_canonical::canonical_json_bytes(&request).unwrap()
+        arkret_canonical::canonical_json_bytes(&AccountSubscribeParameters {
+            include_authority_signatures: Some(true),
+            ..request.clone()
+        })
+        .unwrap()
     );
     let value: serde_json::Value = serde_json::from_slice(body).unwrap();
     assert_eq!(value["filter_replaced"], true);

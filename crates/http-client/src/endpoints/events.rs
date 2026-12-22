@@ -689,7 +689,8 @@ impl Client {
                 options.catchup,
                 options.after.clone(),
                 options.stream_refs.clone(),
-            ),
+            )
+            .require_originals(options.include_authority_signatures.unwrap_or(false)),
             failed: false,
         })
     }
@@ -851,6 +852,7 @@ mod tests {
         let frames = vec![
             Ok(CommittedEventSubscribeFrame {
                 stream_heads: None,
+                anchored_stream_commits: None,
                 kind: CommittedEventSubscribeFrameKind::Heartbeat,
                 stream_ref: None,
                 cursor: None,
@@ -859,6 +861,7 @@ mod tests {
             }),
             Ok(CommittedEventSubscribeFrame {
                 stream_heads: None,
+                anchored_stream_commits: None,
                 kind: CommittedEventSubscribeFrameKind::ResyncRequired,
                 stream_ref: None,
                 cursor: None,
@@ -867,6 +870,7 @@ mod tests {
             }),
             Ok(CommittedEventSubscribeFrame {
                 stream_heads: None,
+                anchored_stream_commits: None,
                 kind: CommittedEventSubscribeFrameKind::Heartbeat,
                 stream_ref: None,
                 cursor: None,
