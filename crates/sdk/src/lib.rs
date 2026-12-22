@@ -158,10 +158,10 @@ pub use arkret_mls::roster_authority::{
     MlsRemovalTargetsContext, VerifiedMlsRosterRecoveryRecord,
     mls_self_roster_authority_page_encoded_size, project_mls_self_roster_authority_page,
     project_mls_self_roster_authority_page_with_recovery, verified_sidecar_root_context,
-    verify_frozen_member_roster_prefix, verify_mls_claim_add_proposal,
-    verify_mls_member_roster_authority_pages, verify_mls_removal_targets,
-    verify_mls_roster_authority_manifest_signature, verify_mls_roster_authority_pages,
-    verify_mls_roster_authority_pages_with_recovery, verify_mls_self_roster_authority_pages,
+    verify_mls_claim_add_proposal, verify_mls_member_roster_authority_pages,
+    verify_mls_removal_targets, verify_mls_roster_authority_manifest_signature,
+    verify_mls_roster_authority_pages, verify_mls_roster_authority_pages_with_recovery,
+    verify_mls_self_roster_authority_pages,
 };
 pub use arkret_models_applet::applet::*;
 pub use arkret_models_applet::applet_audit_payload::*;

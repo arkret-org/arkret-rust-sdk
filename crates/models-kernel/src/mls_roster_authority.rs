@@ -43,18 +43,6 @@ pub struct MlsMemberRosterAuthorityReadRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub cursor: Option<String>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub installation_nonce: Option<String>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub full_manifest_digest: Option<Hash>,
 }
 
 impl MlsMemberRosterAuthorityReadRequestBody {
@@ -65,16 +53,6 @@ impl MlsMemberRosterAuthorityReadRequestBody {
         ) {
             return Err(WireError::Protocol(
                 "MLS member roster selectors are inconsistent".to_owned(),
-            ));
-        }
-        if self.installation_nonce.as_ref().is_some_and(|nonce| {
-            self.full_manifest_digest.is_some()
-                || nonce.len() != 43
-                || arkret_canonical::base64url::base64url_decode(nonce)
-                    .map_or(true, |bytes| bytes.len() != 32)
-        }) {
-            return Err(WireError::Protocol(
-                "invalid roster installation selector".into(),
             ));
         }
         if let Some(cursor) = &self.cursor {
@@ -96,8 +74,6 @@ impl MlsMemberRosterAuthorityReadRequestBody {
             target_epoch: self.target_epoch,
             caller_actor_id: self.caller_actor_id.clone(),
             cursor: self.cursor.clone(),
-            installation_nonce: self.installation_nonce.clone(),
-            full_manifest_digest: self.full_manifest_digest.clone(),
         }
     }
 }
@@ -119,18 +95,6 @@ pub struct MlsRosterAuthorityReadRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub cursor: Option<String>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub installation_nonce: Option<String>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub full_manifest_digest: Option<Hash>,
 }
 
 impl MlsRosterAuthorityReadRequestBody {
@@ -142,16 +106,6 @@ impl MlsRosterAuthorityReadRequestBody {
         {
             return Err(WireError::Protocol(
                 "MLS roster request selectors are inconsistent".to_owned(),
-            ));
-        }
-        if self.installation_nonce.as_ref().is_some_and(|nonce| {
-            self.full_manifest_digest.is_some()
-                || nonce.len() != 43
-                || arkret_canonical::base64url::base64url_decode(nonce)
-                    .map_or(true, |bytes| bytes.len() != 32)
-        }) {
-            return Err(WireError::Protocol(
-                "invalid roster installation selector".into(),
             ));
         }
         if let Some(cursor) = &self.cursor {
@@ -384,57 +338,12 @@ impl MlsRosterAuthorityManifest {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MlsRosterInstallationManifest {
-    pub installation_nonce: String,
-    pub full_manifest_digest: Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub governance_generation: u64,
-    pub target_ratchet_tree_ref: BlobRef,
-    pub total_record_count: u64,
-    pub page_count: u64,
-    pub records_digest: Hash,
-    pub signature: KeyOperationSignature,
-}
-impl MlsRosterInstallationManifest {
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        signing_bytes(self, b"ak.mls_roster_installation_manifest.v1\n")
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum MlsRosterInstallationPurpose {
-    Genesis,
-    ActiveEndpoint,
-    Dependency,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MlsRosterInstallationSource {
-    pub record_index: u64,
-    pub purpose: MlsRosterInstallationPurpose,
-}
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MlsRosterInstallation {
-    pub manifest: MlsRosterInstallationManifest,
-    pub sources: Vec<MlsRosterInstallationSource>,
-}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MlsRosterAuthorityReadResponseBody {
     pub manifest: MlsRosterAuthorityManifest,
     pub page_index: u64,
     pub records: Vec<MlsRosterRecord>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub installation: Option<MlsRosterInstallation>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -452,71 +361,15 @@ pub struct MlsRosterAuthorityReadResponseBody {
 
 impl MlsRosterAuthorityReadResponseBody {
     pub fn selected_page_count(&self) -> u64 {
-        self.installation
-            .as_ref()
-            .map_or(self.manifest.page_count, |selection| {
-                selection.manifest.page_count
-            })
+        self.manifest.page_count
     }
 
     pub fn validate_selection(&self, request: &MlsRosterAuthorityReadRequestBody) -> Result<()> {
         self.validate_continuation()?;
-        if self
-            .installation
-            .as_ref()
-            .map(|selection| &selection.manifest.installation_nonce)
-            != request.installation_nonce.as_ref()
-        {
-            return Err(WireError::Protocol(
-                "MLS response differs from the requested roster view".into(),
-            ));
-        }
-        if let Some(full_digest) = self
-            .installation
-            .as_ref()
-            .map(|selection| &selection.manifest.full_manifest_digest)
-            .or(request.full_manifest_digest.as_ref())
-            && full_digest.as_str()
-                != arkret_canonical::canonical_sha256(&self.manifest)
-                    .map_err(|err| WireError::Protocol(err.to_string()))?
-        {
-            return Err(WireError::Protocol(
-                "MLS roster is not the selected signed manifest".into(),
-            ));
-        }
-        Ok(())
+        self.manifest.validate_for_request(request)
     }
 
     pub fn validate_continuation(&self) -> Result<()> {
-        if let Some(installation) = &self.installation {
-            let sources = &installation.sources;
-            if sources.is_empty()
-                || sources.len() > 256
-                || sources.len() != self.records.len()
-                || sources
-                    .windows(2)
-                    .any(|pair| pair[0].record_index >= pair[1].record_index)
-                || sources
-                    .iter()
-                    .any(|source| source.record_index >= self.manifest.total_record_count)
-                || self.page_index >= installation.manifest.page_count
-                || installation.manifest.total_record_count == 0
-                || installation.manifest.total_record_count > self.manifest.total_record_count
-                || installation.manifest.page_count
-                    < installation.manifest.total_record_count.div_ceil(256)
-                || installation.manifest.page_count > installation.manifest.total_record_count
-                || installation.manifest.signature.kid != self.manifest.signature.kid
-                || sources.iter().any(|source| {
-                    (source.record_index == 0)
-                        != (source.purpose == MlsRosterInstallationPurpose::Genesis)
-                })
-                || (self.page_index == 0 && sources[0].record_index != 0)
-            {
-                return Err(WireError::Protocol(
-                    "invalid MLS roster installation sources".into(),
-                ));
-            }
-        }
         if self.has_more != self.next_cursor.is_some() {
             return Err(WireError::Protocol(
                 "MLS roster has_more must agree with next_cursor".to_owned(),

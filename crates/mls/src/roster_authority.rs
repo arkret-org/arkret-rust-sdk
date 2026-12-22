@@ -296,16 +296,7 @@ pub fn verify_mls_roster_authority_pages_with_recovery(
         governance_resolution,
     )?;
     first.validate_selection(request)?;
-    if let Some(installation) = &first.installation {
-        verify_station_signature(
-            expected_governance_station,
-            first.manifest.issued_at,
-            &installation.manifest.signature,
-            &installation.manifest.signing_bytes()?,
-            governance_resolution,
-        )?;
-    }
-    verify_roster_page_set(pages, true, |record| {
+    verify_roster_page_set(pages, |record| {
         if matches!(record, MlsRosterRecord::Recovery { .. }) {
             checked_recovery_key(
                 record,
@@ -336,22 +327,15 @@ pub fn verify_mls_roster_authority_pages_with_recovery(
 
 fn verify_roster_page_set(
     pages: &[MlsRosterAuthorityReadResponseBody],
-    complete: bool,
     mut verify_add: impl FnMut(&MlsRosterRecord) -> Result<(), WireError>,
 ) -> Result<(), WireError> {
     let first = pages
         .first()
         .ok_or_else(|| WireError::Protocol("MLS roster has no pages".into()))?;
-    let view = first.installation.as_ref().map(|v| &v.manifest);
-    let (expected_records, expected_digest) = view.map_or(
-        (
-            first.manifest.total_record_count,
-            &first.manifest.records_digest,
-        ),
-        |selection| (selection.total_record_count, &selection.records_digest),
-    );
+    let expected_records = first.manifest.total_record_count;
+    let expected_digest = &first.manifest.records_digest;
     let page_count = first.selected_page_count();
-    if pages.len() as u64 > page_count || (complete && pages.len() as u64 != page_count) {
+    if pages.len() as u64 != page_count {
         return Err(WireError::Protocol(
             "MLS roster page count mismatch".to_owned(),
         ));
@@ -359,14 +343,11 @@ fn verify_roster_page_set(
     let manifest_bytes = arkret_canonical::canonical_json_bytes(&first.manifest)
         .map_err(|error| WireError::Protocol(error.to_string()))?;
     let mut records = Vec::new();
-    let mut projected = Vec::new();
-    let mut previous_source = None;
     for (index, page) in pages.iter().enumerate() {
         page.validate_continuation()?;
         let response_bytes = arkret_canonical::canonical_json_bytes(page)
             .map_err(|error| WireError::Protocol(error.to_string()))?;
-        if page.installation.as_ref().map(|v| &v.manifest) != view
-            || page.page_index != index as u64
+        if page.page_index != index as u64
             || arkret_canonical::canonical_json_bytes(&page.manifest)
                 .map_err(|error| WireError::Protocol(error.to_string()))?
                 != manifest_bytes
@@ -379,41 +360,15 @@ fn verify_roster_page_set(
                 "MLS roster page is missing, reordered or from another cut".to_owned(),
             ));
         }
-        if let Some(installation) = &page.installation {
-            for (source, record) in installation.sources.iter().zip(&page.records) {
-                if previous_source.is_some_and(|index| source.record_index <= index) {
-                    return Err(roster_error(
-                        "MLS installation sources must preserve full roster order",
-                    ));
-                }
-                previous_source = Some(source.record_index);
-                projected.push((
-                    page.page_index,
-                    source.record_index,
-                    &source.purpose,
-                    record,
-                ));
-            }
-        }
         records.extend(page.records.iter());
     }
     let record_count = records.len() as u64;
-    let is_complete = pages.len() as u64 == page_count;
-    if (is_complete && record_count != expected_records)
-        || (!is_complete && record_count >= expected_records)
-    {
+    if record_count != expected_records {
         return Err(roster_error("MLS roster record count mismatch"));
     }
-    if is_complete {
-        let digest = if view.is_some() {
-            arkret_canonical::canonical_sha256(&projected)
-        } else {
-            arkret_canonical::canonical_sha256(&records)
-        }
-        .map_err(roster_error)?;
-        if digest != expected_digest.as_str() {
-            return Err(roster_error("MLS roster record digest mismatch"));
-        }
+    let digest = arkret_canonical::canonical_sha256(&records).map_err(roster_error)?;
+    if digest != expected_digest.as_str() {
+        return Err(roster_error("MLS roster record digest mismatch"));
     }
     let mut seen_claims = std::collections::BTreeSet::new();
     let mut previous_add: Option<(u64, u64, EventId, u64, ActorId)> = None;
@@ -605,7 +560,9 @@ fn station_signing_key(
 mod tests;
 
 mod installation;
-pub use installation::{MlsRosterInstallationProjection, replay_mls_roster_installation};
+pub use installation::{
+    MlsRosterInstallationProjection, ReplayPurpose, ReplaySource, replay_mls_roster_installation,
+};
 mod historical;
 pub use historical::{
     MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,

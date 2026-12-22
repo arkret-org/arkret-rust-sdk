@@ -275,8 +275,6 @@ fn manifest() -> (
     let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
     let scope = ScopeRef::Realm { realm_id };
     let request = MlsRosterAuthorityReadRequestBody {
-        installation_nonce: None,
-        full_manifest_digest: None,
         effective_scope: scope,
         genesis_event_ref: event(),
         target_commit_event_ref: event(),
@@ -632,7 +630,6 @@ pub(super) fn signed_two_page_roster() -> (
     let pages = vec![
         MlsRosterAuthorityReadResponseBody {
             endpoint_auth_bundles: Vec::new(),
-            installation: None,
             manifest: manifest.clone(),
             page_index: 0,
             records: vec![records[0].clone()],
@@ -641,7 +638,6 @@ pub(super) fn signed_two_page_roster() -> (
         },
         MlsRosterAuthorityReadResponseBody {
             endpoint_auth_bundles: vec![entry],
-            installation: None,
             manifest,
             page_index: 1,
             records: vec![records[1].clone()],
@@ -657,8 +653,6 @@ fn roster_requests_and_signed_pages_share_the_opaque_cursor_bound() {
     let (mut request, mut pages, _) = signed_two_page_roster();
     let mut member =
         arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
-            installation_nonce: None,
-            full_manifest_digest: None,
             effective_scope: request.effective_scope.clone(),
             target_commit_event_ref: request.target_commit_event_ref.clone(),
             target_epoch: request.target_epoch,
@@ -721,8 +715,6 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
     verify_mls_self_roster_authority_pages(&projected, &request, governance, head).unwrap();
     let member =
         arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody {
-            installation_nonce: None,
-            full_manifest_digest: None,
             effective_scope: request.effective_scope.clone(),
             target_commit_event_ref: request.target_commit_event_ref.clone(),
             target_epoch: request.target_epoch,
@@ -733,19 +725,27 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
         verify_mls_member_roster_authority_pages(&projected, &member).unwrap(),
         request
     );
-    // A durable history prefix binds the frozen full manifest, but the
-    // ordinary complete-roster verifier must never install that prefix.
-    let mut frozen = member.clone();
-    frozen.full_manifest_digest = Some(
-        Hash::new(arkret_canonical::canonical_sha256(&projected[0].roster.manifest).unwrap())
-            .unwrap(),
-    );
-    verify_frozen_member_roster_prefix(&projected[..1], &frozen).unwrap();
-    assert!(verify_mls_member_roster_authority_pages(&projected[..1], &frozen).is_err());
-    verify_frozen_member_roster_prefix(&projected, &frozen).unwrap();
-    assert!(verify_frozen_member_roster_prefix(&projected[1..], &frozen).is_err());
-    frozen.full_manifest_digest = Some(Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap());
-    assert!(verify_frozen_member_roster_prefix(&projected[..1], &frozen).is_err());
+    assert!(verify_mls_member_roster_authority_pages(&projected[..1], &member).is_err());
+    assert!(verify_mls_member_roster_authority_pages(&projected[1..], &member).is_err());
+    for field in ["installation_nonce", "full_manifest_digest"] {
+        let mut legacy = serde_json::to_value(&member).unwrap();
+        legacy[field] = serde_json::json!(if field == "installation_nonce" {
+            arkret_canonical::base64url_encode([7; 32])
+        } else {
+            arkret_canonical::canonical_sha256(&projected[0].roster.manifest).unwrap()
+        });
+        assert!(
+            serde_json::from_value::<
+                arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+            >(legacy.clone())
+            .is_err()
+        );
+        legacy["genesis_event_id"] = serde_json::to_value(&request.genesis_event_ref).unwrap();
+        assert!(serde_json::from_value::<MlsRosterAuthorityReadRequestBody>(legacy).is_err());
+    }
+    let mut legacy = serde_json::to_value(&projected[0].roster).unwrap();
+    legacy["installation"] = serde_json::json!({});
+    assert!(serde_json::from_value::<MlsRosterAuthorityReadResponseBody>(legacy).is_err());
 
     let mut unexpected_genesis = serde_json::to_value(&member).unwrap();
     unexpected_genesis["genesis_event_id"] =

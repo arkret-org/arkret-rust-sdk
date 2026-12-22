@@ -6,19 +6,32 @@ use arkret_models_kernel::mls_group_state_material::{
     MlsGroupStateMaterialResponseBody, MlsMemberGroupStateMaterialReadRequestBody,
 };
 use arkret_models_kernel::mls_roster_authority::{
-    MlsRosterAuthorityManifest, MlsRosterAuthorityReadRequestBody,
-    MlsRosterInstallationPurpose as Purpose, MlsRosterInstallationSource as Source,
-    MlsRosterRecord,
+    MlsRosterAuthorityManifest, MlsRosterAuthorityReadRequestBody, MlsRosterRecord,
 };
 use arkret_wire::{CommittedEventFullView, MlsReplacedLeaf};
 
 use crate::{MlsGovernanceBindingPublicState, MlsPublicGroupTracker, MlsPublicHandshakeTransition};
 
+/// Local audit metadata derived from the complete verified history. These
+/// positions have no wire representation and cannot authorize installation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ReplayPurpose {
+    Genesis,
+    ActiveEndpoint,
+    Dependency,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReplaySource {
+    pub record_index: u64,
+    pub purpose: ReplayPurpose,
+}
+
 #[derive(Clone, Debug)]
 pub struct MlsRosterInstallationProjection {
     pub governance_generation: u64,
     pub target_ratchet_tree_ref: arkret_wire::BlobRef,
-    pub sources: Vec<Source>,
+    pub sources: Vec<ReplaySource>,
 }
 
 fn unavailable() -> String {
@@ -417,14 +430,14 @@ pub fn replay_mls_roster_installation(
     }
     let sources = needed
         .into_iter()
-        .map(|index| Source {
+        .map(|index| ReplaySource {
             record_index: index as u64,
             purpose: if index == 0 {
-                Purpose::Genesis
+                ReplayPurpose::Genesis
             } else if active.contains(&index) {
-                Purpose::ActiveEndpoint
+                ReplayPurpose::ActiveEndpoint
             } else {
-                Purpose::Dependency
+                ReplayPurpose::Dependency
             },
         })
         .collect();
