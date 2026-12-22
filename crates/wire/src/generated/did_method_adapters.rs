@@ -5,10 +5,7 @@
 
 /// Method-history evidence kinds, keyed the way the registry keys them.
 ///
-/// `adapter_version` is not a wire member: review 2026-09-02-1951 A8 deleted
-/// it from every method-history evidence carrier because the registry already
-/// fixes one adapter version per evidence kind. Producers and verifiers each
-/// recompute it from `evidence_kind` through this table.
+/// Each evidence kind determines the adapter version used by both parties.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DidMethodEvidenceKind {
     DidKeyExpansion,

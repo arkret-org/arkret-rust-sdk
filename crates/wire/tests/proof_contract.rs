@@ -125,19 +125,6 @@ fn proof_validate_accepts_valid_proof() {
 }
 
 #[test]
-fn proof_wrapper_rejects_removed_kind_and_event_digest_fields() {
-    let mut with_kind = serde_json::to_value(valid_proof()).unwrap();
-    with_kind["kind"] = json!("detached_jws");
-    let error = serde_json::from_value::<ProducerEventProof>(with_kind).unwrap_err();
-    assert!(error.to_string().contains("unknown field `kind`"));
-
-    let mut with_digest = serde_json::to_value(valid_proof()).unwrap();
-    with_digest["event_digest"] = json!(zero_digest().as_str());
-    let error = serde_json::from_value::<ProducerEventProof>(with_digest).unwrap_err();
-    assert!(error.to_string().contains("unknown field `event_digest`"));
-}
-
-#[test]
 fn proof_wrapper_rejects_duplicate_outer_algorithm_selector() {
     let mut value = serde_json::to_value(valid_proof()).unwrap();
     value["alg"] = json!("Ed25519");

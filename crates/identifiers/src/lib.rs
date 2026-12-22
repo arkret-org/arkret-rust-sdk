@@ -671,7 +671,7 @@ id_type!(
 // `registry/id-kind-registry.json`; `arkret-schema` fails closed in both
 // directions.
 declare_uuid_id_kinds! {
-    // AKP-0008/0009 (spec head 37ce729) — Agent auxiliary typed ids.
+    // Agent auxiliary typed ids.
     // `agent_id` business references use the stable `DidCoreId`; full Agent
     // DIDs remain confined to registration and method-resolution evidence.
     // RTC call participant id (id-kind-registry kind `rtc_participant`).

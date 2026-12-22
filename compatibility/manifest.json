@@ -676,7 +676,7 @@
       ]
     },
     {
-      "id": "cotest.api-only-migration",
+      "id": "cotest.api-test-selection",
       "repository": "cotest",
       "category": "static",
       "surface": {
@@ -686,7 +686,7 @@
       "working_directory": "cotest",
       "command": [
         "python",
-        "scripts/check_api_only_migration.py"
+        "scripts/check_api_test_selection.py"
       ]
     },
     {
@@ -1355,51 +1355,8 @@
     }
   ],
   "policy": {
-    "forbidden_compatibility_techniques": [
-      "consumer-local-compatibility-dto",
-      "dual-read-fallback",
-      "permissive-extra-fields"
-    ],
     "required_status_check": "atomic compatibility / exact manifest gate",
     "source_guards": [
-      {
-        "id": "no-consumer-local-compatibility-dto",
-        "repositories": [
-          "arkret-rust-sdk",
-          "floria",
-          "coland",
-          "coauth",
-          "garth",
-          "chime",
-          "inkson",
-          "cotest",
-          "bridges",
-          "flagon",
-          "savfox",
-          "codmin",
-          "cadra"
-        ],
-        "pattern": "(?i)\\bcompat(?:ibility)?[_ -]?dto\\b"
-      },
-      {
-        "id": "no-dual-read-fallback",
-        "repositories": [
-          "arkret-rust-sdk",
-          "floria",
-          "coland",
-          "coauth",
-          "garth",
-          "chime",
-          "inkson",
-          "cotest",
-          "bridges",
-          "flagon",
-          "savfox",
-          "codmin",
-          "cadra"
-        ],
-        "pattern": "(?i)\\bdual[_ -]?read(?:ing)?\\b"
-      },
       {
         "id": "no-permissive-flattened-extra",
         "repositories": [

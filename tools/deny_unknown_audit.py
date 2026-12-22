@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Audit `#[serde(deny_unknown_fields)]` distribution against Spec openness.
 
-Enforces the unknown-field strictness policy (see cowork
-`2026-07-14-sdk-wire-strong-type-convergence.md`, section "2026-07-15 decision"):
+Enforces the unknown-field strictness policy:
 
   1. No `cfg`-gated `deny_unknown_fields` (runtime accept/reject must be
      identical in every build; environment may only change signal strength).
@@ -977,21 +976,6 @@ def validate(payload: dict[str, Any], allowlist: dict[str, dict[str, Any]]) -> l
     for key in sorted(set(allowlist) - seen):
         errors.append(f"stale deny allowlist entry (type no longer denies unknown fields): {key}")
     return errors
-
-
-def without_lines(inventory: dict[str, Any]) -> dict[str, Any]:
-    """Compare inventories by site identity and adjudication, not line number.
-
-    A site is keyed by file and Rust type; an unrelated edit that only shifts
-    its line is not drift.
-    """
-    return {
-        **inventory,
-        "entries": [
-            {name: value for name, value in entry.items() if name != "line"}
-            for entry in inventory.get("entries", [])
-        ],
-    }
 
 
 def main() -> int:

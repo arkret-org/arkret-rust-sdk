@@ -201,10 +201,7 @@ pub struct ResolutionMethodEvidenceBoundary {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 /// `evidence_kind` is the only adapter selector on the wire.
 ///
-/// Review 2026-09-02-1951 A8 deleted `adapter_version` from all three carriers:
-/// `did-method-adapter-registry.json` fixes exactly one adapter version per
-/// evidence kind, so echoing it let a producer state a pair the registry does
-/// not contain. Read it through [`Self::adapter_version`] instead.
+/// [`Self::adapter_version`] resolves the version registered for the evidence kind.
 pub enum ResolutionMethodHistoryEvidence {
     WebvhLog {
         boundary: ResolutionMethodEvidenceBoundary,

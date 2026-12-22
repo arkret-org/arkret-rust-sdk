@@ -54,7 +54,6 @@ pub enum EventEffectOwnership {
     DurableFactNoCurrentProjection,
     PrivateServiceEffect,
     AuthorityCommitEffect,
-    OwnedGap,
 }
 
 /// Local implementation metadata; these fields are never serialized into an Event.
@@ -64,8 +63,6 @@ pub struct EventEffectDescriptor {
     pub state_families: &'static [&'static str],
     pub service_contract_id: Option<&'static str>,
     pub defined_in: Option<&'static str>,
-    pub owner_report: Option<&'static str>,
-    pub closure_condition: Option<&'static str>,
 }
 
 /// Registry metadata that is intrinsic to the producer Event.
@@ -2162,8 +2159,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.actor_private.effects.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2180,8 +2175,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["actor_profile", "actor_profile", "realm_actor_profile"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2198,8 +2191,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["actor_profile_realm_override"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2216,8 +2207,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["actor_profile", "actor_profile", "realm_actor_profile"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2234,8 +2223,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["agent_action_approval", "agent_action_request_decision"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2252,8 +2239,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.actor_private.effects.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2270,8 +2255,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.actor_private.effects.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2288,8 +2271,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["agent_status"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2306,8 +2287,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["agent_interaction"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2324,8 +2303,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["agent_key", "agent_key"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2342,8 +2319,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["agent_key", "agent_key"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2360,8 +2335,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.actor_private.effects.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2376,8 +2349,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["agent_status"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2397,8 +2368,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2413,8 +2382,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["agent_status"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2431,8 +2398,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/extensions/applet-integration.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2449,8 +2414,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["applet_registration"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2465,8 +2428,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/discovery/read-receipts.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2483,8 +2444,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/identity/account-lifecycle.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2499,8 +2458,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["call_state"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2522,8 +2479,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2547,8 +2502,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2565,8 +2518,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["capability_grant"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2583,8 +2534,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["capability_grant"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2601,8 +2550,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["capability_grant"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2619,8 +2566,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["consent"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2637,8 +2582,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.contact.admission.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2655,8 +2598,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.contact.admission.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2673,8 +2614,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.contact.admission.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2691,8 +2630,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.contact.admission.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2709,8 +2646,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.contact.admission.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2731,8 +2666,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2749,8 +2682,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.actor_private.effects.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2767,8 +2698,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["device_generation"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2786,8 +2715,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2804,8 +2731,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["direct_conversation_binding"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2820,8 +2745,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["identity_accountability"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2838,8 +2761,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["identity_resolution"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2854,8 +2775,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["invite_lifecycle", "member_state", "invite_live_target"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2870,8 +2789,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["invite_lifecycle", "invite_live_target"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2890,8 +2807,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2906,8 +2821,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["invite_lifecycle", "invite_live_target"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2927,8 +2840,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2945,8 +2856,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["member_identity_updates"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2961,8 +2870,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["member_state"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2977,8 +2884,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["message_revision"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -2993,8 +2898,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["object_redaction"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3009,8 +2912,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["message_revision"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3027,8 +2928,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["mimi_room_binding"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3043,8 +2942,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["mls_group"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3059,8 +2956,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["mls_group"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3077,8 +2972,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/crypto-media/content-history.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3095,8 +2988,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/crypto-media/content-history.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3113,8 +3004,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/crypto-media/content-history.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3131,8 +3020,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["moderation_state"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3149,8 +3036,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["moderation_state"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3167,8 +3052,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["moderation_state"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3183,8 +3066,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["pin"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3199,8 +3080,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["pin"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3215,8 +3094,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["pin"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3233,8 +3110,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["policy_action", "policy_action"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3251,8 +3126,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["policy"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3267,8 +3140,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/models/content-types.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3283,8 +3154,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["message_reactions"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3301,8 +3170,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["message_reactions"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3317,8 +3184,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.actor_private.effects.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3335,8 +3200,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_actor_recovery", "realm_actor_control"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3353,8 +3216,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_actor_control"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3379,8 +3240,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3397,8 +3256,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_actor_device_generation"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3420,8 +3277,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3442,8 +3297,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3460,8 +3313,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_actor_recovery"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3478,8 +3329,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_actor_status", "realm_actor_recovery"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3494,8 +3343,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_alias"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3510,8 +3357,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_archive"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3528,8 +3373,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_asset_privacy_policy"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3546,8 +3389,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_authority_root"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3571,8 +3412,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3589,8 +3428,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_set_default_strand"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3607,8 +3444,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_discovery"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3623,8 +3458,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_freeze"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3641,8 +3474,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_ghost_status"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3659,8 +3490,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_ghost_status"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3677,8 +3506,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_ghost_status"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3695,8 +3522,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: Some("ak.realm.governance_station_handoff.v1"),
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3711,8 +3536,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_history_access"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3729,8 +3552,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_join_rule"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3745,8 +3566,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_link"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3763,8 +3582,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_media_service"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3781,8 +3598,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_organization"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3799,8 +3614,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_authority_root"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3817,8 +3630,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_plaintext_visible_services"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3835,8 +3646,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_policy_bundle"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3851,8 +3660,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_preview_policy"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3867,8 +3674,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_profile"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3883,8 +3688,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_archive"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3899,8 +3702,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_schema"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3915,8 +3716,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_search_policy"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3933,8 +3732,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_tombstone"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3949,8 +3746,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_freeze"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3965,8 +3760,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_invite_link_use", "member_state"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -3984,8 +3777,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4000,8 +3791,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["realm_invite_link_lifecycle"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4024,8 +3813,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4042,8 +3829,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["relation"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4060,8 +3845,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["relation", "relation"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4078,8 +3861,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["relation"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4096,8 +3877,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["relation"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4112,8 +3891,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["rsvp"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4130,8 +3907,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["schema_definition"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4148,8 +3923,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["scope_read_receipt_policy"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4166,8 +3939,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/models/sidecar.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4184,8 +3955,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["sidecar_context"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4202,8 +3971,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/models/sidecar.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4220,8 +3987,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["sidecar_exchange_controls"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4238,8 +4003,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/models/sidecar.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4256,8 +4019,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &[],
             service_contract_id: None,
             defined_in: Some("zh/models/sidecar.md"),
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4274,8 +4035,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["space"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4290,8 +4049,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["space_parent", "space_parent", "space"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4306,8 +4063,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["space_parent"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4324,8 +4079,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["strand_position"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4342,8 +4095,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["space"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4360,8 +4111,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["space"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4376,8 +4125,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["space"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4394,8 +4141,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["strand", "calendar_schedule_source"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4410,8 +4155,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["strand", "calendar_schedule_source"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4426,8 +4169,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["strand_position", "strand_position"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4442,8 +4183,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["strand_position"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4460,8 +4199,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["strand", "calendar_schedule_source"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4478,8 +4215,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["strand", "calendar_schedule_source"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4496,8 +4231,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["strand", "calendar_schedule_source"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4512,8 +4245,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["strand", "calendar_schedule_source"],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
     EventKindDescriptor {
@@ -4536,8 +4267,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ],
             service_contract_id: None,
             defined_in: None,
-            owner_report: None,
-            closure_condition: None,
         }),
     },
 ];
@@ -4591,11 +4320,6 @@ mod tests {
                 EventEffectOwnership::DurableFactNoCurrentProjection => {
                     assert!(effect.state_families.is_empty());
                     assert!(effect.defined_in.is_some());
-                }
-                EventEffectOwnership::OwnedGap => {
-                    assert!(effect.state_families.is_empty());
-                    assert!(effect.owner_report.is_some());
-                    assert!(effect.closure_condition.is_some());
                 }
             }
             assert_eq!(

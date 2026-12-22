@@ -19,7 +19,7 @@ use crate::{Error, Result};
 mod ice;
 pub use ice::{IceConfig, verify_ice_config_outcome};
 
-// AKP-0010 media token exchange.
+// media token exchange.
 
 /// Validate that `expires_at - now` is within the spec TTL ceiling
 /// ([`MEDIA_TOKEN_TTL_MAX_SECS`](arkret_wire::MEDIA_TOKEN_TTL_MAX_SECS)).

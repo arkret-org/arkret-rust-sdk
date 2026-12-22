@@ -680,13 +680,6 @@
       "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
     },
     {
-      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmSchemaValue",
-      "schema_owners": [
-        "event-payload.schema.json#/$defs/realm_schema_payload"
-      ],
-      "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
       "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterSigningKey",
       "schema_owners": [
         "mls-roster-authority.schema.json#/$defs/roster_signing_key"

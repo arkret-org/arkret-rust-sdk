@@ -46,7 +46,7 @@ pub enum EventProductClass {
     Authz,
     Call,
     Consent,
-    /// AKP-0015 contact enhancement — contact-request lifecycle and the
+    /// contact enhancement — contact-request lifecycle and the
     /// direct-conversation Realm binding it produces.
     Contact,
     Device,

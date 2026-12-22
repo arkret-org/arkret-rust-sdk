@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::internal_prelude::*;
 
 impl ParticipantBinding {
-    /// AKP-0010 — schema id for the participant_binding signing envelope.
+    /// schema id for the participant_binding signing envelope.
     pub const SCHEMA: &'static str = "ak.media.participant_binding.v1";
 }
 

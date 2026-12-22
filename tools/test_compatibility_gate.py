@@ -124,34 +124,26 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
             with self.assertRaisesRegex(gate.CompatibilityError, '"kind": "type"'):
                 gate.run_checks(document, Path(temporary), {"static"}, set())
 
-    def test_source_guard_rejects_local_compatibility_dto(self) -> None:
+    def test_source_guard_scans_live_sources_and_skips_root_artifacts(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             workspace = Path(temporary)
-            source = workspace / "inkson" / "src" / "compat.rs"
+            source = workspace / "inkson" / "src" / "record.rs"
             source.parent.mkdir(parents=True)
-            source.write_text("pub struct CompatibilityDto {}\n", encoding="utf-8")
-            document = {
-                "repositories": {"inkson": {"checkout_path": "inkson"}},
-                "policy": {
-                    "source_guards": [
-                        {
-                            "id": "no-consumer-local-compatibility-dto",
-                            "repositories": ["inkson"],
-                            "pattern": r"(?i)\bcompat(?:ibility)?[_ -]?dto\b",
-                        }
-                    ]
-                },
-            }
-            with self.assertRaisesRegex(gate.CompatibilityError, "compatibility-dto"):
+            sample = "pub struct Record { #[serde(flatten)] extra: serde_json::Value }\n"
+            source.write_text(sample, encoding="utf-8")
+            document = copy.deepcopy(self.manifest)
+            for guard in document["policy"]["source_guards"]:
+                guard["repositories"] = ["inkson"]
+            with self.assertRaisesRegex(gate.CompatibilityError, "no-permissive-flattened-extra"):
                 gate.check_source_guards(document, workspace)
-            archived = workspace / "inkson/artifacts/evidence/source/compat.rs"
+            archived = workspace / "inkson/artifacts/evidence/source/record.rs"
             archived.parent.mkdir(parents=True)
             source.rename(archived)
             gate.check_source_guards(document, workspace)
             nested = workspace / "inkson/src/artifacts/live.rs"
             nested.parent.mkdir(parents=True)
-            nested.write_text("pub struct CompatibilityDto {}\n", encoding="utf-8")
-            with self.assertRaisesRegex(gate.CompatibilityError, "compatibility-dto"):
+            nested.write_text(sample, encoding="utf-8")
+            with self.assertRaisesRegex(gate.CompatibilityError, "no-permissive-flattened-extra"):
                 gate.check_source_guards(document, workspace)
 
     def test_runner_records_failure_continues_independent_and_blocks_dependents(self) -> None:

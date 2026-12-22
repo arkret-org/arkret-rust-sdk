@@ -35,7 +35,10 @@ pub struct Realm {
     )]
     pub owning_organization_ids: arkret_canonical::OptionalField<Vec<DidCoreId>>,
 
-    pub schema_refs: Vec<String>,
+    #[serde(
+        deserialize_with = "arkret_models_kernel::governance::realm_lifecycle::deserialize_realm_schema_refs"
+    )]
+    pub schema_refs: Vec<SchemaId>,
     #[serde(
         default,
         skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
@@ -119,7 +122,7 @@ impl Realm {
             agent_participation: None,
             max_authority_lifetime_ms: None,
             owning_organization_ids: Default::default(),
-            schema_refs: Vec::new(),
+            schema_refs: vec![SchemaId::RealmV1],
             fields: Default::default(),
             policy_id: None,
             preview_policy_id: None,

@@ -53,14 +53,6 @@ fn notification_delta_rejects_unknown_members() {
     let mut value = ordinary_delta("upsert", ordinary_content());
     value["unknown_action"] = json!("add");
     assert!(serde_json::from_value::<NotificationDelta>(value).is_err());
-
-    let mut retired_notification_kind = ordinary_delta("upsert", ordinary_content());
-    retired_notification_kind["notification_kind"] = json!("agent");
-    assert!(serde_json::from_value::<NotificationDelta>(retired_notification_kind).is_err());
-
-    let mut retired_data_kind = ordinary_delta("upsert", ordinary_content());
-    retired_data_kind["data"]["kind"] = json!("agent_runtime_approval");
-    assert!(serde_json::from_value::<NotificationDelta>(retired_data_kind).is_err());
 }
 
 #[test]

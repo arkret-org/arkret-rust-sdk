@@ -1,4 +1,4 @@
-//! PCR public blob dependency extraction tests (PCR coverage pagination was retired by spec 1020).
+//! PCR public blob dependency extraction tests.
 
 use arkret_event_draft::pcr_public_blob_dependencies;
 use arkret_wire::Event;

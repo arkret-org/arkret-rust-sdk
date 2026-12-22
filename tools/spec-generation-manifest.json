@@ -2240,20 +2240,6 @@
       ]
     },
     {
-      "generator": "rejected-profile-markers",
-      "outputs": [
-        "crates/wire/src/generated/rejected_profile_markers.rs"
-      ],
-      "owner": "arkret-wire",
-      "mode": "rejection-marker",
-      "artifacts": [
-        "registry/contract-registry.json"
-      ],
-      "provides": [
-        "RejectedProfileId"
-      ]
-    },
-    {
       "generator": "closed-models",
       "outputs": [
         "crates/models-collaboration/src/generated/consent_private_contracts.rs"

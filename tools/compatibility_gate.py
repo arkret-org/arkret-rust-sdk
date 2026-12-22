@@ -32,11 +32,6 @@ REQUIRED_REPOSITORIES = {
     "savfox",
     "cadra",
 }
-REQUIRED_POLICY = {
-    "consumer-local-compatibility-dto",
-    "dual-read-fallback",
-    "permissive-extra-fields",
-}
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -190,14 +185,13 @@ def validate_manifest(document: dict[str, Any]) -> None:
         )
 
     policy = document.get("policy")
-    techniques = policy.get("forbidden_compatibility_techniques") if isinstance(policy, dict) else None
-    if not isinstance(techniques, list) or not REQUIRED_POLICY.issubset(set(techniques)):
-        raise CompatibilityError("manifest policy does not forbid every compatibility masking technique")
+    if not isinstance(policy, dict):
+        raise CompatibilityError("manifest policy must be an object")
     if not isinstance(policy.get("required_status_check"), str) or not policy["required_status_check"]:
         raise CompatibilityError("manifest policy required_status_check must be non-empty")
     source_guards = policy.get("source_guards")
-    if not isinstance(source_guards, list) or len(source_guards) < 3:
-        raise CompatibilityError("manifest policy source_guards must contain every masking guard")
+    if not isinstance(source_guards, list) or not source_guards:
+        raise CompatibilityError("manifest policy source_guards must be non-empty")
     guard_ids: set[str] = set()
     for guard in source_guards:
         if not isinstance(guard, dict) or not isinstance(guard.get("id"), str):

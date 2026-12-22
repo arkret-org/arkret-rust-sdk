@@ -57,7 +57,6 @@ function Get-EffectMetadata {
         'durable_fact_no_current_projection' { @('kind', 'defined_in') }
         'private_service_effect' { @('kind', 'service_contract_id') }
         'authority_commit_effect' { @('kind', 'service_contract_id') }
-        'owned_gap' { @('kind', 'owner_report', 'closure_condition') }
         default { throw "$kind has unknown effect ownership '$($owner.kind)'" }
     }
     $actualKeys = @($owner.PSObject.Properties.Name)
@@ -73,7 +72,6 @@ function Get-EffectMetadata {
     if ($owner.kind -eq 'private_service_effect' -and $Row.reducer_input) { throw "$kind private service effect cannot be a shared reducer input" }
     if ($owner.kind -eq 'authority_commit_effect' -and ($Row.wire_scope -ne 'durable_event' -or !$Row.reducer_input)) { throw "$kind authority effect requires a durable reducer input" }
     if ($owner.kind -eq 'durable_fact_no_current_projection' -and $owner.defined_in -notmatch '^zh/.+\.md$') { throw "$kind durable fact must cite normative zh prose" }
-    if ($owner.kind -eq 'owned_gap' -and $owner.owner_report -notmatch '^cowork/tasks/spec-open/.+\.md$') { throw "$kind gap must cite its live specification owner" }
     if ($owner.kind -in @('private_service_effect', 'authority_commit_effect')) {
         $services = @($artifact.service_contracts | Where-Object { $_.contract_id -eq $owner.service_contract_id -and $_.status -eq 'active' })
         if ($services.Count -ne 1) { throw "$kind ownership service contract is not uniquely active" }
@@ -96,8 +94,6 @@ function Get-EffectMetadata {
         StateFamilies = '&[' + (($families | ForEach-Object { $_ | ConvertTo-Json -Compress }) -join ', ') + ']'
         ServiceContractId = ConvertTo-OptionString $owner.service_contract_id
         DefinedIn = ConvertTo-OptionString $owner.defined_in
-        OwnerReport = ConvertTo-OptionString $owner.owner_report
-        ClosureCondition = ConvertTo-OptionString $owner.closure_condition
     }
 }
 
@@ -169,7 +165,7 @@ Add-Line
 Add-Line '/// Non-wire classification of the registered effect owner.'
 Add-Line '#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]'
 Add-Line 'pub enum EventEffectOwnership {'
-foreach ($owner in @('TypedStateWriter', 'DurableFactNoCurrentProjection', 'PrivateServiceEffect', 'AuthorityCommitEffect', 'OwnedGap')) { Add-Line "    $owner," }
+foreach ($owner in @('TypedStateWriter', 'DurableFactNoCurrentProjection', 'PrivateServiceEffect', 'AuthorityCommitEffect')) { Add-Line "    $owner," }
 Add-Line '}'
 Add-Line
 Add-Line '/// Local implementation metadata; these fields are never serialized into an Event.'
@@ -179,8 +175,6 @@ Add-Line '    pub ownership: EventEffectOwnership,'
 Add-Line "    pub state_families: &'static [&'static str],"
 Add-Line "    pub service_contract_id: Option<&'static str>,"
 Add-Line "    pub defined_in: Option<&'static str>,"
-Add-Line "    pub owner_report: Option<&'static str>,"
-Add-Line "    pub closure_condition: Option<&'static str>,"
 Add-Line '}'
 Add-Line
 Add-Line '/// Registry metadata that is intrinsic to the producer Event.'
@@ -374,8 +368,6 @@ foreach ($entry in $entries) {
         Add-Line "            state_families: $($entry.Effect.StateFamilies),"
         Add-Line "            service_contract_id: $($entry.Effect.ServiceContractId),"
         Add-Line "            defined_in: $($entry.Effect.DefinedIn),"
-        Add-Line "            owner_report: $($entry.Effect.OwnerReport),"
-        Add-Line "            closure_condition: $($entry.Effect.ClosureCondition),"
         Add-Line '        }),'
     }
     Add-Line '    },'
@@ -423,11 +415,6 @@ Add-Line '    }'
                 EventEffectOwnership::DurableFactNoCurrentProjection => {
                     assert!(effect.state_families.is_empty());
                     assert!(effect.defined_in.is_some());
-                }
-                EventEffectOwnership::OwnedGap => {
-                    assert!(effect.state_families.is_empty());
-                    assert!(effect.owner_report.is_some());
-                    assert!(effect.closure_condition.is_some());
                 }
             }
             assert_eq!(serde_json::to_value(kind).unwrap(), serde_json::Value::String(kind.as_str().to_owned()));

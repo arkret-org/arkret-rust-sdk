@@ -86,7 +86,7 @@ fn non_empty_wire_strings_reject_empty_input() {
     assert!(OpaqueLocalId::new("").is_err());
     assert!(OpaqueLocalId::new("contains a space").is_err());
     assert!(OpaqueLocalId::new("a".repeat(129)).is_err());
-    assert!(OpaqueLocalId::new("agent_runtime_approval:request-1").is_ok());
+    assert!(OpaqueLocalId::new("approval:request-1").is_ok());
     assert!(MimiRoomUri::new("mimi://").is_err());
     assert!(MimiRoomUri::new("https://example.test/room").is_err());
     assert!(MimiUri::new("mimi://provider.example").is_ok());
@@ -191,7 +191,7 @@ fn non_empty_wire_strings_round_trip_as_strings() {
             "{rejected}"
         );
     }
-    let local_id = OpaqueLocalId::new("agent_pairing_request:request-1").unwrap();
+    let local_id = OpaqueLocalId::new("request:request-1").unwrap();
     assert_eq!(
         serde_json::from_str::<OpaqueLocalId>(&serde_json::to_string(&local_id).unwrap()).unwrap(),
         local_id

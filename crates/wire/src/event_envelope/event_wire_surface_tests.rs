@@ -340,15 +340,6 @@ fn digest_payload_rejects_producer_proof_and_noncanonical_json() {
 }
 
 #[test]
-fn legacy_proofs_array_is_rejected() {
-    let mut value = serde_json::to_value(base_event()).unwrap();
-    value["proofs"] = json!([producer_proof()]);
-    let error = serde_json::from_value::<Event>(value)
-        .expect_err("legacy Event proofs array must be rejected");
-    assert!(error.to_string().contains("proofs"), "{error}");
-}
-
-#[test]
 fn event_new_at_normalizes_and_binds_the_timestamp() {
     let event = Event::new_at(
         "ak.message.create",

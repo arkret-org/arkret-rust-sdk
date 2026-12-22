@@ -15,7 +15,7 @@ import json
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 TOOLS_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS_ROOT))
@@ -119,9 +119,6 @@ class SchemaIndex:
         elif isinstance(node, list):
             for index, value in enumerate(node):
                 self._walk(file, value, f"{pointer}/{index}", _document)
-
-    def def_names(self) -> Iterable[str]:
-        return self.by_def_name.keys()
 
     def resolve(self, pointer: str) -> tuple[Path, Any]:
         path, node = self.resolver.pointer_node(pointer)

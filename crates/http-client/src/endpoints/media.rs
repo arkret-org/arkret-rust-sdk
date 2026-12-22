@@ -64,7 +64,7 @@ impl Client {
             .await
     }
 
-    /// AKP-0010 — exchange a committed `session_focus` for a backend media
+    /// exchange a committed `session_focus` for a backend media
     /// token + `participant_binding` via
     /// `ak.self.call.media_token.exchange.issue.v1` (`POST /_arkret/self/calls/media-tokens/issue`,
     /// `media-service-binding.md` §3).

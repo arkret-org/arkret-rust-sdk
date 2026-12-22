@@ -328,7 +328,7 @@ where
 }
 
 /// `expected_state_digest` writer-observed effective-set guard
-/// (`current-state.md` §2, decision 0115).
+/// (`current-state.md` §2).
 ///
 /// `"sha256:" || lowercase_hex(SHA-256(RFC8785_JCS(v)))` with no domain
 /// prefix, where `v` is the array of the exact signed payload objects of every

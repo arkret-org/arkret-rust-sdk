@@ -7,7 +7,7 @@
 //! `mls_history` or private class member, an open pointer branch, or an
 //! envelope-only member such as `signature_proof` cannot be accepted by the Rust
 //! type while the closed schema rejects it, and no schema-valid summary is
-//! refused by the Rust type (key-management §7.5.0 / §7.6.1, decision 0097).
+//! refused by the Rust type (key-management §7.5.0 / §7.6.1).
 
 use std::fs;
 

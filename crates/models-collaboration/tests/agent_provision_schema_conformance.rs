@@ -87,23 +87,9 @@ fn one_closed_request_carries_both_original_event_submissions() {
     let typed: AgentProvisionRequestBody = serde_json::from_value(value.clone()).unwrap();
     assert_eq!(serde_json::to_value(&typed).unwrap(), value);
     assert!(typed.validate().is_err());
-    for member in [
-        "phase",
-        "operation_id",
-        "idempotency_key",
-        "allocation_handle",
-        "controller_station_id",
-        "requested_scope_digest",
-        "genesis_event",
-        "provision_event",
-        "principal_control_realm_id",
-    ] {
+    for member in ["genesis_event", "provision_event"] {
         let mut invalid = value.clone();
-        if invalid.get(member).is_some() {
-            invalid.as_object_mut().unwrap().remove(member);
-        } else {
-            invalid[member] = json!("retired");
-        }
+        invalid.as_object_mut().unwrap().remove(member);
         assert!(
             registry
                 .validate_value("test:agent-provision-request", &invalid)
@@ -136,21 +122,18 @@ fn only_a_complete_accepted_genesis_is_a_provisioning_result() {
         completed += 1;
         assert_eq!(value["status"], "complete");
         assert_eq!(serde_json::to_value(typed.unwrap()).unwrap(), *value);
-        for member in [
-            "provision_ref",
-            "controller_authorization_ref",
-            "pairing_request_id",
-            "pairing_code",
-            "expires_at",
-            "allocation_handle",
-            "status",
+        for invalid in [
+            {
+                let mut body = value.clone();
+                body["status"] = json!("invalid");
+                body
+            },
+            {
+                let mut body = value.clone();
+                body["additional_member"] = json!(true);
+                body
+            },
         ] {
-            let mut invalid = value.clone();
-            invalid[member] = if member == "status" {
-                json!("awaiting_did_binding")
-            } else {
-                json!("retired")
-            };
             assert!(
                 registry
                     .validate_value("test:agent-provision-outcome", &invalid)

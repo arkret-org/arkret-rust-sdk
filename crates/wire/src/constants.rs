@@ -94,10 +94,10 @@ pub const SECRET_SEND_KIND: &str = "ak.secret.send";
 pub const RECOVERY_POLICY_SIGNATURE_TYPE: &str =
     DomainSeparationId::IDENTITY_RECOVERY_POLICY_SIGNATURE_V1;
 
-/// AKP-0010 — maximum TTL bound for media tokens (600 seconds). Tokens
+/// maximum TTL bound for media tokens (600 seconds). Tokens
 /// MUST be rejected when `expires_at - now > 600s`. SHOULD floor: 300s.
 pub const MEDIA_TOKEN_TTL_MAX_SECS: u64 = 600;
-/// AKP-0010 — SHOULD-bound (recommended) TTL for media tokens.
+/// SHOULD-bound (recommended) TTL for media tokens.
 pub const MEDIA_TOKEN_TTL_SHOULD_SECS: u64 = 300;
 
 /// Federation S2S HTTP message-signature headers.

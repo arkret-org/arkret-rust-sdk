@@ -1257,7 +1257,10 @@ fn generate_profile_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let profile_pattern = Regex::new(r"ak\.profile\.[A-Za-z0-9_.-]+\.v[0-9]+")?;
     // A candidate alone does not introduce a claimable implementation role.
     let mut claims = artifact.value.clone();
-    claims.as_object_mut().context("profile document must be an object")?.remove("candidate_profiles");
+    claims
+        .as_object_mut()
+        .context("profile document must be an object")?
+        .remove("candidate_profiles");
     let source_text = serde_json::to_string(&claims)?;
     let body_ids = profile_pattern
         .find_iter(&source_text)
@@ -1444,10 +1447,7 @@ fn generate_did_method_adapters(artifacts_dir: &Path) -> Result<GeneratedOutput>
     output.push_str(
         "/// Method-history evidence kinds, keyed the way the registry keys them.\n\
          ///\n\
-         /// `adapter_version` is not a wire member: review 2026-09-02-1951 A8 deleted\n\
-         /// it from every method-history evidence carrier because the registry already\n\
-         /// fixes one adapter version per evidence kind. Producers and verifiers each\n\
-         /// recompute it from `evidence_kind` through this table.\n\
+         /// Each evidence kind determines the adapter version used by both parties.\n\
          #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]\n\
          pub enum DidMethodEvidenceKind {\n",
     );

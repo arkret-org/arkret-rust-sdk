@@ -318,19 +318,6 @@ class Generator:
 
     # -- emitters -------------------------------------------------------
 
-    def _dedupe(self, hint: str, pointer: str) -> str | None:
-        existing = self._anonymous.get(pointer)
-        if existing:
-            return existing
-        name = hint
-        suffix = 1
-        taken = {item.name for item in self.generated} | set(self.named_pointers.values())
-        while name in taken:
-            suffix += 1
-            name = f"{hint}{suffix}"
-        self._anonymous[pointer] = name
-        return None if name == hint and pointer in self._anonymous else name
-
     def _emit_enum(self, hint: str, pointer: str, values: list[str]) -> str:
         if pointer in self._anonymous:
             return self._anonymous[pointer]

@@ -329,6 +329,11 @@ pub enum RealmPurpose {
 }
 
 impl RealmPurpose {
+    /// The accepted genesis fixes the Realm role for its lifetime.
+    pub fn is_identity_control(self) -> bool {
+        matches!(self, Self::PrincipalControl | Self::AgentControl)
+    }
+
     /// Only these purposes use the ordinary member bootstrap and history path.
     pub fn is_member_realm(self) -> bool {
         matches!(self, Self::Collaboration | Self::DirectConversation)
@@ -361,12 +366,7 @@ pub enum FoundingDeviceHpkeKeyAlgorithm {
 #[serde(deny_unknown_fields)]
 /// The descriptor carries the keys themselves, never their digests.
 ///
-/// Review 2026-09-02-1955 deleted `device_key_digest` and `hpke_key_digest`:
-/// both are pure functions of members that stay on the wire, so a second copy
-/// could only ever disagree with the key it claims to commit to. The receipt
-/// side (`pcr_genesis_scope`) still carries them because it carries no raw key;
-/// it recomputes them from this descriptor with [`Self::device_key_digest`] and
-/// [`Self::hpke_key_digest`].
+/// The PCR receipt derives both key digests from the raw keys in this descriptor.
 pub struct FoundingDeviceDescriptor {
     pub descriptor_version: u8,
     pub device_id: DeviceId,
@@ -542,10 +542,7 @@ impl RealmGenesis {
                 "schema_violation: invalid Sidecar genesis policy".into(),
             ));
         }
-        let identity_control = matches!(
-            self.purpose,
-            RealmPurpose::PrincipalControl | RealmPurpose::AgentControl
-        );
+        let identity_control = self.purpose.is_identity_control();
         if self.schema != SchemaId::REALM_GENESIS_V1
             || identity_control != self.initial_resolution.is_some()
             || (self.purpose != RealmPurpose::PrincipalControl

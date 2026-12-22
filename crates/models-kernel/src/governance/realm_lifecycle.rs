@@ -226,6 +226,10 @@ pub struct RealmAssetPrivacyPolicyValue {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_modes: Vec<AssetDownloadMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub routing_unlinkability_required: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub direct_download_allowed: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub upload_ids: Vec<DidCoreId>,
@@ -239,6 +243,14 @@ pub struct RealmAssetPrivacyPolicyValue {
     pub client_digest_check_required: Option<bool>,
 }
 
+impl RealmAssetPrivacyPolicyValue {
+    /// A routing privacy obligation takes precedence over an explicit permission.
+    pub fn permits_direct_download(&self) -> bool {
+        self.routing_unlinkability_required != Some(true)
+            && self.direct_download_allowed == Some(true)
+    }
+}
+
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -246,17 +258,28 @@ pub struct RealmAssetPrivacyPolicyPayload {
     pub value: RealmAssetPrivacyPolicyValue,
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmSchemaValue {
-    pub schema_refs: Vec<SchemaId>,
+pub fn deserialize_realm_schema_refs<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Vec<SchemaId>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let refs = Vec::<SchemaId>::deserialize(deserializer)?;
+    if !refs.contains(&SchemaId::RealmV1)
+        || refs.iter().collect::<std::collections::BTreeSet<_>>().len() != refs.len()
+    {
+        return Err(serde::de::Error::custom(
+            "Realm schema set requires distinct registered IDs including the Realm schema",
+        ));
+    }
+    Ok(refs)
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmSchemaPayload {
+    #[serde(deserialize_with = "deserialize_realm_schema_refs")]
     pub schema_refs: Vec<SchemaId>,
 }
 

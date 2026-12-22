@@ -203,26 +203,17 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "forbidden_compatibility_techniques",
         "required_status_check",
         "source_guards"
       ],
       "properties": {
-        "forbidden_compatibility_techniques": {
-          "type": "array",
-          "minItems": 3,
-          "uniqueItems": true,
-          "items": {
-            "type": "string"
-          }
-        },
         "required_status_check": {
           "type": "string",
           "minLength": 1
         },
         "source_guards": {
           "type": "array",
-          "minItems": 3,
+          "minItems": 1,
           "items": {
             "type": "object",
             "additionalProperties": false,

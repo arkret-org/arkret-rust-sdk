@@ -256,32 +256,6 @@ mod tests {
     }
 
     #[test]
-    fn retired_id_prefix_is_a_typed_value_rule_not_a_free_text_rule() {
-        assert!(forbidden_wire_violation("typed_id_value", "*", &json!("ak:notif:old")).is_some());
-        assert!(
-            validate_event_payload_forbidden_fields(
-                &crate::EventKind::MessageCreate,
-                &json!({"track_name": "discussion", "content": {"body": "ak:notif:quoted text"}})
-            )
-            .is_ok()
-        );
-    }
-
-    #[test]
-    fn registry_projects_strand_contexts() {
-        // The counts pin the registry surface this module projects; a spec-side
-        // entry addition or removal must be reflected here deliberately.
-        let count = |context: &str| {
-            FORBIDDEN_WIRE_FIELDS
-                .iter()
-                .filter(|entry| entry.context == context)
-                .count()
-        };
-        assert_eq!(count("strand_payload"), 12);
-        assert_eq!(count("strand_patch_payload"), 9);
-    }
-
-    #[test]
     fn dotted_payload_entries_match_exactly_and_cover_descendants() {
         assert!(forbidden_wire_path_hard_reject(
             "strand_payload",

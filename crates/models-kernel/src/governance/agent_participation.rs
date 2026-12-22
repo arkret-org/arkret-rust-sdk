@@ -1,11 +1,11 @@
-//! AKP-0010 — Agent participation policy.
+//! Agent participation policy.
 //!
 //! Five orthogonal autonomous-behavior bits an Agent's
 //! controller may enable in a scope, each capped by a monotone
 //! `deployment ⊇ Realm ⊇ Strand` ceiling. The effective
 //! participation in a scope is `effective_ceiling ∩ controller_selection`,
 //! where `effective_ceiling` is the bitwise AND of every enclosing
-//! level's ceiling (AKP-0010 §3–§5).
+//! level's ceiling.
 //!
 //! Participation is an additional execution gate, never a capability grant.
 //! An action is allowed only when ordinary capability/lifecycle checks pass
@@ -42,7 +42,7 @@ pub enum AgentParticipationError {
     },
 }
 
-/// Reducer-pure validator (AKP-0010 §3 invariant 1): an inner scope's
+/// Reducer-pure validator (invariant 1): an inner scope's
 /// participation ceiling MAY only tighten (drop bits from) its parent
 /// ceiling, never widen it. Returns `Ok(())` iff `child ⊆ parent`.
 pub fn validate_agent_participation_tightens(
@@ -69,7 +69,7 @@ pub fn validate_agent_participation_ceiling_tightens(
 /// Fold a ceiling chain by intersection, seeded with [`ParticipationBits::ALL`].
 /// Because invariant 1 already guarantees monotone tightening, this is
 /// equivalent to taking the innermost explicit value, but folding by AND
-/// is fail-closed against historically non-conforming data (AKP-0010 §4.4).
+/// is fail-closed against historically non-conforming data.
 pub fn fold_ceiling_chain<I>(chain: I) -> ParticipationBits
 where
     I: IntoIterator<Item = ParticipationBits>,
@@ -80,7 +80,6 @@ where
 }
 
 /// Effective participation = effective ceiling ∩ controller selection
-/// (AKP-0010 §2).
 #[must_use]
 pub fn effective_participation(
     ceiling: ParticipationBits,
