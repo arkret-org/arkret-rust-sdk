@@ -8,14 +8,13 @@
 // Input: registry/mls-ciphersuite-registry.json
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
-// Entries: proof_contexts=32, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=90, aead_profiles=2
+// Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=4,
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=89, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
 pub enum ProofContextId {
     AccountErasureRecoverProofV1,
-    AccountHandoffAuthenticationProofV1,
     AccountStatusRecordProofV1,
     AccountStatusReplicationReceiptProofV1,
     AccountabilityGrantProofV1,
@@ -51,7 +50,6 @@ pub enum ProofContextId {
 impl ProofContextId {
     pub const ALL: &'static [Self] = &[
         Self::AccountErasureRecoverProofV1,
-        Self::AccountHandoffAuthenticationProofV1,
         Self::AccountStatusRecordProofV1,
         Self::AccountStatusReplicationReceiptProofV1,
         Self::AccountabilityGrantProofV1,
@@ -86,8 +84,6 @@ impl ProofContextId {
 
     pub const ACCOUNT_ERASURE_RECOVER_PROOF_V1: &'static str =
         "ak.account_erasure_recover_proof.v1";
-    pub const ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_V1: &'static str =
-        "ak.account_handoff_authentication_proof.v1";
     pub const ACCOUNT_STATUS_RECORD_PROOF_V1: &'static str = "ak.account_status_record_proof.v1";
     pub const ACCOUNT_STATUS_REPLICATION_RECEIPT_PROOF_V1: &'static str =
         "ak.account_status_replication_receipt_proof.v1";
@@ -138,9 +134,6 @@ impl ProofContextId {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::AccountErasureRecoverProofV1 => Self::ACCOUNT_ERASURE_RECOVER_PROOF_V1,
-            Self::AccountHandoffAuthenticationProofV1 => {
-                Self::ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_V1
-            }
             Self::AccountStatusRecordProofV1 => Self::ACCOUNT_STATUS_RECORD_PROOF_V1,
             Self::AccountStatusReplicationReceiptProofV1 => {
                 Self::ACCOUNT_STATUS_REPLICATION_RECEIPT_PROOF_V1
@@ -191,9 +184,6 @@ impl ProofContextId {
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
             Self::ACCOUNT_ERASURE_RECOVER_PROOF_V1 => Some(Self::AccountErasureRecoverProofV1),
-            Self::ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_V1 => {
-                Some(Self::AccountHandoffAuthenticationProofV1)
-            }
             Self::ACCOUNT_STATUS_RECORD_PROOF_V1 => Some(Self::AccountStatusRecordProofV1),
             Self::ACCOUNT_STATUS_REPLICATION_RECEIPT_PROOF_V1 => {
                 Some(Self::AccountStatusReplicationReceiptProofV1)
@@ -324,7 +314,6 @@ pub enum DomainSeparationId {
     MlsJoinReservationV1,
     MlsLeafAllocationV1,
     MlsRosterAuthorityManifestV1,
-    MlsRosterInstallationManifestV1,
     MlsWelcomeDeliverySignatureV1,
     PeerContactControlReceiptV1,
     PeerContactMirrorReceiptV1,
@@ -418,7 +407,6 @@ impl DomainSeparationId {
         Self::MlsJoinReservationV1,
         Self::MlsLeafAllocationV1,
         Self::MlsRosterAuthorityManifestV1,
-        Self::MlsRosterInstallationManifestV1,
         Self::MlsWelcomeDeliverySignatureV1,
         Self::PeerContactControlReceiptV1,
         Self::PeerContactMirrorReceiptV1,
@@ -549,8 +537,6 @@ impl DomainSeparationId {
     pub const MLS_LEAF_ALLOCATION_V1: &'static str = "ak.mls_leaf_allocation.v1";
     pub const MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static str =
         "ak.mls_roster_authority_manifest.v1";
-    pub const MLS_ROSTER_INSTALLATION_MANIFEST_V1: &'static str =
-        "ak.mls_roster_installation_manifest.v1";
     pub const MLS_WELCOME_DELIVERY_SIGNATURE_V1: &'static str =
         "ak.mls_welcome_delivery_signature.v1";
     pub const PEER_CONTACT_CONTROL_RECEIPT_V1: &'static str = "ak.peer_contact.control_receipt.v1";
@@ -691,7 +677,6 @@ impl DomainSeparationId {
             Self::MlsJoinReservationV1 => Self::MLS_JOIN_RESERVATION_V1,
             Self::MlsLeafAllocationV1 => Self::MLS_LEAF_ALLOCATION_V1,
             Self::MlsRosterAuthorityManifestV1 => Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1,
-            Self::MlsRosterInstallationManifestV1 => Self::MLS_ROSTER_INSTALLATION_MANIFEST_V1,
             Self::MlsWelcomeDeliverySignatureV1 => Self::MLS_WELCOME_DELIVERY_SIGNATURE_V1,
             Self::PeerContactControlReceiptV1 => Self::PEER_CONTACT_CONTROL_RECEIPT_V1,
             Self::PeerContactMirrorReceiptV1 => Self::PEER_CONTACT_MIRROR_RECEIPT_V1,
@@ -860,9 +845,6 @@ impl DomainSeparationId {
             Self::MLS_JOIN_RESERVATION_V1 => Some(Self::MlsJoinReservationV1),
             Self::MLS_LEAF_ALLOCATION_V1 => Some(Self::MlsLeafAllocationV1),
             Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1 => Some(Self::MlsRosterAuthorityManifestV1),
-            Self::MLS_ROSTER_INSTALLATION_MANIFEST_V1 => {
-                Some(Self::MlsRosterInstallationManifestV1)
-            }
             Self::MLS_WELCOME_DELIVERY_SIGNATURE_V1 => Some(Self::MlsWelcomeDeliverySignatureV1),
             Self::PEER_CONTACT_CONTROL_RECEIPT_V1 => Some(Self::PeerContactControlReceiptV1),
             Self::PEER_CONTACT_MIRROR_RECEIPT_V1 => Some(Self::PeerContactMirrorReceiptV1),
@@ -1110,26 +1092,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "issued_at",
         ],
         schema_ref: "schemas/account-operations.schema.json#/$defs/account_erasure_recover_request_body",
-    },
-    ProofContextDescriptor {
-        id: ProofContextId::AccountHandoffAuthenticationProofV1,
-        context: "ak.account_handoff_authentication_proof.v1",
-        object_family: "account_handoff_authentication",
-        consumer_operation: None,
-        binding_fields: &[
-            "proof_kind",
-            "challenge",
-            "request_canonical_digest",
-            "audience_id",
-            "issuer_uri",
-            "client_id",
-            "redirect_uri",
-            "state",
-            "nonce",
-            "authorization_code",
-            "code_verifier",
-        ],
-        schema_ref: "schemas/account-operations.schema.json#/$defs/account_handoff_authentication_proof",
     },
     ProofContextDescriptor {
         id: ProofContextId::AccountStatusRecordProofV1,

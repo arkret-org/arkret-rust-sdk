@@ -300,8 +300,6 @@ impl AccountDeviceSummary {
     }
 }
 
-pub const ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_DOMAIN: &str =
-    "ak.account_handoff_authentication_proof.v1\n";
 pub const IDENTITY_CREATION_CONTROL_PROOF_DOMAIN: &str = "ak.identity_creation_control_proof.v1\n";
 pub const ACCOUNT_REGISTRATION_CONTROL_PROOF_DOMAIN: &str =
     "ak.account_registration_control_proof.v1\n";
@@ -316,10 +314,10 @@ pub enum AccountHandoffAuthenticationProofKind {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AccountHandoffAuthenticationProof {
+pub struct AccountHandoffRequestBody {
+    pub request_id: RequestId,
     pub proof_kind: AccountHandoffAuthenticationProofKind,
     pub challenge: String,
-    pub request_canonical_digest: Hash,
     pub audience_id: DidCoreId,
     pub issuer_uri: String,
     pub client_id: String,
@@ -328,185 +326,29 @@ pub struct AccountHandoffAuthenticationProof {
     pub nonce: String,
     pub authorization_code: String,
     pub code_verifier: String,
-    pub signature: String,
-}
-
-impl AccountHandoffAuthenticationProof {
-    pub fn canonical_signing_bytes(&self) -> Result<Vec<u8>> {
-        account_handoff_proof_signing_bytes(&serde_json::json!({
-            "proof_kind": self.proof_kind,
-            "challenge": &self.challenge,
-            "request_canonical_digest": &self.request_canonical_digest,
-            "audience_id": &self.audience_id,
-            "issuer_uri": &self.issuer_uri,
-            "client_id": &self.client_id,
-            "redirect_uri": &self.redirect_uri,
-            "state": &self.state,
-            "nonce": &self.nonce,
-            "authorization_code": &self.authorization_code,
-            "code_verifier": &self.code_verifier,
-        }))
-    }
-
-    fn unsigned_proof(&self) -> UnsignedAccountHandoffAuthenticationProof {
-        UnsignedAccountHandoffAuthenticationProof {
-            challenge: self.challenge.clone(),
-            audience_id: self.audience_id.clone(),
-            issuer_uri: self.issuer_uri.clone(),
-            client_id: self.client_id.clone(),
-            redirect_uri: self.redirect_uri.clone(),
-            state: self.state.clone(),
-            nonce: self.nonce.clone(),
-            authorization_code: self.authorization_code.clone(),
-            code_verifier: self.code_verifier.clone(),
-        }
-    }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AccountHandoffRequestBody {
-    pub request_id: RequestId,
-    pub proof: AccountHandoffAuthenticationProof,
 }
 
 impl AccountHandoffRequestBody {
-    pub fn canonical_request_digest(&self) -> Result<Hash> {
-        account_handoff_request_digest(&self.request_id, &self.proof.unsigned_proof())
-    }
-}
-
-/// OIDC handoff proof members before the request digest and holder signature
-/// have been derived. This authoring type is intentionally not serializable.
-#[derive(Clone, Debug)]
-pub struct UnsignedAccountHandoffAuthenticationProof {
-    pub challenge: String,
-    pub audience_id: DidCoreId,
-    pub issuer_uri: String,
-    pub client_id: String,
-    pub redirect_uri: String,
-    pub state: String,
-    pub nonce: String,
-    pub authorization_code: String,
-    pub code_verifier: String,
-}
-
-/// Non-serializable account-handoff request authoring state.
-#[derive(Clone, Debug)]
-pub struct UnsignedAccountHandoffRequestBody {
-    request_id: RequestId,
-    proof: UnsignedAccountHandoffAuthenticationProof,
-}
-
-impl UnsignedAccountHandoffRequestBody {
-    pub fn new(
-        request_id: RequestId,
-        proof: UnsignedAccountHandoffAuthenticationProof,
-    ) -> Result<Self> {
-        for (name, value) in [
-            ("challenge", proof.challenge.as_str()),
-            ("issuer", proof.issuer_uri.as_str()),
-            ("client_id", proof.client_id.as_str()),
-            ("redirect_uri", proof.redirect_uri.as_str()),
-            ("state", proof.state.as_str()),
-            ("nonce", proof.nonce.as_str()),
-            ("authorization_code", proof.authorization_code.as_str()),
-            ("code_verifier", proof.code_verifier.as_str()),
-        ] {
-            if value.is_empty() {
-                return Err(WireError::Protocol(format!(
-                    "account handoff proof {name} must not be empty"
-                )));
-            }
+    pub fn validate(&self) -> Result<()> {
+        if self.challenge.chars().count() < 16
+            || self.nonce.chars().count() < 16
+            || self.state.chars().count() < 16
+            || self.authorization_code.is_empty()
+            || self.client_id.is_empty()
+            || self.issuer_uri.is_empty()
+            || self.redirect_uri.is_empty()
+            || !(43..=128).contains(&self.code_verifier.chars().count())
+        {
+            return Err(WireError::Protocol(
+                "invalid account handoff parameters".into(),
+            ));
         }
-        Ok(Self { request_id, proof })
+        Ok(())
     }
-
+    /// The HTTP proof binds every member, including the request identity.
     pub fn canonical_request_digest(&self) -> Result<Hash> {
-        account_handoff_request_digest(&self.request_id, &self.proof)
+        Hash::new(canonical::canonical_sha256(self)?).map_err(Into::into)
     }
-
-    pub fn canonical_signing_bytes(&self) -> Result<Vec<u8>> {
-        let request_canonical_digest = self.canonical_request_digest()?;
-        account_handoff_proof_signing_bytes(&account_handoff_unsigned_proof_value(
-            &self.proof,
-            &request_canonical_digest,
-        ))
-    }
-
-    pub fn attach_signature(
-        self,
-        signature: arkret_wire::Base64UrlString,
-    ) -> Result<AccountHandoffRequestBody> {
-        let request_canonical_digest = self.canonical_request_digest()?;
-        Ok(AccountHandoffRequestBody {
-            request_id: self.request_id,
-            proof: AccountHandoffAuthenticationProof {
-                proof_kind: AccountHandoffAuthenticationProofKind::OidcCodeExchange,
-                challenge: self.proof.challenge,
-                request_canonical_digest,
-                audience_id: self.proof.audience_id,
-                issuer_uri: self.proof.issuer_uri,
-                client_id: self.proof.client_id,
-                redirect_uri: self.proof.redirect_uri,
-                state: self.proof.state,
-                nonce: self.proof.nonce,
-                authorization_code: self.proof.authorization_code,
-                code_verifier: self.proof.code_verifier,
-                signature: signature.into_string(),
-            },
-        })
-    }
-}
-
-fn account_handoff_request_digest(
-    request_id: &RequestId,
-    proof: &UnsignedAccountHandoffAuthenticationProof,
-) -> Result<Hash> {
-    let value = serde_json::json!({
-        "request_id": request_id,
-        "proof": {
-            "proof_kind": AccountHandoffAuthenticationProofKind::OidcCodeExchange,
-            "challenge": &proof.challenge,
-            "audience_id": &proof.audience_id,
-            "issuer_uri": &proof.issuer_uri,
-            "client_id": &proof.client_id,
-            "redirect_uri": &proof.redirect_uri,
-            "state": &proof.state,
-            "nonce": &proof.nonce,
-            "authorization_code": &proof.authorization_code,
-            "code_verifier": &proof.code_verifier,
-        }
-    });
-    Hash::new(canonical::canonical_sha256(&value)?).map_err(Into::into)
-}
-
-fn account_handoff_unsigned_proof_value(
-    proof: &UnsignedAccountHandoffAuthenticationProof,
-    request_canonical_digest: &Hash,
-) -> Value {
-    serde_json::json!({
-        "proof_kind": AccountHandoffAuthenticationProofKind::OidcCodeExchange,
-        "challenge": &proof.challenge,
-        "request_canonical_digest": request_canonical_digest,
-        "audience_id": &proof.audience_id,
-        "issuer_uri": &proof.issuer_uri,
-        "client_id": &proof.client_id,
-        "redirect_uri": &proof.redirect_uri,
-        "state": &proof.state,
-        "nonce": &proof.nonce,
-        "authorization_code": &proof.authorization_code,
-        "code_verifier": &proof.code_verifier,
-    })
-}
-
-fn account_handoff_proof_signing_bytes(value: &Value) -> Result<Vec<u8>> {
-    let mut bytes = ACCOUNT_HANDOFF_AUTHENTICATION_PROOF_DOMAIN
-        .as_bytes()
-        .to_vec();
-    bytes.extend(canonical::canonical_json_bytes(value)?);
-    Ok(bytes)
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

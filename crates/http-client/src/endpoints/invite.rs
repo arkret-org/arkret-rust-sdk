@@ -1,6 +1,6 @@
 use arkret_models_kernel::governance::invite_addressing::{
     InviteDeliveryResponseBody, InviteLocatorIssueRequestBody, InviteLocatorIssueResponseBody,
-    InviteLocatorResolveRequestBody, InviteLocatorRevokeRequestBody,
+    InviteLocatorListResponseBody, InviteLocatorResolveRequestBody, InviteLocatorRevokeRequestBody,
     InviteLocatorRevokeResponseBody, PrincipalLocator, SelfInviteDispatchRequestBody,
 };
 use arkret_wire::ServiceOperationId as Operation;
@@ -26,6 +26,37 @@ fn decode_locator(bytes: &[u8]) -> Result<PrincipalLocator> {
 }
 
 impl Client {
+    /// Read one live owner-only page. A consumed but unbound single-use locator
+    /// remains revocable and does not count against the issuance quota.
+    pub async fn list_invite_locators(
+        &self,
+        cursor: Option<&arkret_wire::Cursor>,
+        limit: Option<u32>,
+    ) -> Result<InviteLocatorListResponseBody> {
+        if limit.is_some_and(|n| !(1..=64).contains(&n)) {
+            return Err(crate::Error::Protocol(
+                "invite locator limit must be 1..=64".into(),
+            ));
+        }
+        let mut builder = self.operation_request(Operation::SelfInviteLocatorReadListV1)?;
+        if let Some(after) = cursor {
+            builder = builder.query(&[("cursor", after.as_str())]);
+        }
+        if let Some(n) = limit {
+            builder = builder.query(&[("limit", n.to_string())]);
+        }
+        let page: InviteLocatorListResponseBody = self.send_json(builder).await?;
+        page.validate_minimal()?;
+        if page.locators.len() > limit.unwrap_or(32) as usize
+            || (page.has_more && page.next_cursor.as_ref() == cursor)
+        {
+            return Err(crate::Error::Protocol(
+                "invite locator page exceeded its limit or repeated its cursor".into(),
+            ));
+        }
+        Ok(page)
+    }
+
     /// Resolve public introduction evidence without forwarding session credentials.
     pub async fn resolve_invite_locator(
         &self,
@@ -121,6 +152,42 @@ impl Client {
 #[cfg(test)]
 mod tests {
     use super::decode_locator;
+
+    #[test]
+    fn owner_pages_exclude_delivery_material_and_enforce_strict_order() {
+        let path = arkret_schema_conformance::default_spec_artifacts_dir()
+            .unwrap()
+            .join("fixtures/invite-locator-list-fixture.json");
+        let fixture: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let cases = fixture["schema_validation_cases"].as_array().unwrap();
+        assert!(!cases.is_empty());
+        let valid = |value| {
+            serde_json::from_value::<super::InviteLocatorListResponseBody>(value)
+                .is_ok_and(|page| page.validate_minimal().is_ok())
+        };
+        for case in cases {
+            assert_eq!(
+                valid(case["instance"].clone()),
+                case["expect_valid"].as_bool().unwrap(),
+                "{}",
+                case["case_id"]
+            );
+        }
+        let mut page = cases
+            .iter()
+            .find(|case| case["case_id"] == "active_metadata")
+            .unwrap()["instance"]
+            .clone();
+        let first = page["locators"][0].clone();
+        page["locators"].as_array_mut().unwrap().push(first);
+        assert!(!valid(page.clone()));
+        page["locators"][1]["locator_id"] =
+            serde_json::json!("ak:invite_locator:01964137-0000-7000-8000-000000000002");
+        assert!(valid(page.clone()));
+        page["locators"].as_array_mut().unwrap().reverse();
+        assert!(!valid(page));
+    }
 
     #[test]
     fn resolver_requires_the_exact_signed_original() {

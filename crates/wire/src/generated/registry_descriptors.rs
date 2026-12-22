@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=34, special_forms=15, actions=144, approval_carriers=4, schemas=238,
+// Entries: id_kinds=34, special_forms=15, actions=145, approval_carriers=4, schemas=238,
 // account_data_patterns=23
 
 use serde::{Deserialize, Serialize};
@@ -2640,6 +2640,23 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         profile: None,
         root_control_only: false,
         subject_only: false,
+        event_mapping_kind: "non_event_surface",
+        approval_requirement_eligibility:
+            ApprovalRequirementEligibility::IneligibleNoRegisteredCarrier,
+        approval_evidence_carrier_id: None,
+        approver_capability_action: None,
+    },
+    CapabilityActionDescriptor {
+        action: CapabilityActionId::SelfInviteLocatorReadListV1,
+        category: "service",
+        risk_tier: CapabilityRiskTier::Low,
+        required_constraints: &[],
+        required_evaluator_checks: &[],
+        target_event_kinds: &[],
+        grant_authority_actions: &[],
+        profile: None,
+        root_control_only: false,
+        subject_only: true,
         event_mapping_kind: "non_event_surface",
         approval_requirement_eligibility:
             ApprovalRequirementEligibility::IneligibleNoRegisteredCarrier,

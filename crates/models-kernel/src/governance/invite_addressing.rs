@@ -28,6 +28,79 @@ pub const INVITE_LOCATOR_DEFAULT_TTL_MS: u64 = 900_000;
 pub const INVITE_LOCATOR_MIN_TTL_MS: u64 = 60_000;
 pub const INVITE_LOCATOR_MAX_TTL_MS: u64 = 3_600_000;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum InviteLocatorListState {
+    Active,
+    ConsumedRevocable,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct InviteLocatorListEntry {
+    pub locator_id: InviteLocatorId,
+    #[serde(with = "canonical_timestamp")]
+    pub issued_at: Timestamp,
+    #[serde(with = "canonical_timestamp")]
+    pub expires_at: Timestamp,
+    pub single_use: bool,
+    pub state: InviteLocatorListState,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub display_hint: Option<PrincipalLocatorDisplayHint>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct InviteLocatorListResponseBody {
+    pub locators: Vec<InviteLocatorListEntry>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<arkret_wire::Cursor>,
+    pub has_more: bool,
+}
+
+impl InviteLocatorListResponseBody {
+    pub fn validate_minimal(&self) -> Result<()> {
+        if self.locators.len() > 64
+            || self.has_more != self.next_cursor.is_some()
+            || (self.has_more && self.locators.is_empty())
+        {
+            return Err(WireError::Protocol(
+                "invalid invite locator continuation".into(),
+            ));
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        let mut previous = None;
+        for entry in &self.locators {
+            let key = (entry.expires_at, entry.locator_id.as_str());
+            if entry.issued_at >= entry.expires_at
+                || (!entry.single_use && entry.state == InviteLocatorListState::ConsumedRevocable)
+                || !seen.insert(entry.locator_id.as_str())
+                || previous.is_some_and(|last| last >= key)
+            {
+                return Err(WireError::Protocol(
+                    "invalid invite locator metadata or order".into(),
+                ));
+            }
+            if let Some(hint) = &entry.display_hint {
+                hint.validate_minimal()?;
+            }
+            previous = Some(key);
+        }
+        Ok(())
+    }
+}
+
 fn validate_locator_token_shape(value: &str) -> bool {
     (32..=512).contains(&value.len())
         && value

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=144
+// Entries: registered=145
 
 use serde::{Deserialize, Serialize};
 
@@ -124,6 +124,7 @@ pub enum CapabilityActionId {
     SelfBlobResourceHeadV1,
     SelfCommittedEventReadScanV1,
     SelfCommittedEventStreamSubscribeV1,
+    SelfInviteLocatorReadListV1,
     SelfKeysBackupCommandUnlockV1,
     SelfKeysBackupReadListV1,
     SelfKeysBackupResourceReplaceV1,
@@ -272,6 +273,7 @@ impl CapabilityActionId {
         Self::SelfBlobResourceHeadV1,
         Self::SelfCommittedEventReadScanV1,
         Self::SelfCommittedEventStreamSubscribeV1,
+        Self::SelfInviteLocatorReadListV1,
         Self::SelfKeysBackupCommandUnlockV1,
         Self::SelfKeysBackupReadListV1,
         Self::SelfKeysBackupResourceReplaceV1,
@@ -422,6 +424,8 @@ impl CapabilityActionId {
         "ak.self.committed_event.read.scan.v1";
     pub const SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1: &'static str =
         "ak.self.committed_event.stream.subscribe.v1";
+    pub const SELF_INVITE_LOCATOR_READ_LIST_V1: &'static str =
+        "ak.self.invite_locator.read.list.v1";
     pub const SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1: &'static str =
         "ak.self.keys.backup.command.unlock.v1";
     pub const SELF_KEYS_BACKUP_READ_LIST_V1: &'static str = "ak.self.keys.backup.read.list.v1";
@@ -576,6 +580,7 @@ impl CapabilityActionId {
             Self::SelfCommittedEventStreamSubscribeV1 => {
                 Self::SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1
             }
+            Self::SelfInviteLocatorReadListV1 => Self::SELF_INVITE_LOCATOR_READ_LIST_V1,
             Self::SelfKeysBackupCommandUnlockV1 => Self::SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1,
             Self::SelfKeysBackupReadListV1 => Self::SELF_KEYS_BACKUP_READ_LIST_V1,
             Self::SelfKeysBackupResourceReplaceV1 => Self::SELF_KEYS_BACKUP_RESOURCE_REPLACE_V1,
@@ -733,6 +738,7 @@ impl CapabilityActionId {
             Self::SELF_COMMITTED_EVENT_STREAM_SUBSCRIBE_V1 => {
                 Some(Self::SelfCommittedEventStreamSubscribeV1)
             }
+            Self::SELF_INVITE_LOCATOR_READ_LIST_V1 => Some(Self::SelfInviteLocatorReadListV1),
             Self::SELF_KEYS_BACKUP_COMMAND_UNLOCK_V1 => Some(Self::SelfKeysBackupCommandUnlockV1),
             Self::SELF_KEYS_BACKUP_READ_LIST_V1 => Some(Self::SelfKeysBackupReadListV1),
             Self::SELF_KEYS_BACKUP_RESOURCE_REPLACE_V1 => {

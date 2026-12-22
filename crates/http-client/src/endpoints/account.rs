@@ -370,13 +370,35 @@ impl Client {
         &self,
         req: &AccountHandoffRequestBody,
     ) -> Result<AccountHandoffResponseBody> {
-        let outcome: AccountHandoffResponseBody = self
+        req.validate()?;
+        let mut bound = self.clone();
+        let Some(crate::Auth::Dpop(auth)) = &mut bound.auth else {
+            return Err(Error::Protocol(
+                "account handoff requires proof-only DPoP".into(),
+            ));
+        };
+        if auth.access_token().is_some() {
+            return Err(Error::Protocol(
+                "account handoff forbids Authorization".into(),
+            ));
+        }
+        let proof = auth.proof.clone();
+        let digest = req.canonical_request_digest()?;
+        auth.proof = std::sync::Arc::new(move |attempt| {
+            proof(attempt.canonical_request_digest(digest.clone()))
+        });
+        let outcome: AccountHandoffResponseBody = bound
             .send_operation(
                 Operation::GateAccountAuthenticationHandoffExchangeCreateV1,
                 req,
             )
             .await?;
         outcome.validate()?;
+        if outcome.request_id != req.request_id {
+            return Err(Error::Protocol(
+                "handoff response answers another request".into(),
+            ));
+        }
         Ok(outcome)
     }
 

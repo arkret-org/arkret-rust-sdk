@@ -2,7 +2,7 @@
 // Generator: tools/generate-http-operation-metadata.py
 // Input: registry/contract-registry.json
 // Input: openapi/arkret-service-api.openapi.yaml
-// Entries: operations=194, response_shapes=33, default_responses=4, idempotency_carriers=35
+// Entries: operations=195, response_shapes=33, default_responses=4, idempotency_carriers=35
 
 // Used by:
 // - ak.self.recovery_session.proof.command.submit.v1
@@ -718,6 +718,7 @@ const RESPONSES_200_DE0B683D6C5E: &[HttpResponseDescriptor] = &[
 // - ak.self.agent.read.list.v1
 // - ak.self.consent.read.list.v1
 // - ak.self.device_messages.read.list.v1
+// - ak.self.invite_locator.read.list.v1
 // - ak.self.read_cursor.read.list.v1
 // - ak.self.realm_link.read.list.v1
 // - ak.self.sidecar.read.list.v1
@@ -1174,6 +1175,7 @@ impl ServiceOperationId {
             Self::SelfIdentityResolutionAuditReadListV1 => RESPONSES_200_7B9179E86C67,
             Self::SelfInviteLocatorCommandIssueV1 => RESPONSES_200_4BB0FF1944E6,
             Self::SelfInviteLocatorCommandRevokeV1 => RESPONSES_200_C1DE4475F324,
+            Self::SelfInviteLocatorReadListV1 => RESPONSES_200_E26CBF9D92F2,
             Self::SelfInviteReceivePolicyResourceGetV1 => RESPONSES_200_3FB9D1FFD36B,
             Self::SelfInviteReceivePolicyResourceReplaceV1 => RESPONSES_200_FE702134D355,
             Self::SelfInvitesCommandDispatchV1 => RESPONSES_200_FE702134D355,

@@ -426,6 +426,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfInviteReceivePolicyResourceReplaceV1,
             ServiceOperationId::SelfInviteLocatorCommandIssueV1,
             ServiceOperationId::SelfInviteLocatorCommandRevokeV1,
+            ServiceOperationId::SelfInviteLocatorReadListV1,
             ServiceOperationId::SelfDirectConversationReadResolveV1,
         ],
     },
