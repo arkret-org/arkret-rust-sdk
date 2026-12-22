@@ -7,8 +7,7 @@ use std::path::PathBuf;
 use arkret_models_identity::signer_key_operations::{
     SignerKeyQueryResponseWire, SignerKeysQueryRequestBody,
 };
-use arkret_schema::ProtocolSchemaRegistry;
-use arkret_schema_conformance::schema_registry_from_spec_artifacts;
+use arkret_schema_conformance::{ProtocolSchemaRegistry, schema_registry_from_spec_artifacts};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 

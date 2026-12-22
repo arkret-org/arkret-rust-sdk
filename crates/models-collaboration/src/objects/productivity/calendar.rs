@@ -4,7 +4,11 @@ use super::*;
 #[serde(deny_unknown_fields)]
 pub struct CalendarRecurrenceDay {
     pub day: RecurrenceWeekday,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub nth_of_period: Option<i16>,
 }
 
@@ -12,21 +16,53 @@ pub struct CalendarRecurrenceDay {
 #[serde(deny_unknown_fields)]
 pub struct CalendarRecurrence {
     pub frequency: RecurrenceFrequency,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub interval: Option<u64>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_by_day"
+    )]
     pub by_day: Vec<CalendarRecurrenceDay>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub by_month: Option<Vec<String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub by_month_day: Option<Vec<i8>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub by_set_position: Option<Vec<i16>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub first_day_of_week: Option<RecurrenceWeekday>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub count: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub until: Option<String>,
 }
 
@@ -78,9 +114,17 @@ pub enum CalendarAttendeeRole {
 #[serde(deny_unknown_fields)]
 pub struct CalendarAttendee {
     pub actor_id: ActorId,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub role: Option<CalendarAttendeeRole>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub display_name_snapshot: Option<String>,
 }
 
@@ -213,6 +257,19 @@ impl RsvpSetPayload {
     }
 }
 
+// Absence defaults to an empty vector, but an explicit array needs at least one entry.
+fn deserialize_by_day<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<CalendarRecurrenceDay>, D::Error> {
+    let days = Vec::deserialize(deserializer)?;
+    if days.is_empty() {
+        return Err(serde::de::Error::custom(
+            "calendar recurrence by_day must not be empty",
+        ));
+    }
+    Ok(days)
+}
+
 impl CalendarRecurrence {
     pub fn validate(&self) -> Result<()> {
         if self.count.is_some() && self.until.is_some() {
@@ -228,15 +285,14 @@ impl CalendarRecurrence {
                 "calendar recurrence count must be in 1..=10000".to_owned(),
             ));
         }
-        if self.interval == Some(0) {
+        if self
+            .interval
+            .is_some_and(|value| !(1..=9_007_199_254_740_991).contains(&value))
+        {
             return Err(WireError::Protocol(
-                "calendar recurrence interval must be positive".to_owned(),
+                "calendar recurrence interval must be a positive safe integer".to_owned(),
             ));
         }
-        // `by_day` is `#[serde(default)]`, so an absent field and a wire `[]`
-        // both deserialize to an empty Vec. The empty-array form is rejected by
-        // `calendar-event.schema.json` (`minItems: 1`) before this validator
-        // runs; only the wire-level check can tell the two apart.
         require_unique("calendar recurrence by_day", &self.by_day)?;
         for day in &self.by_day {
             if day.nth_of_period == Some(0)
@@ -376,14 +432,17 @@ impl CalendarLocation {
                     "calendar location {field} must not be empty"
                 )));
             }
-            if field == "geo_uri" && !trimmed.starts_with("geo:") {
+            if field == "title" {
+                arkret_wire::validate_single_line_display_text(value, 256)?;
+            }
+            if field == "geo_uri" && !value.starts_with("geo:") {
                 return Err(WireError::Protocol(
                     "calendar location geo_uri must start with geo:".to_owned(),
                 ));
             }
-            if field == "url" && !looks_like_uri(trimmed) {
+            if field == "uri" && fluent_uri::Uri::parse(value).is_err() {
                 return Err(WireError::Protocol(
-                    "calendar location url must be a URI".to_owned(),
+                    "calendar location uri must be a URI".to_owned(),
                 ));
             }
         }
@@ -493,6 +552,11 @@ impl CalendarOccurrenceOverride {
                     ));
                 }
                 if let Some(location) = &self.location {
+                    if matches!(location, CalendarEventLocation::Encrypted(_)) {
+                        return Err(WireError::Protocol(
+                            "occurrence override requires a plaintext calendar location".into(),
+                        ));
+                    }
                     location.validate()?;
                 }
             }
@@ -575,6 +639,11 @@ impl CalendarEventFields {
                 "calendar attendees must contain <= 1000 entries".to_owned(),
             ));
         }
+        for attendee in self.attendees.iter() {
+            if let Some(name) = &attendee.display_name_snapshot {
+                arkret_wire::validate_single_line_display_text(name, 256)?;
+            }
+        }
         let organizers = self
             .attendees
             .iter()
@@ -643,20 +712,6 @@ impl CalendarEventFields {
         )?;
         Ok(end - start)
     }
-}
-
-pub(super) fn looks_like_uri(value: &str) -> bool {
-    let Some((scheme, rest)) = value.split_once(':') else {
-        return false;
-    };
-    let mut chars = scheme.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    first.is_ascii_alphabetic()
-        && chars.all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '+' | '-' | '.'))
-        && !rest.is_empty()
-        && !value.chars().any(char::is_whitespace)
 }
 
 /// Flat schedule keys and activation impostors that MUST NOT appear at

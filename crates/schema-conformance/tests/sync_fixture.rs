@@ -427,24 +427,19 @@ fn a_reconnect_resets_only_the_surface_whose_cursor_failed() {
                 .iter()
                 .map(|stream| stream.as_str().expect("stream kind is a string"))
                 .collect();
-            // The recovery label identifies the product surface. A personal
+            // Recovery names the stream kind, including for private Realms. A personal
             // Sidecar has its own Realm stream, never a Sidecar StreamRef.
-            let surface = if name(case)
-                == "sidecar_missing_tail_recovers_automatically_without_another_request"
-            {
+            if name(case) == "sidecar_missing_tail_recovers_automatically_without_another_request" {
                 let private = cases(&fixture, "stream_tails")
                     .iter()
                     .find(|row| name(row) == "sidecar_stream_tail_is_independent")
                     .unwrap();
                 assert_eq!(affected, "realm");
                 assert_eq!(case["affected_stream_ref"], private["stream_ref"]);
-                "sidecar"
-            } else {
-                affected
-            };
+            }
             assert_eq!(
                 recovered,
-                [surface],
+                [affected],
                 "{}: only the missing tail is recovered",
                 name(case)
             );

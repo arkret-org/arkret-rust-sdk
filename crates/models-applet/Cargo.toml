@@ -38,10 +38,8 @@ serde_json = { workspace = true }
 [dev-dependencies]
 arkret-signatures = { workspace = true, features = ["keypackages", "signer"] }
 ed25519-dalek = { workspace = true }
-jsonschema = { workspace = true }
 salvo_core = { version = "=2.0.0-rc.3", default-features = false }
 arkret-schema-conformance = { workspace = true }
-arkret-schema = { workspace = true }
 arkret-wire = { workspace = true, features = ["test-support"] }
 
 [lints]

@@ -423,7 +423,6 @@ pub struct DurableEffectDescriptor {
     pub kind: DurableEffectKind,
     pub target: Option<DurableEventTarget>,
     pub rationale: Option<&'static str>,
-    pub branch_contract_json: Option<&'static str>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -438,7 +437,6 @@ pub struct ServiceOperationDescriptor {
     pub retry_safe: Option<bool>,
     pub request_schema_ref: Option<&'static str>,
     pub response_schema_ref: Option<&'static str>,
-    pub uncertain_outcome: Option<&'static str>,
     pub durable_effect: Option<DurableEffectDescriptor>,
 }
 
@@ -1863,7 +1861,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-edge-operations.schema.json#/$defs/applet_actor_view",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -1881,12 +1878,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-authority-material.schema.json#/$defs/applet_authority_material_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("Read-only authorized exact material."),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -1904,14 +1899,13 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-configuration-operations.schema.json#/$defs/applet_configuration_execution_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
-            rationale: Some(
-                "Private bounded configuration intent, result and delivery state only; no Event, account, membership or business grant is implicitly accepted.",
-            ),
-            branch_contract_json: None,
+            rationale: Some(concat!(
+                "Private bounded configuration intent, result and delivery state only; no Event, account, ",
+                "membership or business grant is implicitly accepted.",
+            )),
         }),
     },
     ServiceOperationDescriptor {
@@ -1927,7 +1921,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-edge-operations.schema.json#/$defs/applet_ghost_lookup_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -1943,7 +1936,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-edge-operations.schema.json#/$defs/applet_protocol_metadata",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -1957,7 +1949,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/service-describe.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -1973,7 +1964,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-edge-operations.schema.json#/$defs/applet_ping_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -1989,7 +1979,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-edge-operations.schema.json#/$defs/applet_realm_view",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2005,7 +1994,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-edge-operations.schema.json#/$defs/applet_location_view",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2023,12 +2011,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-edge-operations.schema.json#/$defs/applet_transaction_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2046,12 +2032,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/blob-operations.schema.json#/$defs/blob_upload_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2069,12 +2053,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/push-operations.schema.json#/$defs/push_notify_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2092,14 +2074,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/push-operations.schema.json#/$defs/push_register_device_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.edge.push.device_registration.command.register.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::ActorPrivateEvent,
             target: Some(DurableEventTarget::Static(&["ak.device.push_route"])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2115,14 +2093,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/push-operations.schema.json#/$defs/push_unregister_device_request_body",
         ),
         response_schema_ref: None,
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.edge.push.device_registration.command.unregister.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::ActorPrivateEvent,
             target: Some(DurableEventTarget::Static(&["ak.device.push_route"])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2140,16 +2114,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/push-operations.schema.json#/$defs/push_registration_handoff_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.edge.push.registration.command.apply.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "persists_only_gateway_local_provider_route_tenant_tombstone_and_signed_installation_receipt",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2163,7 +2133,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/service-describe.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2181,7 +2150,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/directory-operations.schema.json#/$defs/public_realm_directory_entry",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2199,7 +2167,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/directory-operations.schema.json#/$defs/directory_realm_search_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2217,14 +2184,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/account_handoff_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "persists_only_service_local_dpop_handoff_lease_fence_and_account_binding_state_no_event_is_authored",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2242,14 +2207,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/AccountLogoutResponseBody",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.command.logout.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\",\"terminal_outcomes\":[\"session_grant_replay_indeterminate\"]}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2267,9 +2228,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/account_register_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.command.register.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\",\"terminal_outcomes\":[\"session_grant_replay_expired\",\"session_grant_replay_terminal\",\"session_grant_replay_indeterminate\"]}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&[
@@ -2277,7 +2235,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
                 "ak.device.authorize",
             ])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2295,12 +2252,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/agent-operations.schema.json#/$defs/account_device_pair_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&["ak.device.authorize"])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2318,14 +2273,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/device-pairing.schema.json#/$defs/device_pairing_code_claim_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.device_pairing.command.claim_code.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_pairing_claim_reservation_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2343,14 +2294,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/device-pairing.schema.json#/$defs/device_pairing_create_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.device_pairing.command.create.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2368,12 +2315,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/account_request_erasure_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("records_only_a_service_local_erasure_intent_no_event_is_authored"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2391,12 +2336,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/account_request_erasure_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("reads_only_the_existing_account_erasure_application_and_its_receipts"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2412,12 +2355,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/account_erasure_status_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("reads_only_the_existing_account_erasure_application_and_its_receipts"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2435,14 +2376,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/identity_abandonment_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "records_only_a_service_local_orphan_anchor_tombstone_audit_reservation_and_releases_the_identity_creation_lease_no_event_is_authored",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2458,12 +2397,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/account_onboarding_state",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("reads_only_the_current_service_local_account_onboarding_projection"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2481,12 +2418,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/recovery-authority.schema.json#/$defs/issue_recovery_completion_grant_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2504,14 +2439,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/recovery-policy.schema.json#/$defs/recovery_policy_approval",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.recovery_policy_approval.command.issue.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2529,14 +2460,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/security-transaction.schema.json#/$defs/security_rotation_aa_approval",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.security_rotation_approval.command.issue.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2554,14 +2481,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/SessionGrantResponseBody",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.session_grant.command.issue.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\",\"terminal_outcomes\":[\"session_grant_replay_expired\",\"session_grant_replay_terminal\",\"session_grant_replay_indeterminate\"]}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2579,14 +2502,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/SessionGrantResponseBody",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.session_grant.command.refresh.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\",\"terminal_outcomes\":[\"session_grant_replay_expired\",\"session_grant_replay_terminal\",\"session_grant_replay_indeterminate\"]}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2604,14 +2523,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/session_revoke_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.account.session_grant.command.revoke.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\",\"terminal_outcomes\":[\"session_grant_replay_indeterminate\"]}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2629,14 +2544,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/endpoint-auth-bundle.schema.json#/$defs/endpoint_reconfirmation_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.gate.station.endpoint_reconfirmation.command.exchange.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_pending_reconfirmation_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2654,7 +2565,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/device-pairing.schema.json#/$defs/device_pairing_resolve_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2672,7 +2582,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/device-pairing.schema.json#/$defs/device_pairing_status_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2688,7 +2597,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/principal-locator.schema.json#/$defs/principal_locator_resolve_request_body",
         ),
         response_schema_ref: Some("schemas/principal-locator.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2706,7 +2614,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_identifier_query_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2720,7 +2627,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/mimi-interop.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2736,7 +2642,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/identity-resolution.schema.json#/$defs/public_principal_resolution",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2752,7 +2657,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/authority-commit-operations.schema.json#/$defs/realm_authority_bundle_request_body",
         ),
         response_schema_ref: Some("schemas/realm-authority-bundle.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2768,7 +2672,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/identity-resolution.schema.json#/$defs/authenticated_service_resolution",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2786,14 +2689,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/account_status_publication_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "replicates_an_existing_account_authority_issuer_record_without_authoring_an_event",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2811,7 +2712,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/account_status_resolve_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2829,14 +2729,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/agent-operations.schema.json#/$defs/agent_action_request_decision",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "service_local_terminal_decision_under_the_original_request_event_lock_no_client_event",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2854,14 +2752,13 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-configuration-operations.schema.json#/$defs/applet_configuration_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
-            rationale: Some(
-                "Private bounded configuration intent, result and delivery state only; no Event, account, membership or business grant is implicitly accepted.",
-            ),
-            branch_contract_json: None,
+            rationale: Some(concat!(
+                "Private bounded configuration intent, result and delivery state only; no Event, account, ",
+                "membership or business grant is implicitly accepted.",
+            )),
         }),
     },
     ServiceOperationDescriptor {
@@ -2879,12 +2776,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/call-invitation-operations.schema.json#/$defs/send_response_body",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"drop_unconfirmed\"}"),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("ephemeral_invitation_is_not_a_consent_ledger_or_durable_participant"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2902,12 +2797,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/call-invitation-operations.schema.json#/$defs/admission_decision",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"drop_unconfirmed\"}"),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("ephemeral_invitation_is_not_a_consent_ledger_or_durable_participant"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2925,14 +2818,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/CallMediaTokenExchangeResponseBody",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.call.media_token.exchange.issue.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2950,7 +2839,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/authority-commit-operations.schema.json#/$defs/peer_stream_scan_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -2968,14 +2856,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/consent-private-operations.schema.json#/$defs/proxy_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "read_or_authority_local_private_queue_policy_and_delivery_effects_no_synthetic_event",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -2993,14 +2879,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/consent-operations.schema.json#/$defs/consent_request_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.consent.command.request.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\",\"verification_operations\":[]}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3018,14 +2900,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/consent-private-operations.schema.json#/$defs/effects_publish_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "projects_existing_authority_accepted_private_cells_and_station_cas_cursor_without_new_business_cas_or_synthetic_event",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3043,12 +2923,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/consent-operations.schema.json#/$defs/consent_current_read_response_body",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"requery\"}"),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("holder_private_current_read_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3066,12 +2944,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/contact-operations.schema.json#/$defs/peer_contact_submit_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("delivers_existing_signed_fact_without_committing_a_local_event"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3089,12 +2965,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/exact-current-state-read.schema.json#/$defs/exact_current_state_read_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("read_only_exact_current_projection_no_event_or_durable_mutation"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3110,14 +2984,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/erasure-receipt-operations.schema.json#/$defs/erasure_receipt_submit_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "accepts_a_signed_terminal_outcome_and_never_triggers_erasure_or_authors_an_event",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3131,7 +3003,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/erasure-receipt.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3149,14 +3020,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/authority-commit-operations.schema.json#/$defs/peer_submit_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::Branched,
             target: None,
             rationale: None,
-            branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"Closed peer ingress semantic branch. Schema validation proves that final otherwise can only be registered_atomic_unit.\",\"request_path\":\"/submission_kind\"},\"effect_branches\":[{\"effect\":{\"event_kind_sources\":[\"$request.event_submission.event.kind\",\"$request.mls_submission.commit_event.kind\",\"$request.direct_conversation_founding_forward.unit.events[*].event.kind\"],\"kind\":\"event_log\",\"rationale\":\"Only the verified current governance Station performs first admission and signs the new StreamCommit.\"},\"equals\":\"authority_forward\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"stores_exact_source_committed_replicas_without_new_event_finality_resigning_or_second_fanout\"},\"equals\":\"committed_replication\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"atomically_materializes_a_registered_source_committed_unit_without_new_event_finality_resigning_or_second_fanout\"},\"otherwise\":true}]}",
-            ),
         }),
     },
     ServiceOperationDescriptor {
@@ -3172,12 +3039,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/invite-delivery-request.schema.json#/$defs/invite_delivery_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("delivers_existing_signed_event_without_committing_a_local_event"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3195,7 +3060,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/peer_keypackages_claim_query_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3213,14 +3077,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/peer_keypackages_claim_command_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.keys.keypackages.command.claim.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3238,7 +3098,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keys-operations.schema.json#/$defs/peer_keys_query_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3256,14 +3115,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_request_consent_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.mimi.consent.command.request.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\",\"verification_operations\":[]}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3281,16 +3136,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_update_consent_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.mimi.consent.command.update.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Dynamic(
                 "$request.consent_event.event.kind",
             )),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3308,14 +3159,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/peer_keypackages_claim_command_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.mimi.key_material.exchange.request.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3333,14 +3180,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_proxy_download_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.mimi.media.command.proxy_download.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3358,16 +3201,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_submit_message_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.mimi.message.command.submit.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Dynamic(
                 "$request.event_submission.event.kind",
             )),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3385,12 +3224,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_notify_response_body",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"drop_unconfirmed\"}"),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3408,16 +3245,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mimi-operations.schema.json#/$defs/mimi_room_update_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.peer.mimi.strand.command.update.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::Branched,
             target: None,
             rationale: None,
-            branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"The caller-declared semantic MIMI update kind. The decoded opaque payload MUST carry the same kind before a branch is admitted.\",\"request_path\":\"/update/kind\"},\"effect_branches\":[{\"effect\":{\"event_kinds\":[\"ak.mimi.room_binding\"],\"event_submission_path\":\"/room_binding_event\",\"kind\":\"event_log\"},\"equals\":\"ak.mimi.room_binding\"},{\"effect\":{\"kind\":\"none\",\"rationale\":\"receipt_only_mimi_room_update\"},\"otherwise\":true}]}",
-            ),
         }),
     },
     ServiceOperationDescriptor {
@@ -3435,7 +3266,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/mls_claim_finality_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3453,7 +3283,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3471,7 +3300,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/mls_join_finality_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3489,14 +3317,14 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
-            rationale: Some(
-                "No Arkret Event or StreamCommit is admitted. Persist the native per-episode fence, exact intent, original source, private proof and current-authorized replay state atomically; no membership or secret is created.",
-            ),
-            branch_contract_json: None,
+            rationale: Some(concat!(
+                "No Arkret Event or StreamCommit is admitted. Persist the native per-episode fence, exact ",
+                "intent, original source, private proof and current-authorized replay state atomically; no ",
+                "membership or secret is created.",
+            )),
         }),
     },
     ServiceOperationDescriptor {
@@ -3514,7 +3342,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3532,7 +3359,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mls-roster-authority.schema.json#/$defs/roster_read_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3550,12 +3376,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-actor-material.schema.json#/$defs/realm_actor_material_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("Read-only authorized exact material."),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3571,14 +3395,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/authority-commit-operations.schema.json#/$defs/realm_authority_handoff_request_body",
         ),
         response_schema_ref: Some("schemas/realm-authority-handoff.schema.json"),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "installs_only_the_verified_governance_generation_snapshot_and_private_stream_heads",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3596,7 +3418,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-join-intake.schema.json#/$defs/peer_bootstrap_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3614,7 +3435,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-join-intake.schema.json#/$defs/peer_preview_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3628,12 +3448,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: Some(false),
         request_schema_ref: Some("schemas/signal-relay.schema.json"),
         response_schema_ref: None,
-        uncertain_outcome: Some("{\"strategy\":\"drop_unconfirmed\"}"),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("ephemeral_signal_must_not_be_durable_event"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3651,12 +3469,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/DidOperationSubmitResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3672,7 +3488,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/IdentityDocumentView",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3688,7 +3503,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/IdentityLogListResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3706,12 +3520,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3729,14 +3541,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationChallenge",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.root.identity.organization_registration.command.prepare.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3754,12 +3562,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3775,7 +3581,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/OrganizationRegistrationResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3789,7 +3594,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/service-describe.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3807,7 +3611,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/IdentityResolveResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3823,7 +3626,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/IdentityReceiptListResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3841,12 +3643,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/ServiceRegistrationResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3864,12 +3664,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/ServiceRegistrationResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("read_only_service_registration_resolution"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3885,7 +3683,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/identity-resolution.schema.json#/$defs/current_principal_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3899,7 +3696,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/account-operations.schema.json#/$defs/account_view"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3915,7 +3711,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/account-subscribe-frame.schema.json#/$defs/account_subscribe_parameters",
         ),
         response_schema_ref: Some("schemas/account-subscribe-frame.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3931,12 +3726,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/account-data-operations.schema.json#/$defs/station_cas_entry_dismiss_request_body",
         ),
         response_schema_ref: None,
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -3952,7 +3745,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-data-operations.schema.json#/$defs/account_data_page",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3968,7 +3760,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/account-data-operations.schema.json#/$defs/account_data_entry",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -3986,14 +3777,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/ActorPrivateEventSubmitResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::Branched,
             target: None,
             rationale: None,
-            branch_contract_json: Some(
-                "{\"discriminator\":{\"description\":\"The kind of the submitted actor-private Event; each branch writes only that kind's registered private effect.\",\"request_path\":\"/kind\"},\"effect_branches\":[{\"effect\":{\"event_kind\":\"ak.account_data.set\",\"kind\":\"actor_private_event\",\"rationale\":\"state_transition: atomically replace a holder register value or its tombstone under the registered per-key CAS.\"},\"equals\":\"ak.account_data.set\"},{\"effect\":{\"event_kind\":\"ak.agent.action_reject\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_reject\"},{\"effect\":{\"event_kind\":\"ak.agent.action_request\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.action_request\"},{\"effect\":{\"event_kind\":\"ak.agent.participation.set\",\"kind\":\"actor_private_event\"},\"equals\":\"ak.agent.participation.set\"},{\"effect\":{\"event_kind\":\"ak.read_cursor.advance\",\"kind\":\"actor_private_event\",\"rationale\":\"monotonic_progress: accept the candidate and retain the deterministic winning cursor, including an accepted no-op.\"},\"equals\":\"ak.read_cursor.advance\"},{\"effect\":{\"event_kind\":\"ak.device.push_route\",\"kind\":\"actor_private_event\"},\"otherwise\":true}]}",
-            ),
         }),
     },
     ServiceOperationDescriptor {
@@ -4011,7 +3798,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/actor-profile-operations.schema.json#/$defs/resolve_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4029,14 +3815,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/agent-operations.schema.json#/$defs/agent_action_request_decision",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "service_local_terminal_decision_under_the_original_request_event_lock_no_client_event",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4052,7 +3836,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/agent-operations.schema.json#/$defs/agent_action_request_page",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4070,9 +3853,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/agent-operations.schema.json#/$defs/agent_provision_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.agent.command.provision.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&[
@@ -4080,7 +3860,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
                 "ak.realm.create",
             ])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4096,7 +3875,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/agent-operations.schema.json#/$defs/agent_participation_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4110,7 +3888,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/agent-operations.schema.json#/$defs/agent_page"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4126,7 +3903,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/agent-operations.schema.json#/$defs/agent_get_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4144,7 +3920,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-install-operations.schema.json#/$defs/applet_install_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&[
@@ -4152,7 +3927,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
                 "ak.capability.grant",
             ])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4170,7 +3944,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-install-operations.schema.json#/$defs/applet_revoke_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&[
@@ -4178,7 +3951,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
                 "ak.member.state",
             ])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4196,14 +3968,13 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-configuration-operations.schema.json#/$defs/applet_configuration_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
-            rationale: Some(
-                "Private bounded configuration intent, result and delivery state only; no Event, account, membership or business grant is implicitly accepted.",
-            ),
-            branch_contract_json: None,
+            rationale: Some(concat!(
+                "Private bounded configuration intent, result and delivery state only; no Event, account, ",
+                "membership or business grant is implicitly accepted.",
+            )),
         }),
     },
     ServiceOperationDescriptor {
@@ -4221,14 +3992,13 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-install-authoring.schema.json#/$defs/install_prepare_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
-            rationale: Some(
-                "No Event is admitted, but the Station atomically persists the branch-subject winner, exact unsigned payload, exact signed request, and superseded generations before returning",
-            ),
-            branch_contract_json: None,
+            rationale: Some(concat!(
+                "No Event is admitted, but the Station atomically persists the branch-subject winner, ",
+                "exact unsigned payload, exact signed request, and superseded generations before returning",
+            )),
         }),
     },
     ServiceOperationDescriptor {
@@ -4246,12 +4016,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/applet-install-operations.schema.json#/$defs/applet_revoke_preview_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("query_only_recomputed_revoke_plan_from_one_durable_current_snapshot"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4269,7 +4037,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/EffectiveGrantSnapshot",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4287,14 +4054,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/BlobPresignResponseBody",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.blob.command.presign.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4312,12 +4075,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/blob-operations.schema.json#/$defs/blob_upload_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4331,7 +4092,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: None,
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4345,7 +4105,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: None,
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4361,7 +4120,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/media-operations.schema.json#/$defs/media_ice_configuration_request_body",
         ),
         response_schema_ref: Some("schemas/media-ice-configuration-response-body.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4379,12 +4137,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/call-invitation-operations.schema.json#/$defs/send_response_body",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"drop_unconfirmed\"}"),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("ephemeral_invitation_is_not_a_consent_ledger_or_durable_participant"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4402,14 +4158,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/CallMediaTokenExchangeResponseBody",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.call.media_token.exchange.issue.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4425,7 +4177,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/EventDeliveryStatusResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4443,7 +4194,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/authority-commit-operations.schema.json#/$defs/stream_scan_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4459,7 +4209,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/CommittedEventView",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4475,7 +4224,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/committed-event-subscribe-frame.schema.json#/$defs/events_subscribe_parameters",
         ),
         response_schema_ref: Some("schemas/committed-event-subscribe-frame.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4493,14 +4241,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/consent-operations.schema.json#/$defs/consent_request_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.consent.command.request.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\",\"verification_operations\":[]}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4518,12 +4262,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/consent-operations.schema.json#/$defs/self_consent_current_read_response_body",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"requery\"}"),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("holder_private_current_read_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4537,7 +4279,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/consent-operations.schema.json#/$defs/consent_page"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4555,14 +4296,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/contact-operations.schema.json#/$defs/contact_reject_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.contact.command.reject.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&["ak.contact.rejected"])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4580,14 +4317,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/contact-operations.schema.json#/$defs/contact_request_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.contact.command.request.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&["ak.contact.requested"])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4605,14 +4338,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/contact-operations.schema.json#/$defs/contact_respond_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.contact.command.respond.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&["ak.contact.accepted"])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4630,14 +4359,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/contact-operations.schema.json#/$defs/contact_tombstone_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.contact.command.tombstone.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&["ak.contact.tombstone"])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4655,7 +4380,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/contact-operations.schema.json#/$defs/contact_prestate_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4669,7 +4393,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/contact-operations.schema.json#/$defs/contact_page"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4687,14 +4410,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/contact-operations.schema.json#/$defs/contact_scope_update_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.contact.scope.command.update.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&["ak.contact.scope.update"])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4712,12 +4431,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/exact-current-state-read.schema.json#/$defs/exact_current_state_read_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("read_only_exact_current_projection_no_event_or_durable_mutation"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4735,12 +4452,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/DeviceMessagesAcknowledgementResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4758,12 +4473,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/DeviceMessagesSendResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4779,7 +4492,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/DeviceMessagesGetResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4797,7 +4509,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/direct-conversation-operations.schema.json#/$defs/direct_conversation_resolve_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4815,14 +4526,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/endpoint-auth-bundle.schema.json#/$defs/endpoint_reconfirmation_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.endpoint_reconfirmation.command.register.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_pending_reconfirmation_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4840,7 +4547,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/authority-commit-operations.schema.json#/$defs/self_submit_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::DynamicMany(&[
@@ -4850,7 +4556,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
                 "$request.event_submission.event.kind",
             ])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4868,7 +4573,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/identity-resolution.schema.json#/$defs/principal_resolution_audit_evidence",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4886,14 +4590,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/principal-locator.schema.json#/$defs/invite_locator_issue_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.invite_locator.command.issue.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4911,12 +4611,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/principal-locator.schema.json#/$defs/invite_locator_revoke_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4932,7 +4630,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/principal-locator.schema.json#/$defs/invite_locator_list_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4946,7 +4643,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/invite-receive-policy.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -4962,12 +4658,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/invite-receive-policy.schema.json#/$defs/replace_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -4985,14 +4679,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/invite-delivery-request.schema.json#/$defs/invite_delivery_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "persists_a_byte_identical_service_local_peer_relay_outbox_without_authoring_an_event",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5008,12 +4700,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/keys-operations.schema.json#/$defs/keys_backups_delete_request_body",
         ),
         response_schema_ref: None,
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5031,12 +4721,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keys-operations.schema.json#/$defs/keys_backups_unlock_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5054,12 +4742,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keys-operations.schema.json#/$defs/keys_backups_delete_challenge",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5075,7 +4761,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keys-operations.schema.json#/$defs/keys_backups_list_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5091,12 +4776,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keys-operations.schema.json#/$defs/keys_backups_replace_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5114,12 +4797,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5137,7 +4818,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_claim_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5155,7 +4835,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/keypackage_disposal_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5173,14 +4852,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_claim_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.keys.keypackages.command.claim.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5198,14 +4873,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_consume_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.keys.keypackages.command.consume.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5223,14 +4894,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_revoke_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.keys.keypackages.command.revoke.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5248,14 +4915,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/keypackages_upload_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.keys.keypackages.command.upload.v1\",\"requires_fresh_request_identity\":true,\"strategy\":\"reissue_material\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5273,7 +4936,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keys-operations.schema.json#/$defs/keys_query_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5291,7 +4953,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/media-service-binding-operations.schema.json#/$defs/media_service_binding_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5307,7 +4968,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/content-encryption.schema.json#/$defs/recovery_preparation",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5325,7 +4985,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialResponseBody",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5343,14 +5002,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/keypackage-operations.schema.json#/$defs/mls_join_receipt_issue_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.mls.join_receipt.command.issue.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5368,14 +5023,14 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
-            rationale: Some(
-                "No Arkret Event or StreamCommit is admitted. Persist the native per-episode fence, exact intent, original source, private proof and current-authorized replay state atomically; no membership or secret is created.",
-            ),
-            branch_contract_json: None,
+            rationale: Some(concat!(
+                "No Arkret Event or StreamCommit is admitted. Persist the native per-episode fence, exact ",
+                "intent, original source, private proof and current-authorized replay state atomically; no ",
+                "membership or secret is created.",
+            )),
         }),
     },
     ServiceOperationDescriptor {
@@ -5393,7 +5048,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5411,7 +5065,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/mls-roster-authority.schema.json#/$defs/self_roster_read_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5427,7 +5080,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/read-cursor-operations.schema.json#/$defs/read_cursor_page",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5445,12 +5097,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-actor-material.schema.json#/$defs/realm_actor_material_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("Read-only authorized exact material."),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5468,14 +5118,12 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-join-intake.schema.json#/$defs/self_prepare_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some(
                 "stores_bounded_verified_join_intake_state_but_does_not_commit_an_event_or_membership",
             ),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5493,7 +5141,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-join-intake.schema.json#/$defs/self_preview_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5509,7 +5156,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-link-operations.schema.json#/$defs/realm_link_page",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5525,7 +5171,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-organization-operations.schema.json#/$defs/realm_organization_relationship_page",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5543,7 +5188,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-state-snapshot.schema.json#/$defs/self_snapshot_first_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5559,7 +5203,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-state-snapshot.schema.json#/$defs/self_snapshot_read_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5575,7 +5218,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/realm-read-operations.schema.json#/$defs/realm_stream_page",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5591,7 +5233,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/recovery-policy.schema.json#/$defs/recovery_policy_status_view",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5609,14 +5250,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/recovery-session.schema.json#/$defs/recovery_session_state",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.recovery_session.command.create.v1\",\"requires_same_request_identity_and_canonical_intent\":true,\"strategy\":\"replay_same_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5634,14 +5271,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/recovery-session.schema.json#/$defs/recovery_session_proof_submit_response_body",
         ),
-        uncertain_outcome: Some(
-            "{\"operation_id\":\"ak.self.recovery_session.resource.get.v1\",\"strategy\":\"query_operation\"}",
-        ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5657,7 +5290,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/recovery-session.schema.json#/$defs/recovery_session_state",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5673,12 +5305,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/security-transaction.schema.json#/$defs/security_transaction_continue_request_body",
         ),
         response_schema_ref: Some("schemas/security-transaction.schema.json"),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5696,12 +5326,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/security-transaction.schema.json#/$defs/security_transaction_create_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5715,7 +5343,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/security-transaction.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5733,7 +5360,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/principal-operations.schema.json#/$defs/sidecar_ensure_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
             target: Some(DurableEventTarget::Static(&[
@@ -5741,7 +5367,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
                 "ak.strand.create",
             ])),
             rationale: None,
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5755,7 +5380,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/agent-operations.schema.json#/$defs/sidecar_page"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5769,7 +5393,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/agent-operations.schema.json#/$defs/sidecar_view"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5787,12 +5410,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/SignalBatchSubmitResponseBody",
         ),
-        uncertain_outcome: Some("{\"strategy\":\"drop_unconfirmed\"}"),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
             target: None,
             rationale: Some("ephemeral_signal_must_not_be_durable_event"),
-            branch_contract_json: None,
         }),
     },
     ServiceOperationDescriptor {
@@ -5806,7 +5427,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/signal-stream-frame.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5824,7 +5444,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/signer-key-operations.schema.json#/$defs/query_response_body",
         ),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5838,7 +5457,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/service-operation-dtos.schema.json#/$defs/SpacePage"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5852,7 +5470,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/service-operation-dtos.schema.json#/$defs/StrandPage"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
     ServiceOperationDescriptor {
@@ -5866,7 +5483,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         retry_safe: None,
         request_schema_ref: None,
         response_schema_ref: Some("schemas/service-describe.schema.json"),
-        uncertain_outcome: None,
         durable_effect: None,
     },
 ];

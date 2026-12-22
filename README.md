@@ -57,7 +57,7 @@ re-exports the public SDK surface:
 - `arkret-http-client`: HTTP transport bindings
 - `arkret-keystore`: platform KeyStore backends behind target-specific feature gates
 - `arkret-policy`: protocol policy, authorization and resource-selector models
-- `arkret-schema`: schema and artifact validation
+- `arkret-schema`: typed wire checks and fixed Draft 2020-12 assertions for `ak.schema.define`
 - `arkret-server`: cursor authority, idempotency, rate limiting and protocol rejections
 - `arkret-signatures`: HTTP signatures, JWS/JWT and proof verification helpers
 - `arkret-wire`: wire constants, static registries, identifiers and protocol primitives
@@ -65,7 +65,12 @@ re-exports the public SDK surface:
 - `arkret-push`: push payload and redaction rules
 - `arkret`: umbrella SDK crate with curated owner re-exports and integration feature forwarding
 
-The workspace default members include all crates:
+The unpublished `arkret-schema-conformance` crate owns the general JSON Schema
+registry. Only tests and conformance tools should depend on it. Set
+`ARKRET_SPEC_ARTIFACTS` to the current `spec/v1/artifacts` directory when
+working without a sibling `arkret` checkout. No schema bundle ships in the SDK.
+
+To check the default members and run their tests:
 
 ```sh
 cargo check

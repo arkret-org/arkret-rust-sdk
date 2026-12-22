@@ -552,8 +552,7 @@ impl UnsignedRealmActorKeyBackupActiveSeries {
 mod tests {
     use std::fs;
 
-    use arkret_schema::ProtocolSchemaRegistry;
-    use arkret_schema_conformance::schema_registry_from_spec_artifacts;
+    use arkret_schema_conformance::{ProtocolSchemaRegistry, schema_registry_from_spec_artifacts};
     use serde_json::{Value, json};
 
     use super::*;

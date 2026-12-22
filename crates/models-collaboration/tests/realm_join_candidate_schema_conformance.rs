@@ -9,8 +9,7 @@ use arkret_models_kernel::governance::realm_join_intake::{
     SelfRealmJoinPrepareRequestBody, SelfRealmJoinPreviewRequestBody,
     canonicalize_authority_locator_hints,
 };
-use arkret_schema::ProtocolSchemaRegistry;
-use arkret_schema_conformance::schema_registry_from_spec_artifacts;
+use arkret_schema_conformance::{ProtocolSchemaRegistry, schema_registry_from_spec_artifacts};
 use serde_json::{Value, json};
 
 const SCHEMA_FILE: &str = "realm-join-candidate.schema.json";

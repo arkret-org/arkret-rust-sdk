@@ -132,3 +132,89 @@ fn an_override_preserves_unaffected_instance_and_series_responses() {
         RsvpBasisClass::Current
     );
 }
+
+#[test]
+fn calendar_wire_shape_rejects_omission_impostors_and_noncanonical_values() {
+    let base = serde_json::to_value(schedule(json!([]))).unwrap();
+    let attendee = json!({"actor_id":{"kind":"account","account_id":{
+        "principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"
+    }}});
+    let accepts = |patch: serde_json::Value| {
+        let mut event = base.clone();
+        event
+            .as_object_mut()
+            .unwrap()
+            .extend(patch.as_object().unwrap().clone());
+        serde_json::from_value::<CalendarEventFields>(event)
+            .is_ok_and(|schedule| schedule.validate().is_ok())
+    };
+    assert!(accepts(
+        json!({"location":{"title":"x".repeat(256),"uri":"urn:example:room","geo_uri":"geo:1,2"},"attendees":[attendee.clone()],"recurrence":{"frequency":"daily","interval":9_007_199_254_740_991u64}})
+    ));
+    for patch in [
+        json!({"unexpected":false}),
+        json!({"location":null}),
+        json!({"location":{"title":null}}),
+        json!({"location":{"title":"x".repeat(257)}}),
+        json!({"location":{"title":"a\nb"}}),
+        json!({"location":{"geo_uri":" geo:1,2"}}),
+        json!({"location":{"uri":"https://invalid host"}}),
+        json!({"location":{"uri":"urn:room:%xx"}}),
+        json!({"attendees":null}),
+        json!({"attendees":[{"actor_id":attendee["actor_id"],"role":null}]}),
+        json!({"attendees":[{"actor_id":attendee["actor_id"],"display_name_snapshot":"x".repeat(257)}]}),
+        json!({"attendees":[attendee.clone(),attendee.clone()]}),
+        json!({"start":"2026-12-1"}),
+        json!({"timezone":"Etc//UTC"}),
+        json!({"tzdb_version":"2026A"}),
+        json!({"all_day":false}),
+        json!({"recurrence":{"frequency":"daily","by_day":[]}}),
+        json!({"recurrence":{"frequency":"daily","until":null}}),
+        json!({"recurrence":{"frequency":"daily","until":"2026-12-03T10:00:00"}}),
+        json!({"recurrence":{"frequency":"daily","interval":9_007_199_254_740_992u64}}),
+        json!({"recurrence":{"frequency":"daily","by_day":[{"day":"mo"},{"day":"mo"}]}}),
+        json!({"occurrence_overrides":[{"occurrence_key":"2026-12-01","status":"cancelled","location":null}]}),
+    ] {
+        assert!(!accepts(patch.clone()), "accepted {patch}");
+    }
+}
+
+#[test]
+fn calendar_roster_and_original_keys_enforce_independent_limits() {
+    let mut event = serde_json::to_value(schedule(json!([]))).unwrap();
+    let mut attendees = (0..=1000).map(|i| json!({"actor_id":{"kind":"account","account_id":{
+        "principal_id":format!("ak:did_core:web:person{i}.example"),"station_id":"ak:did_core:web:station.example"
+    }}})).collect::<Vec<_>>();
+    let validate = |event: &serde_json::Value| {
+        serde_json::from_value::<CalendarEventFields>(event.clone())
+            .unwrap()
+            .validate()
+    };
+    event["attendees"] = json!(attendees);
+    assert!(validate(&event).is_err());
+    attendees.pop();
+    event["attendees"] = json!(attendees);
+    validate(&event).unwrap();
+    event["attendees"][0]["role"] = json!("organizer");
+    event["attendees"][1]["role"] = json!("organizer");
+    assert!(validate(&event).is_err());
+    event.as_object_mut().unwrap().remove("attendees");
+
+    event["recurrence"]["count"] = json!(1001);
+    let base = jiff::civil::date(2026, 12, 1);
+    let mut keys = (0..=1000)
+        .map(|i| {
+            json!({
+                "occurrence_key":(base + jiff::SignedDuration::from_hours(24*i)).to_string(),
+                "status":"cancelled"
+            })
+        })
+        .collect::<Vec<_>>();
+    event["occurrence_overrides"] = json!(keys);
+    assert!(validate(&event).is_err());
+    keys.pop();
+    event["occurrence_overrides"] = json!(keys);
+    validate(&event).unwrap();
+    event["occurrence_overrides"][1] = keys[0].clone();
+    assert!(validate(&event).is_err());
+}

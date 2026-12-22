@@ -4,221 +4,85 @@
 pub struct DomainPrefix;
 
 impl DomainPrefix {
-    pub const AK_RECOVERY_POLICY_APPROVAL_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 99, 111, 118, 101, 114, 121, 95, 112, 111, 108, 105, 99, 121, 95,
-        97, 112, 112, 114, 111, 118, 97, 108, 46, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46,
-        118, 49, 10,
-    ];
-    pub const AK_ACCOUNTABILITY_SCOPE_SET_V1: &'static [u8] = &[
-        97, 107, 46, 97, 99, 99, 111, 117, 110, 116, 97, 98, 105, 108, 105, 116, 121, 95, 115, 99,
-        111, 112, 101, 95, 115, 101, 116, 46, 118, 49, 10,
-    ];
-    pub const AK_CONTACT_GLARE_UNCONSUMED_SLOT_V1: &'static [u8] = &[
-        97, 107, 46, 99, 111, 110, 116, 97, 99, 116, 46, 103, 108, 97, 114, 101, 95, 117, 110, 99,
-        111, 110, 115, 117, 109, 101, 100, 95, 115, 108, 111, 116, 46, 118, 49, 10,
-    ];
-    pub const AK_CONTACT_NO_OUTGOING_SLOT_V1: &'static [u8] = &[
-        97, 107, 46, 99, 111, 110, 116, 97, 99, 116, 46, 110, 111, 95, 111, 117, 116, 103, 111,
-        105, 110, 103, 95, 115, 108, 111, 116, 46, 118, 49, 10,
-    ];
-    pub const AK_MLS_WELCOME_DELIVERY_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 109, 108, 115, 95, 119, 101, 108, 99, 111, 109, 101, 95, 100, 101, 108, 105,
-        118, 101, 114, 121, 95, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_AUTHORITY_CURRENT_ASSERTION_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 117, 116, 104, 111, 114, 105, 116, 121, 95,
-        99, 117, 114, 114, 101, 110, 116, 95, 97, 115, 115, 101, 114, 116, 105, 111, 110, 95, 115,
-        105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_AUTHORITY_HANDOFF_NEW_ACCEPTANCE_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 117, 116, 104, 111, 114, 105, 116, 121, 95,
-        104, 97, 110, 100, 111, 102, 102, 95, 110, 101, 119, 95, 97, 99, 99, 101, 112, 116, 97,
-        110, 99, 101, 95, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_AUTHORITY_HANDOFF_OLD_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 117, 116, 104, 111, 114, 105, 116, 121, 95,
-        104, 97, 110, 100, 111, 102, 102, 95, 111, 108, 100, 95, 115, 105, 103, 110, 97, 116, 117,
-        114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_STREAM_COMMIT_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 115, 116, 114, 101, 97, 109, 95, 99, 111, 109, 109, 105, 116, 95, 115, 105,
-        103, 110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_SNAPSHOT_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 115, 110, 97, 112, 115, 104, 111, 116, 95, 115,
-        105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_CALL_INVITATION_V1: &'static [u8] = &[
-        97, 107, 46, 99, 97, 108, 108, 46, 105, 110, 118, 105, 116, 97, 116, 105, 111, 110, 46,
-        118, 49, 10,
-    ];
-    pub const AK_CALL_INVITATION_ADMISSION_V1: &'static [u8] = &[
-        97, 107, 46, 99, 97, 108, 108, 46, 105, 110, 118, 105, 116, 97, 116, 105, 111, 110, 46, 97,
-        100, 109, 105, 115, 115, 105, 111, 110, 46, 118, 49, 10,
-    ];
-    pub const AK_CALL_VOLUNTARY_JOIN_V1: &'static [u8] = &[
-        97, 107, 46, 99, 97, 108, 108, 46, 118, 111, 108, 117, 110, 116, 97, 114, 121, 95, 106,
-        111, 105, 110, 46, 118, 49, 10,
-    ];
-    pub const AK_CONSENT_CURRENT_READ_V1: &'static [u8] = &[
-        97, 107, 46, 99, 111, 110, 115, 101, 110, 116, 46, 99, 117, 114, 114, 101, 110, 116, 95,
-        114, 101, 97, 100, 46, 118, 49, 10,
-    ];
-    pub const AK_APPLET_CONFIGURATION_OUTCOME_V1: &'static [u8] = &[
-        97, 107, 46, 97, 112, 112, 108, 101, 116, 46, 99, 111, 110, 102, 105, 103, 117, 114, 97,
-        116, 105, 111, 110, 95, 111, 117, 116, 99, 111, 109, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_ACTOR_CREATION_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 99, 116, 111, 114, 95, 99, 114, 101, 97, 116,
-        105, 111, 110, 95, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_ACTOR_CONTROL_ACCEPTANCE_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 99, 116, 111, 114, 95, 99, 111, 110, 116, 114,
-        111, 108, 95, 97, 99, 99, 101, 112, 116, 97, 110, 99, 101, 95, 115, 105, 103, 110, 97, 116,
-        117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_ACTOR_MANAGER_ACCEPTANCE_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 99, 116, 111, 114, 95, 109, 97, 110, 97, 103,
-        101, 114, 95, 97, 99, 99, 101, 112, 116, 97, 110, 99, 101, 95, 115, 105, 103, 110, 97, 116,
-        117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_ACTOR_MATERIAL_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 99, 116, 111, 114, 95, 109, 97, 116, 101, 114,
-        105, 97, 108, 95, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_ACTOR_RECOVERY_ACCEPTANCE_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 99, 116, 111, 114, 95, 114, 101, 99, 111, 118,
-        101, 114, 121, 95, 97, 99, 99, 101, 112, 116, 97, 110, 99, 101, 95, 115, 105, 103, 110, 97,
-        116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_ACTOR_CONTENT_BACKUP_ADMISSION_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 99, 116, 111, 114, 95, 99, 111, 110, 116, 101,
-        110, 116, 95, 98, 97, 99, 107, 117, 112, 95, 97, 100, 109, 105, 115, 115, 105, 111, 110,
-        95, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_ACTOR_CONTENT_BACKUP_OFFER_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 99, 116, 111, 114, 95, 99, 111, 110, 116, 101,
-        110, 116, 95, 98, 97, 99, 107, 117, 112, 95, 111, 102, 102, 101, 114, 95, 115, 105, 103,
-        110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_ACTOR_CONTENT_BACKUP_CONFIRMATION_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 97, 99, 116, 111, 114, 95, 99, 111, 110, 116, 101,
-        110, 116, 95, 98, 97, 99, 107, 117, 112, 95, 99, 111, 110, 102, 105, 114, 109, 97, 116,
-        105, 111, 110, 95, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 114, 101, 97, 108, 109, 95, 111, 119, 110, 101, 114, 95, 116, 114, 97, 110,
-        115, 102, 101, 114, 95, 97, 99, 99, 101, 112, 116, 97, 110, 99, 101, 95, 115, 105, 103,
-        110, 97, 116, 117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_MLS_LEAF_ALLOCATION_V1: &'static [u8] = &[
-        97, 107, 46, 109, 108, 115, 95, 108, 101, 97, 102, 95, 97, 108, 108, 111, 99, 97, 116, 105,
-        111, 110, 46, 118, 49, 10,
-    ];
-    pub const AK_MLS_JOIN_RESERVATION_V1: &'static [u8] = &[
-        97, 107, 46, 109, 108, 115, 95, 106, 111, 105, 110, 95, 114, 101, 115, 101, 114, 118, 97,
-        116, 105, 111, 110, 46, 118, 49, 10,
-    ];
-    pub const AK_MLS_JOIN_COMMITMENT_V1: &'static [u8] = &[
-        97, 107, 46, 109, 108, 115, 95, 106, 111, 105, 110, 95, 99, 111, 109, 109, 105, 116, 109,
-        101, 110, 116, 46, 118, 49, 10,
-    ];
-    pub const AK_MLS_JOIN_ADMISSION_RECEIPT_V1: &'static [u8] = &[
-        97, 107, 46, 109, 108, 115, 95, 106, 111, 105, 110, 95, 97, 100, 109, 105, 115, 115, 105,
-        111, 110, 95, 114, 101, 99, 101, 105, 112, 116, 46, 118, 49, 10,
-    ];
-    pub const AK_MLS_CLAIM_FINALITY_V1: &'static [u8] = &[
-        97, 107, 46, 109, 108, 115, 95, 99, 108, 97, 105, 109, 95, 102, 105, 110, 97, 108, 105,
-        116, 121, 46, 118, 49, 10,
-    ];
-    pub const AK_KEYPACKAGE_CLAIM_ATTESTATION_V1: &'static [u8] = &[
-        97, 107, 46, 107, 101, 121, 112, 97, 99, 107, 97, 103, 101, 95, 99, 108, 97, 105, 109, 95,
-        97, 116, 116, 101, 115, 116, 97, 116, 105, 111, 110, 46, 118, 49, 10,
-    ];
-    pub const AK_MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static [u8] = &[
-        97, 107, 46, 109, 108, 115, 95, 114, 111, 115, 116, 101, 114, 95, 97, 117, 116, 104, 111,
-        114, 105, 116, 121, 95, 109, 97, 110, 105, 102, 101, 115, 116, 46, 118, 49, 10,
-    ];
-    pub const AK_MLS_JOIN_DEVICE_CHECK_V1: &'static [u8] = &[
-        97, 107, 46, 109, 108, 115, 95, 106, 111, 105, 110, 95, 100, 101, 118, 105, 99, 101, 95,
-        99, 104, 101, 99, 107, 46, 118, 49, 10,
-    ];
-    pub const AK_CONTACT_COMPARISON_READER_V1: &'static [u8] = &[
-        97, 107, 46, 99, 111, 110, 116, 97, 99, 116, 46, 99, 111, 109, 112, 97, 114, 105, 115, 111,
-        110, 46, 114, 101, 97, 100, 101, 114, 46, 118, 49, 10,
-    ];
-    pub const AK_CONTACT_COMPARISON_PEER_V1: &'static [u8] = &[
-        97, 107, 46, 99, 111, 110, 116, 97, 99, 116, 46, 99, 111, 109, 112, 97, 114, 105, 115, 111,
-        110, 46, 112, 101, 101, 114, 46, 118, 49, 10,
-    ];
-    pub const AK_CONTACT_INTRODUCTION_APPROVER_V1: &'static [u8] = &[
-        97, 107, 46, 99, 111, 110, 116, 97, 99, 116, 46, 105, 110, 116, 114, 111, 100, 117, 99,
-        116, 105, 111, 110, 46, 97, 112, 112, 114, 111, 118, 101, 114, 46, 118, 49, 10,
-    ];
-    pub const AK_CONTACT_INTRODUCTION_CANDIDATE_V1: &'static [u8] = &[
-        97, 107, 46, 99, 111, 110, 116, 97, 99, 116, 46, 105, 110, 116, 114, 111, 100, 117, 99,
-        116, 105, 111, 110, 46, 99, 97, 110, 100, 105, 100, 97, 116, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_PROJECT_HEAD_FRESHNESS_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 112, 114, 111, 106, 101, 99, 116, 95, 104, 101, 97, 100, 95, 102, 114, 101,
-        115, 104, 110, 101, 115, 115, 95, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49,
-        10,
-    ];
-    pub const AK_KEYPACKAGE_PEER_CLAIM_AUTHORIZATION_V1: &'static [u8] = &[
-        97, 107, 46, 107, 101, 121, 112, 97, 99, 107, 97, 103, 101, 46, 112, 101, 101, 114, 95, 99,
-        108, 97, 105, 109, 95, 97, 117, 116, 104, 111, 114, 105, 122, 97, 116, 105, 111, 110, 46,
-        118, 49, 10,
-    ];
-    pub const AK_KEYPACKAGE_PEER_CLAIM_RECEIPT_V1: &'static [u8] = &[
-        97, 107, 46, 107, 101, 121, 112, 97, 99, 107, 97, 103, 101, 46, 112, 101, 101, 114, 95, 99,
-        108, 97, 105, 109, 95, 114, 101, 99, 101, 105, 112, 116, 46, 118, 49, 10,
-    ];
-    pub const AK_IDENTITY_INLINE_RECOVERY_PROOF_V1: &'static [u8] = &[
-        97, 107, 46, 105, 100, 101, 110, 116, 105, 116, 121, 46, 105, 110, 108, 105, 110, 101, 95,
-        114, 101, 99, 111, 118, 101, 114, 121, 95, 112, 114, 111, 111, 102, 46, 118, 49, 10,
-    ];
-    pub const AK_ENDPOINT_LIVENESS_ATTESTATION_V1: &'static [u8] = &[
-        97, 107, 46, 101, 110, 100, 112, 111, 105, 110, 116, 95, 108, 105, 118, 101, 110, 101, 115,
-        115, 95, 97, 116, 116, 101, 115, 116, 97, 116, 105, 111, 110, 46, 118, 49, 10,
-    ];
-    pub const AK_MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1: &'static [u8] = &[
-        97, 107, 46, 109, 108, 115, 95, 106, 111, 105, 110, 95, 99, 108, 97, 105, 109, 95, 116,
-        101, 114, 109, 105, 110, 97, 108, 95, 114, 101, 99, 101, 105, 112, 116, 46, 118, 49, 10,
-    ];
-    pub const AK_KEY_BACKUP_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 107, 101, 121, 95, 98, 97, 99, 107, 117, 112, 95, 115, 105, 103, 110, 97, 116,
-        117, 114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 107, 101, 121, 95, 98, 97, 99, 107, 117, 112, 95, 97, 99, 116, 105, 118, 101,
-        95, 115, 101, 114, 105, 101, 115, 95, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46, 118,
-        49, 10,
-    ];
-    pub const AK_KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 107, 101, 121, 95, 98, 97, 99, 107, 117, 112, 95, 117, 110, 108, 111, 99, 107,
-        95, 112, 114, 111, 111, 102, 95, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49,
-        10,
-    ];
-    pub const AK_AGENT_SESSION_GRANT_REQUEST_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 97, 103, 101, 110, 116, 95, 115, 101, 115, 115, 105, 111, 110, 95, 103, 114,
-        97, 110, 116, 95, 114, 101, 113, 117, 101, 115, 116, 95, 115, 105, 103, 110, 97, 116, 117,
-        114, 101, 46, 118, 49, 10,
-    ];
-    pub const AK_COMPLETION_ATTESTATION_SIGNATURE_V1: &'static [u8] = &[
-        97, 107, 46, 99, 111, 109, 112, 108, 101, 116, 105, 111, 110, 95, 97, 116, 116, 101, 115,
-        116, 97, 116, 105, 111, 110, 95, 115, 105, 103, 110, 97, 116, 117, 114, 101, 46, 118, 49,
-        10,
-    ];
-    pub const AK_MEDIA_PARTICIPANT_BINDING_V1: &'static [u8] = &[
-        97, 107, 46, 109, 101, 100, 105, 97, 46, 112, 97, 114, 116, 105, 99, 105, 112, 97, 110,
-        116, 95, 98, 105, 110, 100, 105, 110, 103, 46, 118, 49, 0,
-    ];
-    pub const AK_MEDIA_BACKEND_TOKEN_V1: &'static [u8] = &[
-        97, 107, 46, 109, 101, 100, 105, 97, 46, 98, 97, 99, 107, 101, 110, 100, 95, 116, 111, 107,
-        101, 110, 46, 118, 49, 0,
-    ];
-    pub const AK_MEDIA_SFU_ANSWER_V1: &'static [u8] = &[
-        97, 107, 46, 109, 101, 100, 105, 97, 46, 115, 102, 117, 95, 97, 110, 115, 119, 101, 114,
-        46, 118, 49, 0,
-    ];
+    pub const AK_RECOVERY_POLICY_APPROVAL_SIGNATURE_V1: &'static [u8] =
+        b"ak.recovery_policy_approval.signature.v1\n";
+    pub const AK_ACCOUNTABILITY_SCOPE_SET_V1: &'static [u8] = b"ak.accountability_scope_set.v1\n";
+    pub const AK_CONTACT_GLARE_UNCONSUMED_SLOT_V1: &'static [u8] =
+        b"ak.contact.glare_unconsumed_slot.v1\n";
+    pub const AK_CONTACT_NO_OUTGOING_SLOT_V1: &'static [u8] = b"ak.contact.no_outgoing_slot.v1\n";
+    pub const AK_MLS_WELCOME_DELIVERY_SIGNATURE_V1: &'static [u8] =
+        b"ak.mls_welcome_delivery_signature.v1\n";
+    pub const AK_REALM_AUTHORITY_CURRENT_ASSERTION_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_authority_current_assertion_signature.v1\n";
+    pub const AK_REALM_AUTHORITY_HANDOFF_NEW_ACCEPTANCE_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_authority_handoff_new_acceptance_signature.v1\n";
+    pub const AK_REALM_AUTHORITY_HANDOFF_OLD_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_authority_handoff_old_signature.v1\n";
+    pub const AK_STREAM_COMMIT_SIGNATURE_V1: &'static [u8] = b"ak.stream_commit_signature.v1\n";
+    pub const AK_REALM_SNAPSHOT_SIGNATURE_V1: &'static [u8] = b"ak.realm_snapshot_signature.v1\n";
+    pub const AK_CALL_INVITATION_V1: &'static [u8] = b"ak.call.invitation.v1\n";
+    pub const AK_CALL_INVITATION_ADMISSION_V1: &'static [u8] = b"ak.call.invitation.admission.v1\n";
+    pub const AK_CALL_VOLUNTARY_JOIN_V1: &'static [u8] = b"ak.call.voluntary_join.v1\n";
+    pub const AK_CONSENT_CURRENT_READ_V1: &'static [u8] = b"ak.consent.current_read.v1\n";
+    pub const AK_APPLET_CONFIGURATION_OUTCOME_V1: &'static [u8] =
+        b"ak.applet.configuration_outcome.v1\n";
+    pub const AK_REALM_ACTOR_CREATION_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_actor_creation_signature.v1\n";
+    pub const AK_REALM_ACTOR_CONTROL_ACCEPTANCE_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_actor_control_acceptance_signature.v1\n";
+    pub const AK_REALM_ACTOR_MANAGER_ACCEPTANCE_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_actor_manager_acceptance_signature.v1\n";
+    pub const AK_REALM_ACTOR_MATERIAL_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_actor_material_signature.v1\n";
+    pub const AK_REALM_ACTOR_RECOVERY_ACCEPTANCE_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_actor_recovery_acceptance_signature.v1\n";
+    pub const AK_REALM_ACTOR_CONTENT_BACKUP_ADMISSION_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_actor_content_backup_admission_signature.v1\n";
+    pub const AK_REALM_ACTOR_CONTENT_BACKUP_OFFER_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_actor_content_backup_offer_signature.v1\n";
+    pub const AK_REALM_ACTOR_CONTENT_BACKUP_CONFIRMATION_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_actor_content_backup_confirmation_signature.v1\n";
+    pub const AK_REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1: &'static [u8] =
+        b"ak.realm_owner_transfer_acceptance_signature.v1\n";
+    pub const AK_MLS_LEAF_ALLOCATION_V1: &'static [u8] = b"ak.mls_leaf_allocation.v1\n";
+    pub const AK_MLS_JOIN_RESERVATION_V1: &'static [u8] = b"ak.mls_join_reservation.v1\n";
+    pub const AK_MLS_JOIN_COMMITMENT_V1: &'static [u8] = b"ak.mls_join_commitment.v1\n";
+    pub const AK_MLS_JOIN_ADMISSION_RECEIPT_V1: &'static [u8] =
+        b"ak.mls_join_admission_receipt.v1\n";
+    pub const AK_MLS_CLAIM_FINALITY_V1: &'static [u8] = b"ak.mls_claim_finality.v1\n";
+    pub const AK_KEYPACKAGE_CLAIM_ATTESTATION_V1: &'static [u8] =
+        b"ak.keypackage_claim_attestation.v1\n";
+    pub const AK_MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static [u8] =
+        b"ak.mls_roster_authority_manifest.v1\n";
+    pub const AK_MLS_JOIN_DEVICE_CHECK_V1: &'static [u8] = b"ak.mls_join_device_check.v1\n";
+    pub const AK_CONTACT_COMPARISON_READER_V1: &'static [u8] = b"ak.contact.comparison.reader.v1\n";
+    pub const AK_CONTACT_COMPARISON_PEER_V1: &'static [u8] = b"ak.contact.comparison.peer.v1\n";
+    pub const AK_CONTACT_INTRODUCTION_APPROVER_V1: &'static [u8] =
+        b"ak.contact.introduction.approver.v1\n";
+    pub const AK_CONTACT_INTRODUCTION_CANDIDATE_V1: &'static [u8] =
+        b"ak.contact.introduction.candidate.v1\n";
+    pub const AK_PROJECT_HEAD_FRESHNESS_SIGNATURE_V1: &'static [u8] =
+        b"ak.project_head_freshness_signature.v1\n";
+    pub const AK_KEYPACKAGE_PEER_CLAIM_AUTHORIZATION_V1: &'static [u8] =
+        b"ak.keypackage.peer_claim_authorization.v1\n";
+    pub const AK_KEYPACKAGE_PEER_CLAIM_RECEIPT_V1: &'static [u8] =
+        b"ak.keypackage.peer_claim_receipt.v1\n";
+    pub const AK_IDENTITY_INLINE_RECOVERY_PROOF_V1: &'static [u8] =
+        b"ak.identity.inline_recovery_proof.v1\n";
+    pub const AK_ENDPOINT_LIVENESS_ATTESTATION_V1: &'static [u8] =
+        b"ak.endpoint_liveness_attestation.v1\n";
+    pub const AK_MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1: &'static [u8] =
+        b"ak.mls_join_claim_terminal_receipt.v1\n";
+    pub const AK_KEY_BACKUP_SIGNATURE_V1: &'static [u8] = b"ak.key_backup_signature.v1\n";
+    pub const AK_KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1: &'static [u8] =
+        b"ak.key_backup_active_series_signature.v1\n";
+    pub const AK_KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1: &'static [u8] =
+        b"ak.key_backup_unlock_proof_signature.v1\n";
+    pub const AK_AGENT_SESSION_GRANT_REQUEST_SIGNATURE_V1: &'static [u8] =
+        b"ak.agent_session_grant_request_signature.v1\n";
+    pub const AK_COMPLETION_ATTESTATION_SIGNATURE_V1: &'static [u8] =
+        b"ak.completion_attestation_signature.v1\n";
+    pub const AK_MEDIA_PARTICIPANT_BINDING_V1: &'static [u8] = b"ak.media.participant_binding.v1\0";
+    pub const AK_MEDIA_BACKEND_TOKEN_V1: &'static [u8] = b"ak.media.backend_token.v1\0";
+    pub const AK_MEDIA_SFU_ANSWER_V1: &'static [u8] = b"ak.media.sfu_answer.v1\0";
 }

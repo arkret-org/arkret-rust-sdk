@@ -57,6 +57,19 @@ class TestKitProductionGateTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("service/Cargo.toml declares arkret-test-kit", errors[0])
 
+    def test_schema_engine_cannot_return_through_a_build_alias(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write(root / "service/Cargo.toml", """
+[package]
+name = "service"
+[build-dependencies]
+validator = { package = "jsonschema", version = "0.60" }
+""")
+            errors = audit(root, root / "absent.json")
+            self.assertEqual(len(errors), 1)
+            self.assertIn("declares jsonschema", errors[0])
+
     def test_a_dev_dependency_is_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

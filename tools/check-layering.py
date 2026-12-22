@@ -139,7 +139,7 @@ ALLOWED_EDGES: dict[str, set[str]] = {
     # Dev-only spec drift/conformance tooling: it loads arkret artifacts
     # and decodes them through the wire vocabulary. `publish = false`, and it is
     # excluded from `default-members`.
-    "arkret-schema-conformance": {"arkret-schema", "arkret-wire"},
+    "arkret-schema-conformance": {"arkret-canonical", "arkret-schema", "arkret-wire"},
     # Dev-only shared protocol test material. Contact/media fixtures consume
     # their owning model crates; native service fixtures use arkret-identity's
     # real WebVH resolver instead of duplicating identity verification.
@@ -364,8 +364,6 @@ def main() -> int:
         checked += 1
         tree = cached_tree(leaf)
         forbidden_deps = FORBIDDEN_THIRD_PARTY
-        if leaf == "arkret-schema":
-            forbidden_deps = forbidden_deps - {"jsonschema"}
         forbidden = sorted(tree & forbidden_deps)
         if forbidden:
             failures.append(f"{leaf}: forbidden third-party {', '.join(forbidden)}")

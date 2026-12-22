@@ -10,13 +10,28 @@ use serde::{Deserialize, Serialize};
 #[repr(usize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum ServiceKind {
+    /// Applet / third-party bridge edge surface.
     AppletService,
+    /// Blob storage surface.
     BlobNode,
+    /// Discovery ingest/query with anti-enumeration and takedown audit.
     DirectoryService,
+    /// Standalone did:webvh registry: DID documents, key logs, receipts, watcher/mirror.
+    /// Self-hosts its own service DID through its local store.
     IdentityRegistry,
+    /// Media upload / transform / delivery surface.
     MediaService,
+    /// MIMI interop provider facade. Deliberately NOT valid_in service_describe: it names a
+    /// facade role inside the MIMI provider-directory descriptor, not a standalone Arkret
+    /// service describing itself.
     MimiProviderFacade,
+    /// Push provider dispatch gateway.
     PushGateway,
+    /// Authoritative Station for closed AccountId pairs: business data, account and Event
+    /// admission, client sync, federation, authz, device/key state, queues, cursors, and Account
+    /// Authority discovery. Internal Auth, policy, sync, federation, and key processes do not
+    /// acquire separate service kinds. A Station may also act as an embedded did:webvh host for
+    /// identities it serves.
     Station,
 }
 
@@ -24,7 +39,6 @@ pub enum ServiceKind {
 pub struct ServiceKindDescriptor {
     pub service_kind: ServiceKind,
     pub valid_in: &'static [&'static str],
-    pub description: &'static str,
 }
 
 impl ServiceKind {
@@ -65,37 +79,30 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
     ServiceKindDescriptor {
         service_kind: ServiceKind::AppletService,
         valid_in: &["service_describe"],
-        description: "Applet / third-party bridge edge surface.",
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::BlobNode,
         valid_in: &["service_describe"],
-        description: "Blob storage surface.",
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::DirectoryService,
         valid_in: &["service_describe"],
-        description: "Discovery ingest/query with anti-enumeration and takedown audit.",
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::IdentityRegistry,
         valid_in: &["service_describe", "service_registration_key"],
-        description: "Standalone did:webvh registry: DID documents, key logs, receipts, watcher/mirror. Self-hosts its own service DID through its local store.",
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::MediaService,
         valid_in: &["service_describe"],
-        description: "Media upload / transform / delivery surface.",
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::MimiProviderFacade,
         valid_in: &["mimi_provider_directory"],
-        description: "MIMI interop provider facade. Deliberately NOT valid_in service_describe: it names a facade role inside the MIMI provider-directory descriptor, not a standalone Arkret service describing itself.",
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::PushGateway,
         valid_in: &["service_describe"],
-        description: "Push provider dispatch gateway.",
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::Station,
@@ -104,6 +111,5 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
             "realm_join_candidate",
             "service_registration_key",
         ],
-        description: "Authoritative Station for closed AccountId pairs: business data, account and Event admission, client sync, federation, authz, device/key state, queues, cursors, and Account Authority discovery. Internal Auth, policy, sync, federation, and key processes do not acquire separate service kinds. A Station may also act as an embedded did:webvh host for identities it serves.",
     },
 ];

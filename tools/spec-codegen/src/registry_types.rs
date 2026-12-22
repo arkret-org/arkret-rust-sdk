@@ -543,19 +543,19 @@ fn durable_effect(row: &Map<String, Value>) -> Result<String> {
                 bail!("event_log durable effect needs a target");
             };
             Ok(format!(
-                "Some(DurableEffectDescriptor {{ kind: DurableEffectKind::EventLog, target: {target}, rationale: None, branch_contract_json: None }})"
+                "Some(DurableEffectDescriptor {{ kind: DurableEffectKind::EventLog, target: {target}, rationale: None }})"
             ))
         }
         "actor_private_event" => {
             let event_kind = string(durable, "event_kind")?;
             Ok(format!(
-                "Some(DurableEffectDescriptor {{ kind: DurableEffectKind::ActorPrivateEvent, target: Some(DurableEventTarget::Static(&[{}])), rationale: None, branch_contract_json: None }})",
+                "Some(DurableEffectDescriptor {{ kind: DurableEffectKind::ActorPrivateEvent, target: Some(DurableEventTarget::Static(&[{}])), rationale: None }})",
                 rust_string(event_kind)
             ))
         }
         "none" => Ok(format!(
-            "Some(DurableEffectDescriptor {{ kind: DurableEffectKind::None, target: None, rationale: Some({}), branch_contract_json: None }})",
-            rust_string(string(durable, "rationale")?)
+            "Some(DurableEffectDescriptor {{ kind: DurableEffectKind::None, target: None, rationale: Some({}) }})",
+            protocol_text(string(durable, "rationale")?)
         )),
         "branched" => {
             let discriminator = field(durable, "discriminator")?;
@@ -563,14 +563,7 @@ fn durable_effect(row: &Map<String, Value>) -> Result<String> {
             if !discriminator.is_object() || !branches.is_array() {
                 bail!("branched durable effect needs discriminator and effect_branches");
             }
-            let contract = serde_json::to_string(&serde_json::json!({
-                "discriminator": discriminator,
-                "effect_branches": branches,
-            }))?;
-            Ok(format!(
-                "Some(DurableEffectDescriptor {{ kind: DurableEffectKind::Branched, target: None, rationale: None, branch_contract_json: Some({}) }})",
-                rust_string(&contract)
-            ))
+            Ok("Some(DurableEffectDescriptor { kind: DurableEffectKind::Branched, target: None, rationale: None })".to_owned())
         }
         kind => bail!("unsupported durable effect kind {kind}"),
     }
@@ -600,7 +593,7 @@ fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
             associated_name(string(row, "operation_id")?, &["ak."])
         )?;
     }
-    output.push_str("];\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum DurableEffectKind { EventLog, ActorPrivateEvent, Branched, None }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum DurableEventTarget { Static(&'static [&'static str]), Dynamic(&'static str), DynamicMany(&'static [&'static str]) }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct DurableEffectDescriptor { pub kind: DurableEffectKind, pub target: Option<DurableEventTarget>, pub rationale: Option<&'static str>, pub branch_contract_json: Option<&'static str> }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ServiceOperationDescriptor { pub id: ServiceOperationId, pub http_method: &'static str, pub http_path: &'static str, pub body_class: Option<&'static str>, pub max_canonical_body_bytes: Option<usize>, pub success_shape_kind: &'static str, pub idempotency_mechanism: Option<&'static str>, pub retry_safe: Option<bool>, pub request_schema_ref: Option<&'static str>, pub response_schema_ref: Option<&'static str>, pub uncertain_outcome: Option<&'static str>, pub durable_effect: Option<DurableEffectDescriptor> }\n\nimpl ServiceOperationId {\n    pub const ALL: &'static [Self] = &[\n");
+    output.push_str("];\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum DurableEffectKind { EventLog, ActorPrivateEvent, Branched, None }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum DurableEventTarget { Static(&'static [&'static str]), Dynamic(&'static str), DynamicMany(&'static [&'static str]) }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct DurableEffectDescriptor { pub kind: DurableEffectKind, pub target: Option<DurableEventTarget>, pub rationale: Option<&'static str> }\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ServiceOperationDescriptor { pub id: ServiceOperationId, pub http_method: &'static str, pub http_path: &'static str, pub body_class: Option<&'static str>, pub max_canonical_body_bytes: Option<usize>, pub success_shape_kind: &'static str, pub idempotency_mechanism: Option<&'static str>, pub retry_safe: Option<bool>, pub request_schema_ref: Option<&'static str>, pub response_schema_ref: Option<&'static str>, pub durable_effect: Option<DurableEffectDescriptor> }\n\nimpl ServiceOperationId {\n    pub const ALL: &'static [Self] = &[\n");
     for row in &rows {
         writeln!(
             output,
@@ -645,17 +638,9 @@ fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         let (method, path) = http
             .split_once(' ')
             .context("operation http field lacks method/path separator")?;
-        let uncertain = match row.get("uncertain_outcome") {
-            None | Some(Value::Null) => None,
-            Some(Value::String(value)) => Some(value.clone()),
-            Some(value @ (Value::Object(_) | Value::Array(_))) => {
-                Some(serde_json::to_string(value)?)
-            }
-            Some(_) => bail!("uncertain_outcome has unsupported type"),
-        };
         writeln!(
             output,
-            "    ServiceOperationDescriptor {{\n        id: ServiceOperationId::{},\n        http_method: {},\n        http_path: {},\n        body_class: {},\n        max_canonical_body_bytes: {},\n        success_shape_kind: {},\n        idempotency_mechanism: {},\n        retry_safe: {},\n        request_schema_ref: {},\n        response_schema_ref: {},\n        uncertain_outcome: {},\n        durable_effect: {},\n    }},",
+            "    ServiceOperationDescriptor {{\n        id: ServiceOperationId::{},\n        http_method: {},\n        http_path: {},\n        body_class: {},\n        max_canonical_body_bytes: {},\n        success_shape_kind: {},\n        idempotency_mechanism: {},\n        retry_safe: {},\n        request_schema_ref: {},\n        response_schema_ref: {},\n        durable_effect: {},\n    }},",
             variant(string(row, "operation_id")?, &["ak."]),
             rust_string(method),
             rust_string(path),
@@ -669,7 +654,6 @@ fn generate_operations(artifacts_dir: &Path) -> Result<GeneratedOutput> {
             option_bool(row.get("retry_safe"), "retry_safe")?,
             option_string(row.get("request_schema_ref").and_then(Value::as_str)),
             option_string(row.get("response_schema_ref").and_then(Value::as_str)),
-            option_string(uncertain.as_deref()),
             durable_effect(row)?
         )?;
     }
@@ -1242,7 +1226,14 @@ fn generate_capability_discovery(artifacts_dir: &Path) -> Result<GeneratedOutput
             "    ], required_profiles: {}, required_limits: {}, semantic_guarantees: {}, conflicts: {} }},",
             string_slice(&strings(feature, "required_profiles")?),
             string_slice(&strings(feature, "required_limits")?),
-            string_slice(&strings(feature, "semantic_guarantees")?),
+            format!(
+                "&[{}]",
+                strings(feature, "semantic_guarantees")?
+                    .iter()
+                    .map(|value| protocol_text(value))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
             string_slice(&strings(feature, "conflicts")?)
         )?;
     }
@@ -1842,9 +1833,12 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     }
     output.push_str("        }\n    }\n}\n\nimpl std::fmt::Display for ErrorStatusContext {\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str(self.as_str()) }\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]\n#[serde(rename_all = \"snake_case\")]\n#[repr(usize)]\npub enum ErrorCode {\n");
     for row in &rows {
+        for line in wrapped(&rustdoc(string(row, "description")?)) {
+            writeln!(output, "    /// {}", line.trim_end())?;
+        }
         writeln!(output, "    {},", variant(string(row, "code")?, &[]))?;
     }
-    output.push_str("}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ErrorCodeDescriptor {\n    pub code: ErrorCode,\n    pub type_uri: &'static str,\n    pub title: &'static str,\n    pub http_status: u16,\n    pub http_status_by_context: &'static [(ErrorStatusContext, u16)],\n    pub scope: &'static str,\n    pub applies_to: &'static [&'static str],\n    pub description: &'static str,\n}\n\nimpl ErrorCode {\n    pub const ALL: &'static [Self] = &[\n");
+    output.push_str("}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ErrorCodeDescriptor {\n    pub code: ErrorCode,\n    pub type_uri: &'static str,\n    pub title: &'static str,\n    pub http_status: u16,\n    pub http_status_by_context: &'static [(ErrorStatusContext, u16)],\n    pub scope: &'static str,\n    pub applies_to: &'static [&'static str],\n}\n\nimpl ErrorCode {\n    pub const ALL: &'static [Self] = &[\n");
     for row in &rows {
         writeln!(
             output,
@@ -1912,7 +1906,7 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
             .unwrap_or_default();
         writeln!(
             output,
-            "    ErrorCodeDescriptor {{\n        code: ErrorCode::{},\n        type_uri: {},\n        title: {},\n        http_status: {},\n        http_status_by_context: &[{}],\n        scope: {},\n        applies_to: {},\n        description: {},\n    }},",
+            "    ErrorCodeDescriptor {{\n        code: ErrorCode::{},\n        type_uri: {},\n        title: {},\n        http_status: {},\n        http_status_by_context: &[{}],\n        scope: {},\n        applies_to: {},\n    }},",
             variant(string(row, "code")?, &[]),
             rust_string(string(row, "type_uri")?),
             rust_string(string(row, "title")?),
@@ -1921,8 +1915,7 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
                 .context("http_status is not integer")?,
             by_context,
             rust_string(string(row, "scope")?),
-            string_slice(&applies),
-            rust_string(string(row, "description")?)
+            string_slice(&applies)
         )?;
     }
     output.push_str(
@@ -1949,9 +1942,12 @@ fn generate_reason_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     );
     output.push_str("use serde::{Deserialize, Deserializer, Serialize, Serializer};\n\n#[derive(Clone, Debug, PartialEq, Eq, Hash)]\npub enum ReasonCode {\n");
     for row in &rows {
+        for line in wrapped(&rustdoc(string(row, "description")?)) {
+            writeln!(output, "    /// {}", line.trim_end())?;
+        }
         writeln!(output, "    {},", variant(string(row, "code")?, &[]))?;
     }
-    output.push_str("    Unknown(String),\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ReasonCodeDescriptor {\n    pub code: &'static str,\n    pub applies_to: &'static [&'static str],\n    pub description: &'static str,\n}\n\nimpl ReasonCode {\n");
+    output.push_str("    Unknown(String),\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ReasonCodeDescriptor {\n    pub code: &'static str,\n    pub applies_to: &'static [&'static str],\n}\n\nimpl ReasonCode {\n");
     for row in &rows {
         let code = string(row, "code")?;
         writeln!(
@@ -1996,10 +1992,9 @@ fn generate_reason_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         let code = string(row, "code")?;
         writeln!(
             output,
-            "    ReasonCodeDescriptor {{\n        code: ReasonCode::{},\n        applies_to: {},\n        description: {},\n    }},",
+            "    ReasonCodeDescriptor {{\n        code: ReasonCode::{},\n        applies_to: {},\n    }},",
             code.to_ascii_uppercase(),
-            string_slice(&applies),
-            rust_string(string(row, "description")?)
+            string_slice(&applies)
         )?;
     }
     output.push_str(
@@ -2025,13 +2020,16 @@ fn generate_service_kinds(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let mut output = header(&[&artifact.source], &format!("active={}", rows.len()));
     output.push_str("use serde::{Deserialize, Serialize};\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]\n#[serde(rename_all = \"snake_case\")]\n#[repr(usize)]\n#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]\npub enum ServiceKind {\n");
     for row in &rows {
+        for line in wrapped(&rustdoc(string(row, "description")?)) {
+            writeln!(output, "    /// {}", line.trim_end())?;
+        }
         writeln!(
             output,
             "    {},",
             variant(string(row, "canonical_id")?, &[])
         )?;
     }
-    output.push_str("}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ServiceKindDescriptor {\n    pub service_kind: ServiceKind,\n    pub valid_in: &'static [&'static str],\n    pub description: &'static str,\n}\n\nimpl ServiceKind {\n    pub const ALL: &'static [Self] = &[\n");
+    output.push_str("}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub struct ServiceKindDescriptor {\n    pub service_kind: ServiceKind,\n    pub valid_in: &'static [&'static str],\n}\n\nimpl ServiceKind {\n    pub const ALL: &'static [Self] = &[\n");
     for row in &rows {
         writeln!(
             output,
@@ -2055,10 +2053,9 @@ fn generate_service_kinds(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         let valid_in = strings(row, "valid_in")?;
         writeln!(
             output,
-            "    ServiceKindDescriptor {{\n        service_kind: ServiceKind::{},\n        valid_in: {},\n        description: {},\n    }},",
+            "    ServiceKindDescriptor {{\n        service_kind: ServiceKind::{},\n        valid_in: {},\n    }},",
             variant(string(row, "canonical_id")?, &[]),
-            string_slice(&valid_in),
-            rust_string(string(row, "description")?)
+            string_slice(&valid_in)
         )?;
     }
     output.push_str("];\n");
@@ -2851,6 +2848,31 @@ fn generate_authority_set_ids(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         relative_path: "crates/wire/src/generated/authority_set_ids.rs".into(),
         contents,
     })
+}
+
+// Split only at existing word boundaries. Keep each separator in the preceding
+// fragment so concat! preserves the exact protocol text.
+fn wrapped(mut value: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    while value.len() > 90 {
+        let Some((index, _)) = value.match_indices(' ').take_while(|(i, _)| *i < 90).last() else {
+            break;
+        };
+        let (line, rest) = value.split_at(index + 1);
+        parts.push(line);
+        value = rest;
+    }
+    parts.push(value);
+    parts
+}
+
+fn protocol_text(value: &str) -> String {
+    let parts = wrapped(value);
+    if parts.len() == 1 {
+        return rust_string(value);
+    }
+    let literals = parts.into_iter().map(rust_string).collect::<Vec<_>>();
+    format!("concat!(\n{},\n)", literals.join(",\n"))
 }
 
 fn rustdoc(value: &str) -> String {

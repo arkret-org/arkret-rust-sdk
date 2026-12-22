@@ -1,4 +1,4 @@
-use arkret_schema::ProtocolSchemaRegistry;
+use arkret_schema_conformance::ProtocolSchemaRegistry;
 use serde_json::json;
 
 #[test]

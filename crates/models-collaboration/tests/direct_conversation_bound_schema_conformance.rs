@@ -6,7 +6,7 @@ use arkret_models_collaboration::events_payloads::DirectConversationBoundPayload
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use serde_json::Value;
 
-fn registry() -> arkret_schema::ProtocolSchemaRegistry {
+fn registry() -> arkret_schema_conformance::ProtocolSchemaRegistry {
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
     let mut registry = schema_registry_from_spec_artifacts(&artifacts).unwrap();
     let schema: Value = serde_json::from_slice(
@@ -109,7 +109,7 @@ fn bound_payload_required_fields_and_exact_pair_fail_closed() {
     assert!(typed.validate_shape().is_err());
 }
 
-fn binding_value_registry() -> arkret_schema::ProtocolSchemaRegistry {
+fn binding_value_registry() -> arkret_schema_conformance::ProtocolSchemaRegistry {
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
     let mut registry = schema_registry_from_spec_artifacts(&artifacts).unwrap();
     for document in ["event-payload.schema.json", "current-state.schema.json"] {

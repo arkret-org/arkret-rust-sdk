@@ -458,13 +458,11 @@ dependencies = [
  "arkret-models-crypto",
  "arkret-models-identity",
  "arkret-models-kernel",
- "arkret-schema",
  "arkret-schema-conformance",
  "arkret-signatures",
  "arkret-wire",
  "ed25519-dalek",
  "jiff",
- "jsonschema",
  "regex",
  "salvo-oapi",
  "salvo_core",
@@ -486,6 +484,7 @@ dependencies = [
  "arkret-signatures",
  "arkret-wire",
  "ed25519-dalek",
+ "fluent-uri",
  "hmac 0.13.0",
  "jiff",
  "proptest",
@@ -631,24 +630,24 @@ dependencies = [
  "arkret-schema-conformance",
  "arkret-wire",
  "hex",
- "jsonschema",
  "serde",
  "serde_json",
  "thiserror",
- "tracing",
- "web-time",
 ]
 
 [[package]]
 name = "arkret-schema-conformance"
 version = "0.3.0"
 dependencies = [
+ "arkret-canonical",
  "arkret-schema",
  "arkret-server",
  "arkret-wire",
+ "jsonschema",
  "serde",
  "serde_json",
  "tracing",
+ "web-time",
 ]
 
 [[package]]

@@ -2,8 +2,9 @@ use std::fs;
 
 use arkret_models_identity::account::AccountDeviceSummary;
 use arkret_models_identity::artifacts_account::DeviceSummary;
-use arkret_schema::ProtocolSchemaRegistry;
-use arkret_schema_conformance::{default_spec_artifacts_dir, schema_registry_from_spec_artifacts};
+use arkret_schema_conformance::{
+    ProtocolSchemaRegistry, default_spec_artifacts_dir, schema_registry_from_spec_artifacts,
+};
 use serde_json::{Value, json};
 
 fn validates_schema(value: &Value) -> bool {

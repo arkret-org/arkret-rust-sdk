@@ -18,8 +18,7 @@ use arkret_models_kernel::authority_commit::{
     PeerAuthorityForwardEventRequestBody, PeerAuthorityForwardMlsRequestBody,
     SelfAuthoritySubmitRequestBody,
 };
-use arkret_schema::ProtocolSchemaRegistry;
-use arkret_schema_conformance::schema_registry_from_spec_artifacts;
+use arkret_schema_conformance::{ProtocolSchemaRegistry, schema_registry_from_spec_artifacts};
 use arkret_wire::{
     AccountId, ApprovalSignature, Did, DidCoreId, DidUrl, ErrorCode, EventAdmissionSubmission,
     EventId, MlsCommitSubmission, WireError,

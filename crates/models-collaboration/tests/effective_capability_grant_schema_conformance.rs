@@ -8,8 +8,7 @@ use arkret_models_kernel::governance::authorization::EffectiveGrantSnapshot;
 use arkret_models_kernel::governance::grant_constraint::{
     AuthorityRootRef, CapabilityGrant, IssuerAuthorityRef,
 };
-use arkret_schema::ProtocolSchemaRegistry;
-use arkret_schema_conformance::schema_registry_from_spec_artifacts;
+use arkret_schema_conformance::{ProtocolSchemaRegistry, schema_registry_from_spec_artifacts};
 use serde_json::{Value, json};
 
 const FILE: &str = "service-operation-dtos.schema.json";

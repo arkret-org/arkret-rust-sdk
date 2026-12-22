@@ -1,5 +1,7 @@
-use arkret_schema::{ProtocolSchemaRegistry, SchemaError, SchemaValidationReason};
-use arkret_schema_conformance::{schema_registry_from_spec_artifacts, spec_json_artifact};
+use arkret_schema_conformance::{
+    ProtocolSchemaRegistry, SchemaError, SchemaValidationReason,
+    schema_registry_from_spec_artifacts, spec_json_artifact,
+};
 use serde_json::{Value, json};
 
 const STRING_PROFILE_FIXTURE: &str = "fixtures/string-profile-fixture.json";

@@ -89,20 +89,7 @@ impl SchemaDefineStatePayload {
             .get("$id")
             .and_then(Value::as_str)
             .ok_or_else(|| invalid("schema definition requires a string $id"))?;
-        let body = id
-            .strip_prefix("ak.schema.")
-            .ok_or_else(|| invalid("schema definition $id must start with ak.schema."))?;
-        let (name, version) = body
-            .rsplit_once(".v")
-            .ok_or_else(|| invalid("schema definition $id must end with .v<N>"))?;
-        let name_ok = !name.is_empty()
-            && name.split('.').all(|segment| {
-                !segment.is_empty()
-                    && segment.bytes().all(|byte| {
-                        byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'
-                    })
-            });
-        if !name_ok || version.is_empty() || !version.bytes().all(|byte| byte.is_ascii_digit()) {
+        if !arkret_wire::CurrentSelector::is_schema_definition_id(id) {
             return Err(invalid(
                 "schema definition $id must match ak.schema.<name>.v<N>",
             ));

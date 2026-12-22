@@ -1,3 +1,5 @@
+mod support;
+
 use arkret_wire::events::kinds::{EventWireScope, event_wire_scope};
 use arkret_wire::generated::{
     DurableEffectKind, DurableEventTarget, SERVICE_OPERATION_DESCRIPTORS,
@@ -5,6 +7,10 @@ use arkret_wire::generated::{
 
 #[test]
 fn every_write_operation_has_a_closed_durable_effect_descriptor() {
+    let registry = support::artifact("registry/contract-registry.json");
+    let operations = registry["operation_registry"]["operations"]
+        .as_array()
+        .unwrap();
     let writes = SERVICE_OPERATION_DESCRIPTORS
         .iter()
         .filter(|row| row.idempotency_mechanism.is_some() || row.retry_safe.is_some())
@@ -15,6 +21,15 @@ fn every_write_operation_has_a_closed_durable_effect_descriptor() {
         let effect = operation
             .durable_effect
             .unwrap_or_else(|| panic!("{} omits durable_effect", operation.id));
+        let row = operations
+            .iter()
+            .find(|row| row["operation_id"] == operation.id.as_str())
+            .unwrap();
+        let contract = &row["durable_effect"];
+        assert_eq!(
+            effect.kind == DurableEffectKind::Branched,
+            contract["kind"] == "branched"
+        );
         match (effect.kind, effect.target) {
             (DurableEffectKind::EventLog, Some(DurableEventTarget::Static(kinds))) => {
                 assert!(!kinds.is_empty());
@@ -38,10 +53,6 @@ fn every_write_operation_has_a_closed_durable_effect_descriptor() {
                 assert_eq!(event_wire_scope(kind), EventWireScope::ActorPrivateEvent);
             }
             (DurableEffectKind::Branched, None) => {
-                let contract = effect
-                    .branch_contract_json
-                    .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok())
-                    .unwrap_or_else(|| panic!("{} has no valid branch contract", operation.id));
                 assert!(contract.pointer("/discriminator/request_path").is_some());
                 assert!(
                     contract
@@ -52,6 +63,7 @@ fn every_write_operation_has_a_closed_durable_effect_descriptor() {
             }
             (DurableEffectKind::None, None) => {
                 assert!(effect.rationale.is_some_and(|value| !value.is_empty()));
+                assert_eq!(effect.rationale, contract["rationale"].as_str());
             }
             other => panic!("{} has malformed durable_effect {other:?}", operation.id),
         }

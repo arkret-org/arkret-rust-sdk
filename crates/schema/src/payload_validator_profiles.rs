@@ -1,7 +1,9 @@
 //! Executable validators for payload contracts selected outside the finite
 //! event-payload JSON Schema family.
 
-use arkret_wire::EventKind;
+mod definition;
+
+use arkret_wire::{CurrentSelector, EventKind};
 use serde_json::Value;
 
 use crate::{Result, SchemaError};
@@ -23,37 +25,27 @@ fn profile_violation(message: impl Into<String>) -> SchemaError {
     SchemaError::Protocol(format!("schema_violation: {}", message.into()))
 }
 
-/// Run the external validator for an `ak.schema.define` payload.
-///
-/// The caller must first select `EventKind::SchemaDefine` and run its bound
-/// payload JSON Schema validation.
+/// Validate the closed `ak.schema.define` wrapper and its Draft 2020-12 document.
+/// Definitions introduce new IDs. Neither the ID nor any reference is resolved.
 pub fn validate_schema_definition_payload(payload: &Value) -> Result<()> {
-    let profile_id = JSON_SCHEMA_2020_12_DEFINITION_VALIDATOR_PROFILE;
-    let payload = payload
-        .as_object()
-        .ok_or_else(|| profile_violation("ak.schema.define payload must be a JSON object"))?;
     let document = payload
-        .get("value")
-        .and_then(Value::as_object)
-        .ok_or_else(|| profile_violation("ak.schema.define requires an object value"))?;
-    if document.get("$schema").and_then(Value::as_str) != Some(JSON_SCHEMA_2020_12_META_SCHEMA_URI)
+        .as_object()
+        .filter(|fields| fields.len() == 1)
+        .and_then(|fields| fields.get("value"))
+        .filter(|value| value.is_object())
+        .ok_or_else(|| profile_violation("ak.schema.define requires only an object value"))?;
+    if document["$schema"].as_str() != Some(JSON_SCHEMA_2020_12_META_SCHEMA_URI) {
+        return Err(profile_violation(
+            "expected the Draft 2020-12 meta-schema URI",
+        ));
+    }
+    if !document["$id"]
+        .as_str()
+        .is_some_and(CurrentSelector::is_schema_definition_id)
     {
-        return Err(profile_violation(format!(
-            "{} requires the Draft 2020-12 meta-schema URI",
-            profile_id
-        )));
+        return Err(profile_violation("invalid schema definition $id"));
     }
-    if document.get("$id").and_then(Value::as_str).is_none() {
-        return Err(profile_violation("ak.schema.define value requires $id"));
-    }
-
-    jsonschema::draft202012::meta::validate(&Value::Object(document.clone())).map_err(|error| {
-        profile_violation(format!(
-            "{} rejected the schema definition: {error}",
-            profile_id
-        ))
-    })?;
-    Ok(())
+    definition::validate(document)
 }
 
 #[cfg(test)]

@@ -39,6 +39,8 @@ def check_inputs(artifacts_dir: Path, generation_manifest: Path) -> None:
         for output in entry["outputs"]:
             if not isinstance(output, str) or not re.fullmatch(r"crates/(?:[a-zA-Z0-9_-]+/)+[a-zA-Z0-9_-]+\.rs", output):
                 raise ValueError(f"invalid generation output path: {output}")
+            if Path(output).name.casefold() == "schema_bundle.rs":
+                raise ValueError("full schema bundles belong outside SDK generation")
             if output.casefold() in seen_outputs:
                 raise ValueError(f"duplicate generation output path: {output}")
             seen_outputs.add(output.casefold())

@@ -29,9 +29,51 @@ pub struct AgentRuntimeCapabilityDescriptor {
 }
 
 pub const AGENT_RUNTIME_CAPABILITIES: &[AgentRuntimeCapabilityDescriptor] = &[
-    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::E2ee, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfKeysKeypackagesCommandUploadV1, ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1, ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1], mandatory_operations: &[ServiceOperationId::SelfKeysKeypackagesCommandUploadV1, ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1, ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1] },
-    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::InteractiveChat, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1], mandatory_operations: &[ServiceOperationId::SelfEventsCommandSubmitV1, ServiceOperationId::SelfCommittedEventReadScanV1, ServiceOperationId::SelfCommittedEventStreamSubscribeV1] },
-    AgentRuntimeCapabilityDescriptor { capability: AgentRuntimeCapability::RealtimeCall, selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions, activation_operations: &[ServiceOperationId::SelfCallIceConfigurationReadResolveV1, ServiceOperationId::SelfCallInvitationCommandSendV1, ServiceOperationId::SelfCallMediaTokenExchangeIssueV1], mandatory_operations: &[ServiceOperationId::SelfCallIceConfigurationReadResolveV1, ServiceOperationId::SelfCallInvitationCommandSendV1, ServiceOperationId::SelfSignalCommandSendV1, ServiceOperationId::SelfSignalStreamSubscribeV1] },
+    AgentRuntimeCapabilityDescriptor {
+        capability: AgentRuntimeCapability::E2ee,
+        selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions,
+        activation_operations: &[
+            ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
+            ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
+            ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
+            ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
+        ],
+        mandatory_operations: &[
+            ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
+            ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
+            ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
+            ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
+        ],
+    },
+    AgentRuntimeCapabilityDescriptor {
+        capability: AgentRuntimeCapability::InteractiveChat,
+        selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions,
+        activation_operations: &[
+            ServiceOperationId::SelfEventsCommandSubmitV1,
+            ServiceOperationId::SelfCommittedEventReadScanV1,
+            ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
+        ],
+        mandatory_operations: &[
+            ServiceOperationId::SelfEventsCommandSubmitV1,
+            ServiceOperationId::SelfCommittedEventReadScanV1,
+            ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
+        ],
+    },
+    AgentRuntimeCapabilityDescriptor {
+        capability: AgentRuntimeCapability::RealtimeCall,
+        selection_rule: AgentRuntimeCapabilitySelectionRule::AnyActivationOperationPresentInAuthorizingKeyActions,
+        activation_operations: &[
+            ServiceOperationId::SelfCallIceConfigurationReadResolveV1,
+            ServiceOperationId::SelfCallInvitationCommandSendV1,
+            ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
+        ],
+        mandatory_operations: &[
+            ServiceOperationId::SelfCallIceConfigurationReadResolveV1,
+            ServiceOperationId::SelfCallInvitationCommandSendV1,
+            ServiceOperationId::SelfSignalCommandSendV1,
+            ServiceOperationId::SelfSignalStreamSubscribeV1,
+        ],
+    },
 ];
 
 pub const fn agent_runtime_capability_descriptor(

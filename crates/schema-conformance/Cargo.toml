@@ -13,11 +13,14 @@ rust-version.workspace = true
 version.workspace = true
 
 [dependencies]
+arkret-canonical = { workspace = true }
 arkret-schema = { workspace = true }
 arkret-wire = { workspace = true }
+jsonschema = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }
+web-time = { workspace = true }
 
 [dev-dependencies]
 arkret-server.workspace = true

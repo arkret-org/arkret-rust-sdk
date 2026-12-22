@@ -432,7 +432,6 @@ pub use arkret_retry::{
     SPEC_JITTER_RATIO, SPEC_MAX_DELAY, SPEC_MAX_RETRIES, SPEC_RETRY_WINDOW, apply_jitter,
 };
 pub use arkret_schema as schema;
-pub use arkret_schema::protocol::*;
 #[cfg(feature = "server")]
 pub use arkret_server as server;
 pub use arkret_signatures as signatures;

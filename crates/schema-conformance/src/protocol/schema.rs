@@ -133,7 +133,7 @@ impl Retrieve for InMemorySchemaRetriever {
 }
 
 /// Protocol JSON Schema registry.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct ProtocolSchemaRegistry {
     schemas: BTreeMap<String, Value>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -220,14 +220,7 @@ fn schema_pointer<'a>(document: &'a Value, pointer: &str) -> Option<&'a Value> {
 impl ProtocolSchemaRegistry {
     /// Create an empty schema registry.
     pub fn new() -> Self {
-        Self {
-            schemas: BTreeMap::new(),
-            documents: BTreeMap::new(),
-            document_sources: BTreeMap::new(),
-            fragments: BTreeMap::new(),
-            trusted_extension_prefixes: Vec::new(),
-            validator_cache: ValidatorCache::default(),
-        }
+        Self::default()
     }
 
     /// Register a schema document by `$id`.
@@ -336,8 +329,7 @@ impl ProtocolSchemaRegistry {
 
     /// Compile every registered logical schema with the Draft 2020-12 engine.
     ///
-    /// Services can call this once during startup to reject an invalid or
-    /// incomplete schema catalog before accepting protocol traffic.
+    /// Conformance checks use this to catch unresolved catalog references.
     pub fn ensure_all_schemas_compile(&self) -> Result<()> {
         let started = Instant::now();
         for schema_id in self.schema_ids() {
@@ -768,47 +760,6 @@ fn json_pointer_last_segment(pointer: &str) -> String {
         .unwrap_or_default()
         .replace("~1", "/")
         .replace("~0", "~")
-}
-
-impl Default for ProtocolSchemaRegistry {
-    fn default() -> Self {
-        use crate::generated::schema_bundle::{SCHEMA_BINDINGS, SCHEMA_DOCUMENTS};
-        static BUILTIN: std::sync::OnceLock<ProtocolSchemaRegistry> = std::sync::OnceLock::new();
-        BUILTIN
-            .get_or_init(|| {
-                let mut registry = Self::new();
-                let documents: BTreeMap<&str, Value> = SCHEMA_DOCUMENTS
-                    .iter()
-                    .map(|(file, json)| {
-                        (
-                            *file,
-                            serde_json::from_str(json)
-                                .expect("generated schema document is valid JSON"),
-                        )
-                    })
-                    .collect();
-                for (file, document) in &documents {
-                    registry
-                        .register_reference_document_from(document.clone(), *file)
-                        .expect("generated schema document has a unique absolute ID");
-                }
-                for (id, file, fragment) in SCHEMA_BINDINGS {
-                    let document = documents
-                        .get(file)
-                        .expect("generated schema binding has a document")
-                        .clone();
-                    if let Some(fragment) = fragment {
-                        registry
-                            .register_fragment(*id, document, *fragment)
-                            .expect("generated schema fragment resolves");
-                    } else {
-                        registry.register(*id, document);
-                    }
-                }
-                registry
-            })
-            .clone()
-    }
 }
 
 #[cfg(test)]

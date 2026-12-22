@@ -3,9 +3,9 @@ use arkret_models_collaboration::agent_operations::KeyState;
 use arkret_models_collaboration::sidecar::{
     SidecarEventExchangeBinding, SidecarExchangeProjection,
 };
-use arkret_schema::ProtocolSchemaRegistry;
 use arkret_schema_conformance::{
-    default_spec_artifacts_dir, schema_registry_from_spec_artifacts, spec_json_artifact,
+    ProtocolSchemaRegistry, default_spec_artifacts_dir, schema_registry_from_spec_artifacts,
+    spec_json_artifact,
 };
 use arkret_wire::{EventId, RealmId, StrandId};
 use serde_json::{Value, json};

@@ -5,8 +5,7 @@ use std::path::PathBuf;
 
 use arkret_models_collaboration::message_authoring::MessageAuthoringIntent;
 use arkret_models_crypto::ContentEndpoint;
-use arkret_schema::ProtocolSchemaRegistry;
-use arkret_schema_conformance::schema_registry_from_spec_artifacts;
+use arkret_schema_conformance::{ProtocolSchemaRegistry, schema_registry_from_spec_artifacts};
 use arkret_wire::{Event, EventId};
 use serde_json::{Value, json};
 

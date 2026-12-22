@@ -33,148 +33,544 @@ impl std::fmt::Display for ErrorStatusContext {
 #[serde(rename_all = "snake_case")]
 #[repr(usize)]
 pub enum ErrorCode {
+    /// The principal account is deactivated. Existing session grants are invalidated and
+    /// protected requests MUST fail closed; new session issuance MAY surface the same code with
+    /// a 403 policy-denial status.
     AccountDeactivated,
+    /// The principal account is in terminal erasure_pending state. Existing session grants are
+    /// invalidated and protected requests MUST fail closed with this code instead of a generic
+    /// unauthenticated response.
     AccountErased,
+    /// Reject without state advancement. Endpoint authorization failure:
+    /// account_generation_equivocation. See device-lifecycle section 8.2.
     AccountGenerationEquivocation,
+    /// The principal account is locked. Existing session grants are invalidated and protected
+    /// requests MUST fail closed; new session issuance MAY surface the same code with a 403
+    /// policy-denial status.
     AccountLocked,
+    /// The principal account is suspended. Existing sessions may observe account state where
+    /// permitted, but new session issuance and writes MUST fail closed with this code.
     AccountSuspended,
+    /// An Applet, bot actor, or Applet-managed Ghost Actor attempted to join an E2EE Realm / MLS
+    /// group without the independent E2EE join authorization required by
+    /// ak.profile.applet_e2ee_join.v1. Ordinary message/write capability grants do not imply MLS
+    /// join authority. See zh/extensions/applet-integration.md §12.
     AppletE2eeJoinUnauthorized,
+    /// ak.self.applet.command.install.v1 recomputed the canonical InstallPlan from the submitted
+    /// Applet Package, caller-signed registration/capability-grant Events, effective_scope, and
+    /// current Realm policy, and the recomputed plan_digest did not exactly match the submitted
+    /// plan_digest. Server MUST fail closed and require a fresh preview/approval before formal
+    /// Event admission. See zh/extensions/applet-integration.md §4b.
     AppletInstallPlanMismatch,
+    /// The applet namespace conflicts with an existing registration.
     AppletNamespaceConflict,
+    /// A Realm/portal or handle namespace pattern violates the registered segment, wildcard or
+    /// escaping grammar. Preview and commit fail closed. Actor DID namespaces are not supported.
+    /// See zh/extensions/applet-schema.md section 2.
     AppletNamespacePatternInvalid,
+    /// The exact DID method version pinned by the Applet registration epoch evidence resolves
+    /// successfully but is deactivated. Preview and authoring fail closed without unversioned
+    /// refetch or service-local key fallback.
     AppletRegistrationEpochEvidenceDeactivated,
+    /// An Applet registration or transaction attempted to enter a Realm without an explicit
+    /// grant from the Realm owner, Realm admin, or Realm-policy-authorized administrator actor,
+    /// as checked by the Station authorization capability. Namespace claims and self-signed
+    /// applet registration are insufficient. See zh/extensions/applet-integration.md §4.
     AppletRegistrationUnauthorized,
+    /// A revoked effective Applet install attempted a future write, transaction push side
+    /// effect, delegated action, widget token use, or E2EE join. Reducers and service-call
+    /// handlers MUST fail closed after ak.self.applet.command.revoke.v1 / ak.capability.revoke
+    /// has taken effect. See zh/extensions/applet-integration.md §4b. Inbound transaction with
+    /// a matching revoked install returns this code; never-authorized, absent or mismatched
+    /// installs return applet_registration_unauthorized.
     AppletRevoked,
+    /// Session-grant rotation requested an audience different from the grant's bound audience.
+    /// Audience MUST NOT change across rotation.
     AudienceMismatch,
+    /// A token, invite, notification, or delivery request names an audience that is unknown or
+    /// not visible to the caller.
     AudienceUnknown,
+    /// Session, token, or grant has expired.
     AuthExpired,
+    /// A new authoring attempt arrived after its registered preparation expiry. Message prepare
+    /// uses client created_at plus 300 seconds. The caller needs a new request identity;
+    /// accepted Event validity and exact replay/recovery of an existing submission are
+    /// unaffected.
     AuthoringRequestExpired,
+    /// `ak.self.events.command.submit.v1` received an `avatar_blob_ref` that is not a valid
+    /// Arkret Blob reference, does not resolve under the caller's profile/avatar policy, or
+    /// points to a blob the server cannot authorize for profile display. Protocol profile
+    /// updates MUST use `avatar_blob_ref`; `avatar_url` is not a protocol field.
     AvatarBlobRefInvalid,
+    /// Blob upload, head, download, or presign verification found that the transferred content
+    /// digest does not match the declared digest.
     BlobDigestMismatch,
+    /// The referenced blob, upload slot, or presigned blob authority has expired.
     BlobExpired,
+    /// A blob presign request or presigned URL token is malformed, out of policy, expired, or
+    /// fails integrity checks.
     BlobPresignInvalid,
+    /// The blob operation exceeds actor, Realm, organization, or deployment storage/bandwidth
+    /// quota.
     BlobQuotaExceeded,
+    /// Call answer was already accepted and the operation is not idempotent for this participant.
     CallAlreadyAnswered,
+    /// Call exists but its signaling window has expired.
     CallExpired,
+    /// Call does not exist or is not visible to the caller.
     CallNotFound,
+    /// Capability, policy, or visibility rules deny the request.
     CapabilityDenied,
+    /// Private CAS conflict for registered account data, push installation or Agent settlement
+    /// operations. Only the corresponding account data contract may disclose current_entry to
+    /// its authorized owner. Shared stream submissions use failed_precondition.
     CasConflict,
+    /// An atomic one-time key, pre-key, or KeyPackage claim failed. On privacy-sensitive claim
+    /// surfaces this code deliberately collapses target absence, visibility, inventory, consent,
+    /// policy, capability, freshness, and abuse-control failures into one non-enumerable outward
+    /// result.
     ClaimFailed,
+    /// A required claim, attestation, or presentation is missing.
     ClaimRequired,
+    /// A generic state conflict occurred.
     Conflict,
+    /// A Contact fact forks an issuer-local version, skips a version, references a non-current
+    /// predecessor, reuses a consumed request ref, or attempts to revive a tombstoned
+    /// generation. The conflicting fact is quarantined.
     ContactLineageConflict,
+    /// An existing Contact binding is discoverable but the source-signed issuer head
+    /// checkpoint/current lease is stale, unknown or incomplete. Contact-based create/send fails
+    /// closed while coordinates remain visible to authorized participants.
     ContactScopeStale,
+    /// A call site explicitly registered as current-DID-dependent cannot obtain fresh current
+    /// authority. Unrelated human PCR operations remain available.
     CurrentDidAuthorityUnavailable,
+    /// The opaque cursor (ak:cursor:...) has a valid shape but its expires_at is in the past.
+    /// Client MUST request a fresh cursor (initial /account/subscribe, /snapshot/head, or new
+    /// write barrier).
     CursorExpired,
+    /// Cursor integrity check failed for the v1 stateful opaque handle (client-sync §12.1,
+    /// canonical body `{v, purpose, issued_at, expires_at, h}`): the h handle is unknown, its
+    /// stored binding has expired, or the binding (including the private issuing-session
+    /// identity for standard SessionGrant self continuation/pagination) does not match the
+    /// authenticated account/device/service/operation/filter/purpose. A fresh cursor issued by
+    /// another service and an unknown tampered handle are indistinguishable at this service and
+    /// MUST both fail with this code. Syntax failures use param_invalid with cursor_invalid;
+    /// wire expires_at expiry uses cursor_expired. Before any server-side advancement, reject
+    /// and rebuild only the affected surface baseline without deleting verified Commits, MLS
+    /// private state or delivery ACKs.
     CursorIntegrityInvalid,
+    /// The supplied cursor fails syntax, schema, purpose, binding, or integrity validation
+    /// before the operation can advance state. Welcome recipient discovery also uses this code
+    /// when its bound current eligibility revision changed or its frozen window is no longer
+    /// retained; unrelated StreamCommit advancement alone does not invalidate it.
     CursorInvalid,
+    /// One or more exact Event, StreamCommit, predecessor, proof, or other signed dependencies
+    /// are absent. The response MUST identify the bounded missing set in the operation's closed
+    /// details/item shape. This is recoverable only through bounded canonical backfill/resolve
+    /// followed by a new evaluation; it is not authorization denial or service unavailability.
     DependencyMissing,
+    /// The receiver knows an authenticated device-generation revocation or the security command
+    /// fails the current generation revision check. New affected live submissions are fenced;
+    /// ordinary historical eligibility is recomputed from the signed authority context and
+    /// authenticated closures, not the receiver arrival time.
     DeviceGenerationFenced,
+    /// A device re-anchor receipt scope, recovery session or transaction snapshot selects an
+    /// account-local lineage or device generation that does not exactly match the covered
+    /// ak.device.reanchor payload.
     DeviceReanchorAuthorityMismatch,
+    /// A device re-anchor completion authorization does not match the expected re-anchor
+    /// authorization.
     DeviceReanchorAuthorizeMismatch,
+    /// The exact device generation is blocked by one or more durable accepted ak.device.revoke
+    /// proposals that have not been terminally rejected by a confirmed StreamCommit command
+    /// result or covered by an accepted StreamCommit. Timeout and cache eviction do not clear
+    /// this state.
     DeviceRevocationPending,
+    /// The device has been revoked.
     DeviceRevoked,
+    /// The device is not authorized for the requested operation. This is the typed
+    /// local/self-surface outcome when no complete current accepted device authorization can be
+    /// derived; anti-enumerating peer device-revocation checks instead return a signed
+    /// authority_mismatch decision. A malformed row that claims current verified authorization
+    /// while omitting its required Event/generation binding is an internal projection-integrity
+    /// failure, not this ordinary authorization outcome.
     DeviceUnauthorized,
+    /// A DID operation attempted to create or register a DID that already exists under the
+    /// registry's uniqueness rules.
     DidAlreadyExists,
+    /// The proposed current resolution is not a valid method-native same-core successor. A valid
+    /// PCR author proof alone cannot advance it.
     DidMethodSuccessorInvalid,
+    /// The requested DID cannot be found under the active identity registry and anti-enumeration
+    /// policy.
     DidNotFound,
+    /// An explicitly selected DID-root authentication factor or sensitive account-control
+    /// transition requires its operation-specific fresh DID proof. Soft logout does not use this
+    /// code as a refresh challenge: it requires full reauthentication to a fresh AccountHandoff
+    /// or an explicit account-control action.
     DidProofRequired,
+    /// The requested DID exists in historical registry state but has been deactivated, revoked,
+    /// or superseded.
     DidRevoked,
+    /// A declared digest does not match the transferred content.
     DigestMismatch,
+    /// Opaque failed_precondition sub-reason for direct-conversation resolution when the peer,
+    /// either directional Contact head/scope, trust-domain binding, or no-create binding state
+    /// cannot be disclosed. Consent is not queried. Requester-visible status, body and timing
+    /// MUST NOT distinguish those causes; detail is holder-private audit only.
     DirectConversationUnavailable,
+    /// The active Strand discussion track is absent or disabled. Reject message creation,
+    /// revision, redaction and attached reaction addition or removal after visibility and
+    /// authorization checks.
     DiscussionTrackDisabled,
+    /// The same idempotency key, non-Event stable identifier or Event identity was reused with
+    /// different canonical content or canonical Event bytes. An Event Envelope whose carried
+    /// event_id does not match its own digest uses event_id_digest_mismatch; confirmed full-hash
+    /// collision evidence uses witness_disagreement.
     DuplicateConflict,
+    /// Reject without state advancement. Endpoint authorization failure:
+    /// endpoint_authorization_invalid. See device-lifecycle section 8.2.
     EndpointAuthorizationInvalid,
+    /// Reject without state advancement. Endpoint authorization failure:
+    /// endpoint_delegation_parent_revoked. See device-lifecycle section 8.2.
     EndpointDelegationParentRevoked,
+    /// An encrypted authoring request references an epoch, group_state_event_id or
+    /// key_access_revision that differs from the ready current MLS group. HTTP 409. After
+    /// verifying and acquiring current local MLS state, the sender re-encrypts into a new
+    /// request; an exact retry of the old request does not re-encrypt. If the current scope
+    /// itself awaits a winning Commit, failed_precondition with epoch_update_required takes
+    /// precedence. Historical accepted Event replay and peer committed replication use their
+    /// accepted historical binding.
     EpochMismatch,
+    /// Reducer state-machine or typed CAS precondition failed. A stale typed revision writes
+    /// nothing and does not carry a generic current/current_state Problem extension; authorized
+    /// current is obtained only through a separately registered read. Other failures may carry a
+    /// registered reason_code in the {strand,space}_not_active / _not_archived or
+    /// {strand,space,message,relation}_already_terminal families, or an object-specific reason
+    /// such as space_parent_cycle. See zh/models/common-fields.md §5.1 and
+    /// zh/sync/current-state.md §2.
     FailedPrecondition,
+    /// Session-grant rotation targeted a grant that was already single-use consumed (rotated).
+    /// Treated as a credential-compromise signal; the rotation chain SHOULD be terminated. See
+    /// account-lifecycle §4.1.
     GrantAlreadyConsumed,
+    /// The requested Event range, backfill window, or preview field is not visible to the caller
+    /// under the target Event's T0 history_access and the current safety policy. Non-enumerating
+    /// surfaces MAY map this to not_found. See zh/governance/history-visibility.md.
     HistoryNotVisible,
+    /// A per-delivery RFC 9421 HTTP Message Signature failed verification; the Content-Digest
+    /// header profile, exact-content digest, or canonical-JSON wire check failed; or source_id
+    /// disagreed with the Source-Service-ID header / signature transcript. Applies to Applet
+    /// transaction push and to MIMI provider-to-provider writes (zh/extensions/mimi-interop.md
+    /// §5). See zh/extensions/applet-integration.md §7.3.1.
     HttpSignatureInvalid,
+    /// A service-to-service request that MUST carry a per-delivery RFC 9421 HTTP Message
+    /// Signature presented only Authorization: Bearer with no Signature. Applies to Applet
+    /// transaction push in both directions (node-&gt;Applet and app/bridge-&gt;arkret edge
+    /// inbound) and to MIMI provider-to-provider writes (zh/extensions/mimi-interop.md §5). See
+    /// zh/extensions/applet-integration.md §7.3.1.
     HttpSignatureRequired,
+    /// Service refused to issue ICE configuration for this call or participant.
     IceConfigDenied,
+    /// An internal service error occurred.
     InternalError,
+    /// JSON body cannot be parsed.
     JsonInvalid,
+    /// A profile requiring log-backed key transparency omitted its inclusion proof, consistency
+    /// proof, log head, or required witness evidence.
     KeyTransparencyProofMissing,
+    /// An MLS KeyPackage claim/consume/revoke operation targeted a KeyPackage that has already
+    /// been consumed by a Welcome.
     KeypackageAlreadyConsumed,
+    /// The referenced MLS KeyPackage is unknown, expired, revoked, or not visible to the caller
+    /// under the active claim policy.
     KeypackageUnknown,
+    /// A semantic protocol limit was exceeded even though the request body itself may be
+    /// well-formed, such as a bounded recurrence expansion that cannot be returned within the v1
+    /// maximum result count.
     LimitExceeded,
+    /// Caller lacks permission to create, join, answer, or modify the media session.
     MediaPermissionDenied,
+    /// A compensation delegation/action/executor/admission/join binding is wrong, already
+    /// consumed, absent, or conflicts with the current membership provenance. The operation
+    /// performs no write on conflict and never removes a newer join Event.
     MembershipCompensationConflict,
+    /// The path exists but the HTTP method is not supported.
     MethodNotAllowed,
+    /// The MIMI payload crosses the E2EE boundary without being marked.
     MimiE2eeBoundaryUnmarked,
+    /// The caller-authored room binding Event is missing, unexpected, semantically inconsistent,
+    /// or does not exactly bind the authenticated MIMI room update. These pre-admission causes
+    /// deliberately share one outward envelope; the precise reason is audit-only.
     MimiRoomBindingEventInvalid,
+    /// The target does not exist or is not visible to the requester.
     NotFound,
+    /// The operation is registered but this deployment has not implemented the endpoint or
+    /// binding.
     NotImplemented,
+    /// A WebSocket open frame lacks the required exact operation_id.
     OperationSelectorRequired,
+    /// The referenced organization registration challenge is unknown, expired, already consumed
+    /// without an exact successful-replay ledger match, or its purpose / audience / origin /
+    /// trust_domain / local_admin_subject / requested_scopes binding does not match the
+    /// submitted request. On first success the registry atomically records (challenge_id,
+    /// canonical_request_digest, outcome): a byte-identical retry returns that outcome, while
+    /// the same challenge with a different digest fails here rather than authorising a second
+    /// intent.
     OrganizationRegistrationChallengeInvalid,
+    /// The method-native control proof fails verification, was produced under a different
+    /// signing context, does not bind the submitted challenge / organization / version_id, or
+    /// its signer is not in the organization DID's control relationship at the pinned version.
+    /// Resolvability of the DID is never accepted in place of this proof.
     OrganizationRegistrationControlProofInvalid,
+    /// proof_kind=governance_quorum but fewer than min_signature_count distinct valid governance
+    /// signatures were supplied, or two signatures resolve to the same verification method. JSON
+    /// Schema cannot compare the array length against the declared threshold, so the receiver
+    /// enforces it and fails closed rather than accepting a partial quorum.
     OrganizationRegistrationQuorumNotMet,
+    /// The local organization binding generation is revoked, which is terminal. This also covers
+    /// an older generation atomically terminated with reason
+    /// organization_registration_superseded when a new current generation was opened. Refresh
+    /// MUST NOT revive it, and a receipt from it MUST NOT authorize after the current-generation
+    /// pointer advances: a binding withdrawn locally, superseded by changed admin/scopes, or
+    /// forced to revoked because the external DID was deactivated can only be replaced by a
+    /// fresh registration with a new challenge and proof.
     OrganizationRegistrationRevoked,
+    /// The organization binding is stale â€” the pinned version no longer reflects current
+    /// control after a controller rotation, or the receipt has passed expires_at â€” and
+    /// the attempted operation is on a high-risk path. Low-risk reads may still proceed;
+    /// high-risk paths MUST fail closed until a successful refresh, so that one first-time proof
+    /// cannot authorise the relationship indefinitely.
     OrganizationRegistrationStale,
+    /// A parameter value is syntactically or semantically invalid.
     ParamInvalid,
+    /// A required parameter is missing.
     ParamMissing,
+    /// The request or blob exceeds declared size limits.
     PayloadTooLarge,
+    /// A Realm, organization, account, holder-disclosure, agent, or deployment policy explicitly
+    /// denied the requested operation after syntactic validation and authentication succeeded.
+    /// Use a narrower code when a more specific registry entry applies.
     PolicyDenied,
+    /// A reducer rejected a Realm policy update because policy_revision is older than the
+    /// current accepted revision.
     PolicyRevisionRollback,
+    /// A realm-level policy refuses the requested write or fanout (read-receipts §2.5:
+    /// ak.receipt.read drops when disclosure='disabled'; retry_after_ms is null because retry
+    /// will not change the outcome).
     PolicyViolation,
+    /// The referenced principal DID or account principal is unknown or not visible to the caller.
     PrincipalUnknown,
+    /// The push gateway or downstream push provider could not be reached or is unavailable for
+    /// this route.edge.push.command.notify.v1 (see reason_codes[]).
     PushGatewayUnreachable,
+    /// The supplied push token is malformed, fails provider validation, or is not bound to the
+    /// authenticated principal/device.edge.push.command.notify.v1 (see reason_codes[]).
     PushTokenInvalid,
+    /// The submitted item or operation result was quarantined by moderation, abuse, fork,
+    /// policy, or risk handling and is not accepted as ordinary visible state.
     Quarantine,
+    /// Query parameters cannot be parsed or violate endpoint rules.
     QueryInvalid,
+    /// Storage, bandwidth, or compute quota was exceeded.
     QuotaExceeded,
+    /// The caller exceeded the current rate limit policy.edge.push.command.notify.v1 (see
+    /// reason_codes[]).
     RateLimited,
+    /// The target Realm is reversibly frozen or archived and the attempted write is outside the
+    /// closed exemption set in zh/models/realm-and-space.md §2.6.0. A tombstoned Realm rejects
+    /// ordinary writes with active failed_precondition; realm_terminal_state remains a reserved
+    /// reason.
     RealmFrozen,
+    /// The snapshot issuer, witness quorum, or signing authority cannot be verified for the
+    /// requested Realm and manifest time.
     RealmStateSnapshotAuthorityUnverified,
+    /// The requested snapshot head or snapshot artifact is not currently available from this
+    /// service.
     RealmStateSnapshotUnavailable,
+    /// A high-risk self-service action (for example
+    /// ak.gate.account.erasure_request.command.create.v1) requires fresh high-risk action
+    /// authentication â€” recent login, WebAuthn, recovery key or a deployment equivalent
+    /// â€” and the presented session does not satisfy the deployment policy. The caller
+    /// MUST re-authenticate and retry with new request material; the strength of the required
+    /// proof is deployment governance. See zh/identity/account-lifecycle.md section 8.1 and
+    /// section 10. In ak.gate.account.recovery_completion_grant.command.issue.v1, HTTP 401 with
+    /// the registered reason_code=proof_invalid has the exclusive same-business-key serialized
+    /// expired-frozen-PoP denial semantics specified in zh/identity/security-transactions.md
+    /// section 2.3; generic authentication failures must not emit that combination.
     ReauthenticationRequired,
+    /// The device is not authorized under the recovery policy.
     RecoveryPolicyDeviceUnauthorized,
+    /// Reject without state advancement. Endpoint authorization failure:
+    /// recovery_policy_equivocation. See device-lifecycle section 8.2.
     RecoveryPolicyEquivocation,
+    /// A recovery session or proof does not satisfy the principal's declared recovery policy.
+    /// See zh/identity/key-management.md §8.
     RecoveryPolicyMismatch,
+    /// The recovery policy has been revoked.
     RecoveryPolicyRevoked,
+    /// The recovery proof kind is not allowed.
     RecoveryProofKindNotAllowed,
+    /// The recovery proof kind is not implemented.
     RecoveryProofKindUnimplemented,
+    /// The recovery session is not in a pending state.
     RecoverySessionNotPending,
+    /// The service's verified authority-stream head is behind the StreamCommit position required
+    /// by the request.
     RevisionStale,
+    /// The service cannot currently produce the requested checkpoint because required authority
+    /// commit, reducer, or witness state is unavailable.
     RevisionUnavailable,
+    /// Parsed input does not satisfy the declared schema contract.
     SchemaViolation,
+    /// The service registration key or declared public base is already bound to a different DID,
+    /// inception operation, or control root. Providers MUST return this error instead of minting
+    /// a fork.
     ServiceIdentityConflict,
+    /// The configured Service Identity Provider is temporarily unreachable or unavailable.
+    /// Callers may retry without changing the registration request.
     ServiceIdentityProviderUnavailable,
+    /// A service-registration request is well formed but its signed inception, service type,
+    /// canonical public base, or control proof violates the Provider profile.
     ServiceRegistrationDenied,
+    /// The service or a required upstream dependency is unavailable; callers MAY retry according
+    /// to Retry-After / next_retry_at when provided.
     ServiceUnavailable,
+    /// `ak.gate.account.session_grant.command.revoke.v1` targeted a session grant that is
+    /// unknown, already inactive, or not owned by the current principal. Implementations SHOULD
+    /// use a uniform response shape that does not disclose another principal's session grant
+    /// existence.
     SessionGrantNotFound,
+    /// A durable exact-replay lookup found the original SessionGrant issuance outcome, but its
+    /// immutable expires_at is past. The response details MUST include grant_id and
+    /// state=expired. The issuer MUST NOT return the expired credential as success or issue a
+    /// replacement under the same request identity; the client must perform full authentication
+    /// with a new one-shot proof and request identity.
     SessionGrantReplayExpired,
+    /// The stable SessionGrant request identity is older than the issuer's durable replay-record
+    /// retention window, so the issuer cannot prove whether the one-shot request previously
+    /// committed. It MUST fail closed and MUST NOT treat the request as first issuance; the
+    /// client must obtain a new one-shot proof and request identity.
     SessionGrantReplayIndeterminate,
+    /// A durable exact-replay lookup found the original SessionGrant issuance outcome in revoked
+    /// or superseded state. The response details MUST include grant_id and the exact terminal
+    /// state. The issuer MUST NOT return the credential as success or issue a replacement under
+    /// the same request identity; the client must perform full authentication with a new
+    /// one-shot proof and request identity.
     SessionGrantReplayTerminal,
+    /// Session-grant rotation refused because the underlying Auth Server browser session has
+    /// been logged out (finished). The rotation chain cannot be resumed; full re-authentication
+    /// is required. See account-lifecycle §4.1.
     SessionLoggedOut,
+    /// `ak.gate.account.session_grant.command.revoke.v1` supplied more than one mutually
+    /// exclusive selector (`target_session_grant_id`, `target_device_id`, `all_sessions=true`)
+    /// or otherwise failed selector closure. Receivers MUST reject instead of choosing one
+    /// selector implicitly.
     SessionRevokeSelectorConflict,
+    /// Requested SFU or media focus is not allowed by Realm policy or media service binding.
     SfuNotAllowed,
+    /// ak.self.signal.command.send.v1 rejected the envelope because an outer-visible
+    /// signal_class, current participant/membership/scope authority, or Realm policy gate
+    /// failed. The Station cannot inspect encrypted product kind or target; all such outer
+    /// admission failures use this non-enumerating code without naming the failed input.
     SignalClassDenied,
+    /// ak.self.signal.command.send.v1 could not enqueue or fan out the transient signal because
+    /// the signal channel is temporarily unavailable; durable Event history is not affected.
     SignalRailUnavailable,
+    /// ak.self.signal.command.send.v1 rejected the outer envelope lifetime because it is absent
+    /// when required or outside the service's advertised signal_class-specific range.
     SignalTtlOutOfRange,
+    /// A required signature or proof does not verify.
     SignatureInvalid,
+    /// An RFC 9421 HTTP Message Signature failed the freshness window: created/expires missing
+    /// or not integers, the claimed lifetime outside the registered ceiling, created outside the
+    /// registered receiver skew, or expires already reached. It also covers byte-identical
+    /// replays after the bounded replay cache evicted the entry. The window algorithm and its
+    /// numerals are owned by http_signature_contract_registry in registry/contract-registry.json
+    /// and stated in zh/sync/service-http-binding.md section 8.3; no other page or artifact
+    /// carries those numerals. Scenario-specific tightening is registered as a freshness profile
+    /// there, currently only for ak.peer.signal.command.relay.v1. Applies to every registered
+    /// signing scenario, including Applet transaction push (zh/extensions/applet-integration.md
+    /// section 7.3.1) and MIMI provider-to-provider writes (zh/extensions/mimi-interop.md
+    /// section 5).
     SignatureWindowInvalid,
+    /// Session was soft-logged-out and must be refreshed.
     SoftLoggedOut,
+    /// A registered cross-service operation could not verify its source references against the
+    /// authoritative Station, resource source, or signed projection checkpoint. This code does
+    /// not register Directory ingest or authorize Directory results as source evidence.
     SourceRefsUnverifiable,
+    /// Encrypted content or MLS epoch is bound to an application state root that cannot be
+    /// verified against accepted state.
     StateMismatch,
+    /// A subscription stream dropped events or account updates and the client must follow the
+    /// server-directed recovery path.
     StreamDropped,
+    /// A subscription stream cannot safely continue from the supplied cursor; the client must
+    /// resync from a fresh cursor or snapshot.
     StreamResyncRequired,
+    /// The service is temporarily unavailable or cannot currently satisfy the request.
     TemporarilyUnavailable,
+    /// The target Strand track has enabled=false and does not accept new writes (synthesis edits
+    /// or track-scoped patches). Generic freeze code for any track; discussion_track_disabled is
+    /// the discussion-track-specific specialization for ak.message.* writes. See
+    /// zh/models/strand-and-message.md §4.1 / §4.7.
     TrackDisabled,
+    /// TURN REST-style ephemeral credential is past its TTL; client MUST request a fresh
+    /// credential. See zh/crypto-media/webrtc-signaling.md §4.1.
     TurnCredentialExpired,
+    /// Authentication material is missing or invalid.
     Unauthenticated,
+    /// The path is inside the protocol namespace but not implemented by the service.
     UnrecognizedEndpoint,
+    /// A canonical non-streaming JSON operation carried a Content-Encoding header. Canonical
+    /// JSON bindings MUST reject the request before reading or decompressing the body; see
+    /// zh/conformance/scalability-constraints.md section 2.1.4.
     UnsupportedContentEncoding,
+    /// The DID method is syntactically valid but not supported by the active identity registry
+    /// or resolver policy.
     UnsupportedDidMethod,
+    /// The service does not accept the requested active standard Event kind.
     UnsupportedEventKind,
+    /// A required protocol feature is not supported. It also carries the per-item rejection for
+    /// a structurally valid Event whose producer class or wire feature has no admissible v1
+    /// form, such as a referenced rather than inline Proposal in an MLS Commit; that case MUST
+    /// NOT be reported as schema_violation.
     UnsupportedFeature,
+    /// HPKE suite id on an application-layer committed surface is not an active row of
+    /// artifacts/registry/hpke-suite-registry.json (unknown, inactive, or
+    /// reserved-but-not-activated). One of the four algorithm-agility fail-closed errors;
+    /// Receivers MUST fail closed rather than infer suite parameters from the AEAD name. See
+    /// zh/identity/key-management.md §7.5.2.
     UnsupportedHpkeSuite,
+    /// The requested media, call, recording, or SFU policy is not supported by the service or
+    /// negotiated media profile.
     UnsupportedMediaPolicy,
+    /// The WebSocket open frame names an unknown operation_id or an operation not advertised for
+    /// the WebSocket binding.
     UnsupportedOperationVersion,
+    /// A requested delegated scope is outside the closed organization registration scope set, or
+    /// this deployment does not offer it. The scope vocabulary is closed so that a deployment
+    /// cannot mint administrative authority the organization never consented to.
     UnsupportedOrganizationRegistrationScope,
+    /// The selected operation or portable artifact requires a profile or feature the service
+    /// does not implement. Capabilities use supported_features / supported_profiles. The server
+    /// MUST fail closed and MUST NOT substitute a local default or permissive
+    /// interpretation.edge.push.command.notify.v1 (see reason_codes[]).
     UnsupportedProfile,
+    /// `ak.self.events.command.submit.v1` received a patch path outside the account self-service
+    /// allowlist (`display_name`, `avatar_blob_ref`, `profile_fields.&lt;key&gt;`). Handle,
+    /// lifecycle, principal, actor_kind, accountability, authorization, and handle-claim paths
+    /// MUST be rejected instead of silently ignored.
     UnsupportedProfilePatchPath,
+    /// A syntactically well-formed protocol-family bootstrap discriminator is not supported by
+    /// the receiver. For v1 ServiceDescribe and equivalent ping surfaces, a protocol_version
+    /// string other than the canonical value 1.0 makes the complete service unusable before
+    /// capability intersection or route caching. Missing or non-string values remain
+    /// schema_violation. A binding that implements Arkret-Protocol-Version header or equivalent
+    /// media-type negotiation returns this code for an unsupported requested version. See
+    /// zh/overview/current-contract.md §1 and §4.
     UnsupportedProtocolVersion,
 }
 
@@ -187,7 +583,6 @@ pub struct ErrorCodeDescriptor {
     pub http_status_by_context: &'static [(ErrorStatusContext, u16)],
     pub scope: &'static str,
     pub applies_to: &'static [&'static str],
-    pub description: &'static str,
 }
 
 impl ErrorCode {
@@ -864,7 +1259,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         ],
         scope: "both",
         applies_to: &[],
-        description: "The principal account is deactivated. Existing session grants are invalidated and protected requests MUST fail closed; new session issuance MAY surface the same code with a 403 policy-denial status.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AccountErased,
@@ -874,7 +1268,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The principal account is in terminal erasure_pending state. Existing session grants are invalidated and protected requests MUST fail closed with this code instead of a generic unauthenticated response.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AccountGenerationEquivocation,
@@ -884,7 +1277,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Reject without state advancement. Endpoint authorization failure: account_generation_equivocation. See device-lifecycle section 8.2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AccountLocked,
@@ -897,7 +1289,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         ],
         scope: "both",
         applies_to: &[],
-        description: "The principal account is locked. Existing session grants are invalidated and protected requests MUST fail closed; new session issuance MAY surface the same code with a 403 policy-denial status.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AccountSuspended,
@@ -907,7 +1298,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The principal account is suspended. Existing sessions may observe account state where permitted, but new session issuance and writes MUST fail closed with this code.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AppletE2eeJoinUnauthorized,
@@ -917,7 +1307,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["service_call", "auth_decision", "state_resolution"],
-        description: "An Applet, bot actor, or Applet-managed Ghost Actor attempted to join an E2EE Realm / MLS group without the independent E2EE join authorization required by ak.profile.applet_e2ee_join.v1. Ordinary message/write capability grants do not imply MLS join authority. See zh/extensions/applet-integration.md §12.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AppletInstallPlanMismatch,
@@ -927,7 +1316,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["service_call"],
-        description: "ak.self.applet.command.install.v1 recomputed the canonical InstallPlan from the submitted Applet Package, caller-signed registration/capability-grant Events, effective_scope, and current Realm policy, and the recomputed plan_digest did not exactly match the submitted plan_digest. Server MUST fail closed and require a fresh preview/approval before formal Event admission. See zh/extensions/applet-integration.md §4b.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AppletNamespaceConflict,
@@ -937,7 +1325,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The applet namespace conflicts with an existing registration.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AppletNamespacePatternInvalid,
@@ -947,7 +1334,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A Realm/portal or handle namespace pattern violates the registered segment, wildcard or escaping grammar. Preview and commit fail closed. Actor DID namespaces are not supported. See zh/extensions/applet-schema.md section 2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AppletRegistrationEpochEvidenceDeactivated,
@@ -957,7 +1343,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The exact DID method version pinned by the Applet registration epoch evidence resolves successfully but is deactivated. Preview and authoring fail closed without unversioned refetch or service-local key fallback.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AppletRegistrationUnauthorized,
@@ -967,7 +1352,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["service_call", "auth_decision"],
-        description: "An Applet registration or transaction attempted to enter a Realm without an explicit grant from the Realm owner, Realm admin, or Realm-policy-authorized administrator actor, as checked by the Station authorization capability. Namespace claims and self-signed applet registration are insufficient. See zh/extensions/applet-integration.md §4.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AppletRevoked,
@@ -977,7 +1361,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["service_call", "auth_decision"],
-        description: "A revoked effective Applet install attempted a future write, transaction push side effect, delegated action, widget token use, or E2EE join. Reducers and service-call handlers MUST fail closed after ak.self.applet.command.revoke.v1 / ak.capability.revoke has taken effect. See zh/extensions/applet-integration.md §4b. Inbound transaction with a matching revoked install returns this code; never-authorized, absent or mismatched installs return applet_registration_unauthorized.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AudienceMismatch,
@@ -987,7 +1370,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "Session-grant rotation requested an audience different from the grant's bound audience. Audience MUST NOT change across rotation.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AudienceUnknown,
@@ -997,7 +1379,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A token, invite, notification, or delivery request names an audience that is unknown or not visible to the caller.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AuthExpired,
@@ -1007,7 +1388,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Session, token, or grant has expired.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AuthoringRequestExpired,
@@ -1017,7 +1397,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A new authoring attempt arrived after its registered preparation expiry. Message prepare uses client created_at plus 300 seconds. The caller needs a new request identity; accepted Event validity and exact replay/recovery of an existing submission are unaffected.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::AvatarBlobRefInvalid,
@@ -1027,7 +1406,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["schema_validation", "service_call"],
-        description: "`ak.self.events.command.submit.v1` received an `avatar_blob_ref` that is not a valid Arkret Blob reference, does not resolve under the caller's profile/avatar policy, or points to a blob the server cannot authorize for profile display. Protocol profile updates MUST use `avatar_blob_ref`; `avatar_url` is not a protocol field.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::BlobDigestMismatch,
@@ -1037,7 +1415,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "Blob upload, head, download, or presign verification found that the transferred content digest does not match the declared digest.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::BlobExpired,
@@ -1047,7 +1424,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The referenced blob, upload slot, or presigned blob authority has expired.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::BlobPresignInvalid,
@@ -1057,7 +1433,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A blob presign request or presigned URL token is malformed, out of policy, expired, or fails integrity checks.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::BlobQuotaExceeded,
@@ -1067,7 +1442,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The blob operation exceeds actor, Realm, organization, or deployment storage/bandwidth quota.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CallAlreadyAnswered,
@@ -1077,7 +1451,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &["service_call"],
-        description: "Call answer was already accepted and the operation is not idempotent for this participant.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CallExpired,
@@ -1087,7 +1460,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &["service_call"],
-        description: "Call exists but its signaling window has expired.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CallNotFound,
@@ -1097,7 +1469,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &["service_call"],
-        description: "Call does not exist or is not visible to the caller.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CapabilityDenied,
@@ -1107,7 +1478,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Capability, policy, or visibility rules deny the request.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CasConflict,
@@ -1117,7 +1487,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Private CAS conflict for registered account data, push installation or Agent settlement operations. Only the corresponding account data contract may disclose current_entry to its authorized owner. Shared stream submissions use failed_precondition.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ClaimFailed,
@@ -1127,7 +1496,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "An atomic one-time key, pre-key, or KeyPackage claim failed. On privacy-sensitive claim surfaces this code deliberately collapses target absence, visibility, inventory, consent, policy, capability, freshness, and abuse-control failures into one non-enumerable outward result.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ClaimRequired,
@@ -1137,7 +1505,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A required claim, attestation, or presentation is missing.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::Conflict,
@@ -1147,7 +1514,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A generic state conflict occurred.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ContactLineageConflict,
@@ -1157,7 +1523,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A Contact fact forks an issuer-local version, skips a version, references a non-current predecessor, reuses a consumed request ref, or attempts to revive a tombstoned generation. The conflicting fact is quarantined.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ContactScopeStale,
@@ -1167,7 +1532,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "An existing Contact binding is discoverable but the source-signed issuer head checkpoint/current lease is stale, unknown or incomplete. Contact-based create/send fails closed while coordinates remain visible to authorized participants.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CurrentDidAuthorityUnavailable,
@@ -1177,7 +1541,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A call site explicitly registered as current-DID-dependent cannot obtain fresh current authority. Unrelated human PCR operations remain available.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CursorExpired,
@@ -1187,7 +1550,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The opaque cursor (ak:cursor:...) has a valid shape but its expires_at is in the past. Client MUST request a fresh cursor (initial /account/subscribe, /snapshot/head, or new write barrier).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CursorIntegrityInvalid,
@@ -1197,7 +1559,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "Cursor integrity check failed for the v1 stateful opaque handle (client-sync §12.1, canonical body `{v, purpose, issued_at, expires_at, h}`): the h handle is unknown, its stored binding has expired, or the binding (including the private issuing-session identity for standard SessionGrant self continuation/pagination) does not match the authenticated account/device/service/operation/filter/purpose. A fresh cursor issued by another service and an unknown tampered handle are indistinguishable at this service and MUST both fail with this code. Syntax failures use param_invalid with cursor_invalid; wire expires_at expiry uses cursor_expired. Before any server-side advancement, reject and rebuild only the affected surface baseline without deleting verified Commits, MLS private state or delivery ACKs.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::CursorInvalid,
@@ -1207,7 +1568,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The supplied cursor fails syntax, schema, purpose, binding, or integrity validation before the operation can advance state. Welcome recipient discovery also uses this code when its bound current eligibility revision changed or its frozen window is no longer retained; unrelated StreamCommit advancement alone does not invalidate it.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DependencyMissing,
@@ -1217,7 +1577,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "One or more exact Event, StreamCommit, predecessor, proof, or other signed dependencies are absent. The response MUST identify the bounded missing set in the operation's closed details/item shape. This is recoverable only through bounded canonical backfill/resolve followed by a new evaluation; it is not authorization denial or service unavailability.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DeviceGenerationFenced,
@@ -1227,7 +1586,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The receiver knows an authenticated device-generation revocation or the security command fails the current generation revision check. New affected live submissions are fenced; ordinary historical eligibility is recomputed from the signed authority context and authenticated closures, not the receiver arrival time.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DeviceReanchorAuthorityMismatch,
@@ -1237,7 +1595,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &["service_call", "delivery"],
-        description: "A device re-anchor receipt scope, recovery session or transaction snapshot selects an account-local lineage or device generation that does not exactly match the covered ak.device.reanchor payload.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DeviceReanchorAuthorizeMismatch,
@@ -1247,7 +1604,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A device re-anchor completion authorization does not match the expected re-anchor authorization.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DeviceRevocationPending,
@@ -1257,7 +1613,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The exact device generation is blocked by one or more durable accepted ak.device.revoke proposals that have not been terminally rejected by a confirmed StreamCommit command result or covered by an accepted StreamCommit. Timeout and cache eviction do not clear this state.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DeviceRevoked,
@@ -1267,7 +1622,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The device has been revoked.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DeviceUnauthorized,
@@ -1277,7 +1631,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The device is not authorized for the requested operation. This is the typed local/self-surface outcome when no complete current accepted device authorization can be derived; anti-enumerating peer device-revocation checks instead return a signed authority_mismatch decision. A malformed row that claims current verified authorization while omitting its required Event/generation binding is an internal projection-integrity failure, not this ordinary authorization outcome.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DidAlreadyExists,
@@ -1287,7 +1640,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A DID operation attempted to create or register a DID that already exists under the registry's uniqueness rules.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DidMethodSuccessorInvalid,
@@ -1297,7 +1649,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The proposed current resolution is not a valid method-native same-core successor. A valid PCR author proof alone cannot advance it.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DidNotFound,
@@ -1307,7 +1658,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The requested DID cannot be found under the active identity registry and anti-enumeration policy.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DidProofRequired,
@@ -1317,7 +1667,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "An explicitly selected DID-root authentication factor or sensitive account-control transition requires its operation-specific fresh DID proof. Soft logout does not use this code as a refresh challenge: it requires full reauthentication to a fresh AccountHandoff or an explicit account-control action.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DidRevoked,
@@ -1327,7 +1676,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The requested DID exists in historical registry state but has been deactivated, revoked, or superseded.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DigestMismatch,
@@ -1337,7 +1685,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A declared digest does not match the transferred content.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DirectConversationUnavailable,
@@ -1347,7 +1694,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Opaque failed_precondition sub-reason for direct-conversation resolution when the peer, either directional Contact head/scope, trust-domain binding, or no-create binding state cannot be disclosed. Consent is not queried. Requester-visible status, body and timing MUST NOT distinguish those causes; detail is holder-private audit only.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DiscussionTrackDisabled,
@@ -1357,7 +1703,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &["service_call", "delivery"],
-        description: "The active Strand discussion track is absent or disabled. Reject message creation, revision, redaction and attached reaction addition or removal after visibility and authorization checks.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::DuplicateConflict,
@@ -1367,7 +1712,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The same idempotency key, non-Event stable identifier or Event identity was reused with different canonical content or canonical Event bytes. An Event Envelope whose carried event_id does not match its own digest uses event_id_digest_mismatch; confirmed full-hash collision evidence uses witness_disagreement.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::EndpointAuthorizationInvalid,
@@ -1377,7 +1721,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Reject without state advancement. Endpoint authorization failure: endpoint_authorization_invalid. See device-lifecycle section 8.2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::EndpointDelegationParentRevoked,
@@ -1387,7 +1730,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Reject without state advancement. Endpoint authorization failure: endpoint_delegation_parent_revoked. See device-lifecycle section 8.2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::EpochMismatch,
@@ -1397,7 +1739,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "An encrypted authoring request references an epoch, group_state_event_id or key_access_revision that differs from the ready current MLS group. HTTP 409. After verifying and acquiring current local MLS state, the sender re-encrypts into a new request; an exact retry of the old request does not re-encrypt. If the current scope itself awaits a winning Commit, failed_precondition with epoch_update_required takes precedence. Historical accepted Event replay and peer committed replication use their accepted historical binding.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::FailedPrecondition,
@@ -1407,7 +1748,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Reducer state-machine or typed CAS precondition failed. A stale typed revision writes nothing and does not carry a generic current/current_state Problem extension; authorized current is obtained only through a separately registered read. Other failures may carry a registered reason_code in the {strand,space}_not_active / _not_archived or {strand,space,message,relation}_already_terminal families, or an object-specific reason such as space_parent_cycle. See zh/models/common-fields.md §5.1 and zh/sync/current-state.md §2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::GrantAlreadyConsumed,
@@ -1417,7 +1757,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "Session-grant rotation targeted a grant that was already single-use consumed (rotated). Treated as a credential-compromise signal; the rotation chain SHOULD be terminated. See account-lifecycle §4.1.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::HistoryNotVisible,
@@ -1427,7 +1766,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The requested Event range, backfill window, or preview field is not visible to the caller under the target Event's T0 history_access and the current safety policy. Non-enumerating surfaces MAY map this to not_found. See zh/governance/history-visibility.md.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::HttpSignatureInvalid,
@@ -1437,7 +1775,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["service_call", "auth_decision"],
-        description: "A per-delivery RFC 9421 HTTP Message Signature failed verification; the Content-Digest header profile, exact-content digest, or canonical-JSON wire check failed; or source_id disagreed with the Source-Service-ID header / signature transcript. Applies to Applet transaction push and to MIMI provider-to-provider writes (zh/extensions/mimi-interop.md §5). See zh/extensions/applet-integration.md §7.3.1.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::HttpSignatureRequired,
@@ -1447,7 +1784,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["service_call", "auth_decision"],
-        description: "A service-to-service request that MUST carry a per-delivery RFC 9421 HTTP Message Signature presented only Authorization: Bearer with no Signature. Applies to Applet transaction push in both directions (node->Applet and app/bridge->arkret edge inbound) and to MIMI provider-to-provider writes (zh/extensions/mimi-interop.md §5). See zh/extensions/applet-integration.md §7.3.1.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::IceConfigDenied,
@@ -1457,7 +1793,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &[],
-        description: "Service refused to issue ICE configuration for this call or participant.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::InternalError,
@@ -1467,7 +1802,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "An internal service error occurred.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::JsonInvalid,
@@ -1477,7 +1811,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "JSON body cannot be parsed.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::KeyTransparencyProofMissing,
@@ -1487,7 +1820,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A profile requiring log-backed key transparency omitted its inclusion proof, consistency proof, log head, or required witness evidence.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::KeypackageAlreadyConsumed,
@@ -1497,7 +1829,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "An MLS KeyPackage claim/consume/revoke operation targeted a KeyPackage that has already been consumed by a Welcome.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::KeypackageUnknown,
@@ -1507,7 +1838,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The referenced MLS KeyPackage is unknown, expired, revoked, or not visible to the caller under the active claim policy.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::LimitExceeded,
@@ -1517,7 +1847,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A semantic protocol limit was exceeded even though the request body itself may be well-formed, such as a bounded recurrence expansion that cannot be returned within the v1 maximum result count.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::MediaPermissionDenied,
@@ -1527,7 +1856,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &["service_call"],
-        description: "Caller lacks permission to create, join, answer, or modify the media session.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::MembershipCompensationConflict,
@@ -1537,7 +1865,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["endpoint"],
-        description: "A compensation delegation/action/executor/admission/join binding is wrong, already consumed, absent, or conflicts with the current membership provenance. The operation performs no write on conflict and never removes a newer join Event.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::MethodNotAllowed,
@@ -1547,7 +1874,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["endpoint"],
-        description: "The path exists but the HTTP method is not supported.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::MimiE2eeBoundaryUnmarked,
@@ -1557,7 +1883,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The MIMI payload crosses the E2EE boundary without being marked.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::MimiRoomBindingEventInvalid,
@@ -1567,7 +1892,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The caller-authored room binding Event is missing, unexpected, semantically inconsistent, or does not exactly bind the authenticated MIMI room update. These pre-admission causes deliberately share one outward envelope; the precise reason is audit-only.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::NotFound,
@@ -1577,7 +1901,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The target does not exist or is not visible to the requester.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::NotImplemented,
@@ -1587,7 +1910,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The operation is registered but this deployment has not implemented the endpoint or binding.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::OperationSelectorRequired,
@@ -1597,7 +1919,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A WebSocket open frame lacks the required exact operation_id.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::OrganizationRegistrationChallengeInvalid,
@@ -1607,7 +1928,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The referenced organization registration challenge is unknown, expired, already consumed without an exact successful-replay ledger match, or its purpose / audience / origin / trust_domain / local_admin_subject / requested_scopes binding does not match the submitted request. On first success the registry atomically records (challenge_id, canonical_request_digest, outcome): a byte-identical retry returns that outcome, while the same challenge with a different digest fails here rather than authorising a second intent.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::OrganizationRegistrationControlProofInvalid,
@@ -1617,7 +1937,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The method-native control proof fails verification, was produced under a different signing context, does not bind the submitted challenge / organization / version_id, or its signer is not in the organization DID's control relationship at the pinned version. Resolvability of the DID is never accepted in place of this proof.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::OrganizationRegistrationQuorumNotMet,
@@ -1627,7 +1946,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "proof_kind=governance_quorum but fewer than min_signature_count distinct valid governance signatures were supplied, or two signatures resolve to the same verification method. JSON Schema cannot compare the array length against the declared threshold, so the receiver enforces it and fails closed rather than accepting a partial quorum.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::OrganizationRegistrationRevoked,
@@ -1637,7 +1955,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The local organization binding generation is revoked, which is terminal. This also covers an older generation atomically terminated with reason organization_registration_superseded when a new current generation was opened. Refresh MUST NOT revive it, and a receipt from it MUST NOT authorize after the current-generation pointer advances: a binding withdrawn locally, superseded by changed admin/scopes, or forced to revoked because the external DID was deactivated can only be replaced by a fresh registration with a new challenge and proof.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::OrganizationRegistrationStale,
@@ -1647,7 +1964,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The organization binding is stale â€” the pinned version no longer reflects current control after a controller rotation, or the receipt has passed expires_at â€” and the attempted operation is on a high-risk path. Low-risk reads may still proceed; high-risk paths MUST fail closed until a successful refresh, so that one first-time proof cannot authorise the relationship indefinitely.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ParamInvalid,
@@ -1657,7 +1973,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A parameter value is syntactically or semantically invalid.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ParamMissing,
@@ -1667,7 +1982,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A required parameter is missing.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PayloadTooLarge,
@@ -1677,7 +1991,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The request or blob exceeds declared size limits.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PolicyDenied,
@@ -1687,7 +2000,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A Realm, organization, account, holder-disclosure, agent, or deployment policy explicitly denied the requested operation after syntactic validation and authentication succeeded. Use a narrower code when a more specific registry entry applies.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PolicyRevisionRollback,
@@ -1697,7 +2009,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &[],
-        description: "A reducer rejected a Realm policy update because policy_revision is older than the current accepted revision.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PolicyViolation,
@@ -1707,7 +2018,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A realm-level policy refuses the requested write or fanout (read-receipts §2.5: ak.receipt.read drops when disclosure='disabled'; retry_after_ms is null because retry will not change the outcome).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PrincipalUnknown,
@@ -1717,7 +2027,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The referenced principal DID or account principal is unknown or not visible to the caller.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PushGatewayUnreachable,
@@ -1727,7 +2036,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The push gateway or downstream push provider could not be reached or is unavailable for this route.edge.push.command.notify.v1 (see reason_codes[]).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::PushTokenInvalid,
@@ -1737,7 +2045,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The supplied push token is malformed, fails provider validation, or is not bound to the authenticated principal/device.edge.push.command.notify.v1 (see reason_codes[]).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::Quarantine,
@@ -1747,7 +2054,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The submitted item or operation result was quarantined by moderation, abuse, fork, policy, or risk handling and is not accepted as ordinary visible state.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::QueryInvalid,
@@ -1757,7 +2063,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Query parameters cannot be parsed or violate endpoint rules.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::QuotaExceeded,
@@ -1767,7 +2072,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Storage, bandwidth, or compute quota was exceeded.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RateLimited,
@@ -1777,7 +2081,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The caller exceeded the current rate limit policy.edge.push.command.notify.v1 (see reason_codes[]).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RealmFrozen,
@@ -1787,7 +2090,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The target Realm is reversibly frozen or archived and the attempted write is outside the closed exemption set in zh/models/realm-and-space.md §2.6.0. A tombstoned Realm rejects ordinary writes with active failed_precondition; realm_terminal_state remains a reserved reason.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RealmStateSnapshotAuthorityUnverified,
@@ -1797,7 +2099,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The snapshot issuer, witness quorum, or signing authority cannot be verified for the requested Realm and manifest time.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RealmStateSnapshotUnavailable,
@@ -1807,7 +2108,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The requested snapshot head or snapshot artifact is not currently available from this service.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ReauthenticationRequired,
@@ -1817,7 +2117,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A high-risk self-service action (for example ak.gate.account.erasure_request.command.create.v1) requires fresh high-risk action authentication â€” recent login, WebAuthn, recovery key or a deployment equivalent â€” and the presented session does not satisfy the deployment policy. The caller MUST re-authenticate and retry with new request material; the strength of the required proof is deployment governance. See zh/identity/account-lifecycle.md section 8.1 and section 10. In ak.gate.account.recovery_completion_grant.command.issue.v1, HTTP 401 with the registered reason_code=proof_invalid has the exclusive same-business-key serialized expired-frozen-PoP denial semantics specified in zh/identity/security-transactions.md section 2.3; generic authentication failures must not emit that combination.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoveryPolicyDeviceUnauthorized,
@@ -1827,7 +2126,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["endpoint"],
-        description: "The device is not authorized under the recovery policy.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoveryPolicyEquivocation,
@@ -1837,7 +2135,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Reject without state advancement. Endpoint authorization failure: recovery_policy_equivocation. See device-lifecycle section 8.2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoveryPolicyMismatch,
@@ -1847,7 +2144,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A recovery session or proof does not satisfy the principal's declared recovery policy. See zh/identity/key-management.md §8.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoveryPolicyRevoked,
@@ -1857,7 +2153,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["endpoint"],
-        description: "The recovery policy has been revoked.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoveryProofKindNotAllowed,
@@ -1867,7 +2162,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["endpoint"],
-        description: "The recovery proof kind is not allowed.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoveryProofKindUnimplemented,
@@ -1877,7 +2171,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["endpoint"],
-        description: "The recovery proof kind is not implemented.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RecoverySessionNotPending,
@@ -1887,7 +2180,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The recovery session is not in a pending state.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RevisionStale,
@@ -1897,7 +2189,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The service's verified authority-stream head is behind the StreamCommit position required by the request.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::RevisionUnavailable,
@@ -1907,7 +2198,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The service cannot currently produce the requested checkpoint because required authority commit, reducer, or witness state is unavailable.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SchemaViolation,
@@ -1917,7 +2207,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Parsed input does not satisfy the declared schema contract.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ServiceIdentityConflict,
@@ -1927,7 +2216,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The service registration key or declared public base is already bound to a different DID, inception operation, or control root. Providers MUST return this error instead of minting a fork.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ServiceIdentityProviderUnavailable,
@@ -1937,7 +2225,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &[],
-        description: "The configured Service Identity Provider is temporarily unreachable or unavailable. Callers may retry without changing the registration request.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ServiceRegistrationDenied,
@@ -1947,7 +2234,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A service-registration request is well formed but its signed inception, service type, canonical public base, or control proof violates the Provider profile.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::ServiceUnavailable,
@@ -1957,7 +2243,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The service or a required upstream dependency is unavailable; callers MAY retry according to Retry-After / next_retry_at when provided.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SessionGrantNotFound,
@@ -1967,7 +2252,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["auth_decision", "service_call"],
-        description: "`ak.gate.account.session_grant.command.revoke.v1` targeted a session grant that is unknown, already inactive, or not owned by the current principal. Implementations SHOULD use a uniform response shape that does not disclose another principal's session grant existence.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SessionGrantReplayExpired,
@@ -1977,7 +2261,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A durable exact-replay lookup found the original SessionGrant issuance outcome, but its immutable expires_at is past. The response details MUST include grant_id and state=expired. The issuer MUST NOT return the expired credential as success or issue a replacement under the same request identity; the client must perform full authentication with a new one-shot proof and request identity.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SessionGrantReplayIndeterminate,
@@ -1987,7 +2270,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The stable SessionGrant request identity is older than the issuer's durable replay-record retention window, so the issuer cannot prove whether the one-shot request previously committed. It MUST fail closed and MUST NOT treat the request as first issuance; the client must obtain a new one-shot proof and request identity.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SessionGrantReplayTerminal,
@@ -1997,7 +2279,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A durable exact-replay lookup found the original SessionGrant issuance outcome in revoked or superseded state. The response details MUST include grant_id and the exact terminal state. The issuer MUST NOT return the credential as success or issue a replacement under the same request identity; the client must perform full authentication with a new one-shot proof and request identity.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SessionLoggedOut,
@@ -2007,7 +2288,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "Session-grant rotation refused because the underlying Auth Server browser session has been logged out (finished). The rotation chain cannot be resumed; full re-authentication is required. See account-lifecycle §4.1.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SessionRevokeSelectorConflict,
@@ -2017,7 +2297,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["schema_validation", "service_call"],
-        description: "`ak.gate.account.session_grant.command.revoke.v1` supplied more than one mutually exclusive selector (`target_session_grant_id`, `target_device_id`, `all_sessions=true`) or otherwise failed selector closure. Receivers MUST reject instead of choosing one selector implicitly.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SfuNotAllowed,
@@ -2027,7 +2306,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &["service_call"],
-        description: "Requested SFU or media focus is not allowed by Realm policy or media service binding.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SignalClassDenied,
@@ -2037,7 +2315,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &[],
-        description: "ak.self.signal.command.send.v1 rejected the envelope because an outer-visible signal_class, current participant/membership/scope authority, or Realm policy gate failed. The Station cannot inspect encrypted product kind or target; all such outer admission failures use this non-enumerating code without naming the failed input.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SignalRailUnavailable,
@@ -2047,7 +2324,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &[],
-        description: "ak.self.signal.command.send.v1 could not enqueue or fan out the transient signal because the signal channel is temporarily unavailable; durable Event history is not affected.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SignalTtlOutOfRange,
@@ -2057,7 +2333,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &[],
-        description: "ak.self.signal.command.send.v1 rejected the outer envelope lifetime because it is absent when required or outside the service's advertised signal_class-specific range.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SignatureInvalid,
@@ -2067,7 +2342,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A required signature or proof does not verify.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SignatureWindowInvalid,
@@ -2077,7 +2351,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["service_call", "auth_decision"],
-        description: "An RFC 9421 HTTP Message Signature failed the freshness window: created/expires missing or not integers, the claimed lifetime outside the registered ceiling, created outside the registered receiver skew, or expires already reached. It also covers byte-identical replays after the bounded replay cache evicted the entry. The window algorithm and its numerals are owned by http_signature_contract_registry in registry/contract-registry.json and stated in zh/sync/service-http-binding.md section 8.3; no other page or artifact carries those numerals. Scenario-specific tightening is registered as a freshness profile there, currently only for ak.peer.signal.command.relay.v1. Applies to every registered signing scenario, including Applet transaction push (zh/extensions/applet-integration.md section 7.3.1) and MIMI provider-to-provider writes (zh/extensions/mimi-interop.md section 5).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SoftLoggedOut,
@@ -2087,7 +2360,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Session was soft-logged-out and must be refreshed.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::SourceRefsUnverifiable,
@@ -2097,7 +2369,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "service_call",
         applies_to: &[],
-        description: "A registered cross-service operation could not verify its source references against the authoritative Station, resource source, or signed projection checkpoint. This code does not register Directory ingest or authorize Directory results as source evidence.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::StateMismatch,
@@ -2107,7 +2378,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Encrypted content or MLS epoch is bound to an application state root that cannot be verified against accepted state.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::StreamDropped,
@@ -2117,7 +2387,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A subscription stream dropped events or account updates and the client must follow the server-directed recovery path.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::StreamResyncRequired,
@@ -2127,7 +2396,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A subscription stream cannot safely continue from the supplied cursor; the client must resync from a fresh cursor or snapshot.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::TemporarilyUnavailable,
@@ -2137,7 +2405,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The service is temporarily unavailable or cannot currently satisfy the request.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::TrackDisabled,
@@ -2147,7 +2414,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The target Strand track has enabled=false and does not accept new writes (synthesis edits or track-scoped patches). Generic freeze code for any track; discussion_track_disabled is the discussion-track-specific specialization for ak.message.* writes. See zh/models/strand-and-message.md §4.1 / §4.7.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::TurnCredentialExpired,
@@ -2157,7 +2423,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "TURN REST-style ephemeral credential is past its TTL; client MUST request a fresh credential. See zh/crypto-media/webrtc-signaling.md §4.1.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::Unauthenticated,
@@ -2167,7 +2432,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "Authentication material is missing or invalid.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnrecognizedEndpoint,
@@ -2177,7 +2441,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["endpoint"],
-        description: "The path is inside the protocol namespace but not implemented by the service.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedContentEncoding,
@@ -2187,7 +2450,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A canonical non-streaming JSON operation carried a Content-Encoding header. Canonical JSON bindings MUST reject the request before reading or decompressing the body; see zh/conformance/scalability-constraints.md section 2.1.4.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedDidMethod,
@@ -2197,7 +2459,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The DID method is syntactically valid but not supported by the active identity registry or resolver policy.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedEventKind,
@@ -2207,7 +2468,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The service does not accept the requested active standard Event kind.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedFeature,
@@ -2217,7 +2477,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A required protocol feature is not supported. It also carries the per-item rejection for a structurally valid Event whose producer class or wire feature has no admissible v1 form, such as a referenced rather than inline Proposal in an MLS Commit; that case MUST NOT be reported as schema_violation.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedHpkeSuite,
@@ -2227,7 +2486,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "HPKE suite id on an application-layer committed surface is not an active row of artifacts/registry/hpke-suite-registry.json (unknown, inactive, or reserved-but-not-activated). One of the four algorithm-agility fail-closed errors; Receivers MUST fail closed rather than infer suite parameters from the AEAD name. See zh/identity/key-management.md §7.5.2.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedMediaPolicy,
@@ -2237,7 +2495,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "The requested media, call, recording, or SFU policy is not supported by the service or negotiated media profile.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedOperationVersion,
@@ -2247,7 +2504,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The WebSocket open frame names an unknown operation_id or an operation not advertised for the WebSocket binding.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedOrganizationRegistrationScope,
@@ -2257,7 +2513,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &[],
-        description: "A requested delegated scope is outside the closed organization registration scope set, or this deployment does not offer it. The scope vocabulary is closed so that a deployment cannot mint administrative authority the organization never consented to.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedProfile,
@@ -2267,7 +2522,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "The selected operation or portable artifact requires a profile or feature the service does not implement. Capabilities use supported_features / supported_profiles. The server MUST fail closed and MUST NOT substitute a local default or permissive interpretation.edge.push.command.notify.v1 (see reason_codes[]).",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedProfilePatchPath,
@@ -2277,7 +2531,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "endpoint",
         applies_to: &["schema_validation", "service_call"],
-        description: "`ak.self.events.command.submit.v1` received a patch path outside the account self-service allowlist (`display_name`, `avatar_blob_ref`, `profile_fields.<key>`). Handle, lifecycle, principal, actor_kind, accountability, authorization, and handle-claim paths MUST be rejected instead of silently ignored.",
     },
     ErrorCodeDescriptor {
         code: ErrorCode::UnsupportedProtocolVersion,
@@ -2287,7 +2540,6 @@ pub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[
         http_status_by_context: &[],
         scope: "both",
         applies_to: &[],
-        description: "A syntactically well-formed protocol-family bootstrap discriminator is not supported by the receiver. For v1 ServiceDescribe and equivalent ping surfaces, a protocol_version string other than the canonical value 1.0 makes the complete service unusable before capability intersection or route caching. Missing or non-string values remain schema_violation. A binding that implements Arkret-Protocol-Version header or equivalent media-type negotiation returns this code for an unsupported requested version. See zh/overview/current-contract.md §1 and §4.",
     },
 ];
 

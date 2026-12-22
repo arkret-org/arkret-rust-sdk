@@ -54,7 +54,6 @@ pub struct ConditionalOperationRequirement {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProfileRequirements {
-    pub pcr_governance_policy_json: Option<&'static str>,
     pub profile_id: &'static str,
     pub inherits: &'static [&'static str],
     pub enforcement_phases: &'static [ProfileEnforcementPhase],
@@ -85,25 +84,2703 @@ impl ProfileRequirements {
     }
 }
 
+static AK_PROFILE_AGENT_AUTH_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::GateAccountSessionGrantCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_AGENT_AUTH_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_AGENT_DELEGATION_POLICY_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_AGENT_DELEGATION_POLICY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_AGENT_PARTICIPATION_POLICY_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAgentParticipationResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_AGENT_PARTICIPATION_POLICY_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
+
+static AK_PROFILE_AGENT_PROVISIONING_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAgentCommandProvisionV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAgentReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAgentResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupResourceReplaceV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupCommandUnlockV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_AGENT_PROVISIONING_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_AGENT_RUNTIME_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfDeviceMessagesReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfDeviceMessagesCommandAckV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfAgentResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_AGENT_RUNTIME_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_AGENT_SIGNER_EVIDENCE_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSignerKeysReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_AGENT_SIGNER_EVIDENCE_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_APPLET_BRIDGE_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::EdgeAppletActorReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::EdgeAppletRealmReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::EdgeAppletProtocolResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::EdgeAppletGhostReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_APPLET_BRIDGE_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_APPLET_DELEGATED_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_APPLET_DELEGATED_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_APPLET_E2EE_JOIN_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_APPLET_E2EE_JOIN_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_APPLET_SERVICE_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::EdgeAppletReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::EdgeAppletReadPingV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::EdgeAppletTransactionCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_APPLET_SERVICE_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_APPLET_WIDGET_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_APPLET_WIDGET_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_BINDING_WEBSOCKET_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::Websocket,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
+        binding_kind: BindingKind::Websocket,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
+        binding_kind: BindingKind::Websocket,
+    },
+];
+static AK_PROFILE_BINDING_WEBSOCKET_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_BLOB_NODE_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfBlobResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfBlobResourceHeadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_BLOB_NODE_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_CALENDAR_EVENT_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_CALENDAR_EVENT_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_CALENDAR_NOTIFICATION_DISPATCH_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_CALENDAR_NOTIFICATION_DISPATCH_V1_CONDITIONAL:
+    &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_CHAT_MVP_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_CHAT_MVP_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_CONSTRAINT_APPROVAL_WORKFLOW_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_CONSTRAINT_APPROVAL_WORKFLOW_V1_CONDITIONAL:
+    &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_CONSTRAINT_CLAIM_BASED_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_CONSTRAINT_CLAIM_BASED_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_CONSTRAINT_ENCRYPTION_REQUIREMENT_V1_OPERATIONS:
+    &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_CONSTRAINT_ENCRYPTION_REQUIREMENT_V1_CONDITIONAL:
+    &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_CONSTRAINT_RESOURCE_LIMIT_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_CONSTRAINT_RESOURCE_LIMIT_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
+
+static AK_PROFILE_CONSTRAINT_VISIBILITY_CONTROL_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_CONSTRAINT_VISIBILITY_CONTROL_V1_CONDITIONAL:
+    &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_CONTACT_DEVICE_VERIFICATION_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_CONTACT_DEVICE_VERIFICATION_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
+
+static AK_PROFILE_CORE_EVENT_STORE_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_CORE_EVENT_STORE_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_DIRECT_CONVERSATION_REALM_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfDirectConversationReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactCommandRequestV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactCommandRespondV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactCommandRejectV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactScopeCommandUpdateV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactCommandTombstoneV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerContactCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerKeysKeypackagesCommandClaimV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerKeysKeypackageClaimReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_DIRECT_CONVERSATION_REALM_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
+
+static AK_PROFILE_DIRECT_CONVERSATION_REPAIR_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfDirectConversationReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_DIRECT_CONVERSATION_REPAIR_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
+
+static AK_PROFILE_DIRECTORY_SERVICE_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::FindDirectoryReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::FindDirectoryRealmReadSearchV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::FindDirectoryRealmReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_DIRECTORY_SERVICE_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_DRAFT_SYNC_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_DRAFT_SYNC_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_E2EE_CLIENT_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysReadLookupV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysBackupResourceReplaceV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysBackupReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysBackupCommandUnlockV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysBackupCommandEraseV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfMlsRosterAuthorityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_E2EE_CLIENT_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_ENCODING_CBOR_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_ENCODING_CBOR_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_ENTERPRISE_CLIENT_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_ENTERPRISE_CLIENT_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_FEDERATION_MINIMAL_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_FEDERATION_MINIMAL_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_FILE_TRANSFER_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfBlobResourceHeadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfBlobResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfDeviceMessagesCommandSendV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfDeviceMessagesReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfDeviceMessagesCommandAckV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_FILE_TRANSFER_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_FULL_CLIENT_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfBlobResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_FULL_CLIENT_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_HASH_BLAKE3_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_HASH_BLAKE3_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_HIGH_SECURITY_ORGANIZATION_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRealmStateSnapshotResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_HIGH_SECURITY_ORGANIZATION_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
+
+static AK_PROFILE_HPKE_P256_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_HPKE_P256_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_IDENTITY_REGISTRY_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityLogReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityReceiptReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityDidOperationCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_IDENTITY_REGISTRY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_ISOLATED_SOVEREIGN_NETWORK_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_ISOLATED_SOVEREIGN_NETWORK_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
+
+static AK_PROFILE_KANBAN_MVP_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_KANBAN_MVP_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_KEM_HYBRID_XWING_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_KEM_HYBRID_XWING_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_KEY_BACKUP_MEMORY_HARD_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupResourceReplaceV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupCommandUnlockV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupCommandEraseV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRecoveryPolicyResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRecoverySessionCommandCreateV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRecoverySessionProofCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRecoverySessionResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_KEY_BACKUP_MEMORY_HARD_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_KEY_TRANSPARENCY_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityLogReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityReceiptReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_KEY_TRANSPARENCY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_MEDIA_SERVICE_BINDING_ARKRET_NATIVE_V1_OPERATIONS:
+    &[ProfileOperationRequirement] = &[ProfileOperationRequirement {
+    direction: ProfileOperationDirection::Provide,
+    operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
+    binding_kind: BindingKind::HttpJson,
+}];
+static AK_PROFILE_MEDIA_SERVICE_BINDING_ARKRET_NATIVE_V1_CONDITIONAL:
+    &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_MEDIA_SERVICE_BINDING_LIVEKIT_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_MEDIA_SERVICE_BINDING_LIVEKIT_V1_CONDITIONAL:
+    &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_MEDIA_SERVICE_BINDING_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_MEDIA_SERVICE_BINDING_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[
+    ConditionalOperationRequirement {
+        condition: "capture",
+        bundle_id: None,
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Consume,
+            operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "capture",
+        bundle_id: Some("ak.operation_bundle.station.capture_blob.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Consume,
+            operation_id: ServiceOperationId::EdgeCaptureBlobCommandUploadV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+];
+
+static AK_PROFILE_MEMBERSHIP_JOIN_COMPENSATION_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_MEMBERSHIP_JOIN_COMPENSATION_V1_CONDITIONAL:
+    &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_MIMI_INTEROP_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::OpenMimiIdentifierReadLookupV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::OpenMimiProviderDirectoryResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMimiConsentCommandRequestV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMimiConsentCommandUpdateV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMimiKeyMaterialExchangeRequestV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMimiMediaCommandProxyDownloadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMimiMessageCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMimiStrandCommandNotifyV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMimiStrandCommandUpdateV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_MIMI_INTEROP_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_MINIMAL_CLIENT_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfCommittedEventResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_MINIMAL_CLIENT_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_MLS_CIPHERSUITE_CHACHA20POLY1305_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[];
+static AK_PROFILE_MLS_CIPHERSUITE_CHACHA20POLY1305_V1_CONDITIONAL:
+    &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_MLS_CIPHERSUITE_PQ_AUTH_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_MLS_CIPHERSUITE_PQ_AUTH_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_ORGANIZATION_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_ORGANIZATION_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_ORGANIZATION_HIGH_ASSURANCE_IDENTITY_V1_OPERATIONS:
+    &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityLogReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_ORGANIZATION_HIGH_ASSURANCE_IDENTITY_V1_CONDITIONAL:
+    &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_PERSONAL_NODE_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_PERSONAL_NODE_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_PERSONAL_PRODUCTIVITY_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_PERSONAL_PRODUCTIVITY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_PINNED_ITEMS_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_PINNED_ITEMS_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_PRINCIPAL_CONTROL_REALM_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_PRINCIPAL_CONTROL_REALM_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_PUBLIC_NETWORK_IDENTITY_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_PUBLIC_NETWORK_IDENTITY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_PUSH_GATEWAY_BLIND_WAKEUP_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::EdgePushCommandNotifyV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_PUSH_GATEWAY_BLIND_WAKEUP_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
+
+static AK_PROFILE_PUSH_GATEWAY_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::EdgePushCommandNotifyV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_PUSH_GATEWAY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1_OPERATIONS:
+    &[ProfileOperationRequirement] = &[ProfileOperationRequirement {
+    direction: ProfileOperationDirection::Provide,
+    operation_id: ServiceOperationId::EdgePushCommandNotifyV1,
+    binding_kind: BindingKind::HttpJson,
+}];
+static AK_PROFILE_PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1_CONDITIONAL:
+    &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SEARCH_CLIENT_INDEX_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfBlobResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_SEARCH_CLIENT_INDEX_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SIDECAR_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSidecarCommandEnsureV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSidecarResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSidecarReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_SIDECAR_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SIGNAL_MESSAGE_STREAM_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfSignalCommandSendV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_SIGNAL_MESSAGE_STREAM_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SIGNAL_PEER_RELAY_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSignalCommandSendV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerSignalCommandRelayV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_SIGNAL_PEER_RELAY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SIGNATURE_ECDSA_P256_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_SIGNATURE_ECDSA_P256_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SIGNATURE_PQC_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_SIGNATURE_PQC_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SMALL_TEAM_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_SMALL_TEAM_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SOVEREIGN_CLIENT_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_SOVEREIGN_CLIENT_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SOVEREIGN_DEPLOYMENT_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_SOVEREIGN_DEPLOYMENT_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SOVEREIGN_ENCLAVE_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_SOVEREIGN_ENCLAVE_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_STATION_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::OpenInviteLocatorReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::OpenPrincipalResolutionResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::OpenRealmAuthorityBundleReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::OpenServiceResolutionResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerAccountStatusCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerAccountStatusReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerConsentCommandProxyV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerConsentCommandRequestV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerConsentEffectCommandPublishV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerConsentReadCurrentV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerContactCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerErasureReceiptCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerErasureReceiptResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerInvitesCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerKeysKeypackageClaimReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerKeysKeypackagesCommandClaimV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerKeysReadLookupV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMlsClaimFinalityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMlsJoinFinalityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMlsGroupStateMaterialReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMlsRecoveryScopeCommandReconcileV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMlsRemovalTargetReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMlsRosterAuthorityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerRealmJoinReadBootstrapV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerRealmJoinReadPreviewV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerSignalCommandRelayV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAccountCurrentPrincipalResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAccountReadViewerV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAccountDataReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAccountDataResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAccountDataEntryCommandDismissV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfActorProfileReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventDeliveryStatusResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfConsentCommandRequestV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfConsentReadCurrentV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfConsentReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactCommandRejectV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactCommandRequestV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactCommandRespondV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactCommandTombstoneV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactPrestateReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfContactScopeCommandUpdateV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCurrentStateReadExactV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfDeviceMessagesCommandAckV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfDeviceMessagesCommandSendV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfDeviceMessagesReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfDirectConversationReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::GateStationEndpointReconfirmationCommandExchangeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEndpointReconfirmationCommandRegisterV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfIdentityResolutionAuditReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfInviteLocatorCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfInviteLocatorCommandRevokeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfInviteLocatorReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfInviteReceivePolicyResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfInviteReceivePolicyResourceReplaceV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupCommandEraseV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupCommandUnlockV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupResourceReplaceV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfKeysReadLookupV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfMlsContentRecoveryResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfMlsRecoveryScopeCommandReconcileV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfMlsRemovalTargetReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfMlsRosterAuthorityReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfReadCursorReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRealmJoinCommandPrepareV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRealmJoinReadPreviewV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRealmLinkReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRealmOrganizationReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRealmStreamReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSecurityTransactionCommandContinueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSecurityTransactionCommandCreateV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSecurityTransactionResourceGetV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSignalCommandSendV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSignerKeysReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSpaceReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfStrandReadListV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_STATION_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountAuthenticationHandoffExchangeCreateV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountCommandRegisterV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountSecurityRotationApprovalCommandIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountSessionGrantCommandIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountSessionGrantCommandRefreshV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::RootIdentityReadDescribeV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::RootIdentityReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_gate_pairing.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountDevicePairingCommandClaimCodeV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_gate_pairing.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountDevicePairingCommandCreateV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_gate_erasure.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountErasureRequestCommandCreateV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_gate_erasure.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountErasureRequestCommandRecoverV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_gate_erasure.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountErasureRequestResourceGetV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_gate_onboarding.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountIdentityCreationCommandAbandonV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_gate_onboarding.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountReadOnboardingV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_gate_session_revocation.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountCommandLogoutV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_gate_session_revocation.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountSessionGrantCommandRevokeV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_gate_pairing_approval.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountDevicePairingCommandApproveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_action_home",
+        bundle_id: Some("ak.operation_bundle.station.agent_action_home.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAgentActionRequestCommandSettleV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_action_home",
+        bundle_id: Some("ak.operation_bundle.station.agent_action_home.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAgentActionRequestReadListV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_action_home",
+        bundle_id: Some("ak.operation_bundle.station.agent_action_governance.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Consume,
+            operation_id: ServiceOperationId::PeerAgentActionRequestCommandSettleV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_action_governance",
+        bundle_id: Some("ak.operation_bundle.station.agent_action_governance.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerAgentActionRequestCommandSettleV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "media_relay",
+        bundle_id: Some("ak.operation_bundle.station.media_relay.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerCallInvitationCommandRelayV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "media_relay",
+        bundle_id: Some("ak.operation_bundle.station.media_relay.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerCallInvitationAdmissionReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "media_relay",
+        bundle_id: Some("ak.operation_bundle.station.media_relay.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfCallInvitationCommandSendV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "media_relay",
+        bundle_id: Some("ak.operation_bundle.station.media_relay.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "media_relay",
+        bundle_id: Some("ak.operation_bundle.station.media_relay.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfMediaServiceBindingReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "media_relay",
+        bundle_id: Some("ak.operation_bundle.media_service.token_issuer.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Consume,
+            operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "media_issuer",
+        bundle_id: Some("ak.operation_bundle.station.media_issuer.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "ice",
+        bundle_id: Some("ak.operation_bundle.station.call_ice.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfCallIceConfigurationReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "blob_storage",
+        bundle_id: Some("ak.operation_bundle.station.blob_storage.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "blob_storage",
+        bundle_id: Some("ak.operation_bundle.station.blob_storage.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfBlobResourceGetV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "blob_storage",
+        bundle_id: Some("ak.operation_bundle.station.blob_storage.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfBlobResourceHeadV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "blob_presign",
+        bundle_id: Some("ak.operation_bundle.station.blob_presign.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfBlobCommandPresignV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "capture_blob",
+        bundle_id: Some("ak.operation_bundle.station.capture_blob.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::EdgeCaptureBlobCommandUploadV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "snapshot_exact_read",
+        bundle_id: Some("ak.operation_bundle.station.snapshot_exact_read.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfRealmStateSnapshotResourceGetV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "recovery",
+        bundle_id: None,
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Consume,
+            operation_id: ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "recovery",
+        bundle_id: None,
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Consume,
+            operation_id: ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "recovery",
+        bundle_id: Some("ak.operation_bundle.station.recovery.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfRecoveryPolicyResourceGetV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "recovery",
+        bundle_id: Some("ak.operation_bundle.station.recovery.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfRecoverySessionCommandCreateV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "recovery",
+        bundle_id: Some("ak.operation_bundle.station.recovery.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfRecoverySessionProofCommandSubmitV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "recovery",
+        bundle_id: Some("ak.operation_bundle.station.recovery.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfRecoverySessionResourceGetV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "device_pairing_handoff_read",
+        bundle_id: Some("ak.operation_bundle.station.device_pairing_handoff_read.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::OpenDevicePairingReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "device_pairing_handoff_read",
+        bundle_id: Some("ak.operation_bundle.station.device_pairing_handoff_read.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::OpenDevicePairingReadStatusV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "websocket",
+        bundle_id: Some("ak.operation_bundle.station.websocket.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
+            binding_kind: BindingKind::Websocket,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "websocket",
+        bundle_id: Some("ak.operation_bundle.station.websocket.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
+            binding_kind: BindingKind::Websocket,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "websocket",
+        bundle_id: Some("ak.operation_bundle.station.websocket.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
+            binding_kind: BindingKind::Websocket,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "mimi_interop",
+        bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::OpenMimiIdentifierReadLookupV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "mimi_interop",
+        bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::OpenMimiProviderDirectoryResourceGetV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "mimi_interop",
+        bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerMimiConsentCommandRequestV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "mimi_interop",
+        bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerMimiConsentCommandUpdateV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "mimi_interop",
+        bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerMimiKeyMaterialExchangeRequestV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "mimi_interop",
+        bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerMimiMediaCommandProxyDownloadV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "mimi_interop",
+        bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerMimiMessageCommandSubmitV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "mimi_interop",
+        bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerMimiStrandCommandNotifyV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "mimi_interop",
+        bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerMimiStrandCommandUpdateV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "push",
+        bundle_id: Some("ak.operation_bundle.station.push.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::EdgePushDeviceRegistrationCommandRegisterV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "push",
+        bundle_id: Some("ak.operation_bundle.station.push.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::EdgePushDeviceRegistrationCommandUnregisterV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet",
+        bundle_id: Some("ak.operation_bundle.station.applet.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::EdgeAppletGhostReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet",
+        bundle_id: Some("ak.operation_bundle.station.applet.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::EdgeAppletReadDescribeV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet",
+        bundle_id: Some("ak.operation_bundle.station.applet.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::EdgeAppletReadPingV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet",
+        bundle_id: Some("ak.operation_bundle.station.applet.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::EdgeAppletTransactionCommandSubmitV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet_install",
+        bundle_id: Some("ak.operation_bundle.station.applet_install.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::EdgeAppletAuthorityMaterialReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet_install",
+        bundle_id: Some("ak.operation_bundle.station.applet_install.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerAppletConfigurationCommandSubmitV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet_install",
+        bundle_id: Some("ak.operation_bundle.station.applet_install.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerRealmActorMaterialReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet_install",
+        bundle_id: Some("ak.operation_bundle.station.applet_install.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAppletCommandInstallV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet_install",
+        bundle_id: Some("ak.operation_bundle.station.applet_install.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAppletCommandRevokeV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet_install",
+        bundle_id: Some("ak.operation_bundle.station.applet_install.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAppletConfigurationCommandSubmitV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet_install",
+        bundle_id: Some("ak.operation_bundle.station.applet_install.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAppletInstallReadPreviewV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet_install",
+        bundle_id: Some("ak.operation_bundle.station.applet_install.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAppletRevokeReadPreviewV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "applet_install",
+        bundle_id: Some("ak.operation_bundle.station.applet_install.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfRealmActorMaterialReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "tus_upload",
+        bundle_id: Some("ak.operation_bundle.station.tus_upload.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
+            binding_kind: BindingKind::Tus,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_runtime",
+        bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAgentCommandProvisionV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_runtime",
+        bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAgentParticipationResourceGetV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_runtime",
+        bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAgentReadListV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_runtime",
+        bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfAgentResourceGetV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_runtime",
+        bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfSidecarCommandEnsureV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_runtime",
+        bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfSidecarReadListV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "agent_runtime",
+        bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfSidecarResourceGetV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "invite_delivery",
+        bundle_id: Some("ak.operation_bundle.station.invite_delivery.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfInvitesCommandDispatchV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "realm_authority_handoff",
+        bundle_id: Some("ak.operation_bundle.station.realm_authority_handoff.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::PeerRealmAuthorityCommandHandoffV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "keypackage_claim_read",
+        bundle_id: Some("ak.operation_bundle.station.keypackage_claim_read.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "keypackage_claim_read",
+        bundle_id: Some("ak.operation_bundle.station.keypackage_claim_read.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+];
+
+static AK_PROFILE_STATION_EVENTS_API_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
+static AK_PROFILE_STATION_EVENTS_API_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_TRAFFIC_METADATA_HARDENED_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::EdgePushCommandNotifyV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_TRAFFIC_METADATA_HARDENED_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
+
+static AK_PROFILE_WEBRTC_MEDIA_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::ServerReadDescribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSignalCommandSendV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCallIceConfigurationReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCallInvitationCommandSendV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerCallInvitationCommandRelayV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerCallInvitationAdmissionReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfMediaServiceBindingReadResolveV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_WEBRTC_MEDIA_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
 pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirements>> =
     LazyLock::new(|| {
         let mut map = BTreeMap::new();
         map.insert(
             "ak.profile.agent_auth.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.agent_auth.v1",
                 inherits: &["ak.profile.agent_runtime.v1", "ak.profile.station.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::GateAccountSessionGrantCommandIssueV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_AGENT_AUTH_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_AGENT_AUTH_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::AGENT_KEY_AUTHORIZE,
                     event_kind_str::AGENT_KEY_REVOKE,
@@ -122,15 +2799,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.agent_delegation_policy.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.agent_delegation_policy.v1",
                 inherits: &["ak.profile.agent_runtime.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_AGENT_DELEGATION_POLICY_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_AGENT_DELEGATION_POLICY_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CAPABILITY_GRANT,
                     event_kind_str::CAPABILITY_REVOKE,
@@ -153,19 +2829,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.agent_participation_policy.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.agent_participation_policy.v1",
                 inherits: &["ak.profile.agent_provisioning.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::SelfAgentParticipationResourceGetV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_AGENT_PARTICIPATION_POLICY_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_AGENT_PARTICIPATION_POLICY_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::AGENT_INTERACTION_SET],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.principal_operations.v1"],
@@ -184,67 +2855,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.agent_provisioning.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.agent_provisioning.v1",
                 inherits: &["ak.profile.agent_runtime.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfAgentCommandProvisionV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfAgentReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfAgentResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysBackupResourceReplaceV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysBackupReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysBackupCommandUnlockV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id:
-                            ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_AGENT_PROVISIONING_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_AGENT_PROVISIONING_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::ACTOR_PROFILE_CREATE,
                     event_kind_str::AGENT_ACTION_APPROVE,
@@ -280,71 +2898,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.agent_runtime.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.agent_runtime.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfDeviceMessagesReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfDeviceMessagesCommandAckV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfAgentResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_AGENT_RUNTIME_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_AGENT_RUNTIME_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.capability.v1"],
@@ -365,19 +2926,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.agent_signer_evidence.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.agent_signer_evidence.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::PeerEligibility,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::SelfSignerKeysReadResolveV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_AGENT_SIGNER_EVIDENCE_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_AGENT_SIGNER_EVIDENCE_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::AGENT_KEY_AUTHORIZE,
                     event_kind_str::AGENT_KEY_REVOKE,
@@ -399,36 +2955,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.applet_bridge.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.applet_bridge.v1",
                 inherits: &["ak.profile.applet_service.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::EdgeAppletActorReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::EdgeAppletRealmReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::EdgeAppletProtocolResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::EdgeAppletGhostReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_APPLET_BRIDGE_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_APPLET_BRIDGE_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::APPLET_BRIDGE_ERROR,
                     event_kind_str::REALM_GHOST_CREATE,
@@ -475,15 +3009,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.applet_delegated.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.applet_delegated.v1",
                 inherits: &["ak.profile.applet_service.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_APPLET_DELEGATED_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_APPLET_DELEGATED_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -503,15 +3036,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.applet_e2ee_join.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.applet_e2ee_join.v1",
                 inherits: &["ak.profile.applet_service.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_APPLET_E2EE_JOIN_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_APPLET_E2EE_JOIN_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.event.v1", "ak.schema.event_payload.v1"],
@@ -530,31 +3062,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.applet_service.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.applet_service.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::EdgeAppletReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::EdgeAppletReadPingV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::EdgeAppletTransactionCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_APPLET_SERVICE_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_APPLET_SERVICE_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::APPLET_REGISTRATION],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -595,15 +3110,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.applet_widget.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.applet_widget.v1",
                 inherits: &["ak.profile.applet_service.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_APPLET_WIDGET_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_APPLET_WIDGET_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.event.v1", "ak.schema.event_payload.v1"],
@@ -619,31 +3133,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.binding.websocket.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.binding.websocket.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::PeerEligibility,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                        binding_kind: BindingKind::Websocket,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
-                        binding_kind: BindingKind::Websocket,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
-                        binding_kind: BindingKind::Websocket,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_BINDING_WEBSOCKET_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_BINDING_WEBSOCKET_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -683,31 +3180,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.blob_node.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.blob_node.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfBlobResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfBlobResourceHeadV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_BLOB_NODE_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_BLOB_NODE_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::REALM_ASSET_PRIVACY_POLICY,
                     event_kind_str::REALM_MEDIA_SERVICE,
@@ -726,26 +3206,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.calendar_event.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.calendar_event.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_CALENDAR_EVENT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_CALENDAR_EVENT_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::RSVP_SET,
                     event_kind_str::STRAND_CREATE,
@@ -769,26 +3237,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.calendar_notification_dispatch.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.calendar_notification_dispatch.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_CALENDAR_NOTIFICATION_DISPATCH_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_CALENDAR_NOTIFICATION_DISPATCH_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::STRAND_UPDATE],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -808,26 +3264,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.chat_mvp.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.chat_mvp.v1",
                 inherits: &["ak.profile.minimal_client.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_CHAT_MVP_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_CHAT_MVP_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::MEMBER_STATE,
                     event_kind_str::MESSAGE_CREATE,
@@ -863,19 +3307,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.constraint.approval_workflow.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.constraint.approval_workflow.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_CONSTRAINT_APPROVAL_WORKFLOW_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_CONSTRAINT_APPROVAL_WORKFLOW_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.approval_signature.v1"],
@@ -891,15 +3330,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.constraint.claim_based.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.constraint.claim_based.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_CONSTRAINT_CLAIM_BASED_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_CONSTRAINT_CLAIM_BASED_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -915,15 +3353,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.constraint.encryption_requirement.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.constraint.encryption_requirement.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_CONSTRAINT_ENCRYPTION_REQUIREMENT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_CONSTRAINT_ENCRYPTION_REQUIREMENT_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -939,15 +3376,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.constraint.resource_limit.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.constraint.resource_limit.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_CONSTRAINT_RESOURCE_LIMIT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_CONSTRAINT_RESOURCE_LIMIT_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -963,15 +3399,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.constraint.visibility_control.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.constraint.visibility_control.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_CONSTRAINT_VISIBILITY_CONTROL_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_CONSTRAINT_VISIBILITY_CONTROL_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -987,15 +3422,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.contact_device_verification.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.contact_device_verification.v1",
                 inherits: &["ak.profile.full_client.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_CONTACT_DEVICE_VERIFICATION_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_CONTACT_DEVICE_VERIFICATION_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -1011,36 +3445,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.core_event_store.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.core_event_store.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCommittedEventResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_CORE_EVENT_STORE_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_CORE_EVENT_STORE_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::MEMBER_STATE, event_kind_str::REALM_CREATE],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -1091,81 +3503,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.direct_conversation_realm.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.direct_conversation_realm.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfDirectConversationReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfContactCommandRequestV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfContactCommandRespondV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfContactCommandRejectV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfContactScopeCommandUpdateV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfContactCommandTombstoneV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerContactCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerKeysKeypackagesCommandClaimV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerKeysKeypackageClaimReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_DIRECT_CONVERSATION_REALM_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_DIRECT_CONVERSATION_REALM_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CALL_STATE,
                     event_kind_str::DIRECT_CONVERSATION_BOUND,
@@ -1224,26 +3569,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.direct_conversation_repair.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.direct_conversation_repair.v1",
                 inherits: &["ak.profile.direct_conversation_realm.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfDirectConversationReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_DIRECT_CONVERSATION_REPAIR_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_DIRECT_CONVERSATION_REPAIR_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::MEMBER_STATE, event_kind_str::MLS_COMMIT],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.principal_operations.v1"],
@@ -1259,31 +3592,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.directory_service.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.directory_service.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::FindDirectoryReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::FindDirectoryRealmReadSearchV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::FindDirectoryRealmReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_DIRECTORY_SERVICE_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_DIRECTORY_SERVICE_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -1299,26 +3615,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.draft_sync.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.draft_sync.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_DRAFT_SYNC_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_DRAFT_SYNC_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::ACCOUNT_DATA_SET],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.draft_sync.v1"],
@@ -1334,93 +3638,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.e2ee_client.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.e2ee_client.v1",
                 inherits: &["ak.profile.full_client.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysReadLookupV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysBackupResourceReplaceV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysBackupReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysBackupCommandUnlockV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysBackupCommandEraseV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfMlsRosterAuthorityReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id:
-                            ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id:
-                            ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_E2EE_CLIENT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_E2EE_CLIENT_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::DEVICE_AUTHORIZE,
                     event_kind_str::DEVICE_REVOKE,
@@ -1462,15 +3687,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.encoding.cbor.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.encoding.cbor.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::PeerEligibility,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_ENCODING_CBOR_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_ENCODING_CBOR_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -1486,19 +3710,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.enterprise_client.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.enterprise_client.v1",
                 inherits: &["ak.profile.full_client.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Consume,
-                    operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_ENTERPRISE_CLIENT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_ENTERPRISE_CLIENT_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::POLICY_SET],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -1518,36 +3737,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.federation_minimal.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.federation_minimal.v1",
                 inherits: &["ak.profile.core_event_store.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::PeerCurrentStateReadExactV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_FEDERATION_MINIMAL_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_FEDERATION_MINIMAL_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::MEMBER_STATE, event_kind_str::REALM_CREATE],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.event.v1", "ak.schema.event_payload.v1"],
@@ -1571,61 +3768,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.file_transfer.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.file_transfer.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfBlobResourceHeadV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfBlobResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfDeviceMessagesCommandSendV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfDeviceMessagesReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfDeviceMessagesCommandAckV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_FILE_TRANSFER_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_FILE_TRANSFER_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::ACCOUNT_DATA_SET],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -1645,61 +3795,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.full_client.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.full_client.v1",
                 inherits: &["ak.profile.chat_mvp.v1", "ak.profile.kanban_mvp.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfBlobResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_FULL_CLIENT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_FULL_CLIENT_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::ACCOUNT_DATA_SET,
                     event_kind_str::MEMBER_STATE,
@@ -1744,15 +3847,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.hash.blake3.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.hash.blake3.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::PeerEligibility,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_HASH_BLAKE3_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_HASH_BLAKE3_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -1768,31 +3870,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.high_security_organization.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.high_security_organization.v1",
                 inherits: &["ak.profile.e2ee_client.v1", "ak.profile.organization.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRealmStateSnapshotResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_HIGH_SECURITY_ORGANIZATION_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_HIGH_SECURITY_ORGANIZATION_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::DEVICE_REVOKE, event_kind_str::MLS_COMMIT],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -1816,15 +3901,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.hpke.p256.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.hpke.p256.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_HPKE_P256_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_HPKE_P256_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -1840,46 +3924,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.identity_registry.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.identity_registry.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityLogReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReceiptReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityDidOperationCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_IDENTITY_REGISTRY_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_IDENTITY_REGISTRY_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::IDENTITY_RESOLUTION_UPDATE],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -1909,7 +3961,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.isolated_sovereign_network.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.isolated_sovereign_network.v1",
                 inherits: &[
                     "ak.profile.high_security_organization.v1",
@@ -1919,19 +3970,8 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_ISOLATED_SOVEREIGN_NETWORK_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_ISOLATED_SOVEREIGN_NETWORK_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CAPABILITY_GRANT,
                     event_kind_str::CAPABILITY_REVOKE,
@@ -1954,26 +3994,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.kanban_mvp.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.kanban_mvp.v1",
                 inherits: &["ak.profile.minimal_client.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_KANBAN_MVP_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_KANBAN_MVP_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::MEMBER_STATE,
                     event_kind_str::REALM_CREATE,
@@ -2009,15 +4037,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.kem.hybrid_xwing.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.kem.hybrid_xwing.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_KEM_HYBRID_XWING_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_KEM_HYBRID_XWING_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -2033,80 +4060,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.key_backup.memory_hard.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.key_backup.memory_hard.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysBackupResourceReplaceV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysBackupReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysBackupCommandUnlockV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysBackupCommandEraseV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRecoveryPolicyResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRecoverySessionCommandCreateV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRecoverySessionProofCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfRecoverySessionResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id:
-                            ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id:
-                            ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id:
-                            ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id:
-                            ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_KEY_BACKUP_MEMORY_HARD_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_KEY_BACKUP_MEMORY_HARD_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -2127,31 +4088,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.key_transparency.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.key_transparency.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityLogReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReceiptReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_KEY_TRANSPARENCY_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_KEY_TRANSPARENCY_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -2170,19 +4114,16 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.media_service_binding.arkret_native.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.media_service_binding.arkret_native.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements:
+                    AK_PROFILE_MEDIA_SERVICE_BINDING_ARKRET_NATIVE_V1_OPERATIONS,
+                conditional_operations:
+                    AK_PROFILE_MEDIA_SERVICE_BINDING_ARKRET_NATIVE_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CALL_STATE,
                     event_kind_str::REALM_MEDIA_SERVICE,
@@ -2201,19 +4142,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.media_service_binding.livekit.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.media_service_binding.livekit.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_MEDIA_SERVICE_BINDING_LIVEKIT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_MEDIA_SERVICE_BINDING_LIVEKIT_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CALL_STATE,
                     event_kind_str::REALM_MEDIA_SERVICE,
@@ -2232,38 +4168,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.media_service_binding.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.media_service_binding.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[
-                    ConditionalOperationRequirement {
-                        condition: "capture",
-                        bundle_id: None,
-                        requirement: ProfileOperationRequirement {
-                            direction: ProfileOperationDirection::Consume,
-                            operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
-                            binding_kind: BindingKind::HttpJson,
-                        },
-                    },
-                    ConditionalOperationRequirement {
-                        condition: "capture",
-                        bundle_id: Some("ak.operation_bundle.station.capture_blob.v1"),
-                        requirement: ProfileOperationRequirement {
-                            direction: ProfileOperationDirection::Consume,
-                            operation_id: ServiceOperationId::EdgeCaptureBlobCommandUploadV1,
-                            binding_kind: BindingKind::HttpJson,
-                        },
-                    },
-                ],
+                operation_requirements: AK_PROFILE_MEDIA_SERVICE_BINDING_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_MEDIA_SERVICE_BINDING_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CALL_STATE,
                     event_kind_str::REALM_MEDIA_SERVICE,
@@ -2286,36 +4198,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.membership_join_compensation.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.membership_join_compensation.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_MEMBERSHIP_JOIN_COMPENSATION_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_MEMBERSHIP_JOIN_COMPENSATION_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::MEMBER_STATE, event_kind_str::MLS_COMMIT],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -2334,61 +4224,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.mimi_interop.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.mimi_interop.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::PeerEligibility,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::OpenMimiIdentifierReadLookupV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::OpenMimiProviderDirectoryResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerMimiConsentCommandRequestV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerMimiConsentCommandUpdateV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerMimiKeyMaterialExchangeRequestV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerMimiMediaCommandProxyDownloadV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerMimiMessageCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerMimiStrandCommandNotifyV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerMimiStrandCommandUpdateV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_MIMI_INTEROP_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_MIMI_INTEROP_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::MIMI_ROOM_BINDING,
                     event_kind_str::MLS_COMMIT,
@@ -2414,31 +4257,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.minimal_client.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.minimal_client.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfCommittedEventResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_MINIMAL_CLIENT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_MINIMAL_CLIENT_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::MEMBER_STATE, event_kind_str::REALM_CREATE],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -2467,15 +4293,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.mls_ciphersuite.chacha20poly1305.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.mls_ciphersuite.chacha20poly1305.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::PeerEligibility,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_MLS_CIPHERSUITE_CHACHA20POLY1305_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_MLS_CIPHERSUITE_CHACHA20POLY1305_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -2491,15 +4316,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.mls_ciphersuite.pq_auth.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.mls_ciphersuite.pq_auth.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::PeerEligibility,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_MLS_CIPHERSUITE_PQ_AUTH_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_MLS_CIPHERSUITE_PQ_AUTH_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -2515,19 +4339,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.organization.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.organization.v1",
                 inherits: &["ak.profile.identity_registry.v1", "ak.profile.station.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_ORGANIZATION_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_ORGANIZATION_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::POLICY_SET],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.handle_claim.v1", "ak.schema.policy.v1"],
@@ -2547,31 +4366,16 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.organization_high_assurance_identity.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.organization_high_assurance_identity.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityLogReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements:
+                    AK_PROFILE_ORGANIZATION_HIGH_ASSURANCE_IDENTITY_V1_OPERATIONS,
+                conditional_operations:
+                    AK_PROFILE_ORGANIZATION_HIGH_ASSURANCE_IDENTITY_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -2591,36 +4395,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.personal_node.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.personal_node.v1",
                 inherits: &["ak.profile.station_events_api.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_PERSONAL_NODE_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_PERSONAL_NODE_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::ACCOUNT_DATA_SET,
                     event_kind_str::MEMBER_STATE,
@@ -2640,36 +4422,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.personal_productivity.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.personal_productivity.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_PERSONAL_PRODUCTIVITY_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_PERSONAL_PRODUCTIVITY_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::ACCOUNT_DATA_SET,
                     event_kind_str::MESSAGE_CREATE,
@@ -2692,26 +4452,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.pinned_items.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.pinned_items.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_PINNED_ITEMS_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_PINNED_ITEMS_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::PIN_ADD,
                     event_kind_str::PIN_REMOVE,
@@ -2728,47 +4476,98 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 event_grant_authority_rules: &[],
             },
         );
-        map.insert("ak.profile.principal_control_realm.v1", ProfileRequirements {
-            pcr_governance_policy_json: Some("{\"binding_source\":\"verified_accepted_genesis_provenance\",\"unknown_provenance\":\"reject_without_effects\",\"human\":{\"purpose\":\"principal_control\",\"genesis_admission\":\"registration_anchor\",\"required_evidence\":[\"registration_anchor\",\"complete_ordered_genesis_unit\",\"accepted_receipt\",\"full_account_binding\"],\"governor\":\"account_station\",\"provenance_mutable\":false,\"rejected_event_kinds\":[\"ak.realm.governance_station.change\"],\"rejected_stages\":[\"freeze\",\"handoff_export\",\"handoff_import\",\"acceptance\",\"activation\",\"remote_proxy\",\"remote_publication\",\"foreign_current_authority\",\"public_authority_bundle\"],\"same_station_endpoint_key_deployment_update\":\"preserve_governance_generation\",\"public_authority_bundle_error\":\"not_found\"},\"transferable_provenance\":[{\"purpose\":\"principal_control\",\"genesis_admission\":\"delegated_pcr_genesis\",\"authority_evidence\":\"accepted_organization_authority\"}],\"transfer_preconditions\":[\"current_controller_authorization\",\"generation_and_head_cas\",\"old_authority_online\",\"complete_frozen_import\",\"both_service_signatures\"],\"required_event_kinds_for_transferable_provenance\":[\"ak.realm.governance_station.change\"],\"agent\":{\"purpose\":\"agent_control\",\"genesis_admission\":\"delegated_pcr_genesis\",\"required_evidence\":[\"accepted_agent_control_genesis\",\"accepted_controller_provision\",\"full_agent_controller_account_binding\"],\"governor\":\"account_station\",\"provenance_mutable\":false,\"governance_generation\":\"0\",\"rejected_event_kinds\":[\"ak.realm.governance_station.change\"],\"rejected_stages\":[\"freeze\",\"handoff_export\",\"handoff_import\",\"acceptance\",\"activation\",\"remote_proxy\",\"remote_publication\",\"foreign_current_authority\"],\"same_station_endpoint_key_deployment_update\":\"preserve_governance_generation\",\"public_authority_bundle\":\"generation_zero_existing_disclosure\"}}"),
-            profile_id: "ak.profile.principal_control_realm.v1",
-            inherits: &[],
-            enforcement_phases: &[ProfileEnforcementPhase::Build, ProfileEnforcementPhase::Conformance],
-            operation_requirements: &[ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfEventsCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventReadScanV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1, binding_kind: BindingKind::HttpJson }],
-            conditional_operations: &[],
-            required_event_kinds: &[event_kind_str::CONSENT_REPLACE, event_kind_str::DEVICE_AUTHORIZE, event_kind_str::DEVICE_REANCHOR, event_kind_str::DEVICE_REVOKE, event_kind_str::IDENTITY_RESOLUTION_UPDATE, event_kind_str::POLICY_SET, event_kind_str::REALM_CREATE],
-            realm_event_kind_allowlist: Some(&[event_kind_str::ACTOR_PROFILE_CREATE, event_kind_str::ACTOR_PROFILE_UPDATE, event_kind_str::AGENT_DEACTIVATE, event_kind_str::AGENT_KEY_AUTHORIZE, event_kind_str::AGENT_KEY_REVOKE, event_kind_str::AGENT_PAUSE, event_kind_str::AGENT_PROVISION, event_kind_str::AGENT_RESUME, event_kind_str::CONSENT_REPLACE, event_kind_str::CONTACT_ACCEPTED, event_kind_str::CONTACT_REJECTED, event_kind_str::CONTACT_REQUESTED, event_kind_str::CONTACT_SCOPE_UPDATE, event_kind_str::CONTACT_TOMBSTONE, event_kind_str::DEVICE_AUTHORIZE, event_kind_str::DEVICE_REANCHOR, event_kind_str::DEVICE_REVOKE, event_kind_str::DIRECT_CONVERSATION_BOUND, event_kind_str::IDENTITY_ACCOUNTABILITY_GRANT, event_kind_str::IDENTITY_RESOLUTION_UPDATE, event_kind_str::KEY_BACKUP_ACTIVE_SERIES, event_kind_str::MLS_HISTORY_RECOVERY, event_kind_str::POLICY_SET, event_kind_str::REALM_CREATE, event_kind_str::REALM_GOVERNANCE_STATION_CHANGE]),
-            required_schemas: &["ak.schema.capability.v1", "ak.schema.device_reanchor.v1", "ak.schema.event.v1", "ak.schema.event_payload.v1", "ak.schema.key_backup.v1", "ak.schema.realm.v1", "ak.schema.recovery_policy.v1"],
-            rejected_event_kinds: &[event_kind_str::CALL_STATE, event_kind_str::MESSAGE_CREATE, event_kind_str::MESSAGE_REVISE, event_kind_str::MLS_COMMIT, event_kind_str::MLS_GENESIS, event_kind_str::MLS_HISTORY_GRANT, event_kind_str::MLS_HISTORY_REQUEST, event_kind_str::REACTION_ADD, event_kind_str::REACTION_REMOVE, event_kind_str::RELATION_CREATE, event_kind_str::SPACE_CREATE, event_kind_str::STRAND_CREATE, event_kind_str::STRAND_MOVE, event_kind_str::STRAND_REORDER, event_kind_str::STRAND_UPDATE],
-            required_fixtures: &["pcr-genesis-fixture.json", "privacy-security-fixture.json"],
-            required_capability_actions: &[],
-            required_features: &[],
-            required_constraint_kinds: &[],
-            non_event_grant_authority_rules: &[],
-            event_grant_authority_rules: &[],
-        });
+        map.insert(
+            "ak.profile.principal_control_realm.v1",
+            ProfileRequirements {
+                profile_id: "ak.profile.principal_control_realm.v1",
+                inherits: &[],
+                enforcement_phases: &[
+                    ProfileEnforcementPhase::Build,
+                    ProfileEnforcementPhase::Conformance,
+                ],
+                operation_requirements: AK_PROFILE_PRINCIPAL_CONTROL_REALM_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_PRINCIPAL_CONTROL_REALM_V1_CONDITIONAL,
+                required_event_kinds: &[
+                    event_kind_str::CONSENT_REPLACE,
+                    event_kind_str::DEVICE_AUTHORIZE,
+                    event_kind_str::DEVICE_REANCHOR,
+                    event_kind_str::DEVICE_REVOKE,
+                    event_kind_str::IDENTITY_RESOLUTION_UPDATE,
+                    event_kind_str::POLICY_SET,
+                    event_kind_str::REALM_CREATE,
+                ],
+                realm_event_kind_allowlist: Some(&[
+                    event_kind_str::ACTOR_PROFILE_CREATE,
+                    event_kind_str::ACTOR_PROFILE_UPDATE,
+                    event_kind_str::AGENT_DEACTIVATE,
+                    event_kind_str::AGENT_KEY_AUTHORIZE,
+                    event_kind_str::AGENT_KEY_REVOKE,
+                    event_kind_str::AGENT_PAUSE,
+                    event_kind_str::AGENT_PROVISION,
+                    event_kind_str::AGENT_RESUME,
+                    event_kind_str::CONSENT_REPLACE,
+                    event_kind_str::CONTACT_ACCEPTED,
+                    event_kind_str::CONTACT_REJECTED,
+                    event_kind_str::CONTACT_REQUESTED,
+                    event_kind_str::CONTACT_SCOPE_UPDATE,
+                    event_kind_str::CONTACT_TOMBSTONE,
+                    event_kind_str::DEVICE_AUTHORIZE,
+                    event_kind_str::DEVICE_REANCHOR,
+                    event_kind_str::DEVICE_REVOKE,
+                    event_kind_str::DIRECT_CONVERSATION_BOUND,
+                    event_kind_str::IDENTITY_ACCOUNTABILITY_GRANT,
+                    event_kind_str::IDENTITY_RESOLUTION_UPDATE,
+                    event_kind_str::KEY_BACKUP_ACTIVE_SERIES,
+                    event_kind_str::MLS_HISTORY_RECOVERY,
+                    event_kind_str::POLICY_SET,
+                    event_kind_str::REALM_CREATE,
+                    event_kind_str::REALM_GOVERNANCE_STATION_CHANGE,
+                ]),
+                required_schemas: &[
+                    "ak.schema.capability.v1",
+                    "ak.schema.device_reanchor.v1",
+                    "ak.schema.event.v1",
+                    "ak.schema.event_payload.v1",
+                    "ak.schema.key_backup.v1",
+                    "ak.schema.realm.v1",
+                    "ak.schema.recovery_policy.v1",
+                ],
+                rejected_event_kinds: &[
+                    event_kind_str::CALL_STATE,
+                    event_kind_str::MESSAGE_CREATE,
+                    event_kind_str::MESSAGE_REVISE,
+                    event_kind_str::MLS_COMMIT,
+                    event_kind_str::MLS_GENESIS,
+                    event_kind_str::MLS_HISTORY_GRANT,
+                    event_kind_str::MLS_HISTORY_REQUEST,
+                    event_kind_str::REACTION_ADD,
+                    event_kind_str::REACTION_REMOVE,
+                    event_kind_str::RELATION_CREATE,
+                    event_kind_str::SPACE_CREATE,
+                    event_kind_str::STRAND_CREATE,
+                    event_kind_str::STRAND_MOVE,
+                    event_kind_str::STRAND_REORDER,
+                    event_kind_str::STRAND_UPDATE,
+                ],
+                required_fixtures: &["pcr-genesis-fixture.json", "privacy-security-fixture.json"],
+                required_capability_actions: &[],
+                required_features: &[],
+                required_constraint_kinds: &[],
+                non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
+            },
+        );
         map.insert(
             "ak.profile.public_network_identity.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.public_network_identity.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_PUBLIC_NETWORK_IDENTITY_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_PUBLIC_NETWORK_IDENTITY_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.handle_claim.v1", "ak.schema.identity_receipt.v1"],
@@ -2784,19 +4583,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.push_gateway.blind_wakeup.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.push_gateway.blind_wakeup.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::EdgePushCommandNotifyV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_PUSH_GATEWAY_BLIND_WAKEUP_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_PUSH_GATEWAY_BLIND_WAKEUP_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.notification.v1"],
@@ -2815,19 +4609,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.push_gateway.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.push_gateway.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::EdgePushCommandNotifyV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_PUSH_GATEWAY_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_PUSH_GATEWAY_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.notification.v1"],
@@ -2846,19 +4635,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.push_gateway.visible_notification.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.push_gateway.visible_notification.v1",
                 inherits: &["ak.profile.push_gateway.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[ProfileOperationRequirement {
-                    direction: ProfileOperationDirection::Provide,
-                    operation_id: ServiceOperationId::EdgePushCommandNotifyV1,
-                    binding_kind: BindingKind::HttpJson,
-                }],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::DEVICE_AUTHORIZE],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.notification.v1"],
@@ -2874,36 +4658,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.search.client_index.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.search.client_index.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfBlobCommandUploadV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfBlobResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_SEARCH_CLIENT_INDEX_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SEARCH_CLIENT_INDEX_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::ACCOUNT_DATA_SET],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.search_service.v1"],
@@ -2919,41 +4681,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.sidecar.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.sidecar.v1",
                 inherits: &["ak.profile.agent_provisioning.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfSidecarCommandEnsureV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfSidecarResourceGetV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfSidecarReadListV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_SIDECAR_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SIDECAR_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::MESSAGE_CREATE,
                     event_kind_str::REALM_CREATE,
@@ -2992,31 +4727,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.signal_message_stream.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.signal_message_stream.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfSignalCommandSendV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_SIGNAL_MESSAGE_STREAM_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SIGNAL_MESSAGE_STREAM_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::MESSAGE_CREATE],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -3037,36 +4755,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.signal_peer_relay.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.signal_peer_relay.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfSignalCommandSendV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerSignalCommandRelayV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_SIGNAL_PEER_RELAY_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SIGNAL_PEER_RELAY_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.signal_envelope.v1", "ak.schema.signal_relay.v1"],
@@ -3086,15 +4782,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.signature.ecdsa_p256.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.signature.ecdsa_p256.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_SIGNATURE_ECDSA_P256_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SIGNATURE_ECDSA_P256_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -3110,15 +4805,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.signature.pqc.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.signature.pqc.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_SIGNATURE_PQC_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SIGNATURE_PQC_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[],
@@ -3134,7 +4828,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.small_team.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.small_team.v1",
                 inherits: &[
                     "ak.profile.chat_mvp.v1",
@@ -3145,24 +4838,8 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_SMALL_TEAM_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SMALL_TEAM_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::MEMBER_STATE,
                     event_kind_str::MESSAGE_CREATE,
@@ -3188,26 +4865,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.sovereign_client.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.sovereign_client.v1",
                 inherits: &["ak.profile.full_client.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Consume,
-                        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_SOVEREIGN_CLIENT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SOVEREIGN_CLIENT_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.identity_receipt.v1", "ak.schema.policy.v1"],
@@ -3223,46 +4888,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.sovereign_deployment.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.sovereign_deployment.v1",
                 inherits: &["ak.profile.identity_registry.v1", "ak.profile.station.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_SOVEREIGN_DEPLOYMENT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SOVEREIGN_DEPLOYMENT_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CAPABILITY_GRANT,
                     event_kind_str::CAPABILITY_REVOKE,
@@ -3286,46 +4919,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.sovereign_enclave.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.sovereign_enclave.v1",
                 inherits: &["ak.profile.sovereign_deployment.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerCommittedEventReadScanV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_SOVEREIGN_ENCLAVE_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SOVEREIGN_ENCLAVE_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::INVITE_ACCEPT,
                     event_kind_str::INVITE_CREATE,
@@ -3354,36 +4955,129 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 event_grant_authority_rules: &[],
             },
         );
-        map.insert("ak.profile.station.v1", ProfileRequirements {
-            pcr_governance_policy_json: None,
-            profile_id: "ak.profile.station.v1",
-            inherits: &["ak.profile.station_events_api.v1"],
-            enforcement_phases: &[ProfileEnforcementPhase::Conformance, ProfileEnforcementPhase::StartupClaimGuard],
-            operation_requirements: &[ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::OpenInviteLocatorReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::OpenPrincipalResolutionResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::OpenRealmAuthorityBundleReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::OpenServiceResolutionResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerAccountStatusCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerAccountStatusReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerCommittedEventReadScanV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerConsentCommandProxyV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerConsentCommandRequestV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerConsentEffectCommandPublishV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerConsentReadCurrentV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerContactCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerCurrentStateReadExactV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerErasureReceiptCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerErasureReceiptResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerEventsCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerInvitesCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerKeysKeypackageClaimReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerKeysKeypackagesCommandClaimV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerKeysReadLookupV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMlsClaimFinalityReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMlsJoinFinalityReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMlsGroupStateMaterialReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMlsRecoveryScopeCommandReconcileV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMlsRemovalTargetReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMlsRosterAuthorityReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerRealmJoinReadBootstrapV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerRealmJoinReadPreviewV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerSignalCommandRelayV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAccountCurrentPrincipalResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAccountReadViewerV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAccountDataReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAccountDataResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAccountDataEntryCommandDismissV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfActorPrivateEventsCommandSubmitV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfActorProfileReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAuthzEffectiveGrantReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventDeliveryStatusResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfConsentCommandRequestV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfConsentReadCurrentV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfConsentReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfContactCommandRejectV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfContactCommandRequestV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfContactCommandRespondV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfContactCommandTombstoneV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfContactPrestateReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfContactReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfContactScopeCommandUpdateV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCurrentStateReadExactV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfDeviceMessagesCommandAckV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfDeviceMessagesCommandSendV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfDeviceMessagesReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfDirectConversationReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateStationEndpointReconfirmationCommandExchangeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfEndpointReconfirmationCommandRegisterV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfIdentityResolutionAuditReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfInviteLocatorCommandIssueV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfInviteLocatorCommandRevokeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfInviteLocatorReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfInviteReceivePolicyResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfInviteReceivePolicyResourceReplaceV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysBackupCommandEraseV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysBackupCommandUnlockV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysBackupDeleteChallengeCommandIssueV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysBackupReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysBackupResourceReplaceV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandClaimV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackagesCommandUploadV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysReadLookupV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfMlsContentRecoveryResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfMlsRecoveryScopeCommandReconcileV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfMlsRemovalTargetReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfMlsRosterAuthorityReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfReadCursorReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRealmJoinCommandPrepareV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRealmJoinReadPreviewV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRealmLinkReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRealmOrganizationReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRealmStateSnapshotHeadReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRealmStreamReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSecurityTransactionCommandContinueV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSecurityTransactionCommandCreateV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSecurityTransactionResourceGetV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSignalCommandSendV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSignerKeysReadResolveV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSpaceReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfStrandReadListV1, binding_kind: BindingKind::HttpJson }, ProfileOperationRequirement { direction: ProfileOperationDirection::Consume, operation_id: ServiceOperationId::PeerCurrentStateReadExactV1, binding_kind: BindingKind::HttpJson }],
-            conditional_operations: &[ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountAuthenticationHandoffExchangeCreateV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountCommandRegisterV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountSecurityRotationApprovalCommandIssueV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountSessionGrantCommandIssueV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountSessionGrantCommandRefreshV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::RootIdentityDocumentReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::RootIdentityReadDescribeV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::RootIdentityReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_gate_pairing.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountDevicePairingCommandClaimCodeV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_gate_pairing.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountDevicePairingCommandCreateV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_gate_erasure.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountErasureRequestCommandCreateV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_gate_erasure.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountErasureRequestCommandRecoverV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_gate_erasure.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountErasureRequestResourceGetV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_gate_onboarding.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountIdentityCreationCommandAbandonV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_gate_onboarding.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountReadOnboardingV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_gate_session_revocation.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountCommandLogoutV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_gate_session_revocation.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountSessionGrantCommandRevokeV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "account_authority", bundle_id: Some("ak.operation_bundle.station.account_gate_pairing_approval.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::GateAccountDevicePairingCommandApproveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "agent_action_home", bundle_id: Some("ak.operation_bundle.station.agent_action_home.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAgentActionRequestCommandSettleV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "agent_action_home", bundle_id: Some("ak.operation_bundle.station.agent_action_home.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAgentActionRequestReadListV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "agent_action_home", bundle_id: Some("ak.operation_bundle.station.agent_action_governance.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Consume, operation_id: ServiceOperationId::PeerAgentActionRequestCommandSettleV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "agent_action_governance", bundle_id: Some("ak.operation_bundle.station.agent_action_governance.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerAgentActionRequestCommandSettleV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "media_relay", bundle_id: Some("ak.operation_bundle.station.media_relay.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerCallInvitationCommandRelayV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "media_relay", bundle_id: Some("ak.operation_bundle.station.media_relay.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerCallInvitationAdmissionReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "media_relay", bundle_id: Some("ak.operation_bundle.station.media_relay.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCallInvitationCommandSendV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "media_relay", bundle_id: Some("ak.operation_bundle.station.media_relay.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "media_relay", bundle_id: Some("ak.operation_bundle.station.media_relay.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfMediaServiceBindingReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "media_relay", bundle_id: Some("ak.operation_bundle.media_service.token_issuer.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Consume, operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "media_issuer", bundle_id: Some("ak.operation_bundle.station.media_issuer.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerCallMediaTokenExchangeIssueV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "ice", bundle_id: Some("ak.operation_bundle.station.call_ice.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCallIceConfigurationReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "blob_storage", bundle_id: Some("ak.operation_bundle.station.blob_storage.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfBlobCommandUploadV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "blob_storage", bundle_id: Some("ak.operation_bundle.station.blob_storage.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfBlobResourceGetV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "blob_storage", bundle_id: Some("ak.operation_bundle.station.blob_storage.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfBlobResourceHeadV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "blob_presign", bundle_id: Some("ak.operation_bundle.station.blob_presign.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfBlobCommandPresignV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "capture_blob", bundle_id: Some("ak.operation_bundle.station.capture_blob.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::EdgeCaptureBlobCommandUploadV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "snapshot_exact_read", bundle_id: Some("ak.operation_bundle.station.snapshot_exact_read.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRealmStateSnapshotResourceGetV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "recovery", bundle_id: None, requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Consume, operation_id: ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "recovery", bundle_id: None, requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Consume, operation_id: ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "recovery", bundle_id: Some("ak.operation_bundle.station.recovery.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRecoveryPolicyResourceGetV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "recovery", bundle_id: Some("ak.operation_bundle.station.recovery.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRecoverySessionCommandCreateV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "recovery", bundle_id: Some("ak.operation_bundle.station.recovery.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRecoverySessionProofCommandSubmitV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "recovery", bundle_id: Some("ak.operation_bundle.station.recovery.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRecoverySessionResourceGetV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "device_pairing_handoff_read", bundle_id: Some("ak.operation_bundle.station.device_pairing_handoff_read.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::OpenDevicePairingReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "device_pairing_handoff_read", bundle_id: Some("ak.operation_bundle.station.device_pairing_handoff_read.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::OpenDevicePairingReadStatusV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "websocket", bundle_id: Some("ak.operation_bundle.station.websocket.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAccountStreamSubscribeV1, binding_kind: BindingKind::Websocket } }, ConditionalOperationRequirement { condition: "websocket", bundle_id: Some("ak.operation_bundle.station.websocket.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1, binding_kind: BindingKind::Websocket } }, ConditionalOperationRequirement { condition: "websocket", bundle_id: Some("ak.operation_bundle.station.websocket.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1, binding_kind: BindingKind::Websocket } }, ConditionalOperationRequirement { condition: "mimi_interop", bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::OpenMimiIdentifierReadLookupV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "mimi_interop", bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::OpenMimiProviderDirectoryResourceGetV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "mimi_interop", bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMimiConsentCommandRequestV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "mimi_interop", bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMimiConsentCommandUpdateV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "mimi_interop", bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMimiKeyMaterialExchangeRequestV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "mimi_interop", bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMimiMediaCommandProxyDownloadV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "mimi_interop", bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMimiMessageCommandSubmitV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "mimi_interop", bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMimiStrandCommandNotifyV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "mimi_interop", bundle_id: Some("ak.operation_bundle.station.mimi_interop.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerMimiStrandCommandUpdateV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "push", bundle_id: Some("ak.operation_bundle.station.push.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::EdgePushDeviceRegistrationCommandRegisterV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "push", bundle_id: Some("ak.operation_bundle.station.push.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::EdgePushDeviceRegistrationCommandUnregisterV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet", bundle_id: Some("ak.operation_bundle.station.applet.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::EdgeAppletGhostReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet", bundle_id: Some("ak.operation_bundle.station.applet.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::EdgeAppletReadDescribeV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet", bundle_id: Some("ak.operation_bundle.station.applet.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::EdgeAppletReadPingV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet", bundle_id: Some("ak.operation_bundle.station.applet.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::EdgeAppletTransactionCommandSubmitV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet_install", bundle_id: Some("ak.operation_bundle.station.applet_install.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::EdgeAppletAuthorityMaterialReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet_install", bundle_id: Some("ak.operation_bundle.station.applet_install.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerAppletConfigurationCommandSubmitV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet_install", bundle_id: Some("ak.operation_bundle.station.applet_install.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerRealmActorMaterialReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet_install", bundle_id: Some("ak.operation_bundle.station.applet_install.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAppletCommandInstallV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet_install", bundle_id: Some("ak.operation_bundle.station.applet_install.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAppletCommandRevokeV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet_install", bundle_id: Some("ak.operation_bundle.station.applet_install.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAppletConfigurationCommandSubmitV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet_install", bundle_id: Some("ak.operation_bundle.station.applet_install.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAppletInstallReadPreviewV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet_install", bundle_id: Some("ak.operation_bundle.station.applet_install.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAppletRevokeReadPreviewV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "applet_install", bundle_id: Some("ak.operation_bundle.station.applet_install.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfRealmActorMaterialReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "tus_upload", bundle_id: Some("ak.operation_bundle.station.tus_upload.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfBlobCommandUploadV1, binding_kind: BindingKind::Tus } }, ConditionalOperationRequirement { condition: "agent_runtime", bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAgentCommandProvisionV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "agent_runtime", bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAgentParticipationResourceGetV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "agent_runtime", bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAgentReadListV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "agent_runtime", bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfAgentResourceGetV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "agent_runtime", bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSidecarCommandEnsureV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "agent_runtime", bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSidecarReadListV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "agent_runtime", bundle_id: Some("ak.operation_bundle.station.agent_runtime.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfSidecarResourceGetV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "invite_delivery", bundle_id: Some("ak.operation_bundle.station.invite_delivery.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfInvitesCommandDispatchV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "realm_authority_handoff", bundle_id: Some("ak.operation_bundle.station.realm_authority_handoff.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::PeerRealmAuthorityCommandHandoffV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "keypackage_claim_read", bundle_id: Some("ak.operation_bundle.station.keypackage_claim_read.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackageClaimReadResolveV1, binding_kind: BindingKind::HttpJson } }, ConditionalOperationRequirement { condition: "keypackage_claim_read", bundle_id: Some("ak.operation_bundle.station.keypackage_claim_read.v1"), requirement: ProfileOperationRequirement { direction: ProfileOperationDirection::Provide, operation_id: ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1, binding_kind: BindingKind::HttpJson } }],
-            required_event_kinds: &[event_kind_str::CAPABILITY_GRANT, event_kind_str::CAPABILITY_REVOKE, event_kind_str::DEVICE_REVOKE, event_kind_str::IDENTITY_RESOLUTION_UPDATE, event_kind_str::INVITE_ACCEPT, event_kind_str::INVITE_CREATE, event_kind_str::INVITE_REVOKE, event_kind_str::MEMBER_STATE, event_kind_str::MESSAGE_CREATE, event_kind_str::MESSAGE_REDACT, event_kind_str::MESSAGE_REVISE, event_kind_str::REACTION_ADD, event_kind_str::REACTION_REMOVE, event_kind_str::REALM_CREATE, event_kind_str::REDACTION, event_kind_str::RELATION_CREATE, event_kind_str::SPACE_ARCHIVE, event_kind_str::SPACE_CREATE, event_kind_str::SPACE_PARENT, event_kind_str::SPACE_REBALANCE_RANKS, event_kind_str::SPACE_RESTORE, event_kind_str::SPACE_TOMBSTONE, event_kind_str::SPACE_UPDATE, event_kind_str::STRAND_CREATE, event_kind_str::STRAND_MOVE, event_kind_str::STRAND_REORDER, event_kind_str::STRAND_UPDATE],
-            realm_event_kind_allowlist: None,
-            required_schemas: &["ak.schema.account_status_record.v1", "ak.schema.account_subscribe_frame.v1", "ak.schema.capability.v1", "ak.schema.device_revocation_state.v1", "ak.schema.grant_constraint.v1", "ak.schema.handle_claim.v1", "ak.schema.identity_resolution.v1", "ak.schema.invite.v1", "ak.schema.message.v1", "ak.schema.realm.v1", "ak.schema.realm_state_snapshot.v1", "ak.schema.relation.v1", "ak.schema.space.v1", "ak.schema.strand.v1"],
-            rejected_event_kinds: &[],
-            required_fixtures: &["account-data-cas-convergence-fixture.json", "account-status-issuer-ledger-fixture.json", "actor-private-events-submit-fixture.json", "applet-device-scope-fixture.json", "applet-managed-actor-fixture.json", "applet-management-source-fixture.json", "applet-revoke-saga-fixture.json", "auth-session-proof-fixture.json", "capability-relinquish-authoring-fixture.json", "client-sync-fixture.json", "contact-current-state-fixture.json", "content-backup-source-fixture.json", "content-history-fixture.json", "current-signer-contact-endpoint-fixture.json", "governance-result-consumption-roles-fixture.json", "identity-recovery-kdf-fixture.json", "invite-new-source-quota-fixture.json", "key-backup-hardening-fixture.json", "keypackage-lifecycle-fixture.json", "keypackage-recipient-claim-read-fixture.json", "long-text-content-fixture.json", "managed-governance-fixture.json", "mls-creator-bootstrap-recovery-fixture.json", "mls-governance-binding-closure-fixture.json", "mls-roster-authority-fixture.json", "mls-roster-client-roles-fixture.json", "notification-inbox-account-data-fixture.json", "privacy-security-fixture.json", "private-client-state-fixture.json", "push-notify-outcome-fixture.json", "read-receipt-scope-policy-fixture.json", "realm-actor-content-backup-fixture.json", "realm-actor-signature-kat-fixture.json", "realm-invite-link-proof-kat-fixture.json", "realm-join-candidate-locator-fixture.json", "recovery-transcript-fixture.json", "redaction-fixture.json", "registered-atomic-units-fixture.json", "service-protocol-version-bootstrap-fixture.json", "session-grant-issuance-fixture.json", "signal-batch-results-fixture.json", "signal-sequence-high-water-fixture.json", "signer-key-historical-coordinate-fixture.json", "space-rank-rebalance-fixture.json", "strand-watch-current-read-fixture.json"],
-            required_capability_actions: &[],
-            required_features: &[],
-            required_constraint_kinds: &[],
-            non_event_grant_authority_rules: &[],
-            event_grant_authority_rules: &[],
-        });
+        map.insert(
+            "ak.profile.station.v1",
+            ProfileRequirements {
+                profile_id: "ak.profile.station.v1",
+                inherits: &["ak.profile.station_events_api.v1"],
+                enforcement_phases: &[
+                    ProfileEnforcementPhase::Conformance,
+                    ProfileEnforcementPhase::StartupClaimGuard,
+                ],
+                operation_requirements: AK_PROFILE_STATION_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_STATION_V1_CONDITIONAL,
+                required_event_kinds: &[
+                    event_kind_str::CAPABILITY_GRANT,
+                    event_kind_str::CAPABILITY_REVOKE,
+                    event_kind_str::DEVICE_REVOKE,
+                    event_kind_str::IDENTITY_RESOLUTION_UPDATE,
+                    event_kind_str::INVITE_ACCEPT,
+                    event_kind_str::INVITE_CREATE,
+                    event_kind_str::INVITE_REVOKE,
+                    event_kind_str::MEMBER_STATE,
+                    event_kind_str::MESSAGE_CREATE,
+                    event_kind_str::MESSAGE_REDACT,
+                    event_kind_str::MESSAGE_REVISE,
+                    event_kind_str::REACTION_ADD,
+                    event_kind_str::REACTION_REMOVE,
+                    event_kind_str::REALM_CREATE,
+                    event_kind_str::REDACTION,
+                    event_kind_str::RELATION_CREATE,
+                    event_kind_str::SPACE_ARCHIVE,
+                    event_kind_str::SPACE_CREATE,
+                    event_kind_str::SPACE_PARENT,
+                    event_kind_str::SPACE_REBALANCE_RANKS,
+                    event_kind_str::SPACE_RESTORE,
+                    event_kind_str::SPACE_TOMBSTONE,
+                    event_kind_str::SPACE_UPDATE,
+                    event_kind_str::STRAND_CREATE,
+                    event_kind_str::STRAND_MOVE,
+                    event_kind_str::STRAND_REORDER,
+                    event_kind_str::STRAND_UPDATE,
+                ],
+                realm_event_kind_allowlist: None,
+                required_schemas: &[
+                    "ak.schema.account_status_record.v1",
+                    "ak.schema.account_subscribe_frame.v1",
+                    "ak.schema.capability.v1",
+                    "ak.schema.device_revocation_state.v1",
+                    "ak.schema.grant_constraint.v1",
+                    "ak.schema.handle_claim.v1",
+                    "ak.schema.identity_resolution.v1",
+                    "ak.schema.invite.v1",
+                    "ak.schema.message.v1",
+                    "ak.schema.realm.v1",
+                    "ak.schema.realm_state_snapshot.v1",
+                    "ak.schema.relation.v1",
+                    "ak.schema.space.v1",
+                    "ak.schema.strand.v1",
+                ],
+                rejected_event_kinds: &[],
+                required_fixtures: &[
+                    "account-data-cas-convergence-fixture.json",
+                    "account-status-issuer-ledger-fixture.json",
+                    "actor-private-events-submit-fixture.json",
+                    "applet-device-scope-fixture.json",
+                    "applet-managed-actor-fixture.json",
+                    "applet-management-source-fixture.json",
+                    "applet-revoke-saga-fixture.json",
+                    "auth-session-proof-fixture.json",
+                    "capability-relinquish-authoring-fixture.json",
+                    "client-sync-fixture.json",
+                    "contact-current-state-fixture.json",
+                    "content-backup-source-fixture.json",
+                    "content-history-fixture.json",
+                    "current-signer-contact-endpoint-fixture.json",
+                    "governance-result-consumption-roles-fixture.json",
+                    "identity-recovery-kdf-fixture.json",
+                    "invite-new-source-quota-fixture.json",
+                    "key-backup-hardening-fixture.json",
+                    "keypackage-lifecycle-fixture.json",
+                    "keypackage-recipient-claim-read-fixture.json",
+                    "long-text-content-fixture.json",
+                    "managed-governance-fixture.json",
+                    "mls-creator-bootstrap-recovery-fixture.json",
+                    "mls-governance-binding-closure-fixture.json",
+                    "mls-roster-authority-fixture.json",
+                    "mls-roster-client-roles-fixture.json",
+                    "notification-inbox-account-data-fixture.json",
+                    "privacy-security-fixture.json",
+                    "private-client-state-fixture.json",
+                    "push-notify-outcome-fixture.json",
+                    "read-receipt-scope-policy-fixture.json",
+                    "realm-actor-content-backup-fixture.json",
+                    "realm-actor-signature-kat-fixture.json",
+                    "realm-invite-link-proof-kat-fixture.json",
+                    "realm-join-candidate-locator-fixture.json",
+                    "recovery-transcript-fixture.json",
+                    "redaction-fixture.json",
+                    "registered-atomic-units-fixture.json",
+                    "service-protocol-version-bootstrap-fixture.json",
+                    "session-grant-issuance-fixture.json",
+                    "signal-batch-results-fixture.json",
+                    "signal-sequence-high-water-fixture.json",
+                    "signer-key-historical-coordinate-fixture.json",
+                    "space-rank-rebalance-fixture.json",
+                    "strand-watch-current-read-fixture.json",
+                ],
+                required_capability_actions: &[],
+                required_features: &[],
+                required_constraint_kinds: &[],
+                non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
+            },
+        );
         map.insert(
             "ak.profile.station_events_api.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.station_events_api.v1",
                 inherits: &["ak.profile.core_event_store.v1"],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_STATION_EVENTS_API_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_STATION_EVENTS_API_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::MEMBER_STATE, event_kind_str::REALM_CREATE],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -3403,31 +5097,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.traffic_metadata_hardened.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.traffic_metadata_hardened.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Build,
                     ProfileEnforcementPhase::Conformance,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCommittedEventStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::EdgePushCommandNotifyV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_TRAFFIC_METADATA_HARDENED_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_TRAFFIC_METADATA_HARDENED_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::MESSAGE_CREATE, event_kind_str::MLS_COMMIT],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -3447,61 +5124,14 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
         map.insert(
             "ak.profile.webrtc_media.v1",
             ProfileRequirements {
-                pcr_governance_policy_json: None,
                 profile_id: "ak.profile.webrtc_media.v1",
                 inherits: &[],
                 enforcement_phases: &[
                     ProfileEnforcementPhase::Conformance,
                     ProfileEnforcementPhase::StartupClaimGuard,
                 ],
-                operation_requirements: &[
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::ServerReadDescribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfSignalCommandSendV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCallIceConfigurationReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCallInvitationCommandSendV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerCallInvitationCommandRelayV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::PeerCallInvitationAdmissionReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfCallMediaTokenExchangeIssueV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                    ProfileOperationRequirement {
-                        direction: ProfileOperationDirection::Provide,
-                        operation_id: ServiceOperationId::SelfMediaServiceBindingReadResolveV1,
-                        binding_kind: BindingKind::HttpJson,
-                    },
-                ],
-                conditional_operations: &[],
+                operation_requirements: AK_PROFILE_WEBRTC_MEDIA_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_WEBRTC_MEDIA_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::CALL_STATE],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.event.v1", "ak.schema.signal_envelope.v1"],

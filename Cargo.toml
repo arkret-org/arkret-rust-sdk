@@ -112,6 +112,7 @@ criterion = { version = "0.8.2", default-features = false, features = ["cargo_be
 curve25519-dalek = { version = "5.1.0", default-features = false, features = ["alloc", "zeroize"] }
 diesel = { version = "2.3.14", default-features = false }
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
+fluent-uri = "0.4.1"
 futures-util = { version = "0.3.34", default-features = false }
 getrandom = { version = "0.4.3", default-features = false, features = ["std"] }
 hex = "0.4.3"

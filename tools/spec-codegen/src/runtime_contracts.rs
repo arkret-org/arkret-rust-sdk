@@ -1191,23 +1191,35 @@ pub const AGENT_RUNTIME_CAPABILITIES: &[AgentRuntimeCapabilityDescriptor] = &[
 "#,
     );
     for (name, rule) in &inputs.agent_runtime.capability_sets {
+        writeln!(output, "    AgentRuntimeCapabilityDescriptor {{").unwrap();
         writeln!(
             output,
-            "    AgentRuntimeCapabilityDescriptor {{ capability: AgentRuntimeCapability::{}, selection_rule: AgentRuntimeCapabilitySelectionRule::{}, activation_operations: &[{}], mandatory_operations: &[{}] }},",
-            variant(name, &[]),
-            variant(&rule.selection_rule, &[]),
-            rule.activation_operations
-                .iter()
-                .map(|value| format!("ServiceOperationId::{}", variant(value, &["ak."])))
-                .collect::<Vec<_>>()
-                .join(", "),
-            rule.mandatory_operations
-                .iter()
-                .map(|value| format!("ServiceOperationId::{}", variant(value, &["ak."])))
-                .collect::<Vec<_>>()
-                .join(", ")
+            "        capability: AgentRuntimeCapability::{},",
+            variant(name, &[])
         )
-        .expect("write to String");
+        .unwrap();
+        writeln!(
+            output,
+            "        selection_rule: AgentRuntimeCapabilitySelectionRule::{},",
+            variant(&rule.selection_rule, &[])
+        )
+        .unwrap();
+        for (field, operations) in [
+            ("activation_operations", &rule.activation_operations),
+            ("mandatory_operations", &rule.mandatory_operations),
+        ] {
+            writeln!(output, "        {field}: &[").unwrap();
+            for operation in operations {
+                writeln!(
+                    output,
+                    "            ServiceOperationId::{},",
+                    variant(operation, &["ak."])
+                )
+                .unwrap();
+            }
+            output.push_str("        ],\n");
+        }
+        output.push_str("    },\n");
     }
     output.push_str("];\n\npub const fn agent_runtime_capability_descriptor(capability: AgentRuntimeCapability) -> &'static AgentRuntimeCapabilityDescriptor {\n    match capability {\n");
     for (index, name) in inputs.agent_runtime.capability_sets.keys().enumerate() {

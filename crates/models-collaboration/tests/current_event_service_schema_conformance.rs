@@ -7,8 +7,7 @@ use arkret_models_collaboration::event_query::{
     CommittedEventView, EventDeliveryStatusResponseBody,
 };
 use arkret_models_collaboration::sync_frames::committed_event_subscribe::CommittedEventSubscribeFrame;
-use arkret_schema::ProtocolSchemaRegistry;
-use arkret_schema_conformance::schema_registry_from_spec_artifacts;
+use arkret_schema_conformance::{ProtocolSchemaRegistry, schema_registry_from_spec_artifacts};
 use arkret_wire::{AuthoritySubmitRequestBody, StreamScanRequestBody};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};

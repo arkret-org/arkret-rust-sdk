@@ -1,6 +1,9 @@
 import copy
 import importlib.util
 import json
+import os
+import re
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +12,45 @@ ROOT = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("closed_models", ROOT / "generate-closed-models.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+
+
+class BindingPrefixTests(unittest.TestCase):
+    def test_compiled_bytes_by_domain(self):
+        artifacts = Path(os.environ.get(
+            "ARKRET_SPEC_ARTIFACTS", ROOT.parents[1] / "arkret/spec/v1/artifacts"
+        ))
+        registry = artifacts / "registry/proof-context-registry.json"
+        rows = json.loads(registry.read_text(encoding="utf-8"))["domain_separations"]
+        source = ROOT.parent / "crates/canonical/src/generated/binding_prefixes.rs"
+        declarations = source.read_text(encoding="utf-8")
+        names = []
+        checks = []
+        for row in rows:
+            if "prefix_bytes_hex" not in row:
+                continue
+            name = re.sub("[^A-Za-z0-9]", "_", row["domain"]).upper()
+            names.append(name)
+            expected = bytes.fromhex(row["prefix_bytes_hex"])
+            checks.append(f"assert_eq!(DomainPrefix::{name}, &{list(expected)});")
+        self.assertEqual(re.findall(r"pub const (\w+):", declarations), names)
+        self.assertEqual(len(names), len(set(names)))
+        self.assertNotIn("= &[", declarations)
+
+        # Exercise every escape, including bytes absent in today's registry.
+        sample = bytes(range(256))
+        literal = module.byte_string(sample)
+        for escape in (r"\0", r"\n", r'\"', r"\\", r"\xff"):
+            self.assertIn(escape, literal)
+        checks.append(f"assert_eq!({literal}, &{list(sample)});")
+        with tempfile.TemporaryDirectory() as tmp:
+            program = Path(tmp) / "prefixes.rs"
+            program.write_text(
+                declarations + "\nfn main() {\n" + "\n".join(checks) + "\n}",
+                encoding="utf-8",
+            )
+            binary = program.with_suffix(".exe" if os.name == "nt" else "")
+            subprocess.run(["rustc", "--edition=2024", program, "-o", binary], check=True)
+            subprocess.run([binary], check=True)
 
 
 class ClosedModelsTests(unittest.TestCase):

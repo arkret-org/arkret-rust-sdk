@@ -7,7 +7,7 @@ use arkret_models_collaboration::agent_operations::{
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use serde_json::{Value, json};
 
-fn registry() -> arkret_schema::ProtocolSchemaRegistry {
+fn registry() -> arkret_schema_conformance::ProtocolSchemaRegistry {
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
     let mut registry = schema_registry_from_spec_artifacts(&artifacts).unwrap();
     let schema: Value = serde_json::from_slice(

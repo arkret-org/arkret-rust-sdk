@@ -39,8 +39,7 @@ use arkret_models_collaboration::sync_frames::websocket::{
     WebSocketAccountOpenParameters, WebSocketClientFrame, WebSocketConnectionDrainPayload,
     WebSocketConnectionLimits, WebSocketEventsOpenParameters, WebSocketServerFrame,
 };
-use arkret_schema::ProtocolSchemaRegistry;
-use arkret_schema_conformance::schema_registry_from_spec_artifacts;
+use arkret_schema_conformance::{ProtocolSchemaRegistry, schema_registry_from_spec_artifacts};
 use serde::Serialize;
 use serde_json::{Value, json};
 

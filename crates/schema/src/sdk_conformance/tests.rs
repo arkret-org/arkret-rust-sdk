@@ -179,7 +179,7 @@ fn fixture_schema_cases_match_the_published_schema() {
         &std::fs::read(artifacts.join("schemas/sdk-conformance-claim.schema.json")).unwrap(),
     )
     .unwrap();
-    let mut registry = crate::ProtocolSchemaRegistry::new();
+    let mut registry = arkret_schema_conformance::ProtocolSchemaRegistry::new();
     for entry in std::fs::read_dir(artifacts.join("schemas")).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().and_then(|value| value.to_str()) != Some("json") {

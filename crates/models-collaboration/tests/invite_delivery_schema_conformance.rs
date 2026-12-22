@@ -6,8 +6,7 @@ use std::path::PathBuf;
 use std::{fmt, fs};
 
 use arkret_models_kernel::governance::invite_addressing::{InviteDelivery, InviteDeliveryEntry};
-use arkret_schema::ProtocolSchemaRegistry;
-use arkret_schema_conformance::schema_registry_from_spec_artifacts;
+use arkret_schema_conformance::{ProtocolSchemaRegistry, schema_registry_from_spec_artifacts};
 use serde::Deserialize;
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use serde_json::{Value, json};

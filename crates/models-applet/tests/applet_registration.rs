@@ -13,7 +13,7 @@ use arkret_models_applet::{
     HttpMessageSignatureAlgorithm, WebhookSignaturePolicy, WidgetEffect,
 };
 use arkret_models_identity::W3cDidDocument;
-use arkret_schema::ProtocolSchemaRegistry;
+use arkret_schema_conformance::ProtocolSchemaRegistry;
 use arkret_wire::{
     ActorId, AppletId, CommittedEventRef, Did, DidCoreId, DidUrl, Event, EventId, Hash,
     PayloadSignature, PayloadSigner, PlanId, ProducerEventProof, RealmId, Result as WireResult,

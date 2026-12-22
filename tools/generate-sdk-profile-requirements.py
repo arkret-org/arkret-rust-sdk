@@ -7,15 +7,20 @@ import argparse
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 
 def rust_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def slice_expr(items: Iterable[str]) -> str:
+    body = "".join(f"\n{item}," for item in items)
+    return f"&[{body}\n]" if body else "&[]"
+
+
 def rust_slice(values: list[str]) -> str:
-    return "&[" + ", ".join(rust_string(value) for value in sorted(set(values))) + "]"
+    return slice_expr(rust_string(value) for value in sorted(set(values)))
 
 
 def associated_name(value: str, prefix: str = "") -> str:
@@ -35,13 +40,8 @@ def event_kind_ref(value: str, registered_event_kinds: set[str]) -> str:
 
 
 def event_kind_slice(values: list[str], registered_event_kinds: set[str]) -> str:
-    return (
-        "&["
-        + ", ".join(
-            event_kind_ref(value, registered_event_kinds)
-            for value in sorted(set(values))
-        )
-        + "]"
+    return slice_expr(
+        event_kind_ref(value, registered_event_kinds) for value in sorted(set(values))
     )
 
 
@@ -192,7 +192,6 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
         "",
         "#[derive(Clone, Copy, Debug, PartialEq, Eq)]",
         "pub struct ProfileRequirements {",
-        "    pub pcr_governance_policy_json: Option<&'static str>,",
         "    pub profile_id: &'static str,",
         "    pub inherits: &'static [&'static str],",
         "    pub enforcement_phases: &'static [ProfileEnforcementPhase],",
@@ -219,6 +218,9 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
         "    }",
         "}",
         "",
+    ]
+    tables = []
+    map_lines = [
         "pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirements>> =",
         "    LazyLock::new(|| {",
         "        let mut map = BTreeMap::new();",
@@ -228,7 +230,7 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
         features = list(row.get("required_features", []))
         constraints = list(row.get("required_constraint_kinds", []))
         constraints.extend(row.get("required_constraint_subkinds", []))
-        ops = ", ".join(operation_requirement(item) for item in row["operation_requirements"])
+        ops = slice_expr(operation_requirement(item) for item in row["operation_requirements"])
         conditional = []
         for condition, group in row.get("conditional_operation_requirements", {}).items():
             entries = [(None, req) for req in group["operations"]]
@@ -240,30 +242,35 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
                 conditional.append("ConditionalOperationRequirement { "
                                    f"condition: {json.dumps(condition)}, bundle_id: {source}, "
                                    f"requirement: {operation_requirement(req)} }}")
-        phases = ", ".join(phase(item) for item in row["enforcement_phases"])
-        rules = ", ".join(
+        phases = slice_expr(phase(item) for item in row["enforcement_phases"])
+        rules = slice_expr(
             non_event_rule(item, registered_event_kinds)
             for item in row.get("non_event_grant_authority_rules", [])
         )
-        event_rules = ", ".join(
+        event_rules = slice_expr(
             non_event_rule(item, registered_event_kinds)
             for item in row.get("event_grant_authority_rules", [])
         )
+        name = associated_name(profile_id)
+        tables.extend([
+            f"static {name}_OPERATIONS: &[ProfileOperationRequirement] = {ops};",
+            f"static {name}_CONDITIONAL: &[ConditionalOperationRequirement] = {slice_expr(conditional)};",
+            "",
+        ])
         policy = row.get("realm_event_kind_policy")
         allowlist = "None"
         if policy is not None:
             if policy.get("allowlist_only") is not True or not policy.get("allowed_event_kinds"):
                 raise ValueError(f"unsupported or empty Realm event-kind policy: {profile_id}")
             allowlist = "Some(" + event_kind_slice(policy["allowed_event_kinds"], registered_event_kinds) + ")"
-        lines.extend(
+        map_lines.extend(
             [
                 f"        map.insert({rust_string(profile_id)}, ProfileRequirements {{",
-                f"            pcr_governance_policy_json: {'Some(' + rust_string(json.dumps(row['pcr_governance_policy'], separators=(',',':'))) + ')' if 'pcr_governance_policy' in row else 'None'},",
                 f"            profile_id: {rust_string(profile_id)},",
                 f"            inherits: {rust_slice(row.get('inherits', []))},",
-                f"            enforcement_phases: &[{phases}],",
-                f"            operation_requirements: &[{ops}],",
-                f"            conditional_operations: &[{', '.join(conditional)}],",
+                f"            enforcement_phases: {phases},",
+                f"            operation_requirements: {name}_OPERATIONS,",
+                f"            conditional_operations: {name}_CONDITIONAL,",
                 "            required_event_kinds: "
                 f"{event_kind_slice(row.get('required_event_kinds', []), registered_event_kinds)},",
                 f"            realm_event_kind_allowlist: {allowlist},",
@@ -275,11 +282,13 @@ def generate(artifact_path: Path, event_kind_registry_path: Path | None = None) 
                 f"{rust_slice(row.get('required_capability_actions', []))},",
                 f"            required_features: {rust_slice(features)},",
                 f"            required_constraint_kinds: {rust_slice(constraints)},",
-                f"            non_event_grant_authority_rules: &[{rules}],",
-                f"            event_grant_authority_rules: &[{event_rules}],",
+                f"            non_event_grant_authority_rules: {rules},",
+                f"            event_grant_authority_rules: {event_rules},",
                 "        });",
             ]
         )
+    lines.extend(tables)
+    lines.extend(map_lines)
     lines.extend(
         [
             "        map",

@@ -233,8 +233,12 @@ pub(crate) fn parse_calendar_timezone(value: &str) -> Result<IanaTimeZone> {
 }
 
 pub(crate) fn parse_calendar_date(value: &str, field: &str) -> Result<Date> {
-    Date::strptime("%Y-%m-%d", value)
-        .map_err(|_| WireError::Protocol(format!("{field} must be YYYY-MM-DD")))
+    let date = Date::strptime("%Y-%m-%d", value)
+        .map_err(|_| WireError::Protocol(format!("{field} must be YYYY-MM-DD")))?;
+    if value.len() != 10 || date.strftime("%Y-%m-%d").to_string() != value {
+        return Err(WireError::Protocol(format!("{field} is not canonical")));
+    }
+    Ok(date)
 }
 
 /// Strict RFC 8984 `LocalDateTime` narrowed to whole seconds.

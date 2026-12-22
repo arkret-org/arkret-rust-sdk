@@ -745,6 +745,15 @@ def validate_manifest_dependencies(manifest, output_inputs):
             )
 
 
+def byte_string(value: bytes) -> str:
+    escapes = {0: r"\0", 10: r"\n", 34: r'\"', 92: r"\\"}
+    body = "".join(
+        escapes.get(byte, chr(byte) if 32 <= byte < 127 else f"\\x{byte:02x}")
+        for byte in value
+    )
+    return f'b"{body}"'
+
+
 def generate_binding_prefixes(artifacts_dir: Path, manifest: dict) -> tuple[str, str]:
     prefix_path = "crates/canonical/src/generated/binding_prefixes.rs"
     prefix_outputs = [
@@ -768,7 +777,7 @@ def generate_binding_prefixes(artifacts_dir: Path, manifest: dict) -> tuple[str,
             continue
         prefix = bytes.fromhex(row["prefix_bytes_hex"])
         name = re.sub(r"[^A-Za-z0-9]", "_", row["domain"]).upper()
-        lines.append(f"    pub const {name}: &'static [u8] = &[{', '.join(str(byte) for byte in prefix)}];")
+        lines.append(f"    pub const {name}: &'static [u8] = {byte_string(prefix)};")
     return prefix_path, "\n".join(lines + ["}", ""])
 
 

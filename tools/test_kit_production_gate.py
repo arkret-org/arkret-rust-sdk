@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = {"arkret-test-kit", "arkret-schema-conformance", "inkson-wire-tool"}
+TOOLS = {"jsonschema", "arkret-test-kit", "arkret-schema-conformance", "inkson-wire-tool"}
 TEST_FEATURES = {
     "spec-conformance", "test-support", "test-utils", "mls-test-utils",
     "route-material-test-support", "conformance-harness",

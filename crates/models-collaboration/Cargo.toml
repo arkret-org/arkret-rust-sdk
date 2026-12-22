@@ -28,6 +28,7 @@ openapi = [
 ]
 
 [dependencies]
+fluent-uri.workspace = true
 arkret-canonical = { workspace = true, features = ["timezone"] }
 arkret-identifiers = { workspace = true }
 arkret-models-crypto = { workspace = true }

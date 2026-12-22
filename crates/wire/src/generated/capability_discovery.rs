@@ -1147,9 +1147,10 @@ pub const FEATURES: &[FeatureDescriptor] = &[
         required_operation_pairs: &[],
         required_profiles: &[],
         required_limits: &[],
-        semantic_guarantees: &[
-            "Detached JWS inputs and verification results follow the canonical Arkret detached-signature transcript.",
-        ],
+        semantic_guarantees: &[concat!(
+            "Detached JWS inputs and verification results follow the canonical Arkret ",
+            "detached-signature transcript.",
+        )],
         conflicts: &[],
     },
     FeatureDescriptor {
@@ -1187,9 +1188,10 @@ pub const FEATURES: &[FeatureDescriptor] = &[
         required_operation_pairs: &[],
         required_profiles: &[],
         required_limits: &[],
-        semantic_guarantees: &[
-            "Invite addressing accepts only the registered introduction kinds and advertised maximum-behavior policy.",
-        ],
+        semantic_guarantees: &[concat!(
+            "Invite addressing accepts only the registered introduction kinds and advertised ",
+            "maximum-behavior policy.",
+        )],
         conflicts: &[],
     },
     FeatureDescriptor {
@@ -1213,9 +1215,12 @@ pub const FEATURES: &[FeatureDescriptor] = &[
         required_operation_pairs: &[],
         required_profiles: &[],
         required_limits: &[],
-        semantic_guarantees: &[
-            "Last-resort KeyPackages follow the replay, consumption, and rotation rules of the normative MLS contract. Expiry bounds new distribution eligibility only; captured Welcome confidentiality is not restored by expiry or rotation, and future epoch recovery depends on effective secret updates and the MLS threat conditions.",
-        ],
+        semantic_guarantees: &[concat!(
+            "Last-resort KeyPackages follow the replay, consumption, and rotation rules of the ",
+            "normative MLS contract. Expiry bounds new distribution eligibility only; captured Welcome ",
+            "confidentiality is not restored by expiry or rotation, and future epoch recovery depends ",
+            "on effective secret updates and the MLS threat conditions.",
+        )],
         conflicts: &[],
     },
     FeatureDescriptor {
@@ -1226,9 +1231,10 @@ pub const FEATURES: &[FeatureDescriptor] = &[
         required_operation_pairs: &[],
         required_profiles: &[],
         required_limits: &[],
-        semantic_guarantees: &[
-            "The deployment can emit the normative notification projection without implying push transport support.",
-        ],
+        semantic_guarantees: &[concat!(
+            "The deployment can emit the normative notification projection without implying push ",
+            "transport support.",
+        )],
         conflicts: &[],
     },
     FeatureDescriptor {

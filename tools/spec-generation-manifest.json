@@ -64,18 +64,6 @@
     {
       "generator": "spec-codegen",
       "outputs": [
-        "crates/schema/src/generated/schema_bundle.rs"
-      ],
-      "owner": "arkret-schema",
-      "mode": "registered+descriptor",
-      "artifacts": [
-        "registry/contract-registry.json",
-        "schemas/*.json"
-      ]
-    },
-    {
-      "generator": "spec-codegen",
-      "outputs": [
         "crates/wire/src/generated/event_runtime_contracts.rs"
       ],
       "owner": "arkret-wire",

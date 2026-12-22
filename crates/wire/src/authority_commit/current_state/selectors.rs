@@ -1,5 +1,25 @@
 use super::*;
 
+impl CurrentSelector {
+    /// The open, versioned subject grammar shared by schema definitions and selectors.
+    #[must_use]
+    pub fn is_schema_definition_id(id: &str) -> bool {
+        id.strip_prefix("ak.schema.")
+            .and_then(|name| name.rsplit_once(".v"))
+            .is_some_and(|(name, version)| {
+                !name.is_empty()
+                    && name.split('.').all(|segment| {
+                        !segment.is_empty()
+                            && segment.bytes().all(|byte| {
+                                byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'
+                            })
+                    })
+                    && !version.is_empty()
+                    && version.bytes().all(|byte| byte.is_ascii_digit())
+            })
+    }
+}
+
 impl<'de> Deserialize<'de> for CurrentSelector {
     fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
     where
@@ -30,24 +50,7 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                 let subject =
                     serde_json::from_value::<SchemaDefinitionSelectorSubject>(Value::Object(wire))
                         .map_err(serde::de::Error::custom)?;
-                let valid = subject
-                    .schema_id
-                    .strip_prefix("ak.schema.")
-                    .and_then(|name| name.rsplit_once(".v"))
-                    .is_some_and(|(name, version)| {
-                        !name.is_empty()
-                            && name.split('.').all(|segment| {
-                                !segment.is_empty()
-                                    && segment.bytes().all(|byte| {
-                                        byte.is_ascii_lowercase()
-                                            || byte.is_ascii_digit()
-                                            || byte == b'_'
-                                    })
-                            })
-                            && !version.is_empty()
-                            && version.bytes().all(|byte| byte.is_ascii_digit())
-                    });
-                if !valid {
+                if !Self::is_schema_definition_id(&subject.schema_id) {
                     return Err(serde::de::Error::custom(
                         "invalid schema definition subject",
                     ));

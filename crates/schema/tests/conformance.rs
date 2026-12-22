@@ -1,7 +1,7 @@
 use arkret_canonical::DigestSuite;
-use arkret_schema::*;
 use arkret_schema_conformance::{
-    schema_registry_from_configured_spec_artifacts, spec_json_artifact,
+    ProtocolSchemaRegistry, SchemaValueTypeSummary, schema_registry_from_configured_spec_artifacts,
+    spec_json_artifact,
 };
 use arkret_wire::generated::profile_requirements::event_grant_authority_rule;
 use arkret_wire::{
@@ -10,8 +10,8 @@ use arkret_wire::{
 use serde_json::json;
 
 #[test]
-fn default_space_schema_accepts_a_folder() {
-    let registry = ProtocolSchemaRegistry::default();
+fn space_schema_accepts_a_folder() {
+    let registry = schema_registry_from_configured_spec_artifacts().unwrap();
     let space = serde_json::json!({
         "schema": SchemaId::SPACE_V1,
         "realm_id": "ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19",
@@ -27,12 +27,12 @@ fn default_space_schema_accepts_a_folder() {
 }
 
 #[test]
-fn embedded_schema_accepts_signed_timeout_and_rejects_noncanonical_signature() {
+fn event_schema_accepts_signed_timeout_and_rejects_noncanonical_signature() {
     let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
     let mut event =
         fixture["compensation_replica"]["replica"]["committed_event"]["event_submission"]["event"]
             .clone();
-    let registry = ProtocolSchemaRegistry::default();
+    let registry = schema_registry_from_configured_spec_artifacts().unwrap();
     registry.validate_value(SchemaId::EVENT_V1, &event).unwrap();
     event["producer_proof"]["signature"] = json!(format!("{}B", "A".repeat(85)));
     assert!(registry.validate_value(SchemaId::EVENT_V1, &event).is_err());
@@ -40,7 +40,7 @@ fn embedded_schema_accepts_signed_timeout_and_rejects_noncanonical_signature() {
 
 #[test]
 fn protocol_schema_registry_publishes_core_json_schemas() {
-    let registry = ProtocolSchemaRegistry::default();
+    let registry = schema_registry_from_configured_spec_artifacts().unwrap();
     for schema_id in [
         SchemaId::CURSOR_V1,
         SchemaId::STRAND_V1,
@@ -94,11 +94,11 @@ fn protocol_schema_registry_publishes_core_json_schemas() {
 }
 
 #[test]
-fn default_schema_matches_the_authoritative_artifacts() {
-    let generated = ProtocolSchemaRegistry::default();
-    let canonical = schema_registry_from_configured_spec_artifacts().unwrap();
-    assert_eq!(generated, canonical);
-    generated.ensure_all_schemas_compile().unwrap();
+fn all_registered_schemas_compile() {
+    schema_registry_from_configured_spec_artifacts()
+        .unwrap()
+        .ensure_all_schemas_compile()
+        .unwrap();
 }
 
 #[test]
@@ -180,7 +180,7 @@ fn event_value() -> serde_json::Value {
 
 #[test]
 fn schema_registry_exposes_object_shape_metadata_and_uses_full_runtime_for_admission() {
-    let mut registry = ProtocolSchemaRegistry::default();
+    let mut registry = schema_registry_from_configured_spec_artifacts().unwrap();
     let shape = registry.generated_object_shape(SchemaId::EVENT_V1).unwrap();
     assert!(shape.fields.iter().any(|field| {
         field.name == "event_id"
