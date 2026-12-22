@@ -336,22 +336,23 @@ pub fn validate_direct_conversation_event_order(
         EventKind::MemberState,
         EventKind::StrandCreate,
     ];
-    let first = &events[0].event;
+    let method = events[0]
+        .event
+        .producer_proof
+        .as_ref()
+        .map(|proof| &proof.verification_method);
     for (submission, kind) in events.iter().zip(expected) {
         submission.validate()?;
-        let event = &submission.event;
-        if event.actor_id != first.actor_id
-            || event
+        if submission.event.actor_id != events[0].event.actor_id
+            || submission
+                .event
                 .producer_proof
                 .as_ref()
                 .map(|proof| &proof.verification_method)
-                != first
-                    .producer_proof
-                    .as_ref()
-                    .map(|proof| &proof.verification_method)
+                != method
         {
             return Err(WireError::Protocol(
-                "Direct founding requires a single producer and method".into(),
+                "Direct founding requires one actor and verification method".into(),
             ));
         }
         if submission.event.kind != kind {

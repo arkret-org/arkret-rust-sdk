@@ -4,7 +4,7 @@ use arkret_wire::{DetachedObjectSignature, StreamCommit};
 
 use super::*;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AnchoredStreamCommit {
     pub stream_ref: StreamRef,
@@ -51,7 +51,7 @@ impl AnchoredStreamCommit {
             producer_signer_fact_digest: c.producer_signer_fact_digest.clone(),
             signature: self.signature.clone(),
         };
-        original.validate_shape()?;
+        original.validate_content_address()?;
         Ok(original)
     }
 }
@@ -99,6 +99,7 @@ impl SegmentTrace {
         frame: &CommittedEventSubscribeFrame,
         selected: Option<&[StreamRef]>,
         require_originals: bool,
+        verify: &mut impl FnMut(&StreamCommit) -> Result<()>,
     ) -> Result<()> {
         use CommittedEventSubscribeFrameKind as Kind;
         if matches!(frame.kind, Kind::Checkpoint | Kind::CatchupComplete) {
@@ -107,10 +108,11 @@ impl SegmentTrace {
                 let anchor = anchors
                     .next()
                     .ok_or_else(|| protocol_error("missing segment signature"))?;
-                anchor.bind(&tail.core)?;
+                let original = anchor.bind(&tail.core)?;
                 if tail.signed.is_some_and(|s| s != anchor.signature) {
                     return Err(protocol_error("changed segment signature"));
                 }
+                verify(&original)?;
             }
             if anchors.next().is_some() {
                 return Err(protocol_error("unexpected segment signature"));
@@ -120,6 +122,8 @@ impl SegmentTrace {
         let (core, signed) = if let Some(view) = frame.read_projection(require_originals)? {
             (view.commit().clone(), None)
         } else if let Some(view) = frame.committed_event() {
+            view.commit().validate_content_address()?;
+            verify(view.commit())?;
             (view.commit().into(), Some(view.commit().signature.clone()))
         } else {
             return Ok(());

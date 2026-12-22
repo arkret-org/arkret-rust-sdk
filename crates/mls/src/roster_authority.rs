@@ -559,6 +559,10 @@ fn station_signing_key(
 #[cfg(test)]
 mod tests;
 
+mod installation;
+pub use installation::{
+    MlsRosterInstallationProjection, ReplayPurpose, ReplaySource, replay_mls_roster_installation,
+};
 mod historical;
 pub use historical::{
     MlsHistoricalContentRosterMaterials, VerifiedMlsHistoricalContentRoster,

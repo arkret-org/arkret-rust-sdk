@@ -315,11 +315,7 @@ impl CommittedEventSubscribeFrame {
             let mut seen = std::collections::BTreeSet::new();
             for anchor in anchors {
                 if anchor.stream_position > 9_007_199_254_740_991
-                    || !seen.insert((
-                        &anchor.stream_ref,
-                        anchor.governance_generation,
-                        anchor.stream_position,
-                    ))
+                    || !seen.insert((&anchor.stream_ref, anchor.stream_position))
                     || !arkret_canonical::serde_helpers::signature_64::valid(
                         anchor.signature.signature.as_str(),
                     )
@@ -578,9 +574,19 @@ impl CommittedEventStreamTrace {
         trace
     }
 
+    /// Transport-level verification under the authenticated Station trust
+    /// model. Independent auditors use push_with_verifier for original proofs.
     pub fn push(
         &mut self,
         frame: &CommittedEventSubscribeFrame,
+    ) -> std::result::Result<(), CommittedEventStreamTraceError> {
+        self.push_with_verifier(frame, |_| Ok(()))
+    }
+
+    pub fn push_with_verifier(
+        &mut self,
+        frame: &CommittedEventSubscribeFrame,
+        mut verify: impl FnMut(&arkret_wire::StreamCommit) -> Result<()>,
     ) -> std::result::Result<(), CommittedEventStreamTraceError> {
         if self.rejected {
             return Err(CommittedEventStreamTraceError::TraceAlreadyRejected);
@@ -636,7 +642,12 @@ impl CommittedEventStreamTrace {
         }
         if self
             .segments
-            .observe(frame, self.selected.as_deref(), self.signatures_requested)
+            .observe(
+                frame,
+                self.selected.as_deref(),
+                self.signatures_requested,
+                &mut verify,
+            )
             .is_err()
         {
             self.rejected = true;
@@ -655,10 +666,7 @@ impl CommittedEventStreamTrace {
         }
         match frame.kind {
             CommittedEventSubscribeFrameKind::Checkpoint
-            | CommittedEventSubscribeFrameKind::CatchupComplete
-            | CommittedEventSubscribeFrameKind::Dropped
-                if frame.kind != Kind::Dropped || self.unanchored == 0 =>
-            {
+            | CommittedEventSubscribeFrameKind::CatchupComplete => {
                 self.unanchored = 0;
                 self.resume_cursor = frame.cursor.clone()
             }
@@ -719,10 +727,67 @@ mod projection_tests {
         let checked: CommittedEventSubscribeFrame = serde_json::from_value(raw.clone()).unwrap();
         assert!(checked.read_projection(false).unwrap().is_some());
         assert!(checked.read_projection(true).is_err());
+        verify_checkpoint_boundaries(&checked);
         raw["payload"]["commit"]["governance_generation"] = serde_json::json!("4");
         let changed: CommittedEventSubscribeFrame = serde_json::from_value(raw.clone()).unwrap();
         assert!(changed.read_projection(false).is_err());
         raw["payload"]["commit"]["signature"] = serde_json::Value::Null;
         assert!(serde_json::from_value::<CommittedEventSubscribeFrame>(raw).is_err());
+    }
+    fn verify_checkpoint_boundaries(checked: &CommittedEventSubscribeFrame) {
+        let commit = checked.read_projection(false).unwrap().unwrap().commit();
+        let original=AnchoredStreamCommit {
+            stream_ref:commit.stream_ref.clone(),
+            governance_generation:commit.governance_generation,
+            stream_position:commit.stream_position,
+            commit_id:commit.commit_id.clone(),
+            signature:serde_json::from_value(serde_json::json!({
+                "verification_method":"did:web:example.org#sign",
+                "created_at":"2026-09-20T00:00:00.000Z",
+                "signature":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+            })).unwrap(),
+        };
+        let mut checkpoint: CommittedEventSubscribeFrame =
+            serde_json::from_value(serde_json::json!({
+                "kind":"checkpoint","cursor":"ak:cursor:YWJj"
+            }))
+            .unwrap();
+        let start = || CommittedEventStreamTrace::new(false, Some("ak:cursor:ZGVm".into()));
+        assert!(
+            start()
+                .with_authority_signatures(true)
+                .push(checked)
+                .is_err()
+        );
+        let mut waiting = start();
+        waiting.push(checked).unwrap();
+        assert!(waiting.clone().finish().is_err());
+        assert!(waiting.clone().push(checked).is_err());
+        assert!(waiting.clone().push(&checkpoint).is_err());
+        checkpoint.anchored_stream_commits = Some(vec![original.clone(), original.clone()]);
+        assert!(checkpoint.validate().is_err());
+        checkpoint.anchored_stream_commits = Some(vec![original.clone()]);
+        assert!(start().push(&checkpoint).is_err());
+        let mut invalid = waiting.clone();
+        assert!(
+            invalid
+                .push_with_verifier(&checkpoint, |_| Err(protocol_error("unverified authority")))
+                .is_err()
+        );
+        assert_eq!(invalid.resume_cursor(), Some("ak:cursor:ZGVm"));
+        let mut wrong = checkpoint.clone();
+        wrong.anchored_stream_commits.as_mut().unwrap()[0].governance_generation += 1;
+        assert!(waiting.clone().push(&wrong).is_err());
+        let mut verified = false;
+        waiting
+            .push_with_verifier(&checkpoint, |tail| {
+                assert_eq!(&AnchoredStreamCommit::from(tail), &original);
+                verified = true;
+                Ok(())
+            })
+            .unwrap();
+        assert!(verified);
+        assert_eq!(waiting.resume_cursor(), checkpoint.cursor.as_deref());
+        waiting.finish().unwrap();
     }
 }

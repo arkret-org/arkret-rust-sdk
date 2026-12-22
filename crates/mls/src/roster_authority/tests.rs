@@ -678,6 +678,26 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
         >(invalid)
         .is_err()
     );
+    assert!(verify_mls_member_roster_authority_pages(&projected[1..], &member).is_err());
+    for field in ["installation_nonce", "full_manifest_digest"] {
+        let mut legacy = serde_json::to_value(&member).unwrap();
+        legacy[field] = serde_json::json!(if field == "installation_nonce" {
+            arkret_canonical::base64url_encode([7; 32])
+        } else {
+            arkret_canonical::canonical_sha256(&projected[0].roster.manifest).unwrap()
+        });
+        assert!(
+            serde_json::from_value::<
+                arkret_models_kernel::mls_roster_authority::MlsMemberRosterAuthorityReadRequestBody,
+            >(legacy.clone())
+            .is_err()
+        );
+        legacy["genesis_event_id"] = serde_json::to_value(&request.genesis_event_ref).unwrap();
+        assert!(serde_json::from_value::<MlsRosterAuthorityReadRequestBody>(legacy).is_err());
+    }
+    let mut legacy = serde_json::to_value(&projected[0].roster).unwrap();
+    legacy["installation"] = serde_json::json!({});
+    assert!(serde_json::from_value::<MlsRosterAuthorityReadResponseBody>(legacy).is_err());
 
     let mut unexpected_genesis = serde_json::to_value(&member).unwrap();
     unexpected_genesis["genesis_event_id"] =

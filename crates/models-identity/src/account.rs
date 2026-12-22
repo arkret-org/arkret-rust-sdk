@@ -329,18 +329,24 @@ pub struct AccountHandoffRequestBody {
 }
 
 impl AccountHandoffRequestBody {
-    pub fn canonical_request_digest(&self) -> Result<Hash> {
+    pub fn validate(&self) -> Result<()> {
         if self.challenge.chars().count() < 16
-            || self.state.chars().count() < 16
             || self.nonce.chars().count() < 16
-            || !(43..=128).contains(&self.code_verifier.chars().count())
+            || self.state.chars().count() < 16
+            || self.authorization_code.is_empty()
+            || self.client_id.is_empty()
             || self.issuer_uri.is_empty()
             || self.redirect_uri.is_empty()
-            || self.client_id.is_empty()
-            || self.authorization_code.is_empty()
+            || !(43..=128).contains(&self.code_verifier.chars().count())
         {
-            return Err(WireError::Protocol("invalid OIDC handoff fields".into()));
+            return Err(WireError::Protocol(
+                "invalid account handoff parameters".into(),
+            ));
         }
+        Ok(())
+    }
+    /// The HTTP proof binds every member, including the request identity.
+    pub fn canonical_request_digest(&self) -> Result<Hash> {
         Hash::new(canonical::canonical_sha256(self)?).map_err(Into::into)
     }
 }

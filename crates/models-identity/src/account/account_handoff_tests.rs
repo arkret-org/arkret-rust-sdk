@@ -47,19 +47,33 @@ fn realm_authority_handoff_request_body() -> AccountHandoffRequestBody {
 }
 
 #[test]
-fn handoff_digest_binds_all_flat_request_fields() {
-    let first = realm_authority_handoff_request_body();
-    let expected = first.canonical_request_digest().unwrap();
-    let mut value = serde_json::to_value(&first).unwrap();
-    assert_eq!(
-        expected.as_str(),
-        canonical::canonical_sha256(&value).unwrap()
-    );
+fn handoff_http_digest_covers_the_flat_complete_request() {
+    let body = realm_authority_handoff_request_body();
+    body.validate().unwrap();
+    let mut value = serde_json::to_value(&body).unwrap();
+    let digest = body.canonical_request_digest().unwrap();
+    assert_eq!(value.as_object().unwrap().len(), 11);
     assert!(value.get("proof").is_none());
-    let mut changed = first.clone();
+    assert_eq!(
+        digest.as_str(),
+        arkret_canonical::canonical::canonical_sha256(&value).unwrap()
+    );
+    for key in value.as_object().unwrap().keys() {
+        let mut truncated = value.clone();
+        truncated.as_object_mut().unwrap().remove(key);
+        assert_ne!(
+            digest.as_str(),
+            arkret_canonical::canonical::canonical_sha256(&truncated).unwrap()
+        );
+        assert!(serde_json::from_value::<AccountHandoffRequestBody>(truncated).is_err());
+    }
+    let mut changed = body.clone();
     changed.authorization_code.push('2');
-    assert_ne!(expected, changed.canonical_request_digest().unwrap());
-    value["signature"] = json!("unsupported");
+    assert_ne!(digest, changed.canonical_request_digest().unwrap());
+    let mut embedded = value.clone();
+    embedded["signature"] = json!("unsupported");
+    assert!(serde_json::from_value::<AccountHandoffRequestBody>(embedded).is_err());
+    value["proof"] = serde_json::json!({});
     assert!(serde_json::from_value::<AccountHandoffRequestBody>(value).is_err());
 }
 

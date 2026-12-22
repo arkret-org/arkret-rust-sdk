@@ -370,13 +370,16 @@ impl Client {
         &self,
         req: &AccountHandoffRequestBody,
     ) -> Result<AccountHandoffResponseBody> {
+        req.validate()?;
         let mut bound = self.clone();
         let Some(crate::Auth::Dpop(auth)) = &mut bound.auth else {
-            return Err(Error::Protocol("handoff creation requires DPoP".into()));
+            return Err(Error::Protocol(
+                "account handoff requires proof-only DPoP".into(),
+            ));
         };
         if auth.access_token().is_some() {
             return Err(Error::Protocol(
-                "handoff creation forbids Authorization".into(),
+                "account handoff forbids Authorization".into(),
             ));
         }
         let proof = auth.proof.clone();
@@ -391,6 +394,11 @@ impl Client {
             )
             .await?;
         outcome.validate()?;
+        if outcome.request_id != req.request_id {
+            return Err(Error::Protocol(
+                "handoff response answers another request".into(),
+            ));
+        }
         Ok(outcome)
     }
 
@@ -545,11 +553,15 @@ impl Client {
         accept: &str,
     ) -> Result<crate::request::PlannedRequest> {
         request.validate()?;
+        // The typed Account folder installs original CommittedEventView rows.
+        // Request their proofs before the first observation, including retries.
+        let mut request = request.clone();
+        request.include_authority_signatures.get_or_insert(true);
         let builder = self
             .request_unbounded(Operation::SelfAccountStreamSubscribeV1)?
             .header("accept", accept)
             .header("content-type", "application/json")
-            .body(arkret_canonical::canonical_json_bytes(request)?);
+            .body(arkret_canonical::canonical_json_bytes(&request)?);
         Ok(builder)
     }
 
@@ -560,11 +572,7 @@ impl Client {
     ) -> Result<Response> {
         // Long-lived NDJSON stream — exempt from the per-request default
         // total timeout (see `DEFAULT_REQUEST_TIMEOUT`).
-        // Typed durable account consumers retain original commits, including
-        // predecessor evidence needed by independent signer resolution.
-        let mut originals = request.clone();
-        originals.include_authority_signatures = Some(true);
-        let builder = self.account_subscribe_parameters(&originals, "application/x-ndjson")?;
+        let builder = self.account_subscribe_parameters(request, "application/x-ndjson")?;
         self.send_response(self.apply_request_options(builder, options)?)
             .await
     }
@@ -637,11 +645,7 @@ impl Client {
             }
         }
 
-        // Typed durable account consumers retain original commits, including
-        // predecessor evidence needed by independent signer resolution.
-        let mut originals = request.clone();
-        originals.include_authority_signatures = Some(true);
-        let builder = self.account_subscribe_parameters(&originals, "application/x-ndjson")?;
+        let builder = self.account_subscribe_parameters(request, "application/x-ndjson")?;
         let response = self
             .send_response(self.apply_request_options(builder, options)?)
             .await?;

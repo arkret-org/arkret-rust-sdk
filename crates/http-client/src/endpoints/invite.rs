@@ -74,6 +74,11 @@ impl Client {
             .query(query);
         let page: InviteLocatorListResponseBody = self.send_json(request).await?;
         page.validate(query.limit.unwrap_or(32))?;
+        if page.has_more && page.next_cursor == query.cursor {
+            return Err(crate::Error::Protocol(
+                "invite locator cursor did not advance".into(),
+            ));
+        }
         Ok(page)
     }
 
@@ -135,6 +140,42 @@ impl Client {
 #[cfg(test)]
 mod tests {
     use super::decode_locator;
+
+    #[test]
+    fn owner_pages_exclude_delivery_material_and_enforce_strict_order() {
+        let path = arkret_schema_conformance::default_spec_artifacts_dir()
+            .unwrap()
+            .join("fixtures/invite-locator-list-fixture.json");
+        let fixture: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let cases = fixture["schema_validation_cases"].as_array().unwrap();
+        assert!(!cases.is_empty());
+        let valid = |value| {
+            serde_json::from_value::<super::InviteLocatorListResponseBody>(value)
+                .is_ok_and(|page| page.validate(64).is_ok())
+        };
+        for case in cases {
+            assert_eq!(
+                valid(case["instance"].clone()),
+                case["expect_valid"].as_bool().unwrap(),
+                "{}",
+                case["case_id"]
+            );
+        }
+        let mut page = cases
+            .iter()
+            .find(|case| case["case_id"] == "active_metadata")
+            .unwrap()["instance"]
+            .clone();
+        let first = page["locators"][0].clone();
+        page["locators"].as_array_mut().unwrap().push(first);
+        assert!(!valid(page.clone()));
+        page["locators"][1]["locator_id"] =
+            serde_json::json!("ak:invite_locator:01964137-0000-7000-8000-000000000002");
+        assert!(valid(page.clone()));
+        page["locators"].as_array_mut().unwrap().reverse();
+        assert!(!valid(page));
+    }
 
     #[test]
     fn resolver_requires_the_exact_signed_original() {

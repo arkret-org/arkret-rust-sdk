@@ -932,7 +932,8 @@ fn the_events_trace_refuses_a_frame_after_a_terminal_one() {
     .unwrap();
     trace.push(&dropped).unwrap();
     assert!(trace.is_terminal());
-    assert_eq!(trace.resume_cursor(), Some("ak:cursor:abc"));
+    assert_eq!(dropped.cursor.as_deref(), Some("ak:cursor:abc"));
+    assert_eq!(trace.resume_cursor(), None);
 
     let heartbeat =
         CommittedEventSubscribeFrame::from_ndjson_line(&json!({"kind": "heartbeat"}).to_string())

@@ -7,7 +7,21 @@ use serde::{Deserialize, Serialize};
 
 use crate::objects::direct_conversation::DirectConversationFoundingAuthorityEvidence;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Only the covered Event ID can differ within one founding Device cut.
+pub fn same_founding_device_authority(
+    first: &AccountDeviceHistoricalSignerFact,
+    other: &AccountDeviceHistoricalSignerFact,
+) -> bool {
+    first.actor == other.actor
+        && first.device_id == other.device_id
+        && first.verification_method == other.verification_method
+        && first.endpoint_bundle_id == other.endpoint_bundle_id
+        && first.key == other.key
+        && first.accepted_at == other.accepted_at
+}
+
+/// One authorization version covers the four ordered founding originals.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FoundingUnitDeviceAuthorization {
     pub event_ids: [arkret_wire::EventId; 4],
@@ -31,60 +45,74 @@ pub struct FoundingUnitDeviceEvidence {
 }
 
 impl FoundingUnitDeviceEvidence {
-    pub fn from_first(
-        first: ForwardAccountDeviceSignerEvidence,
-        event_ids: [arkret_wire::EventId; 4],
+    /// Extend the checked first producer's authorization to the frozen unit.
+    /// All slots must subsequently pass the common method and bundle checks.
+    pub fn from_origin(
+        source: ForwardAccountDeviceSignerEvidence,
+        unit: &DirectConversationFoundingUnitSubmission,
     ) -> Result<Self> {
-        let a = first.event_authorization;
-        if first.service_resolution_index != 0 || a.event_id != event_ids[0] {
+        let auth = source.event_authorization;
+        let event_ids = unit
+            .events
+            .each_ref()
+            .map(|item| item.event.event_id.clone());
+        if auth.event_id != event_ids[0] || source.service_resolution_index != 0 {
             return Err(WireError::Protocol(
-                "invalid Direct first authorization".into(),
+                "invalid founding authorization origin".into(),
             ));
         }
         Ok(Self {
-            endpoint_liveness_attestation: first.endpoint_liveness_attestation,
+            endpoint_liveness_attestation: source.endpoint_liveness_attestation,
             service_resolution_index: 0,
             founding_unit_device_authorization: FoundingUnitDeviceAuthorization {
                 event_ids,
-                verification_method: a.verification_method,
-                destination_service_id: a.destination_service_id,
-                forward_body_digest: a.forward_body_digest,
-                authorization_ref: a.authorization_ref,
-                revision: a.revision,
-                governance_generation: a.governance_generation,
-                accepted_at: a.accepted_at,
+                verification_method: auth.verification_method,
+                destination_service_id: auth.destination_service_id,
+                forward_body_digest: auth.forward_body_digest,
+                authorization_ref: auth.authorization_ref,
+                revision: auth.revision,
+                governance_generation: auth.governance_generation,
+                accepted_at: auth.accepted_at,
             },
         })
     }
 
-    pub fn for_event(&self, index: usize) -> Result<ForwardAccountDeviceSignerEvidence> {
-        let a = &self.founding_unit_device_authorization;
+    /// Project a checked slot for the ordinary per-Event verification path.
+    /// The wire request and retry identity always carry the complete unit.
+    pub fn for_slot(
+        &self,
+        slot: usize,
+        id: &arkret_wire::EventId,
+    ) -> Result<ForwardAccountDeviceSignerEvidence> {
+        let auth = &self.founding_unit_device_authorization;
         if self.service_resolution_index != 0
-            || a.event_ids
+            || self
+                .endpoint_liveness_attestation
+                .owner_transfer_acceptance_intent_digest
+                .is_some()
+            || auth.event_ids.get(slot) != Some(id)
+            || auth
+                .event_ids
                 .iter()
                 .enumerate()
-                .any(|(i, id)| a.event_ids[..i].contains(id))
+                .any(|(i, event)| auth.event_ids[..i].contains(event))
         {
             return Err(WireError::Protocol(
-                "invalid Direct authorization dictionary or IDs".into(),
+                "invalid founding Device slot or attestation".into(),
             ));
         }
         Ok(ForwardAccountDeviceSignerEvidence {
             endpoint_liveness_attestation: self.endpoint_liveness_attestation.clone(),
-            service_resolution_index: self.service_resolution_index,
+            service_resolution_index: 0,
             event_authorization: arkret_models_identity::AccountDeviceEventAuthorization {
-                event_id: a
-                    .event_ids
-                    .get(index)
-                    .ok_or_else(|| WireError::Protocol("invalid Direct event index".into()))?
-                    .clone(),
-                verification_method: a.verification_method.clone(),
-                destination_service_id: a.destination_service_id.clone(),
-                forward_body_digest: a.forward_body_digest.clone(),
-                authorization_ref: a.authorization_ref.clone(),
-                revision: a.revision.clone(),
-                governance_generation: a.governance_generation,
-                accepted_at: a.accepted_at,
+                event_id: id.clone(),
+                verification_method: auth.verification_method.clone(),
+                destination_service_id: auth.destination_service_id.clone(),
+                forward_body_digest: auth.forward_body_digest.clone(),
+                authorization_ref: auth.authorization_ref.clone(),
+                revision: auth.revision.clone(),
+                governance_generation: auth.governance_generation,
+                accepted_at: auth.accepted_at,
             },
         })
     }
@@ -156,7 +184,7 @@ fn deserialize_direct_resolutions<'de, D: serde::Deserializer<'de>>(
     Ok(rows)
 }
 
-/// Freeze the request before attaching the shared Device authorization.
+/// Freeze the request before binding the ordered founding authorization.
 /// Neither the transport key nor a placeholder signature participates.
 pub fn direct_founding_device_forward_body_digest(
     unit: &DirectConversationFoundingHttpBody,
@@ -251,9 +279,8 @@ impl DirectConversationFoundingForward {
             let device = self
                 .producer_device_evidence
                 .as_ref()
-                .map(|unit| unit.for_event(index))
+                .map(|evidence| evidence.for_slot(index, &event.event_id))
                 .transpose()?;
-            let device = device.as_ref();
             if event.executed_by.is_some() || event.applet_id.is_some() {
                 return Err(invalid());
             }
@@ -262,7 +289,7 @@ impl DirectConversationFoundingForward {
                 event,
                 self.producer_agent_evidence.as_ref(),
             )?;
-            let producer = validate_producer_device_evidence_presence(event, device)?;
+            let producer = validate_producer_device_evidence_presence(event, device.as_ref())?;
             match (device, &self.producer_agent_evidence, producer) {
                 (Some(device), None, Some(_signer)) => {
                     let attestation = &device.endpoint_liveness_attestation;
@@ -300,41 +327,43 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
     pub fn validate(&self) -> Result<()> {
         let forward = &self.direct_conversation_founding_forward;
         forward.validate()?;
-        let mut ids = Vec::with_capacity(4);
+        let mut ids = Vec::with_capacity(1);
         if let Some(evidence) = &forward.producer_device_evidence {
             validate_forward_resolution_order(
                 std::iter::once(evidence.service_resolution_index),
                 &self.service_resolutions,
             )?;
-            let digest = authority_forward_body_digest(&self.http_body())?;
-            for index in 0..4 {
-                let device = evidence.for_event(index)?;
-                let signer = forward.unit.events[index]
-                    .event
-                    .account_device_producer()?
-                    .ok_or_else(|| {
-                        WireError::Protocol("missing direct founding device signer".into())
-                    })?;
-                let bundle_id = &evidence.endpoint_liveness_attestation.endpoint_bundle_id;
-                let entry = self
-                    .endpoint_auth_bundles
-                    .iter()
-                    .find(|entry| &entry.endpoint_bundle_id == bundle_id)
-                    .ok_or_else(|| {
-                        WireError::Protocol("missing direct founding device endpoint bundle".into())
-                    })?;
-                device.validate_bundle_binding(
-                    entry,
-                    &signer.account_id,
-                    &signer.device_id,
-                    &self.service_resolutions,
-                )?;
-                let source = &device.event_authorization;
-                if source.forward_body_digest != digest {
-                    return Err(WireError::Protocol("direct founding evidence does not bind its original authorization and complete forwarding request".into()));
-                }
-                ids.push(bundle_id);
+            if evidence
+                .founding_unit_device_authorization
+                .forward_body_digest
+                != authority_forward_body_digest(&self.http_body())?
+            {
+                return Err(WireError::Protocol(
+                    "founding authorization does not bind its complete forwarding request".into(),
+                ));
             }
+            let bundle_id = &evidence.endpoint_liveness_attestation.endpoint_bundle_id;
+            let entry = self
+                .endpoint_auth_bundles
+                .iter()
+                .find(|entry| &entry.endpoint_bundle_id == bundle_id)
+                .ok_or_else(|| {
+                    WireError::Protocol("missing direct founding device endpoint bundle".into())
+                })?;
+            for (index, item) in forward.unit.events.iter().enumerate() {
+                let signer = item.event.account_device_producer()?.ok_or_else(|| {
+                    WireError::Protocol("missing direct founding device signer".into())
+                })?;
+                evidence
+                    .for_slot(index, &item.event.event_id)?
+                    .validate_bundle_binding(
+                        entry,
+                        &signer.account_id,
+                        &signer.device_id,
+                        &self.service_resolutions,
+                    )?;
+            }
+            ids.push(bundle_id);
         } else if let Some(agent) = &forward.producer_agent_evidence {
             if !self.service_resolutions.is_empty() {
                 return Err(WireError::Protocol(
@@ -362,8 +391,26 @@ impl DirectConversationFoundingFederationSubmission {
             .each_ref()
             .map(|item| &item.event_submission);
         validate_direct_conversation_event_order(&events.map(Clone::clone))?;
+        let first = self.committed_events[0]
+            .producer_signer_fact
+            .as_ref()
+            .and_then(HistoricalProducerSignerFact::as_account_device);
         for item in &self.committed_events {
             item.validate()?;
+            match (
+                first,
+                item.producer_signer_fact
+                    .as_ref()
+                    .and_then(HistoricalProducerSignerFact::as_account_device),
+            ) {
+                (Some(a), Some(b)) if same_founding_device_authority(a, b) => {}
+                (None, None) => {}
+                _ => {
+                    return Err(WireError::Protocol(
+                        "mixed founding Device authority".into(),
+                    ));
+                }
+            }
         }
         self.founding_authority_evidence.validate()?;
         if !self.committed_events.windows(2).all(|pair| {
