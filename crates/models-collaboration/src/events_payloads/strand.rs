@@ -228,20 +228,17 @@ impl StrandPatchPayload {
                 "incomplete Sidecar audience evidence".into(),
             ));
         }
-        self.patch.validate()?;
+        validate_patch_semantic_safety(&self.patch)?;
         for (path, op) in self.patch.iter() {
             let root = path.split('.').next().unwrap_or(path);
             if !(matches!(
                 root,
-                "schema_refs"
-                    | "agent_participation"
-                    | "metadata"
-                    | "encrypted_metadata"
-                    | "content"
-                    | "encrypted_content"
+                "schema_refs" | "agent_participation" | "metadata" | "content"
             ) || matches!(
                 path.as_str(),
                 "topic"
+                    | "encrypted_metadata"
+                    | "encrypted_content"
                     | "chat_rank"
                     | "tracks.synthesis.content"
                     | "tracks.synthesis.encrypted_content"
@@ -250,6 +247,13 @@ impl StrandPatchPayload {
                 return Err(WireError::Protocol(format!(
                     "Strand update patch path is forbidden: {path}"
                 )));
+            }
+            if arkret_wire::forbidden_wire::forbidden_patch_entry(
+                &arkret_wire::EventKind::StrandUpdate,
+                path,
+                &serde_json::to_value(op).map_err(|e| WireError::Protocol(e.to_string()))?,
+            ) {
+                return Err(WireError::Protocol("schema_violation".into()));
             }
             if matches!(path.as_str(), "content" | "tracks.synthesis.content")
                 && let Some(value) = op.value()

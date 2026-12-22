@@ -84,7 +84,6 @@ impl Client {
         let mut result = RealmOrganizationRelationshipList {
             realm_id: realm_id.clone(),
             relationships: Vec::new(),
-            declared_organization_hint_ids: Vec::new(),
         };
         let mut seen = std::collections::BTreeSet::new();
         let mut cursor: Option<Cursor> = None;
@@ -105,8 +104,6 @@ impl Client {
                 .relationships
                 .len()
                 .saturating_add(page.relationships.len())
-                .saturating_add(result.declared_organization_hint_ids.len())
-                .saturating_add(page.declared_organization_hint_ids.len())
                 > MAX_AGGREGATE_ENTRIES
             {
                 return Err(Error::Protocol(
@@ -114,10 +111,15 @@ impl Client {
                 ));
             }
             // The authenticated path is the sole Realm binding for this page.
+            if let (Some(last), Some(first)) =
+                (result.relationships.last(), page.relationships.first())
+                && last.ordering_key() >= first.ordering_key()
+            {
+                return Err(Error::Protocol(
+                    "Realm organization page order regressed".into(),
+                ));
+            }
             result.relationships.extend(page.relationships);
-            result
-                .declared_organization_hint_ids
-                .extend(page.declared_organization_hint_ids);
             let Some(next) = page.next_cursor else { break };
             if !seen.insert(next.clone()) {
                 return Err(Error::Protocol(

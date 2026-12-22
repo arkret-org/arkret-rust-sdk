@@ -720,7 +720,6 @@ const RESPONSES_200_DE0B683D6C5E: &[HttpResponseDescriptor] = &[
 // - ak.self.device_messages.read.list.v1
 // - ak.self.read_cursor.read.list.v1
 // - ak.self.realm_link.read.list.v1
-// - ak.self.realm_organization.read.list.v1
 // - ak.self.sidecar.read.list.v1
 // - ak.self.space.read.list.v1
 // - ak.self.strand.read.list.v1
@@ -747,6 +746,7 @@ const RESPONSES_200_E26CBF9D92F2: &[HttpResponseDescriptor] = &[
 
 // Used by:
 // - ak.self.agent.action_request.read.list.v1
+// - ak.self.realm_organization.read.list.v1
 // - ak.self.realm_stream.read.list.v1
 const RESPONSES_200_E6376EC3D847: &[HttpResponseDescriptor] = &[
     ok_empty(200),
@@ -1202,7 +1202,7 @@ impl ServiceOperationId {
             Self::SelfRealmJoinCommandPrepareV1 => RESPONSES_200_4D43AA2F6F0D,
             Self::SelfRealmJoinReadPreviewV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfRealmLinkReadListV1 => RESPONSES_200_E26CBF9D92F2,
-            Self::SelfRealmOrganizationReadListV1 => RESPONSES_200_E26CBF9D92F2,
+            Self::SelfRealmOrganizationReadListV1 => RESPONSES_200_E6376EC3D847,
             Self::SelfRealmStateSnapshotHeadReadResolveV1 => RESPONSES_200_FE702134D355,
             Self::SelfRealmStateSnapshotResourceGetV1 => RESPONSES_200_B6FA66FCDFEC,
             Self::SelfRealmStreamReadListV1 => RESPONSES_200_E6376EC3D847,

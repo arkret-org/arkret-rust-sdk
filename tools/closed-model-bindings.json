@@ -4735,14 +4735,6 @@
                   "#[serde(default)]"
                 ]
               },
-              "declared_organization_hint_ids": {
-                "name": "declared_organization_hint_ids",
-                "visibility": "pub",
-                "type": "Vec<DidCoreId>",
-                "attributes": [
-                  "#[serde(default)]"
-                ]
-              },
               "next_cursor": {
                 "name": "next_cursor",
                 "visibility": "pub",

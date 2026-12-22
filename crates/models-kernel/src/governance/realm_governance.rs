@@ -451,7 +451,6 @@ pub struct RealmLinkList {
 pub struct RealmOrganizationRelationshipList {
     pub realm_id: RealmId,
     pub relationships: Vec<RealmOrganizationRelationshipView>,
-    pub declared_organization_hint_ids: Vec<DidCoreId>,
 }
 
 impl RealmLinkPage {
@@ -470,10 +469,43 @@ impl RealmLinkPage {
     }
 }
 
+impl RealmOrganizationRelationshipView {
+    pub fn ordering_key(&self) -> (&str, &str) {
+        (self.organization_id.as_str(), self.relationship.as_str())
+    }
+}
+
+impl RealmOrganizationRelationshipList {
+    pub fn owning_organization_ids(&self) -> Vec<DidCoreId> {
+        let mut ids: Vec<_> = self
+            .relationships
+            .iter()
+            .filter(|row| {
+                row.relationship == RealmOrganizationRelationship::Owner
+                    && row.status == RealmOrganizationStatus::Active
+                    && row.lifecycle_phase == RealmOrganizationLifecyclePhase::VerifiedActive
+            })
+            .map(|row| row.organization_id.clone())
+            .collect();
+        ids.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+        ids.dedup();
+        ids
+    }
+}
+
 impl RealmOrganizationRelationshipPage {
     pub fn validate(&self) -> Result<()> {
+        if self
+            .relationships
+            .windows(2)
+            .any(|rows| rows[0].ordering_key() >= rows[1].ordering_key())
+        {
+            return Err(WireError::Protocol(
+                "unordered Realm organization relationships".into(),
+            ));
+        }
         validate_navigation_page(
-            self.relationships.len() + self.declared_organization_hint_ids.len(),
+            self.relationships.len(),
             self.has_more,
             self.next_cursor.is_some(),
         )

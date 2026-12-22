@@ -98,6 +98,14 @@ pub struct StrandMetadata {
     pub extra: BTreeMap<String, Value>,
 }
 
+fn validate_metadata_domain(raw: &Value) -> std::result::Result<(), &'static str> {
+    arkret_wire::forbidden_wire::validate_event_payload_forbidden_fields(
+        &arkret_wire::EventKind::StrandCreate,
+        &serde_json::json!({"object":{"metadata":raw}}),
+    )
+    .map_err(|_| "reserved Strand metadata field")
+}
+
 impl StrandMetadata {
     pub fn with_title(title: impl Into<String>) -> Self {
         Self {
@@ -112,6 +120,10 @@ impl Serialize for StrandMetadata {
     where
         S: serde::Serializer,
     {
+        let mut metadata = serde_json::to_value(&self.extra).map_err(serde::ser::Error::custom)?;
+        metadata["fields"] =
+            serde_json::to_value(&self.fields).map_err(serde::ser::Error::custom)?;
+        validate_metadata_domain(&metadata).map_err(serde::ser::Error::custom)?;
         validate_calendar(&self.fields).map_err(serde::ser::Error::custom)?;
         if self.fields.contains_key("chat_rank") {
             return Err(serde::ser::Error::custom(
@@ -160,6 +172,8 @@ impl<'de> Deserialize<'de> for StrandMetadata {
         D: serde::Deserializer<'de>,
     {
         let mut raw = BTreeMap::<String, Value>::deserialize(deserializer)?;
+        validate_metadata_domain(&serde_json::to_value(&raw).map_err(serde::de::Error::custom)?)
+            .map_err(serde::de::Error::custom)?;
         if let Some(key) = STRAND_METADATA_FORBIDDEN_KEYS
             .iter()
             .find(|key| raw.contains_key(**key))
@@ -222,6 +236,7 @@ pub struct SidecarExchangeRef {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(remote = "Self")]
 pub struct MessageMetadata {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub fields: BTreeMap<String, Value>,
@@ -239,6 +254,54 @@ pub struct MessageMetadata {
     pub sidecar_exchange_ref: Option<SidecarExchangeRef>,
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
+}
+
+fn validate_message_metadata_domain(raw: &Value) -> std::result::Result<(), &'static str> {
+    if arkret_wire::forbidden_wire::forbidden_wire_violation(
+        "schema_instance",
+        "message.schema.json#/$defs/message_metadata",
+        raw,
+    )
+    .is_some()
+    {
+        return Err("misplaced Sidecar binding in Message metadata");
+    }
+    Ok(())
+}
+
+impl Serialize for MessageMetadata {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        if ["fields", "sidecar_exchange_binding", "sidecar_exchange_ref"]
+            .iter()
+            .any(|key| self.extra.contains_key(*key))
+        {
+            return Err(serde::ser::Error::custom(
+                "duplicate Message metadata member",
+            ));
+        }
+        if let Some(binding) = &self.sidecar_exchange_binding {
+            binding
+                .validate_shape()
+                .map_err(serde::ser::Error::custom)?;
+        }
+        let raw = Self::serialize(self, serde_json::value::Serializer)
+            .map_err(serde::ser::Error::custom)?;
+        validate_message_metadata_domain(&raw).map_err(serde::ser::Error::custom)?;
+        raw.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for MessageMetadata {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let raw = Value::deserialize(deserializer)?;
+        validate_message_metadata_domain(&raw).map_err(serde::de::Error::custom)?;
+        Self::deserialize(raw).map_err(serde::de::Error::custom)
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -724,4 +787,47 @@ fn validate_calendar(fields: &BTreeMap<String, Value>) -> serde_json::Result<()>
         let _: super::productivity::CalendarEventFields = serde_json::from_value(calendar.clone())?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod metadata_scope_tests {
+    use serde_json::json;
+
+    use super::{MessageMetadata, StrandMetadata};
+
+    #[test]
+    fn authenticated_metadata_applies_the_same_reserved_names_as_plaintext() {
+        let mut metadata = MessageMetadata::default();
+        metadata
+            .fields
+            .insert("sidecar_exchange_binding".into(), json!({}));
+        assert!(serde_json::to_value(&metadata).is_err());
+        metadata.fields.clear();
+        metadata.fields.insert("jira_status".into(), json!("ready"));
+        assert_eq!(
+            serde_json::to_value(&metadata).unwrap()["fields"]["jira_status"],
+            "ready"
+        );
+        assert!(
+            serde_json::from_value::<MessageMetadata>(json!({
+                "fields":{"sidecar_exchange_binding":{}}
+            }))
+            .is_err()
+        );
+        for key in [
+            "stage_note",
+            "stage_reason",
+            "stage_comment",
+            "stage_explanation",
+            "sidecar_exchange_binding",
+        ] {
+            assert!(
+                serde_json::from_value::<StrandMetadata>(json!({"fields":{(key):"x"}})).is_err(),
+                "{key}"
+            );
+        }
+        let ordinary = json!({"fields":{"jira_status":"stage_note","data_type":"text"}});
+        let metadata: MessageMetadata = serde_json::from_value(ordinary.clone()).unwrap();
+        assert_eq!(serde_json::to_value(metadata).unwrap(), ordinary);
+    }
 }

@@ -68,7 +68,8 @@ impl SpacePatchPayload {
                     | "fields"
                     | "avatar_blob_ref"
                     | "encrypted_metadata"
-            ) || reducer_managed_patch_reason("space", path).is_some()
+            ) || path.starts_with("encrypted_metadata.")
+                || reducer_managed_patch_reason("space", path).is_some()
                 || forbidden_wire::forbidden_patch_entry(
                     &arkret_wire::EventKind::SpaceUpdate,
                     path,

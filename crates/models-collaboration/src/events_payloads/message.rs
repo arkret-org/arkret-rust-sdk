@@ -8,7 +8,7 @@ use arkret_models_crypto::{
     EncryptedAttachment, EncryptedEnvelope, MlsEncryptedPayload, MlsPayloadType, PlainPayload,
     ProtectedPayload,
 };
-use arkret_wire::{EventId, Result, StrandId, WireError};
+use arkret_wire::{EventId, Result, StrandId, WireError, forbidden_wire};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -131,8 +131,35 @@ pub struct ContentBlock {
     pub body: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<ContentBlock>,
-    #[serde(flatten)]
+    #[serde(flatten, serialize_with = "serialize_block_extensions")]
     pub extra: BTreeMap<String, Value>,
+}
+
+fn validate_block_extensions(
+    extra: &BTreeMap<String, Value>,
+) -> std::result::Result<(), &'static str> {
+    if extra.is_empty() {
+        return Ok(());
+    }
+    let raw = serde_json::to_value(extra).map_err(|_| "invalid content block extensions")?;
+    if forbidden_wire::forbidden_wire_violation(
+        "schema_instance",
+        "message.schema.json#/$defs/content_block",
+        &raw,
+    )
+    .is_some()
+    {
+        return Err("reserved binding in content block");
+    }
+    Ok(())
+}
+
+fn serialize_block_extensions<S: serde::Serializer>(
+    extra: &BTreeMap<String, Value>,
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    validate_block_extensions(extra).map_err(serde::ser::Error::custom)?;
+    extra.serialize(serializer)
 }
 
 impl<'de> Deserialize<'de> for ContentBlock {
@@ -152,6 +179,7 @@ impl<'de> Deserialize<'de> for ContentBlock {
             extra: BTreeMap<String, Value>,
         }
         let wire = WireBlock::deserialize(deserializer)?;
+        validate_block_extensions(&wire.extra).map_err(serde::de::Error::custom)?;
         if wire.parts.is_some() != (wire.kind == ContentBlockKind::Composite) {
             return Err(serde::de::Error::custom(
                 "only composite content requires parts",

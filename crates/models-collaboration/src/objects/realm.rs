@@ -10,6 +10,18 @@ use arkret_wire::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+fn deserialize_owner_ids<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<arkret_canonical::OptionalField<Vec<DidCoreId>>, D::Error> {
+    let ids = Vec::<DidCoreId>::deserialize(d)?;
+    if ids.is_empty() || ids.windows(2).any(|w| w[0].as_str() >= w[1].as_str()) {
+        return Err(serde::de::Error::custom(
+            "expected nonempty strictly ordered Realm owners",
+        ));
+    }
+    Ok(ids.into())
+}
+
 pub const PRINCIPAL_CONTROL_PURPOSE: &str = "principal_control";
 
 /// Current Realm business projection. Commit ordering, finality, and Station
@@ -33,6 +45,7 @@ pub struct Realm {
         default,
         skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
     )]
+    #[serde(deserialize_with = "deserialize_owner_ids")]
     pub owning_organization_ids: arkret_canonical::OptionalField<Vec<DidCoreId>>,
 
     #[serde(

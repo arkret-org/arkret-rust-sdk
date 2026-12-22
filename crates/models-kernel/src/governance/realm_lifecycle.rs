@@ -209,7 +209,7 @@ pub enum AssetDownloadMode {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AssetPlaintextMetadata {
     SizeBucket,
@@ -222,8 +222,10 @@ pub enum AssetPlaintextMetadata {
 #[serde(deny_unknown_fields)]
 pub struct RealmAssetPrivacyPolicyValue {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub download_mode: Option<AssetDownloadMode>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "deserialize_allowed_modes")]
     pub allowed_modes: Vec<AssetDownloadMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -231,16 +233,63 @@ pub struct RealmAssetPrivacyPolicyValue {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub direct_download_allowed: Option<bool>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub upload_ids: Vec<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub download_proxy_ids: Vec<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub ohttp_gateway_ids: Vec<DidCoreId>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub max_plaintext_metadata: Vec<AssetPlaintextMetadata>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_policy_list"
+    )]
+    pub upload_ids: Option<Vec<DidCoreId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_policy_list"
+    )]
+    pub download_proxy_ids: Option<Vec<DidCoreId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_policy_list"
+    )]
+    pub ohttp_gateway_ids: Option<Vec<DidCoreId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_policy_list"
+    )]
+    pub max_plaintext_metadata: Option<Vec<AssetPlaintextMetadata>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub client_digest_check_required: Option<bool>,
+}
+
+fn deserialize_policy_list<'de, D, T>(d: D) -> std::result::Result<Option<Vec<T>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de> + Eq + std::hash::Hash,
+{
+    let values = Vec::<T>::deserialize(d)?;
+    let unique = values.iter().collect::<std::collections::HashSet<_>>();
+    if unique.len() != values.len() {
+        return Err(serde::de::Error::custom("duplicate policy list member"));
+    }
+    Ok(Some(values))
+}
+
+fn deserialize_allowed_modes<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Vec<AssetDownloadMode>, D::Error> {
+    let modes = Vec::<AssetDownloadMode>::deserialize(d)?;
+    if modes.is_empty()
+        || modes
+            .iter()
+            .enumerate()
+            .any(|(i, m)| modes[..i].contains(m))
+    {
+        return Err(serde::de::Error::custom(
+            "expected nonempty unique download modes",
+        ));
+    }
+    Ok(modes)
 }
 
 impl RealmAssetPrivacyPolicyValue {
@@ -248,6 +297,11 @@ impl RealmAssetPrivacyPolicyValue {
     pub fn permits_direct_download(&self) -> bool {
         self.routing_unlinkability_required != Some(true)
             && self.direct_download_allowed == Some(true)
+            && (self.allowed_modes.is_empty()
+                || (self.allowed_modes.contains(&AssetDownloadMode::Direct)
+                    && self
+                        .download_mode
+                        .is_none_or(|mode| self.allowed_modes.contains(&mode))))
     }
 }
 
@@ -255,7 +309,45 @@ impl RealmAssetPrivacyPolicyValue {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmAssetPrivacyPolicyPayload {
+    #[serde(
+        deserialize_with = "deserialize_policy_write",
+        serialize_with = "serialize_policy_write"
+    )]
     pub value: RealmAssetPrivacyPolicyValue,
+}
+
+fn serialize_policy_write<S: serde::Serializer>(
+    value: &RealmAssetPrivacyPolicyValue,
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    let raw = serde_json::to_value(value).map_err(serde::ser::Error::custom)?;
+    deserialize_policy_write(raw.clone()).map_err(serde::ser::Error::custom)?;
+    raw.serialize(serializer)
+}
+
+fn deserialize_policy_write<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<RealmAssetPrivacyPolicyValue, D::Error> {
+    let raw = Value::deserialize(d)?;
+    if raw.as_object().is_none_or(|map| map.is_empty()) {
+        return Err(serde::de::Error::custom("empty asset privacy policy"));
+    }
+    let policy: RealmAssetPrivacyPolicyValue =
+        serde_json::from_value(raw).map_err(serde::de::Error::custom)?;
+    let direct = policy.direct_download_allowed == Some(true);
+    let modes = &policy.allowed_modes;
+    if (direct && !policy.permits_direct_download())
+        || (!direct
+            && (policy.download_mode == Some(AssetDownloadMode::Direct)
+                || modes.contains(&AssetDownloadMode::Direct)))
+        || (!modes.is_empty()
+            && policy
+                .download_mode
+                .is_some_and(|mode| !modes.contains(&mode)))
+    {
+        return Err(serde::de::Error::custom("conflicting asset privacy policy"));
+    }
+    Ok(policy)
 }
 
 pub fn deserialize_realm_schema_refs<'de, D>(
@@ -448,6 +540,68 @@ mod history_presence_contract_tests {
         assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
         assert!(
             serde_json::from_value::<HistoryAccessPayload>(json!({"to":"since_join"})).is_err()
+        );
+    }
+}
+
+#[cfg(test)]
+mod asset_mode_tests {
+    use super::*;
+
+    #[test]
+    fn policy_lists_preserve_explicit_empty_values() {
+        for field in [
+            "upload_ids",
+            "download_proxy_ids",
+            "ohttp_gateway_ids",
+            "max_plaintext_metadata",
+        ] {
+            let raw = serde_json::json!({"value":{(field):[]}});
+            let parsed: RealmAssetPrivacyPolicyPayload =
+                serde_json::from_value(raw.clone()).unwrap();
+            assert_eq!(serde_json::to_value(parsed).unwrap(), raw);
+        }
+        for value in [
+            serde_json::json!({"download_mode":null}),
+            serde_json::json!({"client_digest_check_required":null}),
+            serde_json::json!({"max_plaintext_metadata":["size_bucket","size_bucket"]}),
+        ] {
+            assert!(
+                serde_json::from_value::<RealmAssetPrivacyPolicyPayload>(
+                    serde_json::json!({"value":value})
+                )
+                .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn explicit_permission_is_bounded_by_modes_and_routing() {
+        for (value, allowed) in [
+            (serde_json::json!({"direct_download_allowed": true}), true),
+            (
+                serde_json::json!({"direct_download_allowed": true, "allowed_modes": ["provider_proxy"]}),
+                false,
+            ),
+            (
+                serde_json::json!({"direct_download_allowed": true, "routing_unlinkability_required": true}),
+                false,
+            ),
+            (
+                serde_json::json!({"direct_download_allowed": true, "allowed_modes": ["direct", "provider_proxy"], "download_mode": "provider_proxy"}),
+                true,
+            ),
+        ] {
+            let policy: RealmAssetPrivacyPolicyValue =
+                serde_json::from_value(value.clone()).unwrap();
+            assert_eq!(policy.permits_direct_download(), allowed);
+            assert_eq!(serde_json::to_value(policy).unwrap(), value);
+        }
+        assert!(
+            serde_json::from_value::<RealmAssetPrivacyPolicyValue>(
+                serde_json::json!({"allowed_modes": []})
+            )
+            .is_err()
         );
     }
 }

@@ -21,6 +21,19 @@ pub fn forbidden_patch_entry(kind: &crate::EventKind, path: &str, operation: &Va
         .trim_start_matches("./")
         .trim_start_matches("schemas/");
     FORBIDDEN_WIRE_FIELDS.iter().any(|entry| {
+        if entry.match_kind == "field"
+            && entry.rejection_level == "hard_reject"
+            && entry.selectors.iter().any(|s| {
+                s.schema_ref == schema
+                    && s.instance_pointer == "/patch"
+                    && s.match_kind == "descendants"
+            })
+        {
+            return path
+                .split('.')
+                .any(|part| entry.match_values.contains(&part))
+                || matches_entry(operation, entry, true, None);
+        }
         entry.rejection_level == "hard_reject"
             && entry.selectors.iter().any(|selector| {
                 selector.schema_ref == schema
@@ -52,6 +65,18 @@ pub fn forbidden_wire_violation(
                 kind_matches
                     && (selector.schema_ref == "*" || selector.schema_ref == schema_ref)
                     && at_pointer(value, selector.instance_pointer, &|root| {
+                        if selector.instance_pointer == "/patch"
+                            && selector.match_kind == "descendants"
+                            && entry.match_kind == "field"
+                            && root.as_object().is_some_and(|map| {
+                                map.keys().any(|key| {
+                                    key.split('.')
+                                        .any(|part| entry.match_values.contains(&part))
+                                })
+                            })
+                        {
+                            return true;
+                        }
                         if selector.match_kind == "patch" {
                             matches!(entry.match_kind, "field" | "path")
                                 && entry
@@ -243,6 +268,31 @@ mod tests {
                 .is_err()
             );
         }
+    }
+
+    #[test]
+    fn strand_patch_rejects_private_bindings_and_stage_explanations() {
+        for path in [
+            "metadata.fields.stage_comment",
+            "metadata.fields.stage_explanation",
+            "metadata.fields.sidecar_exchange_binding",
+        ] {
+            assert!(forbidden_patch_entry(
+                &crate::EventKind::StrandUpdate,
+                path,
+                &json!("value")
+            ));
+        }
+        assert!(forbidden_patch_entry(
+            &crate::EventKind::StrandUpdate,
+            "metadata",
+            &json!({"$op":"set","value":{"sidecar_exchange_binding":{}}})
+        ));
+        assert!(!forbidden_patch_entry(
+            &crate::EventKind::StrandUpdate,
+            "metadata.fields.jira_status",
+            &json!("stage_comment")
+        ));
     }
 
     #[test]
