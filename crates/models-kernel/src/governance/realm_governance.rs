@@ -274,6 +274,16 @@ pub struct RealmLinkView {
     pub updated_at: Timestamp,
 }
 
+impl RealmLinkView {
+    pub fn ordering_key(&self) -> (&str, &str, &str) {
+        (
+            self.target_realm_id.as_str(),
+            self.link_kind.as_str(),
+            self.realm_id.as_str(),
+        )
+    }
+}
+
 impl RealmLinkList {
     pub fn validate_for_request(
         &self,
@@ -465,7 +475,19 @@ impl RealmLinkPage {
     }
 
     pub fn validate(&self) -> Result<()> {
-        validate_navigation_page(self.links.len(), self.has_more, self.next_cursor.is_some())
+        if self
+            .links
+            .windows(2)
+            .any(|pair| pair[0].ordering_key() >= pair[1].ordering_key())
+        {
+            return Err(WireError::Protocol("unordered Realm links".into()));
+        }
+        validate_navigation_page(
+            self,
+            self.links.len(),
+            self.has_more,
+            self.next_cursor.is_some(),
+        )
     }
 }
 
@@ -505,6 +527,7 @@ impl RealmOrganizationRelationshipPage {
             ));
         }
         validate_navigation_page(
+            self,
             self.relationships.len(),
             self.has_more,
             self.next_cursor.is_some(),
@@ -512,8 +535,18 @@ impl RealmOrganizationRelationshipPage {
     }
 }
 
-fn validate_navigation_page(row_count: usize, has_more: bool, has_cursor: bool) -> Result<()> {
-    if row_count > 500 || has_more != has_cursor || (has_more && row_count == 0) {
+fn validate_navigation_page(
+    page: &impl Serialize,
+    row_count: usize,
+    has_more: bool,
+    has_cursor: bool,
+) -> Result<()> {
+    if row_count > 500
+        || has_more != has_cursor
+        || (has_more && row_count == 0)
+        || arkret_canonical::canonical_json_bytes(page)?.len()
+            > arkret_wire::cursor::MAX_SELF_READ_PAGE_BYTES
+    {
         return Err(WireError::Protocol("invalid Realm navigation page".into()));
     }
     Ok(())

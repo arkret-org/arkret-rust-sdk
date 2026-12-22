@@ -1,7 +1,7 @@
 //! Registered, caller-authorized Realm reads using the shared wire DTOs.
 use arkret_models_kernel::governance::realm_governance::{
     RealmLinkDirection, RealmLinkKind, RealmLinkList, RealmLinkListQuery, RealmLinkPage,
-    RealmOrganizationRelationshipList, RealmOrganizationRelationshipPage,
+    RealmLinkView, RealmOrganizationRelationshipList, RealmOrganizationRelationshipPage,
 };
 use arkret_wire::{Cursor, RealmId, ServiceOperationId as Operation};
 
@@ -25,7 +25,7 @@ impl Client {
             allowed_link_kinds: allow.map(<[RealmLinkKind]>::to_vec),
             ..Default::default()
         };
-        let mut links = Vec::new();
+        let mut links = Vec::<RealmLinkView>::new();
         let mut seen = std::collections::BTreeSet::new();
         loop {
             if seen.len() == MAX_AGGREGATE_PAGES {
@@ -38,6 +38,11 @@ impl Client {
                 return Err(Error::Protocol(
                     "Realm link pagination entry budget exceeded".into(),
                 ));
+            }
+            if let (Some(last), Some(first)) = (links.last(), page.links.first())
+                && last.ordering_key() >= first.ordering_key()
+            {
+                return Err(Error::Protocol("Realm link page order regressed".into()));
             }
             links.extend(page.links);
             let Some(cursor) = page.next_cursor else {
@@ -74,6 +79,13 @@ impl Client {
             typed_query.direction,
             typed_query.allowed_link_kinds.as_deref(),
         )?;
+        if page.links.len() > usize::from(typed_query.limit.unwrap_or(500))
+            || (page.has_more && page.next_cursor == typed_query.cursor)
+        {
+            return Err(Error::Protocol(
+                "invalid Realm link continuation or limit".into(),
+            ));
+        }
         Ok(page)
     }
 

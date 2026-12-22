@@ -104,15 +104,55 @@ async fn links_canonicalize_filters_and_bind_direction_endpoints_and_uniqueness(
     }
 }
 
+#[test]
+fn navigation_checks_order_and_nonempty_continuations() {
+    use arkret_models_kernel::governance::realm_governance::{
+        RealmLinkPage, RealmOrganizationRelationshipPage,
+    };
+    let row = |kind: &str| {
+        json!({"realm_id":REALM,"target_realm_id":OTHER,"link_kind":kind,
+        "status":"active","created_at":"2026-10-20T00:00:00.000Z","updated_at":"2026-10-20T00:00:00.000Z"})
+    };
+    let a = row("governed_by");
+    let b = row("mirror_of");
+    for (links, valid) in [
+        (vec![a.clone(), b.clone()], true),
+        (vec![b, a], false),
+        (vec![], false),
+    ] {
+        let page: RealmLinkPage = serde_json::from_value(
+            json!({"links":links,"has_more":true,"next_cursor":"ak:cursor:e30"}),
+        )
+        .unwrap();
+        assert_eq!(page.validate().is_ok(), valid);
+    }
+    let page: RealmOrganizationRelationshipPage = serde_json::from_value(
+        json!({"relationships":[],"has_more":true,"next_cursor":"ak:cursor:e30"}),
+    )
+    .unwrap();
+    assert!(page.validate().is_err());
+    let end: RealmLinkPage = serde_json::from_value(json!({"links":[],"has_more":false})).unwrap();
+    end.validate().unwrap();
+}
+
 #[tokio::test]
 async fn unending_unique_cursors_stop_at_aggregate_page_budget() {
+    check_link_pages(1024, "page budget exceeded").await;
+}
+
+#[tokio::test]
+async fn duplicate_link_across_pages_fails_before_following_another_cursor() {
+    check_link_pages(2, "page order regressed").await;
+}
+
+async fn check_link_pages(count: u64, expected: &str) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let server = tokio::spawn(async move {
-        for index in 0u64..1024 {
+        for index in 0..count {
             let (mut socket, _) = listener.accept().await.unwrap();
             let mut bytes = Vec::new();
             while !bytes.windows(4).any(|part| part == b"\r\n\r\n") {
@@ -125,10 +165,15 @@ async fn unending_unique_cursors_stop_at_aggregate_page_budget() {
                 "ak:cursor:{}",
                 arkret_canonical::base64url_encode(index.to_be_bytes())
             );
+            let target = if count == 2 {
+                OTHER.to_owned()
+            } else {
+                format!("{}{:04}", &OTHER[..OTHER.len() - 4], index)
+            };
             let body = json!({
                 "has_more": true,
                 "next_cursor": next,
-                "links": [{"realm_id": REALM, "target_realm_id": OTHER,
+                "links": [{"realm_id": REALM, "target_realm_id": target,
                     "link_kind": "governed_by", "status": "active",
                     "created_at": "2026-10-20T00:00:00.000Z", "updated_at": "2026-10-20T00:00:00.000Z"}],
             }).to_string();
@@ -155,7 +200,7 @@ async fn unending_unique_cursors_stop_at_aggregate_page_budget() {
         )
         .await;
     assert!(
-        matches!(result, Err(arkret_http_client::Error::Protocol(message)) if message.contains("page budget exceeded"))
+        matches!(result, Err(arkret_http_client::Error::Protocol(message)) if message.contains(expected))
     );
     server.await.unwrap();
 }
