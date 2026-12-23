@@ -21,6 +21,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 #[cfg_attr(feature = "postgres", diesel(sql_type = diesel::sql_types::Timestamptz))]
 pub struct Timestamp(civil::DateTime);
 
+#[cfg(feature = "conformance-clock")]
+static CLOCK_OFFSET: std::sync::OnceLock<SignedDuration> = std::sync::OnceLock::new();
+
 const UNIX_EPOCH: civil::DateTime = civil::date(1970, 1, 1).at(0, 0, 0, 0);
 
 impl Default for Timestamp {
@@ -34,8 +37,18 @@ impl Timestamp {
     pub const MAX: Self = Self(civil::DateTime::MAX);
     pub const UNIX_EPOCH: Self = Self(UNIX_EPOCH);
 
+    /// Install a fixed UTC offset once at startup in an isolated conformance process.
+    /// This never changes the monotonic clock or the interpretation of wire timestamps.
+    #[cfg(feature = "conformance-clock")]
+    pub fn set_conformance_offset(offset: SignedDuration) -> Result<(), SignedDuration> {
+        CLOCK_OFFSET.set(offset)
+    }
+
     pub fn now() -> Self {
-        crate::canonical::normalize_timestamp_canonical(Self::from_jiff(jiff::Timestamp::now()))
+        let now = jiff::Timestamp::now();
+        #[cfg(feature = "conformance-clock")]
+        let now = now + CLOCK_OFFSET.get().copied().unwrap_or_default();
+        crate::canonical::normalize_timestamp_canonical(Self::from_jiff(now))
     }
 
     pub fn from_jiff(value: jiff::Timestamp) -> Self {
