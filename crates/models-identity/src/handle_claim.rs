@@ -320,7 +320,10 @@ impl HandleClaim {
     ) -> Result<()> {
         self.validate()?;
         if self.status != HandleClaimStatus::Verified
-            || now < self.evaluated_at
+            || !arkret_wire::ProtocolTimeToleranceScenario::HandleStatus
+                .accepts_at(self.evaluated_at, now)
+            || !arkret_wire::ProtocolTimeToleranceScenario::HandleClaim
+                .accepts_at(self.claim.issued_at, now)
             || now >= self.cache_expires_at
             || self.claim.expires_at.is_some_and(|expires| expires <= now)
         {

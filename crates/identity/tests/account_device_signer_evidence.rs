@@ -532,6 +532,20 @@ fn rejection(
 fn complete_signed_root_verifies_current_and_historical_use() {
     let (root, entry, account_id, device_id) = signed_root();
     let attestation = &root.endpoint_liveness_attestation;
+    for (lead_ms, accepted) in [(60_000, true), (60_001, false)] {
+        let cut = attestation.attested_at - SignedDuration::from_millis(lead_ms);
+        assert_eq!(
+            verify_current_account_device_signer_evidence_with_bundle(
+                &root,
+                &entry,
+                &account_id,
+                &device_id,
+                cut
+            )
+            .is_ok(),
+            accepted
+        );
+    }
     verify_current_account_device_signer_evidence_with_bundle(
         &root,
         &entry,

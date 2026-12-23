@@ -246,6 +246,7 @@ fn generate_protocol_time_tolerances(inputs: &SpecInputs) -> Result<String> {
     output.push_str(
         "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n\
 pub enum ProtocolTimeToleranceDirection {\n\
+    NotApplicable,\n\
     FutureOnly,\n\
     PastOnly,\n\
     SymmetricTimestamp,\n\
@@ -276,6 +277,19 @@ pub struct ProtocolTimeToleranceScenarioDescriptor {\n\
     pub scenario_id: &'static str,\n\
     pub tolerance_id: &'static str,\n\
     pub direction: ProtocolTimeToleranceDirection,\n\
+    pub precision_ms: i64,\n\
+    pub phase: &'static str,\n\
+    pub clock: &'static str,\n\
+    pub expiry: &'static str,\n\
+    pub elapsed: &'static str,\n\
+    pub min_delta_ms: Option<i64>,\n\
+    pub min_inclusive: bool,\n\
+    pub max_lifetime_ms: Option<i64>,\n\
+    pub max_elapsed_ms: Option<i64>,\n\
+    pub max_remaining_ms: Option<i64>,\n\
+    pub backdate_ms: Option<i64>,\n\
+    pub default_lifetime_ms: Option<i64>,\n\
+    pub replay_floor_ms: Option<i64>,\n\
     pub comparison: &'static str,\n\
 }\n\n",
     );
@@ -306,12 +320,25 @@ pub struct ProtocolTimeToleranceScenarioDescriptor {\n\
     for scenario in &registry.scenarios {
         writeln!(
             output,
-            "    ProtocolTimeToleranceScenarioDescriptor {{ scenario: ProtocolTimeToleranceScenario::{}, scenario_id: {}, tolerance_id: {}, direction: ProtocolTimeToleranceDirection::{}, comparison: {} }},",
+            "    ProtocolTimeToleranceScenarioDescriptor {{ scenario: ProtocolTimeToleranceScenario::{}, scenario_id: {}, tolerance_id: {}, direction: ProtocolTimeToleranceDirection::{}, comparison: {}, precision_ms: {:?}, phase: {:?}, clock: {:?}, expiry: {:?}, elapsed: {:?}, min_delta_ms: {:?}, min_inclusive: {:?}, max_lifetime_ms: {:?}, max_elapsed_ms: {:?}, max_remaining_ms: {:?}, backdate_ms: {:?}, default_lifetime_ms: {:?}, replay_floor_ms: {:?} }},",
             protocol_time_scenario_variant(&scenario.scenario_id),
             rust_string(&scenario.scenario_id),
             rust_string(&scenario.tolerance_id),
             variant(&scenario.direction, &[]),
-            rust_string(&scenario.comparison)
+            rust_string(&scenario.comparison),
+            scenario.window.precision_ms,
+            scenario.window.phase,
+            scenario.window.clock,
+            scenario.window.expiry,
+            scenario.window.elapsed,
+            scenario.window.min_delta_ms,
+            scenario.window.min_inclusive,
+            scenario.window.max_lifetime_ms,
+            scenario.window.max_elapsed_ms,
+            scenario.window.max_remaining_ms,
+            scenario.window.backdate_ms,
+            scenario.window.default_lifetime_ms,
+            scenario.window.replay_floor_ms,
         )
         .expect("write to String");
     }
@@ -368,7 +395,11 @@ fn validate_protocol_time_tolerances(
         }
         if !matches!(
             scenario.direction.as_str(),
-            "future_only" | "past_only" | "symmetric_timestamp" | "symmetric_not_before_and_expiry"
+            "not_applicable"
+                | "future_only"
+                | "past_only"
+                | "symmetric_timestamp"
+                | "symmetric_not_before_and_expiry"
         ) {
             bail!(
                 "protocol time tolerance scenario {} uses unsupported direction {}",

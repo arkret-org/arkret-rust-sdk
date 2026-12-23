@@ -48,7 +48,12 @@ pub const WEBSOCKET_HARD_MAX_FRAME_BYTES: usize = 1_048_576;
 
 /// Deadline between `challenge` and `authenticate` (§3). Also the maximum
 /// `expires_at - issued_at` of a challenge record.
-pub const WEBSOCKET_AUTHENTICATION_DEADLINE_MS: u64 = 5_000;
+pub const WEBSOCKET_AUTHENTICATION_DEADLINE_MS: u64 =
+    arkret_identifiers::protocol_time_tolerance_scenario_descriptor(
+        arkret_identifiers::ProtocolTimeToleranceScenario::WebsocketChallenge,
+    )
+    .max_elapsed_ms
+    .expect("registered challenge deadline") as u64;
 
 /// Minimum retention of the replay ledger entry and of the consumed challenge
 /// record past its `expires_at` (§3.1), so replay and unknown stay
@@ -720,15 +725,18 @@ impl WebSocketChallengeRecord {
                 > jiff::SignedDuration::from_millis(WEBSOCKET_AUTHENTICATION_DEADLINE_MS as i64)
         {
             return Err(WireError::Protocol(format!(
-                "WebSocket challenge window must be 0..={WEBSOCKET_AUTHENTICATION_DEADLINE_MS}ms"
+                "WebSocket challenge window must be positive and <={WEBSOCKET_AUTHENTICATION_DEADLINE_MS}ms"
             )));
         }
         Ok(())
     }
 
-    /// A challenge is usable while it is unconsumed and `now <= expires_at`.
-    pub fn is_open_at(&self, now: Timestamp) -> bool {
-        !self.consumed && now >= self.issued_at && now <= self.expires_at
+    /// Recheck under the owner lock immediately before consuming the slot.
+    /// Elapsed time must come from the same uninterrupted monotonic clock.
+    pub fn is_open_after(&self, elapsed: std::time::Duration) -> bool {
+        !self.consumed
+            && self.validate().is_ok()
+            && elapsed.as_nanos() < (self.expires_at - self.issued_at).as_nanos() as u128
     }
 }
 

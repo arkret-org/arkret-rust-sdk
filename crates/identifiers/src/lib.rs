@@ -25,6 +25,8 @@ pub use generated::protocol_time_tolerances::{
     protocol_time_tolerance_scenario, protocol_time_tolerance_scenario_descriptor,
 };
 
+mod protocol_clock;
+
 impl ProtocolTimeToleranceScenarioDescriptor {
     /// Registry-selected tolerance magnitude for this scenario.
     pub fn tolerance_ms(self) -> i64 {
@@ -36,16 +38,23 @@ impl ProtocolTimeToleranceScenarioDescriptor {
     /// Whether a timestamp this many milliseconds after verification time is
     /// accepted. Equality at the registered bound is accepted.
     pub fn accepts_future_offset_ms(self, offset_ms: i64) -> bool {
-        offset_ms <= 0
-            || (self.direction != ProtocolTimeToleranceDirection::PastOnly
-                && offset_ms <= self.tolerance_ms())
+        self.direction != ProtocolTimeToleranceDirection::NotApplicable
+            && (offset_ms <= 0
+                || (self.direction != ProtocolTimeToleranceDirection::PastOnly
+                    && offset_ms <= self.tolerance_ms()))
     }
 
     /// Signed clock difference (subject minus verifier), independent of TTL.
     pub fn accepts_signed_offset_ms(self, delta: i64) -> bool {
         let limit = self.tolerance_ms();
         match self.direction {
-            ProtocolTimeToleranceDirection::FutureOnly => delta <= limit,
+            ProtocolTimeToleranceDirection::NotApplicable => false,
+            ProtocolTimeToleranceDirection::FutureOnly => {
+                delta <= limit
+                    && self
+                        .min_delta_ms
+                        .is_none_or(|min| delta > min || (self.min_inclusive && delta == min))
+            }
             ProtocolTimeToleranceDirection::PastOnly => (-limit..=0).contains(&delta),
             ProtocolTimeToleranceDirection::SymmetricTimestamp
             | ProtocolTimeToleranceDirection::SymmetricNotBeforeAndExpiry => {
@@ -57,7 +66,7 @@ impl ProtocolTimeToleranceScenarioDescriptor {
     /// Whether an expiry this many milliseconds before verification time is
     /// accepted. A future-only scenario has no past-expiry grace.
     pub fn accepts_past_expiry_offset_ms(self, offset_ms: i64) -> bool {
-        offset_ms <= 0
+        offset_ms < 0
             || (self.direction == ProtocolTimeToleranceDirection::SymmetricNotBeforeAndExpiry
                 && offset_ms <= self.tolerance_ms())
     }

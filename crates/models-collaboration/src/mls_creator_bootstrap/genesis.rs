@@ -151,7 +151,9 @@ impl MlsCreatorBootstrapGovernanceEvidence {
         self.accepted_create
             .authority_root
             .validate_fresh_at(verified_at)?;
-        if self.genesis_absence.created_at > verified_at {
+        if !arkret_wire::ProtocolTimeToleranceScenario::GenesisAbsence
+            .accepts_at(self.genesis_absence.created_at, verified_at)
+        {
             return Err(WireError::Protocol("creator pin does not bind fresh authority and current evidence at the verified cut".into()));
         }
         if self.canonical_proposal_bytes

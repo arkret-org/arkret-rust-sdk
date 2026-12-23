@@ -527,11 +527,9 @@ impl MlsCreatorBootstrapAuthority {
     }
     fn validate_fresh_at(&self, at: arkret_canonical::Timestamp) -> Result<()> {
         let valid = match self {
-            Self::NativeAudit(b) => {
-                at >= b.current_assertion.signature.created_at
-                    && at < b.current_assertion.expires_at
-            }
-            Self::OwnStation(c) => at >= c.snapshot.created_at,
+            Self::NativeAudit(b) => b.current_assertion.is_fresh_at(at),
+            Self::OwnStation(c) => arkret_wire::ProtocolTimeToleranceScenario::RealmSnapshot
+                .accepts_at(c.snapshot.created_at, at),
         };
         if !valid {
             return Err(WireError::Protocol(

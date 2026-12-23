@@ -9,7 +9,6 @@ use arkret_wire::{
     CurrentState, DetachedObjectSignature, Event, EventKind, Hash, RealmGhostId, RealmId, Result,
     ScopeRef, StreamCommit, StreamCommitAuthorityRef, StreamRef, WireError, WireResourceSelector,
 };
-use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -250,9 +249,11 @@ impl RealmGhostMaterialResponseBody {
             || input.request_digest.as_str() != arkret_canonical::canonical_sha256(request)?
             || &input.requester_actor_id != requester
             || requester.as_account_id().is_none()
-            || input.issued_at > now
-            || input.expires_at <= now
-            || input.expires_at - input.issued_at > SignedDuration::from_secs(60)
+            || !arkret_wire::ProtocolTimeToleranceScenario::RealmGhostMaterial.accepts_window(
+                input.issued_at,
+                input.expires_at,
+                now,
+            )
             || head.stream_ref != stream
         {
             return Err(invalid());

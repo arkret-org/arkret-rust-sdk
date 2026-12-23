@@ -140,10 +140,10 @@ pub fn endpoint_update_key_at(
         .ok_or_else(|| {
             IdentityError::Protocol("endpoint root must be a method-native update key".into())
         })?;
-    let active = log
-        .entries
-        .iter()
-        .take_while(|entry| entry.version_created_at <= at);
+    let active = log.entries.iter().take_while(|entry| {
+        arkret_wire::ProtocolTimeToleranceScenario::DidRotation
+            .accepts_at(entry.version_created_at, at)
+    });
     let mut matched = false;
     for entry in active {
         if entry.parameters.get("deactivated").and_then(Value::as_bool) == Some(true) {

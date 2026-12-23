@@ -11,6 +11,10 @@ fn invalid(message: &str) -> WireError {
 }
 
 impl ConsentPrivateCommand {
+    pub fn is_read_only(&self) -> bool {
+        matches!(self, Self::List(_) | Self::Effects(_))
+    }
+
     pub fn kind(&self) -> &'static str {
         match self {
             Self::List(_) => "list",
@@ -94,10 +98,27 @@ impl ConsentPrivateCommandResponseBody {
 }
 
 impl ConsentPrivateProxyRequestBody {
+    /// Sender-side outstanding window, before transport. A retry retains its original deadline.
+    pub fn validate_for_send(&self, source: &DidCoreId, at: Timestamp) -> Result<()> {
+        self.validate_at(source, at)?;
+        if self.expires_at > at + jiff::SignedDuration::from_secs(30) {
+            return Err(invalid(
+                "private proxy request exceeds the original sending window",
+            ));
+        }
+        Ok(())
+    }
+
     /// Shape and authenticated Source binding only. The receiver must still
     /// verify the holder's accepted inception, tenure, active device and root
     /// in the same private accepting transaction as its operation.
     pub fn validate_at(&self, source: &DidCoreId, at: Timestamp) -> Result<()> {
+        use arkret_wire::ProtocolTimeToleranceScenario as Time;
+        let scenario = if self.command.is_read_only() {
+            Time::ConsentSignedRead
+        } else {
+            Time::ConsentProxyWrite
+        };
         let nonce = arkret_canonical::base64url_decode(&self.nonce)
             .map_err(|_| invalid("private proxy nonce must be canonical Base64URL"))?;
         if nonce.len() < 16
@@ -105,7 +126,9 @@ impl ConsentPrivateProxyRequestBody {
             || arkret_canonical::base64url_encode(&nonce) != self.nonce
             || source != &self.holder_account_id.station_id
             || self.expires_at <= at
-            || self.expires_at > at + jiff::SignedDuration::from_secs(30)
+            || self.expires_at
+                > at + jiff::SignedDuration::from_secs(30)
+                    + jiff::SignedDuration::from_millis(scenario.rule().tolerance_ms())
         {
             return Err(invalid(
                 "private proxy source, nonce or outstanding window mismatch",
@@ -121,6 +144,25 @@ impl ConsentPrivateProxyRequestBody {
 }
 
 impl ConsentPrivateProxyResponseBody {
+    /// For a signed list/effects response on its original, authenticated request.
+    /// An exact write replay must never enter the fresh read path.
+    pub fn validate_read_at(
+        &self,
+        request: &ConsentPrivateProxyRequestBody,
+        at: Timestamp,
+        elapsed: std::time::Duration,
+    ) -> Result<()> {
+        self.validate_for_request(request, at)?;
+        if !request.command.is_read_only()
+            || arkret_wire::ProtocolTimeToleranceScenario::ConsentSignedRead
+                .remaining_ms(self.evaluated_at, self.expires_at, at, elapsed)
+                .is_none()
+        {
+            return Err(invalid("not a fresh Consent read response"));
+        }
+        Ok(())
+    }
+
     /// Transport authentication and the independent current authority anchor
     /// are required in addition to these exact request/response bindings.
     pub fn validate_for_request(
@@ -128,6 +170,12 @@ impl ConsentPrivateProxyResponseBody {
         request: &ConsentPrivateProxyRequestBody,
         at: Timestamp,
     ) -> Result<()> {
+        use arkret_wire::ProtocolTimeToleranceScenario as Time;
+        let scenario = if request.command.is_read_only() {
+            Time::ConsentSignedRead
+        } else {
+            Time::ConsentProxyWrite
+        };
         if self.request_digest != request.digest()?
             || self.realm_id != request.realm_id
             || self.governance_generation != request.governance_generation
@@ -136,11 +184,8 @@ impl ConsentPrivateProxyResponseBody {
                     realm_id: request.realm_id.clone(),
                 })
             || self.response_body.kind() != request.command.kind()
-            || self.evaluated_at > at
-            || self.expires_at <= at
-            || self.expires_at <= self.evaluated_at
             || self.expires_at > request.expires_at
-            || self.expires_at > self.evaluated_at + jiff::SignedDuration::from_secs(30)
+            || !scenario.accepts_window(self.evaluated_at, self.expires_at, at)
         {
             return Err(invalid(
                 "private proxy outcome does not bind the outstanding current request",
@@ -203,8 +248,17 @@ mod tests {
         );
         assert!(request.validate_at(source, request.expires_at).is_err());
         let mut wrong = request.clone();
-        wrong.expires_at = at + jiff::SignedDuration::from_secs(31);
-        assert!(wrong.validate_at(source, at).is_err());
+        for (ms, send, receive) in [
+            (0, false, false),
+            (30_000, true, true),
+            (30_001, false, true),
+            (60_000, false, true),
+            (60_001, false, false),
+        ] {
+            wrong.expires_at = at + jiff::SignedDuration::from_millis(ms);
+            assert_eq!(wrong.validate_for_send(source, at).is_ok(), send);
+            assert_eq!(wrong.validate_at(source, at).is_ok(), receive);
+        }
         wrong = request.clone();
         wrong.context = ConsentPrivateContext::Station(ConsentPrivateStationContext {
             kind: ConsentPrivateStationContextKind::Station,
@@ -245,6 +299,14 @@ mod tests {
             ),
         };
         outcome.validate_for_request(&request, at).unwrap();
+        outcome
+            .validate_read_at(&request, at, std::time::Duration::from_millis(1))
+            .unwrap();
+        assert!(
+            outcome
+                .validate_read_at(&request, at, std::time::Duration::from_secs(15))
+                .is_err()
+        );
         let mut changed = request.clone();
         changed.nonce = arkret_canonical::base64url_encode([8; 16]);
         assert!(outcome.validate_for_request(&changed, at).is_err());
@@ -348,10 +410,11 @@ impl ConsentPrivateEffectsPublishRequestBody {
                 != (arkret_wire::StreamRef::Realm {
                     realm_id: realm.clone(),
                 })
-            || self.evaluated_at > at
-            || self.expires_at <= at
-            || self.expires_at <= self.evaluated_at
-            || self.expires_at > self.evaluated_at + jiff::SignedDuration::from_secs(30)
+            || !arkret_wire::ProtocolTimeToleranceScenario::ConsentPublish.accepts_window(
+                self.evaluated_at,
+                self.expires_at,
+                at,
+            )
         {
             return Err(invalid(
                 "private publication source, holder, authority cut or outstanding window mismatch",

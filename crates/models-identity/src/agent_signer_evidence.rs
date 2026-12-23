@@ -212,9 +212,13 @@ impl ControllerAccountGateAttestation {
         )?)?)
     }
 
-    /// `true` while `now` lies inside the half-open validity window.
+    /// Check the registered future guard and the strict expiry.
     pub fn is_valid_at(&self, now: Timestamp) -> bool {
-        now >= self.issued_at && now < self.expires_at
+        arkret_wire::ProtocolTimeToleranceScenario::ControllerGate.accepts_window(
+            self.issued_at,
+            self.expires_at,
+            now,
+        )
     }
 
     /// Canonical Account Authority signing bytes: the domain separation label,

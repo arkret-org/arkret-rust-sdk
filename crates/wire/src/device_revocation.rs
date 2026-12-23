@@ -14,6 +14,56 @@ use crate::{
     StreamCommitId, WireError,
 };
 
+/// Remaining local budget after a verified, request-bound current-device response.
+/// A well-formed denial is never an authorization. The Station's local receipt
+/// has its own independent deadline.
+pub fn private_current_device_remaining_ms(
+    linearized_at: Timestamp,
+    expires_at: Timestamp,
+    now: Timestamp,
+    elapsed: std::time::Duration,
+    affirmative: bool,
+    delegation_depth: Option<usize>,
+    min_chain_cert_expires_at: Option<Timestamp>,
+) -> Option<i64> {
+    if affirmative {
+        match delegation_depth? {
+            0 => (),
+            1 | 2 if expires_at <= min_chain_cert_expires_at? => (),
+            _ => return None,
+        }
+    }
+    arkret_identifiers::ProtocolTimeToleranceScenario::PrivateCurrentDevice.remaining_ms(
+        linearized_at,
+        expires_at,
+        now,
+        elapsed,
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn current_device_request_caps_and_empty_chain() {
+    let stamp = |ms| Timestamp::from_millisecond(ms).unwrap();
+    let budget = |elapsed, affirmative, depth, cap| {
+        private_current_device_remaining_ms(
+            stamp(525),
+            stamp(60525),
+            stamp(0),
+            std::time::Duration::from_millis(elapsed),
+            affirmative,
+            depth,
+            cap,
+        )
+    };
+    assert_eq!(budget(14_999, true, Some(0), None), Some(1));
+    assert_eq!(budget(15_000, true, Some(0), None), None);
+    assert_eq!(budget(0, true, Some(1), None), None);
+    assert_eq!(budget(0, true, Some(2), Some(stamp(60524))), None);
+    assert_eq!(budget(0, true, Some(2), Some(stamp(60525))), Some(15000));
+    assert_eq!(budget(0, false, None, None), Some(15000));
+}
+
 /// Hard admission-use deadline bound: `expires_at` is no later than 30 seconds
 /// after `linearized_at`. It is a freshness bound, not a cache TTL and not a
 /// revocation deadline.

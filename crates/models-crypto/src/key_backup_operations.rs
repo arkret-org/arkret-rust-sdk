@@ -242,7 +242,11 @@ pub struct KeysBackupsUnlockChallenge {
 impl KeysBackupsUnlockChallenge {
     pub fn validate_at(&self, now: Timestamp) -> arkret_wire::Result<()> {
         self.validate_for_request(&self.request_body(), &self.backup_id)?;
-        if now < self.issued_at || now >= self.expires_at {
+        if !arkret_wire::ProtocolTimeToleranceScenario::ServerChallenge.accepts_window(
+            self.issued_at,
+            self.expires_at,
+            now,
+        ) {
             return Err(arkret_wire::WireError::Protocol(
                 "backup unlock challenge is outside its server-issued window".into(),
             ));
@@ -614,7 +618,11 @@ impl KeysBackupsDeleteChallenge {
 
     pub fn validate_at(&self, now: Timestamp) -> arkret_wire::Result<()> {
         self.validate()?;
-        if now < self.issued_at || now >= self.expires_at {
+        if !arkret_wire::ProtocolTimeToleranceScenario::ServerChallenge.accepts_window(
+            self.issued_at,
+            self.expires_at,
+            now,
+        ) {
             return Err(arkret_wire::WireError::Protocol(
                 "backup delete challenge is outside its server-issued window".into(),
             ));

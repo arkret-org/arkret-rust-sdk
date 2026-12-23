@@ -170,8 +170,9 @@ impl EndpointLivenessAttestation {
         &self,
         min_chain_cert_expires_at: Option<Timestamp>,
     ) -> arkret_wire::Result<()> {
-        let span = self.expires_at - self.attested_at;
-        if self.attested_at >= self.expires_at || span > jiff::SignedDuration::from_secs(30) {
+        if !arkret_wire::ProtocolTimeToleranceScenario::EndpointAttestation
+            .accepts_lifetime(self.attested_at, self.expires_at)
+        {
             return Err(arkret_wire::WireError::Protocol(
                 "endpoint liveness attestation must satisfy 0 < expires_at - attested_at <= 30000ms"
                     .to_owned(),
@@ -194,11 +195,9 @@ impl EndpointLivenessAttestation {
         now: Timestamp,
     ) -> arkret_wire::Result<()> {
         self.validate_liveness_window(min_chain_cert_expires_at)?;
-        let skew = arkret_wire::protocol_time_tolerance_scenario_descriptor(
-            arkret_wire::ProtocolTimeToleranceScenario::EndpointAttestation,
-        )
-        .tolerance_ms();
-        if self.attested_at > now + jiff::SignedDuration::from_millis(skew) {
+        if !arkret_wire::ProtocolTimeToleranceScenario::EndpointAttestation
+            .accepts_at(self.attested_at, now)
+        {
             return Err(arkret_wire::WireError::Protocol(
                 "endpoint liveness attestation attested_at exceeds the registered clock skew"
                     .to_owned(),
@@ -281,7 +280,11 @@ impl EndpointLivenessAttestation {
                 )
             };
         self.validate_liveness_window(min_chain_cert_expires_at)?;
-        if self.attested_at < window.not_before {
+        if self.attested_at < window.not_before
+            && (min_chain_cert_expires_at.is_some()
+                || !arkret_wire::ProtocolTimeToleranceScenario::DeviceWindow
+                    .accepts_at(window.not_before, self.attested_at))
+        {
             return Err(arkret_wire::WireError::Protocol(
                 "endpoint liveness attestation predates the authorization window".to_owned(),
             ));

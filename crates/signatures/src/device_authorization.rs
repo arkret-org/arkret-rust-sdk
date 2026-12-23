@@ -154,6 +154,27 @@ mod tests {
         assert!(admit(899, 0, None, None).is_ok());
         assert!(admit(900, 0, None, None).is_err());
         assert!(admit(-1, 0, None, None).is_err());
+        for (lead, ok) in [(60_000, true), (60_001, false)] {
+            let cut = now - SignedDuration::from_millis(lead);
+            assert_eq!(
+                capability
+                    .validate_approved_acceptance(cut, 0, None, None, Some(now))
+                    .is_ok(),
+                ok
+            );
+            assert!(!capability.effective_at(cut, Some(now - SignedDuration::from_secs(1))));
+        }
+        assert!(
+            capability
+                .validate_approved_acceptance(
+                    now,
+                    0,
+                    Some(now + SignedDuration::from_secs(1)),
+                    None,
+                    Some(now)
+                )
+                .is_err()
+        );
         assert!(admit(0, 1, None, None).is_err());
         assert!(admit(0, 0, Some(now), None).is_err());
         assert!(admit(0, 0, None, Some(now)).is_err());

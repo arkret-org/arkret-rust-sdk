@@ -26,7 +26,7 @@ use super::*;
 
 const STATION_A: &str = "did:web:station-a.example";
 const STATION_B: &str = "did:web:station-b.example";
-const NONCE: &str = "AAAAAAAAAAAAAAAAAAAAAA";
+const NONCE: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
 fn now() -> Timestamp {
     Timestamp::from_parts(1_800_000_100, 0).unwrap()
@@ -37,7 +37,7 @@ fn issued_at() -> Timestamp {
 }
 
 fn expires_at() -> Timestamp {
-    Timestamp::from_parts(1_800_000_400, 0).unwrap()
+    issued_at() + SignedDuration::from_secs(60)
 }
 
 fn signing_key(seed: u8) -> SigningKey {
@@ -886,6 +886,36 @@ fn a_missing_public_key_fails_closed_rather_than_skipping_the_check() {
         matches!(error, RealmAuthorityChainError::MaterialIncomplete(_)),
         "{error}"
     );
+}
+
+#[test]
+fn current_assertion_clock_boundaries_agree_across_verifiers() {
+    let Chain { bundle, keys, .. } = chain();
+    let request = arkret_wire::RealmAuthorityBundleRequestBody {
+        realm_id: bundle.realm_id.clone(),
+        nonce: bundle.current_assertion.nonce.clone(),
+    };
+    for (delta, accepted) in [
+        (525, true),
+        (29999, true),
+        (30000, true),
+        (30001, false),
+        (-59999, true),
+        (-60000, false),
+    ] {
+        let at = issued_at() - SignedDuration::from_millis(delta);
+        let check = RealmAuthorityFreshness::new(at, request.nonce.clone());
+        assert_eq!(
+            bundle.validate_for_request(&request, at).is_ok(),
+            accepted,
+            "wire delta {delta}"
+        );
+        assert_eq!(
+            verify_realm_authority_bundle(&bundle, &check, &keys).is_ok(),
+            accepted,
+            "identity delta {delta}"
+        );
+    }
 }
 
 /// Negative 8 — freshness is the caller's parameter, and every way of being
@@ -2627,7 +2657,7 @@ mod cleanup_delivery {
             &canonical::unsigned_value(&f.chain.bundle.current_assertion, &["signature"]).unwrap(),
             DetachedSignatureContext::RealmAuthorityCurrentAssertion,
             method(f.new_did.as_str()),
-            issued_at(),
+            now(),
             &signing_key(0xB2),
         )
         .unwrap();

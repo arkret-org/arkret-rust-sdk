@@ -589,7 +589,8 @@ impl RealmActorBackupUnlockChallenge {
             || device != self.device_authorize_event_id.is_some()
             || device != self.device_generation.is_some()
             || self.device_generation == Some(0)
-            || now < self.issued_at
+            || !arkret_wire::ProtocolTimeToleranceScenario::ServerChallenge
+                .accepts_at(self.issued_at, now)
             || now >= self.expires_at
             || self.expires_at <= self.issued_at
             || self.expires_at - self.issued_at > jiff::SignedDuration::from_secs(300)

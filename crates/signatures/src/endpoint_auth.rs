@@ -133,6 +133,11 @@ pub fn endpoint_capability_certificate_input(cert: &EndpointCapabilityCert) -> R
 /// ordered quorum against prior policy, including independent approvals and revocations.
 /// Missing evidence must return an error. Historical reads use their original cut.
 pub trait EndpointAuthorityVerifier {
+    /// Return only an authenticated approval that binds this exact signed certificate.
+    fn approval_issued_at(&self, _cert: &EndpointCapabilityCert) -> Option<Timestamp> {
+        None
+    }
+
     fn verify_control_history(
         &self,
         account: &AccountId,
@@ -191,7 +196,8 @@ fn verify_path(
     verifier: &impl EndpointAuthorityVerifier,
 ) -> Result<PublicKeyMaterial> {
     anchor.validate_path(path)?;
-    if anchor.issued_at > at {
+    if !arkret_wire::ProtocolTimeToleranceScenario::GenerationCert.accepts_at(anchor.issued_at, at)
+    {
         return Err(invalid("authority generation is in the future"));
     }
     verifier.verify_device_at(
@@ -202,7 +208,7 @@ fn verify_path(
     )?;
     let mut key = key_material(&anchor.anchor_signing_key)?;
     for cert in path {
-        if at < cert.not_before || at >= cert.expires_at {
+        if !cert.effective_at(at, verifier.approval_issued_at(cert)) {
             return Err(invalid("endpoint certificate outside its validity window"));
         }
         let candidate = key_material(cert.endpoint_subject.signing_key())?;
@@ -236,7 +242,10 @@ fn verify_previous_authority(
     proof: &EndpointAuthorityProof,
     at: Timestamp,
 ) -> Result<()> {
-    if policy.not_before > at || policy.expires_at.is_some_and(|expiry| expiry <= at) {
+    if !arkret_wire::ProtocolTimeToleranceScenario::ScheduledAuthorization
+        .accepts_at(policy.not_before, at)
+        || policy.expires_at.is_some_and(|expiry| expiry <= at)
+    {
         return Err(invalid("prior policy inactive at authorization cut"));
     }
     let selected = policy.methods.iter().find(|method| {
@@ -431,6 +440,11 @@ pub fn countersign_endpoint_capability(
     cert: &mut EndpointCapabilityCert,
     issuer_seed: &[u8; 32],
 ) -> Result<()> {
+    if !arkret_wire::ProtocolTimeToleranceScenario::CertificateSigning
+        .accepts_at(cert.not_before, Timestamp::now())
+    {
+        return Err(invalid("endpoint certificate starts too far in the future"));
+    }
     let candidate = key_material(cert.endpoint_subject.signing_key())?;
     require_signature(
         &capability_candidate_pop_input(cert)?,

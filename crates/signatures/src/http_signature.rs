@@ -441,7 +441,15 @@ impl SignatureVerificationPolicy {
         {
             return Err(SignaturePolicyError::InvalidValidityWindow);
         }
-        let skew = self.max_clock_skew_seconds;
+        let clock = arkret_wire::ProtocolTimeToleranceScenario::HttpSignature.rule();
+        if signature_input
+            .expires
+            .saturating_sub(signature_input.created)
+            > clock.max_lifetime_ms.expect("registered HTTP lifetime") / 1000
+        {
+            return Err(SignaturePolicyError::InvalidValidityWindow);
+        }
+        let skew = self.max_clock_skew_seconds.min(clock.tolerance_ms() / 1000);
         if signature_input.created > now_unix_seconds.saturating_add(skew) {
             return Err(SignaturePolicyError::CreatedInFuture);
         }

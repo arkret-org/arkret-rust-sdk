@@ -243,6 +243,16 @@ pub struct PeerKeyPackageClaimReceipt {
     pub signature: KeyOperationSignature,
 }
 
+impl PeerKeyPackageClaimReceipt {
+    pub fn is_live_at(&self, now: Timestamp) -> bool {
+        arkret_wire::ProtocolTimeToleranceScenario::PeerClaim.accepts_window(
+            self.claimed_at,
+            self.expires_at,
+            now,
+        )
+    }
+}
+
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -307,7 +317,8 @@ pub(super) fn validate_key_packages_claim_outcome_shape(
 ) -> Result<(), PeerKeyPackageClaimShapeError> {
     if claims.is_empty()
         || claim_request_token != &receipt.claim_request_token
-        || receipt.claimed_at >= receipt.expires_at
+        || !arkret_wire::ProtocolTimeToleranceScenario::PeerClaim
+            .accepts_lifetime(receipt.claimed_at, receipt.expires_at)
         || claims
             .iter()
             .any(|claim| claim.expires_at < receipt.expires_at)

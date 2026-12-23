@@ -267,11 +267,6 @@ impl AgentRequestedScopeDisclosure {
             ));
         }
         let [proof] = &self.proofs;
-        if proof.created_at < self.issued_at || proof.created_at >= self.expires_at {
-            return Err(WireError::Protocol(
-                "controller proof is outside the presentation window".into(),
-            ));
-        }
         if !arkret_canonical::serde_helpers::signature_64::valid(&proof.signature) {
             return Err(WireError::Protocol(
                 "expected a canonical 64-octet Ed25519 controller signature".into(),
@@ -283,7 +278,13 @@ impl AgentRequestedScopeDisclosure {
     /// Check the admission cut separately from inspection of retained evidence.
     pub fn validate_at(&self, now: Timestamp) -> Result<()> {
         self.validate()?;
-        if now < self.proofs[0].created_at || now >= self.expires_at {
+        if !arkret_wire::ProtocolTimeToleranceScenario::ScheduledAuthorization.accepts_window(
+            self.issued_at,
+            self.expires_at,
+            now,
+        ) || !arkret_wire::ProtocolTimeToleranceScenario::ChallengeProof
+            .accepts_at(self.proofs[0].created_at, now)
+        {
             return Err(WireError::Protocol(
                 "controller disclosure is future or expired".into(),
             ));

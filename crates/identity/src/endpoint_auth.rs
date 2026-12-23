@@ -84,7 +84,8 @@ impl EndpointAuthorityVerifier for WebvhEndpointVerifier<'_> {
         Ok(())
     }
     fn verify_generation_fence(&self, cert: &AccountGenerationCert) -> Result<()> {
-        if cert.issued_at > self.at
+        if !arkret_wire::ProtocolTimeToleranceScenario::GenerationCert
+            .accepts_at(cert.issued_at, self.at)
             || !self
                 .entry
                 .bundle
@@ -118,7 +119,8 @@ impl EndpointAuthorityVerifier for WebvhEndpointVerifier<'_> {
             || self.pins.is_revoked_at(device, at)
             || !self.entry.bundle.generation_entries.iter().any(|entry| {
                 entry.certificate.device_generation == generation
-                    && entry.certificate.issued_at <= at
+                    && arkret_wire::ProtocolTimeToleranceScenario::GenerationCert
+                        .accepts_at(entry.certificate.issued_at, at)
             })
         {
             return Err(invalid("device unavailable at endpoint cut"));
@@ -136,6 +138,8 @@ impl EndpointAuthorityVerifier for WebvhEndpointVerifier<'_> {
         if account != &self.entry.bundle.account_id {
             return Err(invalid("unexpected authorization account"));
         }
+        let genesis = matches!(&statement, AuthorityStatement::Generation(cert)
+            if cert.device_generation == 1 && cert.previous_generation_cert_digest.is_none() && previous.is_none());
         let (at, prior_generation) = match statement {
             AuthorityStatement::Generation(cert) => {
                 (cert.issued_at, cert.device_generation.checked_sub(1))
@@ -166,10 +170,26 @@ impl EndpointAuthorityVerifier for WebvhEndpointVerifier<'_> {
             .first()
             .ok_or_else(|| invalid("missing authority verification method"))?;
         match proof.method {
-            EndpointAuthorityMethod::DidRoot => Ok(vec![
-                endpoint_update_key_at(&self.log, kid, at)
-                    .map_err(|e| WireError::Protocol(e.to_string()))?,
-            ]),
+            EndpointAuthorityMethod::DidRoot => {
+                // The bundle and SCID have been verified and the genesis anchor
+                // PoP is checked by verify_endpoint_auth_bundle before this call.
+                let root_cut = if genesis {
+                    self.log
+                        .entries
+                        .first()
+                        .filter(|first| {
+                            arkret_wire::ProtocolTimeToleranceScenario::UserDidGenesis
+                                .accepts_at(first.version_created_at, at)
+                        })
+                        .map_or(at, |first| first.version_created_at.max(at))
+                } else {
+                    at
+                };
+                Ok(vec![
+                    endpoint_update_key_at(&self.log, kid, root_cut)
+                        .map_err(|e| WireError::Protocol(e.to_string()))?,
+                ])
+            }
             EndpointAuthorityMethod::RecoveryUnlock => {
                 let key = previous
                     .into_iter()

@@ -160,6 +160,7 @@ impl OrganizationControlProof {
     fn validate_challenge_bindings(
         &self,
         challenge: &OrganizationRegistrationChallenge,
+        now: Timestamp,
         version_id: &str,
         log_head_digest: &Hash,
     ) -> std::result::Result<(), OrganizationRegistrationValidationError> {
@@ -175,12 +176,12 @@ impl OrganizationControlProof {
             OrganizationRegistrationValidationError::ControlProof(self.proof_kind, error)
         })?;
         if self.proofs.iter().any(|proof| {
-            proof.created_at < challenge.created_at || proof.created_at >= challenge.expires_at
+            !arkret_wire::ProtocolTimeToleranceScenario::ChallengeProof
+                .accepts_at(proof.created_at, now)
         }) {
             return Err(OrganizationRegistrationValidationError::Challenge(
                 WireError::Protocol(
-                    "organization control proof was not created during the challenge lifetime"
-                        .to_owned(),
+                    "organization control proof exceeds its clock tolerance".to_owned(),
                 ),
             ));
         }
@@ -281,7 +282,9 @@ impl OrganizationRegistrationChallenge {
                 "organization registration challenge contains an invalid id or binding".to_owned(),
             ));
         }
-        if self.expires_at <= self.created_at
+        if !arkret_wire::ProtocolTimeToleranceScenario::ServerChallenge
+            .accepts_at(self.created_at, now)
+            || self.expires_at <= self.created_at
             || self.expires_at <= now
             || self.expires_at - self.created_at > jiff::SignedDuration::from_secs(300)
         {
@@ -412,6 +415,7 @@ impl OrganizationRegistrationEnsureRequestBody {
         }
         self.control_proof.validate_challenge_bindings(
             challenge,
+            now,
             &self.version_id,
             &self.log_head_digest,
         )

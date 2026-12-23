@@ -32,7 +32,7 @@ pub struct WebSocketAuthProofRequest<'a> {
     pub session_grant: &'a str,
     /// The `nonce` of the challenge being answered.
     pub nonce: &'a str,
-    /// Proof `iat`; MUST fall inside the challenge window.
+    /// Proof `iat` in integer Unix seconds; independent of the challenge lifetime.
     pub issued_at: Timestamp,
     /// Fresh per-proof identifier with ≥96 bits of entropy.
     pub jti: &'a str,
@@ -132,6 +132,8 @@ pub struct WebSocketAuthVerificationRequest<'a> {
     pub socket_origin: &'a str,
     /// The stored single-use challenge addressed by `(connection_id, nonce)`.
     pub challenge: &'a WebSocketChallengeRecord,
+    /// Issuance-to-check time from the connection owner's monotonic clock.
+    pub challenge_elapsed: std::time::Duration,
     /// `cnf.jkt` of the presented session grant.
     pub grant_cnf_jkt: &'a str,
     /// Whether the replay ledger already holds `(cnf.jkt, jti, context)`.
@@ -164,7 +166,7 @@ pub enum WebSocketAuthError {
     OriginMismatch,
     #[error("the challenge is expired, unknown or already consumed")]
     ChallengeUnusable,
-    #[error("the authentication proof iat is outside the challenge window")]
+    #[error("the authentication proof iat is outside the DPoP window")]
     IssuedAtOutOfRange,
     #[error("the session_grant is not a 1..16384 byte visible ASCII token")]
     InvalidSessionGrant,
@@ -245,16 +247,12 @@ pub fn verify_websocket_auth_proof(
         return Err(WebSocketAuthError::TargetUriMismatch);
     }
 
-    request
-        .challenge
-        .validate()
-        .map_err(|_| WebSocketAuthError::ChallengeUnusable)?;
-    if !request.challenge.is_open_at(request.now) {
+    if !request.challenge.is_open_after(request.challenge_elapsed) {
         return Err(WebSocketAuthError::ChallengeUnusable);
     }
     let issued_at =
         Timestamp::from_parts(proof.claims.iat, 0).ok_or(WebSocketAuthError::IssuedAtOutOfRange)?;
-    if issued_at < request.challenge.issued_at || issued_at > request.challenge.expires_at {
+    if !arkret_wire::ProtocolTimeToleranceScenario::Dpop.accepts_at(issued_at, request.now) {
         return Err(WebSocketAuthError::IssuedAtOutOfRange);
     }
 
@@ -360,6 +358,7 @@ mod tests {
             session_grant: SESSION_GRANT,
             socket_origin: ORIGIN,
             challenge,
+            challenge_elapsed: std::time::Duration::from_secs(1),
             grant_cnf_jkt: "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k",
             replay_ledger_hit: false,
             now: Timestamp::from_parts(1_785_283_201, 0).unwrap(),
@@ -419,11 +418,30 @@ mod tests {
 
         let challenge = challenge();
         let mut expired = verification(EXPECTED_JWS, &challenge);
-        expired.now = Timestamp::from_parts(1_785_283_206, 0).unwrap();
+        expired.challenge_elapsed = std::time::Duration::from_secs(5);
         assert_eq!(
             verify_websocket_auth_proof(&expired),
             Err(WebSocketAuthError::ChallengeUnusable)
         );
+    }
+
+    #[test]
+    fn proof_skew_is_independent_of_atomic_challenge_expiry() {
+        let mut record = challenge();
+        for (skew, accepted) in [(-31, false), (-30, true), (30, true), (31, false)] {
+            let mut request = verification(EXPECTED_JWS, &record);
+            request.now = Timestamp::from_parts(1_785_283_200 + skew, 999_000_000).unwrap();
+            assert_eq!(verify_websocket_auth_proof(&request).is_ok(), accepted);
+        }
+        for (elapsed, accepted) in [(4999, true), (5000, false), (5001, false)] {
+            assert_eq!(
+                record.is_open_after(std::time::Duration::from_millis(elapsed)),
+                accepted
+            );
+        }
+        record.expires_at = record.issued_at + jiff::SignedDuration::from_secs(3);
+        assert!(record.is_open_after(std::time::Duration::from_millis(2999)));
+        assert!(!record.is_open_after(std::time::Duration::from_millis(3000)));
     }
 
     #[test]

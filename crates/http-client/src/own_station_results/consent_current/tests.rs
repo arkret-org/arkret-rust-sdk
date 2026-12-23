@@ -529,7 +529,7 @@ fn verified_nonhuman(station: &ServiceIdentityFixture) -> (VerifiedRealmAuthorit
         last_handoff_ref: None,
         realm_stream_head: head,
         nonce: nonce.clone(),
-        expires_at: now() + SignedDuration::from_mins(2),
+        expires_at: now() + SignedDuration::from_secs(60),
         signature: full.commit.signature.clone(),
     };
     assertion.signature = sign_detached_object(
@@ -681,6 +681,9 @@ fn nonhuman_consent_uses_verified_authority_and_retains_current_assertion_deadli
 
     let (client, _) = client(&station);
     let mut bound = client.bind(request, signed).unwrap();
+    bound.monotonic_deadline = Some(web_time::Instant::now());
+    assert!(bound.value().is_err());
+    bound.monotonic_deadline = None;
     bound.valid_until = Some(now() - SignedDuration::from_secs(1));
     assert!(bound.value().is_err());
     assert!(bound.into_value().is_err());

@@ -391,7 +391,7 @@ fn accepted_create(
             last_handoff_ref: None,
             realm_stream_head: head,
             nonce: Base64UrlString::new("AAAAAAAAAAAAAAAAAAAAAA").unwrap(),
-            expires_at: timestamp + jiff::SignedDuration::from_mins(5),
+            expires_at: timestamp + jiff::SignedDuration::from_secs(60),
             signature: signature(DetachedSignatureContext::RealmAuthorityCurrentAssertion),
         },
     };

@@ -21,8 +21,7 @@ pub use ice::{IceConfig, verify_ice_config_outcome};
 
 // media token exchange.
 
-/// Validate that `expires_at - now` is within the spec TTL ceiling
-/// ([`MEDIA_TOKEN_TTL_MAX_SECS`](arkret_wire::MEDIA_TOKEN_TTL_MAX_SECS)).
+/// Check the verifier-side remaining duration. The issuer's lifetime is independent.
 /// Returns `Ok(())` when the TTL is within bounds, otherwise a
 /// `participant_binding_invalid` protocol error.
 pub fn validate_token_ttl(now: Timestamp, expires_at: Timestamp) -> Result<()> {
@@ -32,9 +31,13 @@ pub fn validate_token_ttl(now: Timestamp, expires_at: Timestamp) -> Result<()> {
             "participant_binding_invalid: token already expired".to_owned(),
         ));
     }
-    if remaining > jiff::SignedDuration::from_secs(arkret_wire::MEDIA_TOKEN_TTL_MAX_SECS as i64) {
+    let limit = arkret_wire::ProtocolTimeToleranceScenario::MediaTokenRemaining
+        .rule()
+        .max_remaining_ms
+        .expect("media token verification has a registered remaining bound");
+    if remaining > jiff::SignedDuration::from_millis(limit) {
         return Err(Error::Protocol(
-            "participant_binding_invalid: token TTL exceeds 600s ceiling".to_owned(),
+            "participant_binding_invalid: token exceeds verifier remaining-time bound".to_owned(),
         ));
     }
     Ok(())
@@ -48,7 +51,7 @@ pub fn validate_token_ttl(now: Timestamp, expires_at: Timestamp) -> Result<()> {
 /// [`verify_call_media_token_outcome`], which anchors `participant_binding.issuer_kid`
 /// to the current
 /// `ak.realm.media_service.service_id` ([`MediaServiceAnchors`]), enforces the
-/// ≤ 600s TTL ([`validate_token_ttl`]), and checks the binding six-tuple against
+/// the remaining-time bound ([`validate_token_ttl`]), and checks the binding six-tuple against
 /// this request. Focus backend labels are rejected up front by
 /// [`MediaBackendKind`] deserialization: the registry is closed, so an
 /// unrecognized label never reaches this helper.
@@ -490,7 +493,7 @@ fn verify_issuer_signature(
 ///   otherwise `token_issuer_unauthorised`;
 /// - the binding's `(scope_ref, call_id, focus_id, actor_id, endpoint)` six-tuple matches the
 ///   request and `participant_id` matches the top-level one;
-/// - TTL ≤ 600s and not already expired (via [`validate_token_ttl`]);
+/// - Positive remaining time within the receiver bound (via [`validate_token_ttl`]);
 /// - `participant_binding.signature` verifies as Ed25519(ed25519) signatures over the normative
 ///   `signing_input` ([`participant_binding_signing_input`]) under the issuer verifying keys in
 ///   `anchors`. A failed signature or missing key rejects with `token_issuer_unauthorised`. Because
@@ -543,9 +546,19 @@ pub fn verify_call_media_token_outcome(
         ));
     }
 
-    // TTL ceiling — both the binding and the outcome expiry MUST be ≤ 600s.
-    validate_token_ttl(now, binding.expires_at)?;
     validate_token_ttl(now, outcome.expires_at)?;
+    if let MediaBackendToken::ArkretNative(token) = &outcome.backend_token
+        && (token.payload.expires_at != outcome.expires_at
+            || !arkret_wire::ProtocolTimeToleranceScenario::MediaToken.accepts_window(
+                token.payload.issued_at,
+                token.payload.expires_at,
+                now,
+            ))
+    {
+        return Err(Error::Protocol(
+            "participant_binding_invalid: invalid signed media token lifetime".to_owned(),
+        ));
+    }
 
     // Verification path (spec §3): the participant binding signature is the
     // single issuer assertion over the nine-field tuple signing_input. A failing

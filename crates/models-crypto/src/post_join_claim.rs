@@ -44,8 +44,6 @@ impl KeyPackagesClaimRequestBody {
             && self.intended_scope.as_realm_scope() == Some(&reservation.realm_id)
             && reservation.post_join_claim_max_count == Some(1)
             && receipt.commitment.claim_attestation.is_none()
-            && reservation.issued_at <= receipt.receipt.issued_at
-            && receipt.receipt.issued_at < reservation.expires_at
             && receipt.validate_linkage().is_ok()
     }
 }

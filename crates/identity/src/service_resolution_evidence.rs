@@ -29,7 +29,8 @@ pub fn verify_principal_locator(
     let invalid = || IdentityError::Protocol("invalid principal locator acceptance".into());
     locator.validate_minimal().map_err(wire)?;
     if &locator.account_id != expected
-        || locator.issued_at > now
+        || !arkret_wire::ProtocolTimeToleranceScenario::PrincipalLocator
+            .accepts_at(locator.issued_at, now)
         || now >= locator.expires_at
         || resolution.service_kind != "station"
         || resolution.service_id != expected.station_id || token.is_some_and(|t| {
@@ -46,7 +47,8 @@ pub fn verify_principal_locator(
         if entry.proof_purpose != PrincipalLocatorProofPurpose::RecipientServiceAcceptance
             || proof.proof_purpose.is_some()
             || proof.created_at < locator.issued_at
-            || proof.created_at > now
+            || !arkret_wire::ProtocolTimeToleranceScenario::LocatorProof
+                .accepts_at(proof.created_at, now)
             || proof.created_at >= locator.expires_at
         {
             return Err(invalid());

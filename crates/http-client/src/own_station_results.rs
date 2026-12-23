@@ -149,6 +149,7 @@ pub struct BoundOwnStationResponse<Q, T> {
     session: OwnStationSessionSnapshot,
     source: Arc<dyn OwnStationSessionSource>,
     valid_until: Option<arkret_canonical::Timestamp>,
+    monotonic_deadline: Option<web_time::Instant>,
 }
 
 impl<Q: std::fmt::Debug, T: std::fmt::Debug> std::fmt::Debug for BoundOwnStationResponse<Q, T> {
@@ -170,6 +171,9 @@ impl<Q, T> BoundOwnStationResponse<Q, T> {
         if self
             .valid_until
             .is_some_and(|deadline| deadline <= arkret_canonical::Timestamp::now())
+            || self
+                .monotonic_deadline
+                .is_some_and(|deadline| web_time::Instant::now() >= deadline)
         {
             return Err(protocol("own Station result authority lease expired"));
         }
@@ -301,6 +305,7 @@ impl OwnStationStateClient {
             request,
             value,
             valid_until: None,
+            monotonic_deadline: None,
             session: self.session.clone(),
             source: self.source.clone(),
         })

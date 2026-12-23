@@ -144,6 +144,19 @@ pub fn voluntary_join_signing_input_from_value(
 }
 
 impl CallInvitationAdmissionDecision {
+    /// For the direct requester only. A forwarded delivery view cannot
+    /// establish a new admission decision or restart the original timer.
+    pub fn validate_release_time(
+        &self,
+        now: arkret_canonical::Timestamp,
+        elapsed: std::time::Duration,
+    ) -> arkret_wire::Result<()> {
+        arkret_wire::ProtocolTimeToleranceScenario::CallInvitationAdmission
+            .remaining_ms(self.evaluated_at, self.expires_at, now, elapsed)
+            .ok_or_else(|| invalid("call invitation request budget expired"))?;
+        Ok(())
+    }
+
     pub fn signature_input(&self) -> arkret_wire::Result<Vec<u8>> {
         domain_signing_input(
             DomainSeparationId::CALL_INVITATION_ADMISSION_V1,
@@ -161,9 +174,11 @@ impl CallInvitationAdmissionDecision {
         request.validate()?;
         if self.request_digest != canonical_request_digest(request)?
             || self.authority_generation != generation
-            || self.evaluated_at > now
-            || self.expires_at <= now
-            || self.expires_at > self.evaluated_at + jiff::SignedDuration::from_secs(30)
+            || !arkret_wire::ProtocolTimeToleranceScenario::CallInvitationAdmission.accepts_window(
+                self.evaluated_at,
+                self.expires_at,
+                now,
+            )
             || self.expires_at > request.invitation.expires_at
         {
             return Err(invalid(
@@ -174,18 +189,18 @@ impl CallInvitationAdmissionDecision {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn validate_consent_current_cut(
     realm_id: &arkret_wire::RealmId,
     head: &arkret_wire::CommitStreamHead,
     current: &ConsentCurrentReadState,
     request: &ConsentCurrentReadRequestBody,
+    scenario: arkret_wire::ProtocolTimeToleranceScenario,
     evaluated_at: arkret_canonical::Timestamp,
     expires_at: arkret_canonical::Timestamp,
     now: arkret_canonical::Timestamp,
 ) -> arkret_wire::Result<()> {
-    if evaluated_at > now
-        || expires_at <= now
-        || expires_at.duration_since(evaluated_at) > jiff::SignedDuration::from_secs(30)
+    if !scenario.accepts_window(evaluated_at, expires_at, now)
         || head.stream_ref
             != (arkret_wire::StreamRef::Realm {
                 realm_id: realm_id.clone(),
@@ -257,6 +272,7 @@ impl ConsentCurrentReadResponseBody {
             &self.effective_stream_head,
             &self.current,
             request,
+            arkret_wire::ProtocolTimeToleranceScenario::ConsentSignedRead,
             self.evaluated_at,
             self.expires_at,
             now,
@@ -294,6 +310,7 @@ impl HumanSelfConsentCurrentReadResponseBody {
             &self.effective_stream_head,
             &self.current,
             request,
+            arkret_wire::ProtocolTimeToleranceScenario::ConsentHumanRead,
             self.evaluated_at,
             self.expires_at,
             now,

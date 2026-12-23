@@ -241,9 +241,11 @@ impl MlsRosterRecord {
             ..
         } = self
         {
-            if *committed_at < claim_attestation.claimed_at
-                || *committed_at >= claim_attestation.expires_at
-            {
+            if !arkret_wire::ProtocolTimeToleranceScenario::MlsClaimReplay.accepts_window(
+                claim_attestation.claimed_at,
+                claim_attestation.expires_at,
+                *committed_at,
+            ) {
                 return Err(WireError::Protocol(
                     "MLS admission is outside the KeyPackage claim window".into(),
                 ));

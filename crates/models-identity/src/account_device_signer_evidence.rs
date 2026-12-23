@@ -26,7 +26,8 @@ impl AccountDeviceEventAuthorization {
             || self.authorization_ref.stream_position > self.revision.stream_position
             || (self.authorization_ref.commit_id == self.revision.commit_id
                 && self.authorization_ref.stream_position != self.revision.stream_position)
-            || self.accepted_at > attestation.attested_at
+            || !arkret_wire::ProtocolTimeToleranceScenario::ContentFact
+                .accepts_at(self.accepted_at, attestation.attested_at)
         {
             return Err(WireError::Protocol(
                 "forward device event_authorization does not bind an exact covering original authorization source"

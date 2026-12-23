@@ -202,7 +202,9 @@ pub fn verify_realm_actor_creation_identity(
         &key,
     )
     .map_err(|error| rejected(ErrorCode::SignatureInvalid, &error.to_string()))?;
-    if accepted_at < payload.control_signature.created_at {
+    if !arkret_wire::ProtocolTimeToleranceScenario::ActorControl
+        .accepts_at(payload.control_signature.created_at, accepted_at)
+    {
         return Err(rejected(
             ErrorCode::SignatureInvalid,
             "Realm actor creation proof is outside its validity interval",
@@ -245,7 +247,8 @@ pub fn verify_realm_actor_control_successor(
     if Some(&arkret_wire::project_did_to_core_id(&current.did)?) != actor.signing_principal_id()
         || arkret_canonical::canonical_sha256(anchor)? != current.method_history_head
         || payload.next_method_signature.verification_method != payload.next_control_method_kid
-        || payload.next_method_signature.created_at > accepted_at
+        || !arkret_wire::ProtocolTimeToleranceScenario::ActorNextMethod
+            .accepts_at(payload.next_method_signature.created_at, accepted_at)
     {
         return Err(invalid(
             "control successor anchor or possession signature differs",
@@ -355,7 +358,8 @@ pub fn verify_realm_actor_manager_successor(
         || entries.len() < anchor_index + 3
         || payload.expected_generation == 0
         || payload.expected_generation.checked_add(1) != Some(payload.new_generation)
-        || payload.new_service_signature.created_at > accepted_at
+        || !arkret_wire::ProtocolTimeToleranceScenario::ActorNewService
+            .accepts_at(payload.new_service_signature.created_at, accepted_at)
         || arkret_wire::project_did_to_core_id(&service_document.id)? != payload.new_service_id
         || Some(&payload.new_service_id) == actor.signing_principal_id()
     {

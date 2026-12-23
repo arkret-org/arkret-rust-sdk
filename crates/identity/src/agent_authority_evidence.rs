@@ -377,8 +377,10 @@ fn verify_producer(
         .state
         .as_ref()
         .expect("restored above");
-    if event.created_at < state.authorization.accepted_at
-        || event.created_at < state.authorization.issued_at
+    if !arkret_wire::ProtocolTimeToleranceScenario::AgentAccepted
+        .accepts_at(state.authorization.accepted_at, event.created_at)
+        || !arkret_wire::ProtocolTimeToleranceScenario::AgentAuthorization
+            .accepts_at(state.authorization.issued_at, event.created_at)
         || state
             .authorization
             .expires_at
@@ -431,7 +433,11 @@ fn verify_closure(
     state.validate_binding(account)?;
     validate_accepted_payloads(state, account)?;
     let leaf = &carrier.agent_authority_state_evidence.attestation;
-    if leaf.issued_at > at || at >= leaf.expires_at || leaf.issued_at >= leaf.expires_at {
+    if !arkret_wire::ProtocolTimeToleranceScenario::AgentAuthority.accepts_window(
+        leaf.issued_at,
+        leaf.expires_at,
+        at,
+    ) {
         return Err(rejected(
             ErrorCode::SignatureInvalid,
             "Agent state attestation is outside its validity window",
@@ -591,10 +597,14 @@ fn verify_closure(
         || signer.verification_method != binding.verification_method
         || signer.authority_commit_id != state.source_commit_id
         || signer.resolved_at < state.commits.last().expect("validated chain").committed_at
+        || !arkret_wire::ProtocolTimeToleranceScenario::AgentResolved
+            .accepts_at(signer.resolved_at, at)
         || signer.resolved_at > leaf.issued_at
         || value.as_str() != Some("active")
-        || at < binding.accepted_at
-        || at < binding.issued_at
+        || !arkret_wire::ProtocolTimeToleranceScenario::AgentAccepted
+            .accepts_at(binding.accepted_at, at)
+        || !arkret_wire::ProtocolTimeToleranceScenario::AgentAuthorization
+            .accepts_at(binding.issued_at, at)
         || binding.expires_at.is_some_and(|end| at >= end)
     {
         return Err(rejected(
@@ -642,8 +652,11 @@ fn verify_dependency(
             )?;
             let liveness = &account_device_signer_evidence.endpoint_liveness_attestation;
             if liveness.owner_transfer_acceptance_intent_digest.is_some()
-                || liveness.attested_at > accepted_at
-                || accepted_at >= liveness.expires_at
+                || !arkret_wire::ProtocolTimeToleranceScenario::AgentLiveness.accepts_window(
+                    liveness.attested_at,
+                    liveness.expires_at,
+                    accepted_at,
+                )
             {
                 return Err(rejected(
                     ErrorCode::SignatureInvalid,
@@ -704,8 +717,10 @@ fn verify_dependency(
                 .as_ref()
                 .expect("restored closure")
                 .authorization;
-            if event.created_at < authorization.accepted_at
-                || event.created_at < authorization.issued_at
+            if !arkret_wire::ProtocolTimeToleranceScenario::AgentAccepted
+                .accepts_at(authorization.accepted_at, event.created_at)
+                || !arkret_wire::ProtocolTimeToleranceScenario::AgentAuthorization
+                    .accepts_at(authorization.issued_at, event.created_at)
                 || authorization
                     .expires_at
                     .is_some_and(|end| event.created_at >= end)

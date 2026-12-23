@@ -8,6 +8,7 @@ use arkret_models_kernel::governance::grant_constraint::{
     AuthorityRootRef, CapabilityGrant, GrantConstraint, GrantConstraintEffect, GrantConstraintKind,
     IssuerAuthorityRef, ManagedActorRole,
 };
+use arkret_models_kernel::session_grants::IssuerTimeInterval;
 use arkret_wire::{GrantId, StreamCommit, StreamRef, WireResourceSelector};
 use jiff::SignedDuration;
 
@@ -37,6 +38,8 @@ pub struct GrantAdmissionContext<'a> {
     pub shorter_lifetime: Option<GrantPairLifetimeLimit<'a>>,
     /// Verified session origin for this issuer at the accepting cut.
     pub session_anchor_at: Option<Timestamp>,
+    /// Issuer-time bounds at the accepting cut, required only for a parent session cap.
+    pub issuer_time: Option<(Timestamp, IssuerTimeInterval)>,
     pub managed_role: Option<ManagedActorRole>,
 }
 
@@ -112,7 +115,7 @@ fn simple_window(
     constraints: &[GrantConstraint],
     action: &str,
     source_accepted_at: Option<Timestamp>,
-    issuer_session_start: Option<Timestamp>,
+    issuer_session_start: Option<(Timestamp, IssuerTimeInterval)>,
     now: Timestamp,
 ) -> Result<GrantWindow, AuthorityError> {
     let mut result = GrantWindow::from(constraint_window(constraints, action));
@@ -132,9 +135,19 @@ fn simple_window(
         if let Some(duration_ms) = constraint.max_session_duration_ms
             && source_accepted_at.is_some()
         {
-            let start = issuer_session_start.ok_or(AuthorityError::Unproved)?;
-            let end = crate::grant_evaluation::budget_deadline(start, duration_ms)
+            let (start, interval) = issuer_session_start.ok_or(AuthorityError::Unproved)?;
+            let deadline = crate::grant_evaluation::budget_deadline(start, duration_ms)
                 .ok_or(AuthorityError::Unproved)?;
+            match interval.within(start, deadline) {
+                Some(true) => (),
+                Some(false) => return Err(AuthorityError::Closed),
+                None => return Err(AuthorityError::Unproved),
+            }
+            // Only the minimum proven remaining duration can cover a child
+            // window in the accepting authority's clock.
+            let end = now
+                .checked_add(deadline - interval.latest())
+                .ok_or(AuthorityError::Window)?;
             result.expires_at = Some(result.expires_at.map_or(end, |current| current.min(end)));
         }
         if let Some(duration_ms) = constraint.max_duration_ms {
@@ -359,7 +372,9 @@ pub fn validate_grant_admission(
         .collect::<BTreeMap<_, _>>();
     let issuer_session_start = context
         .session_anchor_at
-        .filter(|start| *start <= accepting.committed_at);
+        .zip(context.issuer_time)
+        .filter(|(_, (cut, _))| *cut == accepting.committed_at)
+        .map(|(start, (_, interval))| (start, interval));
     let mut used = BTreeSet::new();
     for action in &child.actions {
         let rule = issuer_rule(action)?;

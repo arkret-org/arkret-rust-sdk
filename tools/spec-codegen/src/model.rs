@@ -299,7 +299,25 @@ pub struct ProtocolTimeTolerance {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct ProtocolTimeWindow {
+    pub precision_ms: i64,
+    pub phase: String,
+    pub clock: String,
+    pub expiry: String,
+    pub elapsed: String,
+    pub min_delta_ms: Option<i64>,
+    pub min_inclusive: bool,
+    pub max_lifetime_ms: Option<i64>,
+    pub max_elapsed_ms: Option<i64>,
+    pub max_remaining_ms: Option<i64>,
+    pub backdate_ms: Option<i64>,
+    pub default_lifetime_ms: Option<i64>,
+    pub replay_floor_ms: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct ProtocolTimeToleranceScenario {
+    pub window: ProtocolTimeWindow,
     pub scenario_id: String,
     pub tolerance_id: String,
     pub direction: String,

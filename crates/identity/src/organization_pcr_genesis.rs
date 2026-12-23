@@ -160,18 +160,24 @@ pub fn verify_organization_pcr_genesis_authority(
         witness_records,
     )
     .map_err(signature)?;
-    if verified
-        .log
-        .entries
-        .last()
-        .is_none_or(|entry| entry.version_created_at > accepted_at)
-    {
+    if verified.log.entries.last().is_none_or(|entry| {
+        !arkret_wire::ProtocolTimeToleranceScenario::MethodHistoryHead
+            .accepts_at(entry.version_created_at, accepted_at)
+    }) {
         return Err(signature("native history is future-dated"));
     }
+    let first = verified.log.entries[0].version_created_at;
+    let genesis_cut = |at: Timestamp| {
+        if arkret_wire::ProtocolTimeToleranceScenario::ServiceDidGenesis.accepts_at(first, at) {
+            first.max(at)
+        } else {
+            at
+        }
+    };
     let point = arkret_signatures::webvh::validate_webvh_history_at(
         &resolution.did,
         log_entries,
-        event.created_at,
+        genesis_cut(event.created_at),
     )
     .map_err(signature)?;
     // First admission uses the accepting cut's governance, while signatures
@@ -180,7 +186,7 @@ pub fn verify_organization_pcr_genesis_authority(
     let accepting_point = arkret_signatures::webvh::validate_webvh_history_at(
         &resolution.did,
         log_entries,
-        accepted_at,
+        genesis_cut(accepted_at),
     )
     .map_err(signature)?;
     let selected = log_entries

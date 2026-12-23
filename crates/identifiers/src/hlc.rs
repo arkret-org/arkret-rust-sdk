@@ -89,17 +89,34 @@ impl Hlc {
 /// Validate future drift against the spec's two-tier HLC model.
 pub fn validate_hlc_future_drift(hlc: &str, current_time_ms: u64) -> Result<HlcFutureDrift> {
     let parts = parse_hlc(hlc)?;
-    if parts.physical_ms <= current_time_ms {
+    validate_physical_drift(parts.physical_ms, current_time_ms)
+}
+
+/// Validate a physical input or durable floor before any state is published.
+pub fn validate_physical_drift(physical_ms: u64, current_time_ms: u64) -> Result<HlcFutureDrift> {
+    use crate::ProtocolTimeToleranceScenario as Clock;
+    if physical_ms > HLC_MAX_PHYSICAL_MS {
+        return Err(IdentifierError::Protocol(
+            "HLC physical time out of bounds".into(),
+        ));
+    }
+    if physical_ms <= current_time_ms {
         return Ok(HlcFutureDrift::Accept);
     }
 
-    let future_drift_ms = (parts.physical_ms - current_time_ms) as i64;
-    if future_drift_ms > HARD_FUTURE_SKEW_MS {
+    let future_drift_ms = (physical_ms - current_time_ms) as i64;
+    if !Clock::HlcHardLimit
+        .rule()
+        .accepts_future_offset_ms(future_drift_ms)
+    {
         return Err(IdentifierError::Protocol(format!(
             "hlc_hard_future_skew: HLC physical time is {future_drift_ms} ms ahead (hard cap {HARD_FUTURE_SKEW_MS} ms)"
         )));
     }
-    if future_drift_ms > EXPECTED_FUTURE_SKEW_MS {
+    if !Clock::HlcWarning
+        .rule()
+        .accepts_future_offset_ms(future_drift_ms)
+    {
         return Ok(HlcFutureDrift::SoftFail);
     }
 
@@ -280,10 +297,10 @@ mod tests {
             );
             assert_eq!(
                 policy.accepts_signed_offset_ms(delta),
-                (-60_000..=0).contains(&delta)
+                (-60_000..=60_000).contains(&delta)
             );
         }
-        assert!(!policy.accepts_future_offset_ms(1));
+        assert!(policy.accepts_future_offset_ms(1));
         assert!(!exchange.accepts_past_expiry_offset_ms(1));
         assert!(!exchange.accepts_signed_offset_ms(i64::MIN));
     }

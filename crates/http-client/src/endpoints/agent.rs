@@ -223,7 +223,11 @@ impl Client {
         resolution.validate_shape(&station.service_id, now)?;
         let commit = view.current_key_authorization.commit();
         let signed_at = commit.signature.created_at;
-        if resolution.service_kind != "station" || signed_at > now || commit.committed_at > now {
+        if resolution.service_kind != "station"
+            || !arkret_wire::ProtocolTimeToleranceScenario::AgentSigned.accepts_at(signed_at, now)
+            || !arkret_wire::ProtocolTimeToleranceScenario::AgentCommitted
+                .accepts_at(commit.committed_at, now)
+        {
             return Err(Error::Protocol(
                 "invalid Agent authority Station or commit time".into(),
             ));
@@ -473,7 +477,8 @@ fn verify_runtime_authorization(
             .audience
             .iter()
             .any(|a| a == connection.agent_account_id.station_id.as_str())
-        || payload.issued_at > now
+        || !arkret_wire::ProtocolTimeToleranceScenario::AgentAuthorization
+            .accepts_at(payload.issued_at, now)
         || payload.expires_at.is_some_and(|t| t <= now)
         || granted_actions.is_empty()
         || granted_actions

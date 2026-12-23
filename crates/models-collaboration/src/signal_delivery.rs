@@ -524,6 +524,30 @@ impl SignalStreamFrame {
 
     pub const HEARTBEAT: Self = Self::Heartbeat;
 
+    /// Validate at the online delivery cut. Historical decoding only checks shape.
+    pub fn validate_at(&self, now: arkret_canonical::Timestamp) -> Result<()> {
+        self.validate()?;
+        let fresh = match self {
+            Self::Signal { envelope, .. } => envelope.is_fresh_at(now),
+            Self::CallMediaLease {
+                issued_at,
+                authority_valid_until,
+                ..
+            } => ProtocolTimeToleranceScenario::CallMediaLease.accepts_window(
+                *issued_at,
+                *authority_valid_until,
+                now,
+            ),
+            _ => true,
+        };
+        if !fresh {
+            return Err(WireError::Protocol(
+                "signal delivery is outside its online window".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Signal {
@@ -542,8 +566,8 @@ impl SignalStreamFrame {
             } => {
                 scope_ref.validate_chat()?;
                 actor_id.validate()?;
-                if authority_valid_until <= issued_at
-                    || *authority_valid_until - *issued_at > jiff::SignedDuration::from_secs(60)
+                if !ProtocolTimeToleranceScenario::CallMediaLease
+                    .accepts_lifetime(*issued_at, *authority_valid_until)
                 {
                     return Err(WireError::Protocol(
                         "invalid Call media lease window".into(),

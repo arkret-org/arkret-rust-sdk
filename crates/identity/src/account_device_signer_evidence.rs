@@ -130,12 +130,13 @@ pub fn verify_owner_transfer_successor_evidence(
             "successor Device is not active",
         ));
     }
-    if attestation.attested_at > at
-        || at >= attestation.expires_at
-        || attestation.expires_at - attestation.attested_at > jiff::SignedDuration::from_secs(30)
-        || recovered
-            .min_chain_cert_expires_at
-            .is_some_and(|cap| attestation.expires_at > cap)
+    if !arkret_wire::ProtocolTimeToleranceScenario::OwnerTransfer.accepts_window(
+        attestation.attested_at,
+        attestation.expires_at,
+        at,
+    ) || recovered
+        .min_chain_cert_expires_at
+        .is_some_and(|cap| attestation.expires_at > cap)
         || at < projection.authorization_window.not_before
         || projection
             .authorization_window
@@ -312,9 +313,11 @@ pub fn verify_forwarded_account_device_producer(
     )
     .map_err(|error| signature_invalid(error.to_string()))?;
 
-    if attestation.attested_at > now + jiff::SignedDuration::from_secs(60)
-        || now >= attestation.expires_at
-    {
+    if !arkret_wire::ProtocolTimeToleranceScenario::EndpointAttestation.accepts_window(
+        attestation.attested_at,
+        attestation.expires_at,
+        now,
+    ) {
         return Err(device_unauthorized(
             "producer device liveness attestation is outside the admission clock window",
         ));

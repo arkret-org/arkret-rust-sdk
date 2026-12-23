@@ -9,7 +9,7 @@
 
 pub mod generator;
 
-pub use generator::{HlcGenerator, HlcScope};
+pub use generator::{HlcClockGuard, HlcGenerator, HlcScope};
 
 /// Result alias for this crate's fallible generator operations.
 pub type Result<T> = std::result::Result<T, HlcError>;

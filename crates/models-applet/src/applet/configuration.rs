@@ -321,9 +321,11 @@ impl AppletConfigurationExecutionRequestBody {
                     .basis
                     .bot()
                     .ok_or_else(|| invalid("expected Bot authoring basis"))?;
-                if request.issued_at > at
-                    || at >= request.expires_at
-                    || request.governance_station_id != self.governance_station_id
+                if !arkret_wire::ProtocolTimeToleranceScenario::AppletAuthoring.accepts_window(
+                    request.issued_at,
+                    request.expires_at,
+                    at,
+                ) || request.governance_station_id != self.governance_station_id
                     || basis.request_id != self.intent.request_id
                     || basis.applet_id != self.intent.applet_id
                     || basis.service_id != self.intent.service_id

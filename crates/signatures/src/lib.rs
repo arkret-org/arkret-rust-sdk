@@ -53,6 +53,8 @@ pub mod agent_evidence;
 #[cfg(feature = "collaboration")]
 pub mod call_invitation;
 #[cfg(feature = "collaboration")]
+pub mod consent_proxy;
+#[cfg(feature = "collaboration")]
 pub mod contact_receipt;
 #[cfg(feature = "collaboration")]
 pub mod contact_trust;

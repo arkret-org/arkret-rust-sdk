@@ -736,6 +736,21 @@ pub struct ProjectHeadFreshness {
 }
 
 impl ProjectHeadFreshness {
+    /// Use only for a verified, request-bound response. Elapsed includes verification.
+    pub fn remaining_at(
+        &self,
+        now: Timestamp,
+        elapsed: std::time::Duration,
+    ) -> Option<std::time::Duration> {
+        let ms = arkret_wire::ProtocolTimeToleranceScenario::ProjectHeadFreshness.remaining_ms(
+            self.evaluated_at,
+            self.expires_at,
+            now,
+            elapsed,
+        )?;
+        Some(std::time::Duration::from_millis(u64::try_from(ms).ok()?))
+    }
+
     /// Use this body with the ordinary detached-object verifier and the original Station key.
     pub fn unsigned_body(&self) -> ProjectHeadFreshnessUnsigned {
         ProjectHeadFreshnessUnsigned {
@@ -761,9 +776,11 @@ impl ProjectHeadFreshness {
         if &self.destination_station_id != destination
             || self.request_nonce != request.request_nonce
             || &detached_signature_service_id(&self.signature)? != governance
-            || self.evaluated_at > now
-            || self.expires_at <= now
-            || self.expires_at - self.evaluated_at > jiff::SignedDuration::from_secs(60)
+            || !arkret_wire::ProtocolTimeToleranceScenario::ProjectHeadFreshness.accepts_window(
+                self.evaluated_at,
+                self.expires_at,
+                now,
+            )
             || self.heads.len() != request.realm_ids.len()
             || self
                 .heads

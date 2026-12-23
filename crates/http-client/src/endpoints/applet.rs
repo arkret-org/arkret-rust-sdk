@@ -230,6 +230,7 @@ impl Client {
         keys: &(dyn arkret_identity::RealmAuthorityKeyDirectory + Sync),
     ) -> Result<arkret_identity::VerifiedRealmActorMaterial> {
         request.validate()?;
+        let started = web_time::Instant::now();
         let outcome: arkret_models_applet::RealmActorMaterialResponseBody = self
             .send_operation(Operation::SelfRealmActorMaterialReadResolveV1, request)
             .await?;
@@ -276,6 +277,14 @@ impl Client {
                 .map_err(|e| crate::Error::Protocol(e.to_string()))?;
             material_keys.commit_key = Some((method.clone(), commit.signature.created_at, key));
         }
+        arkret_wire::ProtocolTimeToleranceScenario::RealmActorMaterial
+            .remaining(
+                outcome.issued_at,
+                outcome.expires_at,
+                arkret_canonical::Timestamp::now(),
+                started.elapsed(),
+            )
+            .ok_or_else(|| crate::Error::Protocol("actor material request expired".into()))?;
         arkret_identity::verify_realm_actor_material(
             outcome,
             request,

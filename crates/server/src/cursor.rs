@@ -101,9 +101,6 @@ impl Cursor {
     /// §8.3 rule 12 TTL hard upper bound for `stream` cursors: 7 days.
     pub const STREAM_TTL_MAX_MS: i64 = 604_800_000;
 
-    /// §8.3 clock-skew tolerance for `issued_at` future checks.
-    pub const CLOCK_SKEW_TOLERANCE_MS: i64 = 5 * 60 * 1000;
-
     /// Create a new cursor with current timestamp and default expiration.
     pub fn new() -> Result<Self> {
         Self::new_at(
@@ -335,7 +332,10 @@ impl Cursor {
                 "cursor `issued_at` is after `expires_at`; param_invalid".to_owned(),
             ));
         }
-        if issued_at_ms > now_ms + Self::CLOCK_SKEW_TOLERANCE_MS {
+        if !arkret_wire::ProtocolTimeToleranceScenario::CursorIssue
+            .rule()
+            .accepts_signed_offset_ms(issued_at_ms.saturating_sub(now_ms))
+        {
             return Err(WireError::Protocol(
                 "cursor `issued_at` is in the future beyond clock-skew tolerance; param_invalid"
                     .to_owned(),

@@ -417,7 +417,10 @@ impl VerifiedRealmAuthority {
             &authority.service_id == issuer
                 && reference.is_none_or(|reference| authority.admits(reference))
                 && issued_at >= authority.effective_from
-                && authority.frozen_at.is_none_or(|end| issued_at <= end)
+                && authority.frozen_at.is_none_or(|end| {
+                    arkret_wire::ProtocolTimeToleranceScenario::AuthorityTerm
+                        .accepts_at(issued_at, end)
+                })
         })
     }
 
@@ -434,7 +437,9 @@ impl VerifiedRealmAuthority {
             if original_seen
                 && &tenure.service_id == signer
                 && at >= tenure.effective_from
-                && tenure.frozen_at.is_none_or(|end| at <= end)
+                && tenure.frozen_at.is_none_or(|end| {
+                    arkret_wire::ProtocolTimeToleranceScenario::AuthorityTerm.accepts_at(at, end)
+                })
             {
                 return true;
             }
@@ -455,7 +460,10 @@ impl VerifiedRealmAuthority {
         self.generations.get(&generation).is_some_and(|authority| {
             &authority.service_id == issuer
                 && issued_at >= authority.effective_from
-                && authority.frozen_at.is_none_or(|end| issued_at <= end)
+                && authority.frozen_at.is_none_or(|end| {
+                    arkret_wire::ProtocolTimeToleranceScenario::AuthorityTerm
+                        .accepts_at(issued_at, end)
+                })
         })
     }
 

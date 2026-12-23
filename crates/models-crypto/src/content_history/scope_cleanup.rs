@@ -318,7 +318,11 @@ impl ContentRecoveryScopeCleanupResponseBody {
                 || delivery.authorization_digest.as_str()
                     != arkret_canonical::canonical_sha256(source)?
                 || delivery.delivery_challenge_base64url != source.delivery_challenge_base64url
-                || delivery.attested_at < source.attested_at
+                || !arkret_wire::ProtocolTimeToleranceScenario::DeliverySource.accepts_window(
+                    source.attested_at,
+                    source.expires_at,
+                    delivery.attested_at,
+                )
                 || delivery.expires_at > source.expires_at
             {
                 return protocol("retirement delivery differs from its current authorization");

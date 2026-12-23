@@ -49,9 +49,13 @@ pub fn verify_public_principal_resolution(
             "projection attestation proof timestamp mismatch".to_owned(),
         ));
     }
-    if now >= attestation.attestation.expires_at {
+    if !arkret_wire::ProtocolTimeToleranceScenario::PrincipalProjection.accepts_window(
+        attestation.attestation.issued_at,
+        attestation.attestation.expires_at,
+        now,
+    ) {
         return Err(arkret_wire::WireError::Protocol(
-            "projection attestation is expired".to_owned(),
+            "projection attestation outside its validity window".to_owned(),
         ));
     }
     let evidence_digest = arkret_wire::Hash::new(arkret_canonical::canonical_sha256(

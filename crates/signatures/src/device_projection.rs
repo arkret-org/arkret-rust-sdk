@@ -164,11 +164,6 @@ pub fn authenticate_endpoint_liveness_for_caching(
             "finite owner transfer evidence is not an ordinary publication cache".into(),
         ));
     }
-    if observed_at < attestation.attested_at {
-        return Err(arkret_wire::WireError::Protocol(
-            "device evidence predates its attestation".to_owned(),
-        ));
-    }
     let recovered = verify_and_recover_endpoint_liveness_projection(
         attestation,
         entry,

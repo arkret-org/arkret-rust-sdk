@@ -540,11 +540,29 @@ impl SessionGrantMetadata {
         audience_id: &DidCoreId,
         now: Timestamp,
     ) -> Result<()> {
+        if now < self.not_before {
+            return Err(WireError::Protocol(
+                "session activation has not been established".into(),
+            ));
+        }
+        self.validate_active_issuance(grant_ref, account_id, audience_id, now)
+    }
+
+    /// For an authenticated active exact-token result with known immediate issuance.
+    /// Scheduled or ambiguous activation must use validate_request_binding instead.
+    pub fn validate_active_issuance(
+        &self,
+        grant_ref: &arkret_wire::SessionGrantRef,
+        account_id: &AccountId,
+        audience_id: &DidCoreId,
+        now: Timestamp,
+    ) -> Result<()> {
         self.validate()?;
         if &self.grant_ref() != grant_ref
             || &self.account_id != account_id
             || &self.audience_id != audience_id
-            || now < self.not_before
+            || !arkret_wire::ProtocolTimeToleranceScenario::SessionGrant
+                .accepts_at(self.not_before, now)
             || now >= self.expires_at
         {
             return Err(WireError::Protocol(

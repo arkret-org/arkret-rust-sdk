@@ -26,6 +26,18 @@ pub struct VerifiedDpopClaims {
     pub canonical_request_digest: Option<arkret_wire::Hash>,
 }
 
+impl VerifiedDpopClaims {
+    /// Exclusive replay retention bound covering the final acceptable whole Unix second.
+    pub fn replay_until(&self, accepted_at: Timestamp) -> Option<Timestamp> {
+        let rule = arkret_wire::ProtocolTimeToleranceScenario::Dpop.rule();
+        let skew = rule.tolerance_ms();
+        let last = self.iat.checked_add(skew / 1000)?.checked_add(1)?;
+        let floor =
+            accepted_at.checked_add(jiff::SignedDuration::from_millis(rule.replay_floor_ms?))?;
+        Some(floor.max(Timestamp::from_parts(last, 0)?))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerifiedDpopProof {
     pub jkt: String,
@@ -210,10 +222,7 @@ pub fn verify_dpop_proof(
     // longer cannot enlarge the registered acceptance window.
     let now = Timestamp::from_parts(request.now.as_second(), 0)
         .ok_or(DpopVerificationError::IssuedAtOutOfRange)?;
-    let clock = arkret_wire::protocol_time_tolerance_scenario_descriptor(
-        arkret_wire::ProtocolTimeToleranceScenario::Dpop,
-    );
-    if !clock.accepts_signed_offset_ms(issued_at.as_millisecond() - now.as_millisecond())
+    if !arkret_wire::ProtocolTimeToleranceScenario::Dpop.accepts_at(issued_at, now)
         || now - issued_at > request.max_age
         || issued_at - now > request.max_future_skew
     {
@@ -457,6 +466,15 @@ mod tests {
             fixture["accepted_vectors"][0]["metadata"]["cnf_jkt"]
                 .as_str()
                 .unwrap()
+        );
+        let earliest = request.now - jiff::SignedDuration::from_secs(30);
+        assert_eq!(
+            verified.claims.replay_until(earliest),
+            Some(earliest + jiff::SignedDuration::from_secs(61))
+        );
+        assert_eq!(
+            verified.claims.replay_until(request.now),
+            Some(request.now + jiff::SignedDuration::from_secs(60))
         );
         let other = arkret_identifiers::SessionGrantSecret::from_bytes([9; 32]);
         assert_eq!(

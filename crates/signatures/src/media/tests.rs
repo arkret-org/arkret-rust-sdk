@@ -381,7 +381,7 @@ fn media_token_rejects_ttl_over_ceiling_and_tuple_mismatch() {
     let now = Timestamp::now();
     let anchors = anchors_with_issuer_key(&key);
 
-    // TTL over 600s ceiling.
+    // Remaining TTL exceeds the verifier allowance.
     let long = signed_outcome(&request, &key, now + jiff::SignedDuration::from_mins(20));
     assert!(verify_call_media_token_outcome(&request, &long, &anchors, now).is_err());
 
@@ -471,7 +471,9 @@ fn compact_binding_rejects_retired_fields_and_preserves_exact_account() {
 #[test]
 fn token_ttl_ceiling_does_not_round_down_fractional_seconds() {
     let now = Timestamp::now();
-    assert!(validate_token_ttl(now, now + jiff::SignedDuration::from_millis(600001)).is_err());
+    assert!(validate_token_ttl(now, now + jiff::SignedDuration::from_millis(630000)).is_ok());
+    assert!(validate_token_ttl(now, now + jiff::SignedDuration::from_millis(630001)).is_err());
+    assert!(validate_token_ttl(now, now).is_err());
     assert!(validate_token_ttl(now, now + jiff::SignedDuration::from_millis(1)).is_ok());
 }
 

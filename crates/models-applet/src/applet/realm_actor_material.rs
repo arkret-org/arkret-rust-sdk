@@ -311,8 +311,8 @@ impl RealmActorMaterialResponseBody {
             .actor_id
             .as_realm_actor_id()
             .is_none_or(|actor| actor.realm_id != self.realm_id)
-            || self.issued_at >= self.expires_at
-            || self.expires_at - self.issued_at > jiff::SignedDuration::from_secs(60)
+            || !arkret_wire::ProtocolTimeToleranceScenario::RealmActorMaterial
+                .accepts_lifetime(self.issued_at, self.expires_at)
             || self.signature.created_at != self.issued_at
             || arkret_canonical::canonical_json_bytes(self)?.len() > 4_194_304
         {
@@ -528,8 +528,11 @@ impl RealmActorMaterialResponseBody {
             || self.request_nonce != request.request_nonce()
             || &self.requester_actor_id != requester
             || self.request_digest.as_str() != arkret_canonical::canonical_sha256(request)?
-            || now < self.issued_at
-            || now >= self.expires_at
+            || !arkret_wire::ProtocolTimeToleranceScenario::RealmActorMaterial.accepts_window(
+                self.issued_at,
+                self.expires_at,
+                now,
+            )
         {
             return Err(invalid());
         }

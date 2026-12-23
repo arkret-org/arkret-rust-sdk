@@ -37,7 +37,10 @@ pub struct WebvhObservation {
 impl WebvhObservation {
     /// Use only for current authority, never for immutable offline replay.
     pub fn require_fresh(&self, now: Timestamp, max_age: jiff::SignedDuration) -> Result<()> {
-        if now < self.observed_at || now - self.observed_at > max_age {
+        if !arkret_wire::ProtocolTimeToleranceScenario::DidObserved
+            .accepts_at(self.observed_at, now)
+            || now - self.observed_at > max_age
+        {
             return Err(IdentityError::Protocol(
                 "webvh_witness_evidence_stale".into(),
             ));

@@ -142,6 +142,7 @@ fn validate(
             current_root: &root(),
             max_lifetime_ms: ttl,
             session_anchor_at: None,
+            issuer_time: None,
             shorter_lifetime: None,
             managed_role: None,
         },
@@ -342,6 +343,7 @@ fn shorter_native_limits_are_pair_specific_and_do_not_reclip_finite_parents() {
         current_root: &root(),
         max_lifetime_ms: 86_400_000,
         session_anchor_at: None,
+        issuer_time: None,
         shorter_lifetime: Some(&limits),
         managed_role: None,
     };
@@ -366,6 +368,7 @@ fn shorter_native_limits_are_pair_specific_and_do_not_reclip_finite_parents() {
     let unknown = |_: &str, _: &WireResourceSelector| Err(AuthorityError::Unproved);
     let context = GrantAdmissionContext {
         session_anchor_at: None,
+        issuer_time: None,
         shorter_lifetime: Some(&unknown),
         ..context
     };
@@ -525,6 +528,7 @@ fn deleting_cycle_detection_keeps_real_depth_and_current_root_gates() {
                 current_root: &root(),
                 max_lifetime_ms: 3_600_000,
                 session_anchor_at: None,
+                issuer_time: None,
                 shorter_lifetime: None,
                 managed_role: None
             },
@@ -656,4 +660,32 @@ fn omitted_terminal_regrant_permission_is_false_and_signed_zero_is_required() {
         validate(&c, &[(&p, &original)], &accepting, 3_600_000),
         Err(AuthorityError::Regrant)
     );
+}
+
+#[test]
+fn grant_coverage_uses_only_proven_issuer_time_remaining() {
+    let mut rule = bounds(None, None);
+    rule.max_session_duration_ms = Some(10_000);
+    let rules = [rule];
+    let local = at(1);
+    let anchor = local + SignedDuration::from_millis(525);
+    let end = |elapsed, error| {
+        let interval =
+            IssuerTimeInterval::synchronized(anchor + SignedDuration::from_millis(elapsed), error);
+        simple_window(
+            &rules,
+            FINITE_ROOT_ACTION,
+            Some(at(0)),
+            interval.map(|i| (anchor, i)),
+            local,
+        )
+    };
+    assert_eq!(
+        end(8000, 250).unwrap().expires_at,
+        Some(local + SignedDuration::from_millis(1750))
+    );
+    assert!(matches!(end(9900, 250), Err(AuthorityError::Unproved)));
+    assert!(matches!(end(10000, 0), Err(AuthorityError::Closed)));
+    assert!(simple_window(&rules, FINITE_ROOT_ACTION, Some(at(0)), None, local).is_err());
+    assert!(simple_window(&rules, FINITE_ROOT_ACTION, None, None, local).is_ok());
 }

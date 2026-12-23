@@ -22,7 +22,8 @@ use serde::{Deserialize, Serialize};
 pub const AGENT_SESSION_REFRESH_OPERATION: &str = "refresh_session_grant";
 
 /// Longest validity window an Agent runtime-key refresh proof may claim.
-pub const AGENT_SESSION_REFRESH_PROOF_MAX_LIFETIME_SECONDS: i64 = 300;
+pub const AGENT_SESSION_REFRESH_PROOF_MAX_LIFETIME_SECONDS: i64 =
+    crate::session_grants::AGENT_SESSION_PROOF_MAX_LIFETIME_SECONDS;
 
 // Fresh-device existing-principal recovery issuance.
 //
@@ -94,6 +95,20 @@ pub enum AgentSessionRefreshProofContext {
 // service-operation-dtos.schema.json#/$defs/AgentSessionRefreshProof.
 
 impl AgentSessionRefreshProof {
+    pub fn validate_at(&self, now: Timestamp) -> Result<()> {
+        self.validate()?;
+        if !arkret_wire::ProtocolTimeToleranceScenario::AgentSessionProof.accepts_window(
+            self.issued_at,
+            self.expires_at,
+            now,
+        ) {
+            return Err(WireError::Protocol(
+                "Agent refresh proof is outside its validity window".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<()> {
         validate_agent_session_refresh_window(self.issued_at, self.expires_at)?;
         let signature_bytes = arkret_wire::base64url::base64url_decode(self.signature.as_str())
@@ -423,6 +438,15 @@ mod tests {
             refresh_proof_value()
         );
         decoded.validate().unwrap();
+        decoded
+            .validate_at(decoded.issued_at - jiff::SignedDuration::from_millis(30_000))
+            .unwrap();
+        assert!(
+            decoded
+                .validate_at(decoded.issued_at - jiff::SignedDuration::from_millis(30_001))
+                .is_err()
+        );
+        assert!(decoded.validate_at(decoded.expires_at).is_err());
 
         assert_rejects_unknown_member::<AgentSessionRefreshProof>(refresh_proof_value());
         assert_rejects_each_omitted_required_member::<AgentSessionRefreshProof>(

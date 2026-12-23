@@ -121,13 +121,8 @@ pub fn verify_response_binding(response: &Response, now: Timestamp) -> Result<()
     let candidate = &response.candidate;
     let signing_input = candidate_pop_signing_input(candidate)?;
     if candidate.device_generation < 2
-        || !arkret_wire::protocol_time_tolerance_scenario_descriptor(
-            arkret_wire::ProtocolTimeToleranceScenario::CandidateIssue,
-        )
-        .accepts_signed_offset_ms(
-            candidate.candidate_issued_at.as_millisecond() - now.as_millisecond(),
-        )
-        || now - candidate.candidate_issued_at >= jiff::SignedDuration::from_secs(900)
+        || !arkret_wire::ProtocolTimeToleranceScenario::CandidateExchange
+            .accepts_at(candidate.candidate_issued_at, now)
     {
         return Err(invalid("stale or future candidate or rejected generation"));
     }

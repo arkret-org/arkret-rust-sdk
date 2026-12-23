@@ -182,7 +182,11 @@ impl MediaServiceBindingResponseBody {
 
     #[must_use]
     pub fn is_reusable_at(&self, now: Timestamp) -> bool {
-        self.observed_at <= now && now < self.expires_at
+        arkret_wire::ProtocolTimeToleranceScenario::ServiceObserved.accepts_window(
+            self.observed_at,
+            self.expires_at,
+            now,
+        )
     }
 
     #[must_use]

@@ -457,24 +457,33 @@ pub(super) fn temporal_matches(
     if let Some(duration_ms) = constraint.max_session_duration_ms
         && !sessionless
     {
-        let anchor = match (
+        // An issuer's pushed timestamp is usable only for the read-only
+        // preflight whose decision is checked again by that issuer under lock.
+        let observed = match (
             operation.facts.session_anchor_at,
             operation.facts.issuance_budget.as_ref(),
+            operation.facts.issuer_time,
         ) {
-            (Some(start), None) if start <= now => Some(start),
-            (None, Some(b))
+            (Some(start), None, Some((cut, interval))) if cut == now => Some((start, interval)),
+            (None, Some(b), None)
                 if operation.actor.as_account_id() == Some(&b.account)
                     && b.started_at <= b.checked_at
-                    && b.checked_at <= now
-                    && now < b.expires_at =>
+                    && b.checked_at < b.expires_at =>
             {
-                Some(b.started_at)
+                arkret_models_kernel::session_grants::IssuerTimeInterval::synchronized(
+                    b.checked_at,
+                    0,
+                )
+                .map(|observation| (b.started_at, observation))
             }
             _ => None,
         };
-        let budget = anchor
-            .and_then(|start| budget_deadline(start, duration_ms))
-            .map_or(Tri::Unknown, |end| Tri::from_bool(now < end));
+        let budget = observed
+            .and_then(|(start, observed)| {
+                let end = budget_deadline(start, duration_ms)?;
+                observed.within(start, end)
+            })
+            .map_or(Tri::Unknown, Tri::from_bool);
         result = result.and(budget);
     }
     if let Some(duration_ms) = constraint.max_duration_ms {

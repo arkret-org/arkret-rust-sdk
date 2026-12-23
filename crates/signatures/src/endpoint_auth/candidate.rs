@@ -50,13 +50,8 @@ impl EndpointCapabilityProposal {
     pub fn validate_exchange(&self, now: Timestamp, min_generation: u64) -> Result<()> {
         self.signing_input()?;
         if self.device_generation < min_generation
-            || !arkret_wire::protocol_time_tolerance_scenario_descriptor(
-                arkret_wire::ProtocolTimeToleranceScenario::CandidateIssue,
-            )
-            .accepts_signed_offset_ms(
-                self.candidate_issued_at.as_millisecond() - now.as_millisecond(),
-            )
-            || now - self.candidate_issued_at >= jiff::SignedDuration::from_secs(900)
+            || !arkret_wire::ProtocolTimeToleranceScenario::CandidateExchange
+                .accepts_at(self.candidate_issued_at, now)
             || now >= self.expires_at
         {
             return Err(invalid("stale or future candidate or rejected generation"));
@@ -128,7 +123,11 @@ impl EndpointCapabilityCandidateProof {
         now: Timestamp,
     ) -> Result<Vec<u8>> {
         frozen.validate_exchange(now, frozen.device_generation)?;
-        if frozen != &self.proposal || now < frozen.not_before || now >= frozen.expires_at {
+        if frozen != &self.proposal
+            || !arkret_wire::ProtocolTimeToleranceScenario::CertificateSigning
+                .accepts_at(frozen.not_before, now)
+            || now >= frozen.expires_at
+        {
             return Err(invalid("endpoint proposal changed or expired"));
         }
         self.verify()?;

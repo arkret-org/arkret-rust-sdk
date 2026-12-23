@@ -60,8 +60,11 @@ impl Client {
         &self,
         request: &MediaIceConfigurationRequestBody,
     ) -> Result<MediaIceConfigurationResponseBody> {
-        self.send_operation(Operation::SelfCallIceConfigurationReadResolveV1, request)
-            .await
+        let outcome: MediaIceConfigurationResponseBody = self
+            .send_operation(Operation::SelfCallIceConfigurationReadResolveV1, request)
+            .await?;
+        outcome.validate_time_at(arkret_canonical::Timestamp::now())?;
+        Ok(outcome)
     }
 
     /// exchange a committed `session_focus` for a backend media
@@ -73,7 +76,8 @@ impl Client {
     /// the realm media-service anchors and the issuing request before use (the
     /// `arkret` crate provides `verify_call_media_token_outcome`): check that
     /// `service_signature` / `participant_binding.issuer_kid` resolve to an
-    /// anchored `service_id`, the TTL is ≤ 600s, and the binding tuple matches.
+    /// anchored `service_id`, the signed lifetime and remaining duration are valid, and the binding
+    /// tuple matches.
     pub async fn media_token_exchange(
         &self,
         request: &CallMediaTokenExchangeRequestBody,

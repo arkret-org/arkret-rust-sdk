@@ -30,8 +30,7 @@ pub fn verify_reserved_membership_author(
         .verification_method
         .binds_device(&producer.account_id.principal_id, &producer.device_id)
         || event.actor_id.as_account_id() != Some(&producer.account_id)
-        || now < receipt.receipt.issued_at
-        || now >= receipt.reservation.expires_at
+        || receipt.validate_live_at(now).is_err()
     {
         return Err(WireError::Protocol(
             "reserved membership differs from the original author or reservation window".into(),

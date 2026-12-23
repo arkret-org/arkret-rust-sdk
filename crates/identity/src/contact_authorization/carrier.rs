@@ -57,8 +57,10 @@ pub(super) fn verify_original_operation(
     resolver: &dyn AuthorityDidHistoryResolver,
 ) -> Result<()> {
     operation.validate_shape().map_err(invalid)?;
-    if operation.accepted_at() > observed_at
-        || operation.source_signature().created_at > observed_at
+    if !arkret_wire::ProtocolTimeToleranceScenario::ContactOperation
+        .accepts_at(operation.accepted_at(), observed_at)
+        || !arkret_wire::ProtocolTimeToleranceScenario::ContactSourceSignature
+            .accepts_at(operation.source_signature().created_at, observed_at)
     {
         return Err(invalid("original operation confirmation is in the future"));
     }
@@ -131,8 +133,10 @@ pub(super) fn verify_basis_originals(
     }
     if let Some(attestations) = &basis.glare_concurrency_attestations {
         for attestation in attestations {
-            if attestation.observed_at > observed_at
-                || attestation.signature.created_at > observed_at
+            if !arkret_wire::ProtocolTimeToleranceScenario::GlareConcurrency
+                .accepts_at(attestation.observed_at, observed_at)
+                || !arkret_wire::ProtocolTimeToleranceScenario::GlareSignature
+                    .accepts_at(attestation.signature.created_at, observed_at)
             {
                 return Err(invalid("glare observation is in the future"));
             }
@@ -550,7 +554,8 @@ pub fn verify_contact_current_refresh_response(
         || control_receipt.control_material_digest.as_ref() != Some(&expected_digest)
         || control_receipt.issuer_id != *contact_address.recipient.delivery_station_id()
         || control_receipt.recipient_id != control_receipt.issuer_id
-        || control_receipt.received_at > observed_at
+        || !arkret_wire::ProtocolTimeToleranceScenario::ContactOperation
+            .accepts_at(control_receipt.received_at, observed_at)
         || proof.revision < *known_revision
         || initial_contact_round_id
             .as_ref()

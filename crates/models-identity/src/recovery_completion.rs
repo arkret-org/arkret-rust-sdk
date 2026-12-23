@@ -100,8 +100,11 @@ impl RecoveryCompletionGrantRequestBody {
         if proof.account_subject != *account_subject
             || proof.account_handoff_grant_digest != *handoff_digest
             || proof.holder_jkt != authenticated_holder_jkt
-            || now < proof.issued_at
-            || now >= proof.expires_at
+            || !arkret_wire::ProtocolTimeToleranceScenario::AcceptedDevicePossession.accepts_window(
+                proof.issued_at,
+                proof.expires_at,
+                now,
+            )
         {
             return Err(WireError::Protocol(
                 "completion first-issue proof is not bound to the fresh authenticated holder/window"

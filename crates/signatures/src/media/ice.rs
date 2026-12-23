@@ -180,6 +180,25 @@ mod tests {
     }
 
     #[test]
+    fn ice_clock_guard_preserves_credential_expiry() {
+        let outcome = ice_outcome();
+        let issued = outcome.issued_at;
+        outcome
+            .validate_time_at(issued - jiff::SignedDuration::from_millis(30000))
+            .unwrap();
+        assert!(
+            outcome
+                .validate_time_at(issued - jiff::SignedDuration::from_millis(30001))
+                .is_err()
+        );
+        assert!(
+            outcome
+                .validate_time_at(outcome.expires_at().unwrap())
+                .is_err()
+        );
+    }
+
+    #[test]
     fn relay_only_rejects_mixed_or_empty_servers() {
         let mut outcome = ice_outcome();
         outcome.turn_required = Some(true);

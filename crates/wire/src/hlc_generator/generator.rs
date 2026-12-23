@@ -26,12 +26,52 @@ pub enum HlcScope<'a> {
     Deployment(&'a DidCoreId),
 }
 
+/// Stable baseline shared by all writes through a clock. Never reload it from a remote floor.
+#[derive(Clone, Debug)]
+pub struct HlcClockGuard {
+    start_utc_ms: u64,
+    start: web_time::Instant,
+}
+
+impl HlcClockGuard {
+    pub fn new(start_utc_ms: u64) -> Self {
+        Self {
+            start_utc_ms,
+            start: web_time::Instant::now(),
+        }
+    }
+
+    pub fn check(
+        &self,
+        now_ms: u64,
+        physical_ms: u64,
+    ) -> Result<arkret_identifiers::hlc::HlcFutureDrift> {
+        let elapsed = self.start.elapsed().as_millis();
+        if u128::from(now_ms)
+            > u128::from(self.start_utc_ms)
+                + elapsed
+                + arkret_identifiers::ProtocolTimeToleranceScenario::HlcHardLimit
+                    .rule()
+                    .tolerance_ms() as u128
+        {
+            return Err(HlcError::Protocol(
+                "hlc_hard_future_skew: local UTC jumped forward".into(),
+            ));
+        }
+        Ok(arkret_identifiers::hlc::validate_physical_drift(
+            physical_ms,
+            now_ms,
+        )?)
+    }
+}
+
 /// Hybrid Logical Clock generator.
 ///
 /// Generates monotonic HLC values with proper format encoding.
 /// Handles clock skew and maintains local monotonicity.
 #[derive(Clone, Debug)]
 pub struct HlcGenerator {
+    guard: HlcClockGuard,
     /// Current physical time
     physical: u64,
     issued: bool,
@@ -59,6 +99,7 @@ impl HlcGenerator {
             ));
         }
         Ok(Self {
+            guard: HlcClockGuard::new(Self::current_time_ms()),
             physical: initial_time_ms,
             issued: false,
             logical: 0,
@@ -76,6 +117,9 @@ impl HlcGenerator {
                 "HLC floor belongs to a different node".into(),
             ));
         }
+        clock
+            .guard
+            .check(Self::current_time_ms(), floor.physical_ms)?;
         clock.logical = floor.logical;
         clock.issued = true;
         Ok(clock)
@@ -83,7 +127,10 @@ impl HlcGenerator {
 
     /// Generate without waiting. Retry logical overflow after the clock advances.
     pub fn generate(&mut self) -> Result<Hlc> {
-        self.advance_for_now_or_error(Self::current_time_ms())?;
+        let now = Self::current_time_ms();
+        self.guard.check(now, self.physical)?;
+        self.guard.check(now, now.max(self.physical))?;
+        self.advance_for_now_or_error(now)?;
         self.issued = true;
         Ok(self.current())
     }
@@ -155,6 +202,14 @@ mod tests {
     use arkret_identifiers::hlc::{compare_hlc, parse_hlc};
 
     use super::*;
+
+    #[test]
+    fn clock_jump_and_poisoned_floor_do_not_advance() {
+        let guard = HlcClockGuard::new(1000);
+        assert!(guard.check(1000, 301000).is_ok());
+        assert!(guard.check(1000, 301001).is_err());
+        assert!(guard.check(501000, 501000).is_err());
+    }
 
     #[test]
     fn hlc_generator_creates_monotonic_sequence() {

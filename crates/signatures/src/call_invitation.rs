@@ -277,6 +277,14 @@ mod tests {
         assert!(
             verify_call_invitation_admission(&outcome, &request, &method, &key, 4, now()).unwrap()
         );
+        outcome
+            .validate_release_time(now(), std::time::Duration::from_millis(14999))
+            .unwrap();
+        assert!(
+            outcome
+                .validate_release_time(now(), std::time::Duration::from_millis(15000))
+                .is_err()
+        );
         let mut exchanged = request.clone();
         exchanged.audience_actor_id =
             ActorId::service("ak:did_core:web:other.example".parse().unwrap());

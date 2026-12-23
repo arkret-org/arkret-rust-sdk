@@ -272,6 +272,38 @@ impl ConsentCurrentReadAuthority {
     }
 }
 
+fn read_deadline(
+    start: web_time::Instant,
+    scenario: arkret_wire::ProtocolTimeToleranceScenario,
+    issued: Timestamp,
+    expires: Timestamp,
+    upstream: Option<Timestamp>,
+) -> Result<web_time::Instant> {
+    let received = web_time::Instant::now();
+    let now = Timestamp::now();
+    let elapsed = received
+        .checked_duration_since(start)
+        .ok_or_else(|| protocol("Consent request clock moved backwards"))?;
+    let mut remaining = scenario
+        .remaining_ms(issued, expires, now, elapsed)
+        .ok_or_else(|| protocol("Consent read exceeded the original request budget"))?;
+    if let Some(bound) = upstream {
+        remaining = remaining.min(
+            bound
+                .as_millisecond()
+                .checked_sub(now.as_millisecond())
+                .ok_or_else(|| protocol("Consent authority deadline overflow"))?,
+        );
+    }
+    let millis = u64::try_from(remaining)
+        .ok()
+        .filter(|v| *v > 0)
+        .ok_or_else(|| protocol("Consent authority lease expired"))?;
+    received
+        .checked_add(std::time::Duration::from_millis(millis))
+        .ok_or_else(|| protocol("Consent deadline overflow"))
+}
+
 impl OwnStationStateClient {
     /// Return a session-bound self Consent value using the pre-anchored holder
     /// principal type (`consent-model.md` §6.3.1):
@@ -290,15 +322,24 @@ impl OwnStationStateClient {
     > {
         authority.validate_client(self, request, registered_pcr)?;
         if authority.human_session.is_some() {
+            let start = web_time::Instant::now();
             let value = self.client.human_self_consent_current_read(request).await?;
             authority.verify_human_self_outcome(request, &value, Timestamp::now())?;
             authority.validate_client(self, request, registered_pcr)?;
             let valid_until = value.expires_at;
+            let deadline = read_deadline(
+                start,
+                arkret_wire::ProtocolTimeToleranceScenario::ConsentHumanRead,
+                value.evaluated_at,
+                value.expires_at,
+                None,
+            )?;
             let mut response = self.bind(
                 request.clone(),
                 SelfConsentCurrentReadResponseBody::HumanSelf(value),
             )?;
             response.valid_until = Some(valid_until);
+            response.monotonic_deadline = Some(deadline);
             response.value()?;
             return Ok(response);
         }
@@ -313,6 +354,7 @@ impl OwnStationStateClient {
             SelfConsentCurrentReadResponseBody::Signed(value),
         )?;
         response.valid_until = valid_until;
+        response.monotonic_deadline = signed.monotonic_deadline;
         response.value()?;
         Ok(response)
     }
@@ -345,13 +387,22 @@ impl OwnStationStateClient {
         BoundOwnStationResponse<ConsentCurrentReadRequestBody, ConsentCurrentReadResponseBody>,
     > {
         authority.validate_client(self, request, registered_pcr)?;
+        let start = web_time::Instant::now();
         let value = self.client.consent_current_read(request).await?;
         authority.verify_outcome(request, &value, document, Timestamp::now())?;
         authority.validate_client(self, request, registered_pcr)?;
         let valid_until = authority
             .authority_expires_at
             .map_or(value.expires_at, |deadline| deadline.min(value.expires_at));
+        let deadline = read_deadline(
+            start,
+            arkret_wire::ProtocolTimeToleranceScenario::ConsentSignedRead,
+            value.evaluated_at,
+            value.expires_at,
+            authority.authority_expires_at,
+        )?;
         let mut response = self.bind(request.clone(), value)?;
+        response.monotonic_deadline = Some(deadline);
         response.valid_until = Some(valid_until);
         response.value()?;
         Ok(response)

@@ -7,10 +7,9 @@ use arkret_models_collaboration::agent_scope::AgentRequestedScopeDisclosure;
 pub use arkret_models_collaboration::agent_scope::agent_requested_scope_digest;
 use arkret_models_identity::AgentRuntimePublicKey as PublicKey;
 use arkret_wire::{
-    AGENT_RUNTIME_KEY_CLAIM_MAX_CLOCK_SKEW, AccountId, ActorId, AgentRuntimeAttestation,
-    AgentRuntimeClaimPublicKey, AgentRuntimeKeyClaim, AgentRuntimeKeyClaimProof, Base64UrlString,
-    Did, DidCoreId, DidUrl, Event, EventKind, Hash, ProofContextId, RealmId,
-    project_did_to_core_id,
+    AccountId, ActorId, AgentRuntimeAttestation, AgentRuntimeClaimPublicKey, AgentRuntimeKeyClaim,
+    AgentRuntimeKeyClaimProof, Base64UrlString, Did, DidCoreId, DidUrl, Event, EventKind, Hash,
+    ProofContextId, RealmId, project_did_to_core_id,
 };
 use ed25519_dalek::{Signature, Signer, SigningKey};
 use serde::Serialize;
@@ -315,7 +314,9 @@ pub fn verify_agent_runtime_key_claim(
 ) -> Result<([u8; 32], Hash)> {
     let raw_pk = claim.public_key.validate()?;
     let raw_sig = claim.proof_of_possession.validate()?;
-    if claim.proof_of_possession.created_at > now + AGENT_RUNTIME_KEY_CLAIM_MAX_CLOCK_SKEW {
+    if !arkret_wire::ProtocolTimeToleranceScenario::AgentRuntimeClaim
+        .accepts_at(claim.proof_of_possession.created_at, now)
+    {
         return Err(Error::Protocol(
             "agent runtime key claim created_at exceeds future clock skew".to_owned(),
         ));
@@ -376,6 +377,9 @@ mod tests {
         );
         assert!(disclosure.validate_at(disclosure.expires_at).is_err());
         let mut future = disclosure.clone();
+        future.proofs[0].created_at =
+            disclosure.issued_at + jiff::SignedDuration::from_millis(60_000);
+        future.validate_at(disclosure.issued_at).unwrap();
         future.proofs[0].created_at += jiff::SignedDuration::from_millis(1);
         assert!(future.validate_at(disclosure.issued_at).is_err());
         let mut expired = disclosure;

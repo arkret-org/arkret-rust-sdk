@@ -2312,6 +2312,10 @@ fn issuer_session_limit_requires_a_current_anchor_and_excludes_the_deadline() {
     let grants = [grant(99, &[action], realm_wide(), vec![rule])];
     let permits = |session_anchor_at, now| {
         let facts = OperationFacts {
+            issuer_time: arkret_models_kernel::session_grants::IssuerTimeInterval::synchronized(
+                now, 0,
+            )
+            .map(|v| (now, v)),
             session_anchor_at,
             ..Default::default()
         };
@@ -2326,10 +2330,33 @@ fn issuer_session_limit_requires_a_current_anchor_and_excludes_the_deadline() {
 }
 
 #[test]
-fn issuer_session_limit_expires_at_original_deadline() {
+fn an_anchor_alone_cannot_prove_issuer_time() {
     let start = at("2026-12-01T09:00:00.000Z");
+    let action = "ak.message.create";
+    let mut c = constraint(GrantConstraintKind::Temporal, GrantConstraintEffect::Allow);
+    c.max_session_duration_ms = Some(81_000);
+    let grants = [grant(99, &[action], realm_wide(), vec![c])];
+    let now = start + SignedDuration::from_secs(50);
     let facts = OperationFacts {
         session_anchor_at: Some(start),
+        ..Default::default()
+    };
+    assert!(!allowed(&evaluate(
+        &grants,
+        action,
+        &strand(STRAND_A),
+        &facts,
+        now
+    )));
+}
+
+#[test]
+fn issuer_session_limit_expires_at_original_deadline() {
+    let start = at("2026-12-01T09:00:00.000Z");
+    let facts = |now| OperationFacts {
+        session_anchor_at: Some(start),
+        issuer_time: arkret_models_kernel::session_grants::IssuerTimeInterval::synchronized(now, 0)
+            .map(|v| (now, v)),
         ..Default::default()
     };
     let action = "ak.message.create";
@@ -2347,7 +2374,7 @@ fn issuer_session_limit_expires_at_original_deadline() {
             &grants,
             action,
             &target,
-            &facts,
+            &facts(start + SignedDuration::from_mins(40)),
             start + SignedDuration::from_mins(40),
         );
         assert!(match effect {
@@ -2361,7 +2388,7 @@ fn issuer_session_limit_expires_at_original_deadline() {
             &grants,
             action,
             &target,
-            &facts,
+            &facts(start + SignedDuration::from_hours(2)),
             start + SignedDuration::from_hours(2),
         );
         assert_eq!(allowed(&expired), effect != GrantConstraintEffect::Allow);
@@ -2394,14 +2421,16 @@ fn issuer_reservation_requires_current_matching_anchors() {
         ))
     };
     assert!(permits(budget.clone(), start));
-    assert!(!permits(
-        budget.clone(),
-        start + SignedDuration::from_mins(2)
-    ));
-    assert!(!permits(
+    assert!(permits(
         budget.clone(),
         start - SignedDuration::from_secs(1)
     ));
+    let mut expired = budget.clone();
+    expired.checked_at = start + SignedDuration::from_mins(2);
+    assert!(!permits(expired, start));
+    let mut malformed = budget.clone();
+    malformed.expires_at = start;
+    assert!(!permits(malformed, start));
     let mut wrong = budget.clone();
     wrong.account.principal_id = wrong.account.station_id.clone();
     assert!(!permits(wrong, start));

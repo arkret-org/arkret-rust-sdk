@@ -307,7 +307,7 @@ mod tests {
                 last_handoff_ref: None,
                 realm_stream_head: head(realm_stream, 1, 0x02),
                 nonce: Base64UrlString::new("AAAAAAAAAAAAAAAAAAAAAA").unwrap(),
-                expires_at: arkret_canonical::Timestamp::from_parts(1_800_000_300, 0).unwrap(),
+                expires_at: arkret_canonical::Timestamp::from_parts(1_800_000_060, 0).unwrap(),
                 signature: signature(DetachedSignatureContext::RealmAuthorityCurrentAssertion),
             },
         }

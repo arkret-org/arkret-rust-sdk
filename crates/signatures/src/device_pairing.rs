@@ -257,14 +257,11 @@ pub fn verify_device_pairing_create(
 ) -> Result<(), DevicePairingProofError> {
     let proof = &request.target_proof;
     let pop = &request.candidate_pop;
-    if now < proof.issued_at || now - proof.issued_at >= jiff::SignedDuration::from_secs(300) {
+    if !arkret_wire::ProtocolTimeToleranceScenario::TargetProof.accepts_at(proof.issued_at, now) {
         return Err(DevicePairingProofError::Expired);
     }
-    if !arkret_wire::protocol_time_tolerance_scenario_descriptor(
-        arkret_wire::ProtocolTimeToleranceScenario::CandidateIssue,
-    )
-    .accepts_signed_offset_ms(pop.candidate_issued_at.as_millisecond() - now.as_millisecond())
-        || now - pop.candidate_issued_at >= jiff::SignedDuration::from_secs(300)
+    if !arkret_wire::ProtocolTimeToleranceScenario::CandidateIssue
+        .accepts_at(pop.candidate_issued_at, now)
     {
         return Err(DevicePairingProofError::Expired);
     }
@@ -500,7 +497,8 @@ mod tests {
         };
         for (elapsed_ms, ok) in [
             (-60001, false),
-            (-1, false),
+            (-60000, true),
+            (-1, true),
             (0, true),
             (299999, true),
             (300000, false),

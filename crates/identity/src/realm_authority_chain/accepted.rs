@@ -153,19 +153,15 @@ pub(super) fn verify_freshness(
     bundle: &RealmAuthorityBundle,
     freshness: &RealmAuthorityFreshness,
 ) -> ChainResult<()> {
-    // The nonce-bound, unexpired current assertion is the only freshness
-    // signal (`join-policy.md`, `service-surface.md` section 2.6). The caller
-    // adds no bundle age limit and no clock-skew window of its own.
     if bundle.current_assertion.nonce != freshness.expected_nonce {
         return Err(E::NotFresh(
             "current assertion answers a nonce this verifier did not issue".to_owned(),
         ));
     }
-    if bundle.current_assertion.expires_at <= freshness.now {
-        return Err(E::NotFresh(format!(
-            "current assertion expired at {}",
-            bundle.current_assertion.expires_at
-        )));
+    if !bundle.current_assertion.is_fresh_at(freshness.now) {
+        return Err(E::NotFresh(
+            "current assertion outside its signed time window".into(),
+        ));
     }
     Ok(())
 }

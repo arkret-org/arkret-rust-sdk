@@ -296,7 +296,6 @@ impl DirectConversationFoundingForward {
                     let source = &device.event_authorization;
                     source.validate_for_attestation(attestation)?;
                     if source.event_id != event.event_id
-                        || source.accepted_at > attestation.attested_at
                         || proof.verification_method != source.verification_method
                         || owner.station_id != source.destination_service_id
                     {

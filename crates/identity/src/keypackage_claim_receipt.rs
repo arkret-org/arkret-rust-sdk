@@ -73,12 +73,10 @@ pub fn verify_mls_join_receipt_signature(
     receipt.validate_linkage()?;
     let r = &receipt.reservation;
     let receipt = &receipt.receipt;
-    if receipt.issued_at < r.issued_at
-        || receipt.issued_at >= r.expires_at
-        || r.committer
-            .actor_id
-            .as_account_id()
-            .is_none_or(|a| a.station_id != r.issuer_station_id)
+    if r.committer
+        .actor_id
+        .as_account_id()
+        .is_none_or(|a| a.station_id != r.issuer_station_id)
     {
         return Err(WireError::Protocol(
             "receipt differs from its committer or reservation window".into(),
@@ -113,8 +111,10 @@ pub fn verify_mls_join_device_check(
         .reservation_check
         .as_ref()
         .ok_or_else(|| WireError::Protocol("missing device check".into()))?;
-    if check.checked_at < reservation.issued_at
-        || check.checked_at >= reservation.expires_at
+    if !arkret_wire::ProtocolTimeToleranceScenario::MlsJoinCheck
+        .accepts_at(check.checked_at, received_at)
+        || !arkret_wire::ProtocolTimeToleranceScenario::MlsReservation
+            .accepts_at(reservation.issued_at, received_at)
         || received_at >= reservation.expires_at
     {
         return Err(WireError::Protocol("reservation check expired".into()));

@@ -232,7 +232,11 @@ impl ContentRecoverySource {
     ) -> Result<()> {
         self.validate_submission_binding(event)?;
         let source = &self.attestation;
-        if source.attested_at > committed_at || source.expires_at <= committed_at {
+        if !arkret_wire::ProtocolTimeToleranceScenario::ContentRecoveryCommit.accepts_window(
+            source.attested_at,
+            source.expires_at,
+            committed_at,
+        ) {
             return Err(WireError::Protocol(
                 "recovery source was not fresh at original acceptance".into(),
             ));
@@ -252,7 +256,8 @@ impl ContentRecoverySource {
                 (
                     &f.actor,
                     &f.key.authorization_ref.event_id,
-                    f.accepted_at <= source.attested_at,
+                    arkret_wire::ProtocolTimeToleranceScenario::ContentFact
+                        .accepts_at(f.accepted_at, source.attested_at),
                 )
             }
             HistoricalProducerSignerFact::AgentRuntime(f) => {

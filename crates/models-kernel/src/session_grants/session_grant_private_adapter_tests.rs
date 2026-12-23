@@ -31,6 +31,9 @@ fn outcome() -> SessionGrantValidationResponseBody {
     SessionGrantValidationResponseBody {
         active: true,
         status: SessionGrantAdminIntrospectionStatus::Active,
+        evaluated_at: Some(
+            serde_json::from_value(human_grant_value()["not_before"].clone()).unwrap(),
+        ),
         proof_required: false,
         one_time_use_consumed: false,
         grant: Some(serde_json::from_value(human_grant_value()).unwrap()),
@@ -95,6 +98,49 @@ fn active_result_requires_metadata_and_consistent_current_status() {
     let revoked_at = revoked.grant.as_ref().unwrap().metadata.not_before;
     revoked.grant.as_mut().unwrap().revoked_at = Some(revoked_at);
     assert!(revoked.validate().is_err());
+}
+
+#[test]
+fn authenticated_issuer_sample_is_mandatory_only_for_active_exact_queries() {
+    let request: SessionGrantValidationInput = serde_json::from_value(request_value()).unwrap();
+    let mut result = outcome();
+    let metadata = result.grant.as_ref().unwrap().metadata.clone();
+    let by_id = SessionGrantValidationInput::ById(SessionGrantValidationById {
+        id: metadata.id.clone(),
+        audience_id: None,
+        proof: None,
+    });
+    assert!(result.validate_for(&request).is_ok());
+    assert!(result.validate_for(&by_id).is_err());
+    result.evaluated_at = Some(metadata.expires_at);
+    assert!(result.validate_for(&request).is_err());
+    result.evaluated_at = None;
+    assert!(result.validate_for(&request).is_err());
+    assert!(result.validate_for(&by_id).is_ok());
+    for (delta, valid) in [(525, true), (30000, true), (30001, false)] {
+        let at = metadata.not_before - jiff::SignedDuration::from_millis(delta);
+        assert_eq!(
+            metadata
+                .validate_active_issuance(
+                    &metadata.grant_ref(),
+                    &metadata.account_id,
+                    &metadata.audience_id,
+                    at
+                )
+                .is_ok(),
+            valid
+        );
+        assert!(
+            metadata
+                .validate_request_binding(
+                    &metadata.grant_ref(),
+                    &metadata.account_id,
+                    &metadata.audience_id,
+                    at
+                )
+                .is_err()
+        );
+    }
 }
 
 #[test]

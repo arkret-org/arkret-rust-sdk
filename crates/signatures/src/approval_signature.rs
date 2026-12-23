@@ -182,7 +182,8 @@ fn validate_management_binding(
         && effective_scope == binding.effective_scope
         && expected_commit_id == binding.expected_commit_id
         && *issued_at == binding.issued_at && *expires_at == binding.expires_at)
-        || signature.input.approved_at > at
+        || !arkret_wire::ProtocolTimeToleranceScenario::ApprovalCommit
+            .accepts_at(signature.input.approved_at, at)
         || at >= binding.expires_at
     {
         return Err(ApprovalEventVerificationError::Binding);

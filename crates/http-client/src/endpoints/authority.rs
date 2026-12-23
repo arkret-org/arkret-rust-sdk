@@ -164,7 +164,17 @@ impl Client {
             self.public_request(Operation::OpenRealmAuthorityBundleReadResolveV1)?,
             request,
         )?;
+        let started = web_time::Instant::now();
         let outcome: RealmAuthorityBundle = self.send_json(builder).await?;
+        let assertion = &outcome.current_assertion;
+        arkret_wire::ProtocolTimeToleranceScenario::RealmCurrentAssertion
+            .remaining(
+                assertion.signature.created_at,
+                assertion.expires_at,
+                arkret_canonical::Timestamp::now(),
+                started.elapsed(),
+            )
+            .ok_or_else(|| Error::Protocol("authority request expired".into()))?;
         outcome.validate_for_request(request, arkret_canonical::Timestamp::now())?;
         Ok(outcome)
     }

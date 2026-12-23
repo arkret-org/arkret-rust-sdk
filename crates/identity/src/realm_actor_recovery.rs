@@ -56,10 +56,10 @@ pub fn verify_realm_actor_native_history(
         || arkret_canonical::canonical_sha256(
             entries.last().ok_or_else(|| invalid("empty history"))?,
         )? != resolution.method_history_head
-        || log
-            .entries
-            .iter()
-            .any(|entry| entry.version_created_at > at)
+        || log.entries.iter().any(|entry| {
+            !arkret_wire::ProtocolTimeToleranceScenario::MethodHistoryHead
+                .accepts_at(entry.version_created_at, at)
+        })
     {
         return Err(invalid("native history terminal or effective time differs"));
     }
@@ -148,7 +148,8 @@ pub fn verify_realm_actor_recovery_plan(
         || payload.next_control_method_kid == *current_method
         || payload.expires_at <= accepted_at
         || payload.expires_at > created_at + jiff::SignedDuration::from_mins(10)
-        || payload.control_signature.created_at > accepted_at
+        || !arkret_wire::ProtocolTimeToleranceScenario::ActorRecovery
+            .accepts_at(payload.control_signature.created_at, accepted_at)
         || payload.control_signature.created_at < created_at - jiff::SignedDuration::from_mins(10)
         || payload.control_signature.verification_method != payload.next_control_method_kid
         || payload.expected_generation.checked_add(1) != Some(payload.new_generation)

@@ -47,7 +47,7 @@ pub fn parse_signature_input(header: &str) -> Result<SignatureInput, SignatureEr
     if covered_components.is_empty() {
         return Err(SignatureError::EmptyCoveredComponents);
     }
-    let mut params_value = format!(
+    let params_value = format!(
         "({})",
         covered_components
             .iter()
@@ -55,6 +55,33 @@ pub fn parse_signature_input(header: &str) -> Result<SignatureInput, SignatureEr
             .collect::<Vec<_>>()
             .join(" ")
     );
+    parse_parameters(label, input, params_value, covered_components)
+}
+
+#[cfg(feature = "collaboration")]
+pub(crate) fn parse_consent_read_input(header: &str) -> Result<SignatureInput, SignatureError> {
+    let malformed = || SignatureError::MalformedSignatureInput;
+    if !header.is_ascii() || header.bytes().any(|b| b < b' ' || b == 127) {
+        return Err(malformed());
+    }
+    let (label, rest) = header.split_once('=').ok_or_else(malformed)?;
+    if !is_valid_signature_label(label) {
+        return Err(malformed());
+    }
+    let coverage = crate::consent_proxy::COVERED;
+    let input = rest.strip_prefix(coverage).ok_or_else(malformed)?;
+    // This response-only component set is checked verbatim above. It cannot be
+    // represented by the request-only Component enum or accepted as a request.
+    parse_parameters(label, input, coverage.to_owned(), Vec::new())
+}
+
+fn parse_parameters(
+    label: &str,
+    mut input: &str,
+    mut params_value: String,
+    covered_components: Vec<Component>,
+) -> Result<SignatureInput, SignatureError> {
+    let malformed = || SignatureError::MalformedSignatureInput;
     let mut names = BTreeSet::new();
     let (mut created, mut expires, mut nonce, mut key_id, mut algorithm) =
         (None, None, None, None, None);

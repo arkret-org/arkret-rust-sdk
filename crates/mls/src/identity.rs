@@ -375,6 +375,17 @@ fn verify_local_bundle(entry: &arkret_wire::EndpointAuthBundleEntry) -> Result<(
     Ok(())
 }
 
+fn key_package_backdate_secs() -> u64 {
+    u64::try_from(
+        arkret_wire::ProtocolTimeToleranceScenario::MlsKeyPackage
+            .rule()
+            .backdate_ms
+            .expect("registered KeyPackage backdate")
+            / 1000,
+    )
+    .expect("nonnegative KeyPackage backdate")
+}
+
 impl ArkretMlsIdentity {
     /// Bind one independently authorized endpoint. The local credential and
     /// signing key must match the subject even on snapshot restoration.
@@ -719,7 +730,9 @@ impl ArkretMlsIdentity {
         &self,
         expires_at: Timestamp,
     ) -> Result<MlsKeyPackageRecord> {
-        let before = Timestamp::now().as_second().try_into().map_err(mls_error)?;
+        let before = u64::try_from(Timestamp::now().as_second())
+            .map_err(mls_error)?
+            .saturating_sub(key_package_backdate_secs());
         let after = expires_at.as_second().try_into().map_err(mls_error)?;
         let mut record = self.build_key_package_record(
             KeyPackage::builder()
@@ -744,11 +757,10 @@ impl ArkretMlsIdentity {
                 end = end.min(cert.expires_at);
             }
         }
-        let before = u64::try_from(now.as_second())
-            .map_err(mls_error)?
-            .saturating_sub(1);
+        let issued = u64::try_from(now.as_second()).map_err(mls_error)?;
+        let before = issued.saturating_sub(key_package_backdate_secs());
         let after = u64::try_from(end.as_second()).map_err(mls_error)?;
-        if after <= before + 1 {
+        if after <= issued {
             return Err(Error::Protocol("no remaining last-resort lifetime".into()));
         }
         let mut record = self.build_key_package_record(

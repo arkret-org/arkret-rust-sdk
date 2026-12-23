@@ -11,10 +11,6 @@ use crate::{AccountId, Base64UrlString, BlobRef, RealmId};
 /// `ak.agent_runtime_key_claim_proof.v1` PoP (`900s`).
 pub const AGENT_RUNTIME_KEY_CLAIM_MAX_LIFETIME: SignedDuration = SignedDuration::from_secs(900);
 
-/// Maximum permitted future clock skew (`created_at <= now + 60s`) for an
-/// `ak.agent_runtime_key_claim_proof.v1` PoP.
-pub const AGENT_RUNTIME_KEY_CLAIM_MAX_CLOCK_SKEW: SignedDuration = SignedDuration::from_secs(60);
-
 /// Closed three-member raw public key carried by [`AgentRuntimeKeyClaim`].
 ///
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_runtime_claim_public_key`.

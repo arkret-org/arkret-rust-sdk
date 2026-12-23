@@ -78,10 +78,11 @@ impl ContactVerificationRequest {
     }
     pub fn validate_at(&self, created_at: Timestamp, now: Timestamp) -> Result<()> {
         self.validate()?;
-        if created_at > now
-            || self.expires_at <= now
-            || self.expires_at - created_at > jiff::SignedDuration::from_mins(5)
-        {
+        if !arkret_wire::ProtocolTimeToleranceScenario::ContactVerification.accepts_window(
+            created_at,
+            self.expires_at,
+            now,
+        ) {
             return Err(invalid());
         }
         Ok(())

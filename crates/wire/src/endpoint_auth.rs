@@ -457,13 +457,32 @@ impl EndpointCapabilityCert {
         parent_expiry: Option<Timestamp>,
         request_expiry: Option<Timestamp>,
     ) -> Result<()> {
+        self.validate_approved_acceptance(
+            accepted_at,
+            parent_depth,
+            parent_expiry,
+            request_expiry,
+            None,
+        )
+    }
+
+    /// The time must come from an authenticated approval covering this exact
+    /// certificate and window. A candidate PoP does not establish issuance.
+    pub fn validate_approved_acceptance(
+        &self,
+        accepted_at: Timestamp,
+        parent_depth: usize,
+        parent_expiry: Option<Timestamp>,
+        request_expiry: Option<Timestamp>,
+        approval_issued_at: Option<Timestamp>,
+    ) -> Result<()> {
         self.validate_shape()?;
         if parent_depth >= 2
             || self.delegation_depth != parent_depth as u64 + 1
-            || accepted_at < self.not_before
-            || accepted_at >= self.expires_at
-            || self.candidate_issued_at - accepted_at > jiff::SignedDuration::from_secs(60)
-            || accepted_at - self.candidate_issued_at >= jiff::SignedDuration::from_secs(900)
+            || !self.effective_at(accepted_at, approval_issued_at)
+            || parent_expiry.is_some_and(|end| self.expires_at > end)
+            || !crate::ProtocolTimeToleranceScenario::CandidateExchange
+                .accepts_at(self.candidate_issued_at, accepted_at)
             || parent_expiry.is_some_and(|end| accepted_at >= end)
             || request_expiry.is_some_and(|end| accepted_at >= end)
         {
@@ -472,6 +491,17 @@ impl EndpointCapabilityCert {
             ));
         }
         Ok(())
+    }
+
+    /// A bare certificate has no authenticated issuance time.
+    pub fn effective_at(&self, cut: Timestamp, approval_issued_at: Option<Timestamp>) -> bool {
+        use crate::ProtocolTimeToleranceScenario as Clock;
+        let rule = if approval_issued_at == Some(self.not_before) {
+            Clock::EndpointCert
+        } else {
+            Clock::ScheduledAuthorization
+        };
+        rule.accepts_window(self.not_before, self.expires_at, cut)
     }
 
     pub fn validate_shape(&self) -> Result<()> {

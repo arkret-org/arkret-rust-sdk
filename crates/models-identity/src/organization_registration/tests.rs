@@ -422,16 +422,25 @@ fn rebind_proof_time(request: &mut OrganizationRegistrationEnsureRequestBody, at
 #[test]
 fn ensure_classifies_time_scope_and_proof_rejections() {
     let (base, challenge) = bound_ensure();
-    for (offset_ms, accepted) in [(0, true), (299_999, true), (-1, false), (300_000, false)] {
+    // The remote proof clock is compared to the verifier, independently of
+    // the verifier's own challenge lifetime and strict expiry.
+    let last_live = challenge.expires_at - jiff::SignedDuration::from_millis(1);
+    for (cut, offset_ms, accepted) in [
+        (challenge.created_at, -60_001, false),
+        (challenge.created_at, -60_000, true),
+        (challenge.created_at, 0, true),
+        (last_live, -299_999, false),
+        (last_live, 0, true),
+        (last_live, 1, true),
+        (last_live, 60_000, true),
+        (last_live, 60_001, false),
+    ] {
         let mut request = base.clone();
         rebind_proof_time(
             &mut request,
-            challenge.created_at + jiff::SignedDuration::from_millis(offset_ms),
+            cut + jiff::SignedDuration::from_millis(offset_ms),
         );
-        let result = request.validate_for_challenge_at(
-            &challenge,
-            challenge.expires_at - jiff::SignedDuration::from_millis(1),
-        );
+        let result = request.validate_for_challenge_at(&challenge, cut);
         if accepted {
             assert!(result.is_ok(), "offset {offset_ms}: {result:?}");
         } else {
@@ -441,8 +450,10 @@ fn ensure_classifies_time_scope_and_proof_rejections() {
             ));
         }
     }
+    let mut on_time = base.clone();
+    rebind_proof_time(&mut on_time, challenge.expires_at);
     assert!(matches!(
-        base.validate_for_challenge_at(&challenge, challenge.expires_at),
+        on_time.validate_for_challenge_at(&challenge, challenge.expires_at),
         Err(OrganizationRegistrationValidationError::Challenge(_))
     ));
     let mut altered = base.clone();

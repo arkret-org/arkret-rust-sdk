@@ -97,7 +97,10 @@ impl VerifiedContactDirection {
     }
     /// Required by current Contact mutations and Direct Conversation founding.
     pub fn require_current_at(&self, at: Timestamp) -> Result<()> {
-        if at < self.current_from || at >= self.cache_expires_at {
+        if !arkret_wire::ProtocolTimeToleranceScenario::ContactCurrent
+            .accepts_at(self.current_from, at)
+            || at >= self.cache_expires_at
+        {
             return Err(ContactAuthorizationError::NotCurrent);
         }
         Ok(())
@@ -370,7 +373,10 @@ fn verify_current_identity(
     if proof.holder != *holder
         || proof.peer != *peer
         || proof.contact_round_id.as_ref() != round
-        || proof.issued_at > observed_at
+        || !arkret_wire::ProtocolTimeToleranceScenario::ContactCurrent
+            .accepts_at(proof.issued_at, observed_at)
+        || !arkret_wire::ProtocolTimeToleranceScenario::ContactCurrent
+            .accepts_lifetime(proof.issued_at, proof.cache_expires_at)
     {
         return Err(invalid(
             "current proof does not bind the exact direction and observation",

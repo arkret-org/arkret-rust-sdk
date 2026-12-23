@@ -351,6 +351,33 @@ pub enum SignalSenderEndpoint<'a> {
 }
 
 impl SignalEnvelope {
+    /// Time only. Signatures, class-specific TTL and current authority are independent.
+    pub fn is_fresh_at(&self, now: Timestamp) -> bool {
+        crate::ProtocolTimeToleranceScenario::SignalSent.accepts_window(
+            self.sent_at,
+            self.expires_at,
+            now,
+        )
+    }
+
+    pub fn accepts_commit_time(&self, committed_at: Timestamp) -> bool {
+        crate::ProtocolTimeToleranceScenario::SignalCommit.accepts_at(committed_at, self.sent_at)
+    }
+
+    /// Apply the decrypted presence lifetime without widening the outer expiry.
+    pub fn presence_expiry_at(&self, ttl_ms: u64, now: Timestamp) -> Option<Timestamp> {
+        if !(20000..=120000).contains(&ttl_ms) || self.signal_class != SignalClass::Session {
+            return None;
+        }
+        let expiry = self
+            .sent_at
+            .checked_add(SignedDuration::from_millis(i64::try_from(ttl_ms).ok()?))?
+            .min(self.expires_at);
+        crate::ProtocolTimeToleranceScenario::PresenceSent
+            .accepts_window(self.sent_at, expiry, now)
+            .then_some(expiry)
+    }
+
     pub fn sender_endpoint(&self) -> SignalSenderEndpoint<'_> {
         match self.sender_device_id.as_ref() {
             Some(device_id) => SignalSenderEndpoint::AccountDevice(device_id),
@@ -664,6 +691,25 @@ mod tests {
             sent_at(),
             sent_at() + SignedDuration::from_secs(ttl_seconds),
         )
+    }
+
+    #[test]
+    fn signal_clock_guard_does_not_extend_presence_or_authority() {
+        let signal = envelope(SignalClass::Session, 30);
+        let at = signal.sent_at;
+        assert!(signal.is_fresh_at(at - SignedDuration::from_millis(30000)));
+        assert!(!signal.is_fresh_at(at - SignedDuration::from_millis(30001)));
+        assert!(!signal.is_fresh_at(signal.expires_at));
+        assert!(signal.accepts_commit_time(at + SignedDuration::from_millis(30000)));
+        assert!(!signal.accepts_commit_time(at + SignedDuration::from_millis(30001)));
+        assert_eq!(
+            signal.presence_expiry_at(40000, at),
+            Some(signal.expires_at)
+        );
+        assert_eq!(
+            signal.presence_expiry_at(20000, at + SignedDuration::from_secs(20)),
+            None
+        );
     }
 
     #[test]

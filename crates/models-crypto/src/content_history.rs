@@ -180,7 +180,11 @@ impl ContentBackupSourceAttestation {
 
     pub fn validate_at(&self, now: arkret_canonical::Timestamp) -> Result<()> {
         self.validate()?;
-        if now < self.attested_at || now >= self.expires_at {
+        if !arkret_wire::ProtocolTimeToleranceScenario::ContentBackup.accepts_window(
+            self.attested_at,
+            self.expires_at,
+            now,
+        ) {
             return protocol("backup source is outside its observation window");
         }
         Ok(())
@@ -423,12 +427,11 @@ impl HistoryRequest {
         evaluated_at: arkret_canonical::Timestamp,
     ) -> Result<()> {
         self.validate()?;
-        let ttl = self.expires_at - created_at;
-        if ttl <= jiff::SignedDuration::ZERO
-            || ttl > jiff::SignedDuration::from_secs(900)
-            || evaluated_at < created_at
-            || evaluated_at >= self.expires_at
-        {
+        if !arkret_wire::ProtocolTimeToleranceScenario::HistoryRequest.accepts_window(
+            created_at,
+            self.expires_at,
+            evaluated_at,
+        ) {
             return protocol("history request is outside its bounded validity window");
         }
         Ok(())

@@ -68,6 +68,12 @@ pub struct OperationFacts {
     /// Immutable origin from the authenticated exact-token result or the
     /// signed authority forward for this operation, never a caller timestamp.
     pub session_anchor_at: Option<Timestamp>,
+    /// Fixed local decision point and trusted issuer interval. A forwarded
+    /// session anchor alone cannot establish what time it is at the issuer.
+    pub issuer_time: Option<(
+        Timestamp,
+        arkret_models_kernel::session_grants::IssuerTimeInterval,
+    )>,
     pub issuance_budget: Option<IssuanceBudgetFacts>,
     /// The verified registered non-session authentication branch of this
     /// actor's exact operation. Missing issuer observations never populate it.
@@ -149,6 +155,8 @@ pub struct QuotaReservation {
 pub struct SatisfiedGrant<'g> {
     pub grant: &'g CapabilityGrant,
     pub reservations: Vec<QuotaReservation>,
+    /// Earliest issuer-clock boundary of this path, including controller caps.
+    pub session_recompute_at: Option<Timestamp>,
 }
 
 /// The cross-grant verdict of `constraint-schema.md` §15.4.
@@ -187,6 +195,28 @@ impl<'g> GrantEvaluation<'g> {
             Self::Denied | Self::Quarantined | Self::RequiresReview
         )
     }
+}
+
+/// Reduce the applicable allow constraints within one path. Only use on
+/// paths that already satisfied all constraints and current authority gates.
+pub fn session_path_deadline(
+    facts: &OperationFacts,
+    action: &str,
+    constraints: &[GrantConstraint],
+) -> Option<Timestamp> {
+    let anchor = facts
+        .session_anchor_at
+        .or_else(|| facts.issuance_budget.as_ref().map(|b| b.started_at))?;
+    constraints
+        .iter()
+        .filter(|c| {
+            c.effect == GrantConstraintEffect::Allow
+                && (c.applies_to_actions.is_empty()
+                    || c.applies_to_actions.iter().any(|id| id == action))
+        })
+        .filter_map(|c| c.max_session_duration_ms)
+        .filter_map(|limit| budget_deadline(anchor, limit))
+        .min()
 }
 
 /// Whether `grant` names one of `actions` on a resource selector covering
@@ -333,6 +363,23 @@ pub fn evaluate_controller_bounded_grants<'g>(
     controller_facts.applet_id = None;
     controller_facts.executed_by = None;
     controller_facts.registration_epoch = None;
+    // Evaluate parent ceilings against the same Agent issuance lineage.
+    if let Some(budget) = operation.facts.issuance_budget.as_ref()
+        && operation.actor.as_account_id() == Some(&budget.account)
+        && operation.facts.session_anchor_at.is_none()
+        && operation.facts.issuer_time.is_none()
+        && budget.started_at <= budget.checked_at
+        && budget.checked_at < budget.expires_at
+    {
+        controller_facts.issuance_budget = None;
+        controller_facts.session_anchor_at = Some(budget.started_at);
+        controller_facts.issuer_time =
+            arkret_models_kernel::session_grants::IssuerTimeInterval::synchronized(
+                budget.checked_at,
+                0,
+            )
+            .map(|issuer| (operation.at, issuer));
+    }
     let controller_operation = AuthorizationOperation {
         actor: controller,
         facts: &controller_facts,
@@ -403,6 +450,11 @@ pub fn evaluate_controller_bounded_grants<'g>(
             }
             for parent in &parent_paths {
                 let mut bounded = agent.clone();
+                bounded.session_recompute_at = agent
+                    .session_recompute_at
+                    .into_iter()
+                    .chain(parent.session_recompute_at)
+                    .min();
                 bounded
                     .reservations
                     .extend(parent.reservations.iter().cloned());
@@ -548,9 +600,12 @@ fn evaluate_with_matching<'g>(
             }
             continue;
         }
+        let session_recompute_at =
+            session_path_deadline(operation.facts, action, &grant.constraints);
         satisfied.push(SatisfiedGrant {
             grant,
             reservations,
+            session_recompute_at,
         });
     }
     if satisfied.is_empty() {

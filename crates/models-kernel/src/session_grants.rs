@@ -3,6 +3,7 @@
 //! termination adapters.
 
 mod builders;
+mod issuer_time;
 use arkret_canonical::Timestamp;
 use arkret_models_identity::{SessionGrantAdminIntrospectionStatus, SessionGrantMetadata};
 pub use arkret_models_identity::{SessionGrantResponseBody, SessionGrantValidationMetadata};
@@ -16,6 +17,7 @@ pub use builders::{
     agent_key_proof_session_grant_request, human_session_grant_refresh_request,
     human_session_grant_request,
 };
+pub use issuer_time::{IssuerTimeInterval, IssuerTimeSample};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -179,9 +181,12 @@ pub enum AgentSessionGrantProofKind {
 }
 
 /// Longest validity window an initial Agent session proof may claim.
-pub const AGENT_SESSION_PROOF_MAX_LIFETIME_SECONDS: i64 = 300;
-/// Largest accepted clock skew ahead of the verifier for `issued_at`.
-pub const AGENT_SESSION_PROOF_MAX_CLOCK_SKEW_SECONDS: i64 = 30;
+pub const AGENT_SESSION_PROOF_MAX_LIFETIME_SECONDS: i64 =
+    arkret_wire::ProtocolTimeToleranceScenario::AgentSessionProof
+        .rule()
+        .max_lifetime_ms
+        .expect("registered Agent proof lifetime")
+        / 1000;
 
 impl AgentSessionGrantProof {
     pub fn validate_structure(&self) -> Result<()> {
@@ -212,10 +217,11 @@ impl AgentSessionGrantProof {
     /// one-shot verification instead of re-running this check.
     pub fn validate_at(&self, now: Timestamp) -> Result<()> {
         self.validate_structure()?;
-        if self.issued_at
-            > now + jiff::SignedDuration::from_secs(AGENT_SESSION_PROOF_MAX_CLOCK_SKEW_SECONDS)
-            || now >= self.expires_at
-        {
+        if !arkret_wire::ProtocolTimeToleranceScenario::AgentSessionProof.accepts_window(
+            self.issued_at,
+            self.expires_at,
+            now,
+        ) {
             return Err(WireError::Protocol(
                 "Agent session proof is outside its validity window".into(),
             ));
@@ -476,8 +482,11 @@ impl SessionGrantHolderProofClaims {
             || self.challenge != challenge
             || challenge.is_empty()
             || self.expires_at <= self.issued_at
-            || now < self.issued_at
-            || now >= self.expires_at
+            || !arkret_wire::ProtocolTimeToleranceScenario::ScheduledAuthorization.accepts_window(
+                self.issued_at,
+                self.expires_at,
+                now,
+            )
         {
             return Err(WireError::Protocol(
                 "S2S holder proof does not bind the exact credential/ref/request".into(),
@@ -532,6 +541,13 @@ pub struct SessionGrantValidationBySecret {
 pub struct SessionGrantValidationResponseBody {
     pub active: bool,
     pub status: SessionGrantAdminIntrospectionStatus,
+    /// Active exact-token responses only. Covered by the authenticated response.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub evaluated_at: Option<Timestamp>,
     pub proof_required: bool,
     pub one_time_use_consumed: bool,
     #[serde(
@@ -543,8 +559,25 @@ pub struct SessionGrantValidationResponseBody {
 }
 
 impl SessionGrantValidationResponseBody {
+    pub fn validate_for(&self, request: &SessionGrantValidationInput) -> Result<()> {
+        self.validate()?;
+        let exact = matches!(request, SessionGrantValidationInput::BySecret(_));
+        if self.evaluated_at.is_some() != (self.active && exact) {
+            return Err(WireError::Protocol(
+                "issuer time sample does not match validation branch".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<()> {
-        if self.one_time_use_consumed
+        if self.evaluated_at.is_some_and(|sample| {
+            !self.active
+                || self
+                    .grant
+                    .as_ref()
+                    .is_none_or(|grant| sample < grant.not_before || sample >= grant.expires_at)
+        }) || self.one_time_use_consumed
             || self.active != (self.status == SessionGrantAdminIntrospectionStatus::Active)
             || (self.active
                 && (self.proof_required
@@ -583,7 +616,7 @@ impl SessionGrantValidationBinding {
         authenticated_issuer: &DidCoreId,
         response: SessionGrantValidationResponseBody,
     ) -> Result<Self> {
-        response.validate()?;
+        response.validate_for(request)?;
         let SessionGrantValidationInput::BySecret(request) = request else {
             return Err(WireError::Protocol(
                 "management ID lookup cannot authorize an exact credential".into(),
@@ -640,7 +673,7 @@ impl SessionGrantValidationBinding {
             .expect("active issuer result has metadata")
             .metadata;
         let expected_ref = SessionGrantRef::new(expected_issuer.clone(), grant.id.clone());
-        grant.validate_request_binding(&expected_ref, expected_account, expected_audience, now)?;
+        grant.validate_active_issuance(&expected_ref, expected_account, expected_audience, now)?;
         Ok(grant)
     }
 }

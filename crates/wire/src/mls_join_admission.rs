@@ -84,10 +84,27 @@ pub struct KeyPackageClaimAttestation {
 }
 
 impl KeyPackageClaimAttestation {
+    pub fn is_live_at(&self, now: Timestamp) -> bool {
+        arkret_identifiers::ProtocolTimeToleranceScenario::MlsClaim.accepts_window(
+            self.claimed_at,
+            self.expires_at,
+            now,
+        )
+    }
+
+    pub fn covers_commit(&self, committed_at: Timestamp) -> bool {
+        arkret_identifiers::ProtocolTimeToleranceScenario::MlsClaimCommit.accepts_window(
+            self.claimed_at,
+            self.expires_at,
+            committed_at,
+        )
+    }
+
     pub fn validate_shape(&self) -> Result<()> {
         let invalid = || WireError::Protocol("inconsistent KeyPackage claim attestation".into());
         if (self.leaf_allocation_digest.is_some() && self.target_membership_commit_id.is_none())
-            || self.claimed_at >= self.expires_at
+            || !arkret_identifiers::ProtocolTimeToleranceScenario::MlsClaim
+                .accepts_lifetime(self.claimed_at, self.expires_at)
             || !(22..=128).contains(&self.claim_request_token.as_str().len())
             || self.intended_scope.canonical_mls_group_id()? != self.mls_group_id
             || matches!(self.requester_actor_id, ActorId::Service { .. })
@@ -200,6 +217,13 @@ pub struct MlsClaimFinalityProof {
 }
 
 impl MlsClaimFinalityProof {
+    pub fn is_timely_at(&self, now: Timestamp) -> bool {
+        arkret_identifiers::ProtocolTimeToleranceScenario::MlsFinality
+            .accepts_at(self.checked_at, now)
+            && (self.commit_event_ref.is_some()
+                || self.checked_at >= self.claim_attestation.expires_at)
+    }
+
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
         signing_bytes(self, DomainPrefix::AK_MLS_CLAIM_FINALITY_V1)
     }
@@ -292,6 +316,14 @@ pub struct MlsLeafAllocation {
 }
 
 impl MlsLeafAllocation {
+    pub fn is_live_at(&self, now: Timestamp) -> bool {
+        arkret_identifiers::ProtocolTimeToleranceScenario::MlsLeaf.accepts_window(
+            self.issued_at,
+            self.expires_at,
+            now,
+        )
+    }
+
     pub fn validate_shape(&self) -> Result<()> {
         let authority = match (&self.signature, &self.maintenance_authority_event_ref) {
             (Some(signature), None) => {
@@ -301,7 +333,8 @@ impl MlsLeafAllocation {
             _ => false,
         };
         if !authority
-            || self.issued_at >= self.expires_at
+            || !arkret_identifiers::ProtocolTimeToleranceScenario::MlsLeaf
+                .accepts_lifetime(self.issued_at, self.expires_at)
             || arkret_canonical::base64url_decode(self.nonce.as_str())?.len() != 32
             || !matches!(self.effective_scope, ScopeRef::Realm { .. })
             || self.effective_scope.canonical_mls_group_id().is_err()
@@ -592,12 +625,32 @@ impl TryFrom<MlsJoinEvidenceWire> for MlsJoinAdmissionReceipt {
 }
 
 impl MlsJoinAdmissionReceipt {
+    /// Only pre-deadline admission calls this. Historical inspection and
+    /// post-deadline finality use the signed linkage, not the current clock.
+    pub fn validate_live_at(&self, now: Timestamp) -> Result<()> {
+        self.validate_linkage()?;
+        if !arkret_identifiers::ProtocolTimeToleranceScenario::MlsReservation.accepts_window(
+            self.reservation.issued_at,
+            self.reservation.expires_at,
+            now,
+        ) || !arkret_identifiers::ProtocolTimeToleranceScenario::MlsJoinReceipt
+            .accepts_at(self.receipt.issued_at, now)
+            || self
+                .commitment
+                .claim_attestation
+                .as_ref()
+                .is_some_and(|c| !c.is_live_at(now))
+        {
+            return Err(WireError::Protocol(
+                "join evidence outside its online window".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate_linkage(&self) -> Result<()> {
         self.commitment.validate_for(&self.reservation)?;
-        if self.receipt.commitment_digest.as_str() != canonical_sha256(&self.commitment)?
-            || self.receipt.issued_at < self.reservation.issued_at
-            || self.receipt.issued_at >= self.reservation.expires_at
-        {
+        if self.receipt.commitment_digest.as_str() != canonical_sha256(&self.commitment)? {
             return Err(WireError::Protocol(
                 "join receipt conflicts with commitment or reservation window".into(),
             ));
@@ -670,6 +723,11 @@ pub struct MlsJoinClaimTerminalReceipt {
 }
 
 impl MlsJoinClaimTerminalReceipt {
+    pub fn is_timely_at(&self, now: Timestamp) -> bool {
+        arkret_identifiers::ProtocolTimeToleranceScenario::MlsTerminal
+            .accepts_at(self.created_at, now)
+    }
+
     pub fn validate_shape(&self) -> Result<()> {
         let controller = self
             .verification_method

@@ -222,8 +222,16 @@ mod tests {
         let mut gate = unsigned();
         sign_controller_account_gate_attestation(&mut gate, &signing_key).unwrap();
 
+        verify_controller_account_gate_attestation(
+            &gate,
+            &principal(),
+            &authority(),
+            &public(&signing_key),
+            "2026-09-15T23:59:30.000Z".parse::<Timestamp>().unwrap(),
+        )
+        .unwrap();
         for instant in [
-            "2026-09-15T23:59:59.000Z".parse::<Timestamp>().unwrap(),
+            "2026-09-15T23:59:29.999Z".parse::<Timestamp>().unwrap(),
             "2026-09-16T00:05:00.000Z".parse::<Timestamp>().unwrap(),
         ] {
             let error = verify_controller_account_gate_attestation(

@@ -104,8 +104,11 @@ pub fn verify_content_recovery_scope_cleanup_source(
         .ok_or_else(|| invalid("source has no full Account"))?;
     if &account.station_id != authenticated_source
         || &attestation.destination_service_id != destination
-        || attestation.attested_at > now
-        || now >= attestation.expires_at
+        || !arkret_wire::ProtocolTimeToleranceScenario::ContentCleanup.accepts_window(
+            attestation.attested_at,
+            attestation.expires_at,
+            now,
+        )
     {
         return Err(invalid(
             "transport role, destination or source window differs",
@@ -240,7 +243,8 @@ fn verify_delivery(
         ..
     }) = proof;
     if !authorized(governance_station_id, *governance_generation, *attested_at)
-        || *attested_at > now
+        || !arkret_wire::ProtocolTimeToleranceScenario::ContentRetirement
+            .accepts_at(*attested_at, now)
     {
         return Err(invalid(
             "original proof is outside its historical governing tenure",
@@ -264,8 +268,11 @@ fn verify_delivery(
             delivery.governance_generation,
             delivery.attested_at,
         )
-        || delivery.attested_at > now
-        || now >= delivery.expires_at
+        || !arkret_wire::ProtocolTimeToleranceScenario::ContentDelivery.accepts_window(
+            delivery.attested_at,
+            delivery.expires_at,
+            now,
+        )
     {
         return Err(invalid("delivery is not live current governance"));
     }

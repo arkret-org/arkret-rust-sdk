@@ -96,7 +96,23 @@ pub struct RealmAuthorityCurrentAssertion {
 }
 
 impl RealmAuthorityCurrentAssertion {
+    /// Absolute time checks. Online callers separately enforce their one-shot request budget.
+    pub fn is_fresh_at(&self, now: Timestamp) -> bool {
+        arkret_identifiers::ProtocolTimeToleranceScenario::RealmCurrentAssertion.accepts_window(
+            self.signature.created_at,
+            self.expires_at,
+            now,
+        )
+    }
+
     pub fn validate_shape(&self) -> Result<()> {
+        if !arkret_identifiers::ProtocolTimeToleranceScenario::RealmCurrentAssertion
+            .accepts_lifetime(self.signature.created_at, self.expires_at)
+        {
+            return Err(WireError::Protocol(
+                "invalid current authority assertion lifetime".into(),
+            ));
+        }
         let nonce_len = self.nonce.as_str().len();
         if self.realm_stream_head.stream_ref
             != (StreamRef::Realm {
@@ -358,7 +374,6 @@ impl RealmAuthorityBundle {
                 != (StreamRef::Realm {
                     realm_id: self.realm_id.clone(),
                 })
-            || self.current_assertion.signature.created_at >= self.current_assertion.expires_at
         {
             return Err(WireError::Protocol(
                 "authority bundle genesis, current head, or assertion binding mismatch".to_owned(),
@@ -397,7 +412,7 @@ impl RealmAuthorityBundle {
 
     /// Bind the public chain to the caller's nonce and an online freshness
     /// check. A cached valid prefix is not evidence that no later handoff
-    /// exists, so expired or future-issued assertions fail closed.
+    /// exists, so expiry and the issuance guard apply independently.
     pub fn validate_for_request(
         &self,
         request: &RealmAuthorityBundleRequestBody,
@@ -407,8 +422,7 @@ impl RealmAuthorityBundle {
         self.validate_shape()?;
         if self.realm_id != request.realm_id
             || self.current_assertion.nonce != request.nonce
-            || self.current_assertion.signature.created_at > now
-            || self.current_assertion.expires_at <= now
+            || !self.current_assertion.is_fresh_at(now)
         {
             return Err(WireError::Protocol(
                 "authority bundle does not satisfy the requested Realm, nonce, or freshness"

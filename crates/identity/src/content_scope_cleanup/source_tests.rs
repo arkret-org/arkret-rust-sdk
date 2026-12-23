@@ -133,15 +133,19 @@ fn current_transport_window_history_and_original_signature_are_independent_gates
         )
         .is_err()
     );
-    assert!(
-        verify_content_recovery_scope_cleanup_source(
+    for (offset_ms, accepted) in [(1, true), (30_000, true), (30_001, false)] {
+        let result = verify_content_recovery_scope_cleanup_source(
             &source,
             &source.origin_resolution.service_id,
             &source.attestation.destination_service_id,
-            now - jiff::SignedDuration::from_millis(1)
-        )
-        .is_err()
-    );
+            now - jiff::SignedDuration::from_millis(offset_ms),
+        );
+        assert_eq!(
+            result.is_ok(),
+            accepted,
+            "source offset {offset_ms}: {result:?}"
+        );
+    }
     let mut wrong = source.clone();
     wrong.attestation.inventory_digest = Hash::new(format!("sha256:{}", "f1".repeat(32))).unwrap();
     assert!(verify(&wrong).is_err());
@@ -507,7 +511,24 @@ fn neither_native_producer_nor_origin_service_can_substitute_its_key_for_the_oth
 #[test]
 fn independent_methods_preserve_original_fact_endpoint_authorization_time_and_presence_gates() {
     let (source, event, fact, committed_at) = independently_signed_recovery_source();
-    for mode in 0..5 {
+    for (offset_ms, accepted) in [(1, true), (30_000, true), (30_001, false)] {
+        let mut changed = fact.clone();
+        let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(
+            device,
+        ) = &mut changed
+        else {
+            unreachable!()
+        };
+        device.accepted_at =
+            source.attestation.attested_at + jiff::SignedDuration::from_millis(offset_ms);
+        let result = source.validate_original_binding(&event, committed_at, &changed);
+        assert_eq!(
+            result.is_ok(),
+            accepted,
+            "fact offset {offset_ms}: {result:?}"
+        );
+    }
+    for mode in 0..4 {
         let mut changed = fact.clone();
         let arkret_models_kernel::authority_commit::HistoricalProducerSignerFact::AccountDevice(
             device,
@@ -525,10 +546,6 @@ fn independent_methods_preserve_original_fact_endpoint_authorization_time_and_pr
                 device.device_id =
                     arkret_wire::DeviceId::new("ak:device:019a0000-0000-7000-8000-000000000099")
                         .unwrap()
-            }
-            3 => {
-                device.accepted_at =
-                    source.attestation.attested_at + jiff::SignedDuration::from_millis(1)
             }
             _ => {
                 device.actor = arkret_wire::ActorId::account(arkret_wire::AccountId::new(

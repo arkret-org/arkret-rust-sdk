@@ -60,6 +60,19 @@ pub struct MediaIceConfigurationResponseBody {
 }
 
 impl MediaIceConfigurationResponseBody {
+    pub fn validate_time_at(&self, now: Timestamp) -> arkret_wire::Result<()> {
+        if !arkret_wire::ProtocolTimeToleranceScenario::IceConfig.accepts_window(
+            self.issued_at,
+            self.expires_at()?,
+            now,
+        ) {
+            return Err(arkret_wire::WireError::Protocol(
+                "ICE configuration is outside its lifetime".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub const fn bucket_seconds(&self) -> i64 {
         MEDIA_ICE_BUCKET_SECONDS
     }
@@ -235,10 +248,11 @@ impl ConsentAdmissionCut {
         now: Timestamp,
         invitation_expires_at: Timestamp,
     ) -> arkret_wire::Result<()> {
-        if self.evaluated_at > now
-            || self.expires_at <= now
-            || self.expires_at > invitation_expires_at
-            || self.expires_at - self.evaluated_at > jiff::SignedDuration::from_secs(10)
+        if !arkret_wire::ProtocolTimeToleranceScenario::ConsentAdmissionCut.accepts_window(
+            self.evaluated_at,
+            self.expires_at,
+            now,
+        ) || self.expires_at > invitation_expires_at
         {
             return Err(arkret_wire::WireError::Protocol(
                 "media consent cut is outside its invitation or admission window".into(),
@@ -355,7 +369,8 @@ impl TryFrom<CallMediaTokenExchangeOutcomeWire> for CallMediaTokenExchangeRespon
                     || payload.focus_id != value.focus_id
                     || payload.participant_id != value.participant_id
                     || payload.expires_at != value.expires_at
-                    || payload.issued_at >= payload.expires_at
+                    || !arkret_wire::ProtocolTimeToleranceScenario::MediaToken
+                        .accepts_lifetime(payload.issued_at, payload.expires_at)
                     || payload.media.audio != value.media.audio
                     || payload.media.video != value.media.video
                     || payload.media.screen != value.media.screen
@@ -451,11 +466,11 @@ impl CallMediaTokenExchangeRequestBody {
                 }
             }
             CallMediaJoinContext::Voluntary(context) => {
-                if context.created_at > now
-                    || context.expires_at <= now
-                    || context.expires_at <= context.created_at
-                    || context.expires_at > context.created_at + jiff::SignedDuration::from_secs(60)
-                    || !crate::call_invitation::valid_nonce(&context.nonce)
+                if !arkret_wire::ProtocolTimeToleranceScenario::CallVoluntary.accepts_window(
+                    context.created_at,
+                    context.expires_at,
+                    now,
+                ) || !crate::call_invitation::valid_nonce(&context.nonce)
                     || !context
                         .nonce
                         .bytes()
@@ -541,8 +556,19 @@ mod admission_tests {
             cut.validate(at, expires - jiff::SignedDuration::from_millis(1))
                 .is_err()
         );
+        cut.validate(at - jiff::SignedDuration::from_millis(30000), expires)
+            .unwrap();
         assert!(
-            cut.validate(at - jiff::SignedDuration::from_millis(1), expires)
+            cut.validate(at - jiff::SignedDuration::from_millis(30001), expires)
+                .is_err()
+        );
+        let empty = ConsentAdmissionCut {
+            evaluated_at: at,
+            expires_at: at,
+        };
+        assert!(
+            empty
+                .validate(at - jiff::SignedDuration::from_millis(1), expires)
                 .is_err()
         );
         cut.expires_at += jiff::SignedDuration::from_millis(1);

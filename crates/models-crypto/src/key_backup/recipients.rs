@@ -27,8 +27,12 @@ impl BackupRecoveryRecipient<'_> {
                 "backup does not identify the accepted subject policy",
             ));
         }
-        if policy.issued_at > evaluated_at
-            || policy.not_before.is_some_and(|at| at > evaluated_at)
+        let immediate = policy.not_before.unwrap_or(policy.issued_at) == policy.issued_at;
+        if (policy.issued_at > evaluated_at
+            && (!immediate
+                || !arkret_wire::ProtocolTimeToleranceScenario::PolicyRepublication
+                    .accepts_at(policy.issued_at, evaluated_at)))
+            || (!immediate && policy.not_before.is_some_and(|at| at > evaluated_at))
             || policy.expires_at.is_some_and(|at| at <= evaluated_at)
         {
             return Err(mismatch(
@@ -53,7 +57,11 @@ impl BackupRecoveryRecipient<'_> {
         if matches.next().is_some()
             || agreement.r#use != RecoveryKeyAgreementUse::BackupHpke
             || agreement.revoked_at.is_some()
-            || agreement.not_before > evaluated_at
+            || (agreement.not_before > evaluated_at
+                && (!immediate
+                    || agreement.not_before != policy.issued_at
+                    || !arkret_wire::ProtocolTimeToleranceScenario::RecoveryKey
+                        .accepts_at(agreement.not_before, evaluated_at)))
             || agreement.expires_at <= evaluated_at
         {
             return Err(mismatch(
