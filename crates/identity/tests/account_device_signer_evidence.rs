@@ -431,7 +431,7 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
     )
     .unwrap();
     let entry = default_bundle(&c);
-    let attested_at = c.registered_at + SignedDuration::from_secs(10);
+    let attested_at = c.registered_at + SignedDuration::from_secs(70);
     let expires_at = attested_at + SignedDuration::from_secs(30);
     let attestation = sign_endpoint_liveness_attestation(
         entry.endpoint_bundle_id.clone(),
@@ -451,16 +451,20 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
     let commit_at = attested_at + SignedDuration::from_secs(1);
     verify_owner_transfer_successor_evidence(&evidence, &entry, &intent, &signature, commit_at)
         .unwrap();
-    assert!(
-        verify_owner_transfer_successor_evidence(
-            &evidence,
-            &entry,
-            &intent,
-            &signature,
-            attested_at - SignedDuration::from_millis(1)
-        )
-        .is_err()
-    );
+    for (lead, expected) in [(1, true), (60_000, true), (60_001, false)] {
+        assert_eq!(
+            verify_owner_transfer_successor_evidence(
+                &evidence,
+                &entry,
+                &intent,
+                &signature,
+                attested_at - SignedDuration::from_millis(lead)
+            )
+            .is_ok(),
+            expected,
+            "attestation lead {lead} ms"
+        );
+    }
     assert!(
         verify_owner_transfer_successor_evidence(
             &evidence, &entry, &intent, &signature, expires_at
