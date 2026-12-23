@@ -105,12 +105,6 @@ pub struct KeyPackagesClaimRequestBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub mls_join_admission_receipt: Option<Box<arkret_wire::MlsJoinAdmissionReceipt>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     pub leaf_allocation: Option<Box<arkret_wire::MlsLeafAllocation>>,
 }
 
@@ -125,7 +119,6 @@ impl KeyPackagesClaimRequestBody {
             intended_scope: self.intended_scope.clone(),
             mls_group_id: self.mls_group_id.clone(),
             leaf_allocation: self.leaf_allocation.clone(),
-            mls_join_admission_receipt: self.mls_join_admission_receipt.clone(),
             target_membership_commit_id: self.target_membership_commit_id.clone(),
             claim_purpose: self.claim_purpose,
             required_capabilities: self.required_capabilities.clone(),
@@ -144,13 +137,9 @@ impl KeyPackagesClaimRequestBody {
 
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
         if self
-            .mls_join_admission_receipt
+            .leaf_allocation
             .as_ref()
-            .is_some_and(|r| !self.matches_join_receipt(r))
-            || self
-                .leaf_allocation
-                .as_ref()
-                .is_some_and(|a| !self.matches_leaf_allocation(a))
+            .is_some_and(|a| !self.matches_leaf_allocation(a))
         {
             return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
         }
@@ -287,7 +276,12 @@ impl KeyPackagesClaimResponseBody {
             || receipt.source_id != original.service_binding.source_id
             || receipt.destination_id != original.service_binding.destination_id
             || receipt.expires_at > original.expires_at
-            || (original.leaf_allocation.is_none() && receipt.expires_at != original.expires_at)
+            || (original.leaf_allocation.is_none()
+                && !(original.claim_purpose == PeerKeyPackageClaimPurpose::RealmMembership
+                    && original.target_membership_commit_id.is_some()
+                    && original.target_account_id.is_some()
+                    && original.target_device_ids.len() == 1)
+                && receipt.expires_at != original.expires_at)
             || (original.target_keypackage_ref.is_some() && self.claims.len() != 1)
         {
             return Err(PeerKeyPackageClaimShapeError::InvalidClaimOutcome);

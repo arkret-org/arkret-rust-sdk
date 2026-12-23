@@ -51,7 +51,6 @@ fn generated_http_metadata_preserves_head_and_exact_key_carriers() {
     for op in [
         ServiceOperationId::PeerMlsClaimFinalityReadResolveV1,
         ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
-        ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1,
     ] {
         assert_eq!(op.http_default_response(), default_problem);
     }

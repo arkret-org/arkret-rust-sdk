@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: active_events=134
+// Entries: active_events=133
 
 use crate::event_kind_str;
 
@@ -190,11 +190,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::DEVICE_REVOKE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::DIRECT_CONVERSATION_BOUND,
         id_source: None,
         derived_id_kinds: &[],
     },

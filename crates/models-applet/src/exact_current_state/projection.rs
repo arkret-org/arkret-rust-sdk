@@ -49,6 +49,7 @@ pub struct CurrentModerationState {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ExactCurrentState {
+    MlsGroup(CurrentMlsGroup),
     ActorProfileRealmOverride(CurrentActorProfileRealmOverride),
     MemberJoinOrigin(CurrentMemberJoinOrigin),
     Sidecar(SidecarExactCurrentState),
@@ -81,6 +82,7 @@ impl ExactCurrentState {
 
     pub(super) fn revision(&self) -> &CurrentRevision {
         match self {
+            Self::MlsGroup(entry) => &entry.revision,
             Self::ActorProfileRealmOverride(entry) => &entry.revision,
             Self::MemberJoinOrigin(entry) => &entry.revision,
             Self::Sidecar(entry) => &entry.revision,
@@ -153,6 +155,8 @@ impl ExactCurrentState {
             (self, requested),
             (Self::ActorProfileRealmOverride(entry),ExactCurrentStateSelector::ActorProfileRealmOverride(selector)) if &entry.selector==selector
         ) || matches!((self,requested),
+            (Self::MlsGroup(entry), ExactCurrentStateSelector::MlsGroup(selector)) if &entry.selector == selector
+        ) || matches!((self,requested),
             (Self::StrandWatch(entry),ExactCurrentStateSelector::StrandWatch(selector)) if &entry.selector==selector
         ) || matches!((self,requested),
             (Self::Relation(entry), ExactCurrentStateSelector::Relation(selector))
@@ -168,6 +172,20 @@ impl ExactCurrentState {
 
     pub(super) fn validate_value(&self, realm_id: &RealmId) -> Result<()> {
         match self {
+            Self::MlsGroup(entry) => {
+                let value = &entry.value;
+                if entry.selector.realm_id() != realm_id
+                    || !matches!(&value.effective_scope, arkret_wire::ScopeRef::Realm { realm_id: id } if id == realm_id)
+                    || value.covered_key_access_revision > value.current_key_access_revision
+                    || (value.epoch == 0)
+                        != (value.genesis_event_ref == value.current_mls_commit_event_ref)
+                {
+                    return Err(WireError::Protocol(
+                        "inconsistent exact MLS group state".into(),
+                    ));
+                }
+                Ok(())
+            }
             Self::ActorProfileRealmOverride(entry) => entry.validate(),
             Self::MemberJoinOrigin(_) | Self::StrandWatch(_) | Self::MessageRevision(_) => Ok(()),
             Self::Sidecar(entry) => {
@@ -265,6 +283,7 @@ impl ExactCurrentState {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum NeverWrittenExactCurrentSelector {
+    MlsGroup(MlsGroupExactCurrentSelector),
     ActorProfileRealmOverride(ActorProfileRealmOverrideSelector),
     Sidecar(SidecarExactSelector),
     AppletRegistration(AppletRegistrationExactCurrentSelector),
@@ -389,6 +408,7 @@ impl ExactCurrentStateReadResponseBody {
                         (ExactCurrentStateSelector::Relation(requested), NeverWrittenExactCurrentSelector::Relation(actual)) if requested == actual
                     )
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::ActorProfileRealmOverride(requested),NeverWrittenExactCurrentSelector::ActorProfileRealmOverride(actual)) if requested==actual)
+                    && !matches!((&request.selector,selector),(ExactCurrentStateSelector::MlsGroup(requested),NeverWrittenExactCurrentSelector::MlsGroup(actual)) if requested==actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::StrandWatch(requested),NeverWrittenExactCurrentSelector::StrandWatch(actual)) if requested==actual)
                     && !matches!((&request.selector, selector), (ExactCurrentStateSelector::AgentInteraction(requested), NeverWrittenExactCurrentSelector::AgentInteraction(actual)) if requested == actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::AppletRegistration(requested),NeverWrittenExactCurrentSelector::AppletRegistration(actual)) if requested==actual)

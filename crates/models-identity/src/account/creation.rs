@@ -588,7 +588,7 @@ pub struct AccountRegistrationControlProof {
     pub realm_create_payload_digest: Hash,
     pub founding_authorize_payload_digest: Hash,
     pub initial_session_request_digest: Hash,
-    pub genesis_unit_kinds: [PcrGenesisUnitKind; 2],
+    pub genesis_unit_kinds: [PcrGenesisUnitKind; 3],
     pub identity_creation_lease_id: String,
     pub lease_fence: u64,
     pub dpop_jkt: String,

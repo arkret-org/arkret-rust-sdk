@@ -88,6 +88,30 @@ impl PcrGenesisAdmissionInput {
         let authorize = self.genesis_unit.founding_authorize();
         create.validate_proof_bindings_with_digest_suite(canonical::DigestSuite::Sha256)?;
         authorize.validate_proof_bindings_with_digest_suite(canonical::DigestSuite::Sha256)?;
+        let initial = self.genesis_unit.initial_policy();
+        initial.validate_proof_bindings_with_digest_suite(canonical::DigestSuite::Sha256)?;
+        let policy: arkret_models_crypto::RecoveryPolicySetPayload =
+            serde_json::from_value(serde_json::to_value(&initial.payload)?)?;
+        policy.validate_shape()?;
+        let projection = policy.value.endpoint_projection()?;
+        if policy.value.policy_revision != 1
+            || policy.value.supersedes_id.is_some()
+            || policy.value.methods.is_empty()
+            || policy.recovery_policy_certificate.is_some()
+            || Some(&policy.value.account_id) != create.actor_id.as_account_id()
+            || initial.producer_proof.as_ref().is_none_or(|proof| {
+                proof.verification_method != policy.value.signature_proof.verification_method
+                    || Some(&proof.verification_method)
+                        != authorize
+                            .producer_proof
+                            .as_ref()
+                            .map(|p| &p.verification_method)
+            })
+        {
+            return Err(WireError::Protocol(
+                "invalid founding recovery policy".into(),
+            ));
+        }
         macro_rules! bind_registration {
             ($proof:ident) => {{
                 $proof.validate_shape()?;
@@ -110,6 +134,7 @@ impl PcrGenesisAdmissionInput {
                     || self.principal_registration_anchor.canonical_digest()?
                         != $proof.registration_anchor_digest
                     || $proof.genesis_unit_kinds != PCR_GENESIS_UNIT_KINDS
+                    || $proof.trust_domain != policy.value.trust_domain
                 {
                     return Err(WireError::Protocol(
                         "PCR registration proof binding mismatch".into(),
@@ -220,6 +245,7 @@ impl PcrGenesisAdmissionInput {
                 .as_ref()
                 .is_none_or(|cert| {
                     cert.device_generation != 1
+                        || cert.initial_recovery_policy != projection
                         || cert.anchor_device_id != descriptor.device_id
                         || create
                             .actor_id
@@ -257,24 +283,31 @@ pub struct PcrGenesisAdmissionResponseBody {
     pub pcr_realm_id: RealmId,
     pub accepted_device_id: DeviceId,
     pub resolution: arkret_models_identity::PrincipalResolutionProjection,
-    pub commits: [StreamCommit; 2],
+    pub commits: [StreamCommit; 3],
 }
 
 /// Structural validation shared by the authenticated private admission and public
-/// registration responses. The Account Authority must additionally verify both
+/// registration responses. The Account Authority must additionally verify all three
 /// signatures against the pinned Station before accepting the private response.
 pub(crate) fn validate_genesis_commits(
-    commits: &[StreamCommit; 2],
+    commits: &[StreamCommit; 3],
     realm_id: &RealmId,
     unit: &PcrGenesisUnit,
 ) -> Result<()> {
-    let [create_commit, authorize_commit] = commits;
+    let [create_commit, authorize_commit, policy_commit] = commits;
+    policy_commit.validate_successor_of(authorize_commit)?;
+    policy_commit.validate_content_address()?;
     create_commit.validate_shape()?;
     authorize_commit.validate_successor_of(create_commit)?;
     create_commit.validate_content_address()?;
     authorize_commit.validate_content_address()?;
     if create_commit.stream_position != 0
         || authorize_commit.stream_position != 1
+        || policy_commit.stream_position != 2
+        || policy_commit.event_ref != unit.initial_policy().event_id
+        || policy_commit.authority_ref != create_commit.authority_ref
+        || policy_commit.governance_generation != 0
+        || policy_commit.realm_id() != Some(realm_id)
         || !matches!(
             create_commit.stream_ref,
             arkret_wire::StreamRef::Realm { .. }
@@ -366,10 +399,10 @@ mod tests {
     }
 
     #[test]
-    fn pcr_genesis_unit_kinds_are_the_closed_ordered_pair() {
+    fn pcr_genesis_unit_kinds_are_the_closed_ordered_triple() {
         assert_eq!(
             serde_json::to_value(PCR_GENESIS_UNIT_KINDS).unwrap(),
-            json!(["ak.realm.create", "ak.device.authorize"])
+            json!(["ak.realm.create", "ak.device.authorize", "ak.policy.set"])
         );
     }
 }

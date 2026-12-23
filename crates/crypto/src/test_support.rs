@@ -259,3 +259,45 @@ fn codec_anchor(
         bundle,
     })
 }
+
+/// Sign a complete registration policy and bind the frozen policy to the root certificate.
+pub fn bind_founding_policy(
+    cert: &mut AccountGenerationCert,
+    did: &arkret_wire::Did,
+    trust_domain: arkret_wire::TrustDomainId,
+    anchor_seed: [u8; 32],
+    root_seed: [u8; 32],
+) -> Result<arkret_models_crypto::RecoveryPolicy> {
+    let mut policy = arkret_models_crypto::RecoveryPolicy {
+        schema: arkret_wire::SchemaId::RECOVERY_POLICY_V1.to_owned(),
+        account_id: cert.account_id.clone(),
+        policy_id: arkret_wire::PolicyId::new("ak:policy:01964137-0000-7000-8000-000000000077")?,
+        policy_revision: 1,
+        supersedes_id: None,
+        trust_domain,
+        cooldown_ms: None,
+        issued_at: cert.issued_at,
+        not_before: None,
+        expires_at: None,
+        methods: vec![RecoveryMethod::DidRoot],
+        signature_proof: arkret_models_crypto::RecoveryPolicySignatureProof {
+            verification_method: DidUrl::new(format!("{did}#{}", cert.anchor_device_id))
+                .map_err(|e| WireError::Protocol(e.to_owned()))?,
+            signature_algorithm: arkret_models_crypto::RecoverySignatureAlgorithm::Ed25519,
+            signature: cert.anchor_device_pop_signature.clone(),
+        },
+        extra: Default::default(),
+    };
+    policy.signature_proof.signature = sign_endpoint_input(
+        &arkret_models_crypto::recovery_policy_signature_transcript_bytes(&policy)?,
+        &anchor_seed,
+    )?;
+
+    cert.initial_recovery_policy = policy.endpoint_projection()?;
+    sign_generation_anchor_pop(cert, &anchor_seed)?;
+    cert.authority_proof.signatures = vec![sign_endpoint_input(
+        &generation_certificate_input(cert)?,
+        &root_seed,
+    )?];
+    Ok(policy)
+}

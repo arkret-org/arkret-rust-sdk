@@ -458,6 +458,19 @@ impl CallStatePayload {
                 return Err(ErrorCode::SCHEMA_VIOLATION);
             }
         }
+        if let Some(CallRosterDelta::Leave {
+            end_if_empty: Some(flag),
+            ..
+        }) = &self.roster_delta
+            && (!*flag
+                || self.state_transition.is_some()
+                || self.focus.is_some()
+                || self.recording_transition.is_some()
+                || self.transcript_transition.is_some()
+                || self.moderation_delta.is_some())
+        {
+            return Err(ErrorCode::SCHEMA_VIOLATION);
+        }
         if let Some(CallRosterDelta::Join { participant }) = &self.roster_delta {
             participant.validate_binding_carrier()?;
         }

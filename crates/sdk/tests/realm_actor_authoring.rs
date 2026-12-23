@@ -987,6 +987,6 @@ fn private_current_writer_accepts_only_the_exact_native_series_writer() {
     wrong_selector["backup_kind"] = json!("unsupported");
     assert!(
         serde_json::from_value::<CurrentSelector>(wrong_selector).is_err(),
-        "the closed selector has only the registered secret_storage class"
+        "only secret_storage has an active-series selector"
     );
 }

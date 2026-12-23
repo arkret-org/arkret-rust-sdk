@@ -59,6 +59,30 @@ pub struct RecoveryPolicy {
 }
 
 impl RecoveryPolicy {
+    pub fn endpoint_projection(&self) -> Result<arkret_wire::EndpointRecoveryPolicyCore> {
+        let policy = self;
+        use arkret_wire::EndpointCustodyMode;
+        let core = arkret_wire::EndpointRecoveryPolicyCore {
+            policy_revision: policy.policy_revision,
+            policy_digest: arkret_wire::Hash::new(arkret_canonical::canonical_sha256(policy)?)?,
+            custody_mode: if policy.methods.iter().any(|method| {
+                matches!(
+                    method,
+                    arkret_wire::RecoveryMethod::TrustedRecoveryService { .. }
+                )
+            }) {
+                EndpointCustodyMode::EnterpriseCustodial
+            } else {
+                EndpointCustodyMode::SelfCustodial
+            },
+            methods: policy.methods.clone(),
+            cooldown_ms: policy.cooldown_ms.unwrap_or_default(),
+            not_before: policy.not_before.unwrap_or(policy.issued_at),
+            expires_at: policy.expires_at,
+        };
+        core.validate_shape()?;
+        Ok(core)
+    }
     pub fn validate_shape(&self) -> Result<()> {
         if self.schema != SchemaId::RECOVERY_POLICY_V1 {
             return Err(WireError::Protocol(

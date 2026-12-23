@@ -127,11 +127,11 @@ fn identity_creation_packaging_requires_producer_proofs() {
         .unwrap()
         .into_event();
     let authorize = create.clone();
-    assert!(build_pcr_genesis_unit(create, authorize).is_err());
+    assert!(build_pcr_genesis_unit(create, authorize.clone(), authorize).is_err());
 }
 
 #[test]
-fn identity_creation_packages_two_signed_events_without_event_predecessors() {
+fn identity_creation_packages_three_signed_events_without_event_predecessors() {
     let mut create = build_self_principal_pcr_create(self_principal_input()).unwrap();
     attach_test_proof(
         &mut create,
@@ -168,8 +168,24 @@ fn identity_creation_packages_two_signed_events_without_event_predecessors() {
         "did:webvh:z6mkfixture:users.example:alice#device-1",
     );
 
-    let unit = build_pcr_genesis_unit(create.into_event(), authorize.into_event())
-        .expect("two independently signed events form the PCR genesis unit");
+    let mut policy = authorize.event().clone();
+    policy.kind = EventKind::PolicySet;
+    policy.producer_proof = None;
+    let mut policy = arkret_wire::AuthoredEvent::finalize_with_digest_suite(
+        policy,
+        arkret_canonical::DigestSuite::Sha256,
+    )
+    .unwrap();
+    attach_test_proof(
+        &mut policy,
+        "did:webvh:z6mkfixture:users.example:alice#device-1",
+    );
+    let unit = build_pcr_genesis_unit(
+        create.into_event(),
+        authorize.into_event(),
+        policy.into_event(),
+    )
+    .expect("three independently signed events form the PCR genesis unit");
     assert_eq!(unit.create().require_realm_id().unwrap(), realm_id);
     for event in unit.events.iter() {
         let wire = serde_json::to_value(event).unwrap();

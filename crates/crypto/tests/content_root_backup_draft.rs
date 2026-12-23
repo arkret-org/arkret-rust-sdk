@@ -136,7 +136,7 @@ fn fresh_root_block_signs_only_the_real_ciphertext_and_opens_the_complete_frozen
 }
 
 #[test]
-fn compacted_successor_and_rotated_recipient_get_independent_encapsulations() {
+fn independent_epoch_and_rotated_recipient_get_independent_encapsulations() {
     use arkret_models_crypto::ContentRootSecret;
     let f = fixture();
     let seal =
@@ -168,50 +168,33 @@ fn compacted_successor_and_rotated_recipient_get_independent_encapsulations() {
         &fresh.root_context,
     )
     .unwrap();
-    let mut roots = f.roots.clone();
-    roots.push(fresh);
+    let roots = vec![fresh];
     let mut draft = f.draft;
     draft.backup_id =
         arkret_wire::BackupId::new("ak:backup:019a0000-0000-7000-8000-000000000002").unwrap();
-    draft.series_sequence = 1;
-    draft.supersedes = Some((
-        original.backup_id.clone(),
-        arkret_wire::Hash::new(arkret_canonical::sha256_digest(
-            original.signing_payload_bytes().unwrap(),
-        ))
-        .unwrap(),
-    ));
-    let compacted = seal(draft.clone(), roots.clone(), &f.public);
-    let expected = open_content_root_backup(&compacted, &f.private, verify).unwrap();
+    let next_epoch = seal(draft.clone(), roots.clone(), &f.public);
+    let expected = open_content_root_backup(&next_epoch, &f.private, verify).unwrap();
     assert_eq!(expected.items.len(), roots.len());
     let repeated_seal = seal(draft.clone(), roots.clone(), &f.public);
     assert_ne!(
-        compacted.encryption.aead.enc,
+        next_epoch.encryption.aead.enc,
         repeated_seal.encryption.aead.enc
     );
-    assert_ne!(compacted.ciphertext, repeated_seal.ciphertext);
-    assert_ne!(original.encryption.aead.enc, compacted.encryption.aead.enc);
+    assert_ne!(next_epoch.ciphertext, repeated_seal.ciphertext);
+    assert_ne!(original.encryption.aead.enc, next_epoch.encryption.aead.enc);
     assert!(
-        open_content_root_backup(&compacted, f.roots[0].root_base64url.expose(), verify).is_err()
+        open_content_root_backup(&next_epoch, f.roots[0].root_base64url.expose(), verify).is_err()
     );
-    assert!(open_content_root_backup(&compacted, &f.signing.to_bytes(), verify).is_err());
+    assert!(open_content_root_backup(&next_epoch, &f.signing.to_bytes(), verify).is_err());
 
     let new_recipient = arkret_crypto::hpke::generate_x25519_keypair().unwrap();
     let multikey = arkret_crypto::identity_root::x25519_public_multikey(new_recipient.public_key());
     draft.backup_id =
         arkret_wire::BackupId::new("ak:backup:019a0000-0000-7000-8000-000000000003").unwrap();
-    draft.series_sequence = 2;
-    draft.supersedes = Some((
-        compacted.backup_id.clone(),
-        arkret_wire::Hash::new(arkret_canonical::sha256_digest(
-            compacted.signing_payload_bytes().unwrap(),
-        ))
-        .unwrap(),
-    ));
     draft.recipient_key_ref = format!("did:key:{multikey}#{multikey}");
     draft.recovery_policy_ref.policy_revision += 1;
     let rotated = seal(draft, roots, new_recipient.public_key());
-    assert_ne!(compacted.encryption.aead.enc, rotated.encryption.aead.enc);
+    assert_ne!(next_epoch.encryption.aead.enc, rotated.encryption.aead.enc);
     assert!(open_content_root_backup(&rotated, &f.private, verify).is_err());
     let opened = open_content_root_backup(&rotated, new_recipient.private_key(), verify).unwrap();
     assert!(
@@ -221,7 +204,7 @@ fn compacted_successor_and_rotated_recipient_get_independent_encapsulations() {
 }
 
 #[test]
-fn bad_root_or_series_never_reaches_the_signer() {
+fn bad_root_never_reaches_the_signer() {
     let f = fixture();
     let mut wrong = f.roots.clone();
     wrong[0].root_ref =
@@ -238,19 +221,6 @@ fn bad_root_or_series_never_reaches_the_signer() {
         f.draft
             .clone()
             .seal(duplicate, &f.public, |_| panic!("duplicate reached signer"))
-            .is_err()
-    );
-    let mut invalid_series = f.draft;
-    invalid_series.series_sequence = 0;
-    invalid_series.supersedes = Some((
-        invalid_series.backup_id.clone(),
-        arkret_wire::Hash::new(arkret_canonical::sha256_digest(b"previous")).unwrap(),
-    ));
-    assert!(
-        invalid_series
-            .seal(f.roots, &f.public, |_| panic!(
-                "invalid series reached signer"
-            ))
             .is_err()
     );
 }

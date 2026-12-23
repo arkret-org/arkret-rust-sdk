@@ -77,20 +77,24 @@ where
     Ok(contents)
 }
 
-/// The only backup class in the authority-commit core.
+/// Registered envelope classes for an Account backup listing.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BackupKind {
     SecretStorage,
+    ContentEpochRootDeposit,
 }
 
 impl BackupKind {
     pub const fn as_str(self) -> &'static str {
-        "secret_storage"
+        match self {
+            Self::SecretStorage => "secret_storage",
+            Self::ContentEpochRootDeposit => "content_epoch_root_deposit",
+        }
     }
     pub fn hkdf_info(self, subdomain: &str) -> String {
-        format!("arkret-key-backup/secret_storage/{subdomain}/v1")
+        format!("arkret-key-backup/{}/{subdomain}/v1", self.as_str())
     }
 }
 
@@ -99,6 +103,7 @@ impl TryFrom<&str> for BackupKind {
     fn try_from(value: &str) -> std::result::Result<Self, Self::Error> {
         match value {
             "secret_storage" => Ok(Self::SecretStorage),
+            "content_epoch_root_deposit" => Ok(Self::ContentEpochRootDeposit),
             other => Err(format!("unsupported backup_kind {other}")),
         }
     }
@@ -301,6 +306,13 @@ struct KeyBackupEnvelopeWire {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(remote = "Self")]
 pub struct KeyBackupUpload {
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub initial_active_series_event: Option<arkret_wire::Event>,
     actor_id: ActorId,
     #[serde(
         default,
@@ -401,6 +413,9 @@ impl Serialize for KeyBackupUpload {
 }
 impl KeyBackupUpload {
     pub fn bind_path(self, backup_id: BackupId) -> Result<KeyBackup> {
+        if self.initial_active_series_event.is_some() {
+            return protocol("initial active series must be admitted together with the backup");
+        }
         KeyBackup::try_from(KeyBackupEnvelopeWire {
             backup_id,
             actor_id: self.actor_id,
@@ -438,6 +453,7 @@ impl KeyBackup {
     }
     fn upload(&self) -> KeyBackupUpload {
         KeyBackupUpload {
+            initial_active_series_event: None,
             actor_id: self.actor_id.clone(),
             device_id: self.device_id.clone(),
             secret_storage_mixed: self.secret_storage_mixed,
@@ -503,7 +519,17 @@ impl TryFrom<KeyBackupEnvelopeWire> for KeyBackup {
             return protocol("key backup ciphertext must be canonical Base64URL");
         }
         let record = Self {
-            backup_kind: BackupKind::SecretStorage,
+            backup_kind: if wire.actor_id.as_account_id().is_some()
+                && wire.signature_proof.device_id.is_some()
+                && wire
+                    .contents
+                    .iter()
+                    .any(|i| i.item_kind == SecretStorageItemKind::ContentEpochRoot)
+            {
+                BackupKind::ContentEpochRootDeposit
+            } else {
+                BackupKind::SecretStorage
+            },
             domain_separation: KeyBackupDomainSeparation::default(),
             ciphertext_digest: Hash::new(arkret_canonical::sha256_digest(&ciphertext))
                 .map_err(|error| WireError::Protocol(error.to_string()))?,
@@ -567,6 +593,25 @@ impl KeyBackup {
     pub const SCHEMA: &'static str = SchemaId::KEY_BACKUP_V1;
 
     pub fn validate(&self) -> Result<()> {
+        let deposit = self.actor_id.as_account_id().is_some()
+            && self.signature_proof.device_id.is_some()
+            && self
+                .contents
+                .iter()
+                .any(|i| i.item_kind == SecretStorageItemKind::ContentEpochRoot);
+        if deposit != (self.backup_kind == BackupKind::ContentEpochRootDeposit)
+            || (deposit
+                && (self.recovery_policy_ref.is_none()
+                    || self.contents.len() != 1
+                    || self.series_sequence != 0
+                    || self.series_id.as_str()
+                        != self
+                            .backup_id
+                            .as_str()
+                            .replacen("ak:backup:", "ak:backup_series:", 1)))
+        {
+            return protocol("invalid independent Account epoch root deposit");
+        }
         self.domain_separation.validate()?;
         self.validate_ciphertext_digest()?;
         self.upload().validate()
@@ -574,6 +619,23 @@ impl KeyBackup {
 }
 impl KeyBackupUpload {
     fn validate(&self) -> Result<()> {
+        if let Some(event) = &self.initial_active_series_event {
+            if self.series_sequence != 0
+                || self.supersedes_id.is_some()
+                || self.supersedes_digest.is_some()
+                || self.actor_id.as_account_id().is_none()
+                || self.device_id.is_none()
+                || self.signature_proof.agent_authorization_event_ref.is_some()
+                || event.kind != arkret_wire::EventKind::KeyBackupActiveSeries
+                || event.actor_id != self.actor_id
+                || event.executed_by.is_some()
+                || event.producer_proof.as_ref().is_none_or(|proof| {
+                    proof.verification_method != self.signature_proof.verification_method
+                })
+            {
+                return protocol("initial active series must be signed by the first backup writer");
+            }
+        }
         const MAX_INTEGER: u64 = 9_007_199_254_740_991;
         if self.series_sequence > MAX_INTEGER {
             return protocol("series_sequence must be a safe integer");
@@ -794,7 +856,7 @@ impl KeyBackup {
         if self.encryption.recipient_method != KeyBackupRecipientMethod::RecoveryPublicKey {
             return Err(mismatch("backup does not select a recovery public key"));
         }
-        BackupRecoveryRecipient {
+        let recipient = BackupRecoveryRecipient {
             subject: &self.actor_id,
             policy_ref: self.recovery_policy_ref.as_ref().ok_or_else(|| {
                 mismatch("recovery public key backup has no recovery policy reference")
@@ -805,8 +867,12 @@ impl KeyBackup {
                 .as_deref()
                 .unwrap_or_default(),
             hpke_suite: self.encryption.hpke_suite.as_deref(),
+        };
+        if self.backup_kind == BackupKind::ContentEpochRootDeposit {
+            recipient.validate_deposit(policy, evaluated_at)
+        } else {
+            recipient.validate(policy, evaluated_at)
         }
-        .validate(policy, evaluated_at)
     }
 
     pub fn signing_payload_bytes(&self) -> Result<Vec<u8>> {

@@ -1,8 +1,8 @@
-//! The single accepted binding preserves its original participant Event.
+//! The single accepted binding preserves its first exact-pair Commit.
 
 use std::fs;
 
-use arkret_models_collaboration::events_payloads::DirectConversationBoundPayload;
+use arkret_models_collaboration::events_payloads::DirectConversationBindingFacts;
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use serde_json::Value;
 
@@ -18,9 +18,9 @@ fn registry() -> arkret_schema_conformance::ProtocolSchemaRegistry {
         .unwrap();
     registry
         .register_fragment(
-            "test:direct-conversation-bound",
+            "test:direct-conversation-binding",
             schema,
-            "#/$defs/direct_conversation_bound_payload",
+            "#/$defs/direct_conversation_binding_facts",
         )
         .unwrap();
     registry
@@ -42,13 +42,13 @@ fn fixture_payload() -> Value {
 }
 
 #[test]
-fn bound_payload_matches_formal_schema_and_rejects_derived_digest_on_wire() {
+fn binding_facts_matches_formal_schema_and_rejects_derived_digest_on_wire() {
     let registry = registry();
     let payload = fixture_payload();
     registry
-        .validate_value("test:direct-conversation-bound", &payload)
+        .validate_value("test:direct-conversation-binding", &payload)
         .unwrap();
-    let typed: DirectConversationBoundPayload = serde_json::from_value(payload.clone()).unwrap();
+    let typed: DirectConversationBindingFacts = serde_json::from_value(payload.clone()).unwrap();
     typed.validate_shape().unwrap();
     assert_eq!(serde_json::to_value(typed).unwrap(), payload);
 
@@ -57,14 +57,14 @@ fn bound_payload_matches_formal_schema_and_rejects_derived_digest_on_wire() {
         "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".into();
     assert!(
         registry
-            .validate_value("test:direct-conversation-bound", &with_derived_digest)
+            .validate_value("test:direct-conversation-binding", &with_derived_digest)
             .is_err()
     );
-    assert!(serde_json::from_value::<DirectConversationBoundPayload>(with_derived_digest).is_err());
+    assert!(serde_json::from_value::<DirectConversationBindingFacts>(with_derived_digest).is_err());
 }
 
 #[test]
-fn bound_payload_required_fields_and_exact_pair_fail_closed() {
+fn binding_facts_required_fields_and_exact_pair_fail_closed() {
     let registry = registry();
     for field in [
         "pair_key",
@@ -78,11 +78,11 @@ fn bound_payload_required_fields_and_exact_pair_fail_closed() {
         missing.as_object_mut().unwrap().remove(field);
         assert!(
             registry
-                .validate_value("test:direct-conversation-bound", &missing)
+                .validate_value("test:direct-conversation-binding", &missing)
                 .is_err(),
             "schema accepted missing {field}"
         );
-        assert!(serde_json::from_value::<DirectConversationBoundPayload>(missing).is_err());
+        assert!(serde_json::from_value::<DirectConversationBindingFacts>(missing).is_err());
     }
     for field in ["realm_id", "created_at"] {
         let mut extra = fixture_payload();
@@ -93,19 +93,19 @@ fn bound_payload_required_fields_and_exact_pair_fail_closed() {
         });
         assert!(
             registry
-                .validate_value("test:direct-conversation-bound", &extra)
+                .validate_value("test:direct-conversation-binding", &extra)
                 .is_err()
         );
-        assert!(serde_json::from_value::<DirectConversationBoundPayload>(extra).is_err());
+        assert!(serde_json::from_value::<DirectConversationBindingFacts>(extra).is_err());
     }
     let mut duplicate = fixture_payload();
     duplicate["unordered_participant_ids"][1] = duplicate["unordered_participant_ids"][0].clone();
     assert!(
         registry
-            .validate_value("test:direct-conversation-bound", &duplicate)
+            .validate_value("test:direct-conversation-binding", &duplicate)
             .is_err()
     );
-    let typed: DirectConversationBoundPayload = serde_json::from_value(duplicate).unwrap();
+    let typed: DirectConversationBindingFacts = serde_json::from_value(duplicate).unwrap();
     assert!(typed.validate_shape().is_err());
 }
 
@@ -133,12 +133,11 @@ fn binding_value_registry() -> arkret_schema_conformance::ProtocolSchemaRegistry
 }
 
 #[test]
-fn binding_current_value_is_one_original_confirmation() {
+fn binding_current_value_uses_first_pair_commit() {
     use arkret_models_collaboration::events_payloads::DirectConversationBindingCurrentValue;
-    let binding: DirectConversationBoundPayload =
+    let binding: DirectConversationBindingFacts =
         serde_json::from_value(fixture_payload()).unwrap();
-    let event_id =
-        arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [7; 32]);
+    let event_id = binding.initial_exact_pair_group_state_ref.clone();
     let value = DirectConversationBindingCurrentValue {
         binding_event_ref: event_id.clone(),
         binding,

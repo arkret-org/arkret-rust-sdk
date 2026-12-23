@@ -12,10 +12,7 @@ pub mod artifacts_keys;
 mod claim_attestation;
 pub use claim_attestation::validate_record as validate_claim_attestation_record;
 mod post_join_claim;
-pub use arkret_wire::{
-    KeyPackageClaimAttestation, MlsJoinAdmissionReceipt, MlsJoinCommitment, MlsJoinReservation,
-    MlsJoinSigner,
-};
+pub use arkret_wire::{KeyPackageClaimAttestation, MlsJoinKeypackageGrant, MlsJoinSigner};
 pub mod authority_set_policy;
 pub mod content_history;
 pub mod current_key_derivations;

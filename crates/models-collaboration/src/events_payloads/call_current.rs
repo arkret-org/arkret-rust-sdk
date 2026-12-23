@@ -52,6 +52,7 @@ impl CallRosterCurrentValue {
                 actor_id,
                 endpoint,
                 expected_commit_id,
+                ..
             } => {
                 if previous
                     .is_none_or(|p| p.last_source.source_commit.commit_id != *expected_commit_id)
@@ -137,6 +138,7 @@ impl CallRosterCurrentValue {
                 actor_id,
                 endpoint,
                 expected_commit_id,
+                ..
             } => {
                 if expected_commit_id == &self.last_source.source_commit.commit_id
                     || self.entries.iter().any(|e| {

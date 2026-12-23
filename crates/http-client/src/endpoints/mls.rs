@@ -15,33 +15,6 @@ use crate::request::bind;
 use crate::{Client, Result, reject_path_segment};
 
 impl Client {
-    /// Pre-register or issue C's private receipt for one exact signed membership proposal.
-    pub async fn self_mls_issue_join_receipt(
-        &self,
-        request: &arkret_wire::MlsJoinReceiptIssueRequestBody,
-    ) -> Result<arkret_wire::MlsJoinReceiptIssueResponseBody> {
-        use arkret_wire::MlsJoinReceiptIssueResponseBody as Response;
-        request
-            .validate()
-            .map_err(|e| crate::Error::Protocol(e.to_string()))?;
-        let response: Response = self
-            .send_operation(Operation::SelfMlsJoinReceiptCommandIssueV1, request)
-            .await?;
-        let exact = match &response {
-            Response::Reserved { reservation } => reservation == &request.reservation,
-            Response::Issued { admission_receipt } => {
-                &admission_receipt.reservation == request.reservation.as_ref()
-                    && &admission_receipt.commitment == request.commitment.as_ref()
-            }
-        };
-        if !exact {
-            return Err(crate::Error::Protocol(
-                "join receipt response differs from the requested stage or original".into(),
-            ));
-        }
-        Ok(response)
-    }
-
     /// Recover H's authority to retire the original package private key.
     /// Operation: `ak.self.keys.keypackage_disposal.read.resolve.v1`.
     pub async fn self_keypackage_disposal(
@@ -203,5 +176,33 @@ impl Client {
             .await?;
         response.validate_for_request(request)?;
         Ok(response)
+    }
+
+    /// Register target consent or retrieve it as a current committer via
+    /// ak.self.mls.first_leaf.command.reconcile.v1.
+    pub async fn self_mls_first_leaf(
+        &self,
+        request: &arkret_wire::MlsFirstLeafRequestBody,
+    ) -> Result<arkret_wire::MlsLeafAllocation> {
+        request.validate()?;
+        let leaf: arkret_wire::MlsLeafAllocation = self
+            .send_operation(Operation::SelfMlsFirstLeafCommandReconcileV1, request)
+            .await?;
+        request.validate_response(&leaf)?;
+        Ok(leaf)
+    }
+
+    /// Register target consent or retrieve it as a current committer via
+    /// ak.peer.mls.first_leaf.command.reconcile.v1.
+    pub async fn peer_mls_first_leaf(
+        &self,
+        request: &arkret_wire::MlsFirstLeafRequestBody,
+    ) -> Result<arkret_wire::MlsLeafAllocation> {
+        request.validate()?;
+        let leaf: arkret_wire::MlsLeafAllocation = self
+            .send_operation(Operation::PeerMlsFirstLeafCommandReconcileV1, request)
+            .await?;
+        request.validate_response(&leaf)?;
+        Ok(leaf)
     }
 }

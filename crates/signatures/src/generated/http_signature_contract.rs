@@ -176,6 +176,7 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.peer.mls.claim_finality.read.resolve.v1",
             "ak.peer.mls.join_finality.read.resolve.v1",
             "ak.peer.mls.group_state_material.read.resolve.v1",
+            "ak.peer.mls.first_leaf.command.reconcile.v1",
             "ak.peer.mls.recovery_scope.command.reconcile.v1",
             "ak.peer.mls.removal_target.read.resolve.v1",
             "ak.peer.mls.roster_authority.read.resolve.v1",

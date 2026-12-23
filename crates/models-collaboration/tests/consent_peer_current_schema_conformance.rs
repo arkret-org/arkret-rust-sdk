@@ -1,10 +1,10 @@
-//! Formal full-set Consent and immutable Direct confirmation shape vectors.
+//! Formal full-set Consent and Direct binding projection shape vectors.
 use std::fs;
 
 use arkret_models_collaboration::call_invitation::{ConsentCurrentReadRequestBody, CurrentConsent};
 use arkret_models_collaboration::consent_operations::ConsentRequestRequestBody;
 use arkret_models_collaboration::events_payloads::direct_conversation::{
-    DirectConversationBindingCurrentValue, DirectConversationBoundPayload,
+    DirectConversationBindingCurrentValue, DirectConversationBindingFacts,
 };
 use arkret_models_collaboration::message_authoring::MessageAuthoringIntent;
 use arkret_models_kernel::events_payloads::consent::ConsentReplacePayload;
@@ -49,8 +49,8 @@ fn sdk_models_follow_the_formal_protocol_simplification_shape_vectors() {
                     .map(|_| ())
                     .map_err(|e| e.to_string())
             }
-            "schemas/event-payload.schema.json#/$defs/direct_conversation_bound_payload" => {
-                serde_json::from_value::<DirectConversationBoundPayload>(instance)
+            "schemas/event-payload.schema.json#/$defs/direct_conversation_binding_facts" => {
+                serde_json::from_value::<DirectConversationBindingFacts>(instance)
                     .map(|_| ())
                     .map_err(|e| e.to_string())
             }

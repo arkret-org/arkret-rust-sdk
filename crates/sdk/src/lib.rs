@@ -47,13 +47,13 @@
 //! ```
 
 #[cfg(feature = "client")]
-pub use arkret_http_client::submit_reserved_membership;
+pub use arkret_http_client::submit_membership_with_grant;
 #[cfg(feature = "extension-contact")]
 pub use arkret_identity::contact_authorization;
 #[cfg(feature = "extension-realm-actor")]
 pub use arkret_identity::managed_actor_authoring;
 pub use arkret_identity::mls_join_delegation::{
-    verify_mls_join_claim_terminal_receipt, verify_reserved_membership_author,
+    verify_membership_grant_author, verify_mls_join_claim_terminal_receipt,
 };
 #[cfg(all(feature = "extension-call", feature = "client"))]
 pub mod call_recording;
@@ -119,8 +119,8 @@ pub use arkret_identity as identity;
 pub use arkret_identity::content_backup_source::verify_content_backup_source_signature;
 pub use arkret_identity::keypackage_claim_receipt::{
     verified_keypackage_consume_signing_key, verify_keypackage_claim_attestation,
-    verify_keypackage_claim_outcome, verify_mls_claim_finality, verify_mls_join_device_check,
-    verify_mls_join_receipt_signature, verify_peer_keypackage_claim_receipt_signature,
+    verify_keypackage_claim_outcome, verify_mls_claim_finality,
+    verify_peer_keypackage_claim_receipt_signature,
     verify_peer_keypackage_consume_receipt_signature,
     verify_peer_keypackage_terminal_receipt_signature,
 };

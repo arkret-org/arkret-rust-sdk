@@ -135,7 +135,7 @@ pub struct AccountRegisterResponseBody {
     pub registration_audit: Option<AccountRegistrationAudit>,
     pub binding_receipt: AccountBindingReceipt,
     pub issued_session: SessionGrantResponseBody,
-    pub pcr_genesis_commits: [StreamCommit; 2],
+    pub pcr_genesis_commits: [StreamCommit; 3],
 }
 
 impl AccountRegisterResponseBody {
@@ -171,7 +171,7 @@ impl AccountRegisterResponseBody {
 pub fn validate_account_profile_submission(submission: &EventAdmissionSubmission) -> Result<()> {
     let event = &submission.event;
     if submission.approval_signatures.is_some()
-        || submission.mls_join_admission_receipt.is_some()
+        || submission.mls_join_keypackage_grant.is_some()
         || submission.mls_group_state_material.is_some()
         || event.executed_by.is_some()
         || event.authorization_ref.is_some()

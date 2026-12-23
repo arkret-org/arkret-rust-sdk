@@ -309,7 +309,7 @@ pub struct EventAdmissionSubmission {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub mls_join_admission_receipt: Option<Box<crate::MlsJoinAdmissionReceipt>>,
+    pub mls_join_keypackage_grant: Option<Box<crate::MlsJoinKeypackageGrant>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -369,7 +369,7 @@ impl EventAdmissionSubmission {
         Self {
             event,
             approval_signatures: None,
-            mls_join_admission_receipt: None,
+            mls_join_keypackage_grant: None,
             mls_group_state_material: None,
             recovery_policy_approval: None,
             agent_runtime_key_claim: None,
@@ -440,10 +440,8 @@ impl EventAdmissionSubmission {
                 "approval_signatures must be omitted or non-empty".to_owned(),
             ));
         }
-        if let Some(receipt) = &self.mls_join_admission_receipt {
-            receipt.validate_linkage()?;
-            let r = &receipt.reservation;
-            r.verify_member_event(&self.event)?;
+        if let Some(grant) = &self.mls_join_keypackage_grant {
+            grant.verify_member_event(&self.event)?;
         }
         Ok(())
     }
@@ -875,13 +873,13 @@ impl ApprovalSignature {
 )]
 pub struct PcrGenesisUnit {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    pub events: [Event; 2],
+    pub events: [Event; 3],
 }
 
 impl PcrGenesisUnit {
-    pub fn new(create: Event, founding_authorize: Event) -> Result<Self> {
+    pub fn new(create: Event, founding_authorize: Event, initial_policy: Event) -> Result<Self> {
         let unit = Self {
-            events: [create, founding_authorize],
+            events: [create, founding_authorize, initial_policy],
         };
         unit.validate_ordered_envelopes()?;
         Ok(unit)
@@ -897,9 +895,15 @@ impl PcrGenesisUnit {
         &self.events[1]
     }
 
+    #[must_use]
+    pub fn initial_policy(&self) -> &Event {
+        &self.events[2]
+    }
+
     pub fn validate_ordered_envelopes(&self) -> Result<()> {
         let create = self.create();
         let authorize = self.founding_authorize();
+        let policy = self.initial_policy();
         if !GenesisGovernance::from_genesis(create)?.is_human() {
             return Err(WireError::Protocol(
                 "registration-anchor unit is not a Human genesis".into(),
@@ -910,10 +914,17 @@ impl PcrGenesisUnit {
             || create.actor_id != authorize.actor_id
             || create.realm_id() != authorize.realm_id()
             || create.realm_id() != Some(RealmId::from_event_id(&create.event_id))
+            || policy.kind != crate::EventKind::PolicySet
+            || policy.actor_id != create.actor_id
+            || policy.actual_signer() != &create.actor_id
+            || policy.realm_id() != create.realm_id()
+            || policy.event_id == create.event_id
+            || policy.event_id == authorize.event_id
             || create.event_id == authorize.event_id
         {
             return Err(WireError::Protocol(
-                "PCR genesis unit must be the exact ordered create/authorize pair".to_owned(),
+                "PCR genesis unit must be the exact ordered create/authorize/policy unit"
+                    .to_owned(),
             ));
         }
         for event in &self.events {

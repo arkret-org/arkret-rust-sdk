@@ -81,6 +81,7 @@ pub fn sidecar_main_strand_payload(
         .insert("discussion".into(), StrandTrack::default().primary());
     Ok(
         arkret_models_collaboration::events_payloads::StrandCreatePayload {
+            initial_placement: None,
             object,
             participant_authority_digest: None,
             audience_revision: None,

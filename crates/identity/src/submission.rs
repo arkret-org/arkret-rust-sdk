@@ -140,7 +140,7 @@ pub fn verify_pcr_genesis_events(
     unit: &arkret_wire::PcrGenesisUnit,
     anchor: &arkret_models_identity::PrincipalRegistrationAnchor,
     expected_actor: &ActorId,
-) -> Result<[VerifiedProducerEvent; 2]> {
+) -> Result<[VerifiedProducerEvent; 3]> {
     use arkret_models_kernel::events_payloads::{
         DeviceAuthorizationBindingKind, DeviceAuthorizePayload, DeviceOrPrincipalRef,
         RealmCreatePayload, RealmPurpose, validate_root_anchored_authorize_payload_digest,
@@ -229,6 +229,7 @@ pub fn verify_pcr_genesis_events(
     Ok([
         VerifiedProducerEvent::verify_signature(root.clone(), &root_context)?,
         VerifiedProducerEvent::verify_producer(authorize.clone(), &device_context)?,
+        VerifiedProducerEvent::verify_producer(unit.initial_policy().clone(), &device_context)?,
     ])
 }
 

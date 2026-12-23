@@ -352,6 +352,7 @@ mod tests {
                 .unwrap(),
         )
         .unwrap();
+        let backup_kind = serde_json::from_value(value["backup_kind"].clone()).unwrap();
         let object = value.as_object_mut().unwrap();
         for key in [
             "schema",
@@ -378,7 +379,7 @@ mod tests {
             serde_json::from_value(value).unwrap();
         let key = SigningKey::from_bytes(&[9; 32]);
         let proof = challenge
-            .sign_unlock_proof_at(method.clone(), challenge.issued_at, |bytes| {
+            .sign_unlock_proof_at(backup_kind, method.clone(), challenge.issued_at, |bytes| {
                 Ok(key.sign(bytes).to_bytes().to_vec())
             })
             .unwrap();

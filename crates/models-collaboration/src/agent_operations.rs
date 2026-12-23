@@ -512,12 +512,23 @@ mod tests {
             "account_authority_base_url":"https://account.example/auth"
         });
         let complete = serde_json::from_value(receipt.clone()).unwrap();
-        let target = AgentRuntimeTargetConfig::from_provision(&complete).unwrap();
+        let target = AgentRuntimeTargetConfig::from_provision(
+            &complete,
+            arkret_wire::AgentKeyId::new("runtime").unwrap(),
+            1,
+            serde_json::from_value(
+                serde_json::json!({"actions":["ak.message.create"],"resources":[]}),
+            )
+            .unwrap(),
+        )
+        .unwrap();
         let exported = serde_json::to_value(&target).unwrap();
         let fields = exported.as_object().unwrap();
-        assert_eq!(fields.len(), 5);
+        assert_eq!(fields.len(), 8);
         for (name, value) in fields {
-            assert_eq!(value, &receipt[name]);
+            if let Some(expected) = receipt.get(name) {
+                assert_eq!(value, expected);
+            }
         }
         let key: KeyState = serde_json::from_value(serde_json::json!({
             "agent_id":principal,
@@ -698,7 +709,7 @@ pub struct AgentRuntimeSelfView {
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_runtime_target_config`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentRuntimeTargetConfig {
     pub station_base_url: String,
@@ -707,6 +718,23 @@ pub struct AgentRuntimeTargetConfig {
     pub agent_account_id: AccountId,
     pub controller_account_id: AccountId,
     pub principal_control_realm_id: RealmId,
+    pub key_id: arkret_wire::AgentKeyId,
+    pub controller_device_generation: u64,
+    pub proposed_key_scope: AgentKeyScope,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRuntimeEnrollmentPackage {
+    pub agent_runtime_key_claim: arkret_wire::AgentRuntimeKeyClaim,
+    pub endpoint_capability_candidate_pop: AgentRuntimeCandidatePop,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRuntimeCandidatePop {
+    pub candidate: arkret_wire::EndpointCapabilityCandidatePopInput,
+    pub candidate_pop_signature: arkret_wire::Base64UrlString,
 }
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_runtime_connection_config`.
@@ -729,7 +757,19 @@ pub struct AgentRuntimeConnectionConfig {
 impl AgentRuntimeTargetConfig {
     /// Only the completed, independently accepted provision outcome contains
     /// the Agent's own control realm and the authenticated deployment bases.
-    pub fn from_provision(provision: &AgentProvisionComplete) -> Result<Self> {
+    pub fn from_provision(
+        provision: &AgentProvisionComplete,
+        key_id: arkret_wire::AgentKeyId,
+        controller_device_generation: u64,
+        proposed_key_scope: AgentKeyScope,
+    ) -> Result<Self> {
+        if !(1..=9_007_199_254_740_991).contains(&controller_device_generation)
+            || key_id.as_str().contains('#')
+        {
+            return Err(WireError::Protocol(
+                "Invalid Agent enrollment generation or key fragment".into(),
+            ));
+        }
         let head = arkret_canonical::sha256_digest(provision.did.as_str().as_bytes());
         if provision.initial_resolution.did.as_str() != provision.did.as_str()
             || provision.initial_resolution.method_history_head != head
@@ -749,6 +789,48 @@ impl AgentRuntimeTargetConfig {
             agent_account_id: provision.agent_account_id.clone(),
             controller_account_id: provision.controller_account_id.clone(),
             principal_control_realm_id: provision.principal_control_realm_id.clone(),
+            key_id,
+            controller_device_generation,
+            proposed_key_scope,
+        })
+    }
+
+    /// Reconstruct the entire candidate from the frozen target and runtime public key.
+    pub fn enrollment_candidate(
+        &self,
+        claim: &arkret_wire::AgentRuntimeKeyClaim,
+        candidate_issued_at: Timestamp,
+    ) -> Result<arkret_wire::EndpointCapabilityCandidatePopInput> {
+        claim.validate()?;
+        if self.agent_account_id != claim.agent_account_id
+            || self.controller_account_id != claim.controller_account_id
+            || self.principal_control_realm_id != claim.principal_control_realm_id
+            || self.controller_account_id.station_id != self.agent_account_id.station_id
+            || !(1..=9_007_199_254_740_991).contains(&self.controller_device_generation)
+        {
+            return Err(WireError::Protocol("Agent claim and target differ".into()));
+        }
+        let id = &self.agent_account_id.principal_id;
+        let key = id
+            .as_str()
+            .strip_prefix("ak:did_core:key:")
+            .ok_or_else(|| WireError::Protocol("Agent target is not an owned Agent".into()))?;
+        let endpoint_subject = arkret_wire::EndpointSubject::OwnedAgentRuntime {
+            agent_id: id.clone(),
+            key_id: self.key_id.clone(),
+            signing_key: claim.public_key.key.clone(),
+            verification_method: DidUrl::new(format!("did:key:{key}#{}", self.key_id.as_str()))
+                .map_err(|e| WireError::Protocol(e.into()))?,
+            agent_key_scope_digest: Hash::new(arkret_canonical::canonical_sha256(
+                &self.proposed_key_scope,
+            )?)?,
+        };
+        endpoint_subject.validate_shape()?;
+        Ok(arkret_wire::EndpointCapabilityCandidatePopInput {
+            account_id: self.controller_account_id.clone(),
+            device_generation: self.controller_device_generation,
+            endpoint_subject,
+            candidate_issued_at,
         })
     }
 
@@ -799,7 +881,8 @@ impl AgentRuntimeConnectionConfig {
             .split_once('#')
             .ok_or_else(|| WireError::Protocol("missing Agent runtime key fragment".into()))?;
         arkret_wire::validate_agent_key_identifier(fragment)?;
-        if self.station_base_url != target.station_base_url
+        if fragment != target.key_id.as_str()
+            || self.station_base_url != target.station_base_url
             || self.auth_base_url != target.auth_base_url
             || self.agent_account_id != target.agent_account_id
             || self.controller_account_id != target.controller_account_id

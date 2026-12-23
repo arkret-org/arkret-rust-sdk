@@ -1683,7 +1683,7 @@
         "schemas/event-payload.schema.json"
       ],
       "provides": [
-        "DirectConversationBoundPayload",
+        "DirectConversationBindingFacts",
         "DirectConversationBindingCurrentValue"
       ],
       "transitive_artifacts": [
@@ -1728,7 +1728,6 @@
         "KeyBackupSummary"
       ],
       "transitive_artifacts": [
-        "schemas/key-backup-active-series.schema.json",
         "schemas/key-backup.schema.json",
         "schemas/string-profiles.schema.json"
       ]
@@ -1960,6 +1959,7 @@
       "transitive_artifacts": [
         "schemas/decimal-integers.schema.json",
         "schemas/endpoint-auth-bundle.schema.json",
+        "schemas/keypackage-operations.schema.json",
         "schemas/realm-authority-bundle.schema.json",
         "schemas/realm-authority-handoff.schema.json",
         "schemas/realm-state-snapshot.schema.json",
@@ -2566,7 +2566,6 @@
         "schemas/content-encryption.schema.json",
         "schemas/decimal-integers.schema.json",
         "schemas/detached-object-signature.schema.json",
-        "schemas/key-backup-active-series.schema.json",
         "schemas/key-backup-unlock-proof.schema.json",
         "schemas/recovery-policy.schema.json",
         "schemas/stream-commit.schema.json",

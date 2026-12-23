@@ -281,6 +281,21 @@ pub struct MlsReplacedLeaf {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(untagged)]
+pub enum MlsLeafCommitter {
+    Current(MlsScopeMember),
+    Exact(MlsJoinSigner),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum MlsScopeMember {
+    AnyCurrentScopeMember,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct MlsLeafAllocation {
     pub nonce: Base64UrlString,
@@ -289,7 +304,7 @@ pub struct MlsLeafAllocation {
     pub target_membership_commit_id: StreamCommitId,
     pub effective_scope: ScopeRef,
     pub target: MlsJoinSigner,
-    pub committer: MlsJoinSigner,
+    pub committer: MlsLeafCommitter,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -333,6 +348,7 @@ impl MlsLeafAllocation {
             _ => false,
         };
         if !authority
+            || matches!(self.committer, MlsLeafCommitter::Exact(_)) != self.replaced_leaf.is_some()
             || !arkret_identifiers::ProtocolTimeToleranceScenario::MlsLeaf
                 .accepts_lifetime(self.issued_at, self.expires_at)
             || arkret_canonical::base64url_decode(self.nonce.as_str())?.len() != 32
@@ -356,7 +372,7 @@ impl MlsLeafAllocation {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]
-pub struct MlsJoinReservation {
+pub struct MlsJoinKeypackageGrant {
     #[serde(deserialize_with = "crate::deserialize_bounded_non_typed_identifier")]
     pub admission_id: String,
     #[serde(rename = "join_event_id")]
@@ -364,123 +380,42 @@ pub struct MlsJoinReservation {
     pub join_event_envelope_digest: Hash,
     pub realm_id: RealmId,
     pub effective_scope: ScopeRef,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub governance_generation: u64,
-    #[serde(rename = "base_group_state_event_id")]
-    pub base_group_state_ref: EventId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub previous_epoch: u64,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub key_access_revision: u64,
-    pub cipher_suite: NonEmptyString,
     pub target: MlsJoinSigner,
-    pub committer: MlsJoinSigner,
-    pub successor: MlsJoinSigner,
-    pub issuer_station_id: DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_claim_max_count"
-    )]
-    pub post_join_claim_max_count: Option<u8>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub timeout_authorization: Option<MlsTimeoutAuthorization>,
+    #[serde(deserialize_with = "deserialize_claim_max_count")]
+    pub post_join_claim_max_count: u8,
+    pub timeout_authorization: MlsTimeoutAuthorization,
     pub signature: KeyOperationSignature,
 }
 
 fn deserialize_claim_max_count<'de, D: serde::Deserializer<'de>>(
     d: D,
-) -> std::result::Result<Option<u8>, D::Error> {
+) -> std::result::Result<u8, D::Error> {
     match u8::deserialize(d)? {
-        1 => Ok(Some(1)),
+        1 => Ok(1),
         _ => Err(serde::de::Error::custom(
             "post_join_claim_max_count must be one",
         )),
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MlsJoinReceiptIssueRequestBody {
-    pub event: Event,
-    pub reservation: Box<MlsJoinReservation>,
-    pub commitment: Box<MlsJoinCommitment>,
-    #[serde(with = "crate::claim_request_token")]
-    pub claim_request_token: Base64UrlString,
-}
-
-impl MlsJoinReceiptIssueRequestBody {
-    pub fn originals(&self) -> (&Event, &MlsJoinReservation) {
-        (&self.event, &self.reservation)
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        self.reservation.verify_member_event(&self.event)?;
-        self.commitment.validate_for(&self.reservation)
-    }
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum MlsJoinReceiptIssueResponseBody {
-    Reserved {
-        reservation: Box<MlsJoinReservation>,
-    },
-    Issued {
-        admission_receipt: Box<MlsJoinAdmissionReceipt>,
-    },
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MlsJoinDeviceCheck {
-    pub issuer_station_id: DidCoreId,
-    pub request_digest: Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub checked_at: Timestamp,
-    pub public_key_base64url: Base64UrlString,
-    pub signature: KeyOperationSignature,
-}
-
-impl MlsJoinDeviceCheck {
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        signing_bytes(self, DomainPrefix::AK_MLS_JOIN_DEVICE_CHECK_V1)
-    }
-}
-
-impl MlsJoinReservation {
+impl MlsJoinKeypackageGrant {
     /// Bind the original producer proof as well as the content-addressed membership proposal.
     pub fn verify_member_event(&self, event: &Event) -> Result<()> {
-        if self.timeout_authorization.is_some()
-            && (event.actor_id != self.target.actor_id
-                || self.target.actor_id.as_account_id().is_none()
-                || self.signature.kid.as_str() != self.target.verification_method.as_str())
+        if event.actor_id != self.target.actor_id
+            || self.target.actor_id.as_account_id().is_none()
+            || !matches!(self.target.endpoint, EndpointId::Device { .. })
+            || self.signature.kid.as_str() != self.target.verification_method.as_str()
+            || self.post_join_claim_max_count != 1
+            || self.issued_at >= self.expires_at
+            || !Uuid::parse_str(&self.admission_id)
+                .is_ok_and(|id| id.to_string() == self.admission_id)
         {
             return Err(WireError::Protocol(
-                "timeout authorization requires the original account and method".into(),
-            ));
-        }
-        if self.timeout_authorization.is_some() != self.post_join_claim_max_count.is_some() {
-            return Err(WireError::Protocol(
-                "timeout authorization must match single-use admission".into(),
-            ));
-        }
-        if self.post_join_claim_max_count.is_some_and(|count| {
-            count != 1
-                || !Uuid::parse_str(&self.admission_id)
-                    .is_ok_and(|id| id.to_string() == self.admission_id)
-        }) {
-            return Err(WireError::Protocol(
-                "ordinary single-use reservation needs its canonical compensation UUID".into(),
+                "invalid single-use membership grant".into(),
             ));
         }
         event.verify_event_id_matches_content_with_digest_suite(DigestSuite::Sha256)?;
@@ -523,14 +458,14 @@ impl MlsJoinReservation {
             || canonical_sha256(event)? != self.join_event_envelope_digest.as_str()
         {
             return Err(WireError::Protocol(
-                "member Event differs from its signed reservation".into(),
+                "member Event differs from its signed grant".into(),
             ));
         }
         Ok(())
     }
 
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        signing_bytes(self, DomainPrefix::AK_MLS_JOIN_RESERVATION_V1)
+        signing_bytes(self, DomainPrefix::AK_MLS_JOIN_KEYPACKAGE_GRANT_V1)
     }
 }
 
@@ -545,114 +480,15 @@ fn signing_bytes(object: &impl Serialize, prefix: &[u8]) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct MlsJoinCommitment {
-    pub reservation_digest: Hash,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub claim_attestation: Option<KeyPackageClaimAttestation>,
-    pub signature: KeyOperationSignature,
-}
-
-impl MlsJoinCommitment {
-    pub fn validate_for(&self, r: &MlsJoinReservation) -> Result<()> {
-        if self.reservation_digest.as_str() != canonical_sha256(r)?
-            || (r.post_join_claim_max_count.is_some() && self.claim_attestation.is_some())
-        {
-            return Err(WireError::Protocol(
-                "join commitment conflicts with reservation".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        signing_bytes(self, DomainPrefix::AK_MLS_JOIN_COMMITMENT_V1)
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct MlsJoinSignedReceipt {
-    pub commitment_digest: Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub issued_at: Timestamp,
-    pub signature: KeyOperationSignature,
-}
-
-impl MlsJoinSignedReceipt {
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        signing_bytes(self, DomainPrefix::AK_MLS_JOIN_ADMISSION_RECEIPT_V1)
-    }
-}
-
-/// A complete ordered set of signed join originals. Signature verification
-/// follows these structural and digest checks, using each signer's authority.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields, try_from = "MlsJoinEvidenceWire")]
-pub struct MlsJoinAdmissionReceipt {
-    pub reservation: MlsJoinReservation,
-    pub commitment: MlsJoinCommitment,
-    pub receipt: MlsJoinSignedReceipt,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MlsJoinEvidenceWire {
-    reservation: MlsJoinReservation,
-    commitment: MlsJoinCommitment,
-    receipt: MlsJoinSignedReceipt,
-}
-
-impl TryFrom<MlsJoinEvidenceWire> for MlsJoinAdmissionReceipt {
-    type Error = WireError;
-    fn try_from(wire: MlsJoinEvidenceWire) -> Result<Self> {
-        let evidence = Self {
-            reservation: wire.reservation,
-            commitment: wire.commitment,
-            receipt: wire.receipt,
-        };
-        evidence.validate_linkage()?;
-        Ok(evidence)
-    }
-}
-
-impl MlsJoinAdmissionReceipt {
-    /// Only pre-deadline admission calls this. Historical inspection and
-    /// post-deadline finality use the signed linkage, not the current clock.
+impl MlsJoinKeypackageGrant {
     pub fn validate_live_at(&self, now: Timestamp) -> Result<()> {
-        self.validate_linkage()?;
-        if !arkret_identifiers::ProtocolTimeToleranceScenario::MlsReservation.accepts_window(
-            self.reservation.issued_at,
-            self.reservation.expires_at,
+        if !arkret_identifiers::ProtocolTimeToleranceScenario::MlsJoinGrant.accepts_window(
+            self.issued_at,
+            self.expires_at,
             now,
-        ) || !arkret_identifiers::ProtocolTimeToleranceScenario::MlsJoinReceipt
-            .accepts_at(self.receipt.issued_at, now)
-            || self
-                .commitment
-                .claim_attestation
-                .as_ref()
-                .is_some_and(|c| !c.is_live_at(now))
-        {
+        ) {
             return Err(WireError::Protocol(
-                "join evidence outside its online window".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn validate_linkage(&self) -> Result<()> {
-        self.commitment.validate_for(&self.reservation)?;
-        if self.receipt.commitment_digest.as_str() != canonical_sha256(&self.commitment)? {
-            return Err(WireError::Protocol(
-                "join receipt conflicts with commitment or reservation window".into(),
+                "membership grant outside its validity window".into(),
             ));
         }
         Ok(())
@@ -668,7 +504,7 @@ pub enum MlsTimeoutAuthorization {
     LeaveIfNoAdmittedAddAndNoActiveLeaf,
 }
 
-/// Governor-private execution evidence. Authority comes from the signed reservation.
+/// Governor-private execution evidence. Authority comes from the signed grant.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -753,13 +589,11 @@ impl MlsJoinClaimTerminalReceipt {
     }
 }
 
-/// The reservation issuer queries its own accepted membership and attested claim.
+/// The claim requester queries its own accepted membership and attested claim.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MlsJoinFinalityRequestBody {
     pub join_commit_id: StreamCommitId,
-    #[serde(deserialize_with = "crate::deserialize_bounded_non_typed_identifier")]
-    pub admission_id: String,
     pub claim_attestation: KeyPackageClaimAttestation,
 }
 
@@ -778,11 +612,9 @@ impl MlsJoinFinalityRequestBody {
     pub fn validate(&self) -> Result<()> {
         self.claim_attestation.validate_shape()?;
         if self.claim_attestation.target_membership_commit_id.as_ref() != Some(&self.join_commit_id)
-            || !Uuid::parse_str(&self.admission_id)
-                .is_ok_and(|id| id.to_string() == self.admission_id)
         {
             return Err(WireError::Protocol(
-                "join finality requires the original reservation and membership".into(),
+                "join finality requires the original claim and membership".into(),
             ));
         }
         Ok(())
@@ -808,6 +640,66 @@ impl MlsJoinFinalityResponseBody {
                     "terminal receipt does not cover the requested claim".into(),
                 ));
             }
+        }
+        Ok(())
+    }
+}
+
+/// Private registration by the target or lookup by an authorized committer.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct MlsFirstLeafRequestBody {
+    pub realm_id: RealmId,
+    pub target_membership_commit_id: StreamCommitId,
+    pub caller: MlsJoinSigner,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub leaf_allocation: Option<Box<MlsLeafAllocation>>,
+}
+
+impl MlsFirstLeafRequestBody {
+    pub fn validate(&self) -> Result<()> {
+        if self.caller.actor_id.as_account_id().is_none() {
+            return Err(WireError::Protocol(
+                "missing first-leaf caller account".into(),
+            ));
+        }
+        if let Some(leaf) = self.leaf_allocation.as_deref() {
+            if self.caller != leaf.target
+                || !matches!(leaf.target.endpoint, EndpointId::Device { .. })
+            {
+                return Err(WireError::Protocol(
+                    "only the target device can register a first leaf".into(),
+                ));
+            }
+            self.validate_response(leaf)?;
+        }
+        Ok(())
+    }
+
+    pub fn validate_response(&self, leaf: &MlsLeafAllocation) -> Result<()> {
+        leaf.validate_shape()?;
+        if !matches!(leaf.committer, MlsLeafCommitter::Current(_))
+            || leaf.replaced_leaf.is_some()
+            || leaf.signature.is_none()
+            || leaf.maintenance_authority_event_ref.is_some()
+            || leaf.target_membership_commit_id != self.target_membership_commit_id
+            || leaf.effective_scope
+                != (ScopeRef::Realm {
+                    realm_id: self.realm_id.clone(),
+                })
+            || match self.leaf_allocation.as_deref() {
+                Some(sent) => canonical_sha256(sent)? != canonical_sha256(leaf)?,
+                None => false,
+            }
+        {
+            return Err(WireError::Protocol(
+                "first-leaf response differs from the signed membership or scope".into(),
+            ));
         }
         Ok(())
     }

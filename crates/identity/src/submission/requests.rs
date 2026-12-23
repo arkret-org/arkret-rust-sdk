@@ -139,7 +139,7 @@ request!(
 request!(
     SidecarEnsureJournalEntry,
     self,
-    vec![&self.create_event, &self.main_strand_event],
+    self.events(),
     self.validate_shape()
 );
 #[cfg(any(feature = "extension-contact", feature = "extension-submission"))]
@@ -251,6 +251,7 @@ request!(
     match self {
         Self::Event(value) => vec![&value.event],
         Self::MlsCommit(value) => vec![&value.commit_event],
+        Self::CallFounder(value) => value.events.iter().map(|slot| &slot.event).collect(),
         Self::OrdinaryRealmBootstrap(value) =>
             value.events.iter().map(|slot| &slot.event).collect(),
         Self::DirectConversationFounding(value) =>

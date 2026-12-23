@@ -15,7 +15,7 @@ impl CommittedEventSubmission {
         Self {
             event_submission: EventAdmissionSubmission::new(source.event.clone()),
             source_commit,
-            join_admission_receipt_digest: None,
+            join_grant: None,
             producer_signer_fact,
             genesis_event_ref,
             welcomes,
@@ -45,14 +45,14 @@ impl CommittedEventSubmission {
         }
         self.event_submission.validate()?;
         if self.event_submission.approval_signatures.is_some()
-            || self.event_submission.mls_join_admission_receipt.is_some()
+            || self.event_submission.mls_join_keypackage_grant.is_some()
         {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,
                 message: "committed replication must omit private approval_signatures".to_owned(),
             });
         }
-        if self.join_admission_receipt_digest.is_some()
+        if self.join_grant.is_some()
             && !(event.kind == EventKind::MemberState
                 && event.payload.get("membership").and_then(|v| v.as_str()) == Some("join")
                 || matches!(
@@ -61,7 +61,7 @@ impl CommittedEventSubmission {
                 ))
         {
             return Err(WireError::Protocol(
-                "winning receipt digest requires a membership admission".into(),
+                "winning grant requires a membership admission".into(),
             ));
         }
         if uses_compensation_delegation(event)
@@ -170,6 +170,75 @@ impl CommittedEventSubmission {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CallFounderUnitKind {
+    #[serde(rename = "call_founder_join_and_mls_genesis")]
+    CallFounderJoinAndMlsGenesis,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CallFounderSubmission {
+    pub unit_kind: CallFounderUnitKind,
+    pub events: [EventAdmissionSubmission; 2],
+}
+
+impl CallFounderSubmission {
+    pub fn validate(&self) -> Result<()> {
+        let [join, genesis] = &self.events;
+        join.validate_initial_admission()?;
+        genesis.validate_initial_admission()?;
+        let invalid = || WireError::Protocol("invalid Call founder join or MLS genesis".into());
+        let arkret_wire::ScopeRef::Call {
+            parent_scope,
+            call_id,
+        } = &genesis.event.scope_ref
+        else {
+            return Err(invalid());
+        };
+        let body = &join.event.payload;
+        let delta = body.get("roster_delta").ok_or_else(invalid)?;
+        if join.event.kind != EventKind::CallState
+            || genesis.event.kind != EventKind::MlsGenesis
+            || join.event.scope_ref != **parent_scope
+            || join.event.actor_id != genesis.event.actor_id
+            || join.event.executed_by != genesis.event.executed_by
+            || join
+                .event
+                .producer_proof
+                .as_ref()
+                .map(|p| &p.verification_method)
+                != genesis
+                    .event
+                    .producer_proof
+                    .as_ref()
+                    .map(|p| &p.verification_method)
+            || body.len() != 3
+            || !body.contains_key("focus")
+            || body.get("call_id").and_then(|id| id.as_str()) != Some(call_id.as_str())
+            || delta.get("operation").and_then(|v| v.as_str()) != Some("join")
+            || delta.pointer("/participant/actor_id")
+                != Some(&serde_json::json!(join.event.actor_id))
+            || join.mls_group_state_material.is_some()
+        {
+            return Err(invalid());
+        }
+        genesis
+            .mls_group_state_material
+            .as_ref()
+            .ok_or_else(invalid)?
+            .validate()?;
+        let group: crate::events_payloads::mls::MlsGenesisPayload =
+            serde_json::from_value(serde_json::json!(genesis.event.payload))
+                .map_err(|_| invalid())?;
+        group.validate()?;
+        if group.effective_scope() != &genesis.event.scope_ref {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum OrdinaryRealmBootstrapUnitKind {
     #[serde(rename = "ordinary_realm_bootstrap")]
     OrdinaryRealmBootstrap,
@@ -255,9 +324,66 @@ impl OrdinaryRealmBootstrapUnitSubmission {
                     .to_owned(),
             ));
         }
+        let method = first
+            .event
+            .producer_proof
+            .as_ref()
+            .map(|proof| &proof.verification_method);
+        if first.event.actor_id.as_account_id().is_none() || method.is_none() {
+            return Err(WireError::Protocol(
+                "ordinary founding requires an account device".into(),
+            ));
+        }
+        let mut strand_id = None;
+        let mut default_set = false;
         for event in &self.events {
             event.validate()?;
-            if event.event.stream_ref()? != first.event.stream_ref()?
+            let submitted = &event.event;
+            match submitted.kind {
+                EventKind::StrandCreate => {
+                    let object = submitted
+                        .payload
+                        .get("object")
+                        .ok_or_else(|| WireError::Protocol("missing initial Strand".into()))?;
+                    if object.get("metadata").is_some()
+                        || object.get("encrypted_metadata").is_some()
+                        || object["tracks"].get("discussion").is_none()
+                        || object["tracks"]["discussion"]["enabled"] == false
+                        || object["tracks"]["synthesis"]["primary"] == true
+                    {
+                        return Err(WireError::Protocol(
+                            "invalid initial discussion Strand".into(),
+                        ));
+                    }
+                    strand_id = Some(arkret_wire::StrandId::from_event_id(&submitted.event_id));
+                }
+                EventKind::RealmDefaultStrandSet => {
+                    if strand_id.is_none()
+                        || submitted
+                            .payload
+                            .get("strand_id")
+                            .and_then(serde_json::Value::as_str)
+                            != strand_id.as_ref().map(|id| id.as_str())
+                        || submitted
+                            .payload
+                            .get("expected_default_strand_id")
+                            .is_some()
+                    {
+                        return Err(WireError::Protocol(
+                            "default must select the initial Strand".into(),
+                        ));
+                    }
+                    default_set = true;
+                }
+                _ => {}
+            }
+            if submitted.executed_by.is_some()
+                || submitted
+                    .producer_proof
+                    .as_ref()
+                    .map(|proof| &proof.verification_method)
+                    != method
+                || event.event.stream_ref()? != first.event.stream_ref()?
                 || event.event.actor_id != first.event.actor_id
             {
                 return Err(WireError::Protocol(
@@ -265,6 +391,11 @@ impl OrdinaryRealmBootstrapUnitSubmission {
                         .to_owned(),
                 ));
             }
+        }
+        if strand_id.is_some() != default_set {
+            return Err(WireError::Protocol(
+                "initial default Strand slots are indivisible".into(),
+            ));
         }
         Ok(())
     }
@@ -451,6 +582,7 @@ impl MembershipCompensationFederationSubmission {
     reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
 )]
 pub enum SelfAuthoritySubmitRequestBody {
+    CallFounder(CallFounderSubmission),
     Event(EventAdmissionSubmission),
     MlsCommit(MlsCommitSubmission),
     OrdinaryRealmBootstrap(OrdinaryRealmBootstrapUnitSubmission),
@@ -460,6 +592,7 @@ pub enum SelfAuthoritySubmitRequestBody {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum SelfAuthoritySubmitHttpBody {
+    CallFounder(Box<CallFounderSubmission>),
     Event(Box<EventAdmissionSubmission>),
     MlsCommit(Box<arkret_wire::MlsCommitHttpBody>),
     OrdinaryRealmBootstrap(Box<OrdinaryRealmBootstrapHttpBody>),
@@ -477,6 +610,7 @@ impl SelfAuthoritySubmitRequestBody {
     }
     pub fn http_body(&self) -> SelfAuthoritySubmitHttpBody {
         match self {
+            Self::CallFounder(v) => SelfAuthoritySubmitHttpBody::CallFounder(Box::new(v.clone())),
             Self::Event(v) => SelfAuthoritySubmitHttpBody::Event(Box::new(v.clone())),
             Self::MlsCommit(v) => SelfAuthoritySubmitHttpBody::MlsCommit(Box::new(v.http_body())),
             Self::OrdinaryRealmBootstrap(v) => {
@@ -492,6 +626,9 @@ impl SelfAuthoritySubmitRequestBody {
 impl SelfAuthoritySubmitHttpBody {
     pub fn into_submission(self, key: Option<UuidV7>) -> Result<SelfAuthoritySubmitRequestBody> {
         let request = match self {
+            Self::CallFounder(v) if key.is_none() => {
+                SelfAuthoritySubmitRequestBody::CallFounder(*v)
+            }
             Self::Event(v) if key.is_none() => SelfAuthoritySubmitRequestBody::Event(*v),
             Self::MlsCommit(v) => {
                 SelfAuthoritySubmitRequestBody::MlsCommit(v.into_submission(key)?)
@@ -542,6 +679,7 @@ impl SelfAuthoritySubmitRequestBody {
                     .validate()?;
                 value.validate()
             }
+            Self::CallFounder(value) => value.validate(),
             Self::OrdinaryRealmBootstrap(value) => value.validate(),
             Self::DirectConversationFounding(value) => value.validate(),
         }

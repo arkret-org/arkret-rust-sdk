@@ -128,7 +128,6 @@ fn realm_peer_request_is_closed_and_only_for_same_realm_mls() {
     assert!(wrong.validate().is_err());
     let mut outcome = PeerKeysQueryResponseBody {
         endpoint_auth_bundles: Vec::new(),
-        reservation_check: None,
         request_id: request.request_id.clone(),
         requester_account_id: None,
         requester_actor_id: request.requester_actor_id.clone(),
@@ -263,7 +262,6 @@ fn peer_outcome_must_answer_the_exact_request_and_selected_accounts() {
     let request = request();
     let outcome = PeerKeysQueryResponseBody {
         endpoint_auth_bundles: Vec::new(),
-        reservation_check: None,
         request_id: request.request_id.clone(),
         requester_account_id: request.requester_account_id.clone(),
         requester_actor_id: request.requester_actor_id.clone(),
@@ -297,7 +295,6 @@ fn peer_outcome_rejects_an_unselected_account_row() {
     let request = request();
     let outcome = PeerKeysQueryResponseBody {
         endpoint_auth_bundles: Vec::new(),
-        reservation_check: None,
         request_id: request.request_id.clone(),
         requester_account_id: request.requester_account_id.clone(),
         requester_actor_id: request.requester_actor_id.clone(),

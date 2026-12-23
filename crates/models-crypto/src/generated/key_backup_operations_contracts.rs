@@ -3,7 +3,6 @@
 // Input: schemas/account-operations.schema.json
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/common-ids.schema.json
-// Input: schemas/key-backup-active-series.schema.json
 // Input: schemas/key-backup.schema.json
 // Input: schemas/keys-operations.schema.json
 // Input: schemas/string-profiles.schema.json
@@ -13,9 +12,8 @@
 /// Counterpart: `keys-operations.schema.json#/$defs/backup_active_series_state`.
 /// `keys-operations.schema.json#/$defs/backup_active_series_state`.
 ///
-/// v1 registers exactly one backup class, `secret_storage` (key-management
-/// §7.5.0 / §7.6.1). The object is closed: an `mls_history` or private class
-/// member is schema-invalid and is rejected rather than ignored.
+/// Only `secret_storage` has an active series. Independent root deposits
+/// are enumerated by their metadata and have no pointer (key-management §7.5.0).
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

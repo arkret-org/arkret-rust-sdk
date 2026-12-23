@@ -97,8 +97,13 @@ pub struct VerifiedDeviceProjection {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceKeyView {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     #[serde(rename = "signer_evidence_id")]
-    pub signer_evidence_ref: arkret_wire::SignerEvidenceRef,
+    pub signer_evidence_ref: Option<arkret_wire::SignerEvidenceRef>,
     pub trust_algorithms: Vec<NonEmptyString>,
     pub device_projection: VerifiedDeviceProjection,
     pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,

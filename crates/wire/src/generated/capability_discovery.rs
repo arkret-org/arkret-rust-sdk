@@ -598,6 +598,10 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
+                operation_id: ServiceOperationId::PeerMlsFirstLeafCommandReconcileV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::PeerMlsGroupStateMaterialReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -822,11 +826,11 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
+                operation_id: ServiceOperationId::SelfMlsFirstLeafCommandReconcileV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1,
+                operation_id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {

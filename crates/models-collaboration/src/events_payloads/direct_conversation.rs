@@ -1,4 +1,4 @@
-//! Original participant confirmation of an accepted Direct Conversation founding unit.
+//! Direct Conversation projection of the first accepted exact-pair Commit.
 
 use std::collections::BTreeSet;
 
@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::objects::direct_conversation::DirectConversationAuthorizationBasis;
 
-impl DirectConversationBoundPayload {
+impl DirectConversationBindingFacts {
     pub fn validate_shape(&self) -> Result<()> {
         if self.unordered_participant_ids.len() != 2
             || self
@@ -30,6 +30,11 @@ impl DirectConversationBindingCurrentValue {
         self.validate_shape()
     }
     pub fn validate_shape(&self) -> Result<()> {
+        if self.binding_event_ref != self.binding.initial_exact_pair_group_state_ref {
+            return Err(WireError::Protocol(
+                "binding differs from first exact-pair Commit".into(),
+            ));
+        }
         self.binding.validate_shape()
     }
 

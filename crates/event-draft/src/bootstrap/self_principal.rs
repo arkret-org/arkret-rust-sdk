@@ -136,11 +136,12 @@ pub fn validate_self_principal_pcr_create(
 /// The Account Authority submits the unit to the current governance Station in
 /// this exact order, and the Station produces one StreamCommit for each Event in
 /// the Realm stream. `principal-operations.schema.json#/$defs/pcr_genesis_unit`
-/// is the single carrier for the pair, so there is no second Rust shape that
-/// holds the same two Events under different member names.
+/// is the single carrier for the unit, so there is no second Rust shape that
+/// holds the same three Events under different member names.
 pub fn build_pcr_genesis_unit(
     realm_create: Event,
     founding_device_authorize: Event,
+    initial_policy: Event,
 ) -> arkret_wire::Result<PcrGenesisUnit> {
     validate_self_principal_pcr_create(&realm_create, true)?;
     if founding_device_authorize.actor_id != realm_create.actor_id {
@@ -153,5 +154,9 @@ pub fn build_pcr_genesis_unit(
         .verify_event_id_matches_content_with_digest_suite(arkret_canonical::DigestSuite::Sha256)?;
     founding_device_authorize
         .validate_proof_bindings_with_digest_suite(arkret_canonical::DigestSuite::Sha256)?;
-    PcrGenesisUnit::new(realm_create, founding_device_authorize)
+    initial_policy
+        .verify_event_id_matches_content_with_digest_suite(arkret_canonical::DigestSuite::Sha256)?;
+    initial_policy
+        .validate_proof_bindings_with_digest_suite(arkret_canonical::DigestSuite::Sha256)?;
+    PcrGenesisUnit::new(realm_create, founding_device_authorize, initial_policy)
 }

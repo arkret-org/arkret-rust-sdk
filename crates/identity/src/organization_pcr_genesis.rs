@@ -404,7 +404,7 @@ pub fn verify_organization_genesis_signer_fact(
     let submission = EventAdmissionSubmission {
         event: full.event.clone(),
         approval_signatures: fact.approval_signatures.clone(),
-        mls_join_admission_receipt: None,
+        mls_join_keypackage_grant: None,
         mls_group_state_material: None,
         recovery_policy_approval: None,
         agent_runtime_key_claim: None,

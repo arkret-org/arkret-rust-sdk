@@ -5,6 +5,11 @@
       "handler": [],
       "test": ["crates/models-crypto/tests/first_join_claim.rs::original_issuer_query_binds_all_three_join_outcomes"]
     },
+    "ak.self.mls.first_leaf.command.reconcile.v1": {
+      "api": ["crates/http-client/src/endpoints/mls.rs::Client::self_mls_first_leaf"],
+      "handler": [],
+      "test": ["crates/models-crypto/tests/first_join_claim.rs::existing_member_claim_binds_the_private_authorization_to_both_transcripts"]
+    },
     "ak.self.mls.recovery_scope.command.reconcile.v1": {
       "api": [
         "crates/http-client/src/endpoints/mls.rs::Client::self_mls_reconcile_recovery_scope"
@@ -13,6 +18,11 @@
       "test": [
         "crates/http-client/tests/recovery_scope_cleanup.rs::cleanup_post_uses_full_request_and_refuses_wrong_proof_or_pending_disclosure"
       ]
+    },
+    "ak.peer.mls.first_leaf.command.reconcile.v1": {
+      "api": ["crates/http-client/src/endpoints/mls.rs::Client::peer_mls_first_leaf"],
+      "handler": [],
+      "test": ["crates/models-crypto/tests/first_join_claim.rs::existing_member_claim_binds_the_private_authorization_to_both_transcripts"]
     },
     "ak.peer.mls.recovery_scope.command.reconcile.v1": {
       "api": [

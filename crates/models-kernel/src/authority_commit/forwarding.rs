@@ -550,13 +550,16 @@ pub struct OrdinaryRealmBootstrapAcceptanceOutcome {
 
 impl OrdinaryRealmBootstrapAcceptanceOutcome {
     pub fn validate(&self) -> Result<()> {
-        if !(7..=9).contains(&self.commits.len()) {
+        if !(7..=12).contains(&self.commits.len()) {
             return Err(WireError::Protocol(
-                "ordinary Realm bootstrap outcome requires 7..=9 StreamCommits".to_owned(),
+                "ordinary Realm bootstrap outcome requires 7..=12 StreamCommits".to_owned(),
             ));
         }
         let first = &self.commits[0];
-        if first.stream_position != 0 || !matches!(&first.stream_ref, StreamRef::Realm { .. }) {
+        if first.stream_position != 0
+            || first.previous_commit_ref.is_some()
+            || !matches!(&first.stream_ref, StreamRef::Realm { .. })
+        {
             return Err(WireError::Protocol(
                 "ordinary Realm bootstrap must begin at position zero in its Realm stream"
                     .to_owned(),
@@ -564,7 +567,7 @@ impl OrdinaryRealmBootstrapAcceptanceOutcome {
         }
         for commit in &self.commits {
             commit.validate_shape()?;
-            if commit.stream_ref != first.stream_ref {
+            if commit.stream_ref != first.stream_ref || commit.governance_generation != 0 {
                 return Err(WireError::Protocol(
                     "ordinary Realm bootstrap StreamCommits must share one Realm stream".to_owned(),
                 ));

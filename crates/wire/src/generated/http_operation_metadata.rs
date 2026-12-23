@@ -2,7 +2,7 @@
 // Generator: tools/generate-http-operation-metadata.py
 // Input: registry/contract-registry.json
 // Input: openapi/arkret-service-api.openapi.yaml
-// Entries: operations=195, response_shapes=33, default_responses=4, idempotency_carriers=35
+// Entries: operations=196, response_shapes=33, default_responses=3, idempotency_carriers=35
 
 // Used by:
 // - ak.self.recovery_session.proof.command.submit.v1
@@ -610,6 +610,7 @@ const RESPONSES_200_B6FA66FCDFEC: &[HttpResponseDescriptor] = &[
 // - ak.peer.consent.effect.command.publish.v1
 // - ak.peer.current_state.read.exact.v1
 // - ak.peer.mimi.consent.command.update.v1
+// - ak.peer.mls.first_leaf.command.reconcile.v1
 // - ak.peer.mls.group_state_material.read.resolve.v1
 // - ak.peer.mls.join_finality.read.resolve.v1
 // - ak.peer.mls.recovery_scope.command.reconcile.v1
@@ -637,6 +638,7 @@ const RESPONSES_200_B6FA66FCDFEC: &[HttpResponseDescriptor] = &[
 // - ak.self.keys.keypackages.command.consume.v1
 // - ak.self.keys.keypackages.command.revoke.v1
 // - ak.self.media_service_binding.read.resolve.v1
+// - ak.self.mls.first_leaf.command.reconcile.v1
 // - ak.self.mls.group_state_material.read.resolve.v1
 // - ak.self.mls.recovery_scope.command.reconcile.v1
 // - ak.self.mls.removal_target.read.resolve.v1
@@ -912,7 +914,6 @@ const RESPONSES_200_FCE7D0D43F57: &[HttpResponseDescriptor] = &[
 // - ak.self.keys.keypackages.command.claim.v1
 // - ak.self.keys.keypackages.command.upload.v1
 // - ak.self.keys.read.lookup.v1
-// - ak.self.mls.join_receipt.command.issue.v1
 // - ak.self.realm_state_snapshot.head.read.resolve.v1
 // - ak.self.recovery_session.command.create.v1
 // - ak.self.security_transaction.command.create.v1
@@ -1100,6 +1101,7 @@ impl ServiceOperationId {
             Self::PeerMimiStrandCommandNotifyV1 => RESPONSES_200_FE702134D355,
             Self::PeerMimiStrandCommandUpdateV1 => RESPONSES_200_FE702134D355,
             Self::PeerMlsClaimFinalityReadResolveV1 => RESPONSES_200_FE702134D355,
+            Self::PeerMlsFirstLeafCommandReconcileV1 => RESPONSES_200_C1DE4475F324,
             Self::PeerMlsGroupStateMaterialReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::PeerMlsJoinFinalityReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::PeerMlsRecoveryScopeCommandReconcileV1 => RESPONSES_200_C1DE4475F324,
@@ -1194,8 +1196,8 @@ impl ServiceOperationId {
             Self::SelfKeysReadLookupV1 => RESPONSES_200_FE702134D355,
             Self::SelfMediaServiceBindingReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfMlsContentRecoveryResourceGetV1 => RESPONSES_200_79A3BE82E37E,
+            Self::SelfMlsFirstLeafCommandReconcileV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfMlsGroupStateMaterialReadResolveV1 => RESPONSES_200_C1DE4475F324,
-            Self::SelfMlsJoinReceiptCommandIssueV1 => RESPONSES_200_FE702134D355,
             Self::SelfMlsRecoveryScopeCommandReconcileV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfMlsRemovalTargetReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfMlsRosterAuthorityReadResolveV1 => RESPONSES_200_6E00FF76980C,
@@ -1233,7 +1235,6 @@ impl ServiceOperationId {
             Self::PeerMlsClaimFinalityReadResolveV1 => Some(default_problem()),
             Self::PeerMlsJoinFinalityReadResolveV1 => Some(default_problem()),
             Self::SelfKeysKeypackageDisposalReadResolveV1 => Some(default_problem()),
-            Self::SelfMlsJoinReceiptCommandIssueV1 => Some(default_problem()),
             _ => None,
         }
     }

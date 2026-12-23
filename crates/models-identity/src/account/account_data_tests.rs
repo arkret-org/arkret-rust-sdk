@@ -17,7 +17,7 @@ fn identity_creation_control_signature_covers_algorithm_and_excludes_signature()
         "realm_create_payload_digest": format!("sha256:{}", "4".repeat(64)),
         "founding_authorize_payload_digest": format!("sha256:{}", "5".repeat(64)),
         "initial_session_request_digest": format!("sha256:{}", "6".repeat(64)),
-        "genesis_unit_kinds": ["ak.realm.create", "ak.device.authorize"],
+        "genesis_unit_kinds": ["ak.realm.create", "ak.device.authorize", "ak.policy.set"],
         "identity_creation_lease_id": "lease-identity-creation-1",
         "lease_fence": 1,
         "dpop_jkt": "A".repeat(43),

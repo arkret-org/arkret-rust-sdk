@@ -185,37 +185,3 @@ impl EndpointCapabilityCandidateProof {
         Ok(cert)
     }
 }
-
-#[cfg(feature = "collaboration")]
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct EndpointAgentCandidate {
-    pub candidate: EndpointCapabilityProposal,
-    pub agent_key_scope: arkret_models_collaboration::events_payloads::agent::AgentKeyScope,
-}
-#[cfg(feature = "collaboration")]
-impl EndpointAgentCandidate {
-    pub fn validate_exchange(&self, now: Timestamp, min_generation: u64) -> Result<()> {
-        self.candidate.validate_exchange(now, min_generation)?;
-        let EndpointSubject::OwnedAgentRuntime {
-            agent_key_scope_digest,
-            key_id,
-            verification_method,
-            ..
-        } = &self.candidate.endpoint_subject
-        else {
-            return Err(invalid("candidate is not an Agent endpoint"));
-        };
-        if agent_key_scope_digest.as_str()
-            != arkret_canonical::canonical_sha256(&self.agent_key_scope)?
-            || verification_method
-                .as_str()
-                .split_once('#')
-                .map(|(_, fragment)| fragment)
-                != Some(key_id.as_str())
-        {
-            return Err(invalid("Agent candidate scope digest or method mismatch"));
-        }
-        Ok(())
-    }
-}

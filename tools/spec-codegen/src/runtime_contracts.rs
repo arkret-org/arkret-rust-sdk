@@ -1356,6 +1356,7 @@ pub enum RealmBootstrapExpectedCommitId { Null }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RealmBootstrapSlotDescriptor {
+    pub pair_group: Option<&'static str>,
     pub event_kind: &'static str,
     pub presence: RealmBootstrapPresence,
     pub id_source: Option<RealmBootstrapIdSource>,
@@ -1397,8 +1398,8 @@ pub struct RealmBootstrapProfileDescriptor {
             };
             writeln!(
                 output,
-                "    RealmBootstrapSlotDescriptor {{ event_kind: event_kind_str::{}, presence: RealmBootstrapPresence::{}, id_source: {id_source}, condition: {condition}, expected_commit_id: {expected_commit_id} }},",
-                associated_name(&slot.event_kind, &["ak."]), variant(&slot.presence, &[])
+                "    RealmBootstrapSlotDescriptor {{ pair_group: {:?}, event_kind: event_kind_str::{}, presence: RealmBootstrapPresence::{}, id_source: {id_source}, condition: {condition}, expected_commit_id: {expected_commit_id} }},",
+                slot.pair_group, associated_name(&slot.event_kind, &["ak."]), variant(&slot.presence, &[])
             )
             .expect("write to String");
         }

@@ -1916,39 +1916,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapQuarantine.recovery_queue_items",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Vec<serde_json::Value>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapQuarantine.recovery_record",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Box<serde_json::Value>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapQuarantine.related_recovery_records",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Vec<serde_json::Value>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "crates/models-collaboration/src/objects/generated/object_facets_contracts.rs::StrandTrack.metadata",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
@@ -4925,19 +4892,6 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
-    },
-    {
-      "finding": "json_path_mutation:crates/models-collaboration/src/mls_creator_bootstrap.rs::validate_creator_own_snapshot:fa751b582c4c97b1",
-      "classification": "polymorphic_boundary",
-      "adjudication": "manual",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "realm-state-snapshot.schema.json",
-      "spec_pointer": "realm-state-snapshot.schema.json",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only this typed canonical projection or validated temporary conversion; do not extend it to unvalidated protocol authoring.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact operation serializes the authoritative typed RealmStateSnapshot and removes only snapshot_id and signature to rederive its content ID. The typed snapshot undergoes the consumer's explicit stream/head/current checks before projection; the remaining canonical bytes are hashed and compared to its typed snapshot_id. This is the immutable content-address preimage, not authoring a discriminator/raw-data pair; signature verification remains a separate required boundary. See zh/conformance/realm-state-snapshot-schema.md section 4."
     },
     {
       "finding": "json_path_mutation:crates/models-crypto/src/http_bodies/delivery.rs::signed_receipt_canonical_signing_bytes:fa751b582c4c97b1",

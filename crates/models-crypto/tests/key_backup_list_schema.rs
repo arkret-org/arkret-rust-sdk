@@ -1,4 +1,4 @@
-//! `KeysBackupsPage.active_series` carries exactly one backup class, and
+//! `KeysBackupsPage.active_series` carries one series pointer, and
 //! every `backups[]` row is the closed `backup_metadata` summary.
 //!
 //! Every case is decided twice: by the live Spec schema

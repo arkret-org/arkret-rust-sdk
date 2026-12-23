@@ -48,10 +48,6 @@ def make_fixture():
                     "operation_id": "ak.self.keys.keypackage_disposal.read.resolve.v1",
                     "http": "POST /v1/self/keys/keypackage-disposal/resolve",
                 },
-                {
-                    "operation_id": "ak.self.mls.join_receipt.command.issue.v1",
-                    "http": "POST /v1/self/mls/join-receipt/issue",
-                },
             ]
         }
     }
@@ -124,18 +120,6 @@ def make_fixture():
             "/v1/self/keys/keypackage-disposal/resolve": {
                 "post": {
                     "operationId": "ak.self.keys.keypackage_disposal.read.resolve.v1",
-                    "responses": {
-                        "200": {"description": "OK.", "content": {"application/json": {}}},
-                        "default": {
-                            "description": "Protocol error.",
-                            "content": {"application/problem+json": {}},
-                        },
-                    },
-                }
-            },
-            "/v1/self/mls/join-receipt/issue": {
-                "post": {
-                    "operationId": "ak.self.mls.join_receipt.command.issue.v1",
                     "responses": {
                         "200": {"description": "OK.", "content": {"application/json": {}}},
                         "default": {
@@ -259,7 +243,6 @@ class GenerateHttpOperationMetadataTests(unittest.TestCase):
         self.assertIn("pub fn http_default_response(self) -> Option<HttpDefaultResponseDescriptor>", generated)
         self.assertIn("Self::PeerMlsClaimFinalityReadResolveV1 => Some(default_problem()),", generated)
         self.assertIn("Self::SelfKeysKeypackageDisposalReadResolveV1 => Some(default_problem()),", generated)
-        self.assertIn("Self::SelfMlsJoinReceiptCommandIssueV1 => Some(default_problem()),", generated)
 
     def test_local_header_ref_resolves_required_flag(self):
         registry, document = make_fixture()

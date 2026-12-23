@@ -928,8 +928,8 @@
       "schema": "mimi-operations.schema.json#/$defs/mimi_update_consent_response_body"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/direct_conversation_contracts.rs::DirectConversationBoundPayload",
-      "schema": "event-payload.schema.json#/$defs/direct_conversation_bound_payload"
+      "rust_type": "crates/models-collaboration/src/events_payloads/generated/direct_conversation_contracts.rs::DirectConversationBindingFacts",
+      "schema": "event-payload.schema.json#/$defs/direct_conversation_binding_facts"
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/generated/direct_conversation_contracts.rs::DirectConversationBindingCurrentValue",
@@ -1986,10 +1986,6 @@
       "schema": "event-payload.schema.json#/$defs/mimi_room_binding_payload"
     },
     {
-      "rust_type": "crates/models-kernel/src/events_payloads/mls.rs::MlsGenesisBindingProposalCarrier",
-      "schema": "event-payload.schema.json#/$defs/mls_genesis_binding_proposal_carrier"
-    },
-    {
       "rust_type": "crates/models-kernel/src/events_payloads/mls.rs::MlsGenesisPayload",
       "schema": "event-payload.schema.json#/$defs/mls_genesis_payload"
     },
@@ -2072,6 +2068,10 @@
       "schema": "current-state.schema.json#/$defs/recovery_policy_state_value",
       "comparison": "rust_fields_subset",
       "reason": "The typed x_* extension map is flattened. All named properties are carried explicitly and the selector supplies the document identity."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentMlsGroup",
+      "schema": "current-state.schema.json#/$defs/current_mls_group"
     },
     {
       "rust_type": "crates/models-applet/src/exact_current_state.rs::ExactCurrentStateReadRequestBody",
@@ -4058,20 +4058,8 @@
       "schema": "keypackage-operations.schema.json#/$defs/mls_leaf_allocation"
     },
     {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinReservation",
-      "schema": "keypackage-operations.schema.json#/$defs/mls_join_reservation"
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinDeviceCheck",
-      "schema": "keys-operations.schema.json#/$defs/mls_join_device_check"
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinCommitment",
-      "schema": "keypackage-operations.schema.json#/$defs/mls_join_commitment"
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinAdmissionReceipt",
-      "schema": "keypackage-operations.schema.json#/$defs/mls_join_evidence"
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinKeypackageGrant",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_join_keypackage_grant"
     },
     {
       "rust_type": "crates/models-collaboration/src/generated/sidecar_contracts.rs::SidecarCurrentPermission",
@@ -4506,14 +4494,6 @@
     {
       "rust_type": "crates/wire/src/generated/endpoint_auth_contracts.rs::EndpointAuthBundleEntry",
       "schema": "endpoint-auth-bundle.schema.json#/$defs/bundle_entry"
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinSignedReceipt",
-      "schema": "keypackage-operations.schema.json#/$defs/mls_join_admission_receipt"
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinReceiptIssueRequestBody",
-      "schema": "keypackage-operations.schema.json#/$defs/mls_join_receipt_issue_request_body"
     },
     {
       "rust_type": "crates/wire/src/generated/endpoint_auth_contracts.rs::EndpointReconfirmationRegisterRequestBody",

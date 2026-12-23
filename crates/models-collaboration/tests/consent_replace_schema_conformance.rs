@@ -6,7 +6,7 @@ use arkret_models_collaboration::consent_operations::{
     ConsentCurrentReadRequestBody, ConsentRequestRequestBody, CurrentConsent,
 };
 use arkret_models_collaboration::events_payloads::direct_conversation::{
-    DirectConversationBindingCurrentValue, DirectConversationBoundPayload,
+    DirectConversationBindingCurrentValue, DirectConversationBindingFacts,
 };
 use arkret_models_collaboration::message_authoring::MessageAuthoringIntent;
 use arkret_models_kernel::events_payloads::consent::ConsentReplacePayload;
@@ -41,7 +41,7 @@ fn sdk_value(definition: &str, value: &Value) -> Result<Value, String> {
         "direct_conversation_binding_value" => {
             typed::<DirectConversationBindingCurrentValue>(value)
         }
-        "direct_conversation_bound_payload" => typed::<DirectConversationBoundPayload>(value),
+        "direct_conversation_binding_facts" => typed::<DirectConversationBindingFacts>(value),
         "message_authoring_intent" => typed::<MessageAuthoringIntent>(value),
         "quarantine_entry" => typed::<HolderQuarantineEntry>(value),
         "consent_revoke_invalidation" => typed::<HolderQuarantineInvalidation>(value),

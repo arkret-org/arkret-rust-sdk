@@ -1558,6 +1558,11 @@ static AK_PROFILE_STATION_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
     },
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::PeerMlsFirstLeafCommandReconcileV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
         operation_id: ServiceOperationId::PeerMlsGroupStateMaterialReadResolveV1,
         binding_kind: BindingKind::HttpJson,
     },
@@ -1823,12 +1828,12 @@ static AK_PROFILE_STATION_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
     },
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
+        operation_id: ServiceOperationId::SelfMlsFirstLeafCommandReconcileV1,
         binding_kind: BindingKind::HttpJson,
     },
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1,
+        operation_id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
         binding_kind: BindingKind::HttpJson,
     },
     ProfileOperationRequirement {
@@ -3513,7 +3518,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 conditional_operations: AK_PROFILE_DIRECT_CONVERSATION_REALM_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CALL_STATE,
-                    event_kind_str::DIRECT_CONVERSATION_BOUND,
                     event_kind_str::MEMBER_STATE,
                     event_kind_str::MESSAGE_CREATE,
                     event_kind_str::MESSAGE_REDACT,
@@ -4514,7 +4518,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     event_kind_str::DEVICE_AUTHORIZE,
                     event_kind_str::DEVICE_REANCHOR,
                     event_kind_str::DEVICE_REVOKE,
-                    event_kind_str::DIRECT_CONVERSATION_BOUND,
                     event_kind_str::IDENTITY_ACCOUNTABILITY_GRANT,
                     event_kind_str::IDENTITY_RESOLUTION_UPDATE,
                     event_kind_str::KEY_BACKUP_ACTIVE_SERIES,

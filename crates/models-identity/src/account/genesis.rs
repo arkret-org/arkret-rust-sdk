@@ -38,11 +38,14 @@ pub enum PcrGenesisUnitKind {
     RealmCreate,
     #[serde(rename = "ak.device.authorize")]
     DeviceAuthorize,
+    #[serde(rename = "ak.policy.set")]
+    PolicySet,
 }
 
-pub const PCR_GENESIS_UNIT_KINDS: [PcrGenesisUnitKind; 2] = [
+pub const PCR_GENESIS_UNIT_KINDS: [PcrGenesisUnitKind; 3] = [
     PcrGenesisUnitKind::RealmCreate,
     PcrGenesisUnitKind::DeviceAuthorize,
+    PcrGenesisUnitKind::PolicySet,
 ];
 
 /// The first sender-constrained Standard grant requested atomically with
@@ -144,7 +147,7 @@ pub struct IdentityCreationControlProof {
     pub realm_create_payload_digest: Hash,
     pub founding_authorize_payload_digest: Hash,
     pub initial_session_request_digest: Hash,
-    pub genesis_unit_kinds: [PcrGenesisUnitKind; 2],
+    pub genesis_unit_kinds: [PcrGenesisUnitKind; 3],
     pub identity_creation_lease_id: String,
     pub lease_fence: u64,
     pub dpop_jkt: String,
@@ -215,7 +218,7 @@ pub struct UnsignedIdentityCreationControlProofBody {
     pub realm_create_payload_digest: Hash,
     pub founding_authorize_payload_digest: Hash,
     pub initial_session_request_digest: Hash,
-    pub genesis_unit_kinds: [PcrGenesisUnitKind; 2],
+    pub genesis_unit_kinds: [PcrGenesisUnitKind; 3],
     pub identity_creation_lease_id: String,
     pub lease_fence: u64,
     pub dpop_jkt: String,

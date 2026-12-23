@@ -341,6 +341,7 @@ pub struct RealmBootstrapProfile {
 
 #[derive(Debug, Deserialize)]
 pub struct RealmBootstrapSlot {
+    pub pair_group: Option<String>,
     pub event_kind: String,
     pub presence: String,
     pub id_source: Option<String>,

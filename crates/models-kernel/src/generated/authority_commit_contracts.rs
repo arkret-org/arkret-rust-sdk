@@ -4,6 +4,7 @@
 // Input: schemas/common-ids.schema.json
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/endpoint-auth-bundle.schema.json
+// Input: schemas/keypackage-operations.schema.json
 // Input: schemas/realm-authority-bundle.schema.json
 // Input: schemas/realm-authority-handoff.schema.json
 // Input: schemas/realm-state-snapshot.schema.json
@@ -87,7 +88,7 @@ pub struct CommittedEventSubmission {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub join_admission_receipt_digest: Option<Hash>,
+    pub join_grant: Option<Box<arkret_wire::MlsJoinKeypackageGrant>>,
 }
 
 /// Counterpart:

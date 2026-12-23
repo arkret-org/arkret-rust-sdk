@@ -3703,6 +3703,14 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
+              },
+              "initial_placement": {
+                "name": "initial_placement",
+                "visibility": "pub",
+                "type": "Option<InitialPlacement>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
               }
             }
           }
@@ -5768,8 +5776,9 @@
               "signer_evidence_id": {
                 "name": "signer_evidence_ref",
                 "visibility": "pub",
-                "type": "arkret_wire::SignerEvidenceRef",
+                "type": "Option<arkret_wire::SignerEvidenceRef>",
                 "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]",
                   "#[serde(rename = \"signer_evidence_id\")]"
                 ]
               },
@@ -10316,12 +10325,12 @@
       "inline": true,
       "types": [
         {
-          "name": "DirectConversationBoundPayload",
-          "schema": "event-payload.schema.json#/$defs/direct_conversation_bound_payload",
+          "name": "DirectConversationBindingFacts",
+          "schema": "event-payload.schema.json#/$defs/direct_conversation_binding_facts",
           "rust": {
-            "signature": "pub struct DirectConversationBoundPayload",
+            "signature": "pub struct DirectConversationBindingFacts",
             "attributes": [
-              "/// `event-payload.schema.json#/$defs/direct_conversation_bound_payload`.",
+              "/// `event-payload.schema.json#/$defs/direct_conversation_binding_facts`.",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
@@ -10380,7 +10389,7 @@
               "binding": {
                 "name": "binding",
                 "visibility": "pub",
-                "type": "DirectConversationBoundPayload",
+                "type": "DirectConversationBindingFacts",
                 "attributes": []
               },
               "binding_event_id": {
@@ -10435,9 +10444,8 @@
             "attributes": [
               "/// `keys-operations.schema.json#/$defs/backup_active_series_state`.",
               "///",
-              "/// v1 registers exactly one backup class, `secret_storage` (key-management",
-              "/// §7.5.0 / §7.6.1). The object is closed: an `mls_history` or private class",
-              "/// member is schema-invalid and is rejected rather than ignored.",
+              "/// Only `secret_storage` has an active series. Independent root deposits",
+              "/// are enumerated by their metadata and have no pointer (key-management §7.5.0).",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
@@ -12238,10 +12246,10 @@
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\"\n    )]"
                 ]
               },
-              "join_admission_receipt_digest": {
-                "name": "join_admission_receipt_digest",
+              "join_grant": {
+                "name": "join_grant",
                 "visibility": "pub",
-                "type": "Option<Hash>",
+                "type": "Option<Box<arkret_wire::MlsJoinKeypackageGrant>>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\"\n    )]"
                 ]
@@ -22300,12 +22308,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-kernel/src/events_payloads/mls.rs::MlsGenesisBindingProposalCarrier",
-      "schema": "event-payload.schema.json#/$defs/mls_genesis_binding_proposal_carrier",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-kernel/src/events_payloads/mls.rs::MlsGenesisPayload",
       "schema": "event-payload.schema.json#/$defs/mls_genesis_payload",
       "category": "domain_semantics",
@@ -22426,6 +22428,12 @@
       "comparison": "rust_fields_subset",
       "reason": "The typed x_* extension map is flattened. All named properties are carried explicitly and the selector supplies the document identity.",
       "category": "domain_semantics"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentMlsGroup",
+      "schema": "current-state.schema.json#/$defs/current_mls_group",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
       "rust_type": "crates/models-applet/src/exact_current_state.rs::ExactCurrentStateReadRequestBody",
@@ -24732,28 +24740,10 @@
       "reason": "MlsLeafAllocation belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
     },
     {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinReservation",
-      "schema": "keypackage-operations.schema.json#/$defs/mls_join_reservation",
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinKeypackageGrant",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_join_keypackage_grant",
       "category": "domain_semantics",
-      "reason": "MlsJoinReservation belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinDeviceCheck",
-      "schema": "keys-operations.schema.json#/$defs/mls_join_device_check",
-      "category": "domain_semantics",
-      "reason": "MlsJoinDeviceCheck belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinCommitment",
-      "schema": "keypackage-operations.schema.json#/$defs/mls_join_commitment",
-      "category": "domain_semantics",
-      "reason": "MlsJoinCommitment belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinAdmissionReceipt",
-      "schema": "keypackage-operations.schema.json#/$defs/mls_join_evidence",
-      "category": "domain_semantics",
-      "reason": "MlsJoinAdmissionReceipt belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
+      "reason": "MlsJoinKeypackageGrant belongs to the shared MLS admission signing transcript and its exact claim, endpoint, scope and accepted-Commit bindings; the wire module owns the canonical signing and validation helpers."
     },
     {
       "rust_type": "crates/models-collaboration/src/signal_delivery.rs::RealmSignalProductAuthority",
@@ -25312,18 +25302,6 @@
       "schema": "contact-operations.schema.json#/$defs/contact_prestate_response_body/properties/closed_fact",
       "category": "domain_semantics",
       "reason": "The verified contact command binds original signed events to the exact prestate and peer identity."
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinSignedReceipt",
-      "schema": "keypackage-operations.schema.json#/$defs/mls_join_admission_receipt",
-      "category": "domain_semantics",
-      "reason": "The MLS reservation, claim and issue envelopes enforce strict digest linkage in their type-local validation methods."
-    },
-    {
-      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsJoinReceiptIssueRequestBody",
-      "schema": "keypackage-operations.schema.json#/$defs/mls_join_receipt_issue_request_body",
-      "category": "domain_semantics",
-      "reason": "The MLS reservation, claim and issue envelopes enforce strict digest linkage in their type-local validation methods."
     },
     {
       "rust_type": "crates/models-collaboration/src/signal_delivery.rs::SignalDeliveryAuthority",

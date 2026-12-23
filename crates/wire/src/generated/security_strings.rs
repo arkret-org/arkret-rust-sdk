@@ -9,7 +9,7 @@
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
 // Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=89, aead_profiles=2
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=86, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -307,11 +307,8 @@ pub enum DomainSeparationId {
     MediaSfuAnswerV1,
     MlsRecipientDurableReceiptV1,
     MlsClaimFinalityV1,
-    MlsJoinAdmissionReceiptV1,
     MlsJoinClaimTerminalReceiptV1,
-    MlsJoinCommitmentV1,
-    MlsJoinDeviceCheckV1,
-    MlsJoinReservationV1,
+    MlsJoinKeypackageGrantV1,
     MlsLeafAllocationV1,
     MlsRosterAuthorityManifestV1,
     MlsWelcomeDeliverySignatureV1,
@@ -400,11 +397,8 @@ impl DomainSeparationId {
         Self::MediaSfuAnswerV1,
         Self::MlsRecipientDurableReceiptV1,
         Self::MlsClaimFinalityV1,
-        Self::MlsJoinAdmissionReceiptV1,
         Self::MlsJoinClaimTerminalReceiptV1,
-        Self::MlsJoinCommitmentV1,
-        Self::MlsJoinDeviceCheckV1,
-        Self::MlsJoinReservationV1,
+        Self::MlsJoinKeypackageGrantV1,
         Self::MlsLeafAllocationV1,
         Self::MlsRosterAuthorityManifestV1,
         Self::MlsWelcomeDeliverySignatureV1,
@@ -528,12 +522,9 @@ impl DomainSeparationId {
     pub const MLS_RECIPIENT_DURABLE_RECEIPT_V1: &'static str =
         "ak.mls.recipient_durable_receipt.v1";
     pub const MLS_CLAIM_FINALITY_V1: &'static str = "ak.mls_claim_finality.v1";
-    pub const MLS_JOIN_ADMISSION_RECEIPT_V1: &'static str = "ak.mls_join_admission_receipt.v1";
     pub const MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1: &'static str =
         "ak.mls_join_claim_terminal_receipt.v1";
-    pub const MLS_JOIN_COMMITMENT_V1: &'static str = "ak.mls_join_commitment.v1";
-    pub const MLS_JOIN_DEVICE_CHECK_V1: &'static str = "ak.mls_join_device_check.v1";
-    pub const MLS_JOIN_RESERVATION_V1: &'static str = "ak.mls_join_reservation.v1";
+    pub const MLS_JOIN_KEYPACKAGE_GRANT_V1: &'static str = "ak.mls_join_keypackage_grant.v1";
     pub const MLS_LEAF_ALLOCATION_V1: &'static str = "ak.mls_leaf_allocation.v1";
     pub const MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static str =
         "ak.mls_roster_authority_manifest.v1";
@@ -670,11 +661,8 @@ impl DomainSeparationId {
             Self::MediaSfuAnswerV1 => Self::MEDIA_SFU_ANSWER_V1,
             Self::MlsRecipientDurableReceiptV1 => Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1,
             Self::MlsClaimFinalityV1 => Self::MLS_CLAIM_FINALITY_V1,
-            Self::MlsJoinAdmissionReceiptV1 => Self::MLS_JOIN_ADMISSION_RECEIPT_V1,
             Self::MlsJoinClaimTerminalReceiptV1 => Self::MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1,
-            Self::MlsJoinCommitmentV1 => Self::MLS_JOIN_COMMITMENT_V1,
-            Self::MlsJoinDeviceCheckV1 => Self::MLS_JOIN_DEVICE_CHECK_V1,
-            Self::MlsJoinReservationV1 => Self::MLS_JOIN_RESERVATION_V1,
+            Self::MlsJoinKeypackageGrantV1 => Self::MLS_JOIN_KEYPACKAGE_GRANT_V1,
             Self::MlsLeafAllocationV1 => Self::MLS_LEAF_ALLOCATION_V1,
             Self::MlsRosterAuthorityManifestV1 => Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1,
             Self::MlsWelcomeDeliverySignatureV1 => Self::MLS_WELCOME_DELIVERY_SIGNATURE_V1,
@@ -838,11 +826,8 @@ impl DomainSeparationId {
             Self::MEDIA_SFU_ANSWER_V1 => Some(Self::MediaSfuAnswerV1),
             Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1 => Some(Self::MlsRecipientDurableReceiptV1),
             Self::MLS_CLAIM_FINALITY_V1 => Some(Self::MlsClaimFinalityV1),
-            Self::MLS_JOIN_ADMISSION_RECEIPT_V1 => Some(Self::MlsJoinAdmissionReceiptV1),
             Self::MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1 => Some(Self::MlsJoinClaimTerminalReceiptV1),
-            Self::MLS_JOIN_COMMITMENT_V1 => Some(Self::MlsJoinCommitmentV1),
-            Self::MLS_JOIN_DEVICE_CHECK_V1 => Some(Self::MlsJoinDeviceCheckV1),
-            Self::MLS_JOIN_RESERVATION_V1 => Some(Self::MlsJoinReservationV1),
+            Self::MLS_JOIN_KEYPACKAGE_GRANT_V1 => Some(Self::MlsJoinKeypackageGrantV1),
             Self::MLS_LEAF_ALLOCATION_V1 => Some(Self::MlsLeafAllocationV1),
             Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1 => Some(Self::MlsRosterAuthorityManifestV1),
             Self::MLS_WELCOME_DELIVERY_SIGNATURE_V1 => Some(Self::MlsWelcomeDeliverySignatureV1),

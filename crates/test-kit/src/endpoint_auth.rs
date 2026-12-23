@@ -1,6 +1,6 @@
 //! Shared deterministic endpoint fixtures for protocol tests.
 pub use arkret_crypto::test_support::{
-    codec_only_anchor, generation_cert, generation_cert_with_hpke,
+    bind_founding_policy, codec_only_anchor, generation_cert, generation_cert_with_hpke,
 };
 
 #[cfg(test)]

@@ -3,7 +3,7 @@
 // Input: registry/operations-error-mapping.json
 // Input: registry/contract-registry.json
 // Input: registry/error-code-registry.json
-// Entries: operations=195
+// Entries: operations=196
 
 use crate::{ErrorCode, ReasonCode, ServiceOperationId};
 
@@ -522,6 +522,13 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     ],
     // ak.peer.mls.claim_finality.read.resolve.v1
     &[],
+    // ak.peer.mls.first_leaf.command.reconcile.v1
+    &[
+        OperationSpecificError::Code(ErrorCode::ClaimFailed),
+        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+    ],
     // ak.peer.mls.group_state_material.read.resolve.v1
     &[
         OperationSpecificError::Code(ErrorCode::DependencyMissing),
@@ -1146,17 +1153,18 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
     ],
+    // ak.self.mls.first_leaf.command.reconcile.v1
+    &[
+        OperationSpecificError::Code(ErrorCode::ClaimFailed),
+        OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
+        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+    ],
     // ak.self.mls.group_state_material.read.resolve.v1
     &[
         OperationSpecificError::Code(ErrorCode::RevisionUnavailable),
         OperationSpecificError::Code(ErrorCode::NotFound),
         OperationSpecificError::Reason(ReasonCode::EpochUpdateRequired),
-    ],
-    // ak.self.mls.join_receipt.command.issue.v1
-    &[
-        OperationSpecificError::Code(ErrorCode::DuplicateConflict),
-        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
-        OperationSpecificError::Code(ErrorCode::SignatureInvalid),
     ],
     // ak.self.mls.recovery_scope.command.reconcile.v1
     &[

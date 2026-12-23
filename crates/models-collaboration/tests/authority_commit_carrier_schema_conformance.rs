@@ -1399,7 +1399,7 @@ fn private_compensation_opening_matches_governor_commitment() {
         "nonce": case["private_nonce"],
         "join_commit_id": joined["accepted_join_ref"],
         "member_event": fixture["reserved_member_event"],
-        "mls_join_admission_receipt": joined["claim"]["mls_join_admission_receipt"],
+        "mls_join_keypackage_grant": joined["grant"],
         "compensation_submission": joined["internal_compensation"],
     }))
     .unwrap();
@@ -1442,7 +1442,7 @@ fn private_compensation_opening_matches_governor_commitment() {
         .compensation_submission
         .membership_compensation_evidence
         .mls_join_timeout_compensation
-        .checked_at = opening.mls_join_admission_receipt.receipt.issued_at;
+        .checked_at = opening.mls_join_keypackage_grant.issued_at;
     assert!(opening.basis_digest().is_err());
 }
 

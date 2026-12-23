@@ -2,6 +2,31 @@ use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct CallFounderOutcome {
+    pub unit_kind: CallFounderUnitKind,
+    pub status: AggregateAcceptanceStatus,
+    pub commits: [StreamCommit; 2],
+}
+
+impl CallFounderOutcome {
+    pub fn validate(&self) -> Result<()> {
+        let [first, second] = &self.commits;
+        first.validate_shape()?;
+        second.validate_shape()?;
+        if first.stream_ref != second.stream_ref
+            || first.stream_position.checked_add(1) != Some(second.stream_position)
+            || second.previous_commit_ref.as_ref() != Some(&first.commit_id)
+        {
+            return Err(WireError::Protocol(
+                "Call founder commits must form one consecutive chain".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MembershipCompensationAcceptanceOutcome {
     pub unit_kind: MembershipCompensationUnitKind,
     pub status: AggregateAcceptanceStatus,
@@ -21,6 +46,7 @@ impl MembershipCompensationAcceptanceOutcome {
     reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
 )]
 pub enum SelfAuthoritySubmitResponseBody {
+    CallFounder(CallFounderOutcome),
     Ordinary(arkret_wire::AuthoritySubmitResponseBody),
     OrdinaryRealmBootstrap(OrdinaryRealmBootstrapAcceptanceOutcome),
     DirectConversationFounding(DirectConversationFoundingAcceptanceOutcome),
@@ -29,6 +55,7 @@ pub enum SelfAuthoritySubmitResponseBody {
 impl SelfAuthoritySubmitResponseBody {
     pub fn validate(&self) -> Result<()> {
         match self {
+            Self::CallFounder(value) => value.validate(),
             Self::Ordinary(value) => value.validate_shape(),
             Self::OrdinaryRealmBootstrap(value) => value.validate(),
             Self::DirectConversationFounding(value) => value.validate(),
@@ -38,6 +65,18 @@ impl SelfAuthoritySubmitResponseBody {
     pub fn validate_for_request(&self, request: &SelfAuthoritySubmitRequestBody) -> Result<()> {
         request.validate()?;
         self.validate()?;
+        if let (SelfAuthoritySubmitRequestBody::CallFounder(unit), Self::CallFounder(outcome)) =
+            (request, self)
+        {
+            for (submission, commit) in unit.events.iter().zip(&outcome.commits) {
+                arkret_wire::CommittedEventFullView {
+                    event: submission.event.clone(),
+                    commit: commit.clone(),
+                }
+                .validate_shape()?;
+            }
+            return Ok(());
+        }
         let branch_matches = matches!(
             (request, self),
             (

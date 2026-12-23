@@ -98,8 +98,19 @@ pub struct StrandPatchPayload {
     pub audience_revision: Option<u64>,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InitialPlacement {
+    pub board_space_id: SpaceId,
+    pub target_space_id: SpaceId,
+    pub rank: String,
+}
+
 impl StrandCreatePayload {
     pub fn validate(&self) -> Result<()> {
+        if let Some(placement) = &self.initial_placement {
+            validate_chat_rank(&placement.rank)?;
+        }
         if self.object.stage.is_some() || self.object.stage_changed_at.is_some() {
             return Err(WireError::Protocol(
                 "Strand stage must be initialized by a stage transition".into(),

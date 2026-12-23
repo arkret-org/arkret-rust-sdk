@@ -1,8 +1,7 @@
 //! Production verification of the Arkret MLS governance binding.
 
 use arkret_models_crypto::MlsGovernanceBindingPayload;
-pub use arkret_models_kernel::events_payloads::MlsGenesisBindingProposalCarrier;
-use arkret_wire::{EventId, EventKind, MlsGroupId, ReasonCode, ScopeRef};
+use arkret_wire::{EventId, MlsGroupId, ReasonCode, ScopeRef};
 
 /// Stable rejection produced after a carrier has passed structural decoding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -10,7 +9,6 @@ use arkret_wire::{EventId, EventKind, MlsGroupId, ReasonCode, ScopeRef};
 pub enum MlsGovernanceBindingRejection {
     GovernanceBindingMismatch,
     EpochUpdateRequired,
-    MlsGenesisBindingProposalMismatch,
 }
 
 impl MlsGovernanceBindingRejection {
@@ -18,9 +16,6 @@ impl MlsGovernanceBindingRejection {
         match self {
             Self::GovernanceBindingMismatch => ReasonCode::GOVERNANCE_BINDING_MISMATCH,
             Self::EpochUpdateRequired => ReasonCode::EPOCH_UPDATE_REQUIRED,
-            Self::MlsGenesisBindingProposalMismatch => {
-                ReasonCode::MLS_GENESIS_BINDING_PROPOSAL_MISMATCH
-            }
         }
     }
 }
@@ -34,7 +29,6 @@ pub enum VerifiedMlsGovernanceBindingUse {
     PublicStateAndPayload,
     HistoricalReplay,
     CurrentSend,
-    GenesisProposal,
 }
 
 /// Opaque success effect issued only after the selected production gate has
@@ -215,30 +209,6 @@ pub fn verify_current_send_governance_binding(
     Ok(verified(
         binding,
         VerifiedMlsGovernanceBindingUse::CurrentSend,
-    ))
-}
-
-/// Verify a structurally decoded, complete pre-Genesis proposal carrier.
-pub fn verify_mls_genesis_binding_proposal(
-    carrier: &MlsGenesisBindingProposalCarrier,
-) -> Result<VerifiedMlsGovernanceBinding, MlsGovernanceBindingRejection> {
-    let binding = carrier.proposed_group_genesis_binding();
-    binding
-        .validate()
-        .map_err(|_| MlsGovernanceBindingRejection::MlsGenesisBindingProposalMismatch)?;
-    if carrier.event_kind() != &EventKind::MlsGenesis
-        || carrier.proposal_kind() != MlsGenesisBindingProposalCarrier::PROPOSAL_KIND
-        || carrier.target_scope() != binding.effective_scope()
-        || binding.base_group_state_ref().is_some()
-        || binding.previous_epoch() != 0
-        || binding.next_epoch() != 0
-        || binding.key_access_revision() != 0
-    {
-        return Err(MlsGovernanceBindingRejection::MlsGenesisBindingProposalMismatch);
-    }
-    Ok(verified(
-        binding,
-        VerifiedMlsGovernanceBindingUse::GenesisProposal,
     ))
 }
 

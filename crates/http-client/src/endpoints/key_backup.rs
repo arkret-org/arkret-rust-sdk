@@ -194,8 +194,19 @@ impl Client {
         record: &KeyBackup,
         idempotency_key: &str,
     ) -> Result<KeysBackupsReplaceResponseBody> {
+        self.put_key_backup_unit(backup_id, record, None, idempotency_key)
+            .await
+    }
+    pub async fn put_key_backup_unit(
+        &self,
+        backup_id: &BackupId,
+        record: &KeyBackup,
+        initial_active_series_event: Option<arkret_wire::Event>,
+        idempotency_key: &str,
+    ) -> Result<KeysBackupsReplaceResponseBody> {
         reject_path_segment(backup_id.as_str())?;
-        let upload = record.upload_for_path(backup_id)?;
+        let mut upload = record.upload_for_path(backup_id)?;
+        upload.initial_active_series_event = initial_active_series_event;
         self.send_operation_with_options(
             bind(
                 Operation::SelfKeysBackupResourceReplaceV1,

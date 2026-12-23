@@ -103,16 +103,24 @@ impl HumanPcrOriginalsFixture {
                 .verifying_key()
                 .as_bytes(),
         );
+        let mut cert = crate::endpoint_auth::generation_cert_with_hpke(
+            account.clone(),
+            input.device_id.clone(),
+            DidUrl::new(format!("did:key:{root}#{root}")).map_err(anyhow::Error::msg)?,
+            input.root_seed,
+            input.device_seed,
+            input.created_at,
+            hpke,
+        )?;
+        let policy = crate::endpoint_auth::bind_founding_policy(
+            &mut cert,
+            &did,
+            TrustDomainId::new("ak:trust_domain:holder.example")?,
+            input.device_seed,
+            input.root_seed,
+        )?;
         let mut payload = DeviceAuthorizePayload {
-            account_generation_certificate: Some(crate::endpoint_auth::generation_cert_with_hpke(
-                account.clone(),
-                input.device_id.clone(),
-                DidUrl::new(format!("did:key:{root}#{root}")).map_err(anyhow::Error::msg)?,
-                input.root_seed,
-                input.device_seed,
-                input.created_at,
-                hpke,
-            )?),
+            account_generation_certificate: Some(cert),
             endpoint_capability_certificate: None,
             device_id: input.device_id.clone(),
             device_public_key_did: arkret_wire::DidKey::new(format!("did:key:{public}"))
@@ -221,9 +229,11 @@ impl HumanPcrOriginalsFixture {
             &signer,
             SignEventOptions::new().with_created_at(input.created_at),
         )?;
+        let initial = sign_initial_policy(authorize.event(), policy, &signer)?;
         let unit = arkret_event_draft::bootstrap::build_pcr_genesis_unit(
             create.into_event(),
             authorize.into_event(),
+            initial,
         )?;
         arkret_identity::verify_pcr_genesis_events(
             &unit,
@@ -272,4 +282,34 @@ impl HumanPcrOriginalsFixture {
             },
         }
     }
+}
+
+/// Sign the policy on the same account, realm and authoring instant as its authorization.
+pub fn sign_initial_policy(
+    authorization: &arkret_wire::Event,
+    policy: arkret_models_crypto::RecoveryPolicy,
+    signer: &Ed25519PayloadSigner,
+) -> Result<arkret_wire::Event> {
+    use arkret_models_kernel::governance::operation_wire::{PolicySetStatePayload, PolicySetValue};
+    let mut initial =
+        arkret_event_draft::TypedEventDraft::<arkret_wire::event_spec::PolicySet>::new(
+            authorization.scope_ref.clone(),
+            authorization.actor_id.clone(),
+            PolicySetStatePayload {
+                policy_id: policy.policy_id.clone(),
+                expected_commit_id: None,
+                recovery_policy_certificate: None,
+                value: PolicySetValue::Recovery(Box::new(policy)),
+            },
+        )?
+        .author_with_digest_suite(
+            authorization.created_at,
+            arkret_canonical::DigestSuite::Sha256,
+        )?;
+    arkret_signatures::sign_event(
+        &mut initial,
+        signer,
+        SignEventOptions::new().with_created_at(authorization.created_at),
+    )?;
+    Ok(initial.into_event())
 }

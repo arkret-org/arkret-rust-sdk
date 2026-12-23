@@ -1,26 +1,24 @@
-//! Verification of reserved admission and governor terminal receipts.
+//! Verification of membership grants and governor terminal receipts.
 use arkret_canonical::Timestamp;
 use arkret_signatures::{PublicKeyMaterial, verify_ed25519_raw_transcript_signature};
 use arkret_wire::{EventAdmissionSubmission, MlsJoinClaimTerminalReceipt, WireError};
 
-/// Verify the original Human author and the live, single-use reservation.
-/// Before the join Commit exists the receipt alone binds this submission.
-pub fn verify_reserved_membership_author(
+/// Verify the original Human author and the live, single-use grant.
+/// Before the join Commit exists the signed grant binds this submission.
+pub fn verify_membership_grant_author(
     submission: &EventAdmissionSubmission,
     author_key: &[u8; 32],
     now: Timestamp,
 ) -> Result<(), WireError> {
     submission.validate()?;
     let required = || {
-        WireError::Protocol(
-            "reserved membership requires its one-use receipt and device author".into(),
-        )
+        WireError::Protocol("membership grant requires its one-use grant and device author".into())
     };
-    let receipt = submission
-        .mls_join_admission_receipt
+    let grant = submission
+        .mls_join_keypackage_grant
         .as_deref()
         .ok_or_else(required)?;
-    if receipt.reservation.post_join_claim_max_count != Some(1) {
+    if grant.post_join_claim_max_count != 1 {
         return Err(required());
     }
     let event = &submission.event;
@@ -30,10 +28,12 @@ pub fn verify_reserved_membership_author(
         .verification_method
         .binds_device(&producer.account_id.principal_id, &producer.device_id)
         || event.actor_id.as_account_id() != Some(&producer.account_id)
-        || receipt.validate_live_at(now).is_err()
+        || grant.target.verification_method != proof.verification_method
+        || !matches!(&grant.target.endpoint, arkret_wire::EndpointId::Device { device_id } if device_id == &producer.device_id)
+        || grant.validate_live_at(now).is_err()
     {
         return Err(WireError::Protocol(
-            "reserved membership differs from the original author or reservation window".into(),
+            "membership grant differs from the original author or grant window".into(),
         ));
     }
     let key = PublicKeyMaterial::Ed25519Raw {
@@ -50,8 +50,8 @@ pub fn verify_reserved_membership_author(
     )
     .map_err(|e| WireError::Protocol(e.to_string()))?;
     verify_ed25519_raw_transcript_signature(
-        &receipt.reservation.signing_bytes()?,
-        receipt.reservation.signature.signature.as_str(),
+        &grant.signing_bytes()?,
+        grant.signature.signature.as_str(),
         &PublicKeyMaterial::Ed25519Raw {
             bytes: author_key.to_vec(),
         },

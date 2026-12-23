@@ -112,22 +112,22 @@ fn terminal_signatures_cover_the_registered_domains_and_complete_carriers() {
     }
 }
 
-/// Use the published single-use reservation shape, with an independent author
+/// Use the published single-use grant shape, with an independent author
 /// and fresh signatures. Published fixture keys are forbidden on submission.
 #[test]
-fn reserved_membership_precedes_claim_and_requires_signed_timeout_authorization() {
+fn signed_membership_grant_precedes_claim_and_requires_signed_timeout_authorization() {
     use arkret_canonical::{DigestSuite, canonical_sha256};
-    use arkret_identity::mls_join_delegation::verify_reserved_membership_author;
+    use arkret_identity::mls_join_delegation::verify_membership_grant_author;
     use arkret_signatures::keypackages::sign_keypackage_signing_input;
     use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
     use arkret_wire::{
-        AuthoredEvent, DidUrl, EventAdmissionSubmission, Hash, MlsJoinAdmissionReceipt,
+        AuthoredEvent, DidUrl, EventAdmissionSubmission, Hash, MlsJoinKeypackageGrant,
     };
     use jiff::SignedDuration;
     let fixture = spec_json_artifact("fixtures/mls-roster-authority-fixture.json").unwrap();
     let allocation = &fixture["post_join_allocation"];
-    let mut receipt: MlsJoinAdmissionReceipt =
-        serde_json::from_value(allocation["claim"]["mls_join_admission_receipt"].clone()).unwrap();
+    let mut grant: MlsJoinKeypackageGrant =
+        serde_json::from_value(allocation["grant"].clone()).unwrap();
     let mut event = fixture["reserved_member_event"].clone();
     event["actor_id"]["account_id"]["principal_id"] = json!("ak:did_core:web:member.arkret.org");
     event["payload"]["member_actor_id"] = event["actor_id"].clone();
@@ -151,59 +151,31 @@ fn reserved_membership_precedes_claim_and_requires_signed_timeout_authorization(
     )
     .unwrap();
     let mut submission = EventAdmissionSubmission::new(authored.into_event());
-    let reservation = &mut receipt.reservation;
-    reservation.join_event_ref = submission.event.event_id.clone();
-    reservation.join_event_envelope_digest =
+    grant.join_event_ref = submission.event.event_id.clone();
+    grant.join_event_envelope_digest =
         Hash::new(canonical_sha256(&submission.event).unwrap()).unwrap();
-    reservation.target.actor_id = submission.event.actor_id.clone();
-    reservation.target.verification_method = method.clone();
-    reservation.signature = sign_keypackage_signing_input(
+    grant.target.actor_id = submission.event.actor_id.clone();
+    grant.target.verification_method = method.clone();
+    grant.signature = sign_keypackage_signing_input(
         &[173; 32],
         method.as_str(),
-        &reservation.signing_bytes().unwrap(),
+        &grant.signing_bytes().unwrap(),
     )
     .unwrap();
-    let commitment = &mut receipt.commitment;
-    commitment.reservation_digest = Hash::new(canonical_sha256(&reservation).unwrap()).unwrap();
-    commitment.signature = sign_keypackage_signing_input(
-        &[174; 32],
-        reservation.committer.verification_method.as_str(),
-        &commitment.signing_bytes().unwrap(),
-    )
-    .unwrap();
-    let outcome = &mut receipt.receipt;
-    outcome.commitment_digest = Hash::new(canonical_sha256(&commitment).unwrap()).unwrap();
-    outcome.signature = sign_keypackage_signing_input(
-        &[175; 32],
-        outcome.signature.kid.as_str(),
-        &outcome.signing_bytes().unwrap(),
-    )
-    .unwrap();
-    let issued = outcome.issued_at;
-    let expires = reservation.expires_at;
-    submission.mls_join_admission_receipt = Some(Box::new(receipt));
+    let issued = grant.issued_at;
+    let expires = grant.expires_at;
+    submission.mls_join_keypackage_grant = Some(Box::new(grant));
     let verify =
-        |unit: &EventAdmissionSubmission, at| verify_reserved_membership_author(unit, &public, at);
+        |unit: &EventAdmissionSubmission, at| verify_membership_grant_author(unit, &public, at);
     verify(&submission, issued).unwrap();
-    assert!(verify(&submission, issued - SignedDuration::from_millis(1)).is_err());
+    assert!(verify(&submission, issued - SignedDuration::from_millis(60001)).is_err());
     assert!(verify(&submission, expires).is_err());
-    assert!(verify_reserved_membership_author(&submission, &[0; 32], issued).is_err());
+    assert!(verify_membership_grant_author(&submission, &[0; 32], issued).is_err());
     let mut forged = submission.clone();
     forged
-        .mls_join_admission_receipt
+        .mls_join_keypackage_grant
         .as_mut()
         .unwrap()
-        .reservation
-        .post_join_claim_max_count = Some(2);
+        .post_join_claim_max_count = 2;
     assert!(forged.validate().is_err());
-    submission
-        .mls_join_admission_receipt
-        .as_mut()
-        .unwrap()
-        .reservation
-        .timeout_authorization = None;
-    assert!(verify(&submission, issued).is_err());
-    let mut retired = serde_json::to_value(&submission).unwrap();
-    retired["mls_join_timeout_compensation"] = allocation["timeout_compensation"].clone();
-    assert!(serde_json::from_value::<EventAdmissionSubmission>(retired).is_err());
 }

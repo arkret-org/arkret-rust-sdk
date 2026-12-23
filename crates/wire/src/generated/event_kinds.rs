@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::events::kinds::{EventProductClass, event_product_class, event_wire_scope};
 
 /// Count of active standard `ak.*` Event kinds.
-pub const EVENT_KIND_COUNT: usize = 134;
+pub const EVENT_KIND_COUNT: usize = 133;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EventRegistryCategory {
@@ -114,7 +114,6 @@ pub mod event_kind_str {
     pub const DEVICE_PUSH_ROUTE: &'static str = "ak.device.push_route";
     pub const DEVICE_REANCHOR: &'static str = "ak.device.reanchor";
     pub const DEVICE_REVOKE: &'static str = "ak.device.revoke";
-    pub const DIRECT_CONVERSATION_BOUND: &'static str = "ak.direct_conversation.bound";
     pub const IDENTITY_ACCOUNTABILITY_GRANT: &'static str = "ak.identity.accountability_grant";
     pub const IDENTITY_RESOLUTION_UPDATE: &'static str = "ak.identity.resolution.update";
     pub const INVITE_ACCEPT: &'static str = "ak.invite.accept";
@@ -290,8 +289,6 @@ pub enum EventKind {
     DeviceReanchor,
     /// `ak.device.revoke`
     DeviceRevoke,
-    /// `ak.direct_conversation.bound`
-    DirectConversationBound,
     /// `ak.identity.accountability_grant`
     IdentityAccountabilityGrant,
     /// `ak.identity.resolution.update`
@@ -528,7 +525,6 @@ impl EventKind {
         Self::DevicePushRoute,
         Self::DeviceReanchor,
         Self::DeviceRevoke,
-        Self::DirectConversationBound,
         Self::IdentityAccountabilityGrant,
         Self::IdentityResolutionUpdate,
         Self::InviteAccept,
@@ -666,7 +662,6 @@ impl EventKind {
             Self::DevicePushRoute => event_kind_str::DEVICE_PUSH_ROUTE,
             Self::DeviceReanchor => event_kind_str::DEVICE_REANCHOR,
             Self::DeviceRevoke => event_kind_str::DEVICE_REVOKE,
-            Self::DirectConversationBound => event_kind_str::DIRECT_CONVERSATION_BOUND,
             Self::IdentityAccountabilityGrant => event_kind_str::IDENTITY_ACCOUNTABILITY_GRANT,
             Self::IdentityResolutionUpdate => event_kind_str::IDENTITY_RESOLUTION_UPDATE,
             Self::InviteAccept => event_kind_str::INVITE_ACCEPT,
@@ -806,7 +801,6 @@ impl EventKind {
             event_kind_str::DEVICE_PUSH_ROUTE => Self::DevicePushRoute,
             event_kind_str::DEVICE_REANCHOR => Self::DeviceReanchor,
             event_kind_str::DEVICE_REVOKE => Self::DeviceRevoke,
-            event_kind_str::DIRECT_CONVERSATION_BOUND => Self::DirectConversationBound,
             event_kind_str::IDENTITY_ACCOUNTABILITY_GRANT => Self::IdentityAccountabilityGrant,
             event_kind_str::IDENTITY_RESOLUTION_UPDATE => Self::IdentityResolutionUpdate,
             event_kind_str::INVITE_ACCEPT => Self::InviteAccept,
@@ -1273,12 +1267,6 @@ pub mod event_spec {
     impl DeviceRevoke {
         pub const KIND: EventKind = EventKind::DeviceRevoke;
         pub const KIND_STR: &'static str = event_kind_str::DEVICE_REVOKE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct DirectConversationBound;
-    impl DirectConversationBound {
-        pub const KIND: EventKind = EventKind::DirectConversationBound;
-        pub const KIND_STR: &'static str = event_kind_str::DIRECT_CONVERSATION_BOUND;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct IdentityAccountabilityGrant;
@@ -1906,7 +1894,6 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::DevicePushRoute,
     EventKind::DeviceReanchor,
     EventKind::DeviceRevoke,
-    EventKind::DirectConversationBound,
     EventKind::IdentityAccountabilityGrant,
     EventKind::IdentityResolutionUpdate,
     EventKind::InviteAccept,
@@ -2043,7 +2030,6 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::DEVICE_PUSH_ROUTE,
     event_kind_str::DEVICE_REANCHOR,
     event_kind_str::DEVICE_REVOKE,
-    event_kind_str::DIRECT_CONVERSATION_BOUND,
     event_kind_str::IDENTITY_ACCOUNTABILITY_GRANT,
     event_kind_str::IDENTITY_RESOLUTION_UPDATE,
     event_kind_str::INVITE_ACCEPT,
@@ -2718,22 +2704,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
-        kind: event_kind_str::DIRECT_CONVERSATION_BOUND,
-        category: EventRegistryCategory::Contact,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("self_authored_proof"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/direct_conversation_bound_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["direct_conversation_binding"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
         kind: event_kind_str::IDENTITY_ACCOUNTABILITY_GRANT,
         category: EventRegistryCategory::Identity,
         wire_scope: EventWireScope::DurableEvent,
@@ -2939,7 +2909,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["mls_group"],
+            state_families: &["mls_group", "direct_conversation_binding"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -4152,7 +4122,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["strand", "calendar_schedule_source"],
+            state_families: &["strand", "calendar_schedule_source", "strand_position"],
             service_contract_id: None,
             defined_in: None,
         }),

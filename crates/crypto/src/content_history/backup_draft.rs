@@ -288,11 +288,32 @@ impl ContentRootBackupDraft {
             ));
         }
         self.domain_separation.validate()?;
+        let deposit = matches!(self.author, ContentRootBackupAuthor::Device { .. })
+            && matches!(items.first(), Some(SecretStorageEntry::ContentRoot(_)));
+        let kind = if deposit {
+            if items.len() != 1 || self.supersedes.is_some() || self.series_sequence != 0 {
+                return Err(Error::Protocol(
+                    "expected one independent epoch root".into(),
+                ));
+            }
+            BackupKind::ContentEpochRootDeposit
+        } else {
+            BackupKind::SecretStorage
+        };
+        let series_id = if deposit {
+            BackupSeriesId::new(self.backup_id.as_str().replacen(
+                "ak:backup:",
+                "ak:backup_series:",
+                1,
+            ))?
+        } else {
+            self.series_id.clone()
+        };
         let bag = KeyBackupPlaintext {
             schema: SchemaId::KeyBackupPlaintextV1,
             backup_id: self.backup_id.clone(),
-            backup_kind: BackupKind::SecretStorage,
-            series_id: self.series_id.clone(),
+            backup_kind: kind,
+            series_id: series_id.clone(),
             series_sequence: self.series_sequence,
             items,
             extra: Default::default(),
@@ -334,7 +355,7 @@ impl ContentRootBackupDraft {
             subdomain: self.domain_separation.subdomain.clone(),
             actor_id: self.actor_id.clone(),
             device_id: device_id.clone(),
-            backup_kind: BackupKind::SecretStorage,
+            backup_kind: kind,
             backup_version: "kb_content_roots".into(),
             created_at: self.created_at,
             item_kinds: vec![
@@ -352,9 +373,9 @@ impl ContentRootBackupDraft {
         let aad = crate::backup::recovery_key_backup_aad(&binding, &contents)
             .map_err(|e| Error::Protocol(e.to_string()))?;
         let info = canonical_json_bytes(&json!({
-            "backup_id":self.backup_id,"series_id":self.series_id,
+            "backup_id":self.backup_id,"series_id":series_id,
             "series_sequence":self.series_sequence,"actor_id":self.actor_id,
-            "backup_kind":BackupKind::SecretStorage,"backup_version":"kb_content_roots",
+            "backup_kind":kind,"backup_version":"kb_content_roots",
             "created_at":arkret_canonical::format_timestamp_canonical(self.created_at),
         }))?;
         let plaintext = Zeroizing::new(canonical_json_bytes(&bag)?);
@@ -373,7 +394,7 @@ impl ContentRootBackupDraft {
             "contents":contents,
             "ciphertext":base64url_encode(&sealed[32..]),
 
-            "signature_proof":signature_header,"series_id":self.series_id,
+            "signature_proof":signature_header,"series_id":series_id,
             "series_sequence":self.series_sequence,"recovery_policy_ref":self.recovery_policy_ref,
         });
         let object = value.as_object_mut().expect("constructed object");

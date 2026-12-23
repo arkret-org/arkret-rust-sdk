@@ -217,6 +217,12 @@ pub enum CallRosterDelta {
         endpoint: EndpointId,
         /// Exact source Commit ID of the complete roster value the producer read.
         expected_commit_id: StreamCommitId,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
+        end_if_empty: Option<bool>,
     },
 }
 

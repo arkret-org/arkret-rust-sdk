@@ -124,8 +124,7 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::ContactAccepted
         | EventKind::ContactRejected
         | EventKind::ContactScopeUpdate
-        | EventKind::ContactTombstone
-        | EventKind::DirectConversationBound => EventProductClass::Contact,
+        | EventKind::ContactTombstone => EventProductClass::Contact,
         EventKind::DeviceAuthorize
         | EventKind::DevicePushRoute
         | EventKind::DeviceReanchor

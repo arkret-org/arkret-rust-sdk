@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/mls-creator-bootstrap-transaction-registry.json
-// Entries: states=11, transitions=24, state_kinds=4
+// Entries: states=5, transitions=6, state_kinds=4
 
 use serde::{Deserialize, Serialize};
 
@@ -72,13 +72,7 @@ impl MlsCreatorBootstrapStateKind {
 /// transaction, keyed by `(owner_actor_id, effective_scope, operation)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MlsCreatorBootstrapState {
-    GenesisIntentPersisted,
-    RealmAccepted,
-    GovernanceResultPinned,
-    Epoch0StatePersisted,
-    GenesisQueued,
-    GenesisAccepted,
-    ArtifactsConverged,
+    GenesisStaged,
     Ready,
     Rejected,
     Superseded,
@@ -88,26 +82,14 @@ pub enum MlsCreatorBootstrapState {
 impl MlsCreatorBootstrapState {
     /// Registry order, which is the ordinal order of the state machine.
     pub const ALL: &'static [Self] = &[
-        Self::GenesisIntentPersisted,
-        Self::RealmAccepted,
-        Self::GovernanceResultPinned,
-        Self::Epoch0StatePersisted,
-        Self::GenesisQueued,
-        Self::GenesisAccepted,
-        Self::ArtifactsConverged,
+        Self::GenesisStaged,
         Self::Ready,
         Self::Rejected,
         Self::Superseded,
         Self::Quarantined,
     ];
 
-    pub const GENESIS_INTENT_PERSISTED: &'static str = "genesis_intent_persisted";
-    pub const REALM_ACCEPTED: &'static str = "realm_accepted";
-    pub const GOVERNANCE_RESULT_PINNED: &'static str = "governance_result_pinned";
-    pub const EPOCH0_STATE_PERSISTED: &'static str = "epoch0_state_persisted";
-    pub const GENESIS_QUEUED: &'static str = "genesis_queued";
-    pub const GENESIS_ACCEPTED: &'static str = "genesis_accepted";
-    pub const ARTIFACTS_CONVERGED: &'static str = "artifacts_converged";
+    pub const GENESIS_STAGED: &'static str = "genesis_staged";
     pub const READY: &'static str = "ready";
     pub const REJECTED: &'static str = "rejected";
     pub const SUPERSEDED: &'static str = "superseded";
@@ -115,13 +97,7 @@ impl MlsCreatorBootstrapState {
 
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::GenesisIntentPersisted => Self::GENESIS_INTENT_PERSISTED,
-            Self::RealmAccepted => Self::REALM_ACCEPTED,
-            Self::GovernanceResultPinned => Self::GOVERNANCE_RESULT_PINNED,
-            Self::Epoch0StatePersisted => Self::EPOCH0_STATE_PERSISTED,
-            Self::GenesisQueued => Self::GENESIS_QUEUED,
-            Self::GenesisAccepted => Self::GENESIS_ACCEPTED,
-            Self::ArtifactsConverged => Self::ARTIFACTS_CONVERGED,
+            Self::GenesisStaged => Self::GENESIS_STAGED,
             Self::Ready => Self::READY,
             Self::Rejected => Self::REJECTED,
             Self::Superseded => Self::SUPERSEDED,
@@ -131,13 +107,7 @@ impl MlsCreatorBootstrapState {
 
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
-            Self::GENESIS_INTENT_PERSISTED => Some(Self::GenesisIntentPersisted),
-            Self::REALM_ACCEPTED => Some(Self::RealmAccepted),
-            Self::GOVERNANCE_RESULT_PINNED => Some(Self::GovernanceResultPinned),
-            Self::EPOCH0_STATE_PERSISTED => Some(Self::Epoch0StatePersisted),
-            Self::GENESIS_QUEUED => Some(Self::GenesisQueued),
-            Self::GENESIS_ACCEPTED => Some(Self::GenesisAccepted),
-            Self::ARTIFACTS_CONVERGED => Some(Self::ArtifactsConverged),
+            Self::GENESIS_STAGED => Some(Self::GenesisStaged),
             Self::READY => Some(Self::Ready),
             Self::REJECTED => Some(Self::Rejected),
             Self::SUPERSEDED => Some(Self::Superseded),
@@ -179,109 +149,41 @@ pub struct MlsCreatorBootstrapStateDescriptor {
 
 pub const MLS_CREATOR_BOOTSTRAP_STATES: &[MlsCreatorBootstrapStateDescriptor] = &[
     MlsCreatorBootstrapStateDescriptor {
-        state: MlsCreatorBootstrapState::GenesisIntentPersisted,
+        state: MlsCreatorBootstrapState::GenesisStaged,
         ordinal: 1,
         kind: MlsCreatorBootstrapStateKind::Progress,
         failure_disposition: MlsCreatorBootstrapFailureDisposition::Quarantined,
         allowed_exits: &[
-            MlsCreatorBootstrapState::GenesisIntentPersisted,
-            MlsCreatorBootstrapState::RealmAccepted,
-            MlsCreatorBootstrapState::Superseded,
-            MlsCreatorBootstrapState::Quarantined,
-        ],
-    },
-    MlsCreatorBootstrapStateDescriptor {
-        state: MlsCreatorBootstrapState::RealmAccepted,
-        ordinal: 2,
-        kind: MlsCreatorBootstrapStateKind::Progress,
-        failure_disposition: MlsCreatorBootstrapFailureDisposition::Quarantined,
-        allowed_exits: &[
-            MlsCreatorBootstrapState::GovernanceResultPinned,
-            MlsCreatorBootstrapState::Superseded,
-            MlsCreatorBootstrapState::Quarantined,
-        ],
-    },
-    MlsCreatorBootstrapStateDescriptor {
-        state: MlsCreatorBootstrapState::GovernanceResultPinned,
-        ordinal: 3,
-        kind: MlsCreatorBootstrapStateKind::Progress,
-        failure_disposition: MlsCreatorBootstrapFailureDisposition::Quarantined,
-        allowed_exits: &[
-            MlsCreatorBootstrapState::Epoch0StatePersisted,
-            MlsCreatorBootstrapState::Superseded,
-            MlsCreatorBootstrapState::Quarantined,
-        ],
-    },
-    MlsCreatorBootstrapStateDescriptor {
-        state: MlsCreatorBootstrapState::Epoch0StatePersisted,
-        ordinal: 4,
-        kind: MlsCreatorBootstrapStateKind::Progress,
-        failure_disposition: MlsCreatorBootstrapFailureDisposition::Quarantined,
-        allowed_exits: &[
-            MlsCreatorBootstrapState::GenesisQueued,
-            MlsCreatorBootstrapState::Superseded,
-            MlsCreatorBootstrapState::Quarantined,
-        ],
-    },
-    MlsCreatorBootstrapStateDescriptor {
-        state: MlsCreatorBootstrapState::GenesisQueued,
-        ordinal: 5,
-        kind: MlsCreatorBootstrapStateKind::Progress,
-        failure_disposition: MlsCreatorBootstrapFailureDisposition::Quarantined,
-        allowed_exits: &[
-            MlsCreatorBootstrapState::GenesisAccepted,
+            MlsCreatorBootstrapState::Ready,
             MlsCreatorBootstrapState::Rejected,
             MlsCreatorBootstrapState::Superseded,
             MlsCreatorBootstrapState::Quarantined,
         ],
     },
     MlsCreatorBootstrapStateDescriptor {
-        state: MlsCreatorBootstrapState::GenesisAccepted,
-        ordinal: 6,
-        kind: MlsCreatorBootstrapStateKind::Progress,
-        failure_disposition: MlsCreatorBootstrapFailureDisposition::Quarantined,
-        allowed_exits: &[
-            MlsCreatorBootstrapState::ArtifactsConverged,
-            MlsCreatorBootstrapState::Quarantined,
-        ],
-    },
-    MlsCreatorBootstrapStateDescriptor {
-        state: MlsCreatorBootstrapState::ArtifactsConverged,
-        ordinal: 7,
-        kind: MlsCreatorBootstrapStateKind::Progress,
-        failure_disposition: MlsCreatorBootstrapFailureDisposition::Quarantined,
-        allowed_exits: &[
-            MlsCreatorBootstrapState::Ready,
-            MlsCreatorBootstrapState::Quarantined,
-        ],
-    },
-    MlsCreatorBootstrapStateDescriptor {
         state: MlsCreatorBootstrapState::Ready,
-        ordinal: 8,
+        ordinal: 2,
         kind: MlsCreatorBootstrapStateKind::TerminalSuccess,
-        failure_disposition: MlsCreatorBootstrapFailureDisposition::Quarantined,
+        failure_disposition: MlsCreatorBootstrapFailureDisposition::Terminal,
         allowed_exits: &[],
     },
     MlsCreatorBootstrapStateDescriptor {
         state: MlsCreatorBootstrapState::Rejected,
-        ordinal: 9,
+        ordinal: 3,
         kind: MlsCreatorBootstrapStateKind::TerminalAttempt,
-        failure_disposition: MlsCreatorBootstrapFailureDisposition::Quarantined,
-        allowed_exits: &[
-            MlsCreatorBootstrapState::RealmAccepted,
-            MlsCreatorBootstrapState::Superseded,
-        ],
+        failure_disposition: MlsCreatorBootstrapFailureDisposition::Terminal,
+        allowed_exits: &[MlsCreatorBootstrapState::GenesisStaged],
     },
     MlsCreatorBootstrapStateDescriptor {
         state: MlsCreatorBootstrapState::Superseded,
-        ordinal: 10,
+        ordinal: 4,
         kind: MlsCreatorBootstrapStateKind::TerminalFailure,
         failure_disposition: MlsCreatorBootstrapFailureDisposition::Terminal,
         allowed_exits: &[],
     },
     MlsCreatorBootstrapStateDescriptor {
         state: MlsCreatorBootstrapState::Quarantined,
-        ordinal: 11,
+        ordinal: 5,
         kind: MlsCreatorBootstrapStateKind::TerminalFailure,
         failure_disposition: MlsCreatorBootstrapFailureDisposition::Terminal,
         allowed_exits: &[],
@@ -292,199 +194,50 @@ pub const MLS_CREATOR_BOOTSTRAP_STATES: &[MlsCreatorBootstrapStateDescriptor] = 
 /// the one arrow that creates the record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MlsCreatorBootstrapTransition {
-    AbsentToGenesisIntentPersisted,
-    GenesisIntentPersistedToGenesisIntentPersisted,
-    GenesisIntentPersistedToRealmAccepted,
-    GenesisIntentPersistedToSuperseded,
-    RealmAcceptedToGovernanceResultPinned,
-    GovernanceResultPinnedToEpoch0StatePersisted,
-    Epoch0StatePersistedToGenesisQueued,
-    GenesisQueuedToGenesisAccepted,
-    GenesisAcceptedToArtifactsConverged,
-    ArtifactsConvergedToReady,
-    GenesisIntentPersistedToQuarantined,
-    RealmAcceptedToSuperseded,
-    RealmAcceptedToQuarantined,
-    GovernanceResultPinnedToSuperseded,
-    GovernanceResultPinnedToQuarantined,
-    Epoch0StatePersistedToSuperseded,
-    Epoch0StatePersistedToQuarantined,
-    GenesisQueuedToRejected,
-    GenesisQueuedToSuperseded,
-    GenesisQueuedToQuarantined,
-    GenesisAcceptedToQuarantined,
-    ArtifactsConvergedToQuarantined,
-    RejectedToRealmAccepted,
-    RejectedToSuperseded,
+    AbsentToGenesisStaged,
+    GenesisStagedToReady,
+    GenesisStagedToRejected,
+    GenesisStagedToSuperseded,
+    GenesisStagedToQuarantined,
+    RejectedToGenesisStaged,
 }
 
 impl MlsCreatorBootstrapTransition {
     pub const ALL: &'static [Self] = &[
-        Self::AbsentToGenesisIntentPersisted,
-        Self::GenesisIntentPersistedToGenesisIntentPersisted,
-        Self::GenesisIntentPersistedToRealmAccepted,
-        Self::GenesisIntentPersistedToSuperseded,
-        Self::RealmAcceptedToGovernanceResultPinned,
-        Self::GovernanceResultPinnedToEpoch0StatePersisted,
-        Self::Epoch0StatePersistedToGenesisQueued,
-        Self::GenesisQueuedToGenesisAccepted,
-        Self::GenesisAcceptedToArtifactsConverged,
-        Self::ArtifactsConvergedToReady,
-        Self::GenesisIntentPersistedToQuarantined,
-        Self::RealmAcceptedToSuperseded,
-        Self::RealmAcceptedToQuarantined,
-        Self::GovernanceResultPinnedToSuperseded,
-        Self::GovernanceResultPinnedToQuarantined,
-        Self::Epoch0StatePersistedToSuperseded,
-        Self::Epoch0StatePersistedToQuarantined,
-        Self::GenesisQueuedToRejected,
-        Self::GenesisQueuedToSuperseded,
-        Self::GenesisQueuedToQuarantined,
-        Self::GenesisAcceptedToQuarantined,
-        Self::ArtifactsConvergedToQuarantined,
-        Self::RejectedToRealmAccepted,
-        Self::RejectedToSuperseded,
+        Self::AbsentToGenesisStaged,
+        Self::GenesisStagedToReady,
+        Self::GenesisStagedToRejected,
+        Self::GenesisStagedToSuperseded,
+        Self::GenesisStagedToQuarantined,
+        Self::RejectedToGenesisStaged,
     ];
 
-    pub const ABSENT_TO_GENESIS_INTENT_PERSISTED: &'static str =
-        "absent_to_genesis_intent_persisted";
-    pub const GENESIS_INTENT_PERSISTED_TO_GENESIS_INTENT_PERSISTED: &'static str =
-        "genesis_intent_persisted_to_genesis_intent_persisted";
-    pub const GENESIS_INTENT_PERSISTED_TO_REALM_ACCEPTED: &'static str =
-        "genesis_intent_persisted_to_realm_accepted";
-    pub const GENESIS_INTENT_PERSISTED_TO_SUPERSEDED: &'static str =
-        "genesis_intent_persisted_to_superseded";
-    pub const REALM_ACCEPTED_TO_GOVERNANCE_RESULT_PINNED: &'static str =
-        "realm_accepted_to_governance_result_pinned";
-    pub const GOVERNANCE_RESULT_PINNED_TO_EPOCH0_STATE_PERSISTED: &'static str =
-        "governance_result_pinned_to_epoch0_state_persisted";
-    pub const EPOCH0_STATE_PERSISTED_TO_GENESIS_QUEUED: &'static str =
-        "epoch0_state_persisted_to_genesis_queued";
-    pub const GENESIS_QUEUED_TO_GENESIS_ACCEPTED: &'static str =
-        "genesis_queued_to_genesis_accepted";
-    pub const GENESIS_ACCEPTED_TO_ARTIFACTS_CONVERGED: &'static str =
-        "genesis_accepted_to_artifacts_converged";
-    pub const ARTIFACTS_CONVERGED_TO_READY: &'static str = "artifacts_converged_to_ready";
-    pub const GENESIS_INTENT_PERSISTED_TO_QUARANTINED: &'static str =
-        "genesis_intent_persisted_to_quarantined";
-    pub const REALM_ACCEPTED_TO_SUPERSEDED: &'static str = "realm_accepted_to_superseded";
-    pub const REALM_ACCEPTED_TO_QUARANTINED: &'static str = "realm_accepted_to_quarantined";
-    pub const GOVERNANCE_RESULT_PINNED_TO_SUPERSEDED: &'static str =
-        "governance_result_pinned_to_superseded";
-    pub const GOVERNANCE_RESULT_PINNED_TO_QUARANTINED: &'static str =
-        "governance_result_pinned_to_quarantined";
-    pub const EPOCH0_STATE_PERSISTED_TO_SUPERSEDED: &'static str =
-        "epoch0_state_persisted_to_superseded";
-    pub const EPOCH0_STATE_PERSISTED_TO_QUARANTINED: &'static str =
-        "epoch0_state_persisted_to_quarantined";
-    pub const GENESIS_QUEUED_TO_REJECTED: &'static str = "genesis_queued_to_rejected";
-    pub const GENESIS_QUEUED_TO_SUPERSEDED: &'static str = "genesis_queued_to_superseded";
-    pub const GENESIS_QUEUED_TO_QUARANTINED: &'static str = "genesis_queued_to_quarantined";
-    pub const GENESIS_ACCEPTED_TO_QUARANTINED: &'static str = "genesis_accepted_to_quarantined";
-    pub const ARTIFACTS_CONVERGED_TO_QUARANTINED: &'static str =
-        "artifacts_converged_to_quarantined";
-    pub const REJECTED_TO_REALM_ACCEPTED: &'static str = "rejected_to_realm_accepted";
-    pub const REJECTED_TO_SUPERSEDED: &'static str = "rejected_to_superseded";
+    pub const ABSENT_TO_GENESIS_STAGED: &'static str = "absent_to_genesis_staged";
+    pub const GENESIS_STAGED_TO_READY: &'static str = "genesis_staged_to_ready";
+    pub const GENESIS_STAGED_TO_REJECTED: &'static str = "genesis_staged_to_rejected";
+    pub const GENESIS_STAGED_TO_SUPERSEDED: &'static str = "genesis_staged_to_superseded";
+    pub const GENESIS_STAGED_TO_QUARANTINED: &'static str = "genesis_staged_to_quarantined";
+    pub const REJECTED_TO_GENESIS_STAGED: &'static str = "rejected_to_genesis_staged";
 
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::AbsentToGenesisIntentPersisted => Self::ABSENT_TO_GENESIS_INTENT_PERSISTED,
-            Self::GenesisIntentPersistedToGenesisIntentPersisted => {
-                Self::GENESIS_INTENT_PERSISTED_TO_GENESIS_INTENT_PERSISTED
-            }
-            Self::GenesisIntentPersistedToRealmAccepted => {
-                Self::GENESIS_INTENT_PERSISTED_TO_REALM_ACCEPTED
-            }
-            Self::GenesisIntentPersistedToSuperseded => {
-                Self::GENESIS_INTENT_PERSISTED_TO_SUPERSEDED
-            }
-            Self::RealmAcceptedToGovernanceResultPinned => {
-                Self::REALM_ACCEPTED_TO_GOVERNANCE_RESULT_PINNED
-            }
-            Self::GovernanceResultPinnedToEpoch0StatePersisted => {
-                Self::GOVERNANCE_RESULT_PINNED_TO_EPOCH0_STATE_PERSISTED
-            }
-            Self::Epoch0StatePersistedToGenesisQueued => {
-                Self::EPOCH0_STATE_PERSISTED_TO_GENESIS_QUEUED
-            }
-            Self::GenesisQueuedToGenesisAccepted => Self::GENESIS_QUEUED_TO_GENESIS_ACCEPTED,
-            Self::GenesisAcceptedToArtifactsConverged => {
-                Self::GENESIS_ACCEPTED_TO_ARTIFACTS_CONVERGED
-            }
-            Self::ArtifactsConvergedToReady => Self::ARTIFACTS_CONVERGED_TO_READY,
-            Self::GenesisIntentPersistedToQuarantined => {
-                Self::GENESIS_INTENT_PERSISTED_TO_QUARANTINED
-            }
-            Self::RealmAcceptedToSuperseded => Self::REALM_ACCEPTED_TO_SUPERSEDED,
-            Self::RealmAcceptedToQuarantined => Self::REALM_ACCEPTED_TO_QUARANTINED,
-            Self::GovernanceResultPinnedToSuperseded => {
-                Self::GOVERNANCE_RESULT_PINNED_TO_SUPERSEDED
-            }
-            Self::GovernanceResultPinnedToQuarantined => {
-                Self::GOVERNANCE_RESULT_PINNED_TO_QUARANTINED
-            }
-            Self::Epoch0StatePersistedToSuperseded => Self::EPOCH0_STATE_PERSISTED_TO_SUPERSEDED,
-            Self::Epoch0StatePersistedToQuarantined => Self::EPOCH0_STATE_PERSISTED_TO_QUARANTINED,
-            Self::GenesisQueuedToRejected => Self::GENESIS_QUEUED_TO_REJECTED,
-            Self::GenesisQueuedToSuperseded => Self::GENESIS_QUEUED_TO_SUPERSEDED,
-            Self::GenesisQueuedToQuarantined => Self::GENESIS_QUEUED_TO_QUARANTINED,
-            Self::GenesisAcceptedToQuarantined => Self::GENESIS_ACCEPTED_TO_QUARANTINED,
-            Self::ArtifactsConvergedToQuarantined => Self::ARTIFACTS_CONVERGED_TO_QUARANTINED,
-            Self::RejectedToRealmAccepted => Self::REJECTED_TO_REALM_ACCEPTED,
-            Self::RejectedToSuperseded => Self::REJECTED_TO_SUPERSEDED,
+            Self::AbsentToGenesisStaged => Self::ABSENT_TO_GENESIS_STAGED,
+            Self::GenesisStagedToReady => Self::GENESIS_STAGED_TO_READY,
+            Self::GenesisStagedToRejected => Self::GENESIS_STAGED_TO_REJECTED,
+            Self::GenesisStagedToSuperseded => Self::GENESIS_STAGED_TO_SUPERSEDED,
+            Self::GenesisStagedToQuarantined => Self::GENESIS_STAGED_TO_QUARANTINED,
+            Self::RejectedToGenesisStaged => Self::REJECTED_TO_GENESIS_STAGED,
         }
     }
 
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
-            Self::ABSENT_TO_GENESIS_INTENT_PERSISTED => Some(Self::AbsentToGenesisIntentPersisted),
-            Self::GENESIS_INTENT_PERSISTED_TO_GENESIS_INTENT_PERSISTED => {
-                Some(Self::GenesisIntentPersistedToGenesisIntentPersisted)
-            }
-            Self::GENESIS_INTENT_PERSISTED_TO_REALM_ACCEPTED => {
-                Some(Self::GenesisIntentPersistedToRealmAccepted)
-            }
-            Self::GENESIS_INTENT_PERSISTED_TO_SUPERSEDED => {
-                Some(Self::GenesisIntentPersistedToSuperseded)
-            }
-            Self::REALM_ACCEPTED_TO_GOVERNANCE_RESULT_PINNED => {
-                Some(Self::RealmAcceptedToGovernanceResultPinned)
-            }
-            Self::GOVERNANCE_RESULT_PINNED_TO_EPOCH0_STATE_PERSISTED => {
-                Some(Self::GovernanceResultPinnedToEpoch0StatePersisted)
-            }
-            Self::EPOCH0_STATE_PERSISTED_TO_GENESIS_QUEUED => {
-                Some(Self::Epoch0StatePersistedToGenesisQueued)
-            }
-            Self::GENESIS_QUEUED_TO_GENESIS_ACCEPTED => Some(Self::GenesisQueuedToGenesisAccepted),
-            Self::GENESIS_ACCEPTED_TO_ARTIFACTS_CONVERGED => {
-                Some(Self::GenesisAcceptedToArtifactsConverged)
-            }
-            Self::ARTIFACTS_CONVERGED_TO_READY => Some(Self::ArtifactsConvergedToReady),
-            Self::GENESIS_INTENT_PERSISTED_TO_QUARANTINED => {
-                Some(Self::GenesisIntentPersistedToQuarantined)
-            }
-            Self::REALM_ACCEPTED_TO_SUPERSEDED => Some(Self::RealmAcceptedToSuperseded),
-            Self::REALM_ACCEPTED_TO_QUARANTINED => Some(Self::RealmAcceptedToQuarantined),
-            Self::GOVERNANCE_RESULT_PINNED_TO_SUPERSEDED => {
-                Some(Self::GovernanceResultPinnedToSuperseded)
-            }
-            Self::GOVERNANCE_RESULT_PINNED_TO_QUARANTINED => {
-                Some(Self::GovernanceResultPinnedToQuarantined)
-            }
-            Self::EPOCH0_STATE_PERSISTED_TO_SUPERSEDED => {
-                Some(Self::Epoch0StatePersistedToSuperseded)
-            }
-            Self::EPOCH0_STATE_PERSISTED_TO_QUARANTINED => {
-                Some(Self::Epoch0StatePersistedToQuarantined)
-            }
-            Self::GENESIS_QUEUED_TO_REJECTED => Some(Self::GenesisQueuedToRejected),
-            Self::GENESIS_QUEUED_TO_SUPERSEDED => Some(Self::GenesisQueuedToSuperseded),
-            Self::GENESIS_QUEUED_TO_QUARANTINED => Some(Self::GenesisQueuedToQuarantined),
-            Self::GENESIS_ACCEPTED_TO_QUARANTINED => Some(Self::GenesisAcceptedToQuarantined),
-            Self::ARTIFACTS_CONVERGED_TO_QUARANTINED => Some(Self::ArtifactsConvergedToQuarantined),
-            Self::REJECTED_TO_REALM_ACCEPTED => Some(Self::RejectedToRealmAccepted),
-            Self::REJECTED_TO_SUPERSEDED => Some(Self::RejectedToSuperseded),
+            Self::ABSENT_TO_GENESIS_STAGED => Some(Self::AbsentToGenesisStaged),
+            Self::GENESIS_STAGED_TO_READY => Some(Self::GenesisStagedToReady),
+            Self::GENESIS_STAGED_TO_REJECTED => Some(Self::GenesisStagedToRejected),
+            Self::GENESIS_STAGED_TO_SUPERSEDED => Some(Self::GenesisStagedToSuperseded),
+            Self::GENESIS_STAGED_TO_QUARANTINED => Some(Self::GenesisStagedToQuarantined),
+            Self::REJECTED_TO_GENESIS_STAGED => Some(Self::RejectedToGenesisStaged),
             _ => None,
         }
     }
@@ -511,124 +264,34 @@ pub struct MlsCreatorBootstrapTransitionDescriptor {
 
 pub const MLS_CREATOR_BOOTSTRAP_TRANSITIONS: &[MlsCreatorBootstrapTransitionDescriptor] = &[
     MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::AbsentToGenesisIntentPersisted,
+        transition: MlsCreatorBootstrapTransition::AbsentToGenesisStaged,
         from_state: None,
-        to_state: MlsCreatorBootstrapState::GenesisIntentPersisted,
+        to_state: MlsCreatorBootstrapState::GenesisStaged,
     },
     MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GenesisIntentPersistedToGenesisIntentPersisted,
-        from_state: Some(MlsCreatorBootstrapState::GenesisIntentPersisted),
-        to_state: MlsCreatorBootstrapState::GenesisIntentPersisted,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GenesisIntentPersistedToRealmAccepted,
-        from_state: Some(MlsCreatorBootstrapState::GenesisIntentPersisted),
-        to_state: MlsCreatorBootstrapState::RealmAccepted,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GenesisIntentPersistedToSuperseded,
-        from_state: Some(MlsCreatorBootstrapState::GenesisIntentPersisted),
-        to_state: MlsCreatorBootstrapState::Superseded,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::RealmAcceptedToGovernanceResultPinned,
-        from_state: Some(MlsCreatorBootstrapState::RealmAccepted),
-        to_state: MlsCreatorBootstrapState::GovernanceResultPinned,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GovernanceResultPinnedToEpoch0StatePersisted,
-        from_state: Some(MlsCreatorBootstrapState::GovernanceResultPinned),
-        to_state: MlsCreatorBootstrapState::Epoch0StatePersisted,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::Epoch0StatePersistedToGenesisQueued,
-        from_state: Some(MlsCreatorBootstrapState::Epoch0StatePersisted),
-        to_state: MlsCreatorBootstrapState::GenesisQueued,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GenesisQueuedToGenesisAccepted,
-        from_state: Some(MlsCreatorBootstrapState::GenesisQueued),
-        to_state: MlsCreatorBootstrapState::GenesisAccepted,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GenesisAcceptedToArtifactsConverged,
-        from_state: Some(MlsCreatorBootstrapState::GenesisAccepted),
-        to_state: MlsCreatorBootstrapState::ArtifactsConverged,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::ArtifactsConvergedToReady,
-        from_state: Some(MlsCreatorBootstrapState::ArtifactsConverged),
+        transition: MlsCreatorBootstrapTransition::GenesisStagedToReady,
+        from_state: Some(MlsCreatorBootstrapState::GenesisStaged),
         to_state: MlsCreatorBootstrapState::Ready,
     },
     MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GenesisIntentPersistedToQuarantined,
-        from_state: Some(MlsCreatorBootstrapState::GenesisIntentPersisted),
-        to_state: MlsCreatorBootstrapState::Quarantined,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::RealmAcceptedToSuperseded,
-        from_state: Some(MlsCreatorBootstrapState::RealmAccepted),
-        to_state: MlsCreatorBootstrapState::Superseded,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::RealmAcceptedToQuarantined,
-        from_state: Some(MlsCreatorBootstrapState::RealmAccepted),
-        to_state: MlsCreatorBootstrapState::Quarantined,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GovernanceResultPinnedToSuperseded,
-        from_state: Some(MlsCreatorBootstrapState::GovernanceResultPinned),
-        to_state: MlsCreatorBootstrapState::Superseded,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GovernanceResultPinnedToQuarantined,
-        from_state: Some(MlsCreatorBootstrapState::GovernanceResultPinned),
-        to_state: MlsCreatorBootstrapState::Quarantined,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::Epoch0StatePersistedToSuperseded,
-        from_state: Some(MlsCreatorBootstrapState::Epoch0StatePersisted),
-        to_state: MlsCreatorBootstrapState::Superseded,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::Epoch0StatePersistedToQuarantined,
-        from_state: Some(MlsCreatorBootstrapState::Epoch0StatePersisted),
-        to_state: MlsCreatorBootstrapState::Quarantined,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GenesisQueuedToRejected,
-        from_state: Some(MlsCreatorBootstrapState::GenesisQueued),
+        transition: MlsCreatorBootstrapTransition::GenesisStagedToRejected,
+        from_state: Some(MlsCreatorBootstrapState::GenesisStaged),
         to_state: MlsCreatorBootstrapState::Rejected,
     },
     MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GenesisQueuedToSuperseded,
-        from_state: Some(MlsCreatorBootstrapState::GenesisQueued),
+        transition: MlsCreatorBootstrapTransition::GenesisStagedToSuperseded,
+        from_state: Some(MlsCreatorBootstrapState::GenesisStaged),
         to_state: MlsCreatorBootstrapState::Superseded,
     },
     MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GenesisQueuedToQuarantined,
-        from_state: Some(MlsCreatorBootstrapState::GenesisQueued),
+        transition: MlsCreatorBootstrapTransition::GenesisStagedToQuarantined,
+        from_state: Some(MlsCreatorBootstrapState::GenesisStaged),
         to_state: MlsCreatorBootstrapState::Quarantined,
     },
     MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::GenesisAcceptedToQuarantined,
-        from_state: Some(MlsCreatorBootstrapState::GenesisAccepted),
-        to_state: MlsCreatorBootstrapState::Quarantined,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::ArtifactsConvergedToQuarantined,
-        from_state: Some(MlsCreatorBootstrapState::ArtifactsConverged),
-        to_state: MlsCreatorBootstrapState::Quarantined,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::RejectedToRealmAccepted,
+        transition: MlsCreatorBootstrapTransition::RejectedToGenesisStaged,
         from_state: Some(MlsCreatorBootstrapState::Rejected),
-        to_state: MlsCreatorBootstrapState::RealmAccepted,
-    },
-    MlsCreatorBootstrapTransitionDescriptor {
-        transition: MlsCreatorBootstrapTransition::RejectedToSuperseded,
-        from_state: Some(MlsCreatorBootstrapState::Rejected),
-        to_state: MlsCreatorBootstrapState::Superseded,
+        to_state: MlsCreatorBootstrapState::GenesisStaged,
     },
 ];
 

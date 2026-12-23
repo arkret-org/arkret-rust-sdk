@@ -1,4 +1,4 @@
-//! Both exact-current branches enforce the same source revision and freshness bounds.
+//! Exact current revisions and branch-specific consent freshness bounds.
 
 use arkret_canonical::{Timestamp, format_timestamp_canonical};
 use arkret_models_collaboration::call_invitation::{
@@ -123,15 +123,26 @@ fn consent_current_revision_must_name_a_positive_position_in_the_bound_realm_cut
 }
 
 #[test]
-fn consent_current_time_window_includes_evaluation_but_excludes_expiration() {
+fn consent_current_time_window_obeys_clock_tolerance_and_exclusive_expiry() {
     let (request, original, now) = fixtures();
+    let mut signed_window = original.clone();
+    signed_window["expires_at"] = json!(format_timestamp_canonical(
+        now + SignedDuration::from_secs(60)
+    ));
+    let signed: ConsentCurrentReadResponseBody =
+        serde_json::from_value(signed_window.clone()).unwrap();
+    let human: HumanSelfConsentCurrentReadResponseBody =
+        serde_json::from_value(without_proof(signed_window)).unwrap();
+    assert!(signed.validate_for_request(&request, 0, now).is_ok());
+    assert!(human.validate_for_request(&request, now).is_err());
     for (evaluated_delta_ms, expires_delta_ms, valid, label) in [
         (0, 30_000, true, "starts now with full window"),
         (-1, 29_999, true, "already started and still valid"),
-        (1, 30_001, false, "not evaluated yet"),
+        (30_000, 60_000, true, "maximum permitted verifier skew"),
+        (30_001, 60_001, false, "beyond verifier skew"),
         (-1, 0, false, "expires exactly now"),
         (0, 0, false, "zero window"),
-        (0, 30_001, false, "overlong window"),
+        (0, 60_001, false, "overlong window"),
     ] {
         let mut value = original.clone();
         value["evaluated_at"] = json!(format_timestamp_canonical(

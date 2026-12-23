@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=276, reserved_not_emitted=5
+// Entries: reason_codes=275, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -309,7 +309,7 @@ pub enum ReasonCode {
     /// are keyed only by the content-bound Event.event_id.
     DeviceMessageIdConflict,
     /// The ak.self.events.command.submit.v1 Direct Conversation binding-integrity stage rejected
-    /// an ak.direct_conversation.bound Event because its issuer, pair key, authorization basis,
+    /// a first exact-pair ak.mls.commit Event because its issuer, pair key, authorization basis,
     /// Realm role, exact two-member set, main Strand, founding unit digest, or founding MLS
     /// references did not match accepted authoritative facts. The rejection occurs before result
     /// application, is atomic, and writes nothing; see contract-registry.json
@@ -743,12 +743,6 @@ pub enum ReasonCode {
     /// encrypted_response rejection. See zh/models/realm-and-space.md section 2.5.1,
     /// zh/models/calendar-event.md section 8.2 and zh/crypto-media/encryption-and-audit.md.
     MlsActivationRequired,
-    /// The proposed_group_genesis_binding differs from the signed Genesis binding, from the
-    /// winning concurrently accepted Genesis binding, or is supplied after an accepted Genesis
-    /// already exists. The losing caller MUST discard the proposal-bound proof, re-query without
-    /// a proposal against the winning immutable binding, and MUST NOT reuse the old query/cache
-    /// entry.
-    MlsGenesisBindingProposalMismatch,
     /// A decrypting media service token request, join, media admission, or capture Start found
     /// an applicable MLS coverage barrier unsatisfied: either an activated parent-scope chat MLS
     /// group has not yet covered its current key_access_revision, or (outside exact
@@ -1620,8 +1614,6 @@ impl ReasonCode {
     pub const MIMI_ROOM_STATE_INCOMPATIBLE: &'static str = "mimi_room_state_incompatible";
     pub const MLS_ACTIVATION_IRREVERSIBLE: &'static str = "mls_activation_irreversible";
     pub const MLS_ACTIVATION_REQUIRED: &'static str = "mls_activation_required";
-    pub const MLS_GENESIS_BINDING_PROPOSAL_MISMATCH: &'static str =
-        "mls_genesis_binding_proposal_mismatch";
     pub const MLS_GOVERNANCE_BINDING_STALE: &'static str = "mls_governance_binding_stale";
     pub const MODERATION_CONTROL_SPLIT: &'static str = "moderation_control_split";
     pub const MODERATION_STATE_CONFLICT: &'static str = "moderation_state_conflict";
@@ -1954,7 +1946,6 @@ impl ReasonCode {
             Self::MimiRoomStateIncompatible => Self::MIMI_ROOM_STATE_INCOMPATIBLE,
             Self::MlsActivationIrreversible => Self::MLS_ACTIVATION_IRREVERSIBLE,
             Self::MlsActivationRequired => Self::MLS_ACTIVATION_REQUIRED,
-            Self::MlsGenesisBindingProposalMismatch => Self::MLS_GENESIS_BINDING_PROPOSAL_MISMATCH,
             Self::MlsGovernanceBindingStale => Self::MLS_GOVERNANCE_BINDING_STALE,
             Self::ModerationControlSplit => Self::MODERATION_CONTROL_SPLIT,
             Self::ModerationStateConflict => Self::MODERATION_STATE_CONFLICT,
@@ -2292,7 +2283,6 @@ impl ReasonCode {
             Self::MIMI_ROOM_STATE_INCOMPATIBLE => Self::MimiRoomStateIncompatible,
             Self::MLS_ACTIVATION_IRREVERSIBLE => Self::MlsActivationIrreversible,
             Self::MLS_ACTIVATION_REQUIRED => Self::MlsActivationRequired,
-            Self::MLS_GENESIS_BINDING_PROPOSAL_MISMATCH => Self::MlsGenesisBindingProposalMismatch,
             Self::MLS_GOVERNANCE_BINDING_STALE => Self::MlsGovernanceBindingStale,
             Self::MODERATION_CONTROL_SPLIT => Self::ModerationControlSplit,
             Self::MODERATION_STATE_CONFLICT => Self::ModerationStateConflict,
@@ -3063,10 +3053,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_ACTIVATION_REQUIRED,
         applies_to: &["state_resolution"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::MLS_GENESIS_BINDING_PROPOSAL_MISMATCH,
-        applies_to: &["mls_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_GOVERNANCE_BINDING_STALE,

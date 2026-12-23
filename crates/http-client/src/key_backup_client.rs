@@ -45,10 +45,22 @@ impl KeyBackupClient {
         &self,
         record: &KeyBackup,
     ) -> Result<KeysBackupsReplaceResponseBody> {
-        let digest = arkret_canonical::canonical_sha256(record)?;
+        self.put_key_backup_unit(record, None).await
+    }
+    pub async fn put_key_backup_unit(
+        &self,
+        record: &KeyBackup,
+        initial_active_series_event: Option<arkret_wire::Event>,
+    ) -> Result<KeysBackupsReplaceResponseBody> {
+        let digest = arkret_canonical::canonical_sha256(&(record, &initial_active_series_event))?;
         let idempotency_key = format!("arkret-key-backup-{}", digest.trim_start_matches("sha256:"));
         self.client
-            .put_key_backup(&record.backup_id, record, &idempotency_key)
+            .put_key_backup_unit(
+                &record.backup_id,
+                record,
+                initial_active_series_event,
+                &idempotency_key,
+            )
             .await
     }
 

@@ -165,6 +165,7 @@ pub enum RealmBootstrapIdSource {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RealmBootstrapCondition {
     DeclaredPlaintextServiceVisibility,
+    InitialDefaultStrandPresent,
     MainStrandInOrdinaryRealm,
     SubjectIsGenesisActorAndMembershipIsJoin,
     SubjectIsPeerParticipantAndMembershipIsJoin,
@@ -177,6 +178,7 @@ pub enum RealmBootstrapExpectedCommitId {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RealmBootstrapSlotDescriptor {
+    pub pair_group: Option<&'static str>,
     pub event_kind: &'static str,
     pub presence: RealmBootstrapPresence,
     pub id_source: Option<RealmBootstrapIdSource>,
@@ -195,6 +197,7 @@ pub struct RealmBootstrapProfileDescriptor {
 
 const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = &[
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::REALM_CREATE,
         presence: RealmBootstrapPresence::Required,
         id_source: Some(RealmBootstrapIdSource::EventDerived),
@@ -202,6 +205,7 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::REALM_PROFILE,
         presence: RealmBootstrapPresence::Required,
         id_source: None,
@@ -209,6 +213,7 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::REALM_POLICY_BUNDLE,
         presence: RealmBootstrapPresence::Required,
         id_source: None,
@@ -216,6 +221,7 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::REALM_JOIN_RULE,
         presence: RealmBootstrapPresence::Required,
         id_source: None,
@@ -223,6 +229,7 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::REALM_HISTORY_ACCESS,
         presence: RealmBootstrapPresence::Required,
         id_source: None,
@@ -230,6 +237,7 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::REALM_DISCOVERY,
         presence: RealmBootstrapPresence::Required,
         id_source: None,
@@ -237,6 +245,7 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::REALM_ALIAS,
         presence: RealmBootstrapPresence::Optional,
         id_source: None,
@@ -244,6 +253,7 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::REALM_PLAINTEXT_VISIBLE_SERVICES,
         presence: RealmBootstrapPresence::Conditional,
         id_source: None,
@@ -251,16 +261,42 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::MEMBER_STATE,
         presence: RealmBootstrapPresence::Required,
         id_source: None,
         condition: Some(RealmBootstrapCondition::SubjectIsGenesisActorAndMembershipIsJoin),
         expected_commit_id: Some(RealmBootstrapExpectedCommitId::Null),
     },
+    RealmBootstrapSlotDescriptor {
+        pair_group: Some("initial_default_strand"),
+        event_kind: event_kind_str::STRAND_CREATE,
+        presence: RealmBootstrapPresence::Optional,
+        id_source: Some(RealmBootstrapIdSource::EventDerived),
+        condition: None,
+        expected_commit_id: None,
+    },
+    RealmBootstrapSlotDescriptor {
+        pair_group: Some("initial_default_strand"),
+        event_kind: event_kind_str::REALM_DEFAULT_STRAND_SET,
+        presence: RealmBootstrapPresence::Conditional,
+        id_source: None,
+        condition: Some(RealmBootstrapCondition::InitialDefaultStrandPresent),
+        expected_commit_id: None,
+    },
+    RealmBootstrapSlotDescriptor {
+        pair_group: None,
+        event_kind: event_kind_str::MLS_GENESIS,
+        presence: RealmBootstrapPresence::Optional,
+        id_source: None,
+        condition: None,
+        expected_commit_id: None,
+    },
 ];
 
 const DIRECT_CONVERSATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = &[
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::REALM_CREATE,
         presence: RealmBootstrapPresence::Required,
         id_source: Some(RealmBootstrapIdSource::EventDerived),
@@ -268,6 +304,7 @@ const DIRECT_CONVERSATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = &[
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::MEMBER_STATE,
         presence: RealmBootstrapPresence::Required,
         id_source: None,
@@ -275,6 +312,7 @@ const DIRECT_CONVERSATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = &[
         expected_commit_id: Some(RealmBootstrapExpectedCommitId::Null),
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::MEMBER_STATE,
         presence: RealmBootstrapPresence::Required,
         id_source: None,
@@ -282,6 +320,7 @@ const DIRECT_CONVERSATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = &[
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
+        pair_group: None,
         event_kind: event_kind_str::STRAND_CREATE,
         presence: RealmBootstrapPresence::Required,
         id_source: Some(RealmBootstrapIdSource::EventDerived),
@@ -424,6 +463,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::PeerKeysKeypackageClaimReadResolveV1,
             ServiceOperationId::PeerKeysReadLookupV1,
             ServiceOperationId::PeerSignalCommandRelayV1,
+            ServiceOperationId::PeerMlsFirstLeafCommandReconcileV1,
             ServiceOperationId::PeerMlsRecoveryScopeCommandReconcileV1,
             ServiceOperationId::PeerMlsClaimFinalityReadResolveV1,
             ServiceOperationId::PeerMlsJoinFinalityReadResolveV1,
@@ -489,6 +529,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
             ServiceOperationId::SelfMlsRemovalTargetReadResolveV1,
             ServiceOperationId::SelfMlsRosterAuthorityReadResolveV1,
+            ServiceOperationId::SelfMlsFirstLeafCommandReconcileV1,
             ServiceOperationId::SelfMlsRecoveryScopeCommandReconcileV1,
         ],
     },
@@ -583,7 +624,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::SelfKeysBackupCommandEraseV1,
             ServiceOperationId::SelfMlsContentRecoveryResourceGetV1,
             ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1,
-            ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1,
             ServiceOperationId::GateStationEndpointReconfirmationCommandExchangeV1,
         ],
     },

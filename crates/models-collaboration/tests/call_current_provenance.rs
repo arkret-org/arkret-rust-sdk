@@ -81,6 +81,7 @@ fn complete_roster_replaces_join_and_retains_empty_last_source() {
             .to_string(),
         source_commit: left.clone(),
         value: CallRosterDelta::Leave {
+            end_if_empty: Some(true),
             actor_id: participant_actor("ak:did_core:web:station.example"),
             endpoint: arkret_wire::EndpointId::Device {
                 device_id: "ak:device:01964137-0000-7000-8000-000000000001"
@@ -183,6 +184,7 @@ fn roster_keeps_same_principal_at_different_stations_separate() {
                 .to_string(),
             source_commit: left,
             value: CallRosterDelta::Leave {
+                end_if_empty: None,
                 actor_id: participant_actor("ak:did_core:web:station.example"),
                 endpoint: arkret_wire::EndpointId::Device {
                     device_id: "ak:device:01964137-0000-7000-8000-000000000001"

@@ -344,7 +344,6 @@ event_payload_accessors! {
         event_spec::SchemaDefine => (as_schema_define, SchemaDefineStatePayload, SchemaDefineStatePayload::validate),
     }
     extension {
-        event_spec::DirectConversationBound => (as_direct_conversation_bound, DirectConversationBoundPayload, DirectConversationBoundPayload::validate_shape),
         event_spec::RealmPreviewPolicy => (as_realm_preview_policy, PreviewPolicyPayload),
         event_spec::RealmSearchPolicy => (as_realm_search_policy, SearchPolicy),
         event_spec::RealmDefaultStrandSet => (as_realm_set_default_strand, RealmSetDefaultStrandPayload),

@@ -480,16 +480,6 @@ impl DirectConversationClientLocalBlocker {
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DirectConversationPeerMlsAdmission {
-    Missing,
-    Pending,
-    Durable,
-    RepairRequired,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
 #[expect(
@@ -513,10 +503,6 @@ pub enum DirectConversationResolveResponseBody {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[serde(rename = "group_state_event_id")]
         group_state_ref: Option<EventId>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[serde(rename = "initial_exact_pair_group_state_event_id")]
-        initial_exact_pair_group_state_ref: Option<EventId>,
-        peer_mls_admission: DirectConversationPeerMlsAdmission,
     },
     Found {
         coordinates: DirectConversationCoordinates,
@@ -538,21 +524,6 @@ pub enum DirectConversationResolveResponseBody {
 }
 
 impl DirectConversationResolveResponseBody {
-    /// Section 7.2 provisional history send ends when the peer's Welcome is
-    /// durable. Exact-pair founding completion permits only a binding
-    /// endorsement, even though the resolver still reports `provisional`.
-    #[must_use]
-    pub fn provisional_history_send_allowed(&self) -> bool {
-        matches!(
-            self,
-            Self::Provisional {
-                group_state_ref: Some(_),
-                peer_mls_admission,
-                ..
-            } if *peer_mls_admission != DirectConversationPeerMlsAdmission::Durable
-        )
-    }
-
     #[must_use]
     pub fn coordinates(&self) -> Option<&DirectConversationCoordinates> {
         match self {
@@ -566,21 +537,14 @@ impl DirectConversationResolveResponseBody {
     pub fn validate_shape(&self) -> Result<()> {
         if let Self::Provisional {
             authorization_basis,
-            group_state_ref,
-            initial_exact_pair_group_state_ref,
-            peer_mls_admission,
+            coordinates,
             ..
         } = self
         {
             authorization_basis.validate_shape()?;
-            if (initial_exact_pair_group_state_ref.is_some() && group_state_ref.is_none())
-                || (matches!(
-                    peer_mls_admission,
-                    DirectConversationPeerMlsAdmission::Durable
-                ) && initial_exact_pair_group_state_ref.is_none())
-            {
+            if coordinates.binding_event_ref.is_some() {
                 return Err(WireError::Protocol(
-                    "provisional admission omits its accepted group state".into(),
+                    "provisional group already has a binding".into(),
                 ));
             }
         }
@@ -611,7 +575,7 @@ mod resolve_material_tests {
             "pair_key":format!("sha256:{}", "ab".repeat(32)),
             "realm_id":"ak:realm:ASOv-EoZPg5yuM1Pv__u1K8vD3Q9342GxwoWmkKwjqOn",
             "main_strand_id":"ak:strand:AcoR1oH31En1_7UqsmGtCAr0ByQ_638Axv43HIC06sGg"
-        }, "authorization_basis":basis, "peer_mls_admission":"missing"});
+        }, "authorization_basis":basis});
         let outcome: DirectConversationResolveResponseBody =
             serde_json::from_value(value.clone()).unwrap();
         outcome.validate_shape().unwrap();
@@ -623,33 +587,5 @@ mod resolve_material_tests {
         value["authorization_basis"] = json!({"kind":"agent_controller", "event_refs":[]});
         let outcome: DirectConversationResolveResponseBody = serde_json::from_value(value).unwrap();
         assert!(outcome.validate_shape().is_err());
-    }
-
-    #[test]
-    fn provisional_application_authority_exits_before_the_first_binding() {
-        let mut value = json!({"state":"provisional", "coordinates":{
-            "pair_key":format!("sha256:{}", "ab".repeat(32)),
-            "realm_id":"ak:realm:ASOv-EoZPg5yuM1Pv__u1K8vD3Q9342GxwoWmkKwjqOn",
-            "main_strand_id":"ak:strand:AcoR1oH31En1_7UqsmGtCAr0ByQ_638Axv43HIC06sGg"
-        }, "authorization_basis":{"kind":"agent_controller", "event_refs":[
-            "ak:event:AWgGCEbMHnelRQfzqg1C_onV9Ej_FdpdAZyM_JoFgAd3",
-            "ak:event:ASOv-EoZPg5yuM1Pv__u1K8vD3Q9342GxwoWmkKwjqOn"
-        ]}, "peer_mls_admission":"missing"});
-        let parse =
-            |value| serde_json::from_value::<DirectConversationResolveResponseBody>(value).unwrap();
-        assert!(!parse(value.clone()).provisional_history_send_allowed());
-        value["group_state_event_id"] =
-            json!("ak:event:AWgGCEbMHnelRQfzqg1C_onV9Ej_FdpdAZyM_JoFgAd3");
-        for admission in ["missing", "pending", "repair_required"] {
-            value["peer_mls_admission"] = json!(admission);
-            let outcome = parse(value.clone());
-            outcome.validate_shape().unwrap();
-            assert!(outcome.provisional_history_send_allowed());
-        }
-        value["peer_mls_admission"] = json!("durable");
-        value["initial_exact_pair_group_state_event_id"] = value["group_state_event_id"].clone();
-        let outcome = parse(value);
-        outcome.validate_shape().unwrap();
-        assert!(!outcome.provisional_history_send_allowed());
     }
 }

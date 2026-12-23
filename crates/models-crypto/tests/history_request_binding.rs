@@ -104,7 +104,7 @@ fn request_window_is_exact_and_does_not_treat_old_history_cut_as_authorization_t
     assert!(request.validate_at(created, request.expires_at).is_err());
     assert!(
         request
-            .validate_at(created, created - SignedDuration::from_millis(1))
+            .validate_at(created, created - SignedDuration::from_millis(60_001))
             .is_err()
     );
     assert!(

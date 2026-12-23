@@ -213,6 +213,7 @@ pub fn direct_conversation_main_strand_create_payload(
     strand.state = Some(ObjectState::Active);
     strand.created_at = created_at;
     StrandCreatePayload {
+        initial_placement: None,
         object: strand,
         participant_authority_digest: None,
         audience_revision: None,

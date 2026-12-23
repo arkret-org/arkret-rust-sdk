@@ -113,6 +113,16 @@ fn signed_digest_cannot_substitute_for_the_original_ciphertext() {
 }
 
 #[test]
+fn accepted_policy_allows_presealing_a_scheduled_root_recipient() {
+    let (backup, mut policy, now) = fixture();
+    let mut value = serde_json::to_value(&policy).unwrap();
+    value["methods"][0]["keys"][0]["backup_hpke"]["not_before"] =
+        json!(timestamp(now + SignedDuration::from_hours(1)));
+    policy = serde_json::from_value(value).unwrap();
+    backup.validate_recovery_recipient(&policy, now).unwrap();
+}
+
+#[test]
 fn signing_keys_expired_revoked_and_ambiguous_agreements_cannot_receive_new_roots() {
     let (backup, policy, now) = fixture();
     let original = serde_json::to_value(&policy).unwrap();
@@ -120,7 +130,6 @@ fn signing_keys_expired_revoked_and_ambiguous_agreements_cannot_receive_new_root
         "signing_key",
         "revoked",
         "expired",
-        "future",
         "duplicate",
         "suite",
         "policy_expired",
@@ -135,10 +144,6 @@ fn signing_keys_expired_revoked_and_ambiguous_agreements_cannot_receive_new_root
             }
             "revoked" => key["backup_hpke"]["revoked_at"] = json!(timestamp(now)),
             "expired" => key["backup_hpke"]["expires_at"] = json!(timestamp(now)),
-            "future" => {
-                key["backup_hpke"]["not_before"] =
-                    json!(timestamp(now + SignedDuration::from_millis(1)))
-            }
             "duplicate" => {
                 let duplicate = key.clone();
                 wrong["methods"][0]["keys"]

@@ -8,7 +8,6 @@
 // Input: schemas/content-encryption.schema.json
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/detached-object-signature.schema.json
-// Input: schemas/key-backup-active-series.schema.json
 // Input: schemas/key-backup-unlock-proof.schema.json
 // Input: schemas/key-backup.schema.json
 // Input: schemas/keys-operations.schema.json

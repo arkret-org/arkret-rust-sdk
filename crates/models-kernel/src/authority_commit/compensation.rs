@@ -151,7 +151,7 @@ pub struct MembershipCompensationOpening {
     #[serde(rename = "join_commit_id")]
     pub join_commit_ref: StreamCommitId,
     pub member_event: Event,
-    pub mls_join_admission_receipt: arkret_wire::MlsJoinAdmissionReceipt,
+    pub mls_join_keypackage_grant: arkret_wire::MlsJoinKeypackageGrant,
     pub compensation_submission: MembershipCompensationUnitSubmission,
 }
 
@@ -171,29 +171,21 @@ impl MembershipCompensationOpening {
             .membership_compensation_evidence
             .mls_join_timeout_compensation;
         let reduction = &unit.event_submission.event;
-        let reservation = &self.mls_join_admission_receipt.reservation;
+        let grant = &self.mls_join_keypackage_grant;
         let mut admission = EventAdmissionSubmission::new(self.member_event.clone());
-        admission.mls_join_admission_receipt =
-            Some(Box::new(self.mls_join_admission_receipt.clone()));
-        // An opening commits to the original receipt and execution, not a
+        admission.mls_join_keypackage_grant =
+            Some(Box::new(self.mls_join_keypackage_grant.clone()));
+        // An opening commits to the original grant and execution, not a
         // private escrow submission. It never contains the post-join claim.
         admission.validate()?;
-        if reservation.post_join_claim_max_count != Some(1)
-            || self
-                .mls_join_admission_receipt
-                .commitment
-                .claim_attestation
-                .is_some()
-            || reservation.timeout_authorization.is_none()
-            || reservation.target.actor_id != self.member_event.actor_id
-            || comp.governance_generation < reservation.governance_generation
+        if grant.target.actor_id != self.member_event.actor_id
             || comp.join_commit_id != self.join_commit_ref
-            || Some(&reservation.realm_id) != self.member_event.scope_ref.as_realm_scope()
+            || Some(&grant.realm_id) != self.member_event.scope_ref.as_realm_scope()
             || reduction.actor_id != self.member_event.actor_id
             || reduction.scope_ref != self.member_event.scope_ref
             || reduction.payload.get("member_actor_id")
-                != Some(&serde_json::to_value(&reservation.target.actor_id)?)
-            || comp.checked_at < reservation.expires_at
+                != Some(&serde_json::to_value(&grant.target.actor_id)?)
+            || comp.checked_at < grant.expires_at
         {
             return Err(WireError::Protocol(
                 "compensation differs from its original admission or timeout evidence".into(),

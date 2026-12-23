@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=195
+// Entries: registered=196
 
 use serde::{Deserialize, Serialize};
 
@@ -81,6 +81,7 @@ pub enum ServiceOperationId {
     PeerMimiStrandCommandNotifyV1,
     PeerMimiStrandCommandUpdateV1,
     PeerMlsClaimFinalityReadResolveV1,
+    PeerMlsFirstLeafCommandReconcileV1,
     PeerMlsGroupStateMaterialReadResolveV1,
     PeerMlsJoinFinalityReadResolveV1,
     PeerMlsRecoveryScopeCommandReconcileV1,
@@ -173,8 +174,8 @@ pub enum ServiceOperationId {
     SelfKeysReadLookupV1,
     SelfMediaServiceBindingReadResolveV1,
     SelfMlsContentRecoveryResourceGetV1,
+    SelfMlsFirstLeafCommandReconcileV1,
     SelfMlsGroupStateMaterialReadResolveV1,
-    SelfMlsJoinReceiptCommandIssueV1,
     SelfMlsRecoveryScopeCommandReconcileV1,
     SelfMlsRemovalTargetReadResolveV1,
     SelfMlsRosterAuthorityReadResolveV1,
@@ -279,6 +280,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_MIMI_STRAND_COMMAND_NOTIFY_V1,
     ServiceOperationId::PEER_MIMI_STRAND_COMMAND_UPDATE_V1,
     ServiceOperationId::PEER_MLS_CLAIM_FINALITY_READ_RESOLVE_V1,
+    ServiceOperationId::PEER_MLS_FIRST_LEAF_COMMAND_RECONCILE_V1,
     ServiceOperationId::PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1,
     ServiceOperationId::PEER_MLS_JOIN_FINALITY_READ_RESOLVE_V1,
     ServiceOperationId::PEER_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1,
@@ -371,8 +373,8 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_KEYS_READ_LOOKUP_V1,
     ServiceOperationId::SELF_MEDIA_SERVICE_BINDING_READ_RESOLVE_V1,
     ServiceOperationId::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1,
+    ServiceOperationId::SELF_MLS_FIRST_LEAF_COMMAND_RECONCILE_V1,
     ServiceOperationId::SELF_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1,
-    ServiceOperationId::SELF_MLS_JOIN_RECEIPT_COMMAND_ISSUE_V1,
     ServiceOperationId::SELF_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1,
     ServiceOperationId::SELF_MLS_REMOVAL_TARGET_READ_RESOLVE_V1,
     ServiceOperationId::SELF_MLS_ROSTER_AUTHORITY_READ_RESOLVE_V1,
@@ -515,6 +517,7 @@ impl ServiceOperationId {
         Self::PeerMimiStrandCommandNotifyV1,
         Self::PeerMimiStrandCommandUpdateV1,
         Self::PeerMlsClaimFinalityReadResolveV1,
+        Self::PeerMlsFirstLeafCommandReconcileV1,
         Self::PeerMlsGroupStateMaterialReadResolveV1,
         Self::PeerMlsJoinFinalityReadResolveV1,
         Self::PeerMlsRecoveryScopeCommandReconcileV1,
@@ -607,8 +610,8 @@ impl ServiceOperationId {
         Self::SelfKeysReadLookupV1,
         Self::SelfMediaServiceBindingReadResolveV1,
         Self::SelfMlsContentRecoveryResourceGetV1,
+        Self::SelfMlsFirstLeafCommandReconcileV1,
         Self::SelfMlsGroupStateMaterialReadResolveV1,
-        Self::SelfMlsJoinReceiptCommandIssueV1,
         Self::SelfMlsRecoveryScopeCommandReconcileV1,
         Self::SelfMlsRemovalTargetReadResolveV1,
         Self::SelfMlsRosterAuthorityReadResolveV1,
@@ -772,6 +775,8 @@ impl ServiceOperationId {
         "ak.peer.mimi.strand.command.update.v1";
     pub const PEER_MLS_CLAIM_FINALITY_READ_RESOLVE_V1: &'static str =
         "ak.peer.mls.claim_finality.read.resolve.v1";
+    pub const PEER_MLS_FIRST_LEAF_COMMAND_RECONCILE_V1: &'static str =
+        "ak.peer.mls.first_leaf.command.reconcile.v1";
     pub const PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1: &'static str =
         "ak.peer.mls.group_state_material.read.resolve.v1";
     pub const PEER_MLS_JOIN_FINALITY_READ_RESOLVE_V1: &'static str =
@@ -930,10 +935,10 @@ impl ServiceOperationId {
         "ak.self.media_service_binding.read.resolve.v1";
     pub const SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1: &'static str =
         "ak.self.mls.content_recovery.resource.get.v1";
+    pub const SELF_MLS_FIRST_LEAF_COMMAND_RECONCILE_V1: &'static str =
+        "ak.self.mls.first_leaf.command.reconcile.v1";
     pub const SELF_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1: &'static str =
         "ak.self.mls.group_state_material.read.resolve.v1";
-    pub const SELF_MLS_JOIN_RECEIPT_COMMAND_ISSUE_V1: &'static str =
-        "ak.self.mls.join_receipt.command.issue.v1";
     pub const SELF_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1: &'static str =
         "ak.self.mls.recovery_scope.command.reconcile.v1";
     pub const SELF_MLS_REMOVAL_TARGET_READ_RESOLVE_V1: &'static str =
@@ -1122,6 +1127,9 @@ impl ServiceOperationId {
             Self::PeerMlsClaimFinalityReadResolveV1 => {
                 Self::PEER_MLS_CLAIM_FINALITY_READ_RESOLVE_V1
             }
+            Self::PeerMlsFirstLeafCommandReconcileV1 => {
+                Self::PEER_MLS_FIRST_LEAF_COMMAND_RECONCILE_V1
+            }
             Self::PeerMlsGroupStateMaterialReadResolveV1 => {
                 Self::PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1
             }
@@ -1290,10 +1298,12 @@ impl ServiceOperationId {
             Self::SelfMlsContentRecoveryResourceGetV1 => {
                 Self::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1
             }
+            Self::SelfMlsFirstLeafCommandReconcileV1 => {
+                Self::SELF_MLS_FIRST_LEAF_COMMAND_RECONCILE_V1
+            }
             Self::SelfMlsGroupStateMaterialReadResolveV1 => {
                 Self::SELF_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1
             }
-            Self::SelfMlsJoinReceiptCommandIssueV1 => Self::SELF_MLS_JOIN_RECEIPT_COMMAND_ISSUE_V1,
             Self::SelfMlsRecoveryScopeCommandReconcileV1 => {
                 Self::SELF_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1
             }
@@ -1508,6 +1518,9 @@ impl ServiceOperationId {
             Self::PEER_MLS_CLAIM_FINALITY_READ_RESOLVE_V1 => {
                 Some(Self::PeerMlsClaimFinalityReadResolveV1)
             }
+            Self::PEER_MLS_FIRST_LEAF_COMMAND_RECONCILE_V1 => {
+                Some(Self::PeerMlsFirstLeafCommandReconcileV1)
+            }
             Self::PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1 => {
                 Some(Self::PeerMlsGroupStateMaterialReadResolveV1)
             }
@@ -1700,11 +1713,11 @@ impl ServiceOperationId {
             Self::SELF_MLS_CONTENT_RECOVERY_RESOURCE_GET_V1 => {
                 Some(Self::SelfMlsContentRecoveryResourceGetV1)
             }
+            Self::SELF_MLS_FIRST_LEAF_COMMAND_RECONCILE_V1 => {
+                Some(Self::SelfMlsFirstLeafCommandReconcileV1)
+            }
             Self::SELF_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1 => {
                 Some(Self::SelfMlsGroupStateMaterialReadResolveV1)
-            }
-            Self::SELF_MLS_JOIN_RECEIPT_COMMAND_ISSUE_V1 => {
-                Some(Self::SelfMlsJoinReceiptCommandIssueV1)
             }
             Self::SELF_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1 => {
                 Some(Self::SelfMlsRecoveryScopeCommandReconcileV1)
@@ -3267,6 +3280,30 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/keypackage-operations.schema.json#/$defs/mls_claim_finality_response_body",
         ),
         durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::PeerMlsFirstLeafCommandReconcileV1,
+        http_method: "POST",
+        http_path: "/_arkret/peer/mls/first-leaves/reconcile",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("canonical_hash"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/mls_first_leaf_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/mls_first_leaf",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some(concat!(
+                "No Event or StreamCommit. The governor retains the original private consent for one ",
+                "current member endpoint until expiration or acceptance.",
+            )),
+        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::PeerMlsGroupStateMaterialReadResolveV1,
@@ -4971,6 +5008,30 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfMlsFirstLeafCommandReconcileV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/mls/first-leaves/reconcile",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("canonical_hash"),
+        retry_safe: Some(true),
+        request_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/mls_first_leaf_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/keypackage-operations.schema.json#/$defs/mls_first_leaf",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some(concat!(
+                "No Event or StreamCommit. The governor retains the original private consent for one ",
+                "current member endpoint until expiration or acceptance.",
+            )),
+        }),
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfMlsGroupStateMaterialReadResolveV1,
         http_method: "POST",
         http_path: "/_arkret/self/mls/group-state-material/resolve",
@@ -4986,27 +5047,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialResponseBody",
         ),
         durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfMlsJoinReceiptCommandIssueV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/mls/join-receipts/issue",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "typed_response",
-        idempotency_mechanism: Some("object_id"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/keypackage-operations.schema.json#/$defs/mls_join_receipt_issue_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/keypackage-operations.schema.json#/$defs/mls_join_receipt_issue_response_body",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-        }),
     },
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfMlsRecoveryScopeCommandReconcileV1,
@@ -5365,6 +5405,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             target: Some(DurableEventTarget::Static(&[
                 "ak.realm.create",
                 "ak.strand.create",
+                "ak.sidecar.context.attach",
+                "ak.mls.genesis",
+                "ak.sidecar.audience.confirm",
+                "ak.sidecar.permission.set",
             ])),
             rationale: None,
         }),

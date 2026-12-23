@@ -182,14 +182,22 @@ impl Client {
     pub fn agent_runtime_target(
         station: &arkret_models_discovery::StationConnectionBinding,
         receipt: &AgentProvisionComplete,
+        key_id: arkret_wire::AgentKeyId,
+        controller_device_generation: u64,
+        proposed_key_scope: arkret_models_collaboration::events_payloads::agent::AgentKeyScope,
     ) -> Result<AgentRuntimeTargetConfig> {
-        let target = AgentRuntimeTargetConfig::from_provision(receipt)?;
+        let target = AgentRuntimeTargetConfig::from_provision(
+            receipt,
+            key_id,
+            controller_device_generation,
+            proposed_key_scope,
+        )?;
         require_agent_station(&url::Url::parse(&station.base_url)?, station, &target)?;
         Ok(target)
     }
 
     /// Verify the compact self projection in the current holder-bound Agent
-    /// session. The Station pin and five-field target must already be trusted;
+    /// session. The Station pin and enrollment target must already be trusted;
     /// the connection cannot establish either one. The caller must discard any
     /// result if the credential epoch changed before durable installation.
     pub async fn verified_agent_runtime_self(
@@ -255,7 +263,15 @@ impl Client {
             &station_key,
         )
         .map_err(runtime_invalid)?;
-        verify_runtime_authorization(&view, connection, local_key, granted_actions, pins, now)?;
+        verify_runtime_authorization(
+            &view,
+            target,
+            connection,
+            local_key,
+            granted_actions,
+            pins,
+            now,
+        )?;
         Ok(view)
     }
 
@@ -336,12 +352,16 @@ impl Client {
         &self,
         request: &VerifiedSubmission<SidecarEnsureJournalEntry>,
     ) -> Result<SidecarEnsureResponseBody> {
-        self.send_operation_with_options(
-            Operation::SelfSidecarCommandEnsureV1,
-            &request.http_body(),
-            &crate::ClientRequestOptions::new().idempotency_key(request.idempotency_key().as_str()),
-        )
-        .await
+        let outcome: SidecarEnsureResponseBody = self
+            .send_operation_with_options(
+                Operation::SelfSidecarCommandEnsureV1,
+                request.http_body(),
+                &crate::ClientRequestOptions::new()
+                    .idempotency_key(request.idempotency_key().as_str()),
+            )
+            .await?;
+        outcome.validate_for_request(request)?;
+        Ok(outcome)
     }
 
     /// `GET /_arkret/self/sidecars/{realm_id}`
@@ -412,6 +432,7 @@ fn runtime_invalid(error: impl std::fmt::Display) -> Error {
 
 fn verify_runtime_authorization(
     view: &AgentRuntimeSelfView,
+    target: &AgentRuntimeTargetConfig,
     connection: &AgentRuntimeConnectionConfig,
     local_key: &[u8; 32],
     granted_actions: &[String],
@@ -461,6 +482,9 @@ fn verify_runtime_authorization(
         || event.authorization_ref.as_deref() != Some(realm.event_id().as_str())
         || issuer.account_id != *owner
         || issuer.device_id != leaf.issuer_device_id
+        || target.controller_device_generation != leaf.device_generation
+        || target.proposed_key_scope != payload.agent_key_scope
+        || target.key_id.as_str() != payload.key_id.as_str()
         || payload.accountable_principal_id != owner.principal_id
         || payload.agent_id != connection.agent_account_id.principal_id
         || payload.verification_method != connection.verification_method
@@ -711,8 +735,12 @@ mod tests {
             "controller_account_id": {"principal_id":"ak:did_core:web:owner.example","station_id":station_id},
             "principal_control_realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5"
         });
-        let target: AgentRuntimeTargetConfig = serde_json::from_value(target_json.clone()).unwrap();
         let mut delivery = target_json.clone();
+        let mut target_json = target_json;
+        target_json["key_id"] = json!("runtime");
+        target_json["controller_device_generation"] = json!(1);
+        target_json["proposed_key_scope"] = json!({"actions":["ak.message.create"],"resources":[]});
+        let target: AgentRuntimeTargetConfig = serde_json::from_value(target_json.clone()).unwrap();
         delivery["verification_method"] = json!(format!("did:key:{agent}#runtime"));
         delivery["authorized_event_id"] =
             json!("ak:event:ARTzU1T6HTPffn8VGBicK6XWx4KIC4PXvv0NX-EMSj4G");

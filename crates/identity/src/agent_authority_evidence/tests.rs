@@ -282,6 +282,9 @@ fn runtime_connection_preserves_authorization_across_pause_and_resume() {
         agent_account_id: serde_json::from_value(auth["actor_id"]["account_id"].clone()).unwrap(),
         controller_account_id: key.controller_account_id.clone(),
         principal_control_realm_id: key.principal_control_realm_id.clone(),
+        key_id: serde_json::from_value(auth["payload"]["key_id"].clone()).unwrap(),
+        controller_device_generation: 1,
+        proposed_key_scope: key.requested_scope.clone(),
     };
     let initial = target.connection(&key).unwrap().unwrap();
     assert_eq!(initial.authority_commit_id, key.control_commit_id);

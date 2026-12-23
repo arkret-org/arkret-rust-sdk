@@ -37,7 +37,7 @@ mod error;
 mod key_backup_client;
 pub mod mimi_directory;
 mod mls_join_delegation;
-pub use mls_join_delegation::submit_reserved_membership;
+pub use mls_join_delegation::submit_membership_with_grant;
 pub mod own_station_device_results;
 pub mod own_station_results;
 mod request;

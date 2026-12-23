@@ -12,6 +12,20 @@ pub struct BackupRecoveryRecipient<'a> {
 
 impl BackupRecoveryRecipient<'_> {
     pub fn validate(&self, policy: &RecoveryPolicy, evaluated_at: Timestamp) -> Result<()> {
+        self.validate_at(policy, evaluated_at, false)
+    }
+
+    /// Check a write-only deposit. Scheduled keys may receive ciphertext before activation.
+    pub fn validate_deposit(&self, policy: &RecoveryPolicy, evaluated_at: Timestamp) -> Result<()> {
+        self.validate_at(policy, evaluated_at, true)
+    }
+
+    fn validate_at(
+        &self,
+        policy: &RecoveryPolicy,
+        evaluated_at: Timestamp,
+        scheduled: bool,
+    ) -> Result<()> {
         policy.validate_shape()?;
         let mismatch = |message: &str| WireError::ProtocolCode {
             code: arkret_wire::ErrorCode::RecoveryPolicyMismatch,
@@ -49,20 +63,26 @@ impl BackupRecoveryRecipient<'_> {
                 _ => None,
             })
             .flatten()
-            .map(|key| &key.backup_hpke)
-            .filter(|entry| entry.key_agreement_ref.as_str() == recipient);
-        let agreement = matches
+            .filter(|entry| entry.backup_hpke.key_agreement_ref.as_str() == recipient);
+        let key = matches
             .next()
             .ok_or_else(|| mismatch("backup recipient is not an inline backup HPKE agreement"))?;
+        let agreement = &key.backup_hpke;
+        let start = agreement.not_before.max(key.not_before);
+        let end = agreement.expires_at.min(key.expires_at);
         if matches.next().is_some()
+            || key.revoked_at.is_some()
+            || start >= end
+            || policy.expires_at.is_some_and(|expiry| expiry <= start)
             || agreement.r#use != RecoveryKeyAgreementUse::BackupHpke
             || agreement.revoked_at.is_some()
-            || (agreement.not_before > evaluated_at
+            || (!scheduled
+                && start > evaluated_at
                 && (!immediate
-                    || agreement.not_before != policy.issued_at
+                    || start != policy.issued_at
                     || !arkret_wire::ProtocolTimeToleranceScenario::RecoveryKey
-                        .accepts_at(agreement.not_before, evaluated_at)))
-            || agreement.expires_at <= evaluated_at
+                        .accepts_at(start, evaluated_at)))
+            || end <= evaluated_at
         {
             return Err(mismatch(
                 "backup recipient is ambiguous or not currently usable",

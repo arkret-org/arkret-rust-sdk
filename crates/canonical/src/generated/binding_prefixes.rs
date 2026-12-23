@@ -45,16 +45,12 @@ impl DomainPrefix {
     pub const AK_REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1: &'static [u8] =
         b"ak.realm_owner_transfer_acceptance_signature.v1\n";
     pub const AK_MLS_LEAF_ALLOCATION_V1: &'static [u8] = b"ak.mls_leaf_allocation.v1\n";
-    pub const AK_MLS_JOIN_RESERVATION_V1: &'static [u8] = b"ak.mls_join_reservation.v1\n";
-    pub const AK_MLS_JOIN_COMMITMENT_V1: &'static [u8] = b"ak.mls_join_commitment.v1\n";
-    pub const AK_MLS_JOIN_ADMISSION_RECEIPT_V1: &'static [u8] =
-        b"ak.mls_join_admission_receipt.v1\n";
+    pub const AK_MLS_JOIN_KEYPACKAGE_GRANT_V1: &'static [u8] = b"ak.mls_join_keypackage_grant.v1\n";
     pub const AK_MLS_CLAIM_FINALITY_V1: &'static [u8] = b"ak.mls_claim_finality.v1\n";
     pub const AK_KEYPACKAGE_CLAIM_ATTESTATION_V1: &'static [u8] =
         b"ak.keypackage_claim_attestation.v1\n";
     pub const AK_MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static [u8] =
         b"ak.mls_roster_authority_manifest.v1\n";
-    pub const AK_MLS_JOIN_DEVICE_CHECK_V1: &'static [u8] = b"ak.mls_join_device_check.v1\n";
     pub const AK_CONTACT_COMPARISON_READER_V1: &'static [u8] = b"ak.contact.comparison.reader.v1\n";
     pub const AK_CONTACT_COMPARISON_PEER_V1: &'static [u8] = b"ak.contact.comparison.peer.v1\n";
     pub const AK_CONTACT_INTRODUCTION_APPROVER_V1: &'static [u8] =

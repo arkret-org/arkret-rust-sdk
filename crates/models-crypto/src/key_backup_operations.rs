@@ -259,6 +259,7 @@ impl KeysBackupsUnlockChallenge {
     /// the canonical proof bytes.
     pub fn sign_unlock_proof_at(
         &self,
+        backup_kind: BackupKind,
         verification_method: DidUrl,
         now: Timestamp,
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<Vec<u8>>,
@@ -275,7 +276,7 @@ impl KeysBackupsUnlockChallenge {
             serde_json::json!(AccountKeyBackupUnlockProof::SCHEMA),
         );
         object.insert("kind".into(), serde_json::json!("current_device"));
-        object.insert("backup_kind".into(), serde_json::json!("secret_storage"));
+        object.insert("backup_kind".into(), serde_json::json!(backup_kind));
         object.insert("signature_proof".into(), serde_json::json!({"verification_method":verification_method,"signature_algorithm":"Ed25519"}));
         let signature = sign(&arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1, &value)?)?;
         if signature.len() != 64 {

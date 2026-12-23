@@ -211,6 +211,7 @@ impl MemberJoinOriginValue {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ExactCurrentStateSelector {
+    MlsGroup(MlsGroupExactCurrentSelector),
     ActorProfileRealmOverride(ActorProfileRealmOverrideSelector),
     MemberJoinOrigin(MemberJoinOriginSelector),
     MemberCleanupBasis(MemberCleanupBasisSelector),
@@ -525,7 +526,7 @@ impl<'de> Deserialize<'de> for SidecarExactCurrentState {
 impl ExactCurrentStateSelector {
     pub fn validate(&self) -> Result<()> {
         match self {
-            Self::ActorProfileRealmOverride(_) => Ok(()),
+            Self::MlsGroup(_) | Self::ActorProfileRealmOverride(_) => Ok(()),
             Self::Relation(selector) => selector.primary_conflict_domain.validate(),
             Self::StrandWatch(selector) => selector
                 .watcher_actor_id
@@ -571,6 +572,41 @@ pub struct CurrentPolicy {
     pub value: arkret_models_kernel::governance::operation_wire::PolicySetValue,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum MlsGroupExactScope {
+    Realm { realm_id: RealmId },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum MlsGroupExactCurrentSelector {
+    MlsGroup { scope_ref: MlsGroupExactScope },
+}
+
+impl MlsGroupExactCurrentSelector {
+    pub fn realm(realm_id: RealmId) -> Self {
+        Self::MlsGroup {
+            scope_ref: MlsGroupExactScope::Realm { realm_id },
+        }
+    }
+
+    pub fn realm_id(&self) -> &RealmId {
+        let Self::MlsGroup {
+            scope_ref: MlsGroupExactScope::Realm { realm_id },
+        } = self;
+        realm_id
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CurrentMlsGroup {
+    pub selector: MlsGroupExactCurrentSelector,
+    pub revision: CurrentRevision,
+    pub value: arkret_wire::MlsGroupValue,
+}
+
 /// `ak.self.current_state.read.exact.v1` request body.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -589,6 +625,13 @@ impl ExactCurrentStateReadRequestBody {
         {
             return Err(WireError::Protocol(
                 "exact-current selector requires a Realm stream".into(),
+            ));
+        }
+        if let ExactCurrentStateSelector::MlsGroup(selector) = &self.selector
+            && !matches!(&self.stream_ref, StreamRef::Realm { realm_id } if realm_id == selector.realm_id())
+        {
+            return Err(WireError::Protocol(
+                "MLS group requires its own Realm stream".into(),
             ));
         }
         self.selector.validate()

@@ -158,102 +158,27 @@
     {
       "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap.rs::MlsCreatorBootstrapIntent",
       "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). The whole closed creation intent. Hosts atomically persist it before any create submission or selector-dependent MLS randomness, and retain it unchanged after Realm acceptance. The signer is not part of its logical key."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap.rs::MlsCreatorBootstrapCurrentCut",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). A complete authorized current cut retained with pinned creator evidence. These existing carriers provide coverage and current values together; neither a missing projection nor an empty incomplete result proves absence. Signature, authority-chain and source authentication remain host duties."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap.rs::MlsCreatorBootstrapOwnStationCut",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). Nested private record storing the own-station snapshot, account, grant, epoch and request sequence in the MlsCreatorBootstrapCurrentCut local evidence."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/genesis.rs::MlsCreatorBootstrapAcceptedCreate",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). Exact accepted creation and its authority-root resolution retained by the transaction. Shape checks cannot replace producer/Commit/route verification."
+      "rationale": "Device-local creator recovery material and terminal receipts are private vault records. Strict decoding protects the frozen transaction."
     },
     {
       "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/genesis.rs::MlsCreatorBootstrapDeviceAuthority",
       "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). Local retention of one exact row from the authenticated own-Station self keys/query surface. It is not portable origin evidence and must never be exposed to a peer as an attestation."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/genesis.rs::MlsCreatorBootstrapGovernanceEvidence",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). One immutable local pin of independently verified authority/current data and the exact original proposal. Cryptographic and authenticated transport verification are host duties, before the atomic pin commit."
+      "rationale": "Device-local creator recovery material and terminal receipts are private vault records. Strict decoding protects the frozen transaction."
     },
     {
       "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/genesis.rs::MlsCreatorBootstrapEpochZero",
       "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). One immutable epoch-zero recovery unit. The private bytes are an opaque device-secret envelope; the host decrypts and restores them to verify the MLS engine output against both exact public byte strings before use."
+      "rationale": "Device-local creator recovery material and terminal receipts are private vault records. Strict decoding protects the frozen transaction."
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/genesis.rs::MlsCreatorBootstrapQueuedGenesis",
+      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap.rs::MlsCreatorBootstrapReadyReceipt",
       "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). The one signed original associated with its queue ledger by Event id."
+      "rationale": "Device-local creator recovery material and terminal receipts are private vault records. Strict decoding protects the frozen transaction."
     },
     {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/genesis.rs::MlsCreatorBootstrapAcceptedGenesis",
+      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap.rs::MlsCreatorBootstrapRecord",
       "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). Exact accepted Genesis and the independently verified authority root. Hosts authenticate the complete stream before constructing this carrier."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/genesis.rs::MlsCreatorBootstrapWinner",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). A distinct accepted slot winner. The host authenticates its covering Commit, full authority chain and exact current cut before construction. This carrier never licenses adoption of the losing private state."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/genesis.rs::MlsCreatorBootstrapArtifactChecks",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). Complete observations made by restoring the original private MLS state. Hosts obtain these from the engine, never from a UI or an emitted flag."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/genesis.rs::MlsCreatorBootstrapArtifacts",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). One installed winning epoch, bound to the retained exact recovery unit."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/genesis.rs::MlsCreatorBootstrapReadyReceipt",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). Local terminal receipt; its position names the atomic vault commit that publishes both this receipt and the send-gate index. It has no wire weight."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapVerifiedAbsence",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). An independently authenticated exact absence decision. Hosts verify the current authority and snapshot signatures before constructing this carrier."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapRejection",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). The terminal diagnostic doubles as the closed-attempt tombstone. It keeps the original reason rather than a UI error or a locally synthesized refusal."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapKnownGenesis",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). Exact accepted evidence already verified by the host, retained only for quarantine diagnosis. Neither branch permits a private install or send."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapQuarantine",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). A local terminal diagnostic, retaining the authenticated original even if its corrupt recovery unit cannot deserialize into the active record DTO. Hosts authenticate the vault and independently verify any known winner."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/receipts.rs::MlsCreatorBootstrapRecord",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). Durable recovery units of the normative creator transaction. Hosts authenticate evidence before committing a transition; the checks here bind the saved bytes, not their signatures."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/endpoint_authority.rs::MlsCreatorBootstrapAgentAuthority",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). An authenticated own-Station current-admission answer. The host must check its live session and original runtime public key before committing the pin. A historical answer or a controller's Device key cannot fill this slot."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap/endpoint_authority.rs::MlsCreatorBootstrapEndpointAuthority",
-      "classification": "sdk_local_contract",
-      "rationale": "Client-local creator recovery record (module contract explicitly excludes wire and shared current-state values). The endpoint authority enum stores the device or agent authority evidence pinned inside the local creator transaction; the individual wire proofs are carried by separately typed members."
+      "rationale": "Device-local creator recovery material and terminal receipts are private vault records. Strict decoding protects the frozen transaction."
     },
     {
       "rust_type": "crates/models-collaboration/src/call_signal.rs::SessionDescription",

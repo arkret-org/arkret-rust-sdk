@@ -3,10 +3,8 @@ use arkret_mls::{
     VerifiedMlsGovernanceBinding, verify_current_send_governance_binding,
     verify_governance_binding_against_public_state_and_payload,
     verify_governance_binding_transition, verify_historical_governance_binding,
-    verify_mls_genesis_binding_proposal,
 };
 use arkret_models_crypto::MlsGovernanceBindingPayload;
-use arkret_models_kernel::events_payloads::mls::MlsGenesisBindingProposalCarrier;
 use arkret_schema_conformance::spec_json_artifact;
 use arkret_wire::{ErrorCode, EventId, ScopeRef};
 use serde_json::Value;
@@ -161,24 +159,4 @@ fn historical_acceptance_does_not_open_the_current_send_gate() {
         rejection.code(),
         case["expected"]["current_send_reason"].as_str().unwrap()
     );
-}
-
-#[test]
-fn proposal_case_decodes_closed_input_before_semantic_evaluation() {
-    let fixture = fixture();
-    let case = &fixture["cases"][4];
-    let accepted = serde_json::to_vec(&case["accepted_carrier"]).unwrap();
-    let carrier = MlsGenesisBindingProposalCarrier::from_json_slice(&accepted).unwrap();
-    assert!(verify_mls_genesis_binding_proposal(&carrier).is_ok());
-
-    for sample in case["rejection_samples"].as_array().unwrap() {
-        let encoded = serde_json::to_vec(&sample["carrier"]).unwrap();
-        if expected_reason(sample) == Some("schema_violation") {
-            let error = MlsGenesisBindingProposalCarrier::from_json_slice(&encoded).unwrap_err();
-            assert_eq!(error.error_code(), Some(ErrorCode::SchemaViolation));
-        } else {
-            let carrier = MlsGenesisBindingProposalCarrier::from_json_slice(&encoded).unwrap();
-            assert_semantic_result(sample, verify_mls_genesis_binding_proposal(&carrier));
-        }
-    }
 }

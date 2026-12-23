@@ -611,7 +611,6 @@ pub(super) fn validate_native_control_unit(unit: &PreparedEventUnit) -> Result<(
     unit.validate()?;
     let req = &unit.request;
     if req.approval_signatures.is_some()
-        || req.mls_join_admission_receipt.is_some()
         || req.mls_group_state_material.is_some()
         || req.recovery_policy_approval.is_some()
         || req.agent_runtime_key_claim.is_some()

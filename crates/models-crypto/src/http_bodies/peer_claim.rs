@@ -372,27 +372,14 @@ pub(super) fn validate_peer_claim_fields(
                 || request.strand_id.is_some()
                 || request.pair_key.is_some()
                 || request.last_resort_allowed == Some(true)
-                || request.mls_join_admission_receipt.is_some()
                 || request.leaf_allocation.is_some())
     {
         return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
     }
     if request.leaf_allocation.is_some()
-        && (request.mls_join_admission_receipt.is_some()
-            || request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
-            || !matches!(request.intended_scope, ScopeRef::Realm { .. })
-            || request.target_account_id.is_none()
-            || request.target_device_ids.len() != 1
-            || request.target_membership_commit_id.is_none()
-            || request.last_resort_allowed == Some(true))
-    {
-        return Err(PeerKeyPackageClaimShapeError::InvalidAuthorizationModel);
-    }
-    if request.mls_join_admission_receipt.is_some()
         && (request.claim_purpose != PeerKeyPackageClaimPurpose::RealmMembership
             || !matches!(request.intended_scope, ScopeRef::Realm { .. })
             || request.target_account_id.is_none()
-            || request.requester_account_id.is_none()
             || request.target_device_ids.len() != 1
             || request.target_membership_commit_id.is_none()
             || request.last_resort_allowed == Some(true))

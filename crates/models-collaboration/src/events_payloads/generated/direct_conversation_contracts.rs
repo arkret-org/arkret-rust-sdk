@@ -7,11 +7,11 @@
 // Input: schemas/event-payload.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart: `event-payload.schema.json#/$defs/direct_conversation_bound_payload`.
-/// `event-payload.schema.json#/$defs/direct_conversation_bound_payload`.
+/// Counterpart: `event-payload.schema.json#/$defs/direct_conversation_binding_facts`.
+/// `event-payload.schema.json#/$defs/direct_conversation_binding_facts`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct DirectConversationBoundPayload {
+pub struct DirectConversationBindingFacts {
     pub pair_key: Hash,
     pub unordered_participant_ids: Vec<ActorId>,
     pub main_strand_id: StrandId,
@@ -27,5 +27,5 @@ pub struct DirectConversationBoundPayload {
 pub struct DirectConversationBindingCurrentValue {
     #[serde(rename = "binding_event_id")]
     pub binding_event_ref: EventId,
-    pub binding: DirectConversationBoundPayload,
+    pub binding: DirectConversationBindingFacts,
 }

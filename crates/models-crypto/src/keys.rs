@@ -229,114 +229,134 @@ impl EndpointLivenessAttestation {
                     .to_owned(),
             ));
         }
-        let anchor = &bundle
-            .generation_entries
-            .last()
-            .ok_or_else(|| {
-                arkret_wire::WireError::Protocol("endpoint auth bundle has no generation".into())
-            })?
-            .certificate;
-        let (device_id, signing_key, hpke_raw, algorithms, min_chain_cert_expires_at, window) =
-            if let Some(leaf) = bundle.capability_certificates.last() {
-                let EndpointSubject::HumanDevice {
-                    device_id,
-                    signing_key,
-                    hpke_key,
-                    algorithms,
-                } = &leaf.endpoint_subject
-                else {
-                    return Err(arkret_wire::WireError::Protocol(
-                        "endpoint liveness attestation requires a HumanDevice capability subject"
-                            .to_owned(),
-                    ));
-                };
-                let min_cap = bundle
-                    .capability_certificates
-                    .iter()
-                    .map(|cert| cert.expires_at)
-                    .min();
-                (
-                    device_id.clone(),
-                    signing_key.clone(),
-                    hpke_key.clone(),
-                    algorithms.as_slice(),
-                    min_cap,
-                    DeviceAuthorizationWindow {
-                        not_before: leaf.not_before,
-                        expires_at: min_cap,
-                    },
-                )
-            } else {
-                (
-                    anchor.anchor_device_id.clone(),
-                    anchor.anchor_signing_key.clone(),
-                    anchor.anchor_hpke_key.clone(),
-                    anchor.anchor_algorithms.as_slice(),
-                    None,
-                    DeviceAuthorizationWindow {
-                        not_before: anchor.issued_at,
-                        expires_at: None,
-                    },
-                )
-            };
-        self.validate_liveness_window(min_chain_cert_expires_at)?;
-        if self.attested_at < window.not_before
-            && (min_chain_cert_expires_at.is_some()
-                || !arkret_wire::ProtocolTimeToleranceScenario::DeviceWindow
-                    .accepts_at(window.not_before, self.attested_at))
-        {
-            return Err(arkret_wire::WireError::Protocol(
-                "endpoint liveness attestation predates the authorization window".to_owned(),
-            ));
-        }
-        let raw_ed = arkret_canonical::base64url_decode(signing_key.as_str())?;
-        let raw_ed: [u8; 32] = raw_ed.try_into().map_err(|_| {
-            arkret_wire::WireError::Protocol("device signing key must be 32 bytes".to_owned())
-        })?;
-        let device_signing_key_did = DidKey::new(format!(
-            "did:key:{}",
-            arkret_canonical::ed25519_pubkey_to_did_key_multibase(&raw_ed)
-        ))
-        .map_err(|reason| arkret_wire::WireError::Protocol(reason.to_owned()))?;
-        let raw_hpke = arkret_canonical::base64url_decode(hpke_raw.as_str())?;
-        if raw_hpke.len() != 32 {
-            return Err(arkret_wire::WireError::Protocol(
-                "device HPKE key must be 32 bytes".to_owned(),
-            ));
-        }
-        let mut x25519_multicodec = Vec::with_capacity(34);
-        x25519_multicodec.extend_from_slice(&[0xec, 0x01]);
-        x25519_multicodec.extend_from_slice(&raw_hpke);
-        let hpke_key = NonEmptyString::new(arkret_canonical::encode_multibase_base58btc(
-            &x25519_multicodec,
-        ))
-        .map_err(|reason| arkret_wire::WireError::Protocol(reason.to_owned()))?;
-        let trust_algorithms = algorithms
-            .iter()
-            .cloned()
-            .map(|alg| {
-                NonEmptyString::new(alg)
-                    .map_err(|reason| arkret_wire::WireError::Protocol(reason.to_owned()))
-            })
-            .collect::<arkret_wire::Result<Vec<_>>>()?;
-        Ok(RecoveredEndpointDeviceProjection {
-            account_id: bundle.account_id.clone(),
-            device_id,
-            signing_key_base64url: signing_key,
-            trust_algorithms,
-            min_chain_cert_expires_at,
-            projection: VerifiedDeviceProjection {
-                device_signing_key_did,
-                hpke_key,
-                device_authorize_event_id: self.device_authorize_event_id.clone(),
-                authorized_device_generation: anchor.device_generation,
-                device_status: DeviceStatus::Active,
-                attested_at: self.attested_at,
-                expires_at: self.expires_at,
-                authorization_window: window,
-            },
-        })
+        let recovered = project_verified_local_endpoint(
+            entry,
+            self.device_authorize_event_id.clone(),
+            self.attested_at,
+            self.expires_at,
+        )?;
+        self.validate_liveness_window(recovered.min_chain_cert_expires_at)?;
+        Ok(recovered)
     }
+}
+
+/// Project a verified current home-Station grant without minting portable evidence.
+/// The caller has to check the local revocation fence and current authorization.
+pub fn project_verified_local_endpoint(
+    entry: &arkret_wire::EndpointAuthBundleEntry,
+    device_authorize_event_id: EventId,
+    attested_at: Timestamp,
+    expires_at: Timestamp,
+) -> arkret_wire::Result<RecoveredEndpointDeviceProjection> {
+    entry.validate_content_address()?;
+    let bundle = &entry.bundle;
+    let anchor = &bundle
+        .generation_entries
+        .last()
+        .ok_or_else(|| {
+            arkret_wire::WireError::Protocol("endpoint auth bundle has no generation".into())
+        })?
+        .certificate;
+    let (device_id, signing_key, hpke_raw, algorithms, min_chain_cert_expires_at, window) =
+        if let Some(leaf) = bundle.capability_certificates.last() {
+            let EndpointSubject::HumanDevice {
+                device_id,
+                signing_key,
+                hpke_key,
+                algorithms,
+            } = &leaf.endpoint_subject
+            else {
+                return Err(arkret_wire::WireError::Protocol(
+                    "endpoint liveness attestation requires a HumanDevice capability subject"
+                        .to_owned(),
+                ));
+            };
+            let min_cap = bundle
+                .capability_certificates
+                .iter()
+                .map(|cert| cert.expires_at)
+                .min();
+            (
+                device_id.clone(),
+                signing_key.clone(),
+                hpke_key.clone(),
+                algorithms.as_slice(),
+                min_cap,
+                DeviceAuthorizationWindow {
+                    not_before: leaf.not_before,
+                    expires_at: min_cap,
+                },
+            )
+        } else {
+            (
+                anchor.anchor_device_id.clone(),
+                anchor.anchor_signing_key.clone(),
+                anchor.anchor_hpke_key.clone(),
+                anchor.anchor_algorithms.as_slice(),
+                None,
+                DeviceAuthorizationWindow {
+                    not_before: anchor.issued_at,
+                    expires_at: None,
+                },
+            )
+        };
+
+    if attested_at < window.not_before
+        && (min_chain_cert_expires_at.is_some()
+            || !arkret_wire::ProtocolTimeToleranceScenario::DeviceWindow
+                .accepts_at(window.not_before, attested_at))
+    {
+        return Err(arkret_wire::WireError::Protocol(
+            "endpoint liveness attestation predates the authorization window".to_owned(),
+        ));
+    }
+    let raw_ed = arkret_canonical::base64url_decode(signing_key.as_str())?;
+    let raw_ed: [u8; 32] = raw_ed.try_into().map_err(|_| {
+        arkret_wire::WireError::Protocol("device signing key must be 32 bytes".to_owned())
+    })?;
+    let device_signing_key_did = DidKey::new(format!(
+        "did:key:{}",
+        arkret_canonical::ed25519_pubkey_to_did_key_multibase(&raw_ed)
+    ))
+    .map_err(|reason| arkret_wire::WireError::Protocol(reason.to_owned()))?;
+    let raw_hpke = arkret_canonical::base64url_decode(hpke_raw.as_str())?;
+    if raw_hpke.len() != 32 {
+        return Err(arkret_wire::WireError::Protocol(
+            "device HPKE key must be 32 bytes".to_owned(),
+        ));
+    }
+    let mut x25519_multicodec = Vec::with_capacity(34);
+    x25519_multicodec.extend_from_slice(&[0xec, 0x01]);
+    x25519_multicodec.extend_from_slice(&raw_hpke);
+    let hpke_key = NonEmptyString::new(arkret_canonical::encode_multibase_base58btc(
+        &x25519_multicodec,
+    ))
+    .map_err(|reason| arkret_wire::WireError::Protocol(reason.to_owned()))?;
+    let trust_algorithms = algorithms
+        .iter()
+        .cloned()
+        .map(|alg| {
+            NonEmptyString::new(alg)
+                .map_err(|reason| arkret_wire::WireError::Protocol(reason.to_owned()))
+        })
+        .collect::<arkret_wire::Result<Vec<_>>>()?;
+    Ok(RecoveredEndpointDeviceProjection {
+        account_id: bundle.account_id.clone(),
+        device_id,
+        signing_key_base64url: signing_key,
+        trust_algorithms,
+        min_chain_cert_expires_at,
+        projection: VerifiedDeviceProjection {
+            device_signing_key_did,
+            hpke_key,
+            device_authorize_event_id,
+            authorized_device_generation: anchor.device_generation,
+            device_status: DeviceStatus::Active,
+            attested_at,
+            expires_at,
+            authorization_window: window,
+        },
+    })
 }
 
 impl DeviceKeyView {
@@ -366,7 +386,9 @@ impl DeviceKeyView {
     /// this pruned projection back to `signer_evidence_ref` or to an origin
     /// attestation.
     pub fn validate_projection(&self) -> arkret_wire::Result<()> {
-        self.signer_evidence_ref.content_digest()?;
+        if let Some(reference) = &self.signer_evidence_ref {
+            reference.content_digest()?;
+        }
         if self.device_projection.device_status != DeviceStatus::Active {
             return Err(arkret_wire::WireError::Protocol(
                 "verified device projection does not project a usable device".to_owned(),
@@ -472,7 +494,7 @@ impl PeerDeviceKeyView {
         }
         Ok(DeviceKeyView {
             endpoint_bundle_id: self.endpoint_bundle_id.clone(),
-            signer_evidence_ref: self.signer_evidence_ref.clone(),
+            signer_evidence_ref: Some(self.signer_evidence_ref.clone()),
             trust_algorithms: self.trust_algorithms.clone(),
             device_projection: recovered.projection,
         })
@@ -656,9 +678,6 @@ pub enum PeerKeysQueryPurpose {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum PeerKeysRelationshipBasis {
-    MlsJoinReservation {
-        reservation: Box<arkret_wire::MlsJoinReservation>,
-    },
     RealmMembership {
         realm_id: arkret_wire::RealmId,
     },
@@ -711,30 +730,6 @@ pub struct PeerKeysQueryRequestBody {
 impl PeerKeysQueryRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         let requester = self.requester()?;
-        if let PeerKeysRelationshipBasis::MlsJoinReservation { reservation } =
-            &self.relationship_basis
-        {
-            let arkret_wire::EndpointId::Device { device_id } = &reservation.target.endpoint else {
-                return Err(arkret_wire::WireError::Protocol(
-                    "reservation target needs a device".into(),
-                ));
-            };
-            if self.purpose != PeerKeysQueryPurpose::MlsGroupAdmission
-                || self.requester_account_id.is_none()
-                || requester != reservation.committer.actor_id
-                || self.requester_account_id.as_ref().map(|a| &a.station_id)
-                    != Some(&reservation.issuer_station_id)
-                || self.device_key_selectors.len() != 1
-                || self.device_key_selectors[0].device_ids.as_slice()
-                    != std::slice::from_ref(device_id)
-                || reservation.target.actor_id.as_account_id()
-                    != Some(&self.device_key_selectors[0].account_id)
-            {
-                return Err(arkret_wire::WireError::Protocol(
-                    "lookup differs from the signed reservation".into(),
-                ));
-            }
-        }
         if let Some(actor) = requester.as_realm_actor_id()
             && (self.purpose != PeerKeysQueryPurpose::MlsGroupAdmission
                 || !matches!(&self.relationship_basis,
@@ -849,12 +844,6 @@ pub struct PeerKeysQueryResponseBody {
     pub failures: arkret_canonical::OptionalField<Vec<QueryFailure>>,
     #[serde(
         default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub reservation_check: Option<arkret_wire::MlsJoinDeviceCheck>,
-    #[serde(
-        default,
         skip_serializing_if = "Vec::is_empty",
         deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
     )]
@@ -885,27 +874,6 @@ impl PeerKeysQueryResponseBody {
                 message: "peer keys query result answers a different request or requester"
                     .to_owned(),
             });
-        }
-        if let PeerKeysRelationshipBasis::MlsJoinReservation { .. } = &request.relationship_basis {
-            let check = self.reservation_check.as_ref().ok_or_else(|| {
-                arkret_wire::WireError::Protocol("reservation check is missing".into())
-            })?;
-            if !self.device_keys.is_empty()
-                || !self.device_generations.is_empty()
-                || !self.failures.is_empty()
-                || &check.issuer_station_id != request.destination_station_id()?
-                || arkret_canonical::canonical_sha256(request)? != check.request_digest.as_str()
-            {
-                return Err(arkret_wire::WireError::Protocol(
-                    "reservation check differs from requested device".into(),
-                ));
-            }
-            return Ok(());
-        }
-        if self.reservation_check.is_some() {
-            return Err(arkret_wire::WireError::Protocol(
-                "unexpected reservation check".into(),
-            ));
         }
         let selected: std::collections::BTreeSet<_> = request
             .device_key_selectors

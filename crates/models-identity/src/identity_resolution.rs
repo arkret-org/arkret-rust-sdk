@@ -285,8 +285,10 @@ pub struct PrincipalResolutionAuditEvidence {
     pub principal_genesis_event: Event,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub founding_device_authorize_event: Event,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
+    pub initial_recovery_policy_event: Event,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    pub genesis_commits: [StreamCommit; 2],
+    pub genesis_commits: [StreamCommit; 3],
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub current_resolution_event: Event,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
@@ -310,12 +312,15 @@ impl PrincipalResolutionAuditEvidence {
         arkret_wire::PcrGenesisUnit::new(
             self.principal_genesis_event.clone(),
             self.founding_device_authorize_event.clone(),
+            self.initial_recovery_policy_event.clone(),
         )?
         .validate_ordered_envelopes()?;
         self.genesis_commits[0].validate_shape()?;
         self.genesis_commits[1].validate_successor_of(&self.genesis_commits[0])?;
         self.accepted_commit.validate_shape()?;
-        if self.genesis_commits[1].event_ref != self.founding_device_authorize_event.event_id
+        self.genesis_commits[2].validate_successor_of(&self.genesis_commits[1])?;
+        if self.genesis_commits[2].event_ref != self.initial_recovery_policy_event.event_id
+            || self.genesis_commits[1].event_ref != self.founding_device_authorize_event.event_id
             || self.predecessor_resolution_events.len() != self.predecessor_resolution_commits.len()
             || self.genesis_commits[0].event_ref != self.principal_genesis_event.event_id
             || self.accepted_commit.event_ref != self.current_resolution_event.event_id
