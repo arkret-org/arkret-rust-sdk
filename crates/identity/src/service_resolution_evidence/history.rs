@@ -352,21 +352,12 @@ pub fn verify_service_resolution_floor(
                 &floor.service_id,
                 floor.verified_at,
             )?;
-            for entry in log_entries {
-                if version_id(entry)? == floor.version_id
-                    && history_head(entry)? == floor.method_history_head
-                    && entry
-                        .get("state")
-                        .and_then(|state| state.get("id"))
-                        .and_then(Value::as_str)
-                        == Some(floor.did.as_str())
-                {
-                    return Ok(());
-                }
-            }
-            Err(IdentityError::Protocol(
-                "service method state rollback or fork".to_owned(),
-            ))
+            require_webvh_head(
+                log_entries,
+                &floor.did,
+                &floor.version_id,
+                &floor.method_history_head,
+            )
         }
         ResolutionMethodHistoryEvidence::DidWebDocument { .. }
             if resolution.normalized_did_document.id == floor.did =>
@@ -377,6 +368,25 @@ pub fn verify_service_resolution_floor(
             "unsupported service method state transition".to_owned(),
         )),
     }
+}
+
+pub(super) fn require_webvh_head(
+    entries: &[Value],
+    did: &Did,
+    version: &str,
+    head: &str,
+) -> Result<()> {
+    for entry in entries.iter().rev() {
+        if entry["versionId"].as_str() == Some(version)
+            && entry["state"]["id"].as_str() == Some(did.as_str())
+            && history_head(entry)? == head
+        {
+            return Ok(());
+        }
+    }
+    Err(IdentityError::Protocol(
+        "service method state rollback or fork".into(),
+    ))
 }
 
 /// Discover the terminal DID from an old hosting location's native log.

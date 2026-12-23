@@ -266,6 +266,14 @@ pub fn verify_authenticated_service_resolution_history(
     expected_service_id: &DidCoreId,
     now: Timestamp,
 ) -> Result<()> {
+    verified_service_history(resolution, expected_service_id, now).map(|_| ())
+}
+
+fn verified_service_history(
+    resolution: &AuthenticatedServiceResolution,
+    expected_service_id: &DidCoreId,
+    now: Timestamp,
+) -> Result<Option<crate::VerifiedDidWebvhLog>> {
     resolution
         .validate_shape(expected_service_id, now)
         .map_err(wire)?;
@@ -283,18 +291,21 @@ pub fn verify_authenticated_service_resolution_history(
             log_entries,
             witness_records,
             ..
-        } => verify_webvh_history(
-            did,
-            &resolution.normalized_did_document,
-            boundary,
-            evidence,
-            log_entries,
-            witness_records,
-            (
-                &coordinates.to_method_history_head,
-                &coordinates.to_version_id,
-            ),
-        )?,
+        } => {
+            return verify_account_webvh_log(
+                did,
+                &resolution.normalized_did_document,
+                boundary,
+                evidence,
+                log_entries,
+                witness_records,
+                (
+                    &coordinates.to_method_history_head,
+                    &coordinates.to_version_id,
+                ),
+            )
+            .map(Some);
+        }
         ResolutionMethodHistoryEvidence::DidKeyExpansion { boundary, .. } => {
             let expected_head = arkret_canonical::sha256_digest(did.as_str().as_bytes());
             let expected_version = format!(
@@ -321,7 +332,7 @@ pub fn verify_authenticated_service_resolution_history(
             ));
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 /// Verify the complete public principal-resolution closure and return the
@@ -558,3 +569,5 @@ mod immutable_service_history_tests {
 
 mod history;
 pub use history::*;
+mod station;
+pub use station::VerifiedStationHistory;

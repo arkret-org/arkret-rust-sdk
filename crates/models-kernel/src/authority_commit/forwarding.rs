@@ -550,12 +550,17 @@ pub struct OrdinaryRealmBootstrapAcceptanceOutcome {
 
 impl OrdinaryRealmBootstrapAcceptanceOutcome {
     pub fn validate(&self) -> Result<()> {
-        if !(7..=12).contains(&self.commits.len()) {
+        Self::validate_commits(&self.commits)
+    }
+
+    /// Check the original chain even when restored from an outbound terminal record.
+    pub fn validate_commits(commits: &[StreamCommit]) -> Result<()> {
+        if !(7..=12).contains(&commits.len()) {
             return Err(WireError::Protocol(
                 "ordinary Realm bootstrap outcome requires 7..=12 StreamCommits".to_owned(),
             ));
         }
-        let first = &self.commits[0];
+        let first = &commits[0];
         if first.stream_position != 0
             || first.previous_commit_ref.is_some()
             || !matches!(&first.stream_ref, StreamRef::Realm { .. })
@@ -565,21 +570,18 @@ impl OrdinaryRealmBootstrapAcceptanceOutcome {
                     .to_owned(),
             ));
         }
-        for commit in &self.commits {
-            commit.validate_shape()?;
-            if commit.stream_ref != first.stream_ref || commit.governance_generation != 0 {
+        let authority =
+            arkret_wire::StreamCommitAuthorityRef::GenesisOrChangeEvent(first.event_ref.clone());
+        for commit in commits {
+            if commit.governance_generation != 0 || commit.authority_ref != authority {
                 return Err(WireError::Protocol(
-                    "ordinary Realm bootstrap StreamCommits must share one Realm stream".to_owned(),
+                    "ordinary Realm bootstrap StreamCommits must share the genesis authority"
+                        .to_owned(),
                 ));
             }
         }
-        if !self.commits.windows(2).all(|pair| {
-            pair[1].stream_position == pair[0].stream_position.saturating_add(1)
-                && pair[1].previous_commit_ref == Some(pair[0].commit_id.clone())
-        }) {
-            return Err(WireError::Protocol(
-                "ordinary Realm bootstrap StreamCommits must be consecutive".to_owned(),
-            ));
+        for pair in commits.windows(2) {
+            pair[1].validate_successor_of(&pair[0])?;
         }
         Ok(())
     }

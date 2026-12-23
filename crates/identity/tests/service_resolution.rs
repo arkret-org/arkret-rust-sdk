@@ -11,7 +11,7 @@ use arkret_models_identity::{
 };
 use arkret_signatures::webvh::{
     ServiceRegistrationInceptionInput, ServiceRotationInput,
-    prepare_service_registration_inception, prepare_service_rotation,
+    prepare_service_registration_inception_with_did_key_seed, prepare_service_rotation,
 };
 use arkret_wire::{Did, ServiceKind};
 use jiff::SignedDuration;
@@ -40,7 +40,7 @@ fn fixture() -> (
     )
     .unwrap();
     let endpoint = "https://identity.example/".parse().unwrap();
-    let inception = prepare_service_registration_inception(
+    let inception = prepare_service_registration_inception_with_did_key_seed(
         &mut rng,
         &ServiceRegistrationInceptionInput {
             provider_endpoint: &endpoint,
@@ -49,6 +49,7 @@ fn fixture() -> (
             version_created_at: now(),
             did_key_fragment: None,
         },
+        &[41; 32],
     )
     .unwrap();
     let did = Did::new(inception.did.clone()).unwrap();
@@ -65,6 +66,7 @@ fn fixture() -> (
     .unwrap();
     let mut state = logs[0]["state"].clone();
     state["service"][0]["serviceEndpoint"] = json!("https://middle.example/");
+    state["verificationMethod"][0]["publicKeyMultibase"] = json!(key(&[42; 32]));
     let next = prepare_service_rotation(&ServiceRotationInput {
         did: did.as_str(),
         previous_entries: &logs,
@@ -96,6 +98,74 @@ fn fixture() -> (
     )
     .unwrap();
     (original, updated)
+}
+
+#[test]
+fn station_history_pins_the_branch_and_checks_both_commit_cuts() {
+    use arkret_identity::VerifiedStationHistory;
+    use arkret_signatures::detached_object::sign_detached_object;
+    use arkret_wire::{
+        DetachedObjectSignature, DetachedSignatureContext, DidUrl, EventId, RealmId, StreamCommit,
+        StreamCommitAuthorityRef, StreamCommitId, StreamRef,
+    };
+    let (old, new) = fixture();
+    let id = old.service_id.clone();
+    let initial = VerifiedStationHistory::verify(old, &id, now()).unwrap();
+    let updated = VerifiedStationHistory::verify(new, &id, now()).unwrap();
+    updated.require_commitment(&initial.commitment()).unwrap();
+    assert!(initial.require_commitment(&updated.commitment()).is_err());
+    let mut conflicting = updated.commitment();
+    conflicting.method_history_head = initial.commitment().method_history_head;
+    assert!(updated.require_commitment(&conflicting).is_err());
+    let seal = |signed: i64, committed: i64, seed: u8| {
+        let at = |ms| now() + SignedDuration::from_millis(ms);
+        let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [9; 32]);
+        let method = DidUrl::new(format!("{}#did-key-1", initial.commitment().did)).unwrap();
+        let mut commit = StreamCommit {
+            commit_id: StreamCommitId::from_digest([0; 32]),
+            stream_ref: StreamRef::Realm {
+                realm_id: RealmId::from_event_id(&event),
+            },
+            stream_position: 0,
+            previous_commit_ref: None,
+            event_ref: event.clone(),
+            governance_generation: 0,
+            authority_ref: StreamCommitAuthorityRef::GenesisOrChangeEvent(event),
+            committed_at: at(committed),
+            producer_signer_fact_digest: None,
+            signature: DetachedObjectSignature {
+                verification_method: method.clone(),
+                created_at: at(signed),
+                signature: arkret_wire::Base64UrlString::new("A".repeat(86)).unwrap(),
+            },
+        };
+        commit.commit_id = StreamCommitId::from_digest(arkret_canonical::sha256_bytes(
+            commit.canonical_id_bytes().unwrap(),
+        ));
+        commit.signature = sign_detached_object(
+            &arkret_canonical::canonical::unsigned_value(&commit, &["signature"]).unwrap(),
+            DetachedSignatureContext::StreamCommit,
+            method,
+            at(signed),
+            &ed25519_dalek::SigningKey::from_bytes(&[seed; 32]),
+        )
+        .unwrap();
+        commit
+    };
+    updated
+        .verify_stream_commit(&seal(-30_000, 999, 41))
+        .unwrap();
+    updated.verify_stream_commit(&seal(1000, 2000, 42)).unwrap();
+    assert!(initial.verify_stream_commit(&seal(1000, 1000, 42)).is_err());
+    for invalid in [
+        seal(-30_001, 0, 41),
+        seal(999, 1000, 41),
+        seal(1000, 999, 42),
+        seal(1000, 1000, 41),
+        seal(1000, 1000, 99),
+    ] {
+        assert!(updated.verify_stream_commit(&invalid).is_err());
+    }
 }
 fn floor(resolution: &AuthenticatedServiceResolution) -> ServiceMethodState {
     let projection = resolution.projection().unwrap();
