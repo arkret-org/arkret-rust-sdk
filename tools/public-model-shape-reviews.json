@@ -2,11 +2,10 @@
   "reviews": [
     {
       "owners": [
-        "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentDeactivatePayload",
         "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentPausePayload",
         "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentResumePayload"
       ],
-      "reason": "Distinct pause, resume and terminal-deactivation transition constants and predecessor statuses."
+      "reason": "Pause and resume apply opposite transitions and require distinct predecessor statuses."
     },
     {
       "owners": [
@@ -67,13 +66,6 @@
         "crates/models-collaboration/src/objects/media.rs::CallMediaDesiredMedia"
       ],
       "reason": "Participant media describes committed participant state. Desired media is an unaccepted client preference for acquiring a media lease. They have different authority and lifetimes."
-    },
-    {
-      "owners": [
-        "crates/wire/src/authority_commit/snapshots.rs::RealmSnapshotHistoryBasis",
-        "crates/wire/src/authority_commit/snapshots.rs::RealmSnapshotHistoryBasisWire"
-      ],
-      "reason": "The wire decoder derives the local history anchors from a matching authenticated head before use."
     }
   ]
 }

@@ -430,7 +430,7 @@ impl ContactCeremonyFixture {
             contact_round_id: round_id.clone(),
             contact_round: core.clone(),
             request_receipts: vec![receipt.clone()],
-            normal_response_receipt: Some(response_receipt.clone()),
+            normal_response_receipt: response_receipt.clone(),
         };
         Ok(Self {
             terminal_acknowledgement,
@@ -446,7 +446,7 @@ impl ContactCeremonyFixture {
                 scope_grants: vec![request_op, response_op],
                 contact_round: core,
                 request_receipts: vec![receipt.clone()],
-                normal_response_receipt: Some(response_receipt.clone()),
+                normal_response_receipt: response_receipt.clone(),
                 current_proofs: vec![initial_request, initial_response.clone()],
             },
             request: PeerContactSubmitRequestBody::Request {

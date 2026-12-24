@@ -379,11 +379,11 @@ pub struct DevicePairingCreateResponseBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DevicePairingBootstrap {
-    #[serde(with = "pairing_key")]
-    pub new_device_public_key: PublicKey,
     pub station_base_url: String,
     pub device_pairing_request_id: DevicePairingRequestId,
     pub pairing_code: DevicePairingCode,
+    #[serde(with = "pairing_key")]
+    pub new_device_public_key: PublicKey,
     pub client_nonce: DevicePairingNonce,
     pub gate_audience_uri: String,
     pub server_nonce: DevicePairingNonce,

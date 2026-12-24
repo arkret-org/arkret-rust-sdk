@@ -116,7 +116,7 @@ pub struct RealmActorResource {
 #[serde(deny_unknown_fields)]
 pub struct RealmActorEndpointKey {
     pub device_id: arkret_wire::DeviceId,
-    pub device_public_key_did: String,
+    pub device_public_key_did: arkret_wire::DidKey,
     pub hpke_key: String,
     pub possession_signature: String,
 }

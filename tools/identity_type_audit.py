@@ -18,6 +18,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
+from schema_struct_gate import (
+    RENAME_ALL_RE,
+    RENAME_RE,
+    preceding_attributes,
+    rename_field,
+    serde_arguments,
+)
 from wire_value_audit import (
     FIELD_RE,
     POINTER_RE,
@@ -73,17 +80,21 @@ def scan_source_file(path: Path, source_root: Path) -> list[RustField]:
         docs = preceding_docs(source, struct_match.start())
         pointer_match = POINTER_RE.search(docs)
         pointer = normalize_pointer(pointer_match.group(1)) if pointer_match else None
+        attributes = preceding_attributes(source, struct_match.start(), masked)
+        style = RENAME_ALL_RE.search(" ".join(serde_arguments(attributes)))
         for offset, raw_field in split_top_level_fields(body, masked_body):
             field_match = FIELD_RE.search(mask_non_code(raw_field).strip())
             if not field_match:
                 continue
+            rename = RENAME_RE.search(" ".join(serde_arguments(raw_field)))
+            wire_name = rename[1] if rename else rename_field(field_match[1], style[1] if style else None)
             absolute_offset = opening + 1 + offset
             found.append(
                 RustField(
                     path=path.relative_to(source_root),
                     line=source.count("\n", 0, absolute_offset) + 1,
                     struct_name=struct_match.group(1),
-                    field_name=field_match.group(1),
+                    field_name=wire_name,
                     rust_type=" ".join(field_match.group(2).split()),
                     spec_pointer=pointer,
                 )

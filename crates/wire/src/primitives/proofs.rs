@@ -165,12 +165,21 @@ pub fn is_raw_ed25519_signature(value: &str) -> bool {
 }
 
 pub fn native_signature_carrier(signature: Option<&str>) -> Result<String> {
-    signature.filter(|value| is_raw_ed25519_signature(value)).map(str::to_owned)
+    signature
+        .filter(|value| is_raw_ed25519_signature(value))
+        .map(str::to_owned)
         .ok_or_else(|| WireError::Protocol("expected a 64-byte Ed25519 signature".into()))
 }
 
-pub fn native_signing_bytes<T: serde::Serialize + ?Sized>(context: &str, binding: &T) -> Result<Vec<u8>> {
-    if context.is_empty() || !context.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'.' | b'_' | b'-')) {
+pub fn native_signing_bytes<T: serde::Serialize + ?Sized>(
+    context: &str,
+    binding: &T,
+) -> Result<Vec<u8>> {
+    if context.is_empty()
+        || !context.bytes().all(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'.' | b'_' | b'-')
+        })
+    {
         return Err(WireError::Protocol("invalid signing domain".into()));
     }
     let mut bytes = context.as_bytes().to_vec();
@@ -201,9 +210,29 @@ pub struct ProducerEventProof {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default, with = "producer_purpose")]
     pub proof_purpose: Option<PayloadProofPurpose>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(with = "required_signature")]
     pub signature: Option<String>,
+}
+
+/// Signing may start with an empty slot, but a wire proof always carries a signature.
+pub(crate) mod required_signature {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(
+        value: &Option<String>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        let signature = value
+            .as_deref()
+            .ok_or_else(|| serde::ser::Error::custom("missing proof signature"))?;
+        serializer.serialize_str(signature)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<String>, D::Error> {
+        String::deserialize(deserializer).map(Some)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -516,7 +545,10 @@ impl ProducerEventProof {
         actor_id: &ActorId,
         context: &str,
     ) -> Result<Vec<u8>> {
-        native_signing_bytes(context, &self.binding_object_with_context(event_digest, actor_id, context)?)
+        native_signing_bytes(
+            context,
+            &self.binding_object_with_context(event_digest, actor_id, context)?,
+        )
     }
 
     /// The proof binding object as a [`serde_json::Value`] (key order is

@@ -77,8 +77,16 @@ fn ghost_event_requires_a_same_realm_gateway_and_binds_its_key() {
         .into_iter()
         .collect(),
     );
-    let endpoint = with_consistent_proof(event.clone(), "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuVkhY7g94pVQyG98x#ak:device:01904100-0000-7000-8000-000000000001");
-    assert!(endpoint.verify_producer_proof_self_consistency(SHA256).unwrap().is_none());
+    let endpoint = with_consistent_proof(
+        event.clone(),
+        "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuVkhY7g94pVQyG98x#ak:device:01904100-0000-7000-8000-000000000001",
+    );
+    assert!(
+        endpoint
+            .verify_producer_proof_self_consistency(SHA256)
+            .unwrap()
+            .is_none()
+    );
     let signed = with_consistent_proof(event, "did:webvh:z6mkfixture:gateway.example#key-1");
     let decoded: Event = serde_json::from_value(serde_json::to_value(&signed).unwrap()).unwrap();
     assert!(decoded.actor_id.signing_principal_id().is_none());
@@ -424,9 +432,12 @@ fn structural_validation_requires_producer_proof() {
 #[test]
 fn realm_control_authority_does_not_become_a_business_grant_bypass() {
     let mut event = base_event();
-    event.applet_id = Some(AppletId::new("ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb").unwrap());
+    event.applet_id =
+        Some(AppletId::new("ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb").unwrap());
     event.actor_id = ActorId::service(event.actor_id.signing_principal_id().unwrap().clone());
-    event.scope_ref = ScopeRef::RealmControl { realm_id: event.require_realm_id().unwrap() };
+    event.scope_ref = ScopeRef::RealmControl {
+        realm_id: event.require_realm_id().unwrap(),
+    };
     for kind in [EventKind::RealmActorUpdate, EventKind::RealmActorStatusSet] {
         event.kind = kind;
         serde_json::from_value::<Event>(serde_json::to_value(&event).unwrap()).unwrap();
@@ -486,4 +497,16 @@ fn applet_provenance_round_trips_and_is_digest_bound() {
     let mut invalid = serde_json::to_value(base_event()).unwrap();
     invalid["external_ref"] = json!({"protocol": "slack"});
     assert!(serde_json::from_value::<Event>(invalid).is_err());
+}
+
+#[test]
+fn producer_event_proof_requires_a_wire_signature() {
+    let mut proof = producer_proof();
+    let mut wire = serde_json::to_value(&proof).unwrap();
+    wire.as_object_mut().unwrap().remove("signature");
+    assert!(serde_json::from_value::<ProducerEventProof>(wire.clone()).is_err());
+    wire["signature"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<ProducerEventProof>(wire).is_err());
+    proof.signature = None;
+    assert!(serde_json::to_value(&proof).is_err());
 }

@@ -16,12 +16,7 @@ pub struct ContactRoundBasis {
     pub contact_round_id: Hash,
     pub contact_round: ContactRound,
     pub request_receipts: Vec<RequestAcceptanceReceipt>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub normal_response_receipt: Option<NormalResponseAcceptanceReceipt>,
+    pub normal_response_receipt: NormalResponseAcceptanceReceipt,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -95,12 +90,7 @@ pub struct ContactRoundEvidenceBundle {
     pub contact_round_id: Hash,
     pub contact_round: ContactRound,
     pub request_receipts: Vec<RequestAcceptanceReceipt>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub normal_response_receipt: Option<NormalResponseAcceptanceReceipt>,
+    pub normal_response_receipt: NormalResponseAcceptanceReceipt,
     pub current_proofs: Vec<ContactCurrentProof>,
     pub initial_identity: ContactInitialIdentity,
     pub scope_grants: Vec<ContactOperationEvidence>,

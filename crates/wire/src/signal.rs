@@ -300,11 +300,7 @@ pub struct SignalProof {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub audience: Option<Audience>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(with = "crate::primitives::required_signature")]
     pub signature: Option<String>,
 }
 
@@ -384,7 +380,31 @@ impl SignalEnvelope {
     /// Because `proof` is the only removal, the digest commits to the
     /// ciphertext and the complete server-visible header.
     pub fn envelope_digest(&self) -> Result<Hash> {
-        let json = canonical::unsigned_value(self, &["proof"])?;
+        // The proof may still be unsigned. Serialize only the committed fields.
+        #[derive(Serialize)]
+        struct Preimage<'a> {
+            scope_ref: &'a ScopeRef,
+            sender_actor_id: &'a ActorId,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            sender_device_id: Option<&'a DeviceId>,
+            authority_commit_id: &'a StreamCommitId,
+            signal_class: &'a SignalClass,
+            #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+            sent_at: Timestamp,
+            #[serde(with = "crate::serde_helpers::canonical_timestamp")]
+            expires_at: Timestamp,
+            encrypted_payload: &'a SignalEncryptedPayload,
+        }
+        let json = Preimage {
+            scope_ref: &self.scope_ref,
+            sender_actor_id: &self.sender_actor_id,
+            sender_device_id: self.sender_device_id.as_ref(),
+            authority_commit_id: &self.authority_commit_id,
+            signal_class: &self.signal_class,
+            sent_at: self.sent_at,
+            expires_at: self.expires_at,
+            encrypted_payload: &self.encrypted_payload,
+        };
         Ok(Hash::new(canonical::canonical_sha256(&json)?)?)
     }
 
@@ -445,7 +465,10 @@ impl SignalEnvelope {
         if let Some(audience) = &self.proof.audience {
             object.insert("audience".to_owned(), serde_json::to_value(audience)?);
         }
-        crate::primitives::native_signing_bytes(ProofContextId::SIGNAL_PROOF_V1, &Value::Object(object))
+        crate::primitives::native_signing_bytes(
+            ProofContextId::SIGNAL_PROOF_V1,
+            &Value::Object(object),
+        )
     }
 
     /// Closed schema shape, independent of an individual item's admission.
@@ -492,7 +515,12 @@ impl SignalEnvelope {
         {
             return Err(invalid());
         }
-        if !self.proof.signature.as_deref().is_some_and(crate::is_raw_ed25519_signature) {
+        if !self
+            .proof
+            .signature
+            .as_deref()
+            .is_some_and(crate::is_raw_ed25519_signature)
+        {
             return Err(invalid());
         }
         if canonical::canonical_json_bytes(self)?.len() > MAX_SIGNAL_ENVELOPE_BYTES {
@@ -714,12 +742,35 @@ mod tests {
     }
 
     #[test]
+    fn unsigned_signal_has_the_same_binding_but_cannot_cross_the_wire() {
+        let mut signal = envelope(SignalClass::Session, 30);
+        let binding = signal.proof_binding_bytes().unwrap();
+        let expected = canonical::unsigned_value(&signal, &["proof"]).unwrap();
+        assert_eq!(
+            signal.envelope_digest().unwrap().as_str(),
+            canonical::canonical_sha256(&expected).unwrap()
+        );
+        let mut wire = serde_json::to_value(&signal).unwrap();
+        wire["proof"].as_object_mut().unwrap().remove("signature");
+        assert!(serde_json::from_value::<SignalEnvelope>(wire).is_err());
+        signal.proof.signature = None;
+        assert_eq!(signal.proof_binding_bytes().unwrap(), binding);
+        assert!(serde_json::to_value(&signal).is_err());
+    }
+
+    #[test]
     fn signal_proof_uses_outer_timestamp_and_rejects_a_duplicate_wire_timestamp() {
         let original = envelope(SignalClass::Session, 30);
         let mut wire = serde_json::to_value(&original).unwrap();
         assert!(wire["proof"].get("created_at").is_none());
-        let binding: Value =
-            serde_json::from_slice(original.proof_binding_bytes().unwrap().strip_prefix(b"ak.signal_proof.v1\n").unwrap()).unwrap();
+        let binding: Value = serde_json::from_slice(
+            original
+                .proof_binding_bytes()
+                .unwrap()
+                .strip_prefix(b"ak.signal_proof.v1\n")
+                .unwrap(),
+        )
+        .unwrap();
         assert_eq!(binding["created_at"], wire["sent_at"]);
         wire["proof"]["created_at"] = wire["sent_at"].clone();
         assert!(serde_json::from_value::<SignalEnvelope>(wire).is_err());
@@ -727,7 +778,8 @@ mod tests {
         changed.sent_at += SignedDuration::from_secs(1);
         assert_ne!(
             changed.proof_binding_bytes().unwrap(),
-            crate::primitives::native_signing_bytes(ProofContextId::SIGNAL_PROOF_V1, &binding).unwrap()
+            crate::primitives::native_signing_bytes(ProofContextId::SIGNAL_PROOF_V1, &binding)
+                .unwrap()
         );
     }
 
@@ -743,8 +795,14 @@ mod tests {
                 .unwrap(),
         )
         .unwrap();
-        let proof: Value =
-            serde_json::from_slice(original.proof_binding_bytes().unwrap().strip_prefix(b"ak.signal_proof.v1\n").unwrap()).unwrap();
+        let proof: Value = serde_json::from_slice(
+            original
+                .proof_binding_bytes()
+                .unwrap()
+                .strip_prefix(b"ak.signal_proof.v1\n")
+                .unwrap(),
+        )
+        .unwrap();
         assert_eq!(aad["sender_actor_id"], value["sender_actor_id"]);
         assert_eq!(proof["sender_actor_id"], value["sender_actor_id"]);
         let mut moved = original.clone();

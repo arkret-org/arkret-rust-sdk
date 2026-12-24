@@ -15238,7 +15238,7 @@
               "device_public_key_did": {
                 "name": "device_public_key_did",
                 "visibility": "pub",
-                "type": "String",
+                "type": "arkret_wire::DidKey",
                 "attributes": []
               },
               "hpke_key": {
@@ -17478,6 +17478,30 @@
     "min_device_count": "The existing public Rust threshold remains u32; changing its width is outside a byte-equivalent generation migration. Schema minimum and current policy threshold remain validate_shape/verifier obligations."
   },
   "retained_models": [
+    {
+      "rust_type": "crates/models-applet/src/applet/realm_actor.rs::RealmActorStateValue",
+      "schema": "current-state.schema.json#/$defs/realm_actor_state_value",
+      "category": "domain_semantics",
+      "reason": "Realm actor current state binds the profile to its endpoint and authority evidence."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeEnrollmentPackage",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_enrollment_package",
+      "category": "domain_semantics",
+      "reason": "Runtime enrollment combines typed authorization and enrollment evidence for the agent runtime."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettings",
+      "schema": "event-payload.schema.json#/$defs/realm_settings",
+      "category": "domain_semantics",
+      "reason": "Realm settings use domain-specific policy types and validation for committed realm configuration."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettingsUpdatePayload",
+      "schema": "event-payload.schema.json#/$defs/realm_settings_update_payload",
+      "category": "domain_semantics",
+      "reason": "The realm settings update carries the typed realm configuration through event admission."
+    },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionAddEncryptedPayloadPlaintext",
       "schema": "event-payload.schema.json#/$defs/reaction_add_encrypted_payload_plaintext",
@@ -21332,7 +21356,7 @@
       "reason": "Request identity, descriptor commitment and approval-only revision are checked against the authenticated Home and governor cuts."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestItem",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestView",
       "schema": "agent-operations.schema.json#/$defs/agent_action_request_page/properties/requests/items",
       "category": "domain_semantics",
       "reason": "Request identity, descriptor commitment and approval-only revision are checked against the authenticated Home and governor cuts."

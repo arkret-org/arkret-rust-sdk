@@ -266,16 +266,8 @@ impl<'de> Deserialize<'de> for MimiUri {
 /// and independently verify the applicable historical or accepted-at evidence
 /// before treating the referenced key as authorized.
 ///
-/// Mirrors `common-ids.schema.json#/$defs/did_url`
-/// (`^did:[a-z0-9]+:[^\s#?]+#[A-Za-z0-9._:-]+$`): the method-specific
-/// identifier rejects whitespace, `#` and `?`, while the fragment is limited to
-/// `[A-Za-z0-9._:-]`.
-///
-/// Note: a few other v1 schemas spell the fragment as `[^\s]+` / `[^\s#]+`,
-/// which is wider than `common-ids#/$defs/did_url`. That inconsistency is
-/// registered as a spec gap; this type deliberately enforces the strictest of
-/// the published patterns (`common-ids#/$defs/did_url`), which every existing
-/// fixture already satisfies.
+/// The v1 did_url profile requires at most 512 ASCII bytes. Compare the
+/// original spelling without URI normalization or percent decoding.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(transparent)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -311,13 +303,11 @@ impl DidUrl {
         let Some((identifier, fragment)) = method_specific.split_once('#') else {
             return Err("DID URL must include a verification-method fragment");
         };
-        // `split_once('#')` already cut at the first `#`, so `identifier` can
-        // never carry another one; extra `#` land in `fragment` and are caught
-        // by the fragment charset check below. `?` must be rejected explicitly:
-        // the spec identifier class is `[^\s#?]+`.
-        if identifier.is_empty()
-            || identifier.chars().any(char::is_whitespace)
-            || identifier.contains('?')
+        if value.len() > 512
+            || identifier.is_empty()
+            || !identifier.bytes().all(|byte| {
+                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'%' | b'-')
+            })
             || fragment.is_empty()
             || !fragment.chars().all(|character| {
                 character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | ':' | '-')
@@ -411,7 +401,8 @@ impl DidKey {
         let Some(multibase) = value.strip_prefix("did:key:z") else {
             return Err("Ed25519 DID key must start with did:key:z");
         };
-        if multibase.is_empty()
+        if value.len() > 2048
+            || multibase.is_empty()
             || !multibase.chars().all(|character| {
                 character.is_ascii_alphanumeric() && !matches!(character, '0' | 'O' | 'I' | 'l')
             })

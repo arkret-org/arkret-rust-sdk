@@ -324,7 +324,10 @@ impl ExtensionManifest {
     /// (`extension-manifest.md` §1). The digest never recursively contains
     /// itself or the proofs that cover it.
     pub fn expected_manifest_digest(&self) -> Result<Hash> {
-        let json = crate::canonical::unsigned_value(self, &["manifest_digest", "proofs"])?;
+        // Proofs can still be unsigned when computing the manifest commitment.
+        let mut unsigned = self.clone();
+        unsigned.proofs.clear();
+        let json = crate::canonical::unsigned_value(&unsigned, &["manifest_digest", "proofs"])?;
         Ok(Hash::new(crate::canonical::canonical_sha256(&json)?)?)
     }
 
@@ -372,7 +375,10 @@ impl ExtensionManifest {
         if let Some(audience) = &proof.audience {
             object.insert("audience".to_owned(), serde_json::to_value(audience)?);
         }
-        crate::native_signing_bytes(ProofContextId::EXTENSION_MANIFEST_PROOF_V1, &Value::Object(object))
+        crate::native_signing_bytes(
+            ProofContextId::EXTENSION_MANIFEST_PROOF_V1,
+            &Value::Object(object),
+        )
     }
 
     pub fn validate_structural(&self) -> Result<()> {
