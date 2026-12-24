@@ -3,7 +3,7 @@
 //! This module defines the domain input and result used by a deployment-private
 //! same-TCB admission path. It deliberately carries no canonical service
 //! operation identity. Content authorization is exclusively the frozen
-//! registration anchor, the identity-root control proof and the two Event
+//! registration anchor, the identity-root control proof and the three Event
 //! proofs carried by the atomic genesis unit.
 
 use arkret_models_identity::{

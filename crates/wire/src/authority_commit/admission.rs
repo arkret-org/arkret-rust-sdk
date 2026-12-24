@@ -217,7 +217,9 @@ impl HomeRequestAttestation {
     /// Signature verification must use the controller's independently resolved home key.
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
         self.controller_account_id.validate()?;
-        if self.controller_account_id.station_id != self.home_station_id || !self.descriptor_digest.as_str().starts_with("sha256:") {
+        if self.controller_account_id.station_id != self.home_station_id
+            || !self.descriptor_digest.as_str().starts_with("sha256:")
+        {
             return Err(WireError::Protocol("invalid home request binding".into()));
         }
         let value = arkret_canonical::unsigned_value(self, &["signature"])?;
@@ -389,13 +391,6 @@ impl DeviceRevokeApproval {
     salvo(schema(name = "arkret_wire.authority_commit.EventAdmissionSubmission"))
 )]
 pub struct EventAdmissionSubmission {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
-    pub device_revoke_approval: Option<Box<DeviceRevokeApproval>>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub event: Event,
     #[serde(
@@ -437,13 +432,26 @@ pub struct EventAdmissionSubmission {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    pub request_attestation: Option<Box<HomeRequestAttestation>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
+    pub device_revoke_approval: Option<Box<DeviceRevokeApproval>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub request_descriptor: Option<Box<HomeRequestDescriptor>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub request_attestation: Option<Box<HomeRequestAttestation>>,
+    pub authority_locator_hints: Option<Vec<crate::RealmJoinCandidate>>,
 }
 
 // The registered carrier permits absence or an array, never explicit null.
@@ -473,6 +481,7 @@ impl EventAdmissionSubmission {
             recovery_policy_approval: None,
             agent_runtime_key_claim: None,
             request_attestation: None,
+            authority_locator_hints: None,
             request_descriptor: None,
         }
     }
@@ -561,7 +570,28 @@ impl EventAdmissionSubmission {
                 "approval_signatures must be omitted or non-empty".to_owned(),
             ));
         }
-        if let Some(grant) = &self.mls_join_keypackage_grant {
+        if let Some(hints) = &self.authority_locator_hints {
+            crate::validate_authority_locator_hints(hints)?;
+            if !(matches!(
+                self.event.kind,
+                crate::EventKind::InviteAccept | crate::EventKind::RealmInviteLinkAccept
+            ) || self.event.kind == crate::EventKind::MemberState
+                && matches!(
+                    self.event.payload.get("membership").and_then(Value::as_str),
+                    Some("join" | "knock")
+                ))
+            {
+                return Err(WireError::Protocol(
+                    "locator hints only apply to joining or knocking".into(),
+                ));
+            }
+        }
+        // A grant on a knock reaches G for a final mls_join_grant_not_applicable decision.
+        let knock = self.event.kind == crate::EventKind::MemberState
+            && self.event.payload.get("membership").and_then(Value::as_str) == Some("knock");
+        if let Some(grant) = &self.mls_join_keypackage_grant
+            && !knock
+        {
             grant.verify_member_event(&self.event)?;
         }
         Ok(())
@@ -843,7 +873,7 @@ impl ApprovalSignatureInput {
         validate_approval_timestamp(self.approved_at, verification_time)
     }
 
-    /// Check the signed List WIP context against an exact move and the
+    /// Check the signed List WIP context against a move or initial placement and the
     /// authority-read List metadata revision. Signature, digest, approver
     /// capability and nonce verification still belong to the governing unit.
     pub fn validate_list_wip_binding(
@@ -863,15 +893,22 @@ impl ApprovalSignatureInput {
             &self.approval_target,
             ApprovalTarget::Event { event_id } if event_id == &event.event_id
         ) || self.action != CapabilityActionId::StrandMove
-            || event.kind != crate::EventKind::StrandMove
             || self.operation != operation
             || event.realm_id().as_ref() != Some(&self.realm_id)
             || self.initiating_actor_id != event.actor_id
-            || event.payload.get("target_space_id")
-                != Some(&Value::String(list_space_id.as_str().to_owned()))
+            || match event.kind {
+                crate::EventKind::StrandMove => event.payload.get("target_space_id"),
+                crate::EventKind::StrandCreate => event
+                    .payload
+                    .get("initial_placement")
+                    .and_then(|placement| placement.get("target_space_id")),
+                _ => None,
+            }
+            .and_then(Value::as_str)
+                != Some(list_space_id.as_str())
         {
             return Err(WireError::Protocol(
-                "List WIP approval does not bind the exact move and List revision".to_owned(),
+                "List WIP approval does not bind the exact placement and List revision".to_owned(),
             ));
         }
         Ok(())
@@ -980,7 +1017,7 @@ impl ApprovalSignature {
 
 /// Exact ordered, atomic PCR genesis unit: an identity-root signed
 /// `ak.realm.create` followed by a founding-device signed
-/// `ak.device.authorize`. These Events are replayable only inside this complete
+/// `ak.device.authorize` and `ak.policy.set`. These Events are replayable only inside this complete
 /// unit and its accepted receipt closure, never as standalone shared-history
 /// Events, and no partial acceptance is permitted.
 // Field declaration order is byte-for-byte the properties order of
@@ -1030,7 +1067,21 @@ impl PcrGenesisUnit {
                 "registration-anchor unit is not a Human genesis".into(),
             ));
         }
-        if create.kind != crate::EventKind::RealmCreate
+        let realm = RealmId::from_event_id(&create.event_id);
+        if self.events.iter().any(|event| {
+            event.executed_by.is_some()
+                || event.authorization_ref.is_some()
+                || event.producer_proof.is_none()
+        }) || !matches!(create.scope_ref, crate::ScopeRef::RealmGenesis)
+            || authorize.scope_ref != crate::ScopeRef::realm(realm.clone())
+            || policy.scope_ref != authorize.scope_ref
+            || [authorize, policy].iter().any(|event| {
+                event.semantic_refs.iter().any(|reference| {
+                    reference.id == create.event_id.as_str()
+                        || reference.id == authorize.event_id.as_str()
+                })
+            })
+            || create.kind != crate::EventKind::RealmCreate
             || authorize.kind != crate::EventKind::DeviceAuthorize
             || create.actor_id != authorize.actor_id
             || create.realm_id() != authorize.realm_id()

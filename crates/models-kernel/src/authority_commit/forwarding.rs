@@ -109,6 +109,11 @@ impl PeerAuthorityForwardEventRequestBody {
     }
 
     pub fn validate(&self) -> Result<()> {
+        if self.event_submission.authority_locator_hints.is_some() {
+            return Err(WireError::Protocol(
+                "peer requests cannot carry home locator hints".into(),
+            ));
+        }
         if self.event_submission.recovery_policy_approval.is_some() {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,
@@ -315,7 +320,23 @@ pub struct PeerAuthorityForwardMlsHttpBody {
     pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
+/// Maximum outer JCS reservation for a minimal cross-Station pure exclusion.
+pub const MLS_CLEANUP_OUTER_MAX_BYTES: usize = 2_097_152;
+
 impl PeerAuthorityForwardMlsRequestBody {
+    /// Measure the HTTP body, excluding exactly the two complete nested JCS values.
+    pub fn cleanup_outer_bytes(&self) -> Result<usize> {
+        let body = self.http_body();
+        let full = arkret_canonical::canonical_json_bytes(&body)?.len();
+        let event =
+            arkret_canonical::canonical_json_bytes(&body.mls_submission.commit_event)?.len();
+        let material =
+            arkret_canonical::canonical_json_bytes(&body.mls_group_state_material)?.len();
+        full.checked_sub(event)
+            .and_then(|n| n.checked_sub(material))
+            .ok_or_else(|| WireError::Protocol("inconsistent MLS cleanup body sizes".into()))
+    }
+
     pub fn http_body(&self) -> PeerAuthorityForwardMlsHttpBody {
         PeerAuthorityForwardMlsHttpBody {
             endpoint_auth_bundles: self.endpoint_auth_bundles.clone(),
@@ -556,7 +577,7 @@ impl OrdinaryRealmBootstrapAcceptanceOutcome {
 pub struct DirectConversationFoundingAcceptanceOutcome {
     pub unit_kind: DirectConversationFoundingUnitKind,
     pub status: AggregateAcceptanceStatus,
-    pub commits: [StreamCommit; 4],
+    pub commits: [StreamCommit; 5],
 }
 
 impl DirectConversationFoundingAcceptanceOutcome {

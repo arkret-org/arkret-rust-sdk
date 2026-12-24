@@ -413,6 +413,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::UnsupportedSignatureAlgorithm),
         OperationSpecificError::Reason(ReasonCode::AgentRequestAlreadyApproved),
         OperationSpecificError::Reason(ReasonCode::AgentRequestTerminalClosed),
+        OperationSpecificError::Reason(ReasonCode::MlsJoinGrantRequired),
+        OperationSpecificError::Reason(ReasonCode::MlsJoinGrantNotApplicable),
     ],
     // ak.peer.invites.command.submit.v1
     &[
@@ -537,6 +539,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::RevisionUnavailable),
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
+        OperationSpecificError::Reason(ReasonCode::CensusPageMissing),
+        OperationSpecificError::Code(ErrorCode::RateLimited),
+        OperationSpecificError::Code(ErrorCode::PayloadTooLarge),
+        OperationSpecificError::Reason(ReasonCode::CensusStagingCapacityExceeded),
     ],
     // ak.peer.mls.removal_target.read.resolve.v1
     &[
@@ -577,6 +583,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     // ak.peer.realm_join.read.preview.v1
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Code(ErrorCode::FailedPrecondition),
         OperationSpecificError::Code(ErrorCode::PayloadTooLarge),
     ],
     // ak.peer.signal.command.relay.v1
@@ -1027,6 +1034,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::UnsupportedSignatureAlgorithm),
         OperationSpecificError::Reason(ReasonCode::AgentRequestAlreadyApproved),
         OperationSpecificError::Reason(ReasonCode::AgentRequestTerminalClosed),
+        OperationSpecificError::Reason(ReasonCode::MlsJoinGrantRequired),
+        OperationSpecificError::Reason(ReasonCode::MlsJoinGrantNotApplicable),
     ],
     // ak.self.identity.resolution_audit.read.list.v1
     &[

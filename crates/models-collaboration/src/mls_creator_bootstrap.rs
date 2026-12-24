@@ -184,6 +184,9 @@ impl MlsCreatorBootstrapRecord {
                     .last()
                     .ok_or_else(|| WireError::Protocol("empty founding".into()))?,
             )),
+            SelfAuthoritySubmitRequestBody::DirectConversationFounding(unit) => {
+                Ok((unit.events[0].event.event_id.clone(), &unit.events[4]))
+            }
             _ => Err(WireError::Protocol("invalid creator submission".into())),
         }
     }
@@ -350,6 +353,28 @@ impl MlsCreatorBootstrapRecord {
                         .any(|(c, e)| c.event_ref != e.event.event_id)
                 {
                     return Err(WireError::Protocol("founding receipt mismatch".into()));
+                }
+            }
+            SelfAuthoritySubmitRequestBody::DirectConversationFounding(unit) => {
+                use arkret_models_kernel::authority_commit::{
+                    AggregateAcceptanceStatus, DirectConversationFoundingAcceptanceOutcome,
+                };
+                DirectConversationFoundingAcceptanceOutcome {
+                    unit_kind: unit.unit_kind,
+                    status: AggregateAcceptanceStatus::Committed,
+                    commits: commits.clone().try_into().map_err(|_| {
+                        WireError::Protocol("Direct founding requires five commits".into())
+                    })?,
+                }
+                .validate()?;
+                if commits
+                    .iter()
+                    .zip(&unit.events)
+                    .any(|(c, e)| c.event_ref != e.event.event_id)
+                {
+                    return Err(WireError::Protocol(
+                        "Direct founding receipt mismatch".into(),
+                    ));
                 }
             }
             SelfAuthoritySubmitRequestBody::Event(_) if commits.len() == 1 => {}

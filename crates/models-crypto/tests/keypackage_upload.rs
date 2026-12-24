@@ -106,17 +106,48 @@ fn upload_accepts_only_closed_human_and_agent_branches() {
 fn every_present_optional_and_entry_order_survive_publication() {
     let mut full =
         upload_case(&fixture(), "upload_batch_required_fields")["unsigned_request"].clone();
-    full["expires_at"] = json!("2026-07-29T00:00:00.000Z");
-    full["strand_id"] = json!("ak:strand:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7");
-    full["mls_group_id"] = json!("_eWozxgdBxDHaOyjY_q0ZstYlzkfbmcnpTqLf9g2aDQ");
+    for (field, value) in [
+        ("expires_at", "2026-07-29T00:00:00.000Z"),
+        (
+            "strand_id",
+            "ak:strand:AY6DJbBwavsGTQuBZZiqqw9MVcqPZ8QX8invQ3i2kpi7",
+        ),
+        (
+            "mls_group_id",
+            "_eWozxgdBxDHaOyjY_q0ZstYlzkfbmcnpTqLf9g2aDQ",
+        ),
+    ] {
+        let mut invalid = full.clone();
+        invalid[field] = json!(value);
+        assert!(serde_json::from_value::<KeyPackagesUploadRequestBody>(invalid).is_err());
+    }
+    assert!(
+        serde_json::from_value::<arkret_models_crypto::KeyPackagesUploadResponseBody>(
+            json!({"accepted_count": 1,"rejections":[]})
+        )
+        .is_err()
+    );
     let packages = full["keypackages"].as_array_mut().unwrap();
     assert!(packages.len() >= 2);
     packages.last_mut().unwrap()["last_resort_only"] = json!(true);
     let original: KeyPackagesUploadRequestBody = serde_json::from_value(full.clone()).unwrap();
     assert_eq!(serde_json::to_value(&original).unwrap(), full);
+    let mut receipt = arkret_models_crypto::KeyPackagesUploadResponseBody {
+        accepted_count: original.keypackages.len() as u32,
+        keypackage_refs: original
+            .keypackages
+            .iter()
+            .map(|entry| entry.keypackage_ref.clone())
+            .collect(),
+    };
+    receipt.validate_for_request(&original).unwrap();
+    receipt.accepted_count += 1;
+    assert!(receipt.validate_for_request(&original).is_err());
+    receipt.accepted_count -= 1;
     full["keypackages"].as_array_mut().unwrap().reverse();
     let reversed: KeyPackagesUploadRequestBody = serde_json::from_value(full.clone()).unwrap();
     assert_eq!(serde_json::to_value(&reversed).unwrap(), full);
+    assert!(receipt.validate_for_request(&reversed).is_err());
     assert_ne!(
         original.keypackages[0].keypackage_id,
         reversed.keypackages[0].keypackage_id

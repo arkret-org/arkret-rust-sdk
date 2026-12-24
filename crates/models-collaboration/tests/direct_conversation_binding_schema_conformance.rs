@@ -191,13 +191,13 @@ fn both_contact_participants_can_found_while_the_governance_station_stays_fixed(
 }
 
 #[test]
-fn forwarding_digest_retains_all_four_originals_and_the_founding_basis() {
+fn forwarding_digest_retains_all_five_originals_and_the_founding_basis() {
     use arkret_models_kernel::authority_commit::{
         authority_forward_body_digest, authority_forward_retry_bytes,
     };
     use serde_json::json;
     // Projection only. These distinguishable sentinels are not valid admission submissions.
-    let events = (0..4)
+    let events = (0..5)
         .map(|i| json!({"event":{"event_id":i,"producer_proof":{"signature":format!("sig-{i}")}}}))
         .collect::<Vec<_>>();
     let mut carrier = json!({"submission_kind":"authority_forward","direct_conversation_founding_forward":{
@@ -235,7 +235,7 @@ fn forwarding_digest_retains_all_four_originals_and_the_founding_basis() {
     assert_ne!(authority_forward_body_digest(&agent).unwrap(), agent_digest);
 
     assert_eq!(authority_forward_body_digest(&carrier).unwrap(), digest);
-    for i in 0..4 {
+    for i in 0..5 {
         let mut changed = carrier.clone();
         changed["direct_conversation_founding_forward"]["unit"]["events"][i]["event"]["producer_proof"]
             ["signature"] = json!("tampered");
@@ -253,7 +253,7 @@ fn forwarding_digest_retains_all_four_originals_and_the_founding_basis() {
 }
 
 #[test]
-fn one_device_authorization_projects_only_the_four_original_slots() {
+fn one_device_authorization_projects_only_the_five_original_slots() {
     use arkret_models_collaboration::authority_commit::FoundingUnitDeviceEvidence;
     use serde_json::json;
     // Wire-shape probe only. The live cross-Station suite verifies the keys
@@ -290,7 +290,8 @@ fn one_device_authorization_projects_only_the_four_original_slots() {
                 "ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB",
                 "ak:event:AdP2S6y0Ms7yp9-GNvXZ3sVfvTEo8mtnV3G_RfApIOn0",
                 "ak:event:ARf0hBMoVkQqflOWgdkxNzM3DDLeIZcTJgfcuk16MrSh",
-                "ak:event:AQNy1zG98lAoTz0YOf-2Yp2-GXeJioPlyg8nW6qxW-OB"
+                "ak:event:AQNy1zG98lAoTz0YOf-2Yp2-GXeJioPlyg8nW6qxW-OB",
+                "ak:event:AS8XThowW7JnZc80U10gJh-_lqkA-iSQ-LAvBXj6_9O5"
             ],
             "verification_method":"did:web:author.example#device",
             "destination_service_id":"ak:did_core:web:recipient.example",
@@ -313,9 +314,9 @@ fn one_device_authorization_projects_only_the_four_original_slots() {
             slot.endpoint_liveness_attestation,
             proof.endpoint_liveness_attestation
         );
-        assert!(proof.for_slot(i, &ids[(i + 1) % 4]).is_err());
+        assert!(proof.for_slot(i, &ids[(i + 1) % 5]).is_err());
     }
-    assert!(proof.for_slot(4, &ids[0]).is_err());
+    assert!(proof.for_slot(5, &ids[0]).is_err());
     let mut repeated = proof.clone();
     repeated.founding_unit_device_authorization.event_ids[2] = ids[0].clone();
     let mut extra = proof.clone();

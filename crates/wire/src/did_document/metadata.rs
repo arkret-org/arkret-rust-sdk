@@ -311,6 +311,11 @@ pub fn normalized_did_document(document: &W3cDidDocument) -> Result<Value> {
     } else {
         normalize_w3c_document(document)?
     };
+    if arkret_canonical::canonical_json_bytes(&normalized)?.len() > 262_144 {
+        return Err(protocol_error(
+            "normalized DID document exceeds the canonical byte limit",
+        ));
+    }
     crate::OrganizationGovernance::from_normalized(&normalized)?;
     Ok(normalized)
 }

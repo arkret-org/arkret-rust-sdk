@@ -236,3 +236,19 @@ fn only_the_accepted_device_target_proof_omits_the_generation_ref() {
     };
     assert_ne!(recovery_transcript(2), recovery_transcript(3));
 }
+
+#[test]
+fn registration_rejects_unregistered_applet_authority_fields() {
+    for key in [
+        "applet_id",
+        "expected_control_commit_id",
+        "expected_device_commit_id",
+    ] {
+        let mut payload = registration_payload_value();
+        payload[key] = Value::Null;
+        assert!(
+            serde_json::from_value::<DeviceAuthorizePayload>(payload).is_err(),
+            "{key}"
+        );
+    }
+}

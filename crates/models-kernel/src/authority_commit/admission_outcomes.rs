@@ -25,8 +25,6 @@ impl CallFounderOutcome {
     }
 }
 
-
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 #[expect(
@@ -204,6 +202,8 @@ pub struct DirectConversationFoundingDependencyMissingProblem {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub instance: Option<String>,
     pub missing_dependencies: Vec<DirectConversationFoundingMissingDependency>,
+    pub recovery_class: DependencyMissingRecoveryClass,
+    pub reason_code: DependencyMissingReasonCode,
 }
 
 impl DirectConversationFoundingDependencyMissingProblem {

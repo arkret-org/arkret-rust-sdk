@@ -321,7 +321,7 @@ pub struct ContentRecoveryScopeCleanupRequestBody {
 }
 
 /// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization/properties/
+/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/0/properties/
 /// superseded_endpoints/items`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -330,6 +330,17 @@ pub struct ContentSupersededEndpoint {
     pub endpoint: arkret_wire::EndpointId,
     #[serde(rename = "authorization_event_id")]
     pub authorization_event_ref: arkret_wire::EventId,
+}
+
+/// Counterpart: `content-encryption.schema.json#/$defs/recovery_census_commitment`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContentRecoveryCensusCommitment {
+    pub predecessor_count: u64,
+    pub predecessor_digest: arkret_wire::Hash,
+    pub superseded_count: u64,
+    pub superseded_digest: arkret_wire::Hash,
 }
 
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization`.
@@ -341,9 +352,7 @@ pub struct ContentRecoveryScopeCleanupAuthorization {
     pub inventory_digest: arkret_wire::Hash,
     pub inventory_entry: ContentRecoveryInventoryEntry,
     pub destination_service_id: arkret_wire::DidCoreId,
-    #[serde(rename = "predecessor_authorization_event_ids")]
-    pub predecessor_authorization_event_refs: Vec<arkret_wire::EventId>,
-    pub superseded_endpoints: Vec<ContentSupersededEndpoint>,
+    pub census_commitment: ContentRecoveryCensusCommitment,
     pub nonce_base64url: String,
     pub delivery_challenge_base64url: String,
     pub verification_method: arkret_wire::DidUrl,
@@ -414,6 +423,25 @@ pub struct ContentRecoveryScopeCleanupRetired {
     pub delivery_attestation: ContentScopeRetirementDeliveryAttestation,
 }
 
+/// Counterpart:
+/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/2/properties/
+/// state`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum ContentScopeCleanupStagedState {
+    #[serde(rename = "staged")]
+    Staged,
+}
+
+/// Counterpart:
+/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/2`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContentRecoveryScopeCleanupStaged {
+    pub state: ContentScopeCleanupStagedState,
+}
+
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -425,6 +453,7 @@ pub struct ContentRecoveryScopeCleanupRetired {
 pub enum ContentRecoveryScopeCleanupResponseBody {
     Pending(ContentRecoveryScopeCleanupPending),
     Retired(ContentRecoveryScopeCleanupRetired),
+    Staged(ContentRecoveryScopeCleanupStaged),
 }
 
 /// Counterpart:

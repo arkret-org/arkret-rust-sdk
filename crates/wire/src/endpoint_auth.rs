@@ -259,6 +259,13 @@ impl ResolutionMethodHistoryEvidence {
     }
 
     pub fn validate_shape(&self) -> Result<()> {
+        if matches!(self, Self::WebvhLog { .. })
+            && arkret_canonical::canonical_json_bytes(self)?.len() > 1_048_576
+        {
+            return Err(WireError::Protocol(
+                "webvh history exceeds the canonical byte limit".into(),
+            ));
+        }
         let (expected_method, proof_count, log_entries_empty) = match self {
             Self::WebvhLog {
                 evidence,

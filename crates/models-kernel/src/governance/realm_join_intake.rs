@@ -68,6 +68,7 @@ pub struct RealmPublicPreview {
     pub governance_generation: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
+    pub mls_activated: bool,
 }
 
 impl RealmPublicPreview {
@@ -163,11 +164,20 @@ pub struct PeerRealmJoinPreviewRequestBody {
     pub realm_invite_link_id: Option<arkret_wire::RealmInviteLinkId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link_proof: Option<RealmInviteLinkProof>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub intent: Option<RealmJoinIntent>,
 }
 
 impl PeerRealmJoinPreviewRequestBody {
     pub fn validate(&self) -> Result<()> {
         self.requester_account_id.validate()?;
+        if let Some(intent) = &self.intent {
+            intent.validate_source(self.invite_id.as_ref(), self.realm_invite_link_id.as_ref())?;
+        }
         if (self.invite_id.is_some() && self.realm_invite_link_id.is_some())
             || self.realm_invite_link_id.is_some() != self.link_proof.is_some()
         {
@@ -208,38 +218,49 @@ pub struct SelfRealmJoinPrepareRequestBody {
     pub request_id: RequestId,
     pub target: RealmJoinTarget,
     pub intent: RealmJoinIntent,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub link_proof: Option<RealmInviteLinkProof>,
 }
 
-impl SelfRealmJoinPrepareRequestBody {
-    /// An `invite_accept` intent must name exactly the invite the target
-    /// carries; `member_join` and `knock` are valid with or without one.
-    pub fn validate(&self) -> Result<()> {
-        self.target.validate()?;
-        match &self.intent {
-            RealmJoinIntent::InviteLinkAccept {
+impl RealmJoinIntent {
+    fn validate_source(
+        &self,
+        invite: Option<&InviteId>,
+        link: Option<&arkret_wire::RealmInviteLinkId>,
+    ) -> Result<()> {
+        let valid = match self {
+            Self::InviteAccept { invite_id } => invite == Some(invite_id) && link.is_none(),
+            Self::InviteLinkAccept {
                 realm_invite_link_id,
-                ..
-            } if self.target.realm_invite_link_id.as_ref() == Some(realm_invite_link_id) => {}
-            RealmJoinIntent::InviteLinkAccept { .. } => {
-                return Err(WireError::Protocol(
-                    "link intent differs from target".into(),
-                ));
-            }
-            _ if self.target.realm_invite_link_id.is_some() => {
-                return Err(WireError::Protocol(
-                    "link target requires link intent".into(),
-                ));
-            }
-            _ => {}
-        }
-        if let RealmJoinIntent::InviteAccept { invite_id } = &self.intent
-            && self.target.invite_id.as_ref() != Some(invite_id)
-        {
+            } => link == Some(realm_invite_link_id) && invite.is_none(),
+            Self::MemberJoin => invite.is_none() && link.is_none(),
+            Self::Knock => invite.is_none() || link.is_none(),
+        };
+        if !valid {
             return Err(WireError::Protocol(
-                "invite_accept intent does not bind the target invite".to_owned(),
+                "join intent does not bind its exact source".into(),
             ));
         }
         Ok(())
+    }
+}
+
+impl SelfRealmJoinPrepareRequestBody {
+    pub fn validate(&self) -> Result<()> {
+        self.target.validate()?;
+        if self.target.realm_invite_link_id.is_some() != self.link_proof.is_some() {
+            return Err(WireError::Protocol(
+                "link prepare requires its exact possession proof".into(),
+            ));
+        }
+        self.intent.validate_source(
+            self.target.invite_id.as_ref(),
+            self.target.realm_invite_link_id.as_ref(),
+        )
     }
 }
 
@@ -248,6 +269,7 @@ impl SelfRealmJoinPrepareRequestBody {
 pub struct SelfRealmJoinPrepareResponseBody {
     pub request_id: RequestId,
     pub authority_bundle: RealmAuthorityBundle,
+    pub mls_activated: bool,
 }
 
 impl SelfRealmJoinPrepareResponseBody {
@@ -306,8 +328,6 @@ impl PeerRealmJoinBootstrapRequestBody {
         }
         Ok(())
     }
-
-
 }
 
 /// Local assembled result. Persist all pages. Peer transport uses PeerBootstrapFirst

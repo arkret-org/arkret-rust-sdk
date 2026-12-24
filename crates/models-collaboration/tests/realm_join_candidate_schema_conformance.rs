@@ -230,8 +230,19 @@ fn preview_and_prepare_carriers_are_the_single_published_shape() {
         let self_preview: SelfRealmJoinPreviewRequestBody =
             serde_json::from_value(self_preview).unwrap();
         self_preview.validate().unwrap();
-        self_previews.push(serde_json::to_value(self_preview).unwrap());
+        self_previews.push(serde_json::to_value(&self_preview).unwrap());
 
+        let mut knock = peer_preview.clone();
+        knock["intent"] = json!({"kind":"knock"});
+        let knock: PeerRealmJoinPreviewRequestBody = serde_json::from_value(knock).unwrap();
+        knock.validate().unwrap();
+        peer_previews.push(serde_json::to_value(knock).unwrap());
+        let mut prepare = serde_json::to_value(self_preview.clone()).unwrap();
+        prepare["intent"] = json!({"kind":"knock"});
+        let mut prepare: SelfRealmJoinPrepareRequestBody = serde_json::from_value(prepare).unwrap();
+        prepare.validate().unwrap();
+        prepare.intent = RealmJoinIntent::MemberJoin;
+        assert!(prepare.validate().is_err());
         let peer_preview: PeerRealmJoinPreviewRequestBody =
             serde_json::from_value(peer_preview).unwrap();
         peer_preview.validate().unwrap();
@@ -253,6 +264,7 @@ fn invite_accept_intent_must_bind_the_target_invite() {
         .unwrap(),
         target: target.clone(),
         intent,
+        link_proof: None,
     };
     request(RealmJoinIntent::InviteAccept {
         invite_id: target.invite_id.clone().unwrap(),

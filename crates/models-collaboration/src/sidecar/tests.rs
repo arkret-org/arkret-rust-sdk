@@ -30,60 +30,6 @@ const EXCHANGE_ID: &str = "exchange-fixture-0000001";
 const HLC: &str = "0198ff000000-0001-0a0b0c0d";
 
 #[test]
-fn encrypted_control_current_is_closed_sorted_and_context_bound() {
-    use arkret_models_kernel::exact_current_state::CanonicalEventDot;
-    let entry = |byte| {
-        SidecarExchangeControlAssertion {
-        tag_id: CanonicalEventDot::new(event_id(byte), 0).unwrap(),
-        value: serde_json::from_value(json!({
-            "strand_id": strand_id(),
-            "encrypted_payload": ({
-                let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../arkret/spec/v1/artifacts/fixtures/content-history-fixture.json")).unwrap();
-                let mut envelope = fixture["kat"]["envelope"].clone();
-                envelope["content_type"] = json!("application/vnd.arkret.sidecar-exchange-control+json");
-                envelope
-            })
-        })).unwrap(),
-    }
-    };
-    let mut entries = vec![entry(4), entry(5)];
-    entries.sort_by(|a, b| a.tag_id.cmp(&b.tag_id));
-    let current = SidecarExchangeControlsValue::new(entries.clone()).unwrap();
-    let encoded = serde_json::to_value(&current).unwrap();
-    assert_eq!(
-        serde_json::from_value::<SidecarExchangeControlsValue>(encoded.clone()).unwrap(),
-        current
-    );
-    let mut unknown = encoded;
-    unknown["exchange_id"] = json!(EXCHANGE_ID);
-    assert!(serde_json::from_value::<SidecarExchangeControlsValue>(unknown).is_err());
-    entries.reverse();
-    assert!(SidecarExchangeControlsValue::new(entries).is_err());
-    assert!(current.clone().with_assertion(entry(4)).is_err());
-    let mut wrong_dot = entry(6);
-    wrong_dot.tag_id = CanonicalEventDot::new(event_id(6), 1).unwrap();
-    assert!(current.clone().with_assertion(wrong_dot).is_err());
-    assert!(
-        current
-            .validate_for_context(&arkret_wire::SidecarContextRef::Strand {
-                strand_id: StrandId::from_event_id(&event_id(8))
-            })
-            .is_err()
-    );
-    let selector = arkret_wire::CurrentSelector::SidecarExchangeControls {
-        realm_id: sidecar_realm_id(),
-        strand_id: strand_id(),
-    };
-    assert_eq!(
-        serde_json::from_value::<arkret_wire::CurrentSelector>(
-            serde_json::to_value(&selector).unwrap()
-        )
-        .unwrap(),
-        selector
-    );
-}
-
-#[test]
 fn exchange_control_rejects_noncanonical_sets_and_invalid_tokens() {
     let mut control: SidecarExchangeControl = serde_json::from_value(control_value()).unwrap();
     control.validate_shape().unwrap();
@@ -418,10 +364,6 @@ mod history {
         let station = DidCoreId::new("ak:did_core:web:station.example").unwrap();
         let owner = AccountId::new(
             DidCoreId::new("ak:did_core:web:owner.example").unwrap(),
-            station.clone(),
-        );
-        let agent = AccountId::new(
-            DidCoreId::new("ak:did_core:web:agent.example").unwrap(),
             station,
         );
         let created_at = Timestamp::from_parts(1_800_000_000, 0).unwrap();
@@ -520,10 +462,7 @@ mod history {
                 json!(RealmId::from_event_id(&event_id(81))),
             ),
             ("created_at", json!("2026-01-01T00:00:00.000Z")),
-            (
-                "controller_account_id",
-                json!(null),
-            ),
+            ("controller_account_id", json!(null)),
         ] {
             let mut altered = snapshot.clone();
             let CurrentState::Value { value, .. } = &mut altered.current_state_entries[0];

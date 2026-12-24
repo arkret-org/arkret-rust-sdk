@@ -227,7 +227,7 @@ pub fn direct_conversation_watch_admits(
         })
 }
 
-/// Coordinates derived from the exact four caller-authored founding Events.
+/// Coordinates derived from the exact five caller-authored founding Events.
 /// The caller must supply accepted Events; this pure derivation does not assert
 /// Station acceptance or replace admission's authoritative checks.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -238,12 +238,13 @@ pub struct DirectConversationFoundingPlan {
 }
 
 impl DirectConversationFoundingPlan {
-    pub fn from_events(events: [&Event; 4]) -> Result<Self> {
+    pub fn from_events(events: [&Event; 5]) -> Result<Self> {
         let expected_kinds = [
             EventKind::RealmCreate,
             EventKind::MemberState,
             EventKind::MemberState,
             EventKind::StrandCreate,
+            EventKind::MlsGenesis,
         ];
         if events
             .iter()
@@ -268,7 +269,7 @@ impl DirectConversationFoundingPlan {
             .map(|event| &event.event_id)
             .collect::<BTreeSet<_>>()
             .len()
-            != 4
+            != 5
         {
             return Err(WireError::Protocol(
                 "Direct Conversation founding Event IDs must be distinct".into(),
@@ -345,7 +346,7 @@ pub struct DirectConversationCoordinates {
 
 /// Current authoring material returned only to the deterministic founder.
 ///
-/// This is a snapshot used to author the four-Event founding unit, not an
+/// This is a snapshot used to author the five-Event founding unit, not an
 /// authority object and not a member of the self submission carrier.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]

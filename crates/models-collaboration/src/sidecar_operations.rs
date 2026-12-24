@@ -33,12 +33,6 @@ pub struct SidecarMlsGenesisSubmission {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Default)]
 pub struct SidecarEnsureHttpBody {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub realm_id: Option<RealmId>,
     #[cfg_attr(feature="openapi",salvo(schema(value_type=serde_json::Value)))]
     #[serde(
         default,
@@ -53,6 +47,12 @@ pub struct SidecarEnsureHttpBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub main_strand_event: Option<Event>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub realm_id: Option<RealmId>,
     #[cfg_attr(feature="openapi",salvo(schema(value_type=serde_json::Value)))]
     #[serde(
         default,

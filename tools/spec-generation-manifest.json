@@ -1434,7 +1434,6 @@
         "SidecarFoldedCheckpoint",
         "SidecarSourceTrackRef",
         "SidecarMlsContext",
-        "SidecarExchangeControlAssertion",
         "SidecarExchangeControl",
         "SidecarExchangeProjection",
         "SidecarEventExchangeBinding",
@@ -2396,12 +2395,15 @@
         "ContentRecoverySourceAttestation",
         "ContentRecoveryScopeCleanupRequestBody",
         "ContentSupersededEndpoint",
+        "ContentRecoveryCensusCommitment",
         "ContentRecoveryScopeCleanupAuthorization",
         "ContentRetiredScopeCleanup",
         "ContentScopeCleanupPendingState",
         "ContentRecoveryScopeCleanupPending",
         "ContentScopeRetirementDeliveryAttestation",
         "ContentRecoveryScopeCleanupRetired",
+        "ContentScopeCleanupStagedState",
+        "ContentRecoveryScopeCleanupStaged",
         "ContentRecoveryScopeCleanupResponseBody",
         "ContentRecoveryScopeCleanupSelfRetired",
         "ContentRecoveryScopeCleanupSelfDelivery",
@@ -2431,9 +2433,18 @@
       ],
       "provides": [
         "ContentRecoverySource",
+        "ContentRecoveryScopeCleanupInline",
+        "ContentRecoveryScopeCleanupFinalize",
+        "ContentRecoveryCensusIntent",
+        "ContentRecoveryPredecessorPageKind",
+        "ContentRecoveryPredecessorPage",
+        "ContentRecoverySupersededPageKind",
+        "ContentRecoverySupersededPage",
         "ContentRecoveryScopeCleanupSource"
       ],
       "transitive_artifacts": [
+        "schemas/common-ids.schema.json",
+        "schemas/decimal-integers.schema.json",
         "schemas/identity-resolution.schema.json"
       ]
     },

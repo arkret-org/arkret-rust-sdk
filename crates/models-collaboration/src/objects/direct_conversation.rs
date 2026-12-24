@@ -155,7 +155,7 @@ pub fn direct_conversation_realm_create_payload(
     Ok(RealmCreatePayload::new(genesis))
 }
 
-/// Build the peer membership payload in the exact four-Event Direct
+/// Build the peer membership payload in the exact five-Event Direct
 /// Conversation founding unit. The founder membership is the unit's preceding
 /// explicit genesis slot and uses [`direct_conversation_member_join_payload`].
 pub fn direct_conversation_peer_membership_bootstrap(

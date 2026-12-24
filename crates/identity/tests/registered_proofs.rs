@@ -3,7 +3,7 @@ use arkret_schema_conformance::spec_json_artifact;
 use arkret_signatures::{
     PublicKeyMaterial, verify_ed25519_raw_transcript_signature, verify_event_producer_proof,
 };
-use arkret_wire::{Event};
+use arkret_wire::Event;
 use serde_json::{Value, json};
 
 fn public_key(row: &Value) -> [u8; 32] {
@@ -86,7 +86,6 @@ fn published_root_events_verify_with_the_registered_source_payloads() {
     }
 }
 
-
 /// Use the published single-use grant shape, with an independent author
 /// and fresh signatures. Published fixture keys are forbidden on submission.
 #[test]
@@ -103,7 +102,7 @@ fn signed_membership_grant_precedes_claim_and_limits_allocation() {
     let allocation = &fixture["post_join_allocation"];
     let mut grant: MlsJoinKeypackageGrant =
         serde_json::from_value(allocation["grant"].clone()).unwrap();
-    let mut event = fixture["reserved_member_event"].clone();
+    let mut event = fixture["signed_member_event"].clone();
     event["actor_id"]["account_id"]["principal_id"] = json!("ak:did_core:web:member.arkret.org");
     event["payload"]["member_actor_id"] = event["actor_id"].clone();
     event.as_object_mut().unwrap().remove("producer_proof");
@@ -131,18 +130,22 @@ fn signed_membership_grant_precedes_claim_and_limits_allocation() {
         Hash::new(canonical_sha256(&submission.event).unwrap()).unwrap();
     grant.target.actor_id = submission.event.actor_id.clone();
     grant.target.verification_method = method.clone();
-    grant.signature = sign_keypackage_signing_input(
-        &[173; 32],
-        method.as_str(),
-        &grant.signing_bytes().unwrap(),
-    )
-    .unwrap();
+    grant.signature =
+        sign_keypackage_signing_input(&[173; 32], method.as_str(), &grant.signing_bytes().unwrap())
+            .unwrap();
     let issued = grant.issued_at;
     let expires = grant.expires_at;
     submission.mls_join_keypackage_grant = Some(Box::new(grant));
     let verify =
         |unit: &EventAdmissionSubmission, at| verify_membership_grant_author(unit, &public, at);
     verify(&submission, issued).unwrap();
+    let mut knock = submission.clone();
+    knock
+        .event
+        .payload
+        .insert("membership".into(), json!("knock"));
+    knock.validate().unwrap();
+    assert!(verify(&knock, issued).is_err());
     assert!(verify(&submission, issued - SignedDuration::from_millis(60001)).is_err());
     assert!(verify(&submission, expires).is_err());
     assert!(verify_membership_grant_author(&submission, &[0; 32], issued).is_err());

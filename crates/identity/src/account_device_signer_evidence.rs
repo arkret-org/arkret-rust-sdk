@@ -70,7 +70,7 @@ pub fn verify_historical_account_device_signer_evidence_with_bundle(
 }
 
 /// Current-query verifier: historical closure plus fresh liveness clock checks
-/// (`attested_at <= now + 60000ms` and `now < expires_at`).
+/// (`attested_at <= now + 30000ms` and `now < expires_at`).
 pub fn verify_current_account_device_signer_evidence(
     evidence: &AccountDeviceSignerEvidence,
     account_id: &AccountId,
@@ -302,7 +302,7 @@ pub fn verify_forwarded_account_device_producer(
     .map_err(|error| signature_invalid(error.to_string()))?;
 
     // Check signature & window first (0 < expires_at - attested_at <= 30s, expires_at <=
-    // min_chain_cert_expires_at), then admission clock (`attested_at <= G_now + 60s` and `G_now <
+    // min_chain_cert_expires_at), then admission clock (`attested_at <= G_now + 30s` and `G_now <
     // expires_at`).
     arkret_signatures::device_projection::verify_endpoint_liveness_attestation(
         attestation,
@@ -554,8 +554,7 @@ pub fn verify_historical_producer_event_signature(
         F::AccountDevice(fact) => {
             verify_historical_account_device_event_signature(event, fact, suite)
         }
-        F::RealmDevice(_)
-        | F::AgentRuntime(_) => {
+        F::RealmDevice(_) | F::AgentRuntime(_) => {
             fact.validate_event_binding(event, suite)?;
             let (method, key) = match fact {
                 F::RealmDevice(f) => (&f.verification_method, f.public_key_base64url.as_str()),

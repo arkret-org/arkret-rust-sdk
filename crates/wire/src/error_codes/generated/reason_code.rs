@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=402, reserved_not_emitted=5
+// Entries: reason_codes=406, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -358,6 +358,15 @@ pub enum ReasonCode {
     /// schema_violation) instead of normalising. See zh/conformance/scalability-constraints.md
     /// section 2 and zh/crypto-media/encryption-and-audit.md section 2.5.3.
     CborNotDeterministic,
+    /// The authenticated recovery scope confirmation lacks a complete staged census before first
+    /// acceptance. Restage the frozen pages and confirm with a fresh challenge. Never request
+    /// pages for a durably accepted intent.
+    CensusPageMissing,
+    /// The signed recovery census lower bound or staged cumulative canonical byte count exceeds
+    /// the single-census capacity. Clear the entire unconfirmed lease. Retry the same frozen
+    /// intent from offset zero only after capacity expansion or lawful handoff to a capable
+    /// governor.
+    CensusStagingCapacityExceeded,
     /// A challenge proof was submitted whose issuance is older than `max_proof_age_ms`. The
     /// reducer MUST reject with failed_precondition and MUST NOT auto-renew; the applicant must
     /// obtain a fresh challenge_token. See zh/governance/join-policy.md §3.1 and §4.
@@ -485,11 +494,11 @@ pub enum ReasonCode {
     /// application, is atomic, and writes nothing; see contract-registry.json
     /// operation_registry.direct_conversation_admission_mappings.
     DirectConversationBindingInvalid,
-    /// A Direct Conversation founding unit is not the closed caller-authored four-Event unit.
-    /// Causes include a count other than four, wrong wire order, a missing peer or founder
-    /// ak.member.state{join}, a missing ak.strand.create, a fifth Event, a mixed
-    /// actor/pair/profile/Realm, any envelope field naming a predecessor Event inside the unit,
-    /// an envelope realm_id that is not retype(events[0] event_id), a main_strand_id that is not
+    /// A Direct Conversation founding unit is not the closed caller-authored five-Event unit.
+    /// Causes include a count other than five, wrong wire order, a missing peer or founder
+    /// ak.member.state{join}, a missing ak.strand.create, a missing single-leaf Genesis or a
+    /// sixth Event, a mixed actor/pair/profile/Realm, an unregistered predecessor reference, a
+    /// scope_ref.realm_id that is not retype(events[0] event_id), a main_strand_id that is not
     /// retype(events[3] event_id), a founding_unit_digest that does not match the recomputed
     /// value, or any request field asserting a service-allocated identifier, reservation handle
     /// or materialization draft, or a genesis whose initial_join_rule, initial_discoverability
@@ -515,7 +524,7 @@ pub enum ReasonCode {
     /// contract-registry.json operation_registry.direct_conversation_admission_mappings.
     DirectConversationMemberCountInvalid,
     /// A second accepted Direct Conversation Realm was observed for the same pair_key while both
-    /// carried apparently valid founder admission, four exact Events, four consecutive source
+    /// carried apparently valid founder admission, five exact Events, five consecutive source
     /// StreamCommits and founding-authority evidence, indicating slot, cutover-fence or
     /// signature equivocation by a trusted current Station. Both Realms freeze new Message,
     /// membership, policy, MLS and binding writes and all evidence is retained; implementations
@@ -540,13 +549,13 @@ pub enum ReasonCode {
     /// nothing; see contract-registry.json
     /// operation_registry.direct_conversation_admission_mappings.
     DirectConversationRootMaskViolation,
-    /// The founder's current Station already closed its local (founder_id, trust_domain_id,
-    /// pair_key) founding slot with a different unit, so this unit is refused with zero writes.
-    /// Carried under conflict. The caller MUST re-resolve the existing coordinates through
+    /// The unique founding Station already closed its local (trust_domain_id, pair_key) founding
+    /// slot with a different unit, so this unit is refused with zero writes. Carried under
+    /// conflict. The caller MUST re-resolve the existing coordinates through
     /// ak.self.direct_conversation.read.resolve.v1 instead of authoring another unit; the
     /// service MUST NOT accept a second unit, degrade it to a partial acceptance or quarantine
     /// it. A byte-identical replay of the committed unit is not this code: it returns the same
-    /// four byte-identical source StreamCommits without changing the fourth committed_at. See
+    /// five byte-identical source StreamCommits without changing the fifth committed_at. See
     /// zh/identity/contact-and-direct-conversation.md section 5.5.
     DirectConversationSlotAlreadyCommitted,
     /// A Space create/update/parent/archive/restore/tombstone operation targeted a Realm
@@ -994,6 +1003,11 @@ pub enum ReasonCode {
     /// zh/crypto-media/media-service-binding.md §3/§8.2, zh/crypto-media/call-state.md §5,
     /// and zh/crypto-media/encryption-and-audit.md §2.4.1.
     MlsGovernanceBindingStale,
+    /// A visible eligible knock or non-MLS join cannot use a grant.
+    MlsJoinGrantNotApplicable,
+    /// A visible eligible join now requires a signed MLS grant. Repeat recovery checks and
+    /// confirmation before signing again.
+    MlsJoinGrantRequired,
     /// Committed moderation control evidence is internally inconsistent or cannot be verified;
     /// downstream decisions depending on it fail closed until a complete valid state is
     /// available.
@@ -2018,6 +2032,8 @@ impl ReasonCode {
     pub const CALL_STATE_TRANSITION_INVALID: &'static str = "call_state_transition_invalid";
     pub const CBOR_BOUNDS_INVALID: &'static str = "cbor_bounds_invalid";
     pub const CBOR_NOT_DETERMINISTIC: &'static str = "cbor_not_deterministic";
+    pub const CENSUS_PAGE_MISSING: &'static str = "census_page_missing";
+    pub const CENSUS_STAGING_CAPACITY_EXCEEDED: &'static str = "census_staging_capacity_exceeded";
     pub const CHALLENGE_EXPIRED: &'static str = "challenge_expired";
     pub const CHALLENGE_FAILED: &'static str = "challenge_failed";
     pub const CHALLENGE_PROOF_INVALID: &'static str = "challenge_proof_invalid";
@@ -2168,6 +2184,8 @@ impl ReasonCode {
     pub const MLS_ACTIVATION_IRREVERSIBLE: &'static str = "mls_activation_irreversible";
     pub const MLS_ACTIVATION_REQUIRED: &'static str = "mls_activation_required";
     pub const MLS_GOVERNANCE_BINDING_STALE: &'static str = "mls_governance_binding_stale";
+    pub const MLS_JOIN_GRANT_NOT_APPLICABLE: &'static str = "mls_join_grant_not_applicable";
+    pub const MLS_JOIN_GRANT_REQUIRED: &'static str = "mls_join_grant_required";
     pub const MODERATION_CONTROL_SPLIT: &'static str = "moderation_control_split";
     pub const MODERATION_STATE_CONFLICT: &'static str = "moderation_state_conflict";
     pub const NOT_IMPLEMENTED: &'static str = "not_implemented";
@@ -2485,6 +2503,8 @@ impl ReasonCode {
             Self::CallStateTransitionInvalid => Self::CALL_STATE_TRANSITION_INVALID,
             Self::CborBoundsInvalid => Self::CBOR_BOUNDS_INVALID,
             Self::CborNotDeterministic => Self::CBOR_NOT_DETERMINISTIC,
+            Self::CensusPageMissing => Self::CENSUS_PAGE_MISSING,
+            Self::CensusStagingCapacityExceeded => Self::CENSUS_STAGING_CAPACITY_EXCEEDED,
             Self::ChallengeExpired => Self::CHALLENGE_EXPIRED,
             Self::ChallengeFailed => Self::CHALLENGE_FAILED,
             Self::ChallengeProofInvalid => Self::CHALLENGE_PROOF_INVALID,
@@ -2638,6 +2658,8 @@ impl ReasonCode {
             Self::MlsActivationIrreversible => Self::MLS_ACTIVATION_IRREVERSIBLE,
             Self::MlsActivationRequired => Self::MLS_ACTIVATION_REQUIRED,
             Self::MlsGovernanceBindingStale => Self::MLS_GOVERNANCE_BINDING_STALE,
+            Self::MlsJoinGrantNotApplicable => Self::MLS_JOIN_GRANT_NOT_APPLICABLE,
+            Self::MlsJoinGrantRequired => Self::MLS_JOIN_GRANT_REQUIRED,
             Self::ModerationControlSplit => Self::MODERATION_CONTROL_SPLIT,
             Self::ModerationStateConflict => Self::MODERATION_STATE_CONFLICT,
             Self::NotImplemented => Self::NOT_IMPLEMENTED,
@@ -2963,6 +2985,8 @@ impl ReasonCode {
             Self::CALL_STATE_TRANSITION_INVALID => Self::CallStateTransitionInvalid,
             Self::CBOR_BOUNDS_INVALID => Self::CborBoundsInvalid,
             Self::CBOR_NOT_DETERMINISTIC => Self::CborNotDeterministic,
+            Self::CENSUS_PAGE_MISSING => Self::CensusPageMissing,
+            Self::CENSUS_STAGING_CAPACITY_EXCEEDED => Self::CensusStagingCapacityExceeded,
             Self::CHALLENGE_EXPIRED => Self::ChallengeExpired,
             Self::CHALLENGE_FAILED => Self::ChallengeFailed,
             Self::CHALLENGE_PROOF_INVALID => Self::ChallengeProofInvalid,
@@ -3116,6 +3140,8 @@ impl ReasonCode {
             Self::MLS_ACTIVATION_IRREVERSIBLE => Self::MlsActivationIrreversible,
             Self::MLS_ACTIVATION_REQUIRED => Self::MlsActivationRequired,
             Self::MLS_GOVERNANCE_BINDING_STALE => Self::MlsGovernanceBindingStale,
+            Self::MLS_JOIN_GRANT_NOT_APPLICABLE => Self::MlsJoinGrantNotApplicable,
+            Self::MLS_JOIN_GRANT_REQUIRED => Self::MlsJoinGrantRequired,
             Self::MODERATION_CONTROL_SPLIT => Self::ModerationControlSplit,
             Self::MODERATION_STATE_CONFLICT => Self::ModerationStateConflict,
             Self::NOT_IMPLEMENTED => Self::NotImplemented,
@@ -3707,6 +3733,14 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["encoding", "schema_validation"],
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::CENSUS_PAGE_MISSING,
+        applies_to: &["http"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::CENSUS_STAGING_CAPACITY_EXCEEDED,
+        applies_to: &["http"],
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::CHALLENGE_EXPIRED,
         applies_to: &["event_envelope", "auth_decision"],
     },
@@ -4217,6 +4251,14 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::MLS_GOVERNANCE_BINDING_STALE,
         applies_to: &["state_resolution", "auth_decision"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::MLS_JOIN_GRANT_NOT_APPLICABLE,
+        applies_to: &["http"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::MLS_JOIN_GRANT_REQUIRED,
+        applies_to: &["http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MODERATION_CONTROL_SPLIT,

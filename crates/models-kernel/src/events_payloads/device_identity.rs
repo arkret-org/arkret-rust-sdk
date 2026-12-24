@@ -5,9 +5,8 @@ use std::collections::BTreeSet;
 use arkret_canonical::Timestamp;
 use arkret_models_crypto::RecoveryAuthorityKind;
 use arkret_wire::{
-    AccountId, AppletId, CapabilityActionId, DeviceId, DidCoreId, DomainSeparationId, Event,
-    EventKind, Hash, NonEmptyString, PolicyId, RecoverySessionId, Result, ScopeRef, WireError,
-    canonical,
+    AccountId, CapabilityActionId, DeviceId, DidCoreId, DomainSeparationId, Event, EventKind, Hash,
+    NonEmptyString, PolicyId, RecoverySessionId, Result, ScopeRef, WireError, canonical,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -252,12 +251,6 @@ pub struct DeviceAuthorizePayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pairing_challenge_transcript_digest: Option<Hash>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub applet_id: Option<AppletId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_control_commit_id: Option<arkret_wire::StreamCommitId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expected_device_commit_id: Option<Option<arkret_wire::StreamCommitId>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pairing_proof_context: Option<crate::device_pairing::PairingProofContext>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account_generation_certificate: Option<arkret_wire::AccountGenerationCert>,
@@ -316,21 +309,6 @@ struct DeviceAuthorizePayloadWire {
         deserialize_with = "arkret_wire::serde_helpers::deserialize_non_null_optional"
     )]
     pairing_proof_context: Option<crate::device_pairing::PairingProofContext>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    applet_id: Option<AppletId>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    expected_control_commit_id: Option<arkret_wire::StreamCommitId>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
-    )]
-    expected_device_commit_id: Option<Option<arkret_wire::StreamCommitId>>,
 }
 
 impl<'de> Deserialize<'de> for DeviceAuthorizePayload {
@@ -357,9 +335,6 @@ impl<'de> Deserialize<'de> for DeviceAuthorizePayload {
             recovery_session_id: wire.recovery_session_id,
             pairing_challenge_transcript_digest: wire.pairing_challenge_transcript_digest,
             pairing_proof_context: wire.pairing_proof_context,
-            applet_id: wire.applet_id,
-            expected_control_commit_id: wire.expected_control_commit_id,
-            expected_device_commit_id: wire.expected_device_commit_id,
         };
         payload
             .validate_wire_constraints()
@@ -488,9 +463,6 @@ impl DeviceAuthorizePayload {
             ) if self.recovery_session_id.is_none() => {}
             _ => return Err("device_authorize_authorization_binding_mismatch"),
         }
-        if self.applet_id.is_some() || self.expected_control_commit_id.is_some() || self.expected_device_commit_id.is_some() {
-            return Err("device_authorize_applet_binding_mismatch");
-        }
         match &self.scopes {
             Some(DeviceAuthorizationScopes::AppletManaged(_)) => {
                 return Err("device_authorize_managed_scopes_on_ordinary_branch");
@@ -558,7 +530,7 @@ impl DeviceAuthorizePayload {
             );
         }
         let expires_at = self.expires_at.as_ref();
-        let mut body = serde_json::json!({
+        let body = serde_json::json!({
             "account_id": subject_account_id,
             "device_id": self.device_id.as_str(),
             "device_public_key_did": self.device_public_key_did.as_str(),
@@ -573,14 +545,6 @@ impl DeviceAuthorizePayload {
             "recovery_session_id": self.recovery_session_id,
             "authorization_binding_kind": self.authorization_binding_kind,
         });
-        if let Some(applet_id) = &self.applet_id {
-            body.as_object_mut()
-                .expect("device authorization transcript is an object")
-                .insert(
-                    "applet_id".into(),
-                    Value::String(applet_id.as_str().to_owned()),
-                );
-        }
         let context = self.authorization_binding_kind.possession_proof_context();
         let mut bytes = Vec::with_capacity(context.len() + 1);
         bytes.extend_from_slice(context.as_bytes());

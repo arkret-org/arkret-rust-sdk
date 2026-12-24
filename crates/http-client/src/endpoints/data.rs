@@ -719,8 +719,16 @@ impl Client {
         &self,
         request: &KeyPackagesUploadRequestBody,
     ) -> Result<KeyPackagesUploadResponseBody> {
-        self.send_operation(Operation::SelfKeysKeypackagesCommandUploadV1, request)
-            .await
+        request
+            .validate_shape()
+            .map_err(|reason| Error::Protocol(reason.into()))?;
+        let response: KeyPackagesUploadResponseBody = self
+            .send_operation(Operation::SelfKeysKeypackagesCommandUploadV1, request)
+            .await?;
+        response
+            .validate_for_request(request)
+            .map_err(|reason| Error::Protocol(reason.into()))?;
+        Ok(response)
     }
 
     pub async fn keypackages_claim(

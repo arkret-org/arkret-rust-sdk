@@ -16,29 +16,8 @@ impl arkret_wire::MlsCommitHttpSource for ContentRecoverySource {
     const CLIENT_SUBMISSION: bool = false;
 }
 
-impl ContentRecoveryScopeCleanupSource {
-    /// Shape and owning-Station binding only. Native method history, accepted
-    /// episode, current reader and inventory completeness are not inferred.
-    pub fn validate_shape(&self) -> Result<()> {
-        self.attestation.validate()?;
-        let account = self
-            .attestation
-            .replacement
-            .actor_id
-            .as_account_id()
-            .ok_or_else(|| {
-                WireError::Protocol("cleanup source requires an Account subject".into())
-            })?;
-        if self.origin_resolution.service_id != account.station_id
-            || self.origin_resolution.service_kind != "station"
-        {
-            return Err(WireError::Protocol(
-                "cleanup source differs from its owning Station".into(),
-            ));
-        }
-        Ok(())
-    }
-}
+mod census;
+pub use census::{CENSUS_PAGE_ITEMS, CENSUS_REQUEST_BYTES};
 
 pub type PeerMlsCommitSubmission = arkret_wire::MlsCommitSubmission<ContentRecoverySource>;
 

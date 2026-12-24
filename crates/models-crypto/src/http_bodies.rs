@@ -40,18 +40,6 @@ pub struct KeyPackagesUploadRequestBody {
     pub agent_key_authorize_event_id: Option<EventId>,
     #[serde(deserialize_with = "deserialize_keypackage_nonempty")]
     pub keypackages: Vec<KeyPackageUploadEntry>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
-    )]
-    pub expires_at: Option<Timestamp>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub strand_id: Option<StrandId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub mls_group_id: Option<MlsGroupId>,
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
@@ -81,18 +69,6 @@ struct UploadBodyWire {
         deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
     )]
     endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
-    )]
-    expires_at: Option<Timestamp>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    strand_id: Option<StrandId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    mls_group_id: Option<MlsGroupId>,
 }
 impl TryFrom<UploadBodyWire> for KeyPackagesUploadRequestBody {
     type Error = &'static str;
@@ -104,9 +80,6 @@ impl TryFrom<UploadBodyWire> for KeyPackagesUploadRequestBody {
             agent_key_authorize_event_id: wire.agent_key_authorize_event_id,
             keypackages: wire.keypackages,
             endpoint_auth_bundles: wire.endpoint_auth_bundles,
-            expires_at: wire.expires_at,
-            strand_id: wire.strand_id,
-            mls_group_id: wire.mls_group_id,
         };
         body.validate_shape()?;
         Ok(body)
@@ -248,15 +221,29 @@ pub struct KeyPackagesUploadResponseBody {
     pub accepted_count: u32,
     #[serde(
         default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
-    pub rejections: arkret_canonical::OptionalField<Vec<Failure>>,
-    #[serde(
-        default,
         skip_serializing_if = "Vec::is_empty",
         deserialize_with = "deserialize_keypackage_string_list"
     )]
     pub keypackage_refs: Vec<String>,
+}
+
+impl KeyPackagesUploadResponseBody {
+    /// A successful response always acknowledges exactly the submitted batch.
+    pub fn validate_for_request(
+        &self,
+        request: &KeyPackagesUploadRequestBody,
+    ) -> Result<(), &'static str> {
+        if self.accepted_count as usize != request.keypackages.len()
+            || (!self.keypackage_refs.is_empty()
+                && self.keypackage_refs.iter().ne(request
+                    .keypackages
+                    .iter()
+                    .map(|entry| &entry.keypackage_ref)))
+        {
+            return Err("KeyPackage receipt differs from the ordered upload batch");
+        }
+        Ok(())
+    }
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

@@ -288,7 +288,19 @@ pub struct StreamEncryptedAttachment {
 #[serde(untagged)]
 pub enum EncryptedAttachment {
     WholeFile(WholeFileEncryptedAttachment),
-    Stream(StreamEncryptedAttachment),
+    Stream(#[serde(deserialize_with = "deserialize_stream_attachment")] StreamEncryptedAttachment),
+}
+
+// Reject out-of-bounds declarations before consumers can derive a key or fetch any bytes.
+fn deserialize_stream_attachment<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<StreamEncryptedAttachment, D::Error> {
+    use serde::de::Error;
+    let stream = StreamEncryptedAttachment::deserialize(deserializer)?;
+    let segment = u32::try_from(stream.segment_bytes)
+        .map_err(|_| D::Error::custom("segment_bounds_invalid: segment_bytes overflow"))?;
+    stream_segment_count(stream.size_bytes, segment).map_err(D::Error::custom)?;
+    Ok(stream)
 }
 
 impl EncryptedAttachment {
@@ -422,6 +434,43 @@ mod geometry_tests {
         assert_eq!(digest, case["proof_hash"]);
         let alias = EncryptedAttachmentGroupStateRef::Digest(Hash::new(digest).unwrap());
         assert_eq!(alias.event_id().unwrap().as_str(), case["event_id"]);
+    }
+
+    #[test]
+    fn stream_envelope_checks_geometry_before_use_and_excludes_derived_fields() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../arkret/spec/v1/artifacts/fixtures/blob-content-key-fixture.json"
+        ))
+        .unwrap();
+        let mut descriptor = fixture["descriptor_cases"][0]["descriptor"].clone();
+        for (segment, limit) in [(1024, 1_u64 << 30), (8_388_608, 1_u64 << 43)] {
+            descriptor["segment_bytes"] = segment.into();
+            for size in [0, limit] {
+                descriptor["size_bytes"] = size.into();
+                let typed: EncryptedAttachment =
+                    serde_json::from_value(descriptor.clone()).unwrap();
+                assert_eq!(serde_json::to_value(typed).unwrap(), descriptor);
+            }
+            descriptor["size_bytes"] = (limit + 1).into();
+            assert!(serde_json::from_value::<EncryptedAttachment>(descriptor.clone()).is_err());
+        }
+        descriptor["size_bytes"] = 0.into();
+        for mask in 1..8 {
+            let mut mixed = descriptor.clone();
+            for (i, key) in ["nonce", "nonce_prefix", "segment_count"]
+                .iter()
+                .enumerate()
+            {
+                if mask & (1 << i) != 0 {
+                    mixed[*key] = if i == 2 { 1.into() } else { "AA".into() };
+                }
+            }
+            assert!(serde_json::from_value::<EncryptedAttachment>(mixed).is_err());
+        }
+        for segment in [1023, 8_388_609, u64::MAX] {
+            descriptor["segment_bytes"] = segment.into();
+            assert!(serde_json::from_value::<EncryptedAttachment>(descriptor.clone()).is_err());
+        }
     }
 
     #[test]

@@ -51,7 +51,7 @@ impl Client {
         let result: arkret_models_crypto::ContentRecoveryScopeCleanupResponseBody = self
             .send_operation(Operation::PeerMlsRecoveryScopeCommandReconcileV1, request)
             .await?;
-        result.validate_for_source(&request.attestation)?;
+        request.validate_response(&result)?;
         Ok(result)
     }
 

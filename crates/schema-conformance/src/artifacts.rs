@@ -577,6 +577,7 @@ pub const SUPPORTED_ID_KINDS: &[&str] = &[
     "backup_series",
     "blob",
     "block",
+    "bot",
     "call",
     "consent",
     "device",
@@ -615,10 +616,6 @@ pub const SUPPORTED_ID_KINDS: &[&str] = &[
 /// `crates/schema/tests/id_kind_coverage.rs` pins it to
 /// the identifiers declarations and wire-owned signer/delegation reference types
 /// in both directions.
-/// Until that gate existed the list claimed four kinds with no type behind them
-/// — `mls` and `pseudonym` (both `profile_extension`, validated by the E2EE
-/// profile), `plan` and `service_registration_receipt` (both active, and now
-/// implemented by `ServiceRegistrationReceiptId`).
 pub const SUPPORTED_SPECIAL_FORM_ID_KINDS: &[&str] = &[
     "blob",
     "cursor",
@@ -626,7 +623,6 @@ pub const SUPPORTED_SPECIAL_FORM_ID_KINDS: &[&str] = &[
     "endpoint_bundle",
     "organization_registration_challenge",
     "organization_registration_receipt",
-    "plan",
     "realm_authority_handoff",
     "stream_commit",
     "realm_snapshot",

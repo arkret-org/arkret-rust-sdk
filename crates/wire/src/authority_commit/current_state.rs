@@ -310,6 +310,7 @@ pub enum CurrentSelector {
     SidecarExchangeControls {
         realm_id: RealmId,
         strand_id: StrandId,
+        control_event_id: EventId,
     },
     RealmGenesis,
     AppletRegistration {
@@ -566,6 +567,7 @@ enum FlatCurrentSelector {
     SidecarExchangeControls {
         realm_id: RealmId,
         strand_id: StrandId,
+        control_event_id: EventId,
     },
     RealmGenesis,
     AppletRegistration {

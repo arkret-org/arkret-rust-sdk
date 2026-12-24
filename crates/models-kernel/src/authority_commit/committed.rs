@@ -23,6 +23,11 @@ impl CommittedEventSubmission {
     }
 
     pub fn validate(&self) -> Result<()> {
+        if self.event_submission.authority_locator_hints.is_some() {
+            return Err(WireError::Protocol(
+                "peer requests cannot carry home locator hints".into(),
+            ));
+        }
         if self.event_submission.recovery_policy_approval.is_some() {
             return Err(WireError::ProtocolCode {
                 code: ErrorCode::SchemaViolation,
@@ -344,6 +349,11 @@ impl OrdinaryRealmBootstrapUnitSubmission {
             .ok_or_else(|| WireError::Protocol("missing explicit initial default".into()))?;
         for event in &self.events {
             event.validate()?;
+            if event.authority_locator_hints.is_some() {
+                return Err(WireError::Protocol(
+                    "bootstrap cannot carry home locator hints".into(),
+                ));
+            }
             let submitted = &event.event;
             match submitted.kind {
                 EventKind::StrandCreate => {
@@ -394,7 +404,7 @@ impl OrdinaryRealmBootstrapUnitSubmission {
 pub struct DirectConversationFoundingJournalEntry {
     pub unit_kind: DirectConversationFoundingUnitKind,
     pub idempotency_key: UuidV7,
-    pub events: [EventAdmissionSubmission; 4],
+    pub events: [EventAdmissionSubmission; 5],
 }
 
 /// Frozen local operation, including the idempotency identity. Use the HTTP projection for
@@ -408,7 +418,7 @@ pub type DirectConversationFoundingUnitSubmission = DirectConversationFoundingJo
 #[serde(deny_unknown_fields)]
 pub struct DirectConversationFoundingHttpBody {
     pub unit_kind: DirectConversationFoundingUnitKind,
-    pub events: [EventAdmissionSubmission; 4],
+    pub events: [EventAdmissionSubmission; 5],
 }
 
 impl DirectConversationFoundingUnitSubmission {
@@ -442,27 +452,70 @@ pub enum DirectConversationFoundingUnitKind {
 
 impl DirectConversationFoundingUnitSubmission {
     pub fn validate(&self) -> Result<()> {
-        validate_direct_conversation_event_order(&self.events)
+        validate_direct_conversation_event_order(&self.events)?;
+        let material = self.events[4]
+            .mls_group_state_material
+            .as_ref()
+            .ok_or_else(|| {
+                WireError::Protocol("Direct founding requires Genesis material".into())
+            })?;
+        if material.group_info_base64url.len() > 87_382
+            || material.ratchet_tree_base64url.len() > 87_382
+        {
+            return Err(WireError::Protocol(
+                "Direct founding Genesis material exceeds 64 KiB".into(),
+            ));
+        }
+        Ok(())
     }
 }
 
 pub fn validate_direct_conversation_event_order(
-    events: &[EventAdmissionSubmission; 4],
+    events: &[EventAdmissionSubmission; 5],
 ) -> Result<()> {
     let expected = [
         EventKind::RealmCreate,
         EventKind::MemberState,
         EventKind::MemberState,
         EventKind::StrandCreate,
+        EventKind::MlsGenesis,
     ];
     let method = events[0]
         .event
         .producer_proof
         .as_ref()
         .map(|proof| &proof.verification_method);
+    let founder = &events[0].event;
+    let genesis = &events[4].event;
+    if method.is_none()
+        || genesis.authorization_ref.as_ref().map(|a| a.as_str())
+            != Some(arkret_wire::AuthoritySourceId::DIRECT_CONVERSATION_BOOTSTRAP_PARTICIPANT_V1)
+        || genesis.semantic_refs.as_slice()
+            != [arkret_wire::SemanticRef::new(
+                founder.event_id.as_str(),
+                "direct_conversation_founding_unit",
+            )]
+        || genesis.scope_ref
+            != arkret_wire::ScopeRef::realm(arkret_wire::RealmId::from_event_id(&founder.event_id))
+    {
+        return Err(WireError::Protocol(
+            "Direct Genesis is not bound to the founder and Realm".into(),
+        ));
+    }
+    let group: crate::events_payloads::mls::MlsGenesisPayload =
+        serde_json::from_value(serde_json::json!(genesis.payload))?;
+    group.validate()?;
+    if group.effective_scope() != &genesis.scope_ref {
+        return Err(WireError::Protocol(
+            "Direct Genesis effective scope mismatch".into(),
+        ));
+    }
     for (submission, kind) in events.iter().zip(expected) {
         submission.validate()?;
-        if submission.event.actor_id != events[0].event.actor_id
+        if submission.authority_locator_hints.is_some()
+            || submission.approval_signatures.is_some()
+            || submission.mls_join_keypackage_grant.is_some()
+            || submission.event.actor_id != events[0].event.actor_id
             || submission
                 .event
                 .producer_proof
@@ -476,7 +529,7 @@ pub fn validate_direct_conversation_event_order(
         }
         if submission.event.kind != kind {
             return Err(WireError::Protocol(
-                "Direct Conversation founding Events must be realm.create, member.state, member.state, strand.create"
+                "Direct Conversation founding Events must be realm.create, member.state, member.state, strand.create, mls.genesis"
                     .to_owned(),
             ));
         }

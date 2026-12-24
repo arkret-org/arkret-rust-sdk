@@ -9,11 +9,11 @@ use super::*;
 
 const SEED: [u8; 32] = [173; 32];
 
-fn original_source() -> ContentRecoveryScopeCleanupSource {
+fn original_source() -> ContentRecoveryScopeCleanupInline {
     original_source_at(None)
 }
 
-pub(super) fn original_source_at(at: Option<Timestamp>) -> ContentRecoveryScopeCleanupSource {
+pub(super) fn original_source_at(at: Option<Timestamp>) -> ContentRecoveryScopeCleanupInline {
     // The protocol fixture supplies only typed coordinates. Native episode or
     // inventory authority is not claimed by this pure cryptographic test.
     let fixture =
@@ -70,13 +70,15 @@ pub(super) fn original_source_at(at: Option<Timestamp>) -> ContentRecoveryScopeC
         at,
     )
     .unwrap();
-    ContentRecoveryScopeCleanupSource {
+    ContentRecoveryScopeCleanupInline {
         attestation,
         origin_resolution,
+        predecessor_authorization_event_refs: vec![],
+        superseded_endpoints: vec![],
     }
 }
 
-fn verify(source: &ContentRecoveryScopeCleanupSource) -> Result<()> {
+fn verify(source: &ContentRecoveryScopeCleanupInline) -> Result<()> {
     verify_content_recovery_scope_cleanup_source(
         source,
         &source.origin_resolution.service_id,
@@ -90,7 +92,7 @@ fn original_station_history_and_scope_source_signature_survive_cold_wire_roundtr
     let source = original_source();
     verify(&source).unwrap();
     let bytes = arkret_canonical::canonical_json_bytes(&source).unwrap();
-    let reopened: ContentRecoveryScopeCleanupSource = serde_json::from_slice(&bytes).unwrap();
+    let reopened: ContentRecoveryScopeCleanupInline = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(
         arkret_canonical::canonical_json_bytes(&reopened).unwrap(),
         bytes
@@ -200,19 +202,25 @@ fn replacement_manifest_is_signed_but_not_part_of_the_stable_intent() {
         endpoint: source.attestation.replacement.endpoint.clone(),
         authorization_event_ref: source.attestation.inventory_entry.genesis_event_ref.clone(),
     };
-    source.attestation.superseded_endpoints.push(item.clone());
-    source.attestation.validate().unwrap();
+    source.superseded_endpoints.push(item.clone());
+    source.attestation.census_commitment =
+        arkret_models_crypto::ContentRecoveryCensusCommitment::from_arrays(
+            &[],
+            &source.superseded_endpoints,
+        )
+        .unwrap();
+    source.validate().unwrap();
     assert_eq!(before, source.attestation.intent_digest().unwrap());
     assert!(verify(&source).is_err());
-    source.attestation.superseded_endpoints.push(item);
-    assert!(source.attestation.validate().is_err());
-    source.attestation.superseded_endpoints.truncate(1);
-    source.attestation.superseded_endpoints[0].authorization_event_ref = source
+    source.superseded_endpoints.push(item);
+    assert!(source.validate().is_err());
+    source.superseded_endpoints.truncate(1);
+    source.superseded_endpoints[0].authorization_event_ref = source
         .attestation
         .replacement
         .authorization_event_ref
         .clone();
-    assert!(source.attestation.validate().is_err());
+    assert!(source.validate().is_err());
 }
 
 #[test]
@@ -229,8 +237,7 @@ fn unsigned_source_projection_matches_the_complete_signing_preimage() {
             inventory_digest: &source.inventory_digest,
             inventory_entry: &source.inventory_entry,
             destination_service_id: &source.destination_service_id,
-            predecessor_authorization_event_refs: &source.predecessor_authorization_event_refs,
-            superseded_endpoints: &source.superseded_endpoints,
+            census_commitment: &source.census_commitment,
             nonce_base64url: &source.nonce_base64url,
             delivery_challenge_base64url: &source.delivery_challenge_base64url,
             verification_method: &source.verification_method,
@@ -675,4 +682,52 @@ fn origin_station_source_and_original_agent_runtime_also_keep_independent_method
             .validate_original_binding(&event, committed_at, &wrong)
             .is_err()
     );
+}
+
+#[test]
+fn census_delivery_preserves_sorted_items_and_rejects_partial_confirmation() {
+    use arkret_models_crypto::{ContentRecoveryCensusCommitment, ContentSupersededEndpoint};
+    use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource as Source;
+    let mut source = original_source();
+    let inline = source.delivery_parts(4).unwrap();
+    assert!(matches!(inline.as_slice(), [Source::Inline(_)]));
+    let mut endpoints = (0..50_000_u32)
+        .map(|index| {
+            let mut bytes = [0u8; 32];
+            bytes[..4].copy_from_slice(&index.to_be_bytes());
+            ContentSupersededEndpoint {
+                endpoint: source.attestation.replacement.endpoint.clone(),
+                authorization_event_ref: arkret_wire::EventId::from_digest(
+                    arkret_canonical::DigestSuite::Sha256,
+                    bytes,
+                ),
+            }
+        })
+        .collect::<Vec<_>>();
+    endpoints.sort_by(|a, b| {
+        a.authorization_event_ref
+            .as_str()
+            .cmp(b.authorization_event_ref.as_str())
+    });
+    source.superseded_endpoints = endpoints;
+    source.attestation.census_commitment =
+        ContentRecoveryCensusCommitment::from_arrays(&[], &source.superseded_endpoints).unwrap();
+    let parts = source.delivery_parts(4).unwrap();
+    let (last, pages) = parts.split_last().unwrap();
+    assert!(matches!(last, Source::Finalize(_)));
+    assert_eq!(pages.len(), 13);
+    for (index, part) in pages.iter().enumerate() {
+        let Source::Superseded(page) = part else {
+            panic!("wrong page kind")
+        };
+        assert_eq!(page.start_index, index as u64 * 4096);
+        assert_eq!(
+            page.items,
+            source.superseded_endpoints.chunks(4096).nth(index).unwrap()
+        );
+        part.validate_shape().unwrap();
+    }
+    assert!(Source::Inline(source.clone()).validate_shape().is_err());
+    source.superseded_endpoints.pop();
+    assert!(source.validate().is_err());
 }

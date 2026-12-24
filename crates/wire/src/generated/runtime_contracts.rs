@@ -164,7 +164,8 @@ pub enum RealmBootstrapIdSource {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RealmBootstrapCondition {
-    MainStrandInOrdinaryRealm,
+    MainStrandInDirectConversation,
+    SingleLeafFounderEndpoint,
     SubjectIsGenesisActorAndMembershipIsJoin,
     SubjectIsPeerParticipantAndMembershipIsJoin,
 }
@@ -282,7 +283,15 @@ const DIRECT_CONVERSATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = &[
         event_kind: event_kind_str::STRAND_CREATE,
         presence: RealmBootstrapPresence::Required,
         id_source: Some(RealmBootstrapIdSource::EventDerived),
-        condition: Some(RealmBootstrapCondition::MainStrandInOrdinaryRealm),
+        condition: Some(RealmBootstrapCondition::MainStrandInDirectConversation),
+        expected_commit_id: None,
+    },
+    RealmBootstrapSlotDescriptor {
+        pair_group: None,
+        event_kind: event_kind_str::MLS_GENESIS,
+        presence: RealmBootstrapPresence::Required,
+        id_source: None,
+        condition: Some(RealmBootstrapCondition::SingleLeafFounderEndpoint),
         expected_commit_id: None,
     },
 ];

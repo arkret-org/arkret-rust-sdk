@@ -257,7 +257,19 @@
     "content-encryption.schema.json#/$defs/encryption_backup_policy": "arkret_wire::EncryptionBackupStrategy",
     "high-risk-authority-proof.schema.json#/$defs/did_root_proof/properties/kind": "crate::recovery_session::DidRootProofKind",
     "high-risk-authority-proof.schema.json#/$defs/trusted_recovery_service_proof/properties/recovery_service_id": "arkret_wire::DidCoreId",
-    "stream-commit.schema.json#/$defs/realm_control_stream_ref/properties/kind": "crate::RealmActorControlScopeKind"
+    "stream-commit.schema.json#/$defs/realm_control_stream_ref/properties/kind": "crate::RealmActorControlScopeKind",
+    "content-encryption.schema.json#/$defs/recovery_census_commitment": "crate::content_history::ContentRecoveryCensusCommitment",
+    "content-encryption.schema.json#/$defs/recovery_census_commitment/properties/predecessor_digest": "arkret_wire::Hash",
+    "content-encryption.schema.json#/$defs/recovery_census_commitment/properties/superseded_digest": "arkret_wire::Hash",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/2/properties/state": "crate::content_history::ContentScopeCleanupStagedState",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/2": "crate::content_history::ContentRecoveryScopeCleanupStaged",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/0": "crate::content_history::ContentRecoveryScopeCleanupInline",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/1": "crate::content_history::ContentRecoveryScopeCleanupFinalize",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/2/properties/intent": "crate::content_history::ContentRecoveryCensusIntent",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/2/properties/array_kind": "crate::content_history::ContentRecoveryPredecessorPageKind",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/2": "crate::content_history::ContentRecoveryPredecessorPage",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/3/properties/array_kind": "crate::content_history::ContentRecoverySupersededPageKind",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/3": "crate::content_history::ContentRecoverySupersededPage"
   },
   "families": [
     {
@@ -7867,33 +7879,6 @@
                 "attributes": [
                   "#[serde(rename = \"genesis_event_id\")]"
                 ]
-              }
-            }
-          }
-        },
-        {
-          "name": "SidecarExchangeControlAssertion",
-          "schema": "current-state.schema.json#/$defs/sidecar_exchange_controls_value/properties/assertions/items",
-          "rust": {
-            "signature": "pub struct SidecarExchangeControlAssertion",
-            "attributes": [
-              "/// One accepted encrypted control carrier, identified by the Event's only",
-              "/// registered keyed-set write (`current-state.schema.json`).",
-              "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "tag_id": {
-                "name": "tag_id",
-                "visibility": "pub",
-                "type": "arkret_models_kernel::exact_current_state::CanonicalEventDot",
-                "attributes": []
-              },
-              "value": {
-                "name": "value",
-                "visibility": "pub",
-                "type": "crate::events_payloads::sidecar::SidecarExchangeControlPayload",
-                "attributes": []
               }
             }
           }
@@ -15695,17 +15680,18 @@
         },
         {
           "name": "ContentSupersededEndpoint",
-          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization/properties/superseded_endpoints/items",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/0/properties/superseded_endpoints/items",
           "rust_field_names": {
             "authorization_event_id": "authorization_event_ref"
           }
         },
         {
+          "name": "ContentRecoveryCensusCommitment",
+          "schema": "content-encryption.schema.json#/$defs/recovery_census_commitment"
+        },
+        {
           "name": "ContentRecoveryScopeCleanupAuthorization",
-          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization",
-          "rust_field_names": {
-            "predecessor_authorization_event_ids": "predecessor_authorization_event_refs"
-          }
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization"
         },
         {
           "name": "ContentRetiredScopeCleanup",
@@ -15728,13 +15714,22 @@
           "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/1"
         },
         {
+          "name": "ContentScopeCleanupStagedState",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/2/properties/state"
+        },
+        {
+          "name": "ContentRecoveryScopeCleanupStaged",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/2"
+        },
+        {
           "name": "ContentRecoveryScopeCleanupResponseBody",
           "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body",
           "expect_large_enum_variant": true,
-          "branch_variants": [
-            "Pending",
-            "Retired"
-          ]
+          "reference_variants": {
+            "Pending": "ContentRecoveryScopeCleanupPending",
+            "Retired": "ContentRecoveryScopeCleanupRetired",
+            "Staged": "ContentRecoveryScopeCleanupStaged"
+          }
         },
         {
           "name": "ContentRecoveryScopeCleanupSelfRetired",
@@ -15812,15 +15807,55 @@
           }
         },
         {
-          "name": "ContentRecoveryScopeCleanupSource",
-          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source",
+          "name": "ContentRecoveryScopeCleanupInline",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/0",
           "rust": {
             "attributes": [
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
-            "signature": "pub struct ContentRecoveryScopeCleanupSource",
+            "signature": "pub struct ContentRecoveryScopeCleanupInline",
+            "members": {
+              "attestation": {
+                "name": "attestation",
+                "visibility": "pub",
+                "type": "arkret_models_crypto::ContentRecoveryScopeCleanupAuthorization",
+                "attributes": []
+              },
+              "origin_resolution": {
+                "name": "origin_resolution",
+                "visibility": "pub",
+                "type": "AuthenticatedServiceResolution",
+                "attributes": []
+              },
+              "predecessor_authorization_event_ids": {
+                "name": "predecessor_authorization_event_refs",
+                "visibility": "pub",
+                "type": "Vec<arkret_wire::EventId>",
+                "attributes": [
+                  "#[serde(rename = \"predecessor_authorization_event_ids\")]"
+                ]
+              },
+              "superseded_endpoints": {
+                "name": "superseded_endpoints",
+                "visibility": "pub",
+                "type": "Vec<arkret_models_crypto::ContentSupersededEndpoint>",
+                "attributes": []
+              }
+            }
+          }
+        },
+        {
+          "name": "ContentRecoveryScopeCleanupFinalize",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/1",
+          "rust": {
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "signature": "pub struct ContentRecoveryScopeCleanupFinalize",
             "members": {
               "attestation": {
                 "name": "attestation",
@@ -15836,6 +15871,187 @@
               }
             }
           }
+        },
+        {
+          "name": "ContentRecoveryCensusIntent",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/2/properties/intent",
+          "rust": {
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "signature": "pub struct ContentRecoveryCensusIntent",
+            "members": {
+              "replacement": {
+                "name": "replacement",
+                "visibility": "pub",
+                "type": "ContentEndpoint",
+                "attributes": []
+              },
+              "inventory_digest": {
+                "name": "inventory_digest",
+                "visibility": "pub",
+                "type": "Hash",
+                "attributes": []
+              },
+              "inventory_entry": {
+                "name": "inventory_entry",
+                "visibility": "pub",
+                "type": "arkret_models_crypto::ContentRecoveryInventoryEntry",
+                "attributes": []
+              },
+              "nonce_base64url": {
+                "name": "nonce_base64url",
+                "visibility": "pub",
+                "type": "String",
+                "attributes": []
+              }
+            }
+          }
+        },
+        {
+          "name": "ContentRecoveryPredecessorPageKind",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/2/properties/array_kind"
+        },
+        {
+          "name": "ContentRecoveryPredecessorPage",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/2",
+          "rust": {
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "signature": "pub struct ContentRecoveryPredecessorPage",
+            "members": {
+              "intent": {
+                "name": "intent",
+                "visibility": "pub",
+                "type": "ContentRecoveryCensusIntent",
+                "attributes": []
+              },
+              "source_service_id": {
+                "name": "source_service_id",
+                "visibility": "pub",
+                "type": "arkret_wire::DidCoreId",
+                "attributes": []
+              },
+              "destination_service_id": {
+                "name": "destination_service_id",
+                "visibility": "pub",
+                "type": "arkret_wire::DidCoreId",
+                "attributes": []
+              },
+              "governance_generation": {
+                "name": "governance_generation",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": []
+              },
+              "census_commitment": {
+                "name": "census_commitment",
+                "visibility": "pub",
+                "type": "arkret_models_crypto::ContentRecoveryCensusCommitment",
+                "attributes": []
+              },
+              "array_kind": {
+                "name": "array_kind",
+                "visibility": "pub",
+                "type": "ContentRecoveryPredecessorPageKind",
+                "attributes": []
+              },
+              "start_index": {
+                "name": "start_index",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": []
+              },
+              "items": {
+                "name": "items",
+                "visibility": "pub",
+                "type": "Vec<arkret_wire::EventId>",
+                "attributes": []
+              }
+            }
+          }
+        },
+        {
+          "name": "ContentRecoverySupersededPageKind",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/3/properties/array_kind"
+        },
+        {
+          "name": "ContentRecoverySupersededPage",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/3",
+          "rust": {
+            "attributes": [
+              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
+              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "signature": "pub struct ContentRecoverySupersededPage",
+            "members": {
+              "intent": {
+                "name": "intent",
+                "visibility": "pub",
+                "type": "ContentRecoveryCensusIntent",
+                "attributes": []
+              },
+              "source_service_id": {
+                "name": "source_service_id",
+                "visibility": "pub",
+                "type": "arkret_wire::DidCoreId",
+                "attributes": []
+              },
+              "destination_service_id": {
+                "name": "destination_service_id",
+                "visibility": "pub",
+                "type": "arkret_wire::DidCoreId",
+                "attributes": []
+              },
+              "governance_generation": {
+                "name": "governance_generation",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": []
+              },
+              "census_commitment": {
+                "name": "census_commitment",
+                "visibility": "pub",
+                "type": "arkret_models_crypto::ContentRecoveryCensusCommitment",
+                "attributes": []
+              },
+              "array_kind": {
+                "name": "array_kind",
+                "visibility": "pub",
+                "type": "ContentRecoverySupersededPageKind",
+                "attributes": []
+              },
+              "start_index": {
+                "name": "start_index",
+                "visibility": "pub",
+                "type": "u64",
+                "attributes": []
+              },
+              "items": {
+                "name": "items",
+                "visibility": "pub",
+                "type": "Vec<arkret_models_crypto::ContentSupersededEndpoint>",
+                "attributes": []
+              }
+            }
+          }
+        },
+        {
+          "name": "ContentRecoveryScopeCleanupSource",
+          "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source",
+          "reference_variants": {
+            "Inline": "ContentRecoveryScopeCleanupInline",
+            "Finalize": "ContentRecoveryScopeCleanupFinalize",
+            "Predecessors": "ContentRecoveryPredecessorPage",
+            "Superseded": "ContentRecoverySupersededPage"
+          },
+          "expect_large_enum_variant": true
         }
       ]
     },
@@ -17701,12 +17917,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/sidecar.rs::SidecarExchangeControlsValue",
-      "schema": "current-state.schema.json#/$defs/sidecar_exchange_controls_value",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-kernel/src/authority_commit.rs::ServiceHistoricalSignerFact",
       "schema": "authority-commit-operations.schema.json#/$defs/service_historical_signer_fact",
       "category": "domain_semantics",
@@ -18920,12 +19130,6 @@
     {
       "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeysBackupsDeleteChallenge",
       "schema": "keys-operations.schema.json#/$defs/keys_backups_delete_challenge",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeysBackupsEraseRequestBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_backups_erase_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -21132,6 +21336,36 @@
       "schema": "agent-operations.schema.json#/$defs/agent_action_request_page/properties/requests/items",
       "category": "domain_semantics",
       "reason": "Request identity, descriptor commitment and approval-only revision are checked against the authenticated Home and governor cuts."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeysBackupsIssueUnlockChallengeRequestBody",
+      "schema": "keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_request_body",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeysBackupsReplaceResponseBody",
+      "schema": "keys-operations.schema.json#/$defs/keys_backups_replace_response_body",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsFirstLeafRequestBody",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_first_leaf_request_body",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::DeviceRevokeApproval",
+      "schema": "security-transaction.schema.json#/$defs/device_revoke_approval",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::DeviceRevokeApprovalRequestBody",
+      "schema": "security-transaction.schema.json#/$defs/device_revoke_approval_request_body",
+      "category": "domain_semantics",
+      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     }
   ],
   "retained_exemptions": [

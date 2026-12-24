@@ -16,8 +16,8 @@ use arkret_wire::runtime_contracts::{
 use arkret_wire::{
     AccountDeviceProducer, ActorId, CommitStreamHead, DidCoreId, DidUrl, ErrorCode, Event,
     EventAdmissionSubmission, EventId, EventKind, Hash, MlsCommitSubmission, MlsWelcomeDelivery,
-    RealmAuthorityBundle, RealmAuthorityHandoff, RealmId, RealmStateSnapshot, Result, StreamCommit,
-    StreamCommitId, StreamRef, UuidV7, WireError, detached_signature_service_id,
+    RealmAuthorityBundle, RealmAuthorityHandoff, RealmId, Result, StreamCommit, StreamCommitId,
+    StreamRef, UuidV7, WireError, detached_signature_service_id,
 };
 pub use organization_genesis::*;
 use serde::{Deserialize, Serialize};
@@ -86,12 +86,22 @@ arkret_canonical::string_marker!(
 arkret_canonical::string_marker!(
     DependencyMissingProblemType,
     DependencyMissing,
-    "https://arkret.org/problems/dependency_missing"
+    "https://arkret.org/problems/stream_resync_required"
 );
 arkret_canonical::string_marker!(
     DependencyMissingProblemTitle,
     DependencyMissing,
-    "Dependency missing"
+    "Stream resync required"
+);
+arkret_canonical::string_marker!(
+    DependencyMissingRecoveryClass,
+    ResyncStateAndRebase,
+    "resync_state_and_rebase"
+);
+arkret_canonical::string_marker!(
+    DependencyMissingReasonCode,
+    DependencyMissing,
+    "dependency_missing"
 );
 
 pub use arkret_wire::ProtocolSignature;

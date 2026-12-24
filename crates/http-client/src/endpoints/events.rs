@@ -409,7 +409,11 @@ impl Client {
             Operation::SelfCommittedEventResourceGetV1,
             event_id.as_str(),
         )?;
-        self.send_json(self.operation_request(path)?).await
+        self.send_json(self.operation_request(path)?.query(&[
+            ("include_payload", "true"),
+            ("include_authority_signatures", "true"),
+        ]))
+        .await
     }
 
     /// Read the durable fanout target set for a caller-visible committed Event.

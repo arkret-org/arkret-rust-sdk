@@ -123,7 +123,9 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                     FlatCurrentSelector::RealmGhostStatus { realm_ghost_id } => {
                         Self::RealmGhostStatus { realm_ghost_id }
                     }
-                    FlatCurrentSelector::RealmActorState { actor_id } => Self::RealmActorState { actor_id },
+                    FlatCurrentSelector::RealmActorState { actor_id } => {
+                        Self::RealmActorState { actor_id }
+                    }
                     FlatCurrentSelector::Sidecar { realm_id } => Self::Sidecar { realm_id },
                     FlatCurrentSelector::SidecarContext {
                         realm_id,
@@ -135,9 +137,11 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                     FlatCurrentSelector::SidecarExchangeControls {
                         realm_id,
                         strand_id,
+                        control_event_id,
                     } => Self::SidecarExchangeControls {
                         realm_id,
                         strand_id,
+                        control_event_id,
                     },
                     FlatCurrentSelector::RealmGenesis => Self::RealmGenesis,
                     FlatCurrentSelector::AppletRegistration {

@@ -1187,20 +1187,20 @@ impl SchemaId {
     /// current assertion; the locator neither selects nor proves the current governance Station, is
     /// not an identity selector or authorization grant, and cannot change an AccountId.
     pub const REALM_JOIN_CANDIDATE_V1: &'static str = "ak.schema.realm_join_candidate.v1";
-    /// Authenticated service-to-service pre-join preview read against the exact inviter Station of
-    /// one directed invite.
+    /// Authenticated preview from the current governance Station for the requesting account, with a
+    /// directed invite, a link and its preview proof, or a permitted non-invited request.
     pub const REALM_JOIN_PEER_PREVIEW_REQUEST_V1: &'static str =
         "ak.schema.realm_join_peer_preview_request.v1";
-    /// Policy-permitted pre-join disclosure for exactly one invite and invitee, without Directory
-    /// result provenance or join routing hints.
+    /// Required pre-join fields including mls_activated and any audience-permitted display fields,
+    /// without Directory provenance or routing hints.
     pub const REALM_JOIN_PEER_PREVIEW_RESPONSE_BODY_V1: &'static str =
         "ak.schema.realm_join_peer_preview_response_body.v1";
     /// Authenticated account request to prepare exactly one join, knock or invite acceptance
     /// through the account's own Station.
     pub const REALM_JOIN_PREPARE_REQUEST_V1: &'static str =
         "ak.schema.realm_join_prepare_request.v1";
-    /// Own-Station validated join preparation: verified governance facts plus the exact Event kind,
-    /// canonical payload and preconditions to sign. It is not admission and not membership.
+    /// Echoed request_id, verified authority_bundle and mls_activated for local signing. No
+    /// admission or membership is granted.
     pub const REALM_JOIN_PREPARE_RESPONSE_BODY_V1: &'static str =
         "ak.schema.realm_join_prepare_response_body.v1";
     /// Authenticated account request for a pre-join Realm preview through the account's own

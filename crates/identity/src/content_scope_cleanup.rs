@@ -8,7 +8,7 @@ use arkret_models_crypto::{
     ContentScopeRetirementProof, ContentScopeRetirementSigningKey, KeyOperationSignature,
 };
 use arkret_models_identity::AuthenticatedServiceResolution;
-use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource;
+use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupInline;
 use arkret_wire::{DidCoreId, DidUrl, Hash};
 
 use crate::{IdentityError, Result, VerifiedRealmAuthority};
@@ -90,12 +90,28 @@ fn verify_signature(
 /// Check original H history/signature and the actual authenticated transport
 /// roles. The caller repeats the source window after native lock waits.
 pub fn verify_content_recovery_scope_cleanup_source(
-    source: &ContentRecoveryScopeCleanupSource,
+    source: &ContentRecoveryScopeCleanupInline,
     authenticated_source: &DidCoreId,
     destination: &DidCoreId,
     now: Timestamp,
 ) -> Result<()> {
-    source.validate_shape().map_err(invalid)?;
+    source.validate().map_err(invalid)?;
+    verify_content_recovery_scope_cleanup_finalize(
+        &source.finalize(),
+        authenticated_source,
+        destination,
+        now,
+    )
+}
+
+/// Verify a confirmation before consulting an already qualified durable census.
+pub fn verify_content_recovery_scope_cleanup_finalize(
+    source: &arkret_models_kernel::content_history::ContentRecoveryScopeCleanupFinalize,
+    authenticated_source: &DidCoreId,
+    destination: &DidCoreId,
+    now: Timestamp,
+) -> Result<()> {
+    source.validate().map_err(invalid)?;
     let attestation = &source.attestation;
     let account = attestation
         .replacement
@@ -130,7 +146,7 @@ pub fn verify_content_recovery_scope_cleanup_source(
 /// authority bundle. This proves signatures, not actual native import/erasure.
 pub fn verify_content_scope_cleanup_delivery(
     response: &ContentRecoveryScopeCleanupResponseBody,
-    source: &ContentRecoveryScopeCleanupSource,
+    source: &ContentRecoveryScopeCleanupInline,
     original_resolution: Option<&AuthenticatedServiceResolution>,
     delivery_resolution: Option<&AuthenticatedServiceResolution>,
     authority: &VerifiedRealmAuthority,
@@ -167,7 +183,7 @@ pub fn verify_content_scope_cleanup_delivery(
 /// project's authority and successor history never govern this stream.
 pub fn verify_private_content_scope_cleanup_delivery(
     response: &ContentRecoveryScopeCleanupResponseBody,
-    source: &ContentRecoveryScopeCleanupSource,
+    source: &ContentRecoveryScopeCleanupInline,
     original_resolution: Option<&AuthenticatedServiceResolution>,
     delivery_resolution: Option<&AuthenticatedServiceResolution>,
     home: &DidCoreId,
@@ -203,7 +219,7 @@ pub fn verify_private_content_scope_cleanup_delivery(
 #[allow(clippy::too_many_arguments)]
 fn verify_delivery(
     response: &ContentRecoveryScopeCleanupResponseBody,
-    source: &ContentRecoveryScopeCleanupSource,
+    source: &ContentRecoveryScopeCleanupInline,
     original_resolution: Option<&AuthenticatedServiceResolution>,
     delivery_resolution: Option<&AuthenticatedServiceResolution>,
     current: &DidCoreId,
@@ -223,7 +239,7 @@ fn verify_delivery(
         .map_err(invalid)?;
     let ContentRecoveryScopeCleanupResponseBody::Retired(result) = response else {
         return Ok(ContentRecoveryScopeCleanupSelfResponseBody {
-            delivery: response.into(),
+            delivery: response.try_into().map_err(invalid)?,
             attestor_signing_key: None,
         });
     };
@@ -285,7 +301,7 @@ fn verify_delivery(
         &delivery.signing_bytes().map_err(invalid)?,
     )?;
     Ok(ContentRecoveryScopeCleanupSelfResponseBody {
-        delivery: response.into(),
+        delivery: response.try_into().map_err(invalid)?,
         attestor_signing_key: Some(ContentScopeRetirementSigningKey {
             proof_digest: Hash::new(arkret_canonical::canonical_sha256(proof)?)?,
             verification_method: verification_method.clone(),
@@ -304,6 +320,6 @@ mod source_tests;
 #[cfg(test)]
 pub(crate) fn original_cleanup_source_for_delivery_test(
     at: Timestamp,
-) -> ContentRecoveryScopeCleanupSource {
+) -> ContentRecoveryScopeCleanupInline {
     source_tests::original_source_at(Some(at))
 }

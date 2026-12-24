@@ -2,8 +2,8 @@
 //! does not mint permissions or infer routing from an Agent prompt.
 
 use arkret_models_collaboration::sidecar::{
-    Sidecar, SidecarCurrentPermission, SidecarEventExchangeBinding, SidecarExchangeControlsValue,
-    SidecarExchangeRole, SidecarState,
+    Sidecar, SidecarCurrentPermission, SidecarEventExchangeBinding, SidecarExchangeRole,
+    SidecarState,
 };
 use arkret_wire::{AccountId, RealmId, SidecarContextRef};
 
@@ -17,7 +17,7 @@ pub struct AgentContentPartition<'a> {
 pub struct SidecarTransfer<'a> {
     pub sidecar: &'a Sidecar,
     pub mounted_context: &'a SidecarContextRef,
-    pub controls: &'a SidecarExchangeControlsValue,
+    pub controls: &'a [arkret_models_collaboration::events_payloads::sidecar::SidecarExchangeControlPayload],
     pub binding: &'a SidecarEventExchangeBinding,
     pub permission: &'a SidecarCurrentPermission,
 }
@@ -52,10 +52,9 @@ impl AgentContentPartition<'_> {
             || &route.permission.agent_account_id != self.agent
             || private.validate_shape().is_err()
             || binding.validate_shape().is_err()
-            || route
-                .controls
-                .validate_for_context(route.mounted_context)
-                .is_err()
+            || route.controls.iter().any(|row| {
+                row.validate().is_err() || &row.strand_context() != route.mounted_context
+            })
         {
             return false;
         }

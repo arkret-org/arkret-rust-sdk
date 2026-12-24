@@ -11,9 +11,7 @@ pub struct ContentRecoveryScopeCleanupAuthorizationUnsigned<'a> {
     pub inventory_digest: &'a arkret_wire::Hash,
     pub inventory_entry: &'a ContentRecoveryInventoryEntry,
     pub destination_service_id: &'a arkret_wire::DidCoreId,
-    #[serde(rename = "predecessor_authorization_event_ids")]
-    pub predecessor_authorization_event_refs: &'a [arkret_wire::EventId],
-    pub superseded_endpoints: &'a [ContentSupersededEndpoint],
+    pub census_commitment: &'a ContentRecoveryCensusCommitment,
     pub nonce_base64url: &'a str,
     pub delivery_challenge_base64url: &'a str,
     pub verification_method: &'a arkret_wire::DidUrl,
@@ -72,23 +70,7 @@ impl ContentRecoveryScopeCleanupAuthorization {
             .validate_for_replacement(&self.replacement)?;
         bytes32(&self.nonce_base64url)?;
         bytes32(&self.delivery_challenge_base64url)?;
-        if self
-            .predecessor_authorization_event_refs
-            .windows(2)
-            .any(|pair| pair[0].as_str().as_bytes() >= pair[1].as_str().as_bytes())
-        {
-            return protocol("cleanup predecessor authorizations must be unique and UTF-8 sorted");
-        }
-        let mut previous = None;
-        for item in &self.superseded_endpoints {
-            let bytes = arkret_canonical::canonical_json_bytes(item)?;
-            if item.authorization_event_ref == self.replacement.authorization_event_ref
-                || previous.as_ref().is_some_and(|prior| prior >= &bytes)
-            {
-                return protocol("invalid or non-canonical superseded endpoint set");
-            }
-            previous = Some(bytes);
-        }
+        self.census_commitment.validate()?;
         validate_signature_shape(&self.signature, &self.verification_method)
     }
 
@@ -138,8 +120,7 @@ impl ContentRecoveryScopeCleanupAuthorization {
             inventory_digest: &self.inventory_digest,
             inventory_entry: &self.inventory_entry,
             destination_service_id: &self.destination_service_id,
-            predecessor_authorization_event_refs: &self.predecessor_authorization_event_refs,
-            superseded_endpoints: &self.superseded_endpoints,
+            census_commitment: &self.census_commitment,
             nonce_base64url: &self.nonce_base64url,
             delivery_challenge_base64url: &self.delivery_challenge_base64url,
             verification_method: &self.verification_method,
@@ -307,6 +288,9 @@ impl ContentRecoveryScopeCleanupResponseBody {
     ) -> Result<()> {
         self.validate_shape()?;
         source.validate()?;
+        if matches!(self, Self::Staged(_)) {
+            return protocol("staged cannot confirm a source");
+        }
         if let Self::Retired(result) = self {
             result.cleanup.retirement_proof.validate_binding(
                 &source.replacement,
@@ -332,16 +316,20 @@ impl ContentRecoveryScopeCleanupResponseBody {
     }
 }
 
-impl From<&ContentRecoveryScopeCleanupResponseBody> for ContentRecoveryScopeCleanupSelfDelivery {
-    fn from(peer: &ContentRecoveryScopeCleanupResponseBody) -> Self {
+impl TryFrom<&ContentRecoveryScopeCleanupResponseBody> for ContentRecoveryScopeCleanupSelfDelivery {
+    type Error = WireError;
+    fn try_from(peer: &ContentRecoveryScopeCleanupResponseBody) -> Result<Self> {
         match peer {
             ContentRecoveryScopeCleanupResponseBody::Pending(pending) => {
-                Self::Pending(pending.clone())
+                Ok(Self::Pending(pending.clone()))
             }
             ContentRecoveryScopeCleanupResponseBody::Retired(retired) => {
-                Self::Retired(ContentRecoveryScopeCleanupSelfRetired {
+                Ok(Self::Retired(ContentRecoveryScopeCleanupSelfRetired {
                     cleanup: retired.cleanup.clone(),
-                })
+                }))
+            }
+            ContentRecoveryScopeCleanupResponseBody::Staged(_) => {
+                protocol("staging is not a delivery outcome")
             }
         }
     }
@@ -386,5 +374,52 @@ impl ContentRecoveryScopeCleanupSelfResponseBody {
             }
             _ => protocol("pending retirement response discloses signing keys"),
         }
+    }
+}
+
+impl ContentRecoveryCensusCommitment {
+    pub fn validate(&self) -> Result<()> {
+        if self.predecessor_count > (1u64 << 53) - 1 || self.superseded_count > (1u64 << 53) - 1 {
+            return protocol("cleanup census count is outside the safe integer range");
+        }
+        sha256_ref(&self.predecessor_digest)?;
+        sha256_ref(&self.superseded_digest)?;
+        Ok(())
+    }
+
+    pub fn from_arrays(
+        predecessors: &[arkret_wire::EventId],
+        superseded: &[ContentSupersededEndpoint],
+    ) -> Result<Self> {
+        fn array_digest<T: Serialize>(items: &[T]) -> Result<arkret_wire::Hash> {
+            use sha2::{Digest, Sha256};
+            let mut hash = Sha256::new();
+            hash.update(b"[");
+            let mut previous = None;
+            for item in items {
+                let bytes = arkret_canonical::canonical_json_bytes(item)?;
+                if let Some(prior) = previous {
+                    if prior >= bytes {
+                        return protocol("cleanup census is not strictly ordered");
+                    }
+                    hash.update(b",");
+                }
+                hash.update(&bytes);
+                previous = Some(bytes);
+            }
+            hash.update(b"]");
+            Ok(arkret_wire::Hash::new(format!(
+                "sha256:{}",
+                hex::encode(hash.finalize())
+            ))?)
+        }
+        let result = Self {
+            predecessor_count: predecessors.len() as u64,
+            predecessor_digest: array_digest(predecessors)?,
+            superseded_count: superseded.len() as u64,
+            superseded_digest: array_digest(superseded)?,
+        };
+        result.validate()?;
+        Ok(result)
     }
 }

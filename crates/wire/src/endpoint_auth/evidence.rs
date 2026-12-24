@@ -24,6 +24,11 @@ pub fn deserialize_endpoint_auth_bundles<'de, D: serde::Deserializer<'de>>(
 
 impl EndpointAuthBundleEntry {
     pub fn validate_content_address(&self) -> Result<()> {
+        if arkret_canonical::canonical_json_bytes(self)?.len() > 262_144 {
+            return Err(invalid(
+                "endpoint bundle entry exceeds the canonical byte limit",
+            ));
+        }
         if self.endpoint_bundle_id != self.bundle.content_id()? {
             return Err(invalid("endpoint bundle digest mismatch"));
         }
@@ -154,7 +159,7 @@ impl AuthenticatedServiceResolution {
         if !crate::ServiceKind::ALL
             .iter()
             .any(|kind| kind.as_str() == self.service_kind)
-            || arkret_canonical::canonical_json_bytes(self)?.len() > 1024 * 1024
+            || arkret_canonical::canonical_json_bytes(self)?.len() > 1_376_256
             || &self.service_id != expected_service_id
             || crate::project_did_to_core_id(&self.normalized_did_document.id)? != self.service_id
             || self.method_history_evidence.evidence().document_digest

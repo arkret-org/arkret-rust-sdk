@@ -48,7 +48,8 @@ pub enum ErrorCode {
     /// The same idempotency key, non-Event stable identifier or Event identity was reused with
     /// different canonical content or canonical Event bytes. An Event Envelope whose carried
     /// event_id does not match its own digest uses event_id_digest_mismatch; confirmed full-hash
-    /// collision evidence uses witness_disagreement.
+    /// collision evidence uses witness_disagreement. Includes changing a recovery census
+    /// commitment for one intent or changing an existing page at the same offset.
     DuplicateConflict,
     /// Endpoint revoked or fenced.
     EndpointRevokedOrFenced,
@@ -536,6 +537,16 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
         "mls_activation_required" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::AwaitExternalGate,
+        )),
+        "mls_join_grant_not_applicable" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::AwaitExternalGate,
+        )),
+        "mls_join_grant_required" => Some((
             ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::AwaitExternalGate,
@@ -1179,6 +1190,16 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::RetryExactBackoff,
+        )),
+        "census_page_missing" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::ResyncStateAndRebase,
+        )),
+        "census_staging_capacity_exceeded" => Some((
+            ErrorCode::PayloadTooLarge,
+            413,
+            crate::RecoveryClass::AwaitExternalGate,
         )),
         _ => None,
     }

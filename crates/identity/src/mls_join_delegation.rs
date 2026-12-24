@@ -18,9 +18,7 @@ pub fn verify_membership_grant_author(
         .mls_join_keypackage_grant
         .as_deref()
         .ok_or_else(required)?;
-    if grant.post_join_claim_max_count != 1 {
-        return Err(required());
-    }
+    grant.verify_member_event(&submission.event)?;
     let event = &submission.event;
     let producer = event.account_device_producer()?.ok_or_else(required)?;
     let proof = event.producer_proof.as_ref().ok_or_else(required)?;

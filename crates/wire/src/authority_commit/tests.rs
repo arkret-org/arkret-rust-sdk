@@ -752,7 +752,7 @@ fn sidecar_current_selectors_preserve_exact_native_context_and_reject_extra_fiel
         json!({"kind":"sidecar","realm_id":realm}),
         json!({"kind":"sidecar_context","realm_id":realm,"source_context_ref":{"kind":"strand","strand_id":strand}}),
         json!({"kind":"sidecar_context","realm_id":realm,"source_context_ref":{"kind":"relation","relation_id":relation}}),
-        json!({"kind":"sidecar_exchange_controls","realm_id":realm,"strand_id":strand}),
+        json!({"kind":"sidecar_exchange_controls","realm_id":realm,"strand_id":strand,"control_event_id":event}),
     ] {
         let selector: CurrentSelector = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(serde_json::to_value(selector).unwrap(), value);
@@ -763,6 +763,7 @@ fn sidecar_current_selectors_preserve_exact_native_context_and_reject_extra_fiel
         json!({"kind":"sidecar_context","realm_id":realm}),
         json!({"kind":"sidecar_context","realm_id":realm,"source_context_ref":{"kind":"strand","strand_id":relation}}),
         json!({"kind":"sidecar_context","realm_id":realm,"source_context_ref":{"kind":"strand","strand_id":strand,"relation_id":relation}}),
+        json!({"kind":"sidecar_exchange_controls","realm_id":realm,"strand_id":strand}),
         json!({"kind":"sidecar_exchange_controls","realm_id":realm,"source_context_ref":{"kind":"strand","strand_id":strand}}),
     ] {
         assert!(serde_json::from_value::<CurrentSelector>(value).is_err());
@@ -800,7 +801,10 @@ fn remaining_registered_current_selectors_round_trip_and_enforce_constraints() {
             CurrentSelector::IdentityResolution,
             json!({"kind":"identity_resolution"}),
         ),
-        (CurrentSelector::RealmSettings, json!({"kind":"realm_settings"})),
+        (
+            CurrentSelector::RealmSettings,
+            json!({"kind":"realm_settings"}),
+        ),
         (
             CurrentSelector::RealmLink {
                 target_realm_id: target_realm.clone(),
@@ -1553,6 +1557,20 @@ fn list_wip_approval_context_is_closed_and_revision_bound() {
             .validate_list_wip_binding(&event, "ak.self.events.command.submit.v1", &list, &revision)
             .is_ok()
     );
+    let mut create = event.clone();
+    create.kind = EventKind::StrandCreate;
+    assert!(
+        input
+            .validate_list_wip_binding(&create, &input.operation, &list, &revision)
+            .is_err()
+    );
+    create.payload.insert(
+        "initial_placement".to_owned(),
+        json!({"target_space_id":list}),
+    );
+    input
+        .validate_list_wip_binding(&create, &input.operation, &list, &revision)
+        .unwrap();
     assert!(
         input
             .validate_list_wip_binding(

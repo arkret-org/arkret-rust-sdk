@@ -3,7 +3,6 @@
 // Input: schemas/account-operations.schema.json
 // Input: schemas/agent-operations.schema.json
 // Input: schemas/common-ids.schema.json
-// Input: schemas/current-state.schema.json
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/sidecar-event-exchange-binding.schema.json
@@ -85,17 +84,6 @@ pub struct SidecarMlsContext {
     #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: EventId,
     pub current_controller_device_ready: bool,
-}
-
-/// Counterpart:
-/// `current-state.schema.json#/$defs/sidecar_exchange_controls_value/properties/assertions/items`.
-/// One accepted encrypted control carrier, identified by the Event's only
-/// registered keyed-set write (`current-state.schema.json`).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SidecarExchangeControlAssertion {
-    pub tag_id: arkret_models_kernel::exact_current_state::CanonicalEventDot,
-    pub value: crate::events_payloads::sidecar::SidecarExchangeControlPayload,
 }
 
 /// Counterpart: `sidecar-exchange-control.schema.json`.

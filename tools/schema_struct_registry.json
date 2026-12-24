@@ -1051,10 +1051,6 @@
       "schema": "current-state.schema.json#/$defs/current_agent_interaction"
     },
     {
-      "rust_type": "crates/models-collaboration/src/generated/sidecar_contracts.rs::SidecarExchangeControlAssertion",
-      "schema": "current-state.schema.json#/$defs/sidecar_exchange_controls_value/properties/assertions/items"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/generated/reaction_contracts.rs::ReactionCurrentEntry",
       "schema": "current-state.schema.json#/$defs/reaction_current_entry"
     },
@@ -1550,10 +1546,6 @@
     {
       "rust_type": "crates/models-collaboration/src/agent_scope.rs::AgentRequestedScopeDisclosure",
       "schema": "agent-requested-scope-disclosure.schema.json"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/sidecar.rs::SidecarExchangeControlsValue",
-      "schema": "current-state.schema.json#/$defs/sidecar_exchange_controls_value"
     },
     {
       "rust_type": "crates/models-kernel/src/authority_commit.rs::ServiceHistoricalSignerFact",
@@ -2386,10 +2378,6 @@
     {
       "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeysBackupsDeleteChallenge",
       "schema": "keys-operations.schema.json#/$defs/keys_backups_delete_challenge"
-    },
-    {
-      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeysBackupsEraseRequestBody",
-      "schema": "keys-operations.schema.json#/$defs/keys_backups_erase_request_body"
     },
     {
       "rust_type": "crates/models-crypto/src/keys.rs::KeysQueryRequestBody",
@@ -3430,10 +3418,6 @@
       "schema": "content-encryption.schema.json#/$defs/recovery_inventory"
     },
     {
-      "rust_type": "crates/models-kernel/src/generated/content_history_contracts.rs::ContentRecoveryScopeCleanupSource",
-      "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source"
-    },
-    {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentRecoveryScopeCleanupRequestBody",
       "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_request_body"
     },
@@ -3817,7 +3801,7 @@
     },
     {
       "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentSupersededEndpoint",
-      "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization/properties/superseded_endpoints/items"
+      "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/0/properties/superseded_endpoints/items"
     },
     {
       "rust_type": "crates/models-identity/src/signer_key_operations/history.rs::CallServiceHistoricalSigningKey",
@@ -4195,6 +4179,54 @@
     {
       "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestItem",
       "schema": "agent-operations.schema.json#/$defs/agent_action_request_page/properties/requests/items"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentRecoveryCensusCommitment",
+      "schema": "content-encryption.schema.json#/$defs/recovery_census_commitment"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/generated/content_history_contracts.rs::ContentRecoveryScopeCleanupStaged",
+      "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/2"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/generated/content_history_contracts.rs::ContentRecoveryScopeCleanupInline",
+      "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/0"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/generated/content_history_contracts.rs::ContentRecoveryScopeCleanupFinalize",
+      "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/1"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/generated/content_history_contracts.rs::ContentRecoveryCensusIntent",
+      "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/2/properties/intent"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/generated/content_history_contracts.rs::ContentRecoveryPredecessorPage",
+      "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/2"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/generated/content_history_contracts.rs::ContentRecoverySupersededPage",
+      "schema": "content-encryption.schema.json#/$defs/recovery_scope_cleanup_source/oneOf/3"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeysBackupsIssueUnlockChallengeRequestBody",
+      "schema": "keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_request_body"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeysBackupsReplaceResponseBody",
+      "schema": "keys-operations.schema.json#/$defs/keys_backups_replace_response_body"
+    },
+    {
+      "rust_type": "crates/wire/src/mls_join_admission.rs::MlsFirstLeafRequestBody",
+      "schema": "keypackage-operations.schema.json#/$defs/mls_first_leaf_request_body"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::DeviceRevokeApproval",
+      "schema": "security-transaction.schema.json#/$defs/device_revoke_approval"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::DeviceRevokeApprovalRequestBody",
+      "schema": "security-transaction.schema.json#/$defs/device_revoke_approval_request_body"
     }
   ],
   "exemptions": [

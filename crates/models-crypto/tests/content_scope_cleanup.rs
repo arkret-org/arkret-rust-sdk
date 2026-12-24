@@ -254,10 +254,7 @@ fn predecessor_associations_are_required_ordered_and_signed_but_outside_stable_i
         canonical_json_bytes(original).unwrap()
     );
     let mut missing = original.clone();
-    missing
-        .as_object_mut()
-        .unwrap()
-        .remove("predecessor_authorization_event_ids");
+    missing.as_object_mut().unwrap().remove("census_commitment");
     assert!(serde_json::from_value::<ContentRecoveryScopeCleanupAuthorization>(missing).is_err());
     let mut null = original.clone();
     null["predecessor_authorization_event_ids"] = Value::Null;
@@ -267,7 +264,8 @@ fn predecessor_associations_are_required_ordered_and_signed_but_outside_stable_i
     });
     refs.sort_by(|left, right| left.as_str().as_bytes().cmp(right.as_str().as_bytes()));
     let mut associated = source.clone();
-    associated.predecessor_authorization_event_refs = refs.to_vec();
+    associated.census_commitment =
+        arkret_models_crypto::ContentRecoveryCensusCommitment::from_arrays(&refs, &[]).unwrap();
     associated.validate().unwrap();
     assert_eq!(
         associated.intent_digest().unwrap(),
@@ -280,8 +278,12 @@ fn predecessor_associations_are_required_ordered_and_signed_but_outside_stable_i
     let response: ContentRecoveryScopeCleanupResponseBody =
         serde_json::from_value(f["scope_retirement"]["deliveries"]["removed"].clone()).unwrap();
     assert!(response.validate_for_source(&associated).is_err());
-    associated.predecessor_authorization_event_refs.reverse();
-    assert!(associated.validate().is_err());
-    associated.predecessor_authorization_event_refs = vec![refs[0].clone(), refs[0].clone()];
-    assert!(associated.validate().is_err());
+    refs.reverse();
+    assert!(
+        arkret_models_crypto::ContentRecoveryCensusCommitment::from_arrays(&refs, &[]).is_err()
+    );
+    refs[0] = refs[1].clone();
+    assert!(
+        arkret_models_crypto::ContentRecoveryCensusCommitment::from_arrays(&refs, &[]).is_err()
+    );
 }

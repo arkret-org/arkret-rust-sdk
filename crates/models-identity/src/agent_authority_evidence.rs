@@ -257,6 +257,17 @@ pub struct AgentProducerEvidence {
     pub authority_resolution: AuthenticatedServiceResolution,
 }
 
+impl AgentProducerEvidence {
+    pub fn validate_canonical_size(&self) -> Result<()> {
+        if canonical_json_bytes(self)?.len() > 1_802_240 {
+            return Err(WireError::Protocol(
+                "Agent producer evidence exceeds the canonical byte limit".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 impl AgentAuthorityState {
     pub fn digest(&self) -> Result<Hash> {
         Ok(Hash::new(sha256_digest(canonical_json_bytes(self)?))?)

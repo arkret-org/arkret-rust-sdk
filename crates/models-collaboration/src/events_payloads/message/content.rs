@@ -198,9 +198,6 @@ impl ContentBlock {
                     "E2EE long_text requires hash-addressed blob_ref".into(),
                 ));
             }
-            let segment_bytes = u32::try_from(stream.segment_bytes)
-                .map_err(|_| WireError::Protocol("attachment segment size overflow".into()))?;
-            arkret_models_crypto::stream_segment_count(stream.size_bytes, segment_bytes)?;
         }
 
         if let Some(declared) = self.extra_u64("line_count")

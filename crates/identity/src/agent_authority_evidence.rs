@@ -351,6 +351,7 @@ fn verify_producer(
             "Agent producer Source-Service-ID or class differs",
         ));
     }
+    evidence.validate_canonical_size()?;
     let mut full = evidence.clone();
     let key = verify_closure(
         &mut full,

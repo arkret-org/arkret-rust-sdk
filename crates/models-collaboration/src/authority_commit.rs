@@ -20,11 +20,11 @@ pub fn same_founding_device_authority(
         && first.accepted_at == other.accepted_at
 }
 
-/// One authorization version covers the four ordered founding originals.
+/// One authorization version covers the five ordered founding originals.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FoundingUnitDeviceAuthorization {
-    pub event_ids: [arkret_wire::EventId; 4],
+    pub event_ids: [arkret_wire::EventId; 5],
     pub verification_method: arkret_wire::DidUrl,
     pub destination_service_id: arkret_wire::DidCoreId,
     pub forward_body_digest: arkret_wire::Hash,
@@ -118,7 +118,7 @@ impl FoundingUnitDeviceEvidence {
     }
 }
 
-/// Cross-station forwarding of the four original Direct Conversation Events.
+/// Cross-station forwarding of the five original Direct Conversation Events.
 /// Idempotency belongs to the transport and is absent from the founding unit.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -249,7 +249,7 @@ impl DirectConversationFoundingForward {
             code: arkret_wire::ErrorCode::SchemaViolation,
             message: "Direct Conversation producer, pair, or founding Station mismatch".into(),
         };
-        validate_direct_conversation_event_order(&self.unit.events)?;
+        self.unit.validate()?;
         let events = self.unit.events.each_ref().map(|x| &x.event);
         crate::direct_conversation::DirectConversationFoundingPlan::from_events(events)?;
         let (participants, static_founder) = self
@@ -379,7 +379,7 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
 #[serde(deny_unknown_fields)]
 pub struct DirectConversationFoundingFederationSubmission {
     pub unit_kind: DirectConversationFoundingUnitKind,
-    pub committed_events: [CommittedEventSubmission; 4],
+    pub committed_events: [CommittedEventSubmission; 5],
     pub founding_authority_evidence: DirectConversationFoundingAuthorityEvidence,
 }
 

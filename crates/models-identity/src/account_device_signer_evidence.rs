@@ -49,6 +49,11 @@ impl AccountDeviceSignerEvidence {
         intent.validate_acceptance(acceptance)?;
         let device = intent.successor_device(acceptance)?;
         self.validate_binding(intent.successor_account()?, &device)?;
+        if canonical_json_bytes(self)?.len() > 65_536 {
+            return Err(WireError::Protocol(
+                "forwarded device evidence exceeds the canonical byte limit".into(),
+            ));
+        }
         if self
             .endpoint_liveness_attestation
             .owner_transfer_acceptance_intent_digest

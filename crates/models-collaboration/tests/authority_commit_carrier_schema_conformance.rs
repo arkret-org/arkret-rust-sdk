@@ -113,8 +113,10 @@ fn event_submission_sidecar_and_both_endpoint_unions_reuse_one_shape() {
 #[test]
 fn direct_conversation_dependency_problem_is_closed() {
     let problem = json!({
-        "type": "https://arkret.org/problems/dependency_missing",
-        "title": "Dependency missing",
+        "type": "https://arkret.org/problems/stream_resync_required",
+        "title": "Stream resync required",
+        "recovery_class": "resync_state_and_rebase",
+        "reason_code": "dependency_missing",
         "status": 409,
         "detail": "exact founding dependency is not locally available",
         "missing_dependencies": [
@@ -900,8 +902,6 @@ fn genesis_material_members_bound_the_pair_to_the_group_state_material_response(
     }
 }
 
-
-
 /// Byte binding only: native Agent delegation, Service history and the RFC path
 /// remain independently mandatory. Both signatures here are real Ed25519.
 #[test]
@@ -1194,11 +1194,6 @@ fn organization_bootstrap_reuses_the_existing_forward_without_a_human_descriptor
     assert!(!parsed.is_organization_pcr_genesis_candidate());
     assert!(parsed.validate().is_err());
 }
-
-
-
-
-
 
 #[test]
 fn direct_founding_resolution_dictionary_is_exact_and_in_first_use_order() {

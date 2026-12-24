@@ -451,7 +451,7 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
     let commit_at = attested_at + SignedDuration::from_secs(1);
     verify_owner_transfer_successor_evidence(&evidence, &entry, &intent, &signature, commit_at)
         .unwrap();
-    for (lead, expected) in [(1, true), (60_000, true), (60_001, false)] {
+    for (lead, expected) in [(1, true), (30_000, true), (30_001, false)] {
         assert_eq!(
             verify_owner_transfer_successor_evidence(
                 &evidence,
@@ -536,7 +536,7 @@ fn rejection(
 fn complete_signed_root_verifies_current_and_historical_use() {
     let (root, entry, account_id, device_id) = signed_root();
     let attestation = &root.endpoint_liveness_attestation;
-    for (lead_ms, accepted) in [(60_000, true), (60_001, false)] {
+    for (lead_ms, accepted) in [(30_000, true), (30_001, false)] {
         let cut = attestation.attested_at - SignedDuration::from_millis(lead_ms);
         assert_eq!(
             verify_current_account_device_signer_evidence_with_bundle(
@@ -772,7 +772,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
         Some(ErrorCode::EndpointRevokedOrFenced)
     );
 
-    // Step 3b: `attested_at > G_now + 60s` clock skew fails closed.
+    // Step 3b: `attested_at > G_now + 30s` clock skew fails closed.
     assert_eq!(
         rejection(
             &station.service_resolution,
@@ -781,7 +781,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
             &event,
             &station.service_id,
             evidence.endpoint_liveness_attestation.attested_at
-                - SignedDuration::from_secs(60)
+                - SignedDuration::from_secs(30)
                 - SignedDuration::from_millis(1),
         ),
         Some(ErrorCode::EndpointRevokedOrFenced)
@@ -1081,12 +1081,12 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
 // all 4 events reuse ONE signed 30s EndpointLivenessAttestation while each
 // carries its own per-event `event_authorization` bound to the frozen request digest.
 #[test]
-fn four_originals_reuse_one_liveness_signature_and_forbid_permuted_event_authorizations() {
+fn five_originals_reuse_one_liveness_signature_and_forbid_permuted_event_authorizations() {
     use arkret_models_kernel::authority_commit::authority_forward_body_digest;
     let station = station(74, "station.example");
     let entry = default_bundle(&station);
     let bundles = std::slice::from_ref(&entry);
-    let originals = [20, 21, 22, 23].map(|seconds| {
+    let originals = [20, 21, 22, 23, 24].map(|seconds| {
         device_event(
             ActorId::account(account(&station)),
             DEVICE,
@@ -1121,9 +1121,9 @@ fn four_originals_reuse_one_liveness_signature_and_forbid_permuted_event_authori
     });
     assert_eq!(
         evidences[0].endpoint_liveness_attestation,
-        evidences[3].endpoint_liveness_attestation
+        evidences[4].endpoint_liveness_attestation
     );
-    let verify = |proofs: &[ForwardAccountDeviceSignerEvidence; 4], digest: &arkret_wire::Hash| {
+    let verify = |proofs: &[ForwardAccountDeviceSignerEvidence; 5], digest: &arkret_wire::Hash| {
         originals.iter().zip(proofs).try_for_each(|(event, proof)| {
             verify_forwarded_account_device_producer(
                 (proof, rows, bundles),
@@ -1145,7 +1145,7 @@ fn four_originals_reuse_one_liveness_signature_and_forbid_permuted_event_authori
     swapped.swap(1, 2);
     assert!(verify(&swapped, &digest).is_err());
     let mut wrong_index = evidences.clone();
-    wrong_index[3].service_resolution_index = 1;
+    wrong_index[4].service_resolution_index = 1;
     assert!(verify(&wrong_index, &digest).is_err());
     let mut missing = body;
     missing

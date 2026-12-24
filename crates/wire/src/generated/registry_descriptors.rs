@@ -2913,6 +2913,7 @@ pub const REGISTERED_CAPABILITY_ACTIONS: &[CapabilityActionDescriptor] = &[
         target_event_kinds: &[
             event_kind_str::STRAND_MOVE,
             event_kind_str::SPACE_REBALANCE_RANKS,
+            event_kind_str::STRAND_CREATE,
         ],
         grant_authority_actions: &[],
         profile: None,

@@ -2377,7 +2377,7 @@ mod cleanup_delivery {
         ContentScopeRetirementProof,
     };
     use arkret_models_identity::AuthenticatedServiceResolution;
-    use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupSource;
+    use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupInline;
     use rand_core::SeedableRng as _;
 
     use super::*;
@@ -2449,7 +2449,7 @@ mod cleanup_delivery {
     struct Fixture {
         chain: Chain,
         authority: VerifiedRealmAuthority,
-        source: ContentRecoveryScopeCleanupSource,
+        source: ContentRecoveryScopeCleanupInline,
         response: ContentRecoveryScopeCleanupResponseBody,
         original: AuthenticatedServiceResolution,
         current: AuthenticatedServiceResolution,
@@ -2611,7 +2611,8 @@ mod cleanup_delivery {
         let verified = f.verify(now()).unwrap();
         assert_eq!(
             verified.delivery,
-            arkret_models_crypto::ContentRecoveryScopeCleanupSelfDelivery::from(&f.response)
+            arkret_models_crypto::ContentRecoveryScopeCleanupSelfDelivery::try_from(&f.response)
+                .unwrap()
         );
         assert_eq!(
             verified
@@ -2635,7 +2636,8 @@ mod cleanup_delivery {
         .unwrap();
         assert_eq!(
             result.delivery,
-            arkret_models_crypto::ContentRecoveryScopeCleanupSelfDelivery::from(&f.response)
+            arkret_models_crypto::ContentRecoveryScopeCleanupSelfDelivery::try_from(&f.response)
+                .unwrap()
         );
     }
 

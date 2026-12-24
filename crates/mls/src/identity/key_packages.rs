@@ -108,9 +108,6 @@ impl ArkretMlsIdentity {
             agent_verification_method,
             agent_key_authorize_event_id,
             keypackages,
-            expires_at: None,
-            strand_id: None,
-            mls_group_id: None,
         };
         body.validate_shape()
             .map_err(|error| Error::Protocol(error.to_owned()))?;

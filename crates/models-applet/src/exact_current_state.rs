@@ -278,6 +278,7 @@ pub enum SidecarExactSelector {
     },
     SidecarExchangeControls {
         strand_id: arkret_wire::StrandId,
+        control_event_id: arkret_wire::EventId,
     },
 }
 
@@ -286,7 +287,7 @@ pub enum SidecarExactSelector {
 pub enum SidecarExactValue {
     Sidecar(arkret_models_collaboration::sidecar::Sidecar),
     Context(arkret_models_collaboration::events_payloads::SidecarContextAttachPayload),
-    ExchangeControls(arkret_models_collaboration::sidecar::SidecarExchangeControlsValue),
+    ExchangeControls(arkret_models_crypto::EncryptedEnvelope),
 }
 
 #[derive(Clone, Debug)]
@@ -314,12 +315,20 @@ impl SidecarExactCurrentState {
                 },
             ) => source_context_ref == expected && &value.source_context_ref == expected,
             (
-                SidecarExactSelector::SidecarExchangeControls { strand_id, .. },
+                SidecarExactSelector::SidecarExchangeControls {
+                    strand_id,
+                    control_event_id,
+                },
                 SidecarExactValue::ExchangeControls(value),
                 SidecarExactSelector::SidecarExchangeControls {
                     strand_id: expected,
+                    control_event_id: expected_event,
                 },
-            ) => strand_id == expected && value.validate_for_strand(expected).is_ok(),
+            ) => {
+                strand_id == expected
+                    && control_event_id == expected_event
+                    && value.validate().is_ok()
+            }
             _ => false,
         }
     }
@@ -488,12 +497,14 @@ impl Serialize for SidecarExactCurrentState {
                     source_context_ref: source_context_ref.clone(),
                 }
             }
-            SidecarExactSelector::SidecarExchangeControls { strand_id } => {
-                CurrentSelector::SidecarExchangeControls {
-                    realm_id,
-                    strand_id: strand_id.clone(),
-                }
-            }
+            SidecarExactSelector::SidecarExchangeControls {
+                strand_id,
+                control_event_id,
+            } => CurrentSelector::SidecarExchangeControls {
+                realm_id,
+                control_event_id: control_event_id.clone(),
+                strand_id: strand_id.clone(),
+            },
         };
         if !self.matches(&self.selector) {
             return Err(serde::ser::Error::custom(
@@ -533,10 +544,14 @@ impl<'de> Deserialize<'de> for SidecarExactCurrentState {
             ),
             CurrentSelector::SidecarExchangeControls {
                 realm_id,
+                control_event_id,
                 strand_id,
             } => (
                 realm_id,
-                SidecarExactSelector::SidecarExchangeControls { strand_id },
+                SidecarExactSelector::SidecarExchangeControls {
+                    strand_id,
+                    control_event_id,
+                },
                 SidecarExactValue::ExchangeControls(
                     serde_json::from_value(value).map_err(serde::de::Error::custom)?,
                 ),
