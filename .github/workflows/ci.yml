@@ -74,7 +74,7 @@ jobs:
           path: ${{ runner.temp }}/sdk-native-compile.json
           if-no-files-found: ignore
       - run: cargo clippy --locked --all-features --all-targets -- -D warnings
-      - run: cargo test --locked --all-features
+      - run: cargo test --locked --workspace --all-features
       # No `export_openapi` step: this repo has never contained that example,
       # so the job failed at the cargo target-resolution stage on every run and
       # never reached anything it was meant to check. The SDK consumes the

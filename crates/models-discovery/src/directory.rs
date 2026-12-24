@@ -55,8 +55,12 @@ impl PublicRealmDirectoryEntry {
 
 impl DirectorySearchRealmsRequestBody {
     pub fn validate(&self) -> Result<()> {
-        if self.query.is_empty()
-            || self.query.chars().count() > 128
+        self.validated_query().map(drop)
+    }
+
+    /// Validate the full selector and return the NFC, whitespace-trimmed search literal.
+    pub fn validated_query(&self) -> Result<String> {
+        if self.query.chars().take(129).count() > 128
             || self.limit.is_some_and(|value| value == 0 || value > 100)
             || self
                 .cursor
@@ -65,7 +69,11 @@ impl DirectorySearchRealmsRequestBody {
         {
             return Err(invalid("invalid public Realm directory search selector"));
         }
-        Ok(())
+        let query = arkret_canonical::to_nfc(self.query.trim());
+        if query.is_empty() {
+            return Err(invalid("public Realm directory query cannot be blank"));
+        }
+        Ok(query)
     }
 }
 
@@ -82,5 +90,35 @@ impl DirectoryRealmSearchResponseBody {
         self.realms
             .iter()
             .try_for_each(PublicRealmDirectoryEntry::validate)
+    }
+}
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+
+    #[test]
+    fn search_requires_a_literal_after_normalization() {
+        let mut selector = DirectorySearchRealmsRequestBody {
+            query: String::new(),
+            cursor: None,
+            limit: Some(1),
+        };
+        for query in ["", "  ", "\t\u{3000}\u{a0}", &"x".repeat(129)] {
+            selector.query = query.into();
+            assert!(selector.validate().is_err());
+        }
+        for (input, expected) in [
+            (" \u{754c} ", "\u{754c}"),
+            ("\u{a0}e\u{301}\t", "\u{e9}"),
+            ("%_!", "%_!"),
+        ] {
+            selector.query = input.into();
+            assert_eq!(selector.validated_query().unwrap(), expected);
+        }
+        selector.query = "x".repeat(128);
+        assert!(selector.validate().is_ok());
+        selector.limit = Some(0);
+        assert!(selector.validated_query().is_err());
     }
 }

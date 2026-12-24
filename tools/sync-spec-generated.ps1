@@ -38,7 +38,20 @@ function Get-ToolchainVersion {
 
 $rustcVersion = Get-ToolchainVersion -Command 'rustc' -Arguments @('--version')
 $rustfmtVersion = Get-ToolchainVersion -Command 'rustfmt' -Arguments @('+nightly', '--version')
-$pythonVersion = Get-ToolchainVersion -Command 'python' -Arguments @('--version')
+$pythonExe = $null
+foreach ($name in @('python', 'python3', 'python3.14', 'python3.13', 'python3.12', 'python3.11', 'py')) {
+    $candidate = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $candidate) { continue }
+    $probe = @('-c', 'import sys; print(sys.executable if sys.version_info >= (3, 11) else str())')
+    if ($name -eq 'py') { $probe = @('-3') + $probe }
+    $resolved = & $candidate.Source @probe 2>$null
+    if ($LASTEXITCODE -eq 0 -and $resolved -and (Test-Path -LiteralPath $resolved -PathType Leaf)) {
+        $pythonExe = $resolved
+        break
+    }
+}
+if (-not $pythonExe) { throw 'Python 3.11+ is required for SDK generation.' }
+$pythonVersion = Get-ToolchainVersion -Command $pythonExe -Arguments @('--version')
 $pwshVersion = "pwsh $($PSVersionTable.PSVersion)"
 Write-Host "Toolchain versions: $rustcVersion | $rustfmtVersion | $pythonVersion | $pwshVersion"
 
@@ -60,7 +73,7 @@ foreach ($relative in $declaredOutputs) {
     [void]$declaredOutputSet.Add($relative)
 }
 
-& python (Join-Path $PSScriptRoot 'check-spec-generation-inputs.py') --artifacts-dir $artifacts --manifest $manifestPath
+& $pythonExe (Join-Path $PSScriptRoot 'check-spec-generation-inputs.py') --artifacts-dir $artifacts --manifest $manifestPath
 if ($LASTEXITCODE -ne 0) {
     throw 'generation manifest includes an invalid, derived, or noncanonical artifact input'
 }
@@ -110,16 +123,16 @@ try {
     }
 
     & (Join-Path $PSScriptRoot 'generate-sdk-event-kinds.ps1') -ArtifactsDir $artifacts -OutputPath $eventOutput
-    & python (Join-Path $PSScriptRoot 'generate-sdk-profile-requirements.py') --artifacts-dir $artifacts --output $requirementsOutput
+    & $pythonExe (Join-Path $PSScriptRoot 'generate-sdk-profile-requirements.py') --artifacts-dir $artifacts --output $requirementsOutput
     if ($LASTEXITCODE -ne 0) {
         throw 'profile requirement generation failed'
     }
-    & python (Join-Path $PSScriptRoot 'generate-closed-models.py') --artifacts-dir $artifacts --output-root $targetRoot
+    & $pythonExe (Join-Path $PSScriptRoot 'generate-closed-models.py') --artifacts-dir $artifacts --output-root $targetRoot
     if ($LASTEXITCODE -ne 0) {
         throw 'closed model generation failed'
     }
 
-    & python (Join-Path $PSScriptRoot 'generate-http-operation-metadata.py') --artifacts-dir $artifacts --output-root $targetRoot
+    & $pythonExe (Join-Path $PSScriptRoot 'generate-http-operation-metadata.py') --artifacts-dir $artifacts --output-root $targetRoot
     if ($LASTEXITCODE -ne 0) {
         throw 'HTTP operation metadata generation failed'
     }
