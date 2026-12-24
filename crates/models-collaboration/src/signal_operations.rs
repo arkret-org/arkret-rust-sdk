@@ -16,18 +16,21 @@ pub struct SignalBatchSubmitRequestBody {
 #[serde(untagged, deny_unknown_fields)]
 pub enum SignalBatchItemOutcome {
     Accepted {
+        #[serde(deserialize_with = "accepted_flag")]
         accepted: bool,
         scope_ref: ScopeRef,
         envelope_digest: Hash,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        dispatched_recipient_count: Option<u64>,
     },
     Rejected {
+        #[serde(deserialize_with = "rejected_flag")]
         accepted: bool,
         scope_ref: ScopeRef,
         envelope_digest: Hash,
         error_code: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
         reason_code: Option<String>,
     },
 }
@@ -36,8 +39,7 @@ pub enum SignalBatchItemOutcome {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SignalBatchSubmitResponseBody {
-    #[serde(rename = "outcomes")]
-    pub results: Vec<SignalBatchItemOutcome>,
+    pub outcomes: Vec<SignalBatchItemOutcome>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub server_received_at: Timestamp,
 }
@@ -52,8 +54,23 @@ pub struct SignalSubmitResponseBody {
     pub scope_ref: ScopeRef,
     pub envelope_digest: Hash,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dispatched_recipient_count: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(with = "arkret_canonical::serde_helpers::optional_canonical_timestamp")]
     pub server_received_at: Option<Timestamp>,
+}
+
+fn accepted_flag<'de, D: serde::Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+    if bool::deserialize(d)? {
+        Ok(true)
+    } else {
+        Err(serde::de::Error::custom("missing Signal rejection code"))
+    }
+}
+fn rejected_flag<'de, D: serde::Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+    if bool::deserialize(d)? {
+        Err(serde::de::Error::custom(
+            "accepted Signal has a rejection code",
+        ))
+    } else {
+        Ok(false)
+    }
 }

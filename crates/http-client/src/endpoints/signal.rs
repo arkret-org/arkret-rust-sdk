@@ -124,7 +124,10 @@ impl Client {
             ));
         }
         for envelope in &batch.signals {
-            envelope.validate_structural()?;
+            if arkret_canonical::canonical_json_bytes(envelope)?.len() > 65_536 {
+                return Err(Error::Protocol("Signal envelope exceeds 64 KiB".into()));
+            }
+            envelope.validate_wire_shape()?;
         }
         if arkret_canonical::canonical_json_bytes(batch)?.len() > 1_048_576 {
             return Err(Error::Protocol("Signal batch exceeds 1 MiB".into()));
@@ -149,12 +152,12 @@ impl Client {
         let body = read_body_limited(response, MAX_RESPONSE_BODY_BYTES).await?;
         let start_to_full_response = started.elapsed();
         let outcome: SignalBatchSubmitResponseBody = serde_json::from_slice(&body)?;
-        if outcome.results.len() != batch.signals.len() {
+        if outcome.outcomes.len() != batch.signals.len() {
             return Err(Error::Protocol(
                 "Signal batch outcome count mismatch".into(),
             ));
         }
-        for (item, envelope) in outcome.results.iter().zip(&batch.signals) {
+        for (item, envelope) in outcome.outcomes.iter().zip(&batch.signals) {
             let digest = envelope.envelope_digest()?;
             match item {
                 SignalBatchItemOutcome::Accepted {
@@ -207,7 +210,7 @@ impl Client {
             .signal_send_batch_with_transport_observation(&batch)
             .await?;
         let expected_digest = envelope.envelope_digest()?;
-        let [outcome] = response.results.as_slice() else {
+        let [outcome] = response.outcomes.as_slice() else {
             return Err(Error::Protocol(
                 "single Signal batch must return exactly one outcome".into(),
             ));
@@ -217,13 +220,11 @@ impl Client {
                 accepted: true,
                 scope_ref,
                 envelope_digest,
-                dispatched_recipient_count,
             } if *scope_ref == envelope.scope_ref && *envelope_digest == expected_digest => Ok((
                 SignalSubmitResponseBody {
                     accepted: true,
                     scope_ref: scope_ref.clone(),
                     envelope_digest: envelope_digest.clone(),
-                    dispatched_recipient_count: *dispatched_recipient_count,
                     server_received_at: Some(response.server_received_at),
                 },
                 observation,

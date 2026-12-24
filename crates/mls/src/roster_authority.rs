@@ -5,7 +5,7 @@ use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_models_kernel::mls_roster_authority::{
     MlsRosterAddSigningKeys, MlsRosterAuthorityManifest, MlsRosterAuthorityReadRequestBody,
     MlsRosterAuthorityReadResponseBody, MlsRosterRecord, MlsRosterSigningKey,
-    MlsSelfRosterAuthorityReadResponseBody,
+    MlsSelfRosterAuthorityReadResponseBody, MlsSelfRosterPage,
 };
 use arkret_wire::{ActorId, DidCoreId, DidUrl, EventId, WireError};
 
@@ -19,6 +19,7 @@ pub struct VerifiedMlsRosterRecoveryRecord {
 
 pub fn verify_mls_roster_recovery_record(
     record: &MlsRosterRecord,
+    original: &AuthenticatedServiceResolution,
     accepted_base: &arkret_wire::CommittedEventFullView,
     material: &arkret_models_kernel::mls_group_state_material::MlsGroupStateMaterialResponseBody,
     authority: &arkret_identity::realm_authority_chain::VerifiedRealmAuthority,
@@ -42,6 +43,7 @@ pub fn verify_mls_roster_recovery_record(
         .actual_signer()
         .as_account_id()
         .ok_or_else(|| roster_error("recovery requires an actual Account signer"))?;
+    let recovery_source = recovery_source.restore(original)?;
     verify_station_signature(
         &account.station_id,
         recovery_source.attestation.attested_at,
@@ -295,26 +297,32 @@ pub fn verify_mls_roster_authority_pages_with_recovery(
         expected_authority_head_event_ref,
         governance_resolution,
     )?;
-    first.validate_selection(request)?;
-    verify_roster_page_set(pages, |record| {
+    for page in pages {
+        page.validate_selection(request)?;
+        let index = page.resolution_index()?;
+        for record in &page.records {
+            if let MlsRosterRecord::Add {
+                claim_attestation,
+                claim_issuer_resolution_digest,
+                ..
+            } = record
+            {
+                arkret_identity::keypackage_claim_receipt::verify_keypackage_claim_attestation(
+                    claim_attestation,
+                    &claim_attestation.issuer_station_id,
+                    index[claim_issuer_resolution_digest.as_str()],
+                )?;
+            }
+        }
+    }
+    let cores = pages.iter().map(|p| p.self_page()).collect::<Vec<_>>();
+    verify_roster_page_set(&cores.iter().collect::<Vec<_>>(), |record| {
         if matches!(record, MlsRosterRecord::Recovery { .. }) {
             checked_recovery_key(
                 record,
                 recovery_keys
                     .next()
                     .ok_or_else(|| roster_error("native recovery proof is missing"))?,
-            )?;
-        }
-        if let MlsRosterRecord::Add {
-            claim_attestation,
-            claim_issuer_resolution,
-            ..
-        } = record
-        {
-            arkret_identity::keypackage_claim_receipt::verify_keypackage_claim_attestation(
-                claim_attestation,
-                &claim_attestation.issuer_station_id,
-                claim_issuer_resolution,
             )?;
         }
         Ok(())
@@ -326,7 +334,7 @@ pub fn verify_mls_roster_authority_pages_with_recovery(
 }
 
 fn verify_roster_page_set(
-    pages: &[MlsRosterAuthorityReadResponseBody],
+    pages: &[&MlsSelfRosterPage],
     mut verify_add: impl FnMut(&MlsRosterRecord) -> Result<(), WireError>,
 ) -> Result<(), WireError> {
     let first = pages
@@ -353,7 +361,8 @@ fn verify_roster_page_set(
                 != manifest_bytes
             || page.records.is_empty()
             || page.records.len() > 256
-            || response_bytes.len() > 2_097_152
+            || response_bytes.len()
+                > arkret_models_kernel::mls_roster_authority::MLS_ROSTER_SELF_BYTES
             || (((index + 1) as u64) < page_count) != page.has_more
         {
             return Err(WireError::Protocol(

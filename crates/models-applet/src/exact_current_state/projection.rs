@@ -1,40 +1,133 @@
 use super::*;
 
 impl ModerationStateValue {
-    /// Fold a complete accepted assertion set. Resolution references suppress
-    /// review entries permanently, even when the replacement itself expires.
+    pub fn validate(&self) -> Result<()> {
+        let rows = &self.active_decisions;
+        if rows.len() > 2048
+            || rows
+                .windows(2)
+                .any(|p| p[0].decision_event_id.as_str() >= p[1].decision_event_id.as_str())
+            || rows.iter().any(|d| {
+                !matches!(
+                    d.decision.as_str(),
+                    "hard_deny" | "quarantine" | "require_review"
+                )
+            })
+        {
+            return Err(WireError::Protocol(
+                "invalid active moderation decisions".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn active_decision_at(
         &self,
         id: &EventId,
         at: arkret_canonical::Timestamp,
     ) -> Option<&str> {
-        let entry = self
-            .assertions
+        self.active_decisions
             .iter()
-            .find(|row| row.tag_id.event_id() == id)?;
-        let (decision, target) = match &entry.value {
-            ModerationAssertionValue::Decision(d)
-                if d.effective_at.is_none_or(|t| t <= at)
-                    && d.expires_at.is_none_or(|t| t > at) =>
-            {
-                if d.decision == "require_review" {
-                    let resolved=self.assertions.iter().any(|row|matches!(&row.value,ModerationAssertionValue::Resolve(r) if r.target_ref==d.target_ref && r.request_canonical_digest==d.request_canonical_digest && r.decision_refs.contains(id)));
-                    return (!resolved).then_some("require_review");
+            .find(|d| &d.decision_event_id == id && d.expires_at.is_none_or(|t| t > at))
+            .map(|d| d.decision.as_str())
+    }
+
+    pub fn apply(
+        mut self,
+        id: &EventId,
+        assertion: &ModerationAssertionValue,
+        at: arkret_canonical::Timestamp,
+    ) -> Result<Self> {
+        self.validate()?;
+        let rows = &mut self.active_decisions;
+        rows.retain(|d| d.expires_at.is_none_or(|t| t > at));
+        let invalid =
+            || WireError::Protocol("failed_precondition: invalid moderation transition".into());
+        let next = match assertion {
+            ModerationAssertionValue::Decision(d) => {
+                if d.effective_at.is_some_and(|t| t > at) || d.expires_at.is_some_and(|t| t <= at) {
+                    return Err(invalid());
                 }
-                (d.decision.as_str(), &d.target_ref)
+                if d.decision == "hard_deny"
+                    && d.expires_at.is_none()
+                    && rows.iter().any(|r| {
+                        r.issuer_id == d.issuer_id
+                            && r.action == d.action
+                            && r.decision == "hard_deny"
+                            && r.expires_at.is_none()
+                    })
+                {
+                    return Err(WireError::Protocol(
+                        "duplicate_conflict: permanent hard deny".into(),
+                    ));
+                }
+                if rows.len() >= if d.decision == "hard_deny" { 2048 } else { 512 } {
+                    return Err(WireError::Protocol("state_entry_limit_exceeded".into()));
+                }
+                Some(ModerationDecisionEntry {
+                    decision_event_id: id.clone(),
+                    issuer_id: d.issuer_id.clone(),
+                    decision: d.decision.clone(),
+                    action: d.action.clone(),
+                    reason_code: d.reason_code.clone(),
+                    request_canonical_digest: d.request_canonical_digest.clone(),
+                    expires_at: d.expires_at,
+                })
             }
-            ModerationAssertionValue::Resolve(r) if r.expires_at.is_none_or(|t| t > at) => (
-                match r.resolution {
-                    ModerationReviewResolution::Allow => return None,
+            ModerationAssertionValue::Lift(l) => {
+                if l.effective_at.is_some_and(|t| t > at) {
+                    return Err(invalid());
+                }
+                let i = rows
+                    .iter()
+                    .position(|r| {
+                        r.decision_event_id == l.decision_ref && r.decision != "require_review"
+                    })
+                    .ok_or_else(invalid)?;
+                rows.remove(i);
+                None
+            }
+            ModerationAssertionValue::Resolve(r) => {
+                r.validate()?;
+                let pending = |d: &ModerationDecisionEntry| {
+                    d.decision == "require_review"
+                        && d.request_canonical_digest == r.request_canonical_digest
+                };
+                if r.expires_at.is_some_and(|t| t <= at)
+                    || !rows
+                        .iter()
+                        .filter(|d| pending(d))
+                        .map(|d| &d.decision_event_id)
+                        .eq(r.decision_refs.iter())
+                {
+                    return Err(invalid());
+                }
+                rows.retain(|d| !pending(d));
+                let verb = match r.resolution {
+                    ModerationReviewResolution::Allow => return Ok(self),
                     ModerationReviewResolution::Quarantine => "quarantine",
                     ModerationReviewResolution::HardDeny => "hard_deny",
-                },
-                &r.target_ref,
-            ),
-            _ => return None,
+                };
+                Some(ModerationDecisionEntry {
+                    decision_event_id: id.clone(),
+                    issuer_id: r.issuer_id.clone(),
+                    decision: verb.into(),
+                    action: r.action.clone(),
+                    reason_code: r.reason_code.clone(),
+                    request_canonical_digest: r.request_canonical_digest.clone(),
+                    expires_at: r.expires_at,
+                })
+            }
         };
-        let lifted=self.assertions.iter().any(|row|matches!(&row.value,ModerationAssertionValue::Lift(l) if &l.decision_ref==id && &l.target_ref==target && l.effective_at.is_none_or(|t|t<=at)));
-        (!lifted).then_some(decision)
+        if let Some(entry) = next {
+            let index = rows
+                .binary_search_by(|d| d.decision_event_id.as_str().cmp(id.as_str()))
+                .err()
+                .ok_or_else(invalid)?;
+            rows.insert(index, entry);
+        }
+        self.validate()?;
+        Ok(self)
     }
 }
 
@@ -291,32 +384,7 @@ impl ExactCurrentState {
             }
             Self::AgentInteraction(_) => Ok(()),
             Self::Relation(entry) => entry.relation(realm_id).map(|_| ()),
-            Self::ModerationState(entry) => {
-                if entry
-                    .value
-                    .assertions
-                    .windows(2)
-                    .any(|pair| pair[0].tag_id >= pair[1].tag_id)
-                {
-                    return Err(WireError::Protocol(
-                        "moderation assertions must be strictly sorted and unique by tag_id"
-                            .to_owned(),
-                    ));
-                }
-                for assertion in &entry.value.assertions {
-                    if let ModerationAssertionValue::Resolve(value) = &assertion.value {
-                        value.validate()?;
-                    }
-                }
-                if entry.value.assertions.iter().any(|assertion| {
-                    assertion.value.target_ref() != entry.selector.target_ref.as_str()
-                }) {
-                    return Err(WireError::Protocol(
-                        "moderation assertion target_ref differs from its selector".to_owned(),
-                    ));
-                }
-                Ok(())
-            }
+            Self::ModerationState(entry) => entry.value.validate(),
         }
     }
 }

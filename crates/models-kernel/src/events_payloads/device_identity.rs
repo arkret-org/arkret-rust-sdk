@@ -133,8 +133,9 @@ pub enum DeviceAuthorizationBindingKind {
 impl DeviceAuthorizationBindingKind {
     pub const fn possession_proof_context(self) -> &'static str {
         match self {
-            Self::RegistrationAnchor => DomainSeparationId::DEVICE_AUTHORIZE_POSSESSION_PROOF_V1,
-            Self::PcrRecovery => DomainSeparationId::DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1,
+            Self::RegistrationAnchor | Self::PcrRecovery => {
+                DomainSeparationId::ENDPOINT_AUTH_GENERATION_ANCHOR_POP_V1
+            }
             Self::Reconfirmation => DomainSeparationId::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1,
             Self::AcceptedDevice => {
                 DomainSeparationId::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1
@@ -245,7 +246,8 @@ pub struct DeviceAuthorizePayload {
         serialize_with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp::serialize"
     )]
     pub expires_at: Option<Timestamp>,
-    pub device_signature: SignatureMaterial,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device_signature: Option<SignatureMaterial>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_session_id: Option<RecoverySessionId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -293,7 +295,11 @@ struct DeviceAuthorizePayloadWire {
     expires_at: Option<Timestamp>,
     authorization_binding_kind: DeviceAuthorizationBindingKind,
     authorized_device_generation: u64,
-    device_signature: SignatureMaterial,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    device_signature: Option<SignatureMaterial>,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
@@ -345,6 +351,14 @@ impl<'de> Deserialize<'de> for DeviceAuthorizePayload {
 
 impl DeviceAuthorizePayload {
     pub fn validate_wire_constraints(&self) -> std::result::Result<(), &'static str> {
+        if matches!(&self.device_signature, Some(SignatureMaterial::Variant1(_))) {
+            return Err("device_authorize_device_signature_invalid");
+        }
+        if self.device_signature.is_some()
+            != (self.authorization_binding_kind == DeviceAuthorizationBindingKind::AcceptedDevice)
+        {
+            return Err("device_authorize_unexpected_signature_presence");
+        }
         if self.device_key_algorithm.as_str() != "Ed25519" {
             return Err("device_authorize_device_key_algorithm_unsupported");
         }
@@ -399,8 +413,7 @@ impl DeviceAuthorizePayload {
                 return Err("device_authorize_certificate_window_mismatch");
             }
             if self.authorization_binding_kind == DeviceAuthorizationBindingKind::Reconfirmation
-                && (cert.device_generation < 2
-                    || !matches!(&self.device_signature,SignatureMaterial::NonEmptyString(sig) if sig.as_str()==cert.candidate_pop_signature.as_str()))
+                && cert.device_generation < 2
             {
                 return Err("device_reconfirmation_authority_mismatch");
             }
@@ -484,10 +497,6 @@ impl DeviceAuthorizePayload {
     ) -> Result<Vec<u8>> {
         self.validate_wire_constraints()
             .map_err(|reason| WireError::Protocol(reason.into()))?;
-        let authorized_by = match &self.authorized_by {
-            DeviceOrPrincipalRef::DeviceId(id) => id.as_str(),
-            DeviceOrPrincipalRef::Principal(id) => id.as_str(),
-        };
         if self.authorization_binding_kind == DeviceAuthorizationBindingKind::Reconfirmation {
             let cert = self
                 .endpoint_capability_certificate
@@ -529,22 +538,17 @@ impl DeviceAuthorizePayload {
                 self.pairing_proof_context.as_ref().expect("validated"),
             );
         }
-        let expires_at = self.expires_at.as_ref();
-        let body = serde_json::json!({
-            "account_id": subject_account_id,
-            "device_id": self.device_id.as_str(),
-            "device_public_key_did": self.device_public_key_did.as_str(),
-            "hpke_key": self.hpke_key.as_str(),
-            "algorithms": self.algorithms,
-            "device_key_algorithm": self.device_key_algorithm,
-            "authorized_by": authorized_by,
-            "authorized_device_generation": self.authorized_device_generation,
-            "not_before": canonical::format_timestamp_canonical(self.not_before),
-            "expires_at": expires_at.copied().map(canonical::format_timestamp_canonical),
-            "scopes": self.scopes,
-            "recovery_session_id": self.recovery_session_id,
-            "authorization_binding_kind": self.authorization_binding_kind,
-        });
+        let cert = self
+            .account_generation_certificate
+            .as_ref()
+            .ok_or_else(|| WireError::Protocol("missing generation certificate".into()))?;
+        if &cert.account_id != subject_account_id {
+            return Err(WireError::Protocol("generation account mismatch".into()));
+        }
+        let body = arkret_canonical::unsigned_value(
+            cert,
+            &["anchor_device_pop_signature", "authority_proof"],
+        )?;
         let context = self.authorization_binding_kind.possession_proof_context();
         let mut bytes = Vec::with_capacity(context.len() + 1);
         bytes.extend_from_slice(context.as_bytes());

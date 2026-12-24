@@ -294,13 +294,6 @@ struct KeyBackupEnvelopeWire {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(remote = "Self")]
 pub struct KeyBackupUpload {
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub initial_active_series_event: Option<arkret_wire::Event>,
     actor_id: ActorId,
     #[serde(
         default,
@@ -378,6 +371,13 @@ pub struct KeyBackupUpload {
     signature_proof: KeyBackupSignatureProof,
     #[serde(default, flatten)]
     extra: XExtensionMap,
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type=serde_json::Value)))]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub initial_active_series_event: Option<arkret_wire::Event>,
 }
 
 impl<'de> Deserialize<'de> for KeyBackupUpload {

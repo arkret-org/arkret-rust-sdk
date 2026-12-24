@@ -2,14 +2,14 @@
 
 use std::fs;
 
-use arkret_models_applet::{AppletRevokePlan, AppletRevokeStep};
+use arkret_models_applet::{AppletRevokePlan, AppletRevokeResponseBody};
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use serde_json::{Value, json};
 
 fn fixture() -> Value {
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
     serde_json::from_slice(
-        &fs::read(artifacts.join("fixtures/applet-revoke-saga-fixture.json")).unwrap(),
+        &fs::read(artifacts.join("fixtures/applet-revoke-atomic-fixture.json")).unwrap(),
     )
     .unwrap()
 }
@@ -41,7 +41,7 @@ fn schema_accepts(value: &Value) -> bool {
         .is_ok()
 }
 
-fn step_schema_accepts(value: &Value) -> bool {
+fn receipt_schema_accepts(value: &Value) -> bool {
     let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
     let mut registry = schema_registry_from_spec_artifacts(&artifacts).unwrap();
     let schema: Value = serde_json::from_slice(
@@ -58,13 +58,13 @@ fn step_schema_accepts(value: &Value) -> bool {
         .unwrap();
     registry
         .register_fragment(
-            "test:applet-revoke-step",
+            "test:applet-revoke-receipt",
             schema,
-            "#/$defs/applet_revoke_step",
+            "#/$defs/applet_revoke_response_body",
         )
         .unwrap();
     registry
-        .validate_value("test:applet-revoke-step", value)
+        .validate_value("test:applet-revoke-receipt", value)
         .is_ok()
 }
 
@@ -154,32 +154,26 @@ fn plan_carries_no_delegated_session_inventory() {
 }
 
 #[test]
-fn formal_step_reference_matrix_round_trips_through_closed_sdk_union() {
-    let fixture = fixture();
-    let cases = fixture["step_reference_kat"].as_object().unwrap();
-    for name in [
-        "submitted_pending",
-        "submitted_rejected",
-        "committed_accepted",
-        "local_pending",
+fn atomic_receipt_requires_all_arrays_and_rejects_partial_progress() {
+    let value = fixture()["receipt"].clone();
+    assert!(receipt_schema_accepts(&value));
+    let receipt: AppletRevokeResponseBody = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(serde_json::to_value(receipt).unwrap(), value);
+    for field in [
+        "capability_revoke_commit_refs",
+        "membership_state_commit_refs",
+        "local_effect_refs",
+        "effective_stream_head",
     ] {
-        let value = cases[name].clone();
-        assert!(step_schema_accepts(&value), "formal schema rejected {name}");
-        let step: AppletRevokeStep = serde_json::from_value(value.clone()).unwrap();
-        assert_eq!(serde_json::to_value(step).unwrap(), value, "{name}");
+        let mut missing = value.clone();
+        missing.as_object_mut().unwrap().remove(field);
+        assert!(!receipt_schema_accepts(&missing));
+        assert!(serde_json::from_value::<AppletRevokeResponseBody>(missing).is_err());
     }
-}
-
-#[test]
-fn invalid_status_reference_combinations_and_event_disguises_are_rejected() {
-    let fixture = fixture();
-    for case in fixture["invalid_step_reference_cases"].as_array().unwrap() {
-        let name = case["case_id"].as_str().unwrap();
-        let value = &case["value"];
-        assert!(!step_schema_accepts(value), "formal schema accepted {name}");
-        assert!(
-            serde_json::from_value::<AppletRevokeStep>(value.clone()).is_err(),
-            "SDK accepted {name}"
-        );
+    for field in ["status", "steps", "revoked_refs", "rejections"] {
+        let mut expanded = value.clone();
+        expanded[field] = json!([]);
+        assert!(!receipt_schema_accepts(&expanded));
+        assert!(serde_json::from_value::<AppletRevokeResponseBody>(expanded).is_err());
     }
 }

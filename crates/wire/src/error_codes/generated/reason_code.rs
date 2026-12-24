@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=406, reserved_not_emitted=5
+// Entries: reason_codes=405, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -917,12 +917,6 @@ pub enum ReasonCode {
     /// the method is not controlled by the disclosed subject_actor_id. The event MUST NOT be
     /// promoted to a verified display identity. See zh/sync/client-sync.md §8.1.
     MemberIdentityProofInvalid,
-    /// A ak.member.identity.update replaces[] entry references an event whose
-    /// payload.identity_payload carrier digest does not equal the declared payload_digest, or
-    /// references an event under a different (realm_id, member_actor_id, segment). The
-    /// replacement edge is invalid; receivers MUST NOT remove the referenced event from the
-    /// effective set on its basis. See zh/sync/client-sync.md §8.1.
-    MemberIdentityReplacementDigestMismatch,
     /// The signed expected_commit_id does not match the locked revision of the member identity
     /// row.
     MemberIdentityStateMismatch,
@@ -2164,8 +2158,6 @@ impl ReasonCode {
     pub const MEDIA_SERVICE_BINDING_UNCOVERED: &'static str = "media_service_binding_uncovered";
     pub const MEDIA_SERVICE_FOCI_REQUIRED: &'static str = "media_service_foci_required";
     pub const MEMBER_IDENTITY_PROOF_INVALID: &'static str = "member_identity_proof_invalid";
-    pub const MEMBER_IDENTITY_REPLACEMENT_DIGEST_MISMATCH: &'static str =
-        "member_identity_replacement_digest_mismatch";
     pub const MEMBER_IDENTITY_STATE_MISMATCH: &'static str = "member_identity_state_mismatch";
     pub const MEMBER_IDENTITY_UNKNOWN_SEGMENT: &'static str = "member_identity_unknown_segment";
     pub const METHOD_NOT_ALLOWED: &'static str = "method_not_allowed";
@@ -2635,9 +2627,6 @@ impl ReasonCode {
             Self::MediaServiceBindingUncovered => Self::MEDIA_SERVICE_BINDING_UNCOVERED,
             Self::MediaServiceFociRequired => Self::MEDIA_SERVICE_FOCI_REQUIRED,
             Self::MemberIdentityProofInvalid => Self::MEMBER_IDENTITY_PROOF_INVALID,
-            Self::MemberIdentityReplacementDigestMismatch => {
-                Self::MEMBER_IDENTITY_REPLACEMENT_DIGEST_MISMATCH
-            }
             Self::MemberIdentityStateMismatch => Self::MEMBER_IDENTITY_STATE_MISMATCH,
             Self::MemberIdentityUnknownSegment => Self::MEMBER_IDENTITY_UNKNOWN_SEGMENT,
             Self::MethodNotAllowed => Self::METHOD_NOT_ALLOWED,
@@ -3117,9 +3106,6 @@ impl ReasonCode {
             Self::MEDIA_SERVICE_BINDING_UNCOVERED => Self::MediaServiceBindingUncovered,
             Self::MEDIA_SERVICE_FOCI_REQUIRED => Self::MediaServiceFociRequired,
             Self::MEMBER_IDENTITY_PROOF_INVALID => Self::MemberIdentityProofInvalid,
-            Self::MEMBER_IDENTITY_REPLACEMENT_DIGEST_MISMATCH => {
-                Self::MemberIdentityReplacementDigestMismatch
-            }
             Self::MEMBER_IDENTITY_STATE_MISMATCH => Self::MemberIdentityStateMismatch,
             Self::MEMBER_IDENTITY_UNKNOWN_SEGMENT => Self::MemberIdentityUnknownSegment,
             Self::METHOD_NOT_ALLOWED => Self::MethodNotAllowed,
@@ -4182,10 +4168,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::MEMBER_IDENTITY_PROOF_INVALID,
-        applies_to: &["event_envelope", "state_resolution"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::MEMBER_IDENTITY_REPLACEMENT_DIGEST_MISMATCH,
         applies_to: &["event_envelope", "state_resolution"],
     },
     ReasonCodeDescriptor {

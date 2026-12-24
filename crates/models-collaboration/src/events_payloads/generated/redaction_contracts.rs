@@ -2,6 +2,7 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/current-state.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `event-payload.schema.json#/$defs/cross_object_redaction_payload`.

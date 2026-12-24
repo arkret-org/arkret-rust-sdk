@@ -224,7 +224,7 @@ request!(
         .chain(&self.membership_state_events)
         .map(|slot| &slot.event)
         .collect(),
-    canonical_shape(self)
+    self.validate_shape().and_then(|()| canonical_shape(self))
 );
 
 #[cfg(any(feature = "extension-applet", feature = "extension-submission"))]

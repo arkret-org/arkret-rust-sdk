@@ -4,6 +4,35 @@ use serde_json::json;
 use super::*;
 
 #[test]
+fn room_binding_rejects_unknown_fields_at_every_level() {
+    use crate::objects::interop::RoomBinding;
+    let value = json!({
+        "kind":"ak.mimi.room_binding",
+        "payload":{
+            "profile":"ak.profile.mimi_interop.v1",
+            "mimi_room_uri":"mimi://example.com/rooms/example",
+            "binding_scope":{
+                "realm_id":"ak:realm:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "strand_id":"ak:strand:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "hub_provider_id":"ak:did_core:web:provider.example",
+            "local_provider_role":"hub",
+            "status":"accepted"
+        }
+    });
+    let body: RoomBinding = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(serde_json::to_value(body).unwrap(), value);
+    for target in ["", "/payload", "/payload/binding_scope"] {
+        let mut changed = value.clone();
+        changed.pointer_mut(target).unwrap()["extension"] = json!(true);
+        assert!(serde_json::from_value::<RoomBinding>(changed).is_err());
+    }
+    let mut missing = value;
+    missing["payload"].as_object_mut().unwrap().remove("status");
+    assert!(serde_json::from_value::<RoomBinding>(missing).is_err());
+}
+
+#[test]
 fn mapping_receipt_signs_flat_complete_object_without_proof() {
     let receipt = json!({
         "receipt_kind": "content_mapping_receipt",
@@ -14,17 +43,27 @@ fn mapping_receipt_signs_flat_complete_object_without_proof() {
         "original_envelope_digest": DIGEST,
         "mapped_operation_id": "example",
         "mapped_event_id": EVENT,
-        "x_provider": "example",
         "proof": {}
     });
     let bytes = mimi_content_mapping_receipt_signature_bytes(&receipt).unwrap();
     let mut expected = receipt.clone();
     expected.as_object_mut().unwrap().remove("proof");
     expected["context"] = json!("ak.mimi_content_mapping_receipt_proof.v1");
-    assert_eq!(serde_json::from_slice::<Value>(bytes.strip_prefix(b"ak.mimi_content_mapping_receipt_proof.v1\n").unwrap()).unwrap(), expected);
+    assert_eq!(
+        serde_json::from_slice::<Value>(
+            bytes
+                .strip_prefix(b"ak.mimi_content_mapping_receipt_proof.v1\n")
+                .unwrap()
+        )
+        .unwrap(),
+        expected
+    );
     assert!(mimi_content_mapping_receipt_signature_bytes(&expected).is_err());
     let mut changed = receipt;
+    changed["x_provider"] = json!("example");
+    assert!(mimi_content_mapping_receipt_signature_bytes(&changed).is_err());
     changed.as_object_mut().unwrap().remove("x_provider");
+    changed["mapped_operation_id"] = json!("other");
     assert_ne!(
         bytes,
         mimi_content_mapping_receipt_signature_bytes(&changed).unwrap()

@@ -1,3 +1,4 @@
+use arkret_models_kernel::events_payloads::SignatureMaterial;
 use arkret_models_kernel::events_payloads::device_identity::DeviceAuthorizePayload;
 
 use crate::proof::PublicKeyMaterial;
@@ -12,7 +13,16 @@ pub fn verify_device_authorize_possession(
     payload
         .validate_wire_constraints()
         .map_err(|reason| Error::Protocol(reason.to_owned()))?;
-    let signature = device_authorize_signature_value(&payload.device_signature)?;
+    let signature = match (
+        &payload.device_signature,
+        &payload.account_generation_certificate,
+        &payload.endpoint_capability_certificate,
+    ) {
+        (Some(SignatureMaterial::NonEmptyString(signature)), None, Some(_)) => signature.as_str(),
+        (None, Some(cert), None) => cert.anchor_device_pop_signature.as_str(),
+        (None, None, Some(cert)) => cert.candidate_pop_signature.as_str(),
+        _ => return Err(Error::Protocol("missing device proof".into())),
+    };
     let public_key = payload
         .device_public_key_did
         .as_str()
@@ -28,20 +38,6 @@ pub fn verify_device_authorize_possession(
         ));
     }
     Ok(())
-}
-
-fn device_authorize_signature_value(
-    value: &arkret_models_kernel::events_payloads::signature::SignatureMaterial,
-) -> Result<&str> {
-    match value {
-        arkret_models_kernel::events_payloads::signature::SignatureMaterial::NonEmptyString(
-            value,
-        ) => Some(value.as_str()),
-        arkret_models_kernel::events_payloads::signature::SignatureMaterial::Variant1(value) => {
-            value.get("signature").and_then(serde_json::Value::as_str)
-        }
-    }
-    .ok_or_else(|| Error::Protocol("device_authorize_device_signature_invalid".to_owned()))
 }
 
 #[cfg(all(test, feature = "signer"))]
@@ -116,7 +112,7 @@ mod tests {
             "hpke_key":encode_multibase_base58btc([&[0xec,1][..],&[4;32]].concat()),
             "authorized_by":issuer,"authorized_device_generation":2,
             "not_before":"2026-12-16T08:00:00.000Z","expires_at":"2026-12-26T08:00:00.000Z",
-            "authorization_binding_kind":"reconfirmation","device_signature":pop,"endpoint_capability_certificate":cert,
+            "authorization_binding_kind":"reconfirmation","endpoint_capability_certificate":cert,
         });
         let payload: DeviceAuthorizePayload = serde_json::from_value(value.clone()).unwrap();
         let capability = payload.endpoint_capability_certificate.as_ref().unwrap();
@@ -187,8 +183,6 @@ mod tests {
         }
         value["endpoint_capability_certificate"]["candidate_pop_signature"] =
             serde_json::json!(base64url_encode([7; 64]));
-        value["device_signature"] =
-            value["endpoint_capability_certificate"]["candidate_pop_signature"].clone();
         let substituted: DeviceAuthorizePayload = serde_json::from_value(value).unwrap();
         assert!(verify_device_authorize_possession(&substituted, &account).is_err());
     }

@@ -880,38 +880,20 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
         validate_controller_authority(original, &state.pcr_genesis_event)?;
     }
     let arkret_wire::CurrentState::Value { value, .. } = &state.key_state_witness.current_state;
-    let entries = value
-        .get("authorizations")
-        .and_then(serde_json::Value::as_array)
-        .ok_or_else(|| {
-            rejected(
-                ErrorCode::SchemaViolation,
-                "key result has no authorization set",
-            )
-        })?;
-    if value.as_object().is_none_or(|o| o.len() != 1) {
-        return Err(rejected(
-            ErrorCode::SchemaViolation,
-            "key result is not a closed authorization set",
-        ));
-    }
-    let mut previous = None;
-    for entry in entries {
+    {
+        let entry = value;
         let tag = entry
             .get("tag_id")
             .and_then(serde_json::Value::as_str)
             .ok_or_else(|| rejected(ErrorCode::SchemaViolation, "authorization dot has no tag"))?;
         let dot: arkret_models_kernel::exact_current_state::CanonicalEventDot =
             serde_json::from_value(serde_json::Value::String(tag.to_owned()))?;
-        if entry.as_object().is_none_or(|o| o.len() != 2)
-            || previous.as_ref().is_some_and(|prior| prior >= &dot)
-        {
+        if entry.as_object().is_none_or(|o| o.len() != 2) || dot.write_index() != 1 {
             return Err(rejected(
                 ErrorCode::SchemaViolation,
                 "authorization dots are malformed or duplicated",
             ));
         }
-        previous = Some(dot);
         let payload = entry.get("value").cloned().ok_or_else(|| {
             rejected(ErrorCode::SchemaViolation, "authorization dot has no value")
         })?;

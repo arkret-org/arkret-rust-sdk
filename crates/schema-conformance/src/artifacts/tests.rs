@@ -200,7 +200,7 @@ fn agent_selectors_match_formal_complete_current_states() {
         (
             "test:current_agent_key",
             serde_json::json!({"kind":"agent_key","agent_id":agent_id,"agent_key_id":"runtime_key-1"}),
-            serde_json::json!({"authorizations":[]}),
+            serde_json::json!({}),
         ),
         (
             "test:current_agent_status",
@@ -334,7 +334,10 @@ fn generated_http_status_is_fixed_by_base_code() {
         let status = entry["http_status"].as_u64().expect("registry HTTP status");
         assert_eq!(u64::from(code.http_status()), status, "{wire}");
         assert!(entry.get("http_status_by_context").is_none(), "{wire}");
-        assert!(code.descriptor().http_status_by_context.is_empty(), "{wire}");
+        assert!(
+            code.descriptor().http_status_by_context.is_empty(),
+            "{wire}"
+        );
         for context in ErrorStatusContext::ALL {
             assert_eq!(u64::from(code.http_status_in(*context)), status, "{wire}");
         }

@@ -15,13 +15,12 @@ use arkret_models_kernel::events_payloads::realm::{
     FoundingDeviceDescriptor, FoundingDeviceHpkeKeyAlgorithm, FoundingDeviceKeyAlgorithm,
     FoundingDeviceKeyPurpose,
 };
-use arkret_models_kernel::events_payloads::signature::SignatureMaterial;
 use arkret_signatures::{Ed25519PayloadSigner, SignEventOptions};
 use arkret_wire::{
     AccountId, ActorId, DeviceId, Did, DidCoreId, DidUrl, Discoverability, GenesisSalt,
     HistoryAccess, JoinRule, NonEmptyString, PcrGenesisUnit, ScopeRef, TrustDomainId,
 };
-use ed25519_dalek::{Signer as _, SigningKey};
+use ed25519_dalek::SigningKey;
 
 fn non_empty(value: impl Into<String>) -> Result<NonEmptyString> {
     NonEmptyString::new(value).map_err(anyhow::Error::msg)
@@ -119,7 +118,7 @@ impl HumanPcrOriginalsFixture {
             input.device_seed,
             input.root_seed,
         )?;
-        let mut payload = DeviceAuthorizePayload {
+        let payload = DeviceAuthorizePayload {
             account_generation_certificate: Some(cert),
             endpoint_capability_certificate: None,
             device_id: input.device_id.clone(),
@@ -137,7 +136,7 @@ impl HumanPcrOriginalsFixture {
             expires_at: None,
             authorization_binding_kind: DeviceAuthorizationBindingKind::RegistrationAnchor,
             authorized_device_generation: 1,
-            device_signature: SignatureMaterial::NonEmptyString(non_empty("pending")?),
+            device_signature: None,
             recovery_session_id: None,
             pairing_challenge_transcript_digest: None,
             pairing_proof_context: None,
@@ -159,12 +158,6 @@ impl HumanPcrOriginalsFixture {
             endpoint_bundle_id: bundle.content_id()?,
             bundle,
         };
-        payload.device_signature =
-            SignatureMaterial::NonEmptyString(non_empty(arkret_canonical::base64url_encode(
-                device_key
-                    .sign(&payload.device_possession_signature_input(&account)?)
-                    .to_bytes(),
-            ))?);
         let descriptor = FoundingDeviceDescriptor {
             descriptor_version: 1,
             device_id: payload.device_id.clone(),

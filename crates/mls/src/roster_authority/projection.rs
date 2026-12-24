@@ -35,6 +35,7 @@ pub fn project_mls_self_roster_authority_page_with_recovery(
         resolution,
     )?;
     page.validate_selection(request)?;
+    let index = page.resolution_index()?;
     if page.records.is_empty()
         || page.records.len() > 256
         || page.page_index >= page.selected_page_count()
@@ -64,7 +65,7 @@ pub fn project_mls_self_roster_authority_page_with_recovery(
         }
         if let MlsRosterRecord::Add {
             claim_attestation: attestation,
-            claim_issuer_resolution,
+            claim_issuer_resolution_digest,
             ..
         } = record
         {
@@ -78,7 +79,7 @@ pub fn project_mls_self_roster_authority_page_with_recovery(
                     attestation.claimed_at,
                     &attestation.signature,
                     &attestation.signing_bytes()?,
-                    claim_issuer_resolution,
+                    index[claim_issuer_resolution_digest.as_str()],
                 )?,
             });
         }
@@ -87,7 +88,7 @@ pub fn project_mls_self_roster_authority_page_with_recovery(
         return Err(roster_error("surplus native recovery proof"));
     }
     let result = MlsSelfRosterAuthorityReadResponseBody {
-        roster: page,
+        roster: page.self_page(),
         manifest_signing_key,
         add_signing_keys,
         recovery_signing_keys: (!recovery_signing_keys.is_empty()).then_some(recovery_signing_keys),
@@ -191,6 +192,67 @@ impl<'a> VerifiedMlsMemberRoster<'a> {
             pages,
             peer_request,
         })
+    }
+
+    /// Verify a Welcome batch using the exact Add projection. A different
+    /// issuer, method or claim instant cannot borrow this projected key.
+    pub fn verify_claim_outcome(
+        &self,
+        original: &arkret_wire::KeyPackageClaimAttestation,
+        outcome: &arkret_models_crypto::KeyPackagesClaimResponseBody,
+    ) -> Result<(), WireError> {
+        outcome.validate_shape().map_err(roster_error)?;
+        let receipt = &outcome.claim_receipt;
+        let key = self
+            .pages
+            .iter()
+            .flat_map(|p| {
+                p.roster
+                    .records
+                    .iter()
+                    .filter_map(|r| match r {
+                        MlsRosterRecord::Add {
+                            claim_attestation, ..
+                        } => Some(claim_attestation),
+                        _ => None,
+                    })
+                    .zip(&p.add_signing_keys)
+            })
+            .find(|(proof, _)| *proof == original)
+            .map(|(_, k)| &k.claim_attestation_signing_key)
+            .ok_or_else(|| roster_error("missing projected Add signing key"))?;
+        if receipt.claimed_at != original.claimed_at
+            || receipt.destination_id != original.issuer_station_id
+            || !outcome
+                .claims
+                .iter()
+                .any(|r| &r.claim_attestation == original)
+        {
+            return Err(roster_error("claim batch differs from frozen roster claim"));
+        }
+        verify_self_station_signature(
+            &receipt.destination_id,
+            &receipt.signature,
+            &arkret_models_crypto::peer_keypackage_claim_receipt_signing_bytes(receipt)?,
+            key,
+        )?;
+        for row in &outcome.claims {
+            let proof = &row.claim_attestation;
+            if proof.claimed_at != original.claimed_at
+                || proof.issuer_station_id != original.issuer_station_id
+            {
+                return Err(roster_error(
+                    "claim batch differs from projected signing cut",
+                ));
+            }
+            verify_self_station_signature(
+                &proof.issuer_station_id,
+                &proof.signature,
+                &proof.signing_bytes()?,
+                key,
+            )?;
+        }
+        Ok(())
     }
 
     pub fn peer_request(&self) -> &MlsRosterAuthorityReadRequestBody {
@@ -345,17 +407,14 @@ pub fn verify_mls_self_roster_authority_pages(
             return Err(roster_error("self roster has surplus recovery keys"));
         }
     }
-    let roster = pages
-        .iter()
-        .map(|page| page.roster.clone())
-        .collect::<Vec<_>>();
+    let roster = pages.iter().map(|page| &page.roster).collect::<Vec<_>>();
     verify_roster_page_set(&roster, |_| Ok(()))
 }
 
 /// Exact self-wrapper budget for deterministic governance page partitioning.
 /// Public Ed25519 keys all have the same 43-character canonical encoding.
 pub fn mls_self_roster_authority_page_encoded_size(
-    page: &MlsRosterAuthorityReadResponseBody,
+    page: &MlsSelfRosterPage,
 ) -> Result<usize, WireError> {
     let key = |signature: &arkret_models_crypto::KeyOperationSignature| -> Result<MlsRosterSigningKey, WireError> {
         Ok(MlsRosterSigningKey {

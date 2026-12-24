@@ -849,17 +849,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "coland/crates/http/src/routing/extensions/applet_bridge/types.rs::AppletRecord.revoke_execution",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Option<Value>",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "coland/crates/http/src/routing/identity/webvh_validation.rs::WebvhLogEntry.payload",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -1777,30 +1766,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorWebvhRecoveryPlan.log_entries",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "realm-actor.schema.json#/$defs/webvh_recovery_plan/properties/log_entries",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "realm-actor.schema.json#/$defs/webvh_recovery_plan/properties/log_entries"
-    },
-    {
-      "finding": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorWebvhRecoveryPlan.witness_records",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "realm-actor.schema.json#/$defs/webvh_recovery_plan/properties/witness_records",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "realm-actor.schema.json#/$defs/webvh_recovery_plan/properties/witness_records"
-    },
-    {
       "finding": "crates/models-applet/src/artifacts_applet.rs::PlannedEventWire.payload",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -1883,17 +1848,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "crates/models-collaboration/src/mimi_operations.rs::MimiContentMappingReceipt.extensions",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "mimi-interop.schema.json#/$defs/content_mapping_receipt/additionalProperties",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "crates/models-collaboration/src/objects/generated/object_facets_contracts.rs::StrandTrack.metadata",
       "classification": "open_json",
       "lifecycle": "retained_boundary",
@@ -1940,41 +1894,6 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
       "spec_pointer": "mimi-interop.schema.json#/$defs/provider_directory/properties/mimi/additionalProperties"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/interop.rs::RoomBinding.extra",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "mimi-interop.schema.json#/$defs/room_binding/additionalProperties",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "mimi-interop.schema.json#/$defs/room_binding/additionalProperties"
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/interop.rs::RoomBindingPayload.extra",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "BTreeMap<String, Value>",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "crates/models-collaboration/src/objects/interop.rs::RoomBindingPayloadBindingScope.extra",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "mimi-interop.schema.json#/$defs/room_binding/properties/payload/properties/binding_scope/additionalProperties",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "mimi-interop.schema.json#/$defs/room_binding/properties/payload/properties/binding_scope/additionalProperties"
     },
     {
       "finding": "crates/models-collaboration/src/objects/productivity.rs::ClientUiState.extensions",
@@ -2292,17 +2211,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "crates/models-identity/src/member_identity.rs::MemberIdentityUpdateAssertion.value",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "crates/models-identity/src/principal_registration_anchor.rs::PrincipalRegistrationAnchor.WebvhRegistration.log_entries",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -2359,18 +2267,6 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
       "spec_pointer": "service-operation-dtos.schema.json#/$defs/DeviceMessageTarget/properties/content"
-    },
-    {
-      "finding": "crates/models-kernel/src/device_pairing.rs::AccountDevicePairResponseBody.key_backup_hint",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "device-pairing.schema.json#/$defs/account_device_pair_response_body/properties/key_backup_hint",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "device-pairing.schema.json#/$defs/account_device_pair_response_body/properties/key_backup_hint"
     },
     {
       "finding": "crates/models-kernel/src/events_payloads/generated/consent_contracts.rs::ConsentPermission.constraints",
@@ -3561,18 +3457,6 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/applets.rs::require_revoke_member_current_in_connection:7d4d4a46cfef9569",
-      "classification": "internal_or_fixture",
-      "lifecycle": "retained_boundary",
-      "decision": "independent",
-      "authority": "Coland private PostgreSQL JSONB containment predicate over a saved SDK AppletRevokeRequestBody",
-      "owner_repository": "coland",
-      "action": "Retain as a partial database search predicate only; deserialize and compare the complete saved SDK request before authorizing a revoke member effect.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The fragment is bound only to record @> $1. The matched saved request is decoded as SDK AppletRevokeRequestBody and the exact submitted Event, Realm and manager are rechecked; the fragment is never a submitted protocol request.",
-      "adjudication": "manual"
     },
     {
       "finding": "json_authoring:coland/crates/storage-postgres/src/call_state_current_states.rs::release_in_connection:f0466a5a1f7aa3c1",

@@ -9,7 +9,7 @@
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
 // Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=1,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=76, aead_profiles=2
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=74, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -272,8 +272,6 @@ pub enum DomainSeparationId {
     ContactRoundV1,
     ControllerAccountGateV1,
     DeviceAuthorizeAcceptedDevicePossessionProofV1,
-    DeviceAuthorizePossessionProofV1,
-    DeviceAuthorizeRecoveryPossessionProofV1,
     DeviceRevokeApprovalV1,
     EndpointAuthAccountGenerationCertV1,
     EndpointAuthCapabilityCandidatePopV1,
@@ -352,8 +350,6 @@ impl DomainSeparationId {
         Self::ContactRoundV1,
         Self::ControllerAccountGateV1,
         Self::DeviceAuthorizeAcceptedDevicePossessionProofV1,
-        Self::DeviceAuthorizePossessionProofV1,
-        Self::DeviceAuthorizeRecoveryPossessionProofV1,
         Self::DeviceRevokeApprovalV1,
         Self::EndpointAuthAccountGenerationCertV1,
         Self::EndpointAuthCapabilityCandidatePopV1,
@@ -443,10 +439,6 @@ impl DomainSeparationId {
     pub const CONTROLLER_ACCOUNT_GATE_V1: &'static str = "ak.controller_account_gate.v1";
     pub const DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1: &'static str =
         "ak.device_authorize_accepted_device_possession_proof.v1";
-    pub const DEVICE_AUTHORIZE_POSSESSION_PROOF_V1: &'static str =
-        "ak.device_authorize_possession_proof.v1";
-    pub const DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1: &'static str =
-        "ak.device_authorize_recovery_possession_proof.v1";
     pub const DEVICE_REVOKE_APPROVAL_V1: &'static str = "ak.device_revoke_approval.v1";
     pub const ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1: &'static str =
         "ak.endpoint_auth.account_generation_cert.v1";
@@ -562,10 +554,6 @@ impl DomainSeparationId {
             Self::ControllerAccountGateV1 => Self::CONTROLLER_ACCOUNT_GATE_V1,
             Self::DeviceAuthorizeAcceptedDevicePossessionProofV1 => {
                 Self::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1
-            }
-            Self::DeviceAuthorizePossessionProofV1 => Self::DEVICE_AUTHORIZE_POSSESSION_PROOF_V1,
-            Self::DeviceAuthorizeRecoveryPossessionProofV1 => {
-                Self::DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1
             }
             Self::DeviceRevokeApprovalV1 => Self::DEVICE_REVOKE_APPROVAL_V1,
             Self::EndpointAuthAccountGenerationCertV1 => {
@@ -689,12 +677,6 @@ impl DomainSeparationId {
             Self::CONTROLLER_ACCOUNT_GATE_V1 => Some(Self::ControllerAccountGateV1),
             Self::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1 => {
                 Some(Self::DeviceAuthorizeAcceptedDevicePossessionProofV1)
-            }
-            Self::DEVICE_AUTHORIZE_POSSESSION_PROOF_V1 => {
-                Some(Self::DeviceAuthorizePossessionProofV1)
-            }
-            Self::DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1 => {
-                Some(Self::DeviceAuthorizeRecoveryPossessionProofV1)
             }
             Self::DEVICE_REVOKE_APPROVAL_V1 => Some(Self::DeviceRevokeApprovalV1),
             Self::ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1 => {

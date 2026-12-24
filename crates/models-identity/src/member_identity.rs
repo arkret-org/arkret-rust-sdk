@@ -1,33 +1,10 @@
-//! R3.2 — Realm-scoped `MemberIdentity` segment + replacement event payload.
-//!
-//! Spec source (arkret @ b56cab1, 2026-05-28):
-//! * `artifacts/schemas/member-identity.schema.json`
-//! * `artifacts/schemas/event-payload.schema.json#/$defs/member_identity_update_payload`
-//! * `artifacts/schemas/account-subscribe-frame.schema.json#/$defs/member_roster_entry`
-//!
-//! R3.2 wire-breaking changes:
-//! * `MemberIdentity` no longer carries `primary_handle` / `handles[]`; handle lifecycle is
-//!   governed solely by `ak.schema.handle_claim.v1`. This object discloses `subject_actor_id` +
-//!   `display_profile` for Realm UI projection only.
-//! * The payload does not repeat the locally derivable carrier digest.
-//! * Roster `identity_state_digest` renamed to `member_display_state_digest` and now folds the
-//!   visible handle-claim digest set.
-//!
-//! Identity digests have distinct uses.
-//! * [`IdentityPayloadCarrier::carrier_sha256`] derives the exact `identity_payload` carrier digest
-//!   locally; it is not a payload field.
-//! * The CAS guard identifies the exact revision of the current assertion set.
-//! * [`member_display_state_digest`] → roster display cache key (includes effective events +
-//!   visible handle-claim digests).
-
-use std::collections::{BTreeMap, BTreeSet};
+//! Realm member identity segments and display-cache commitments.
 
 use arkret_canonical::Timestamp;
 #[cfg(test)]
 use arkret_wire::DidCoreId;
 use arkret_wire::{ActorId, BlobRef, DidUrl, EventId, Hash, RealmId, Result, SchemaId, canonical};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 /// Realm-scoped, actor-scoped full `member_identity` segment.
 ///
@@ -129,17 +106,6 @@ pub struct MemberIdentityProof {
 /// schema/profile revision that extends this enum.
 pub use arkret_wire::MemberIdentitySegment;
 
-/// One edge in [`MemberIdentityUpdatePayload::replaces`]. Identifies the
-/// prior event id + the `payload_digest` of that event's
-/// `identity_payload` carrier wrapper. The digest binding prevents
-/// replacing a different payload under a reused / confused event id.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MemberIdentityReplacementRef {
-    pub event_id: EventId,
-    pub payload_digest: Hash,
-}
-
 /// Carrier for the actual `member_identity` segment body. Mirrors the
 /// `oneOf` in the spec schema: plaintext [`MemberIdentity`] OR encrypted
 /// envelope. The encrypted branch uses the exact registered wire member.
@@ -156,8 +122,7 @@ pub enum IdentityPayloadCarrier {
 }
 
 impl IdentityPayloadCarrier {
-    /// Canonical-JSON digest of the carrier wrapper object. This is the
-    /// value that goes into `MemberIdentityReplacementRef.payload_digest`.
+    /// Local display-cache commitment over the exact carrier.
     pub fn carrier_sha256(&self) -> Result<String> {
         Ok(canonical::sha256_digest(canonical::canonical_json_bytes(
             self,
@@ -165,47 +130,20 @@ impl IdentityPayloadCarrier {
     }
 }
 
-/// Typed payload for `ak.member.identity.update`. Append-only
-/// replacement event for one Realm-scoped member identity segment.
-///
-/// Service-visible metadata names the segment and the prior events it
-/// replaces; the segment body is plaintext or the original encrypted
-/// envelope and MUST contain the complete data for that segment.
+/// Full current segment with a required nullable revision guard.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MemberIdentityUpdatePayload {
     #[serde(rename = "member_actor_id")]
     pub member_id: ActorId,
     pub segment: MemberIdentitySegment,
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
-    pub replaces: arkret_canonical::OptionalField<Vec<MemberIdentityReplacementRef>>,
     pub identity_payload: IdentityPayloadCarrier,
     /// Null requires that no prior revision exists.
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
     pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
 }
 
-/// One accepted identity dot. The payload stays raw because the digest names
-/// its exact signed field set, including explicitly present empty members.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MemberIdentityUpdateAssertion {
-    pub tag_id: String,
-    pub value: Value,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MemberIdentityUpdatesValue {
-    pub assertions: Vec<MemberIdentityUpdateAssertion>,
-}
-
-impl MemberIdentityUpdatesValue {
-    /// Validate the closed family without verifying display proofs or folding
-    /// replacement edges, neither of which may reject an accepted assertion.
+impl MemberIdentityUpdatePayload {
     pub fn validate_for_tuple(
         &self,
         realm_id: &RealmId,
@@ -220,27 +158,10 @@ impl MemberIdentityUpdatesValue {
                 "member identity actor belongs to another Realm".into(),
             ));
         }
-        let mut dots = BTreeSet::new();
-        for assertion in &self.assertions {
-            let event_id = assertion.tag_id.strip_suffix(":0").ok_or_else(|| {
-                arkret_wire::WireError::Protocol(
-                    "member identity dot must name its one registered assertion".to_owned(),
-                )
-            })?;
-            EventId::new(event_id)?;
-            if !dots.insert(&assertion.tag_id) {
-                return Err(arkret_wire::WireError::Protocol(
-                    "duplicate member identity assertion dot".to_owned(),
-                ));
-            }
-            let payload: MemberIdentityUpdatePayload =
-                serde_json::from_value(assertion.value.clone())
-                    .map_err(|error| arkret_wire::WireError::Protocol(error.to_string()))?;
-            if &payload.member_id != member_id || payload.segment != segment {
-                return Err(arkret_wire::WireError::Protocol(
-                    "member identity assertion differs from its exact selector".to_owned(),
-                ));
-            }
+        if &self.member_id != member_id || self.segment != segment {
+            return Err(arkret_wire::WireError::Protocol(
+                "member identity differs from its exact selector".into(),
+            ));
         }
         Ok(())
     }
@@ -265,57 +186,6 @@ pub struct RosterHandleClaimDigestEntry {
     pub revocation_digest: Option<Hash>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub cache_expires_at: Timestamp,
-}
-
-/// MID-6 — effective-set helper.
-///
-/// Given a slice of candidate `(event_id, payload)` pairs for a single
-/// `(realm_id, actor_id, segment)` tuple, returns the events that are
-/// not pointed at by any valid replacement edge in any other candidate.
-///
-/// "Valid replacement edge" means: there exists a candidate whose
-/// `payload.replaces[]` contains a [`MemberIdentityReplacementRef`] with
-/// `event_id == this.event_id` AND `payload_digest` equal to the
-/// canonical-JSON digest of `this.payload.identity_payload` carrier.
-///
-/// The caller is expected to have already filtered by `(realm_id,
-/// actor_id, segment)` and to have validated the signature on each
-/// underlying payload — the helper is purely a graph operation over
-/// the replacement edges.
-pub fn effective_identity_events<'a, I>(
-    candidates: I,
-) -> Result<Vec<(&'a EventId, &'a MemberIdentityUpdatePayload)>>
-where
-    I: IntoIterator<Item = (&'a EventId, &'a MemberIdentityUpdatePayload)>,
-{
-    let materialised: Vec<(&'a EventId, &'a MemberIdentityUpdatePayload)> =
-        candidates.into_iter().collect();
-
-    // Build digest cache once.
-    let mut carrier_digests = BTreeMap::<&str, String>::new();
-    for (event_id, payload) in &materialised {
-        let digest = payload.identity_payload.carrier_sha256()?;
-        carrier_digests.insert(event_id.as_str(), digest);
-    }
-
-    // Collect ids that any candidate validly replaces.
-    let mut replaced: BTreeSet<String> = BTreeSet::new();
-    for (_, payload) in &materialised {
-        for edge in &payload.replaces {
-            let edge_event = edge.event_id.as_str();
-            if let Some(actual_digest) = carrier_digests.get(edge_event)
-                && edge.payload_digest.as_str() == actual_digest.as_str()
-            {
-                replaced.insert(edge_event.to_owned());
-            }
-        }
-    }
-
-    let effective = materialised
-        .into_iter()
-        .filter(|(event_id, _)| !replaced.contains(event_id.as_str()))
-        .collect();
-    Ok(effective)
 }
 
 /// R3.2 — roster `member_display_state_digest` projection.
@@ -398,13 +268,6 @@ mod tests {
         )
     }
 
-    fn fake_event_ref(suffix: &str) -> EventId {
-        EventId::from_event_digest(
-            &Hash::new(arkret_canonical::sha256_digest(suffix.as_bytes())).unwrap(),
-        )
-        .unwrap()
-    }
-
     #[test]
     fn canonical_payload_digest_excludes_proof() {
         let a = sample_identity("Alice");
@@ -421,156 +284,31 @@ mod tests {
     }
 
     #[test]
-    fn replacement_filter_drops_replaced_events() {
-        let id_a = sample_identity("Alice v1");
-        let id_b = sample_identity("Alice v2");
-        let event_a = fake_event_ref("000a");
-        let event_b = fake_event_ref("000b");
-
-        let carrier_a = IdentityPayloadCarrier::MemberIdentity {
-            member_identity: id_a,
-        };
-        let carrier_b = IdentityPayloadCarrier::MemberIdentity {
-            member_identity: id_b,
-        };
-
-        let digest_a = Hash::new(carrier_a.carrier_sha256().unwrap()).unwrap();
-
-        let payload_a = MemberIdentityUpdatePayload {
-            member_id: fake_actor("alice"),
-            segment: MemberIdentitySegment::MemberIdentity,
-            replaces: Default::default(),
-            identity_payload: carrier_a,
-            expected_commit_id: None,
-        };
-        let payload_b = MemberIdentityUpdatePayload {
-            member_id: fake_actor("alice"),
-            segment: MemberIdentitySegment::MemberIdentity,
-            replaces: vec![MemberIdentityReplacementRef {
-                event_id: event_a.clone(),
-                payload_digest: digest_a,
-            }]
-            .into(),
-            identity_payload: carrier_b,
-            expected_commit_id: None,
-        };
-
-        let effective =
-            effective_identity_events([(&event_a, &payload_a), (&event_b, &payload_b)]).unwrap();
-        assert_eq!(effective.len(), 1);
-        assert_eq!(effective[0].0.as_str(), event_b.as_str());
-    }
-
-    #[test]
-    fn replacement_with_wrong_digest_is_ignored() {
-        let id_a = sample_identity("Alice v1");
-        let id_b = sample_identity("Alice v2");
-        let event_a = fake_event_ref("0010");
-        let event_b = fake_event_ref("0011");
-
-        let carrier_a = IdentityPayloadCarrier::MemberIdentity {
-            member_identity: id_a,
-        };
-        let carrier_b = IdentityPayloadCarrier::MemberIdentity {
-            member_identity: id_b,
-        };
-
-        let payload_a = MemberIdentityUpdatePayload {
-            member_id: fake_actor("alice"),
-            segment: MemberIdentitySegment::MemberIdentity,
-            replaces: Default::default(),
-            identity_payload: carrier_a,
-            expected_commit_id: None,
-        };
-        let payload_b = MemberIdentityUpdatePayload {
-            member_id: fake_actor("alice"),
-            segment: MemberIdentitySegment::MemberIdentity,
-            replaces: vec![MemberIdentityReplacementRef {
-                event_id: event_a.clone(),
-                // Wrong digest — must NOT be applied.
-                payload_digest: Hash::new(
-                    "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-                )
-                .unwrap(),
-            }]
-            .into(),
-            identity_payload: carrier_b,
-            expected_commit_id: None,
-        };
-
-        let effective =
-            effective_identity_events([(&event_a, &payload_a), (&event_b, &payload_b)]).unwrap();
-        assert_eq!(effective.len(), 2);
-    }
-
-    #[test]
-    fn current_assertions_preserve_signed_empty_members_and_bad_inner_proof() {
-        let realm = fake_realm();
-        let actor = ActorId::account(arkret_wire::AccountId::new(
-            DidCoreId::new("ak:did_core:web:identity.example").unwrap(),
-            DidCoreId::new("ak:did_core:web:station.example").unwrap(),
-        ));
-        let raw = serde_json::json!({"expected_commit_id":null,"member_actor_id":actor,"segment":"member_identity",
-            "replaces":[],"identity_payload":{"member_identity":sample_identity("Unverified")}});
-        let value = serde_json::json!({"assertions":[{"tag_id":format!("{}:0",fake_event_ref("raw-current")),"value":raw}]});
-        let parsed: MemberIdentityUpdatesValue = serde_json::from_value(value.clone()).unwrap();
+    fn current_segment_is_the_exact_payload_with_a_required_nullable_guard() {
+        let identity = sample_identity("Unverified");
+        let actor = identity.actor_id.clone();
+        let realm = identity.realm_id.clone();
+        let mut value = serde_json::json!({"member_actor_id":actor,"segment":"member_identity","identity_payload":{"member_identity":identity},"expected_commit_id":null});
+        let parsed: MemberIdentityUpdatePayload = serde_json::from_value(value.clone()).unwrap();
         parsed
             .validate_for_tuple(&realm, &actor, MemberIdentitySegment::MemberIdentity)
             .unwrap();
-        assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
-        let mut mirrored = parsed;
-        mirrored.assertions[0].value["realm_id"] = serde_json::json!(realm);
-        assert!(
-            mirrored
-                .validate_for_tuple(&realm, &actor, MemberIdentitySegment::MemberIdentity)
-                .is_err()
-        );
-    }
-
-    #[test]
-    fn current_assertion_selector_keeps_station_and_rejects_duplicate_dots_and_aliases() {
-        let realm = fake_realm();
-        let principal = DidCoreId::new("ak:did_core:web:identity.example").unwrap();
-        let first = ActorId::account(arkret_wire::AccountId::new(
-            principal.clone(),
-            DidCoreId::new("ak:did_core:web:first.example").unwrap(),
-        ));
-        let second = ActorId::account(arkret_wire::AccountId::new(
-            principal,
-            DidCoreId::new("ak:did_core:web:second.example").unwrap(),
-        ));
-        let raw = serde_json::json!({"expected_commit_id":null,"member_actor_id":first,"segment":"member_identity","identity_payload":{"member_identity":sample_identity("Unverified")}});
-        let assertion = serde_json::json!({"tag_id":format!("{}:0",fake_event_ref("selector-current")),"value":raw});
-        let parsed: MemberIdentityUpdatesValue =
-            serde_json::from_value(serde_json::json!({"assertions":[assertion]})).unwrap();
-        parsed
-            .validate_for_tuple(&realm, &first, MemberIdentitySegment::MemberIdentity)
-            .unwrap();
         assert!(
             parsed
-                .validate_for_tuple(&realm, &second, MemberIdentitySegment::MemberIdentity)
+                .validate_for_tuple(
+                    &realm,
+                    &fake_actor("other"),
+                    MemberIdentitySegment::MemberIdentity
+                )
                 .is_err()
         );
-        let duplicate: MemberIdentityUpdatesValue =
-            serde_json::from_value(serde_json::json!({"assertions":[assertion.clone(),assertion]}))
-                .unwrap();
-        assert!(
-            duplicate
-                .validate_for_tuple(&realm, &first, MemberIdentitySegment::MemberIdentity)
-                .is_err()
-        );
-        let mut alias = assertion;
-        alias["value"]["actor_id"] = alias["value"]["member_actor_id"].take();
-        alias["value"]
-            .as_object_mut()
-            .unwrap()
-            .remove("member_actor_id");
-        let invalid: MemberIdentityUpdatesValue =
-            serde_json::from_value(serde_json::json!({"assertions":[alias]})).unwrap();
-        assert!(
-            invalid
-                .validate_for_tuple(&realm, &first, MemberIdentitySegment::MemberIdentity)
-                .is_err()
-        );
+        assert_eq!(serde_json::to_value(parsed).unwrap(), value);
+        for field in ["replaces", "assertions"] {
+            let mut invalid = value.clone();
+            invalid[field] = serde_json::json!([]);
+            assert!(serde_json::from_value::<MemberIdentityUpdatePayload>(invalid).is_err());
+        }
+        value.as_object_mut().unwrap().remove("expected_commit_id");
+        assert!(serde_json::from_value::<MemberIdentityUpdatePayload>(value).is_err());
     }
 }

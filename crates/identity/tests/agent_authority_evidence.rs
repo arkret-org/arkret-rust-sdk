@@ -344,7 +344,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
                     agent_id: agent.principal_id.clone(),
                     agent_key_id: arkret_wire::AgentKeyId::new("runtime-key").unwrap(),
                 },
-                json!({"authorizations":[{"tag_id":format!("{}:1",key.event_id),"value":key.payload}]}),
+                json!({"tag_id":format!("{}:1",key.event_id),"value":key.payload}),
             ),
         },
         agent_lifecycle_witness: AgentLifecycleWitness {

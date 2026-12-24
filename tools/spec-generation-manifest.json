@@ -655,7 +655,8 @@
       "artifacts": [
         "schemas/capability-grant.schema.json",
         "schemas/common-ids.schema.json",
-        "schemas/event-payload.schema.json"
+        "schemas/event-payload.schema.json",
+        "schemas/string-profiles.schema.json"
       ],
       "provides": [
         "CapabilityRevokePayload",
@@ -676,6 +677,7 @@
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/event-payload.schema.json",
+        "schemas/string-profiles.schema.json",
         "schemas/time.schema.json"
       ],
       "provides": [
@@ -717,7 +719,8 @@
       "owner": "arkret-models-collaboration",
       "mode": "closed-schema-model",
       "artifacts": [
-        "schemas/event-payload.schema.json"
+        "schemas/event-payload.schema.json",
+        "schemas/string-profiles.schema.json"
       ],
       "provides": [
         "MessageRedactPayload",
@@ -825,7 +828,8 @@
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/current-state.schema.json",
-        "schemas/event-payload.schema.json"
+        "schemas/event-payload.schema.json",
+        "schemas/string-profiles.schema.json"
       ],
       "provides": [
         "CrossObjectRedactionPayload",
@@ -1062,7 +1066,8 @@
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
-        "schemas/event-payload.schema.json"
+        "schemas/event-payload.schema.json",
+        "schemas/string-profiles.schema.json"
       ],
       "provides": [
         "RealmLifecycleSetPayload",
@@ -1605,7 +1610,8 @@
       "mode": "closed-schema-model",
       "artifacts": [
         "schemas/account-operations.schema.json",
-        "schemas/event-payload.schema.json"
+        "schemas/event-payload.schema.json",
+        "schemas/string-profiles.schema.json"
       ],
       "provides": [
         "DeviceRevokePayload",

@@ -8,7 +8,7 @@ use arkret_wire::{
 use serde::{Deserialize, Serialize};
 
 use crate::events_payloads::SignatureMaterial;
-use crate::governance::agent_artifacts::{AgentGrantView, PublicKey};
+use crate::governance::agent_artifacts::PublicKey;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -379,11 +379,11 @@ pub struct DevicePairingCreateResponseBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DevicePairingBootstrap {
-    #[serde(with = "pairing_key")]
-    pub new_device_public_key: PublicKey,
     pub station_base_url: String,
     pub device_pairing_request_id: DevicePairingRequestId,
     pub pairing_code: DevicePairingCode,
+    #[serde(with = "pairing_key")]
+    pub new_device_public_key: PublicKey,
     pub client_nonce: DevicePairingNonce,
     pub gate_audience_uri: String,
     pub server_nonce: DevicePairingNonce,
@@ -501,12 +501,6 @@ pub struct AccountDevicePairResponseBody {
     pub device_id: DeviceId,
     #[serde(rename = "authorized_event_id")]
     pub authorized_event_ref: EventId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub device_grant: Option<AgentGrantView>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub key_backup_hint: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 /// The pairing transcript has exactly one encoding of the candidate Ed25519 key.

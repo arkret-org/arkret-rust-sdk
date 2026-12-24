@@ -2670,7 +2670,7 @@
             "signature": "pub struct ReadReceiptPolicyPayload",
             "attributes": [
               "/// Counterpart for",
-              "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/read_receipt_policy_payload`.",
+              "/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_settings/properties/read_receipt_policy`.",
               "#[derive(Clone, Debug, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
@@ -17525,9 +17525,8 @@
     {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::RoomBindingPayloadBindingScope",
       "schema": "mimi-interop.schema.json#/$defs/room_binding/properties/payload/properties/binding_scope",
-      "comparison": "rust_fields_subset",
-      "reason": "RoomBindingPayloadBindingScope is an open schema object (additionalProperties is allowed or omitted); the SDK projects documented core fields and retains the existing extension/opaque data semantics. Treating its named properties as a closed object would narrow the protocol.",
-      "category": "artifact_expression"
+      "category": "domain_semantics",
+      "reason": "The closed MIMI room binding has distinct envelope and binding target types with exact named fields."
     },
     {
       "rust_type": "crates/models-discovery/src/service_description.rs::ServiceDescribe",
@@ -18790,9 +18789,8 @@
     {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::RoomBinding",
       "schema": "mimi-interop.schema.json#/$defs/room_binding",
-      "comparison": "rust_fields_subset",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs.",
-      "category": "domain_semantics"
+      "category": "domain_semantics",
+      "reason": "The closed MIMI room binding has distinct envelope and binding target types with exact named fields."
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/media.rs::MediaIceConfigurationRequestBody",
@@ -19494,12 +19492,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-identity/src/member_identity.rs::MemberIdentityUpdatesValue",
-      "schema": "current-state.schema.json#/$defs/member_identity_updates_value",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationControlProof",
       "schema": "service-operation-dtos.schema.json#/$defs/OrganizationControlProof",
       "category": "domain_semantics",
@@ -19704,12 +19696,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-applet/src/applet_models.rs::AppletScopeRejection",
-      "schema": "applet-install-operations.schema.json#/$defs/applet_scope_rejection",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/models-applet/src/applet_models/install_intent.rs::AppletManagedDeviceMetadata",
       "schema": "applet-device-authentication.schema.json",
       "category": "domain_semantics",
@@ -19748,24 +19734,6 @@
     {
       "rust_type": "crates/models-applet/src/applet_models/installation.rs::AppletRevokePreviewResponseBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_preview_response_body",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-applet/src/applet_models/installation.rs::AppletRevokeSubmittedEventStep",
-      "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_submitted_event_step",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-applet/src/applet_models/installation.rs::AppletRevokeCommittedEventStep",
-      "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_committed_event_step",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/models-applet/src/applet_models/installation.rs::AppletRevokeLocalEffectStep",
-      "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_local_effect_step",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -20138,18 +20106,6 @@
     {
       "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideSelector",
       "schema": "current-state.schema.json#/$defs/current_actor_profile_realm_override/properties/selector",
-      "category": "domain_semantics",
-      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
-    },
-    {
-      "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideEntry",
-      "schema": "current-state.schema.json#/$defs/actor_profile_realm_override_entry",
-      "category": "domain_semantics",
-      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
-    },
-    {
-      "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideValue",
-      "schema": "current-state.schema.json#/$defs/actor_profile_realm_override_value",
       "category": "domain_semantics",
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
     },
@@ -20603,7 +20559,7 @@
       "rust_type": "crates/models-collaboration/src/mimi_operations.rs::MimiContentMappingReceipt",
       "schema": "mimi-interop.schema.json#/$defs/content_mapping_receipt",
       "category": "domain_semantics",
-      "reason": "The MIMI mapping receipt preserves its explicit x_ extension contract while binding the source envelope digest and mapped Event; it is not a closed DTO projection."
+      "reason": "The closed MIMI receipt binds the source envelope digest and mapped Event through its native signature method."
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/media.rs::PeerCallMediaTokenRequestBody",
@@ -20716,6 +20672,18 @@
     {
       "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterAuthorityReadResponseBody",
       "schema": "mls-roster-authority.schema.json#/$defs/roster_read_response_body",
+      "category": "domain_semantics",
+      "reason": "Roster proofs bind a single authenticated group state across pages."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsSelfRosterPage",
+      "schema": "mls-roster-authority.schema.json#/$defs/self_roster_page",
+      "category": "domain_semantics",
+      "reason": "Roster proofs bind a single authenticated group state across pages."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterRecoverySource",
+      "schema": "content-encryption.schema.json#/$defs/roster_recovery_source",
       "category": "domain_semantics",
       "reason": "Roster proofs bind a single authenticated group state across pages."
     },
@@ -21366,6 +21334,36 @@
       "schema": "security-transaction.schema.json#/$defs/device_revoke_approval_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
+    },
+    {
+      "rust_type": "crates/models-identity/src/actor_profile.rs::ActorProfileRealmOverrideValue",
+      "schema": "current-state.schema.json#/$defs/actor_profile_realm_override_value",
+      "category": "domain_semantics",
+      "reason": "Public field bounds and the revision-preserving empty display override are validated together."
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/realm_actor.rs::RealmActorStateValue",
+      "schema": "current-state.schema.json#/$defs/realm_actor_state_value",
+      "category": "domain_semantics",
+      "reason": "Realm actor lifecycle projection binds endpoint keys and the owner control generation."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeEnrollmentPackage",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_enrollment_package",
+      "category": "domain_semantics",
+      "reason": "Runtime enrollment binds a verified key claim to its exact candidate proof."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettings",
+      "schema": "event-payload.schema.json#/$defs/realm_settings",
+      "category": "domain_semantics",
+      "reason": "Materialized Realm settings require domain checks on related policy members."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettingsUpdatePayload",
+      "schema": "event-payload.schema.json#/$defs/realm_settings_update_payload",
+      "category": "domain_semantics",
+      "reason": "Settings admission validates the prior revision and permitted transition together."
     }
   ],
   "retained_exemptions": [

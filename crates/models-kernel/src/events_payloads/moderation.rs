@@ -83,6 +83,7 @@ pub enum ModerationReviewResolution {
 impl ModerationReviewResolvePayload {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         if self.decision_refs.is_empty()
+            || self.decision_refs.len() > 512
             || self
                 .decision_refs
                 .windows(2)

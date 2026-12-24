@@ -407,24 +407,9 @@ impl AgentAuthorityState {
                 "Agent key current current_state has another locator or revision",
             ));
         }
-        let entries = value
-            .get("authorizations")
-            .and_then(serde_json::Value::as_array)
-            .ok_or_else(|| invalid("Agent key current_state omits authorizations"))?;
         let event = &self.key_authorization_event;
-        // agent.key.authorize state_writes[1] is the registered add;
-        // state_writes[0] is the locked active-key removal, not its length.
-        let expected_tag = format!("{}:1", event.event_id);
-        if value.as_object().is_none_or(|v| v.len() != 1)
-            || !entries.iter().any(|entry| {
-                entry.get("tag_id").and_then(serde_json::Value::as_str)
-                    == Some(expected_tag.as_str())
-                    && entry.get("value")
-                        == Some(
-                            &serde_json::to_value(&event.payload)
-                                .unwrap_or(serde_json::Value::Null),
-                        )
-            })
+        if *value
+            != serde_json::json!({"tag_id":format!("{}:1",event.event_id),"value":event.payload})
         {
             return Err(invalid(
                 "Agent key current_state omits the accepted canonical authorization dot",
@@ -542,4 +527,19 @@ fn invalid(message: &str) -> WireError {
         code: arkret_wire::ErrorCode::SchemaViolation,
         message: message.into(),
     }
+}
+
+/// A rotated key has no live entry. A nonempty row has exactly one witness.
+pub fn agent_key_witnesses(value: &serde_json::Value) -> Option<&[serde_json::Value]> {
+    let obj = value.as_object()?;
+    if obj.is_empty() {
+        return Some(&[]);
+    }
+    if obj.len() != 2
+        || !obj.get("tag_id")?.as_str()?.ends_with(":1")
+        || !obj.get("value")?.is_object()
+    {
+        return None;
+    }
+    Some(std::slice::from_ref(value))
 }

@@ -117,7 +117,7 @@ fn policy_current_rejects_submit_payload_wrappers_and_other_policy_identity() {
 }
 
 #[test]
-fn override_cleared_is_present_and_commit_order_is_required() {
+fn override_cleared_is_present_without_prior_commits() {
     use arkret_models_applet::exact_current_state::ExactCurrentState;
     let cases = fixture();
     let find = |id: &str| {
@@ -144,25 +144,8 @@ fn override_cleared_is_present_and_commit_order_is_required() {
     else {
         panic!("expected override")
     };
-    let a = row.value.assertions[0].tag_id.event_id().clone();
-    let b = row.value.assertions[1].tag_id.event_id().clone();
-    assert!(row.fold_in_commit_order(&Default::default()).is_err());
-    assert_eq!(
-        row.fold_in_commit_order(&[(a.clone(), 11), (b.clone(), 12)].into())
-            .unwrap(),
-        json!({})
-    );
-    // An unset cannot target a field before its first accepted write.
-    let reversed = [(a, 12), (b, 11)].into();
-    assert!(row.fold_in_commit_order(&reversed).is_err());
-    // Two sets are legal in either order. The lower dot wins if committed last.
-    let mut row = row;
-    row.value.assertions[1].value.patch =
-        serde_json::from_value(json!({"display_name":"Bob"})).unwrap();
-    assert_eq!(
-        row.fold_in_commit_order(&reversed).unwrap(),
-        json!({"display_name":"Alice"})
-    );
+    assert_eq!(serde_json::to_value(&row.value).unwrap(), json!({}));
+    row.validate().unwrap();
 }
 
 #[test]
@@ -272,12 +255,12 @@ fn target_and_event_dot_are_validated_without_raw_json_carriers() {
     assert!(serde_json::from_value::<ExactCurrentStateReadRequestBody>(bad_target).is_err());
 
     let mut bare_event = value.clone();
-    bare_event["current_state"]["value"]["assertions"][0]["tag_id"] =
-        json!("ak:event:AQJmSg1s9QyzppFeJL40dN92YVHZeLdBBt3UWHa9XNOD");
+    bare_event["current_state"]["value"]["active_decisions"][0]["decision_event_id"] =
+        json!("invalid");
     assert!(serde_json::from_value::<ExactCurrentStateReadResponseBody>(bare_event).is_err());
 
     let mut leading_zero = value;
-    leading_zero["current_state"]["value"]["assertions"][0]["tag_id"] =
+    leading_zero["current_state"]["value"]["active_decisions"][0]["decision_event_id"] =
         json!("ak:event:AQJmSg1s9QyzppFeJL40dN92YVHZeLdBBt3UWHa9XNOD:00");
     assert!(serde_json::from_value::<ExactCurrentStateReadResponseBody>(leading_zero).is_err());
 }
@@ -311,4 +294,81 @@ fn recovery_policy_projection_preserves_extensions_and_required_null_predecessor
         .unwrap()
         .remove("supersedes_id");
     assert!(serde_json::from_value::<CurrentPolicy>(current).is_err());
+}
+
+#[test]
+fn active_set_reserves_emergency_capacity_and_resolves_exact_candidates() {
+    use arkret_models_applet::exact_current_state::{
+        ModerationAssertionValue, ModerationStateValue,
+    };
+    use arkret_wire::{EventId, StreamCommitId};
+    let fixture = fixture();
+    let row = moderation_outcome(&fixture);
+    let target = &row["current_state"]["selector"]["target_ref"];
+    let id = |n: u32| {
+        EventId::from_digest(
+            arkret_canonical::DigestSuite::Sha256,
+            arkret_canonical::sha256_bytes(&n.to_be_bytes()),
+        )
+    };
+    let at = arkret_canonical::Timestamp::now();
+    let issuer = "ak:did_core:web:moderator.example";
+    let digest = |n: u32| format!("sha256:{n:064x}");
+    let decision = |verb: &str, n| {
+        serde_json::from_value::<ModerationAssertionValue>(json!({
+        "target_ref":target,"issuer_id":issuer,"decision":verb,"request_canonical_digest":digest(n),"reason":"audit only"
+    })).unwrap()
+    };
+    let mut state = ModerationStateValue::default();
+    let limit = fixture["projection_vectors"][3]["pending_count"]
+        .as_u64()
+        .unwrap() as u32;
+    for n in 0..limit {
+        state = state
+            .apply(&id(n), &decision("require_review", n % 2), at)
+            .unwrap();
+    }
+    assert!(
+        state
+            .clone()
+            .apply(&id(513), &decision("quarantine", 0), at)
+            .is_err()
+    );
+    state = state
+        .apply(&id(514), &decision("hard_deny", 0), at)
+        .unwrap();
+    assert!(
+        state
+            .clone()
+            .apply(&id(515), &decision("hard_deny", 1), at)
+            .is_err()
+    );
+    let pending: Vec<_> = state
+        .active_decisions
+        .iter()
+        .filter(|r| {
+            r.decision == "require_review" && r.request_canonical_digest.as_str() == digest(0)
+        })
+        .map(|r| r.decision_event_id.clone())
+        .collect();
+    let resolution=serde_json::from_value(json!({"target_ref":target,"issuer_id":issuer,"request_canonical_digest":digest(0),
+        "expected_commit_id":StreamCommitId::from_digest([1;32]),"decision_event_ids":pending,"resolution":"quarantine"})).unwrap();
+    state = state.apply(&id(516), &resolution, at).unwrap();
+    assert_eq!(state.active_decisions.len(), 258);
+    let lift=serde_json::from_value(json!({"target_ref":target,"decision_event_id":id(516),"expected_commit_id":StreamCommitId::from_digest([2;32])})).unwrap();
+    state = state.apply(&id(517), &lift, at).unwrap();
+    assert_eq!(state.active_decision_at(&id(514), at), Some("hard_deny"));
+    assert_eq!(state.active_decisions.len(), 257);
+    assert!(
+        !serde_json::to_string(&state)
+            .unwrap()
+            .contains("audit only")
+    );
+    state.active_decisions[0].expires_at = Some(at);
+    let bytes = serde_json::to_vec(&state).unwrap();
+    assert_eq!(
+        state.active_decision_at(&state.active_decisions[0].decision_event_id, at),
+        None
+    );
+    assert_eq!(bytes, serde_json::to_vec(&state).unwrap());
 }

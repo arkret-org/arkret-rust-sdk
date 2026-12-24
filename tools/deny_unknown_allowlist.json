@@ -504,7 +504,7 @@
     {
       "rust_type": "crates/models-collaboration/src/objects/read_receipts.rs::ReadReceiptPolicy",
       "schema_owners": [
-        "event-payload.schema.json#/$defs/read_receipt_policy_payload"
+        "event-payload.schema.json#/$defs/realm_settings/properties/read_receipt_policy"
       ],
       "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
     },
@@ -633,13 +633,6 @@
         "signal-relay.schema.json"
       ],
       "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
-      "rust_type": "crates/wire/src/device_revocation.rs::AccountDeviceRevocationRejectedState",
-      "schema_owners": [
-        "device-revocation-state.schema.json#/$defs/account_device_revocation_rejected_state"
-      ],
-      "rationale": "The account-only state intersects the closed generic device state with a constraint requiring account_id and forbidding actor_id; the audit checks the exact remaining serialized members."
     },
     {
       "rust_type": "crates/wire/src/device_revocation.rs::AccountDeviceRevokedState",
@@ -864,13 +857,6 @@
       "rationale": "The named normative carrier or inline member has been matched to the source declaration by module context and every serialized property; audit verifies all listed closed branches on subsequent runs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/contact_operations.rs::ContactRoundRequestRef",
-      "schema_owners": [
-        "contact-operations.schema.json#/$defs/contact_round/oneOf/1/properties/requests/items"
-      ],
-      "rationale": "The named normative carrier or inline member has been matched to the source declaration by module context and every serialized property; audit verifies all listed closed branches on subsequent runs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/call.rs::CallParticipantRemoval",
       "schema_owners": [
         "event-payload.schema.json#/$defs/call_state_payload/properties/moderation_delta/oneOf/0/properties/removal"
@@ -944,7 +930,7 @@
     {
       "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::MemberCountHysteresis",
       "schema_owners": [
-        "event-payload.schema.json#/$defs/realm_discovery_payload/properties/value/properties/anti_enumeration/properties/member_count_hysteresis"
+        "event-payload.schema.json#/$defs/realm_settings/properties/discoverability/properties/anti_enumeration/properties/member_count_hysteresis"
       ],
       "rationale": "The named normative carrier or inline member has been matched to the source declaration by module context and every serialized property; audit verifies all listed closed branches on subsequent runs."
     },
@@ -1347,14 +1333,14 @@
     {
       "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmDirectoryVisibility",
       "schema_owners": [
-        "event-payload.schema.json#/$defs/realm_discovery_payload/properties/value/properties/directory_visibility"
+        "event-payload.schema.json#/$defs/realm_settings/properties/discoverability/properties/directory_visibility"
       ],
       "rationale": "The three optional directory-listed flags exactly match the registered discovery payload visibility object."
     },
     {
       "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmAntiEnumerationPolicy",
       "schema_owners": [
-        "event-payload.schema.json#/$defs/realm_discovery_payload/properties/value/properties/anti_enumeration"
+        "event-payload.schema.json#/$defs/realm_settings/properties/discoverability/properties/anti_enumeration"
       ],
       "rationale": "Closed discovery anti-enumeration branch has exactly the five canonical fields, including not_found_blinding_enabled."
     },
@@ -1442,11 +1428,6 @@
       "rationale": "Out-of-band candidate exchange convenience carrier of proposal and candidate digest/PoP signature; verification cannot itself authorize the endpoint."
     },
     {
-      "rust_type": "crates/signatures/src/endpoint_auth/candidate.rs::EndpointAgentCandidate",
-      "classification": "sdk_local_contract",
-      "rationale": "Out-of-band candidate exchange combines the proposed endpoint certificate coordinates with Agent key scope; checked against scope digest and method."
-    },
-    {
       "rust_type": "crates/schema-conformance/src/artifacts.rs::ArtifactOperationRequirement",
       "classification": "sdk_local_contract",
       "rationale": "Machine artifact loader for conformance-profiles.json profile_requirements.operation_requirements entries, exactly direction, operation_id and binding_kind."
@@ -1482,13 +1463,6 @@
         "read-receipt.schema.json#/properties/read_scope"
       ],
       "rationale": "Exact explicit track-scope wire form. Deserializer accepts only strand track_name XOR track_scope=all; validated typed selectors reject wrong object kinds."
-    },
-    {
-      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshotWire",
-      "schema_owners": [
-        "realm-state-snapshot.schema.json"
-      ],
-      "rationale": "Private closed deserializer of signed snapshot; matches the registered root and binds derived local history anchors to its signed stream head."
     },
     {
       "rust_type": "crates/wire/src/problem_details.rs::AccountRevisionStaleDetailsWire",
@@ -1983,13 +1957,6 @@
       "rationale": "The PlannedManifest carrier must preserve the exact closed member set of applet-install-plan.schema.json#/$defs/planned_registration_projection/properties/manifest. The gate rechecks the complete shape including nested DTOs."
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/agent.rs::AgentKeySupersession",
-      "schema_owners": [
-        "event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/supersedes/items"
-      ],
-      "rationale": "The AgentKeySupersession carrier must preserve the exact closed member set of event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/supersedes/items. The gate rechecks the complete shape including nested DTOs."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/productivity/calendar.rs::CalendarAttendee",
       "schema_owners": [
         "calendar-event.schema.json#/$defs/attendee"
@@ -2009,13 +1976,6 @@
         "keys-operations.schema.json#/$defs/account_device_generation_entries/items"
       ],
       "rationale": "The AccountDeviceGenerationEntry carrier must preserve the exact closed member set of keys-operations.schema.json#/$defs/account_device_generation_entries/items. The gate rechecks the complete shape including nested DTOs."
-    },
-    {
-      "rust_type": "crates/models-identity/src/member_identity.rs::MemberIdentityReplacementRef",
-      "schema_owners": [
-        "event-payload.schema.json#/$defs/member_identity_update_payload/properties/replaces/items"
-      ],
-      "rationale": "The MemberIdentityReplacementRef carrier must preserve the exact closed member set of event-payload.schema.json#/$defs/member_identity_update_payload/properties/replaces/items. The gate rechecks the complete shape including nested DTOs."
     },
     {
       "rust_type": "crates/identity/src/resolvers/did_webvh.rs::DidWebvhLogEntry",

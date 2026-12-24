@@ -71,126 +71,154 @@ impl ContentRecoverySource {
 
     /// Byte binding at forwarding time. Native authority, original service
     /// signature and the accepting clock remain separate mandatory checks.
-    pub fn validate_submission_binding(&self, event: &Event) -> Result<()> {
-        let source = &self.attestation;
+    fn validate_issuer(&self, event: &Event) -> Result<()> {
         let account = event.actual_signer().as_account_id().ok_or_else(|| {
             WireError::Protocol(
                 "recovery source requires the original actual Account signer".to_owned(),
             )
         })?;
-        let binding: ContentRecoveryBinding = serde_json::from_value(
-            event
-                .payload
-                .get("recovery_binding")
-                .cloned()
-                .ok_or_else(|| WireError::Protocol("missing recovery binding".to_owned()))?,
-        )?;
-        binding.validate()?;
-        if event.kind != EventKind::MlsCommit
-            || self.origin_resolution.service_id != account.station_id
+        if self.origin_resolution.service_id != account.station_id
             || self.origin_resolution.service_kind != "station"
-            || source.event_ref != event.event_id
-            || source.replacement != binding.replacement
-            || &source.replacement.actor_id != event.actual_signer()
-            || source.effective_scope != event.scope_ref
-            || source.base_group_state_ref != binding.base_group_state_ref
-            || event.payload.get("base_group_state_event_id")
-                != Some(&serde_json::to_value(&source.base_group_state_ref)?)
-            || event
-                .payload
-                .get("previous_epoch")
-                .and_then(serde_json::Value::as_str)
-                != Some(source.previous_epoch.to_string().as_str())
-            || source.previous_epoch != binding.expected_epoch
-            || source.inventory_digest != binding.inventory_digest
-            || source.expires_at - source.attested_at > jiff::SignedDuration::from_secs(300)
-            || source.expires_at <= source.attested_at
-            || event.producer_proof.is_none()
         {
             return Err(WireError::Protocol(
-                "recovery source differs from exact original submission binding".to_owned(),
+                "invalid recovery source Station".into(),
             ));
         }
         Ok(())
     }
-
-    /// Original-time byte binding; native historical authority and signature are independent.
+    pub fn validate_submission_binding(&self, event: &Event) -> Result<()> {
+        self.validate_issuer(event)?;
+        validate_submission_attestation(&self.attestation, event)
+    }
     pub fn validate_original_binding(
         &self,
         event: &Event,
         committed_at: Timestamp,
         fact: &HistoricalProducerSignerFact,
     ) -> Result<()> {
-        self.validate_submission_binding(event)?;
-        let source = &self.attestation;
-        if !arkret_wire::ProtocolTimeToleranceScenario::ContentRecoveryCommit.accepts_window(
-            source.attested_at,
-            source.expires_at,
-            committed_at,
-        ) {
-            return Err(WireError::Protocol(
-                "recovery source was not fresh at original acceptance".into(),
-            ));
-        }
-        let (actor, authorization, valid_origin_time) = match fact {
-            HistoricalProducerSignerFact::AccountDevice(f) => {
-                f.validate_event_binding(event, event.event_id.digest_suite_code().digest_suite())?;
-                if source.replacement.endpoint
-                    != (arkret_wire::EndpointId::Device {
-                        device_id: f.device_id.clone(),
-                    })
-                {
-                    return Err(WireError::Protocol(
-                        "recovery source Device mismatch".to_owned(),
-                    ));
-                }
-                (
-                    &f.actor,
-                    &f.key.authorization_ref.event_id,
-                    arkret_wire::ProtocolTimeToleranceScenario::ContentFact
-                        .accepts_at(f.accepted_at, source.attested_at),
-                )
-            }
-            HistoricalProducerSignerFact::AgentRuntime(f) => {
-                f.validate_event_binding(event, event.event_id.digest_suite_code().digest_suite())?;
-                if source.replacement.endpoint
-                    != (arkret_wire::EndpointId::AgentRuntime {
-                        verification_method: f.verification_method.clone(),
-                    })
-                    || f.public_key_base64url != source.replacement.signature_key_base64url
-                {
-                    return Err(WireError::Protocol(
-                        "Agent recovery source differs from its original runtime endpoint or signing key".to_owned(),
-                    ));
-                }
-                (
-                    &f.actor_id,
-                    &f.authorization_event_ref,
-                    f.accepted_at == committed_at,
-                )
-            }
-            _ => {
-                return Err(WireError::Protocol(
-                    "unsupported recovery source producer".to_owned(),
-                ));
-            }
-        };
-        // Each fact's original validate_event_binding above binds the actual
-        // Event producer method. H's source method is an independent service
-        // signer; the accepted RFC path binds the replacement leaf key.
-        if actor != &source.replacement.actor_id
-            || authorization != &source.replacement.authorization_event_ref
-            || !valid_origin_time
-            || fact.event_id() != &event.event_id
-        {
-            return Err(WireError::Protocol(
-                "original signer fact differs from origin endpoint proof".to_owned(),
-            ));
-        }
-        Ok(())
+        self.validate_issuer(event)?;
+        validate_original_attestation(&self.attestation, event, committed_at, fact)
     }
 
     pub fn original_fact_digest(fact: &HistoricalProducerSignerFact) -> Result<Hash> {
         fact.digest()
     }
+}
+
+fn validate_submission_attestation(
+    source: &ContentRecoverySourceAttestation,
+    event: &Event,
+) -> Result<()> {
+    if event.actual_signer().as_account_id().is_none() {
+        return Err(WireError::Protocol(
+            "recovery requires an Account signer".into(),
+        ));
+    }
+    let binding: ContentRecoveryBinding = serde_json::from_value(
+        event
+            .payload
+            .get("recovery_binding")
+            .cloned()
+            .ok_or_else(|| WireError::Protocol("missing recovery binding".to_owned()))?,
+    )?;
+    binding.validate()?;
+    if event.kind != EventKind::MlsCommit
+        || source.event_ref != event.event_id
+        || source.replacement != binding.replacement
+        || &source.replacement.actor_id != event.actual_signer()
+        || source.effective_scope != event.scope_ref
+        || source.base_group_state_ref != binding.base_group_state_ref
+        || event.payload.get("base_group_state_event_id")
+            != Some(&serde_json::to_value(&source.base_group_state_ref)?)
+        || event
+            .payload
+            .get("previous_epoch")
+            .and_then(serde_json::Value::as_str)
+            != Some(source.previous_epoch.to_string().as_str())
+        || source.previous_epoch != binding.expected_epoch
+        || source.inventory_digest != binding.inventory_digest
+        || source.expires_at - source.attested_at > jiff::SignedDuration::from_secs(300)
+        || source.expires_at <= source.attested_at
+        || event.producer_proof.is_none()
+    {
+        return Err(WireError::Protocol(
+            "recovery source differs from exact original submission binding".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+/// Original-time byte binding; native historical authority and signature are independent.
+pub(crate) fn validate_original_attestation(
+    source: &ContentRecoverySourceAttestation,
+    event: &Event,
+    committed_at: Timestamp,
+    fact: &HistoricalProducerSignerFact,
+) -> Result<()> {
+    validate_submission_attestation(source, event)?;
+    if !arkret_wire::ProtocolTimeToleranceScenario::ContentRecoveryCommit.accepts_window(
+        source.attested_at,
+        source.expires_at,
+        committed_at,
+    ) {
+        return Err(WireError::Protocol(
+            "recovery source was not fresh at original acceptance".into(),
+        ));
+    }
+    let (actor, authorization, valid_origin_time) = match fact {
+        HistoricalProducerSignerFact::AccountDevice(f) => {
+            f.validate_event_binding(event, event.event_id.digest_suite_code().digest_suite())?;
+            if source.replacement.endpoint
+                != (arkret_wire::EndpointId::Device {
+                    device_id: f.device_id.clone(),
+                })
+            {
+                return Err(WireError::Protocol(
+                    "recovery source Device mismatch".to_owned(),
+                ));
+            }
+            (
+                &f.actor,
+                &f.key.authorization_ref.event_id,
+                arkret_wire::ProtocolTimeToleranceScenario::ContentFact
+                    .accepts_at(f.accepted_at, source.attested_at),
+            )
+        }
+        HistoricalProducerSignerFact::AgentRuntime(f) => {
+            f.validate_event_binding(event, event.event_id.digest_suite_code().digest_suite())?;
+            if source.replacement.endpoint
+                != (arkret_wire::EndpointId::AgentRuntime {
+                    verification_method: f.verification_method.clone(),
+                })
+                || f.public_key_base64url != source.replacement.signature_key_base64url
+            {
+                return Err(WireError::Protocol(
+                        "Agent recovery source differs from its original runtime endpoint or signing key".to_owned(),
+                    ));
+            }
+            (
+                &f.actor_id,
+                &f.authorization_event_ref,
+                f.accepted_at == committed_at,
+            )
+        }
+        _ => {
+            return Err(WireError::Protocol(
+                "unsupported recovery source producer".to_owned(),
+            ));
+        }
+    };
+    // Each fact's original validate_event_binding above binds the actual
+    // Event producer method. H's source method is an independent service
+    // signer; the accepted RFC path binds the replacement leaf key.
+    if actor != &source.replacement.actor_id
+        || authorization != &source.replacement.authorization_event_ref
+        || !valid_origin_time
+        || fact.event_id() != &event.event_id
+    {
+        return Err(WireError::Protocol(
+            "original signer fact differs from origin endpoint proof".to_owned(),
+        ));
+    }
+    Ok(())
 }

@@ -517,8 +517,7 @@ impl MimiSubmitMessageRequestBody {
             .payload
             .get("encrypted_content")
             .or_else(|| event.payload.get("encrypted_payload"));
-        if event.payload.contains_key("encrypted_metadata") && slot.is_none()
-        {
+        if event.payload.contains_key("encrypted_metadata") && slot.is_none() {
             return Err(invalid(
                 "MIMI encrypted slot carriers differ from the original",
             ));
@@ -535,9 +534,10 @@ impl MimiSubmitMessageRequestBody {
 }
 
 /// The original signed `mimi-interop.schema.json#/$defs/content_mapping_receipt`
-/// carried by a successful inbound submit. Extension members remain signed.
+/// carried by a successful inbound submit.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[serde(deny_unknown_fields)]
 pub struct MimiContentMappingReceipt {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -563,8 +563,6 @@ pub struct MimiContentMappingReceipt {
     )]
     pub accepted_at: Option<Timestamp>,
     pub proof: PayloadProof,
-    #[serde(flatten)]
-    pub extensions: BTreeMap<String, Value>,
 }
 
 impl MimiContentMappingReceipt {
@@ -574,6 +572,29 @@ impl MimiContentMappingReceipt {
 }
 
 pub fn mimi_content_mapping_receipt_signature_bytes(receipt: &Value) -> Result<Vec<u8>> {
+    if receipt.as_object().is_some_and(|fields| {
+        fields.keys().any(|name| {
+            !matches!(
+                name.as_str(),
+                "schema"
+                    | "receipt_kind"
+                    | "profile"
+                    | "mimi_room_uri"
+                    | "source_format"
+                    | "target_format"
+                    | "original_envelope_digest"
+                    | "mapped_operation_id"
+                    | "mimi_message_id"
+                    | "mapped_event_id"
+                    | "accepted_at"
+                    | "proof"
+            )
+        })
+    }) {
+        return Err(WireError::Protocol(
+            "unknown native MIMI receipt member".into(),
+        ));
+    }
     let mut receipt = receipt.clone();
     receipt
         .as_object_mut()
@@ -581,12 +602,12 @@ pub fn mimi_content_mapping_receipt_signature_bytes(receipt: &Value) -> Result<V
             WireError::Protocol("MIMI content mapping receipt must be an object".into())
         })?
         .remove("proof");
-    if receipt.get("context").is_some() {
-        return Err(WireError::Protocol("reserved MIMI receipt context".into()));
-    }
     receipt["context"] =
         Value::String(ProofContextId::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1.into());
-    arkret_wire::native_signing_bytes(ProofContextId::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1, &receipt)
+    arkret_wire::native_signing_bytes(
+        ProofContextId::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1,
+        &receipt,
+    )
 }
 
 /// Hash the exact decoded request as received or prepared by the origin Station.

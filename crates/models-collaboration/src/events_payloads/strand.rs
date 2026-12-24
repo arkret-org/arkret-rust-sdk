@@ -14,18 +14,18 @@ use crate::internal_prelude::*;
 pub struct StrandPatchPayload {
     pub strand_id: StrandId,
     pub patch: Patch,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub expected_commit_id: Option<StreamCommitId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
     )]
     pub expected_synthesis_commit_id: Option<Option<StreamCommitId>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub expected_commit_id: Option<StreamCommitId>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

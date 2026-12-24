@@ -113,8 +113,8 @@ fn revoke_receipt_cannot_hide_pending_effects_or_borrow_another_applet_fence() {
     .unwrap();
     let complete = json!({
         "revoke_plan_digest": request.revoke_plan_digest,
-        "status": "complete", "steps": [{"effect_kind":"local_applet_fence", "effect_ref":applet, "status":"accepted"}],
-        "revoked_refs": [applet]
+        "effective_stream_head":{"stream_ref":arkret_wire::StreamRef::from_scope(&request.effective_scope,None).unwrap(),"stream_position":42,"commit_id":arkret_wire::StreamCommitId::from_digest([7;32])},
+        "capability_revoke_commit_refs":[],"membership_state_commit_refs":[],"local_effect_refs":[applet]
     });
     let parsed: AppletRevokeResponseBody = serde_json::from_value(complete.clone()).unwrap();
     parsed
@@ -124,25 +124,27 @@ fn revoke_receipt_cannot_hide_pending_effects_or_borrow_another_applet_fence() {
         "pending",
         "wrong_applet",
         "wrong_digest",
-        "missing_step",
+        "duplicate_local",
         "surplus_ref",
     ] {
         let mut changed = complete.clone();
         match mutation {
-            "pending" => changed["steps"][0]["status"] = json!("pending"),
+            "pending" => {
+                changed["status"] = json!("pending");
+                assert!(serde_json::from_value::<AppletRevokeResponseBody>(changed).is_err());
+                continue;
+            }
             "wrong_applet" => {
-                changed["steps"][0]["effect_ref"] =
+                changed["local_effect_refs"][0] =
                     json!("ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb");
-                changed["revoked_refs"][0] = changed["steps"][0]["effect_ref"].clone();
             }
             "wrong_digest" => {
                 changed["revoke_plan_digest"] = json!(format!("sha256:{}", "2".repeat(64)))
             }
-            "missing_step" => {
-                changed["steps"] = json!([]);
-                changed["revoked_refs"] = json!([]);
+            "duplicate_local" => {
+                changed["local_effect_refs"] = json!([applet, applet]);
             }
-            _ => changed["revoked_refs"]
+            _ => changed["local_effect_refs"]
                 .as_array_mut()
                 .unwrap()
                 .push(json!("ak:widget:unrelated")),

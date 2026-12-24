@@ -517,7 +517,7 @@ pub(super) fn signed_two_page_roster() -> (
         leaf_signature_key_base64url: leaf_key,
         claim_authority_ref: None,
         claimed_at: at,
-        expires_at: at + jiff::SignedDuration::from_hours(1),
+        expires_at: at + jiff::SignedDuration::from_mins(4),
         leaf_allocation_digest: None,
         signature: KeyOperationSignature {
             kid: NonEmptyString::new(&method).unwrap(),
@@ -557,7 +557,8 @@ pub(super) fn signed_two_page_roster() -> (
             claim_attestation: attestation,
             commit_stream_position: 2,
             epoch: 1,
-            claim_issuer_resolution: resolution.clone(),
+            claim_issuer_resolution_digest:
+                arkret_models_kernel::mls_roster_authority::resolution_digest(&resolution).unwrap(),
         },
     ];
     manifest.records_digest =
@@ -570,6 +571,7 @@ pub(super) fn signed_two_page_roster() -> (
     .unwrap();
     let pages = vec![
         MlsRosterAuthorityReadResponseBody {
+            service_resolutions: vec![],
             endpoint_auth_bundles: Vec::new(),
             manifest: manifest.clone(),
             page_index: 0,
@@ -578,6 +580,7 @@ pub(super) fn signed_two_page_roster() -> (
             has_more: true,
         },
         MlsRosterAuthorityReadResponseBody {
+            service_resolutions: vec![resolution.clone()],
             endpoint_auth_bundles: vec![entry],
             manifest,
             page_index: 1,
@@ -635,7 +638,8 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
         .iter()
         .cloned()
         .map(|page| {
-            let expected_size = mls_self_roster_authority_page_encoded_size(&page).unwrap();
+            let expected_size =
+                mls_self_roster_authority_page_encoded_size(&page.self_page()).unwrap();
             let result = project_mls_self_roster_authority_page(
                 page,
                 &request,
@@ -754,8 +758,15 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
                 .collect::<Vec<_>>()
         )
         .unwrap(),
-        arkret_canonical::canonical_json_bytes(&pages).unwrap()
+        arkret_canonical::canonical_json_bytes(
+            &pages.iter().map(|p| p.self_page()).collect::<Vec<_>>()
+        )
+        .unwrap()
     );
+    let mut leaked = serde_json::to_value(&projected[1]).unwrap();
+    assert!(leaked["roster"].get("service_resolutions").is_none());
+    leaked["roster"]["service_resolutions"] = serde_json::json!([]);
+    assert!(serde_json::from_value::<MlsSelfRosterAuthorityReadResponseBody>(leaked).is_err());
     let mut changed = projected.clone();
     changed[1].add_signing_keys.clear();
     assert!(verify_mls_self_roster_authority_pages(&changed, &request, governance, head).is_err());
@@ -781,11 +792,8 @@ fn self_roster_preserves_original_records_and_rejects_key_or_transcript_substitu
     changed.reverse();
     assert!(verify_mls_self_roster_authority_pages(&changed, &request, governance, head).is_err());
     let mut changed = pages[1].clone();
-    if let MlsRosterRecord::Add {
-        claim_issuer_resolution,
-        ..
-    } = &mut changed.records[0]
     {
+        let claim_issuer_resolution = &mut changed.service_resolutions[0];
         claim_issuer_resolution.service_kind = "agent".into();
     }
     assert!(
@@ -858,14 +866,16 @@ fn self_roster_station_uses_native_webvh_history_at_each_original_signature_time
         at,
     )
     .unwrap();
+    pages[1].service_resolutions = vec![resolution.clone()];
     if let MlsRosterRecord::Add {
         claim_attestation: proof,
-        claim_issuer_resolution,
+        claim_issuer_resolution_digest,
         proposal_wire_base64url,
         ..
     } = &mut pages[1].records[0]
     {
-        *claim_issuer_resolution = resolution.clone();
+        *claim_issuer_resolution_digest =
+            arkret_models_kernel::mls_roster_authority::resolution_digest(&resolution).unwrap();
         proof.issuer_station_id = station.clone();
         proof.actor_id = ActorId::account(arkret_wire::AccountId::new(
             station.clone(),
@@ -934,12 +944,9 @@ fn self_roster_station_uses_native_webvh_history_at_each_original_signature_time
         wrong[1].manifest_signing_key.clone();
     assert!(verify_mls_self_roster_authority_pages(&wrong, &request, &station, head).is_err());
     let mut broken = pages[1].clone();
-    if let MlsRosterRecord::Add {
-        claim_issuer_resolution,
-        ..
-    } = &mut broken.records[0]
-        && let ResolutionMethodHistoryEvidence::WebvhLog { log_entries, .. } =
-            &mut claim_issuer_resolution.method_history_evidence
+    let claim_issuer_resolution = &mut broken.service_resolutions[0];
+    if let ResolutionMethodHistoryEvidence::WebvhLog { log_entries, .. } =
+        &mut claim_issuer_resolution.method_history_evidence
     {
         log_entries.remove(0);
     }
@@ -1032,7 +1039,7 @@ fn roster_pages_measure_byte_bounded_short_page_and_verify_native_add_signature(
     let (request, mut pages, resolution) = signed_two_page_roster();
     let signed = pages.clone();
     let mut low: usize = 0;
-    let mut high = 1_600_000;
+    let mut high = 3_200_000;
     while low < high {
         let candidate = (low + high).div_ceil(2);
         if let MlsRosterRecord::Add {
@@ -1047,7 +1054,7 @@ fn roster_pages_measure_byte_bounded_short_page_and_verify_native_add_signature(
         if arkret_canonical::canonical_json_bytes(&pages[1])
             .unwrap()
             .len()
-            <= 2_097_152
+            <= 4_194_304
         {
             low = candidate;
         } else {
@@ -1065,6 +1072,7 @@ fn roster_pages_measure_byte_bounded_short_page_and_verify_native_add_signature(
     resign_roster_pages(&mut pages);
     let mut combined_page = pages[0].clone();
     combined_page.records.push(pages[1].records[0].clone());
+    combined_page.service_resolutions = pages[1].service_resolutions.clone();
     // A merged page must carry exactly the certificates used by both records.
     combined_page
         .endpoint_auth_bundles
@@ -1080,13 +1088,13 @@ fn roster_pages_measure_byte_bounded_short_page_and_verify_native_add_signature(
         arkret_canonical::canonical_json_bytes(&pages[1])
             .unwrap()
             .len()
-            <= 2_097_152
+            <= 4_194_304
     );
     assert!(
         arkret_canonical::canonical_json_bytes(&combined_page)
             .unwrap()
             .len()
-            > 2_097_152
+            > 4_194_304
     );
     assert_eq!(pages[0].records.len(), 1);
     assert_eq!(pages[0].manifest.page_count, 2);
@@ -1149,7 +1157,7 @@ fn roster_pages_reject_wrong_claim_issuer_resolution_and_oversized_page() {
     missing_closure
         .as_object_mut()
         .unwrap()
-        .remove("claim_issuer_resolution");
+        .remove("claim_issuer_resolution_digest");
     assert!(serde_json::from_value::<MlsRosterRecord>(missing_closure).is_err());
     let verify = |candidate: &[MlsRosterAuthorityReadResponseBody]| {
         verify_mls_roster_authority_pages(
@@ -1161,22 +1169,16 @@ fn roster_pages_reject_wrong_claim_issuer_resolution_and_oversized_page() {
         )
     };
     let mut wrong_service = pages.clone();
-    if let MlsRosterRecord::Add {
-        claim_issuer_resolution,
-        ..
-    } = &mut wrong_service[1].records[0]
     {
+        let claim_issuer_resolution = &mut wrong_service[1].service_resolutions[0];
         claim_issuer_resolution.service_kind = "media".to_owned();
     }
     resign_roster_pages(&mut wrong_service);
     assert!(verify(&wrong_service).is_err());
 
     let mut wrong_station = pages.clone();
-    if let MlsRosterRecord::Add {
-        claim_issuer_resolution,
-        ..
-    } = &mut wrong_station[1].records[0]
     {
+        let claim_issuer_resolution = &mut wrong_station[1].service_resolutions[0];
         claim_issuer_resolution.service_id =
             DidCoreId::new("ak:did_core:web:other-station.example").unwrap();
     }
@@ -1184,11 +1186,8 @@ fn roster_pages_reject_wrong_claim_issuer_resolution_and_oversized_page() {
     assert!(verify(&wrong_station).is_err());
 
     let mut wrong_method = pages.clone();
-    if let MlsRosterRecord::Add {
-        claim_issuer_resolution,
-        ..
-    } = &mut wrong_method[1].records[0]
     {
+        let claim_issuer_resolution = &mut wrong_method[1].service_resolutions[0];
         let mut projection =
             serde_json::to_value(&claim_issuer_resolution.normalized_did_document).unwrap();
         projection["assertion_methods"] = serde_json::json!([]);
@@ -1205,14 +1204,14 @@ fn roster_pages_reject_wrong_claim_issuer_resolution_and_oversized_page() {
     } = &mut oversized[1].records[0]
     {
         *proposal_wire_base64url =
-            Base64UrlString::new(arkret_canonical::base64url_encode(vec![7; 1_600_000])).unwrap();
+            Base64UrlString::new(arkret_canonical::base64url_encode(vec![7; 3_200_000])).unwrap();
     }
     resign_roster_pages(&mut oversized);
     assert!(
         arkret_canonical::canonical_json_bytes(&oversized[1])
             .unwrap()
             .len()
-            > 2_097_152
+            > 4_194_304
     );
     assert!(verify(&oversized).is_err());
 }
@@ -1228,14 +1227,13 @@ fn roster_webvh_closure_survives_canonical_wire_round_trip() {
     );
     if let MlsRosterRecord::Add {
         claim_attestation: attestation,
-        claim_issuer_resolution,
         ..
     } = &restored[1].records[0]
     {
         arkret_identity::keypackage_claim_receipt::verify_keypackage_claim_attestation(
             attestation,
             &attestation.issuer_station_id,
-            claim_issuer_resolution,
+            &restored[1].service_resolutions[0],
         )
         .unwrap();
     }
@@ -1248,11 +1246,8 @@ fn roster_webvh_closure_survives_canonical_wire_round_trip() {
     )
     .unwrap();
     let mut without_assertion = restored;
-    if let MlsRosterRecord::Add {
-        claim_issuer_resolution,
-        ..
-    } = &mut without_assertion[1].records[0]
     {
+        let claim_issuer_resolution = &mut without_assertion[1].service_resolutions[0];
         let mut projection =
             serde_json::to_value(&claim_issuer_resolution.normalized_did_document).unwrap();
         projection["assertion_methods"] = serde_json::json!([]);
@@ -1270,4 +1265,33 @@ fn roster_webvh_closure_survives_canonical_wire_round_trip() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn roster_resolution_dictionary_is_exact_and_ordered_by_first_reference() {
+    let (_, mut pages, original) = signed_two_page_roster();
+    let page = &mut pages[1];
+    page.records = vec![page.records[0].clone(); 50];
+    assert_eq!(page.resolution_index().unwrap().len(), 1);
+    let mut second = original.clone();
+    let mut doc = second.normalized_did_document.to_w3c().unwrap();
+    doc.raw_properties
+        .insert("extra".into(), serde_json::json!("another history"));
+    second.normalized_did_document = doc.try_into().unwrap();
+    if let MlsRosterRecord::Add {
+        claim_issuer_resolution_digest,
+        ..
+    } = &mut page.records[1]
+    {
+        *claim_issuer_resolution_digest =
+            arkret_models_kernel::mls_roster_authority::resolution_digest(&second).unwrap();
+    }
+    assert!(page.resolution_index().is_err());
+    page.service_resolutions.push(second);
+    assert_eq!(page.resolution_index().unwrap().len(), 2);
+    page.service_resolutions.reverse();
+    assert!(page.resolution_index().is_err());
+    page.service_resolutions.reverse();
+    page.service_resolutions.push(original);
+    assert!(page.resolution_index().is_err());
 }

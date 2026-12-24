@@ -280,7 +280,7 @@ fn fixture_with_group() -> (Fixture, crate::ArkretMlsGroup) {
         "records_digest":canonical_sha256(&records).unwrap(),"issued_at":"2026-11-10T00:00:00.000Z",
     }));
     let pages = vec![MlsSelfRosterAuthorityReadResponseBody {
-        roster: MlsRosterAuthorityReadResponseBody {
+        roster: MlsSelfRosterPage {
             endpoint_auth_bundles: vec![writer().endpoint_auth_bundle],
             manifest,
             page_index: 0,

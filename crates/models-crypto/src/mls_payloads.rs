@@ -447,8 +447,6 @@ pub struct MlsCommitPayload {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     covered_key_access_revision: u64,
     commit_base64url: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    commit_message_ref: Option<BlobRef>,
     #[serde(skip)]
     commit_digest: Hash,
     governance_binding: MlsGovernanceBindingPayload,
@@ -470,11 +468,6 @@ struct MlsCommitPayloadWire {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     covered_key_access_revision: u64,
     commit_base64url: String,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    commit_message_ref: Option<BlobRef>,
     governance_binding: MlsGovernanceBindingPayload,
     group_info_ref: BlobRef,
     ratchet_tree_ref: BlobRef,
@@ -501,7 +494,6 @@ impl<'de> Deserialize<'de> for MlsCommitPayload {
             next_epoch: wire.next_epoch,
             covered_key_access_revision: wire.covered_key_access_revision,
             commit_base64url: wire.commit_base64url,
-            commit_message_ref: wire.commit_message_ref,
             commit_digest,
             governance_binding: wire.governance_binding,
             group_info_ref: wire.group_info_ref,
@@ -535,7 +527,6 @@ impl MlsCommitPayload {
             next_epoch: governance_binding.next_epoch(),
             covered_key_access_revision,
             commit_base64url: commit.commit.clone(),
-            commit_message_ref: None,
             commit_digest: commit.commit_digest.clone(),
             governance_binding,
             group_info_ref,
@@ -567,15 +558,6 @@ impl MlsCommitPayload {
             .map_err(|error| WireError::Protocol(error.to_string()))?;
         if arkret_wire::canonical::sha256_digest(&bytes) != self.commit_digest.as_str() {
             return protocol("MLS Commit digest does not match commit bytes");
-        }
-        if let Some(reference) = &self.commit_message_ref {
-            let expected = reference
-                .as_str()
-                .strip_prefix("ak:blob:")
-                .ok_or_else(|| WireError::Protocol("invalid Commit blob ref".to_owned()))?;
-            arkret_wire::canonical::verify_digest(&bytes, expected).map_err(|_| {
-                WireError::Protocol("Commit blob ref does not address bytes".to_owned())
-            })?;
         }
         Ok(())
     }
@@ -611,9 +593,6 @@ impl MlsCommitPayload {
     }
     pub fn commit_base64url(&self) -> &str {
         &self.commit_base64url
-    }
-    pub fn commit_message_ref(&self) -> Option<&BlobRef> {
-        self.commit_message_ref.as_ref()
     }
     pub fn commit_digest(&self) -> &Hash {
         &self.commit_digest

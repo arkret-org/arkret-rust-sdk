@@ -119,7 +119,7 @@ pub fn install_verified_mls_roster_bindings_with_recovery(
     .map_err(|error| format!("verify signed MLS roster: {error}"))?;
     install_roster_bindings_after_verified_signatures(
         group,
-        pages,
+        &pages.iter().map(|p| p.self_page()).collect::<Vec<_>>(),
         request,
         material,
         recovery_material,
@@ -177,7 +177,7 @@ pub fn install_verified_member_roster_bindings(
 
 fn install_roster_bindings_after_verified_signatures(
     group: &mut crate::ArkretMlsGroup,
-    pages: &[MlsRosterAuthorityReadResponseBody],
+    pages: &[MlsSelfRosterPage],
     request: &MlsRosterAuthorityReadRequestBody,
     material: &MlsGroupStateMaterialResponseBody,
     recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,
@@ -210,7 +210,7 @@ fn install_roster_bindings_after_verified_signatures(
 }
 
 pub(super) fn verified_roster_authorities(
-    pages: &[MlsRosterAuthorityReadResponseBody],
+    pages: &[MlsSelfRosterPage],
     request: &MlsRosterAuthorityReadRequestBody,
     material: &MlsGroupStateMaterialResponseBody,
     recovery_material: &BTreeMap<EventId, MlsGroupStateMaterialResponseBody>,

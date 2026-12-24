@@ -6,7 +6,8 @@
 
 /// Counterpart: `event-payload.schema.json#/$defs/realm_settings/properties/read_receipt_policy`.
 /// Counterpart for
-/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/read_receipt_policy_payload`.
+/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_settings/properties/
+/// read_receipt_policy`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReadReceiptPolicyPayload {

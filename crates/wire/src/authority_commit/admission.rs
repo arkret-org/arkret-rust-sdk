@@ -306,7 +306,6 @@ pub enum AgentActionRequestDecision {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AgentActionRequestItem {
-    pub descriptor: HomeRequestDescriptor,
     pub attestation: HomeRequestAttestation,
     #[serde(
         default,
@@ -314,6 +313,7 @@ pub struct AgentActionRequestItem {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub terminal_decision: Option<AgentActionRequestDecision>,
+    pub descriptor: HomeRequestDescriptor,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

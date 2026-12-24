@@ -139,6 +139,7 @@ impl ActorProfile {
     /// Validate the display members every materialized value must satisfy
     /// (`actor-profile.schema.json`).
     pub fn validate_display_members(&self) -> arkret_wire::Result<()> {
+        check_principals(self.accountable_principal_ids.as_deref())?;
         validate_profile_owner(
             self.principal_id.as_ref(),
             self.actor_id.as_ref(),
@@ -165,6 +166,7 @@ impl ActorProfile {
 
 impl ActorProfileDefinition {
     pub fn validate(&self) -> arkret_wire::Result<()> {
+        check_principals(self.accountable_principal_ids.as_deref())?;
         validate_profile_owner(
             self.principal_id.as_ref(),
             self.actor_id.as_ref(),
@@ -186,7 +188,7 @@ impl ActorProfileDefinition {
 
 impl PrivateProfileFields {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        validate_profile_text_fields(&self.profile_fields)
+        validate_public_fields(&self.profile_fields)
     }
 }
 
@@ -250,7 +252,112 @@ fn validate_display_members(
             ));
         }
     }
-    validate_profile_text_fields(profile_fields)
+    validate_public_fields(profile_fields)
+}
+
+fn check_principals(ids: Option<&[DidCoreId]>) -> arkret_wire::Result<()> {
+    let ids = ids.unwrap_or_default();
+    if ids.len() > 32 || ids.iter().enumerate().any(|(i, id)| ids[..i].contains(id)) {
+        return Err(WireError::Protocol(
+            "invalid accountable principal list".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_public_fields(fields: &BTreeMap<String, Value>) -> arkret_wire::Result<()> {
+    validate_profile_text_fields(fields)?;
+    if fields.len() > 32 {
+        return Err(WireError::Protocol("too many profile fields".into()));
+    }
+    for (key, value) in fields {
+        if matches!(
+            key.as_str(),
+            "biography" | "status_message" | "applet_interaction"
+        ) {
+            continue;
+        }
+        let valid = key.strip_prefix("x_").is_some_and(|name| {
+            name.len() <= 64
+                && name.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+                && name
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+        });
+        if !valid
+            || !match value {
+                Value::String(s) => arkret_wire::validate_short_text(s, 256).is_ok(),
+                Value::Bool(_) => true,
+                Value::Number(n) => n
+                    .as_i64()
+                    .is_some_and(|n| n.unsigned_abs() <= 9_007_199_254_740_991),
+                _ => false,
+            }
+        {
+            return Err(WireError::Protocol("invalid profile extension".into()));
+        }
+    }
+    Ok(())
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActorProfileRealmOverrideValue {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub display_name: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub handle: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub agent_slug: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub avatar_blob_ref: Option<BlobRef>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub accountable_principal_ids: Option<Vec<DidCoreId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub profile_fields: Option<BTreeMap<String, Value>>,
+}
+
+impl ActorProfileRealmOverrideValue {
+    pub fn validate(&self) -> arkret_wire::Result<()> {
+        if let Some(s) = &self.display_name {
+            arkret_wire::validate_single_line_display_text(s, 128)?;
+        }
+        if let Some(s) = &self.handle {
+            arkret_wire::validate_canonical_handle(s)?;
+        }
+        if let Some(s) = &self.agent_slug {
+            crate::claim_presentation::validate_agent_slug(s)?;
+        }
+        check_principals(self.accountable_principal_ids.as_deref())?;
+        if let Some(fields) = &self.profile_fields {
+            validate_public_fields(fields)?;
+        }
+        Ok(())
+    }
 }
 
 fn validate_profile_text_fields(
@@ -441,6 +548,6 @@ include!("generated/actor_profile_contracts.rs");
 arkret_wire::checked_wire_field!(
     optional_profile_fields,
     arkret_canonical::OptionalField<std::collections::BTreeMap<String, serde_json::Value>>,
-    super::validate_profile_text_fields
+    super::validate_public_fields
 );
-arkret_wire::checked_wire_field!(private_profile_fields, std::collections::BTreeMap<String,serde_json::Value>,super::validate_profile_text_fields);
+arkret_wire::checked_wire_field!(private_profile_fields, std::collections::BTreeMap<String,serde_json::Value>,super::validate_public_fields);

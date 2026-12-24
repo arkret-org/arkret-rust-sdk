@@ -71,6 +71,26 @@ pub enum ObjectRedactionAssertionValue {
 }
 
 impl ObjectRedactionAssertionValue {
+    fn paths(&self) -> Result<&[String]> {
+        let (paths, reason) = match self {
+            Self::Message(p) => (p.preserve.as_deref(), p.reason.as_deref()),
+            Self::CrossObject(p) => (p.preserve.as_deref(), p.reason.as_deref()),
+        };
+        let paths = paths.unwrap_or_default();
+        if paths.len() > 64
+            || paths.windows(2).any(|p| p[0] >= p[1])
+            || paths
+                .iter()
+                .any(|p| p.is_empty() || p.chars().count() > 128)
+            || reason.is_some_and(|r| r.chars().count() > 1024)
+        {
+            return Err(WireError::Protocol(
+                "invalid redaction paths or reason".into(),
+            ));
+        }
+        Ok(paths)
+    }
+
     /// The verbatim target spelling this assertion redacts.
     pub fn target_ref(&self) -> &str {
         match self {
@@ -81,9 +101,36 @@ impl ObjectRedactionAssertionValue {
 }
 
 impl ObjectRedactionCurrentValue {
+    pub fn tighten(&mut self, entry: ObjectRedactionEntry) -> Result<()> {
+        let next = entry.value.paths()?;
+        let mut prior = self.assertions.iter();
+        if let Some(first) = prior.next() {
+            let mut effective = first.value.paths()?.to_vec();
+            for row in prior {
+                let paths = row.value.paths()?;
+                effective.retain(|p| paths.binary_search(p).is_ok());
+            }
+            if effective.iter().all(|p| next.binary_search(p).is_ok()) {
+                return Err(WireError::Protocol(
+                    "redaction does not narrow the effective preserve set".into(),
+                ));
+            }
+        }
+        let index = self
+            .assertions
+            .binary_search_by(|r| r.tag_id.cmp(&entry.tag_id))
+            .err()
+            .ok_or_else(|| WireError::Protocol("duplicate redaction dot".into()))?;
+        self.assertions.insert(index, entry);
+        Ok(())
+    }
+
     /// Every assertion redacts exactly `target_ref`, the set is non-empty and
     /// its dots are strictly ascending in canonical string order.
     pub fn validate_for_subject(&self, target_ref: &str) -> Result<()> {
+        for row in &self.assertions {
+            row.value.paths()?;
+        }
         if self.assertions.is_empty() {
             return Err(WireError::Protocol(
                 "object_redaction value has no assertion".to_owned(),
@@ -205,6 +252,25 @@ mod tests {
             arkret_canonical::sha256_bytes(seed),
         );
         format!("{event_id}:0")
+    }
+
+    #[test]
+    fn preserve_intersection_can_shrink_all_the_way_to_empty() {
+        let target = message_id(b"subject");
+        let mut value = ObjectRedactionCurrentValue { assertions: vec![] };
+        let entry = |count: u8| {
+            serde_json::from_value(json!({"tag_id":dot(&[count]),"value":{"message_id":target,
+            "preserve":(0..count).map(|n|format!("field_{n:02}")).collect::<Vec<_>>()}}))
+            .unwrap()
+        };
+        for n in (0..=64).rev() {
+            value.tighten(entry(n)).unwrap();
+        }
+        assert_eq!(value.assertions.len(), 65);
+        assert!(value.tighten(entry(65)).is_err());
+        let mut duplicate = entry(0);
+        duplicate.tag_id = serde_json::from_value(json!(dot(b"duplicate"))).unwrap();
+        assert!(value.tighten(duplicate).is_err());
     }
 
     #[test]

@@ -25,17 +25,18 @@ fn generation_ref_round_trips_and_enters_the_possession_transcript() {
         registration_payload_value()
     );
 
-    let account_id = AccountId::new(
-        DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
-        DidCoreId::new("ak:did_core:web:home.example").unwrap(),
-    );
-    let transcript = payload
-        .device_possession_signature_input(&account_id)
+    let account_id = &payload
+        .account_generation_certificate
+        .as_ref()
+        .unwrap()
+        .account_id;
+    let input = payload
+        .device_possession_signature_input(account_id)
         .unwrap();
-    let (_, body) =
-        transcript.split_at(transcript.iter().position(|byte| *byte == b'\n').unwrap() + 1);
-    let body: Value = serde_json::from_slice(body).unwrap();
-    assert_eq!(body["authorized_device_generation"], json!(1));
+    let body: Value =
+        serde_json::from_slice(input.splitn(2, |b| *b == b'\n').nth(1).unwrap()).unwrap();
+    assert_eq!(body["device_generation"], 1);
+    assert!(body.get("authority_proof").is_none());
 }
 
 #[test]
@@ -83,67 +84,11 @@ fn authorization_times_reject_noncanonical_wire_spelling() {
 }
 
 #[test]
-fn possession_transcripts_bind_canonical_milliseconds_after_wire_roundtrip() {
-    let account = AccountId::new(
-        DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
-        DidCoreId::new("ak:did_core:web:home.example").unwrap(),
-    );
-    {
-        for expiry in ["2026-12-17T00:00:00.000Z", "2026-12-17T00:00:00.123Z"] {
-            let mut value = registration_payload_value();
-            value["expires_at"] = json!(expiry);
-            let mut payload: DeviceAuthorizePayload = serde_json::from_value(value).unwrap();
-            // Typed producers may start with a finer instant. Both the
-            // payload and its proof must freeze the same millisecond.
-            if expiry.ends_with(".123Z") {
-                payload.expires_at = Some("2026-12-17T00:00:00.123456789Z".parse().unwrap());
-            }
-            let input = payload.device_possession_signature_input(&account).unwrap();
-            let body: Value =
-                serde_json::from_slice(input.splitn(2, |byte| *byte == b'\n').nth(1).unwrap())
-                    .unwrap();
-            assert_eq!(body["not_before"], "2026-12-16T00:00:00.000Z");
-            assert_eq!(body["expires_at"], expiry);
-            let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
-            let mut registry =
-                arkret_schema_conformance::schema_registry_from_spec_artifacts(&artifacts).unwrap();
-            let fragment = "device_authorize_possession_transcript";
-            let schema: Value = serde_json::from_slice(
-                &std::fs::read(artifacts.join("schemas/event-payload.schema.json")).unwrap(),
-            )
-            .unwrap();
-            registry
-                .register_fragment(
-                    "test:device-possession-canonical-time",
-                    schema,
-                    format!("#/$defs/{fragment}"),
-                )
-                .unwrap();
-            registry
-                .validate_value("test:device-possession-canonical-time", &body)
-                .unwrap();
-            let wire = serde_json::to_value(&payload).unwrap();
-            assert_eq!(wire["expires_at"], expiry);
-            let mut received: DeviceAuthorizePayload = serde_json::from_value(wire).unwrap();
-            {
-                assert_eq!(
-                    received
-                        .device_possession_signature_input(&account)
-                        .unwrap(),
-                    input
-                );
-            }
-            received.expires_at =
-                Some(received.expires_at.unwrap() + jiff::SignedDuration::from_millis(1));
-            {
-                assert_ne!(
-                    received
-                        .device_possession_signature_input(&account)
-                        .unwrap(),
-                    input
-                );
-            }
-        }
+fn registration_rejects_signature_mirrors_including_null() {
+    for extra in [Value::Null, json!("c2lnbmF0dXJl")] {
+        let mut value = registration_payload_value();
+        value["device_signature"] = extra;
+        assert!(serde_json::from_value::<DeviceAuthorizePayload>(value).is_err());
     }
 }
 
@@ -167,74 +112,6 @@ fn generation_ref_is_required_positive_and_registration_is_one() {
             "registration generation {invalid} must fail closed"
         );
     }
-}
-
-#[test]
-fn only_the_accepted_device_target_proof_omits_the_generation_ref() {
-    let account_id = AccountId::new(
-        DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
-        DidCoreId::new("ak:did_core:web:home.example").unwrap(),
-    );
-    let transcript = |generation: u64| {
-        let mut value = registration_payload_value();
-        let vectors =
-            arkret_schema_conformance::spec_json_artifact("fixtures/crypto-signature-fixture.json")
-                .unwrap();
-        let mut cert =
-            vectors["transcript_kats"]["ak.endpoint_auth.endpoint_capability_cert.v1"]["carrier"]
-                .clone();
-        // The paired target signs prior to issuance. Only compare inputs;
-        // do not use the changed certificate as an authorization proof.
-        cert["device_generation"] = json!(generation);
-        value
-            .as_object_mut()
-            .unwrap()
-            .remove("account_generation_certificate");
-        value["device_id"] = cert["endpoint_subject"]["device_id"].clone();
-        value["device_public_key_did"] =
-            json!("did:key:z6MkvRXNYcE7MMduynWTgeKbDaT1iijDSC8pZqXZc8rHPrf2");
-        value["authorized_by"] = cert["issuer_device_id"].clone();
-        value["not_before"] = cert["not_before"].clone();
-        value["expires_at"] = cert["expires_at"].clone();
-        value["endpoint_capability_certificate"] = cert;
-        value["authorization_binding_kind"] = json!("accepted_device");
-        value["pairing_challenge_transcript_digest"] = json!(format!("sha256:{}", "a".repeat(64)));
-        value["pairing_proof_context"] = json!({
-            "gate_audience_uri":"https://home.example/",
-            "client_nonce":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
-            "issued_at":"2026-12-16T00:00:00.000Z"
-        });
-        value["authorized_device_generation"] = json!(generation);
-        serde_json::from_value::<DeviceAuthorizePayload>(value)
-            .unwrap()
-            .device_possession_signature_input(&account_id)
-            .unwrap()
-    };
-    assert_eq!(transcript(2), transcript(3));
-
-    let mut recovery = registration_payload_value();
-    let object = recovery.as_object_mut().unwrap();
-    object.insert(
-        "authorization_binding_kind".to_owned(),
-        json!("pcr_recovery"),
-    );
-    object.insert(
-        "recovery_session_id".to_owned(),
-        json!("ak:recovery_session:01964137-0000-7000-8000-000000000003"),
-    );
-    let recovery_transcript = |generation: u64| {
-        let mut value = recovery.clone();
-        value["account_generation_certificate"]["device_generation"] = json!(generation);
-        value
-            .as_object_mut()
-            .unwrap()
-            .insert("authorized_device_generation".to_owned(), json!(generation));
-        serde_json::from_value::<DeviceAuthorizePayload>(value)
-            .unwrap()
-            .device_possession_signature_input(&account_id)
-            .unwrap()
-    };
-    assert_ne!(recovery_transcript(2), recovery_transcript(3));
 }
 
 #[test]

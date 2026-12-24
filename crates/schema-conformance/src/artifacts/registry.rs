@@ -423,8 +423,6 @@ pub fn spec_json_artifact(path: &str) -> Result<Value> {
 }
 
 /// Registration wire example based on the protocol's first-generation KAT.
-/// Possession-signature tests sign the transcript using the matching device
-/// seed before verifying it. Shape-only checks do not trust the placeholder.
 pub fn registration_authorization_example() -> Result<Value> {
     let vectors = spec_json_artifact("fixtures/crypto-signature-fixture.json")?;
     let cert =
@@ -440,7 +438,6 @@ pub fn registration_authorization_example() -> Result<Value> {
         "authorization_binding_kind": "registration_anchor",
         "authorized_device_generation": cert["device_generation"],
         "account_generation_certificate": cert,
-        "device_signature": "c2lnbmF0dXJl"
     }))
 }
 

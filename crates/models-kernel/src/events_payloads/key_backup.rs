@@ -130,14 +130,15 @@ impl UnsignedKeyBackupActiveSeries {
                 "active series cannot also be a previous series".to_owned(),
             ));
         }
-        if previous_series_ids
-            .iter()
-            .collect::<std::collections::BTreeSet<_>>()
-            .len()
-            != previous_series_ids.len()
+        if previous_series_ids.len() > 64
+            || previous_series_ids
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len()
+                != previous_series_ids.len()
         {
             return Err(WireError::Protocol(
-                "previous active-series ids must be unique".to_owned(),
+                "at most 64 unique previous active-series ids are allowed".to_owned(),
             ));
         }
         Ok(Self {
@@ -238,16 +239,12 @@ impl ControllerBackupTrustAnchor {
                 .device_authorize_event_id
                 .clone()
                 .ok_or_else(|| {
-                    WireError::Protocol(
-                        "missing Controller Device trust anchor".into(),
-                    )
+                    WireError::Protocol("missing Controller Device trust anchor".into())
                 })?,
             generation_ref: record
                 .source_commit_ref
                 .as_ref()
-                .ok_or_else(|| {
-                    WireError::Protocol("missing PCR generation".into())
-                })?
+                .ok_or_else(|| WireError::Protocol("missing PCR generation".into()))?
                 .device_generation_ref,
         })
     }
@@ -328,15 +325,16 @@ pub fn validate_key_backup_active_series_transition(
     validate_key_backup_active_series_record(record)?;
     let next = key_backup_active_series_head(record)?;
     let Some(current) = current else {
-        return if current_commit_id.is_none() && record.expected_commit_id.is_none() && record.series_pointer_revision == 1 {
+        return if current_commit_id.is_none()
+            && record.expected_commit_id.is_none()
+            && record.series_pointer_revision == 1
+        {
             Ok(next)
         } else {
             Err(KeyBackupActiveSeriesTransitionError::PointerVersionGap)
         };
     };
-    if current.actor_id != record.actor_id
-        || current.backup_kind != record.backup_kind
-    {
+    if current.actor_id != record.actor_id || current.backup_kind != record.backup_kind {
         return Err(KeyBackupActiveSeriesTransitionError::ActorOrClassMismatch);
     }
     if record.series_pointer_revision == current.series_pointer_revision {
@@ -349,7 +347,9 @@ pub fn validate_key_backup_active_series_transition(
     if current_commit_id.is_none() || record.expected_commit_id.as_ref() != current_commit_id {
         return Err(KeyBackupActiveSeriesTransitionError::PointerVersionFork);
     }
-    let expected = current.series_pointer_revision.checked_add(1)
+    let expected = current
+        .series_pointer_revision
+        .checked_add(1)
         .ok_or(KeyBackupActiveSeriesTransitionError::PointerVersionGap)?;
     if record.series_pointer_revision < expected {
         return Err(KeyBackupActiveSeriesTransitionError::PointerVersionRollback);
@@ -365,7 +365,10 @@ pub fn validate_key_backup_active_series_record(
     record: &KeyBackupActiveSeries,
 ) -> std::result::Result<(), KeyBackupActiveSeriesTransitionError> {
     if record.actor_id.as_account_id().is_none()
-        || record.source_commit_ref.as_ref().is_none_or(|source| source.device_generation_ref == 0)
+        || record
+            .source_commit_ref
+            .as_ref()
+            .is_none_or(|source| source.device_generation_ref == 0)
         || record.signature_proof.device_authorize_event_id.is_none()
     {
         return Err(KeyBackupActiveSeriesTransitionError::SchemaMismatch);
@@ -389,7 +392,7 @@ pub fn validate_key_backup_active_series_record(
         .previous_series_ids
         .iter()
         .collect::<std::collections::BTreeSet<_>>();
-    if previous.len() != record.previous_series_ids.len() {
+    if previous.len() > 64 || previous.len() != record.previous_series_ids.len() {
         return Err(KeyBackupActiveSeriesTransitionError::PreviousSeriesDuplicate);
     }
     Ok(())

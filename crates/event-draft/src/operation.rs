@@ -34,6 +34,9 @@ pub struct ProjectionContext {
     /// Verified accepting Commit facts, supplied by the local receiver.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub committed_ref: Option<arkret_wire::CommittedEventRef>,
+    /// Receiver-verified clock, excluded from the draft and digest.
+    #[serde(skip)]
+    pub committed_at: Option<Timestamp>,
 }
 
 /// Erased heterogeneous reducer input projected from an accepted Event.
@@ -98,6 +101,7 @@ impl ProjectedEventOperation {
                 authorization_ref: event.authorization_ref.clone(),
                 accepted_scope_ref: event.scope_ref.clone(),
                 committed_ref: None,
+                committed_at: None,
             },
         })
     }
@@ -114,6 +118,7 @@ impl ProjectedEventOperation {
                 "accepting Commit does not cover the projected Event scope".to_owned(),
             ));
         }
+        self.context.committed_at = None;
         self.context.committed_ref = Some(reference);
         Ok(self)
     }

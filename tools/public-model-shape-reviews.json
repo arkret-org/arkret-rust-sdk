@@ -2,11 +2,10 @@
   "reviews": [
     {
       "owners": [
-        "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentDeactivatePayload",
         "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentPausePayload",
         "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentResumePayload"
       ],
-      "reason": "Distinct pause, resume and terminal-deactivation transition constants and predecessor statuses."
+      "reason": "Pause and resume have distinct transition constants and predecessor statuses."
     },
     {
       "owners": [
@@ -25,9 +24,10 @@
     {
       "owners": [
         "crates/models-collaboration/src/events_payloads/generated/mimi_contracts.rs::MimiRoomBindingPayloadBindingScope",
-        "crates/models-collaboration/src/generated/sidecar_contracts.rs::SidecarStrandContextRef"
+        "crates/models-collaboration/src/generated/sidecar_contracts.rs::SidecarStrandContextRef",
+        "crates/models-collaboration/src/objects/interop.rs::RoomBindingPayloadBindingScope"
       ],
-      "reason": "A MIMI provider binding target and a Sidecar strand context have independent context and admission obligations."
+      "reason": "MIMI room bindings and their Event payloads use the same closed Realm and Strand target. Sidecar strand contexts have independent admission obligations."
     },
     {
       "owners": [
@@ -67,13 +67,6 @@
         "crates/models-collaboration/src/objects/media.rs::CallMediaDesiredMedia"
       ],
       "reason": "Participant media describes committed participant state. Desired media is an unaccepted client preference for acquiring a media lease. They have different authority and lifetimes."
-    },
-    {
-      "owners": [
-        "crates/wire/src/authority_commit/snapshots.rs::RealmSnapshotHistoryBasis",
-        "crates/wire/src/authority_commit/snapshots.rs::RealmSnapshotHistoryBasisWire"
-      ],
-      "reason": "The wire decoder derives the local history anchors from a matching authenticated head before use."
     }
   ]
 }

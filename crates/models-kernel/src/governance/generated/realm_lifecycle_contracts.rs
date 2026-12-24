@@ -3,6 +3,7 @@
 // Input: schemas/account-operations.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `event-payload.schema.json#/$defs/realm_lifecycle_set_payload`.

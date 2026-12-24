@@ -362,9 +362,7 @@
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::RoomBindingPayloadBindingScope",
-      "schema": "mimi-interop.schema.json#/$defs/room_binding/properties/payload/properties/binding_scope",
-      "comparison": "rust_fields_subset",
-      "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
+      "schema": "mimi-interop.schema.json#/$defs/room_binding/properties/payload/properties/binding_scope"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/generated/interop_contracts.rs::Identifier",
@@ -2140,9 +2138,7 @@
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::RoomBinding",
-      "schema": "mimi-interop.schema.json#/$defs/room_binding",
-      "comparison": "rust_fields_subset",
-      "reason": "The named core is checked exactly against the canonical schema; serde(flatten) carries the registered variant payload or extension slot and cannot justify excluding any named Rust field."
+      "schema": "mimi-interop.schema.json#/$defs/room_binding"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/media.rs::MediaIceConfigurationRequestBody",
@@ -2620,10 +2616,6 @@
       "schema": "event-payload.schema.json#/$defs/member_identity_update_payload"
     },
     {
-      "rust_type": "crates/models-identity/src/member_identity.rs::MemberIdentityUpdatesValue",
-      "schema": "current-state.schema.json#/$defs/member_identity_updates_value"
-    },
-    {
       "rust_type": "crates/models-identity/src/organization_registration.rs::OrganizationControlProof",
       "schema": "service-operation-dtos.schema.json#/$defs/OrganizationControlProof"
     },
@@ -2766,10 +2758,6 @@
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_request_body"
     },
     {
-      "rust_type": "crates/models-applet/src/applet_models.rs::AppletScopeRejection",
-      "schema": "applet-install-operations.schema.json#/$defs/applet_scope_rejection"
-    },
-    {
       "rust_type": "crates/models-applet/src/applet_models/install_intent.rs::AppletManagedDeviceMetadata",
       "schema": "applet-device-authentication.schema.json"
     },
@@ -2796,18 +2784,6 @@
     {
       "rust_type": "crates/models-applet/src/applet_models/installation.rs::AppletRevokePreviewResponseBody",
       "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_preview_response_body"
-    },
-    {
-      "rust_type": "crates/models-applet/src/applet_models/installation.rs::AppletRevokeSubmittedEventStep",
-      "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_submitted_event_step"
-    },
-    {
-      "rust_type": "crates/models-applet/src/applet_models/installation.rs::AppletRevokeCommittedEventStep",
-      "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_committed_event_step"
-    },
-    {
-      "rust_type": "crates/models-applet/src/applet_models/installation.rs::AppletRevokeLocalEffectStep",
-      "schema": "applet-install-operations.schema.json#/$defs/applet_revoke_local_effect_step"
     },
     {
       "rust_type": "crates/models-applet/src/applet_models/installation.rs::AppletRevokeResponseBody",
@@ -3059,11 +3035,7 @@
       "schema": "current-state.schema.json#/$defs/current_actor_profile_realm_override/properties/selector"
     },
     {
-      "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideEntry",
-      "schema": "current-state.schema.json#/$defs/actor_profile_realm_override_entry"
-    },
-    {
-      "rust_type": "crates/models-applet/src/exact_current_state.rs::ActorProfileRealmOverrideValue",
+      "rust_type": "crates/models-identity/src/actor_profile.rs::ActorProfileRealmOverrideValue",
       "schema": "current-state.schema.json#/$defs/actor_profile_realm_override_value"
     },
     {
@@ -3599,9 +3571,7 @@
     },
     {
       "rust_type": "crates/models-collaboration/src/mimi_operations.rs::MimiContentMappingReceipt",
-      "schema": "mimi-interop.schema.json#/$defs/content_mapping_receipt",
-      "comparison": "rust_fields_subset",
-      "reason": "The canonical content_mapping_receipt explicitly permits x_ extension members carried by the checked flattened extension map."
+      "schema": "mimi-interop.schema.json#/$defs/content_mapping_receipt"
     },
     {
       "rust_type": "crates/models-collaboration/src/objects/media.rs::PeerCallMediaTokenRequestBody",
@@ -3706,6 +3676,14 @@
     {
       "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterAuthorityReadResponseBody",
       "schema": "mls-roster-authority.schema.json#/$defs/roster_read_response_body"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsSelfRosterPage",
+      "schema": "mls-roster-authority.schema.json#/$defs/self_roster_page"
+    },
+    {
+      "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRosterRecoverySource",
+      "schema": "content-encryption.schema.json#/$defs/roster_recovery_source"
     },
     {
       "rust_type": "crates/models-kernel/src/events_payloads/moderation.rs::ModerationReviewResolvePayload",
@@ -4227,6 +4205,30 @@
     {
       "rust_type": "crates/wire/src/authority_commit/admission.rs::DeviceRevokeApprovalRequestBody",
       "schema": "security-transaction.schema.json#/$defs/device_revoke_approval_request_body"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorEndpointKey",
+      "schema": "realm-actor.schema.json#/$defs/endpoint_key"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorProfile",
+      "schema": "realm-actor.schema.json#/$defs/profile"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/realm_actor.rs::RealmActorStateValue",
+      "schema": "current-state.schema.json#/$defs/realm_actor_state_value"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeEnrollmentPackage",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_enrollment_package"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettings",
+      "schema": "event-payload.schema.json#/$defs/realm_settings"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettingsUpdatePayload",
+      "schema": "event-payload.schema.json#/$defs/realm_settings_update_payload"
     }
   ],
   "exemptions": [

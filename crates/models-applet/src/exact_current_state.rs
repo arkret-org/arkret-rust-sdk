@@ -752,18 +752,7 @@ pub struct ActorProfileRealmOverrideSelector {
     pub actor_profile_id: arkret_wire::ActorProfileId,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ActorProfileRealmOverrideEntry {
-    pub tag_id: CanonicalEventDot,
-    pub value: arkret_models_collaboration::events_payloads::ProfileRealmOverridePayload,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ActorProfileRealmOverrideValue {
-    pub assertions: Vec<ActorProfileRealmOverrideEntry>,
-}
+pub use arkret_models_identity::ActorProfileRealmOverrideValue;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -775,51 +764,7 @@ pub struct CurrentActorProfileRealmOverride {
 
 impl CurrentActorProfileRealmOverride {
     pub fn validate(&self) -> Result<()> {
-        let entries = &self.value.assertions;
-        if entries.is_empty()
-            || entries
-                .windows(2)
-                .any(|pair| pair[0].tag_id >= pair[1].tag_id)
-            || entries.iter().any(|item| {
-                item.tag_id.write_index() != 0
-                    || item.value.actor_profile_id != self.selector.actor_profile_id
-            })
-        {
-            return Err(WireError::Protocol(
-                "invalid profile override assertions".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    /// Positions must come from verified commits in the requested Realm.
-    pub fn fold_in_commit_order(
-        &self,
-        positions: &std::collections::BTreeMap<EventId, u64>,
-    ) -> Result<serde_json::Value> {
-        self.validate()?;
-        let mut ordered = std::collections::BTreeMap::new();
-        for item in &self.value.assertions {
-            let position = positions
-                .get(item.tag_id.event_id())
-                .copied()
-                .ok_or_else(|| WireError::Protocol("missing override commit position".into()))?;
-            if ordered.insert(position, &item.value.patch).is_some() {
-                return Err(WireError::Protocol(
-                    "conflicting override commit positions".into(),
-                ));
-            }
-        }
-        if ordered.keys().next_back() != Some(&self.revision.stream_position) {
-            return Err(WireError::Protocol(
-                "profile override revision mismatch".into(),
-            ));
-        }
-        let mut result = serde_json::json!({});
-        for patch in ordered.values() {
-            result = patch.apply(&result)?;
-        }
-        Ok(result)
+        self.value.validate()
     }
 }
 
@@ -862,14 +807,34 @@ impl ModerationAssertionValue {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModerationDecisionEntry {
-    pub tag_id: CanonicalEventDot,
-    pub value: ModerationAssertionValue,
+    pub decision_event_id: EventId,
+    pub issuer_id: arkret_wire::DidCoreId,
+    pub decision: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub action: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub reason_code: Option<String>,
+    pub request_canonical_digest: arkret_wire::Hash,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub expires_at: Option<arkret_canonical::Timestamp>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModerationStateValue {
-    pub assertions: Vec<ModerationDecisionEntry>,
+    pub active_decisions: Vec<ModerationDecisionEntry>,
 }
 
 #[cfg(test)]

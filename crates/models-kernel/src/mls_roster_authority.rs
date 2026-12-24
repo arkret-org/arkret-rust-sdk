@@ -11,6 +11,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::internal_prelude::{Result, WireError};
 
+pub const MLS_ROSTER_PEER_BYTES: usize = 4_194_304;
+pub const MLS_ROSTER_SELF_BYTES: usize = 2_097_152;
+
 fn signing_bytes<T: Serialize>(value: &T, domain: &[u8]) -> Result<Vec<u8>> {
     let mut unsigned = serde_json::to_value(value)
         .map_err(|error| WireError::Protocol(format!("MLS roster signing body: {error}")))?;
@@ -115,6 +118,35 @@ impl MlsRosterAuthorityReadRequestBody {
     }
 }
 
+/// Counterpart: `content-encryption.schema.json#/$defs/roster_recovery_source`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MlsRosterRecoverySource {
+    pub attestation: arkret_models_crypto::ContentRecoverySourceAttestation,
+    pub origin_resolution_digest: Hash,
+}
+
+impl MlsRosterRecoverySource {
+    pub fn restore(
+        &self,
+        resolution: &AuthenticatedServiceResolution,
+    ) -> Result<crate::content_history::ContentRecoverySource> {
+        if resolution_digest(resolution)? != self.origin_resolution_digest {
+            return Err(WireError::Protocol(
+                "recovery source resolution digest mismatch".into(),
+            ));
+        }
+        Ok(crate::content_history::ContentRecoverySource {
+            attestation: self.attestation.clone(),
+            origin_resolution: resolution.clone(),
+        })
+    }
+}
+
+pub fn resolution_digest(resolution: &AuthenticatedServiceResolution) -> Result<Hash> {
+    Ok(Hash::new(arkret_canonical::canonical_sha256(resolution)?)?)
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 #[expect(
@@ -145,19 +177,32 @@ pub enum MlsRosterRecord {
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
         epoch: u64,
         claim_attestation: arkret_wire::KeyPackageClaimAttestation,
-        claim_issuer_resolution: AuthenticatedServiceResolution,
+        claim_issuer_resolution_digest: Hash,
     },
     Recovery {
         commit_event: arkret_wire::Event,
         covering_commit: arkret_wire::StreamCommit,
         producer_signer_fact: crate::authority_commit::HistoricalProducerSignerFact,
-        recovery_source: crate::content_history::ContentRecoverySource,
+        recovery_source: MlsRosterRecoverySource,
         base_group_info_ref: BlobRef,
         base_ratchet_tree_ref: BlobRef,
     },
 }
 
 impl MlsRosterRecord {
+    pub fn resolution_digest(&self) -> Option<&Hash> {
+        match self {
+            Self::Genesis { .. } => None,
+            Self::Add {
+                claim_issuer_resolution_digest,
+                ..
+            } => Some(claim_issuer_resolution_digest),
+            Self::Recovery {
+                recovery_source, ..
+            } => Some(&recovery_source.origin_resolution_digest),
+        }
+    }
+
     /// The projected key is the original producer key committed by the winning StreamCommit.
     pub fn recovery_producer_key(&self) -> Result<&str> {
         use crate::authority_commit::HistoricalProducerSignerFact as Fact;
@@ -194,6 +239,14 @@ impl MlsRosterRecord {
     }
 
     pub fn validate_shape(&self) -> Result<()> {
+        if self
+            .resolution_digest()
+            .is_some_and(|hash| !hash.as_str().starts_with("sha256:"))
+        {
+            return Err(WireError::Protocol(
+                "invalid roster resolution digest".into(),
+            ));
+        }
         if let Self::Recovery {
             commit_event,
             covering_commit,
@@ -226,7 +279,8 @@ impl MlsRosterRecord {
                     "recovery roster lacks replacement binding".into(),
                 ));
             }
-            recovery_source.validate_original_binding(
+            crate::content_history::validate_original_attestation(
+                &recovery_source.attestation,
                 commit_event,
                 covering_commit.committed_at,
                 producer_signer_fact,
@@ -237,7 +291,6 @@ impl MlsRosterRecord {
             committed_at,
             proposal_wire_base64url,
             claim_attestation,
-            claim_issuer_resolution,
             ..
         } = self
         {
@@ -248,13 +301,6 @@ impl MlsRosterRecord {
             ) {
                 return Err(WireError::Protocol(
                     "MLS admission is outside the KeyPackage claim window".into(),
-                ));
-            }
-            if claim_issuer_resolution.service_id != claim_attestation.issuer_station_id
-                || claim_issuer_resolution.service_kind != "station"
-            {
-                return Err(WireError::Protocol(
-                    "invalid historical claim issuer".into(),
                 ));
             }
             let proposal =
@@ -324,6 +370,9 @@ impl MlsRosterAuthorityManifest {
             || self.target_commit_event_ref != request.target_commit_event_ref
             || self.target_epoch != request.target_epoch
             || self.caller_actor_id != request.caller_actor_id
+            || self.total_record_count > 9_007_199_254_740_991
+            || self.signature.kid.as_str().chars().count() > 2304
+            || arkret_canonical::canonical_json_bytes(self)?.len() > 32768
             || self.total_record_count == 0
             || self.page_count < self.total_record_count.div_ceil(256)
             || self.page_count > self.total_record_count
@@ -338,6 +387,28 @@ impl MlsRosterAuthorityManifest {
         }
         Ok(())
     }
+}
+
+/// Counterpart: `mls-roster-authority.schema.json#/$defs/self_roster_page`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MlsSelfRosterPage {
+    pub manifest: MlsRosterAuthorityManifest,
+    pub page_index: u64,
+    pub records: Vec<MlsRosterRecord>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
+    )]
+    pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -359,9 +430,108 @@ pub struct MlsRosterAuthorityReadResponseBody {
         deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
     )]
     pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
+    pub service_resolutions: Vec<AuthenticatedServiceResolution>,
 }
 
 impl MlsRosterAuthorityReadResponseBody {
+    pub fn selected_page_count(&self) -> u64 {
+        self.manifest.page_count
+    }
+    pub fn validate_continuation(&self) -> Result<()> {
+        validate_roster_cursor(self.has_more, self.next_cursor.as_deref())
+    }
+    pub fn self_page(&self) -> MlsSelfRosterPage {
+        MlsSelfRosterPage {
+            manifest: self.manifest.clone(),
+            page_index: self.page_index,
+            records: self.records.clone(),
+            next_cursor: self.next_cursor.clone(),
+            has_more: self.has_more,
+            endpoint_auth_bundles: self.endpoint_auth_bundles.clone(),
+        }
+    }
+    pub fn resolution_index(
+        &self,
+    ) -> Result<std::collections::BTreeMap<&str, &AuthenticatedServiceResolution>> {
+        let mut index = std::collections::BTreeMap::new();
+        let mut originals = self.service_resolutions.iter();
+        for digest in self
+            .records
+            .iter()
+            .filter_map(MlsRosterRecord::resolution_digest)
+        {
+            if index.contains_key(digest.as_str()) {
+                continue;
+            }
+            let original = originals
+                .next()
+                .ok_or_else(|| WireError::Protocol("missing roster resolution".into()))?;
+            if &resolution_digest(original)? != digest || original.service_kind != "station" {
+                return Err(WireError::Protocol(
+                    "invalid roster resolution or dictionary order".into(),
+                ));
+            }
+            index.insert(digest.as_str(), original);
+        }
+        if originals.next().is_some() {
+            return Err(WireError::Protocol("surplus roster resolution".into()));
+        }
+        Ok(index)
+    }
+    pub fn validate_selection(&self, request: &MlsRosterAuthorityReadRequestBody) -> Result<()> {
+        self.resolution_index()?;
+        if arkret_canonical::canonical_json_bytes(self)?.len() > MLS_ROSTER_PEER_BYTES {
+            return Err(WireError::Protocol(
+                "peer roster page exceeds budget".into(),
+            ));
+        }
+        self.validate_continuation()?;
+        self.manifest.validate_for_request(request)
+    }
+}
+
+/// Independent JCS bounds for admission and longest-prefix partitioning.
+/// The placeholders are single JSON digits. Both pages reserve a continuation.
+pub fn roster_page_bounds(
+    records: &[MlsRosterRecord],
+    bundles: &[arkret_wire::EndpointAuthBundleEntry],
+    resolutions: &[AuthenticatedServiceResolution],
+) -> Result<(usize, usize)> {
+    use serde_json::json;
+    let mut core =
+        json!({"manifest":0,"page_index":0,"records":records,"next_cursor":0,"has_more":true});
+    if !bundles.is_empty() {
+        core["endpoint_auth_bundles"] = json!(bundles);
+    }
+    let key = "A".repeat(43);
+    let mut adds = Vec::new();
+    let mut recoveries = Vec::new();
+    for record in records {
+        match record {
+            MlsRosterRecord::Genesis{..}=>(),
+            MlsRosterRecord::Add{claim_attestation,..}=>adds.push(json!({
+                "record_digest":arkret_canonical::canonical_sha256(record)?,
+                "claim_attestation_signing_key":{"verification_method":claim_attestation.signature.kid,"public_key_base64url":key}
+            })),
+            MlsRosterRecord::Recovery{..}=>recoveries.push(json!({
+                "record_digest":arkret_canonical::canonical_sha256(record)?,
+                "public_key_base64url":key
+            }))
+        }
+    }
+    let mut wrapper = json!({"roster":core,"manifest_signing_key":{"verification_method":0,"public_key_base64url":key},"add_signing_keys":adds});
+    if !recoveries.is_empty() {
+        wrapper["recovery_signing_keys"] = json!(recoveries);
+    }
+    core["service_resolutions"] = json!(resolutions);
+    const RESERVED: usize = (32768 - 1) + (16 - 1) + (6146 - 1);
+    Ok((
+        arkret_canonical::canonical_json_bytes(&core)?.len() + RESERVED,
+        arkret_canonical::canonical_json_bytes(&wrapper)?.len() + RESERVED + (13826 - 1),
+    ))
+}
+
+impl MlsSelfRosterPage {
     pub fn selected_page_count(&self) -> u64 {
         self.manifest.page_count
     }
@@ -372,16 +542,20 @@ impl MlsRosterAuthorityReadResponseBody {
     }
 
     pub fn validate_continuation(&self) -> Result<()> {
-        if self.has_more != self.next_cursor.is_some() {
-            return Err(WireError::Protocol(
-                "MLS roster has_more must agree with next_cursor".to_owned(),
-            ));
-        }
-        if let Some(cursor) = &self.next_cursor {
-            validate_stream_cursor(cursor, "MLS roster next_cursor")?;
-        }
-        Ok(())
+        validate_roster_cursor(self.has_more, self.next_cursor.as_deref())
     }
+}
+
+fn validate_roster_cursor(has_more: bool, next_cursor: Option<&str>) -> Result<()> {
+    if has_more != next_cursor.is_some() {
+        return Err(WireError::Protocol(
+            "MLS roster has_more must agree with next_cursor".to_owned(),
+        ));
+    }
+    if let Some(cursor) = next_cursor {
+        validate_stream_cursor(cursor, "MLS roster next_cursor")?;
+    }
+    Ok(())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -404,7 +578,7 @@ include!("generated/mls_roster_authority_contracts.rs");
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MlsSelfRosterAuthorityReadResponseBody {
-    pub roster: MlsRosterAuthorityReadResponseBody,
+    pub roster: MlsSelfRosterPage,
     pub manifest_signing_key: MlsRosterSigningKey,
     pub add_signing_keys: Vec<MlsRosterAddSigningKeys>,
     #[serde(

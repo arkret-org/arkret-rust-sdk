@@ -76,31 +76,24 @@ pub fn verify_recovery_receipt(
             "Recovery authorize key differs from the verified Session candidate".into(),
         ));
     }
-    let mut possession = payload
-        .as_object()
-        .ok_or_else(|| Error::Protocol("Recovery authorization must be an object".into()))?
-        .clone();
-    let signature = possession
-        .remove("device_signature")
-        .and_then(|value| value.as_str().map(str::to_owned))
-        .ok_or_else(|| {
-            Error::Protocol("Recovery authorize payload lacks device possession proof".into())
-        })?;
-    // Candidate possession precedes issuance of the generation certificate.
-    possession.remove("account_generation_certificate");
-    possession.insert(
-        "account_id".into(),
-        serde_json::to_value(&receipt.account_id)?,
-    );
-    possession
-        .entry("expires_at")
-        .or_insert(serde_json::Value::Null);
-    possession
-        .entry("scopes")
-        .or_insert(serde_json::Value::Null);
-    let mut bytes = b"ak.device_authorize_recovery_possession_proof.v1\n".to_vec();
-    bytes.extend(arkret_canonical::canonical_json_bytes(&possession)?);
-    raw(&bytes, &signature, candidate_key)
+    let cert: arkret_wire::AccountGenerationCert =
+        serde_json::from_value(payload["account_generation_certificate"].clone())?;
+    if payload.get("device_signature").is_some()
+        || cert.account_id != receipt.account_id
+        || payload["device_id"] != cert.anchor_device_id.as_str()
+        || payload["authorized_device_generation"] != cert.device_generation
+        || cert.anchor_signing_key.as_str()
+            != arkret_canonical::base64url_encode(candidate_key.ed25519_bytes()?)
+    {
+        return Err(Error::Protocol(
+            "recovery generation anchor mismatch".into(),
+        ));
+    }
+    raw(
+        &crate::endpoint_auth::generation_anchor_pop_input(&cert)?,
+        cert.anchor_device_pop_signature.as_str(),
+        candidate_key,
+    )
 }
 
 /// Authenticate C over the locally reconstructed outcome using the original

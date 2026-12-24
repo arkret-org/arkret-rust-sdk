@@ -13,13 +13,7 @@ pub struct AppletInstallResponseBody {
     pub registration_epoch: Hash,
     #[serde(rename = "capability_grant_ids")]
     pub capability_grant_refs: Vec<GrantId>,
-    #[serde(rename = "e2ee_authorization_event_ids")]
-    pub e2ee_authorization_refs: Vec<EventId>,
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    #[serde(rename = "widget_policy_event_id")]
-    pub widget_policy_ref: Option<EventId>,
     pub effective_status: AppletInstallEffectiveStatus,
-    pub rejections: Vec<AppletScopeRejection>,
 }
 
 impl AppletInstallResponseBody {
@@ -44,11 +38,8 @@ impl AppletInstallResponseBody {
             || self.registration_epoch != request.applet_package.registration_epoch
             || self.registration_event_ref != basis.registration_event.event_id
             || accepted.len() != self.capability_grant_refs.len()
-            || !accepted.is_subset(&requested)
-            || (basis.widget_policy.is_none() && self.widget_policy_ref.is_some())
-            || self.e2ee_authorization_refs != request.e2ee_join_authorization_refs()?
-            || (self.effective_status == AppletInstallEffectiveStatus::Installed
-                && (!self.rejections.is_empty() || accepted != requested))
+            || accepted != requested
+            || requested.len() != basis.capability_grant_events.len()
         {
             return Err(WireError::Protocol(
                 "Applet installation receipt differs from its request".into(),
@@ -124,57 +115,6 @@ pub struct AppletRevokePreviewResponseBody {
     pub revoke_plan: AppletRevokePlan,
 }
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AppletRevokeSagaStatus {
-    Complete,
-    InProgress,
-    PartiallyCompleted,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AppletRevokeEventEffectKind {
-    CapabilityRevokeEvent,
-    MembershipStateEvent,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AppletRevokeLocalEffectKind {
-    WidgetTokenInvalidation,
-    LocalAppletFence,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AppletRevokeSubmittedEventStatus {
-    Pending,
-    Rejected,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AppletRevokeCommittedEventStatus {
-    Accepted,
-    Duplicate,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AppletRevokeLocalEffectStatus {
-    Pending,
-    Accepted,
-    Duplicate,
-    Rejected,
-}
-
 /// Service-local revoke effect identity. Event and StreamCommit identifiers
 /// are rejected because only Event admission can produce the corresponding
 /// committed effect coordinate.
@@ -235,80 +175,49 @@ impl From<AppletRevokeLocalEffectRef> for String {
     }
 }
 
-/// Durable effect reference returned by an Applet revoke saga.
-///
-/// Authority-accepted Event effects carry their exact commit coordinate;
-/// local resource invalidations retain their protocol-typed resource string.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AppletRevokeEffectRef {
-    CommittedEvent(CommittedEventRef),
-    TypedResource(AppletRevokeLocalEffectRef),
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AppletRevokeSubmittedEventStep {
-    pub effect_kind: AppletRevokeEventEffectKind,
-    pub submitted_event_id: EventId,
-    pub status: AppletRevokeSubmittedEventStatus,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub reason_code: Option<ReasonCode>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AppletRevokeCommittedEventStep {
-    pub effect_kind: AppletRevokeEventEffectKind,
-    pub committed_event_ref: CommittedEventRef,
-    pub status: AppletRevokeCommittedEventStatus,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub reason_code: Option<ReasonCode>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AppletRevokeLocalEffectStep {
-    pub effect_kind: AppletRevokeLocalEffectKind,
-    pub effect_ref: AppletRevokeLocalEffectRef,
-    pub status: AppletRevokeLocalEffectStatus,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub reason_code: Option<ReasonCode>,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum AppletRevokeStep {
-    SubmittedEvent(AppletRevokeSubmittedEventStep),
-    CommittedEvent(AppletRevokeCommittedEventStep),
-    LocalEffect(AppletRevokeLocalEffectStep),
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppletRevokeResponseBody {
     pub revoke_plan_digest: Hash,
-    pub status: AppletRevokeSagaStatus,
-    pub steps: Vec<AppletRevokeStep>,
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
-    pub revoked_refs: arkret_canonical::OptionalField<Vec<AppletRevokeEffectRef>>,
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
-    pub rejections: arkret_canonical::OptionalField<Vec<AppletScopeRejection>>,
+    pub effective_stream_head: arkret_wire::CommitStreamHead,
+    pub capability_revoke_commit_refs: Vec<CommittedEventRef>,
+    pub membership_state_commit_refs: Vec<CommittedEventRef>,
+    pub local_effect_refs: Vec<AppletRevokeLocalEffectRef>,
+}
+
+impl AppletRevokeRequestBody {
+    pub fn validate_shape(&self) -> Result<()> {
+        let events = [
+            &self.capability_revoke_events,
+            &self.membership_state_events,
+        ];
+        let mut seen = std::collections::BTreeSet::new();
+        for (group, kind) in events.into_iter().zip([
+            arkret_wire::EventKind::CapabilityRevoke,
+            arkret_wire::EventKind::MemberState,
+        ]) {
+            if group.len() > 256
+                || (self.revoke_mode == AppletRevokeMode::RevokeWidgetOnly && !group.is_empty())
+            {
+                return Err(WireError::Protocol(
+                    "Invalid Applet revoke Event count for mode".into(),
+                ));
+            }
+            for submission in group {
+                submission.validate_initial_admission()?;
+                if submission.event.kind != kind
+                    || submission.event.scope_ref != self.effective_scope
+                    || !seen.insert(&submission.event.event_id)
+                {
+                    return Err(WireError::Protocol(
+                        "Invalid Applet revoke Event identity".into(),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 impl AppletRevokeResponseBody {
@@ -318,9 +227,17 @@ impl AppletRevokeResponseBody {
         request: &AppletRevokeRequestBody,
     ) -> Result<()> {
         self.validate_for_request(request)?;
-        if self.steps.iter().any(|step| matches!(step, AppletRevokeStep::LocalEffect(step)
-            if step.effect_kind == AppletRevokeLocalEffectKind::LocalAppletFence && step.effect_ref.as_str() != applet.as_str())) {
-            return Err(WireError::Protocol("Applet revoke fence belongs to another Applet".into()));
+        for (index, reference) in self.local_effect_refs.iter().enumerate() {
+            let value = reference.as_str();
+            if (value.starts_with("ak:applet:")
+                && (value != applet.as_str() || index + 1 != self.local_effect_refs.len()))
+                || (request.revoke_mode == AppletRevokeMode::RevokeRuntimeOnly
+                    && value != applet.as_str())
+            {
+                return Err(WireError::Protocol(
+                    "Unexpected Applet revoke local effect".into(),
+                ));
+            }
         }
         Ok(())
     }
@@ -331,24 +248,24 @@ impl AppletRevokeResponseBody {
         request: &AppletRevokeRequestBody,
     ) -> Result<()> {
         self.validate_for_applet(&plan.applet_id, request)?;
-        let widget_refs = self
-            .steps
-            .iter()
-            .filter_map(|step| match step {
-                AppletRevokeStep::LocalEffect(step)
-                    if step.effect_kind == AppletRevokeLocalEffectKind::WidgetTokenInvalidation =>
-                {
-                    Some(step.effect_ref.as_str())
-                }
-                _ => None,
-            })
-            .collect::<std::collections::BTreeSet<_>>();
+        let mut local = self.local_effect_refs.as_slice();
+        if local
+            .last()
+            .is_some_and(|r| r.as_str() == plan.applet_id.as_str())
+        {
+            local = &local[..local.len() - 1];
+        }
         if plan.service_id != request.service_id
             || plan.effective_scope != request.effective_scope
             || plan.reason_code != request.reason_code
             || plan.revoke_mode != request.revoke_mode
             || canonical::canonical_sha256(plan)? != request.revoke_plan_digest.as_str()
-            || widget_refs != plan.widget_token_refs.iter().map(String::as_str).collect()
+            || plan.capability_revocations.len() != request.capability_revoke_events.len()
+            || plan.membership_removals.len() != request.membership_state_events.len()
+            || local
+                .iter()
+                .map(AppletRevokeLocalEffectRef::as_str)
+                .ne(plan.widget_token_refs.iter().map(String::as_str))
         {
             return Err(WireError::Protocol(
                 "Applet revoke receipt differs from its selected plan".into(),
@@ -357,103 +274,60 @@ impl AppletRevokeResponseBody {
         Ok(())
     }
 
-    /// Validate all returned effect coordinates against the frozen producer
-    /// request. A response is a receipt, not independent current authority.
     pub fn validate_for_request(&self, request: &AppletRevokeRequestBody) -> Result<()> {
         let invalid =
             || WireError::Protocol("Applet revoke receipt differs from its request".into());
-        if self.revoke_plan_digest != request.revoke_plan_digest {
-            return Err(invalid());
-        }
-        let expected = request
-            .capability_revoke_events
-            .iter()
-            .map(|submission| {
-                (
-                    &submission.event.event_id,
-                    AppletRevokeEventEffectKind::CapabilityRevokeEvent,
-                )
-            })
-            .chain(request.membership_state_events.iter().map(|submission| {
-                (
-                    &submission.event.event_id,
-                    AppletRevokeEventEffectKind::MembershipStateEvent,
-                )
-            }))
-            .collect::<BTreeMap<_, _>>();
-        let mut seen = std::collections::BTreeSet::new();
-        let mut accepted = Vec::new();
-        let mut local_refs = std::collections::BTreeSet::new();
-        let mut fences = 0;
-        let mut unfinished = false;
-        for step in &self.steps {
-            match step {
-                AppletRevokeStep::SubmittedEvent(step) => {
-                    if expected.get(&step.submitted_event_id) != Some(&step.effect_kind)
-                        || !seen.insert(&step.submitted_event_id)
-                    {
-                        return Err(invalid());
-                    }
-                    unfinished = true;
-                }
-                AppletRevokeStep::CommittedEvent(step) => {
-                    let reference = &step.committed_event_ref;
-                    if expected.get(&reference.event_id) != Some(&step.effect_kind)
-                        || !seen.insert(&reference.event_id)
-                        || reference.stream_ref
-                            != arkret_wire::StreamRef::from_scope(
-                                &request
-                                    .capability_revoke_events
-                                    .iter()
-                                    .chain(&request.membership_state_events)
-                                    .find(|submission| {
-                                        submission.event.event_id == reference.event_id
-                                    })
-                                    .ok_or_else(invalid)?
-                                    .event
-                                    .scope_ref,
-                                None,
-                            )?
-                    {
-                        return Err(invalid());
-                    }
-                    accepted.push(AppletRevokeEffectRef::CommittedEvent(reference.clone()));
-                }
-                AppletRevokeStep::LocalEffect(step) => {
-                    if !local_refs.insert(&step.effect_ref) {
-                        return Err(invalid());
-                    }
-                    if step.effect_kind == AppletRevokeLocalEffectKind::LocalAppletFence {
-                        fences += 1;
-                    }
-                    match step.status {
-                        AppletRevokeLocalEffectStatus::Accepted
-                        | AppletRevokeLocalEffectStatus::Duplicate => accepted.push(
-                            AppletRevokeEffectRef::TypedResource(step.effect_ref.clone()),
-                        ),
-                        _ => unfinished = true,
-                    }
-                }
-            }
-        }
-        let expected_fences = usize::from(matches!(
-            request.revoke_mode,
-            AppletRevokeMode::RevokeAll | AppletRevokeMode::RevokeRuntimeOnly
-        ));
-        if fences != expected_fences
-            || seen.len() != expected.len()
-            || accepted.len() != self.revoked_refs.len()
-            || accepted.iter().any(|reference| {
-                self.revoked_refs
-                    .iter()
-                    .filter(|actual| *actual == reference)
-                    .count()
-                    != 1
-            })
-            || (self.status == AppletRevokeSagaStatus::Complete
-                && (unfinished || !self.rejections.is_empty()))
+        request.validate_shape()?;
+        let head = &self.effective_stream_head;
+        let stream = arkret_wire::StreamRef::from_scope(&request.effective_scope, None)?;
+        let count =
+            self.capability_revoke_commit_refs.len() + self.membership_state_commit_refs.len();
+        if self.revoke_plan_digest != request.revoke_plan_digest
+            || head.stream_ref != stream
+            || !matches!(stream, arkret_wire::StreamRef::Realm { .. })
+            || self.capability_revoke_commit_refs.len() != request.capability_revoke_events.len()
+            || self.membership_state_commit_refs.len() != request.membership_state_events.len()
+            || self.capability_revoke_commit_refs.len() > 256
+            || self.membership_state_commit_refs.len() > 256
+            || self.local_effect_refs.len() > 257
+            || self
+                .local_effect_refs
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len()
+                != self.local_effect_refs.len()
+            || (request.revoke_mode == AppletRevokeMode::RevokeWidgetOnly && count != 0)
         {
             return Err(invalid());
+        }
+        let mut position = head
+            .stream_position
+            .checked_sub(count as u64)
+            .ok_or_else(invalid)?;
+        let mut events = std::collections::BTreeSet::new();
+        let mut commits = std::collections::BTreeSet::new();
+        for (reference, submission) in self
+            .capability_revoke_commit_refs
+            .iter()
+            .chain(&self.membership_state_commit_refs)
+            .zip(
+                request
+                    .capability_revoke_events
+                    .iter()
+                    .chain(&request.membership_state_events),
+            )
+        {
+            position += 1;
+            if reference.event_id != submission.event.event_id
+                || reference.stream_ref != stream
+                || arkret_wire::StreamRef::from_scope(&submission.event.scope_ref, None)? != stream
+                || reference.stream_position != position
+                || (position == head.stream_position && reference.commit_id != head.commit_id)
+                || !events.insert(&reference.event_id)
+                || !commits.insert(&reference.commit_id)
+            {
+                return Err(invalid());
+            }
         }
         Ok(())
     }
