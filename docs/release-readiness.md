@@ -21,8 +21,8 @@ these gates pass:
 - `cargo check --all-features`
 - `cargo clippy --all-features --all-targets -- -D warnings`
 - `cargo test --all-features`
-- `python tools/check-publish-order.py`
-- `cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked`
+- `cargo xtask check-publish-order`
+- `cargo package --workspace --exclude xtask --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked`
 - `cargo doc --no-deps --all-features --workspace`
 - `cargo deny --config .deny.toml check`
 - `cargo run -p arkret-schema-conformance --example spec_drift_report`

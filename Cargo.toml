@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "xtask",
     "crates/canonical",
     "crates/crypto",
     "crates/deployment-contracts",

@@ -174,8 +174,10 @@
       },
       "working_directory": "arkret-rust-sdk",
       "command": [
-        "python",
-        "tools/lint-type-names.py"
+        "cargo",
+        "xtask",
+        "lint",
+        "types"
       ]
     },
     {
@@ -188,8 +190,12 @@
       },
       "working_directory": "arkret-rust-sdk",
       "command": [
-        "python",
-        "tools/test_type_names.py"
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "xtask",
+        "types::"
       ]
     },
     {
@@ -217,8 +223,12 @@
       },
       "working_directory": "arkret-rust-sdk",
       "command": [
-        "python",
-        "tools/test_check_layering.py"
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "xtask",
+        "graph::"
       ]
     },
     {
@@ -231,8 +241,9 @@
       },
       "working_directory": "arkret-rust-sdk",
       "command": [
-        "python",
-        "tools/check-layering.py"
+        "cargo",
+        "xtask",
+        "check-layering"
       ]
     },
     {
@@ -387,8 +398,10 @@
       },
       "working_directory": "arkret-rust-sdk",
       "command": [
-        "python",
-        "tools/identity_type_audit.py"
+        "cargo",
+        "xtask",
+        "audit",
+        "identity"
       ]
     },
     {
@@ -595,8 +608,9 @@
       },
       "working_directory": "arkret-rust-sdk",
       "command": [
-        "python",
-        "tools/dep_matrix.py",
+        "cargo",
+        "xtask",
+        "dep-matrix",
         "--workspace-root",
         "..",
         "--format",

@@ -282,10 +282,6 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
 
     def test_sdk_structure_time_event_checks_are_shared_with_standalone_ci(self) -> None:
         expected = {
-            "sdk.protocol-type-names": ["tools/lint-type-names.py"],
-            "sdk.protocol-type-names-regression": ["tools/test_type_names.py"],
-            "sdk.layering-regression": ["tools/test_check_layering.py"],
-            "sdk.layering": ["tools/check-layering.py"],
             "sdk.test-layout-regression": ["-m", "unittest", "tools.tests.test_test_layout_gate"],
             "sdk.test-layout": ["tools/test_layout_gate.py"],
             "sdk.time-representations": ["tools/lint-time-representations.py"],
@@ -313,7 +309,11 @@ class CompatibilityGateTests(ManifestFixture, unittest.TestCase):
     def test_sdk_type_and_artifact_checks_share_commands_and_reports_with_ci(self) -> None:
         expected = {
             "sdk.identity-type-regression": ["python", "tools/test_identity_type_audit.py"],
-            "sdk.identity-types": ["python", "tools/identity_type_audit.py"],
+            "sdk.identity-types": ["cargo", "xtask", "audit", "identity"],
+            "sdk.layering": ["cargo", "xtask", "check-layering"],
+            "sdk.layering-regression": ["cargo", "test", "--locked", "-p", "xtask", "graph::"],
+            "sdk.protocol-type-names-regression": ["cargo", "test", "--locked", "-p", "xtask", "types::"],
+            "sdk.protocol-type-names": ["cargo", "xtask", "lint", "types"],
             "sdk.wire-value-regression": ["python", "tools/tests/test_wire_value_audit.py"],
             "sdk.wire-values": ["python", "tools/wire_value_audit.py", "--check"],
             "sdk.deny-unknown-regression": ["python", "-m", "tools.test_deny_unknown_audit"],

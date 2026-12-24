@@ -78,11 +78,11 @@ jobs:
           workspaces: arkret-org/arkret-rust-sdk
       - run: cargo clippy --locked --all-features --all-targets -- -D warnings
       - run: cargo test --locked --all-features
-      - run: python tools/check-publish-order.py
+      - run: cargo xtask check-publish-order
       - name: Verify normalized packages in a fresh Cargo registry
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/sdk-package-${{ github.run_id }}-${{ github.run_attempt }}
-        run: cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked
+        run: cargo package --workspace --exclude xtask --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked
       - name: Package release sources
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/sdk-package-${{ github.run_id }}-${{ github.run_attempt }}

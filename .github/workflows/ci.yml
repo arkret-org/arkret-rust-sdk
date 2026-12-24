@@ -48,7 +48,7 @@ jobs:
         run: |
           python tools/wire_type_ownership_audit.py --workspace-root ..
           python tools/test_kit_production_gate.py --workspace-root ..
-          python tools/dep_matrix.py --workspace-root .. --format text --fail-on-divergence --fail-on-direct-legacy-time --require-repository arkret-rust-sdk
+          cargo xtask dep-matrix --workspace-root .. --format text --fail-on-divergence --fail-on-direct-legacy-time --require-repository arkret-rust-sdk
           python tools/optional_timestamp_audit.py --check
       - name: Guard default arkret dependency surface
         shell: bash
@@ -244,11 +244,11 @@ jobs:
         with:
           toolchain: "1.99"
       - uses: Swatinem/rust-cache@v2
-      - run: python tools/check-publish-order.py
+      - run: cargo xtask check-publish-order
       - name: Verify normalized packages in a fresh Cargo registry
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/sdk-package-${{ github.run_id }}-${{ github.run_attempt }}
-        run: cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked
+        run: cargo package --workspace --exclude xtask --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked
 
   spec-drift:
     name: spec artifact drift report
@@ -315,7 +315,7 @@ jobs:
       - name: Verify all spec-derived SDK surfaces
         working-directory: arkret-rust-sdk
         shell: pwsh
-        run: ./tools/sync-spec.ps1 -ArtifactsDir ${{ github.workspace }}/arkret/spec/v1/artifacts -Check
+        run: cargo xtask codegen --check
       # Cross-checks generated SDK coverage against the live registries in both
       # directions through the explicit conformance crate.
       - name: Run spec_drift_report

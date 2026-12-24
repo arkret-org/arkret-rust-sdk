@@ -77,6 +77,20 @@ cargo check
 cargo test
 ```
 
+## Workspace checks
+
+Run `cargo xtask --help` from this checkout. Use `cargo xtask check-layering`
+for direct edges and per-crate feature closures, `cargo xtask check-publish-order`
+for release order, and `cargo xtask lint types` for public Rust names.
+`cargo xtask dep-matrix` and `cargo xtask audit identity` forward arguments to
+the Python workspace and schema checks.
+
+`cargo xtask codegen --check` uses PowerShell 7 and the current sibling
+`../arkret/spec/v1/artifacts`. The `codegen models` and `codegen http`
+subcommands write their respective generated files. Pass `--output-root DIR`
+to stage them outside the source tree. Run `cargo test --locked -p xtask`
+for the graph and naming regression tests.
+
 ## Guides
 
 - [Quick start](docs/quick-start.md)

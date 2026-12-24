@@ -71,8 +71,8 @@ or its dependency surface changes, regenerate it and update both this file and
 the package-check workflow:
 
 ```sh
-python tools/check-publish-order.py
-python tools/check-publish-order.py --print
+cargo xtask check-publish-order
+cargo xtask check-publish-order --print
 ```
 
 ## Checklist
@@ -89,8 +89,8 @@ cargo check -p arkret --no-default-features --features mls
 cargo check --workspace --all-features
 cargo clippy --all-features --all-targets -- -D warnings
 cargo test --all-features
-python tools/check-publish-order.py
-CARGO_TARGET_DIR="$(mktemp -d)" cargo package --workspace --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked
+cargo xtask check-publish-order
+CARGO_TARGET_DIR="$(mktemp -d)" cargo package --workspace --exclude xtask --exclude arkret-schema-conformance --exclude arkret-test-kit --exclude-lockfile --locked
 cargo doc --no-deps --all-features --workspace
 cargo deny check --config .deny.toml
 cargo audit --deny warnings --ignore RUSTSEC-2026-0124
