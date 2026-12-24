@@ -1013,6 +1013,10 @@
       "schema": "current-state.schema.json#/$defs/object_redaction_value"
     },
     {
+      "rust_type": "crates/models-collaboration/src/events_payloads/generated/redaction_contracts.rs::RedactedEventStubView",
+      "schema": "current-state.schema.json#/$defs/redacted_event_stub_view"
+    },
+    {
       "rust_type": "crates/models-kernel/src/governance/generated/accountability_contracts.rs::AccountabilityProjection",
       "schema": "accountability-grant.schema.json#/$defs/accountability_projection"
     },

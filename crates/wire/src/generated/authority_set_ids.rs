@@ -14,7 +14,7 @@ impl AuthoritySetId {
 
     pub const REALM_ADMISSION_V1: &'static str = "ak.authority_set.realm_admission.v1";
     pub const RECOVERY_IDENTITY_REANCHOR_V1: &'static str =
-        "ak.authority_set.recovery_identity_reanchor.v1";
+        "ak.authority_set.recovery.identity_reanchor.v1";
 
     pub const fn as_str(self) -> &'static str {
         match self {

@@ -362,6 +362,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::ApprovalNonceReused),
         OperationSpecificError::Reason(ReasonCode::ApprovalRequired),
         OperationSpecificError::Reason(ReasonCode::AuthorityRegrantDenied),
+        OperationSpecificError::Reason(ReasonCode::BackupRevisionStale),
         OperationSpecificError::Reason(ReasonCode::CallAlreadyAnswered),
         OperationSpecificError::Code(ErrorCode::ClaimRequired),
         OperationSpecificError::Reason(ReasonCode::DependencyMissing),
@@ -390,6 +391,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
         OperationSpecificError::Reason(ReasonCode::SourceRefsUnverifiable),
         OperationSpecificError::Reason(ReasonCode::SpaceParentCycle),
+        OperationSpecificError::Reason(ReasonCode::RedactionPreserveNotStrictSubset),
+        OperationSpecificError::Reason(ReasonCode::SupersededSeriesLimitExceeded),
         OperationSpecificError::Reason(ReasonCode::TrackDisabled),
         OperationSpecificError::Reason(ReasonCode::UnknownEventKind),
         OperationSpecificError::Reason(ReasonCode::UnsupportedFeature),
@@ -973,6 +976,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::ApprovalRequired),
         OperationSpecificError::Reason(ReasonCode::AuthorityRegrantDenied),
         OperationSpecificError::Reason(ReasonCode::AvatarBlobRefInvalid),
+        OperationSpecificError::Reason(ReasonCode::BackupRevisionStale),
         OperationSpecificError::Reason(ReasonCode::CallAlreadyAnswered),
         OperationSpecificError::Code(ErrorCode::ClaimRequired),
         OperationSpecificError::Reason(ReasonCode::DependencyMissing),
@@ -1003,6 +1007,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::SnapshotCapacityExceeded),
         OperationSpecificError::Reason(ReasonCode::StateEntryLimitExceeded),
         OperationSpecificError::Reason(ReasonCode::SpaceParentCycle),
+        OperationSpecificError::Reason(ReasonCode::RedactionPreserveNotStrictSubset),
+        OperationSpecificError::Reason(ReasonCode::SupersededSeriesLimitExceeded),
         OperationSpecificError::Reason(ReasonCode::TrackDisabled),
         OperationSpecificError::Reason(ReasonCode::UnknownEventKind),
         OperationSpecificError::Reason(ReasonCode::UnsupportedProfilePatchPath),
@@ -1240,9 +1246,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     // ak.self.recovery_policy.resource.get.v1
     &[],
     // ak.self.recovery_session.command.create.v1
-    &[OperationSpecificError::Reason(
-        ReasonCode::RecoveryPolicyMismatch,
-    )],
+    &[
+        OperationSpecificError::Reason(ReasonCode::RecoveryPolicyMismatch),
+        OperationSpecificError::Reason(ReasonCode::RecoveryPublicationAuthorityInvalid),
+    ],
     // ak.self.recovery_session.proof.command.submit.v1
     &[
         OperationSpecificError::Code(ErrorCode::FailedPrecondition),

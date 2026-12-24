@@ -89,6 +89,120 @@ pub struct ActorProfile {
     #[serde(default)]
     #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
     pub updated_at: Option<Timestamp>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_active_state",
+        serialize_with = "serialize_active_state"
+    )]
+    pub state: Option<ActorProfileState>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub state_changed_at: Option<Timestamp>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActorProfileState {
+    Active,
+    Redacted,
+}
+
+fn deserialize_active_state<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<ActorProfileState>, D::Error> {
+    match ActorProfileState::deserialize(deserializer)? {
+        ActorProfileState::Active => Ok(Some(ActorProfileState::Active)),
+        ActorProfileState::Redacted => Err(de::Error::custom(
+            "terminal Actor Profile requires the redacted branch",
+        )),
+    }
+}
+
+fn serialize_active_state<S: serde::Serializer>(
+    value: &Option<ActorProfileState>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    if *value == Some(ActorProfileState::Redacted) {
+        return Err(serde::ser::Error::custom(
+            "terminal Actor Profile requires the redacted branch",
+        ));
+    }
+    value.serialize(serializer)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RedactedProfileState {
+    Redacted,
+}
+
+/// A terminal record cannot be used where a live profile is required.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RedactedActorProfile {
+    pub id: ActorProfileId,
+    pub schema: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub realm_id: Option<RealmId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub actor_id: Option<ActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub principal_id: Option<DidCoreId>,
+    pub actor_kind: ActorKind,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub accountable_principal_ids: Option<Vec<DidCoreId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub created_at: Option<Timestamp>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub updated_by: Option<ActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub updated_at: Option<Timestamp>,
+    pub state: RedactedProfileState,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub state_changed_at: Timestamp,
+}
+
+impl RedactedActorProfile {
+    pub fn validate(&self) -> arkret_wire::Result<()> {
+        if self.schema != ActorProfile::SCHEMA
+            || (self.actor_id.is_some() && self.principal_id.is_some())
+        {
+            return Err(WireError::Protocol("invalid terminal Actor Profile".into()));
+        }
+        check_principals(self.accountable_principal_ids.as_deref())
+    }
 }
 
 impl ActorProfile {
@@ -132,6 +246,8 @@ impl ActorProfile {
             created_at,
             updated_by: None,
             updated_at: None,
+            state: None,
+            state_changed_at: None,
             actor_id: definition.actor_id,
         })
     }
@@ -139,6 +255,11 @@ impl ActorProfile {
     /// Validate the display members every materialized value must satisfy
     /// (`actor-profile.schema.json`).
     pub fn validate_display_members(&self) -> arkret_wire::Result<()> {
+        if self.state == Some(ActorProfileState::Redacted) {
+            return Err(WireError::Protocol(
+                "terminal Actor Profile cannot be active".into(),
+            ));
+        }
         check_principals(self.accountable_principal_ids.as_deref())?;
         validate_profile_owner(
             self.principal_id.as_ref(),
@@ -460,6 +581,27 @@ mod tests {
             "display_name": "Fixture User",
             "created_at": "2026-08-11T00:00:00.000Z"
         })
+    }
+
+    #[test]
+    fn terminal_profile_cannot_be_used_as_a_live_profile() {
+        let mut value = profile_value();
+        value["state"] = json!("active");
+        serde_json::from_value::<super::ActorProfile>(value.clone())
+            .unwrap()
+            .validate_display_members()
+            .unwrap();
+        value["state"] = json!("redacted");
+        value["state_changed_at"] = value["created_at"].clone();
+        assert!(serde_json::from_value::<super::ActorProfile>(value.clone()).is_err());
+        assert!(serde_json::from_value::<super::RedactedActorProfile>(value.clone()).is_err());
+        value.as_object_mut().unwrap().remove("display_name");
+        value.as_object_mut().unwrap().remove("created_at");
+        serde_json::from_value::<super::RedactedActorProfile>(value.clone())
+            .unwrap()
+            .validate()
+            .unwrap();
+        assert!(serde_json::from_value::<AccountMaterializedProfile>(value).is_err());
     }
 
     #[test]

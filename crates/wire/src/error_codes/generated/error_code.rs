@@ -536,6 +536,16 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             501,
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
+        "backup_revision_stale" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::ResyncStateAndRebase,
+        )),
+        "superseded_series_limit_exceeded" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::ResyncStateAndRebase,
+        )),
         "mls_activation_required" => Some((
             ErrorCode::FailedPrecondition,
             409,
@@ -550,6 +560,11 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::AwaitExternalGate,
+        )),
+        "redaction_preserve_not_strict_subset" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::ResyncStateAndRebase,
         )),
         "witness_disagreement" => Some((
             ErrorCode::FailedPrecondition,
@@ -727,6 +742,11 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             crate::RecoveryClass::ReauthenticateOrRecover,
         )),
         "recovery_policy_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
+        "recovery_publication_authority_invalid" => Some((
             ErrorCode::FailedPrecondition,
             409,
             crate::RecoveryClass::FailTerminalNoRetry,

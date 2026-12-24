@@ -1,8 +1,11 @@
 // @generated; do not edit by hand.
 // Generator: tools/generate-closed-models.py
+// Input: schemas/common-ids.schema.json
 // Input: schemas/current-state.schema.json
+// Input: schemas/event-envelope.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/string-profiles.schema.json
+// Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `event-payload.schema.json#/$defs/cross_object_redaction_payload`.
@@ -53,4 +56,27 @@ pub struct ObjectRedactionEntry {
 #[serde(deny_unknown_fields)]
 pub struct ObjectRedactionCurrentValue {
     pub assertions: Vec<ObjectRedactionEntry>,
+}
+
+/// Counterpart: `current-state.schema.json#/$defs/redacted_event_stub_view`.
+/// Unsigned projection at an object_redaction revision. Never an EventEnvelope.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RedactedEventStubView {
+    pub event_id: arkret_wire::EventId,
+    pub kind: arkret_wire::EventKind,
+    pub scope_ref: arkret_wire::ScopeRef,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub actor_id: Option<arkret_wire::ActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+    )]
+    pub created_at: Option<Timestamp>,
+    pub redaction_revision: arkret_wire::CurrentRevision,
 }

@@ -150,6 +150,10 @@ fn revoke_receipt_cannot_hide_pending_effects_or_borrow_another_applet_fence() {
                 .unwrap()
                 .push(json!("ak:widget:unrelated")),
         }
+        if matches!(mutation, "wrong_applet" | "surplus_ref") {
+            assert!(serde_json::from_value::<AppletRevokeResponseBody>(changed).is_err());
+            continue;
+        }
         let parsed: AppletRevokeResponseBody = serde_json::from_value(changed).unwrap();
         assert!(
             parsed

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=406, reserved_not_emitted=5
+// Entries: reason_codes=409, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -275,7 +275,11 @@ pub enum ReasonCode {
     /// accepted StreamCommit on the principal control stream, or `device_generation` does not
     /// equal the active `current_device_generation`. A later StreamCommit on the same stream
     /// does not by itself make the envelope stale. Receivers MUST refuse to use the envelope as
-    /// the primary recovery source. See zh/identity/key-management.md §7.6.
+    /// the primary recovery source. See zh/identity/key-management.md §7.6. For
+    /// ak.key_backup.active_series, a valid previous_series_ids list differing from the complete
+    /// retained superseded inventory at superseded_retention_revision (within 64 entries) also
+    /// fails with zero writes. An authorized device rereads the pointer and signs again without
+    /// erasing another series or re-uploading the replacement.
     BackupRevisionStale,
     /// Sub-reason for conflict when attempting to mutate or delete a key backup that has already
     /// been superseded by a replacement backup. See zh/identity/key-management.md §7.6.
@@ -1444,6 +1448,9 @@ pub enum ReasonCode {
     /// ak.schema.recovery_policy.v1 methods kind union. Producers MUST use one of did_root,
     /// recovery_unlock, device_quorum, or trusted_recovery_service.
     RecoveryProofKindUnknown,
+    /// No executable publication authority rule remains at the recovery session creation cut.
+    /// See zh/identity/key-management.md §8.1.
+    RecoveryPublicationAuthorityInvalid,
     /// A RecoveryTerminalCommit carries a recovery_receipt whose completed_at is later than the
     /// Station's own linearized commit time for commit_recovery_unit. The receipt's completed_at
     /// is the replacement device's authoring time for "completed if every check passes", so it
@@ -1471,6 +1478,8 @@ pub enum ReasonCode {
     /// A redaction preserve path is outside the target caller_preservable_paths set. Reject with
     /// schema_violation before writing.
     RedactionPreserveInvalidPath,
+    /// A subsequent preserve list is not a strict subset of the last effective set. No writes.
+    RedactionPreserveNotStrictSubset,
     /// The reducer projection required by the registered contract cannot be derived uniquely
     /// from `kind`, signed envelope fields, schema-validated payload, and frozen pre-state.
     /// Receiver MUST reject the entire Event; projected writes are reducer output and never
@@ -1757,6 +1766,10 @@ pub enum ReasonCode {
     /// artifacts/schemas/recovery-session.schema.json; completion ownership is defined in
     /// zh/identity/security-transactions.md §2.
     Superseded,
+    /// A valid ak.key_backup.active_series switch would retain more than 64 superseded
+    /// secret_storage series. HTTP 409 failed_precondition, zero writes. Erase at least one
+    /// retained series, reread the pointer and sign again. Reuse the uploaded replacement.
+    SupersededSeriesLimitExceeded,
     /// The presented signing material or identifier is registered in
     /// artifacts/registry/test-material-registry.json as published test material or as a
     /// reserved test identifier, so it MUST NOT be admitted on a formal verification,
@@ -2294,6 +2307,8 @@ impl ReasonCode {
     pub const RECOVERY_PROOF_KIND_NOT_ALLOWED: &'static str = "recovery_proof_kind_not_allowed";
     pub const RECOVERY_PROOF_KIND_UNIMPLEMENTED: &'static str = "recovery_proof_kind_unimplemented";
     pub const RECOVERY_PROOF_KIND_UNKNOWN: &'static str = "recovery_proof_kind_unknown";
+    pub const RECOVERY_PUBLICATION_AUTHORITY_INVALID: &'static str =
+        "recovery_publication_authority_invalid";
     pub const RECOVERY_RECEIPT_COMPLETED_AT_AFTER_COMMIT: &'static str =
         "recovery_receipt_completed_at_after_commit";
     pub const RECOVERY_REQUIRED: &'static str = "recovery_required";
@@ -2301,6 +2316,8 @@ impl ReasonCode {
         "recovery_session_challenge_mismatch";
     pub const RECOVERY_SESSION_NOT_PENDING: &'static str = "recovery_session_not_pending";
     pub const REDACTION_PRESERVE_INVALID_PATH: &'static str = "redaction_preserve_invalid_path";
+    pub const REDACTION_PRESERVE_NOT_STRICT_SUBSET: &'static str =
+        "redaction_preserve_not_strict_subset";
     pub const REDUCER_PROJECTION_FAILED: &'static str = "reducer_projection_failed";
     pub const RELATION_KIND_CONTAINS_DERIVED: &'static str = "relation_kind_contains_derived";
     pub const RELATION_KIND_WATCHES_DERIVED: &'static str = "relation_kind_watches_derived";
@@ -2373,6 +2390,7 @@ impl ReasonCode {
     pub const STREAM_TAIL_MISSING: &'static str = "stream_tail_missing";
     pub const STRUCTURE_DEPTH_EXCEEDED: &'static str = "structure_depth_exceeded";
     pub const SUPERSEDED: &'static str = "superseded";
+    pub const SUPERSEDED_SERIES_LIMIT_EXCEEDED: &'static str = "superseded_series_limit_exceeded";
     pub const TEST_SIGNING_MATERIAL_DENIED: &'static str = "test_signing_material_denied";
     pub const TOKEN_ISSUER_UNAUTHORISED: &'static str = "token_issuer_unauthorised";
     pub const TRACK_DISABLED: &'static str = "track_disabled";
@@ -2769,6 +2787,9 @@ impl ReasonCode {
             Self::RecoveryProofKindNotAllowed => Self::RECOVERY_PROOF_KIND_NOT_ALLOWED,
             Self::RecoveryProofKindUnimplemented => Self::RECOVERY_PROOF_KIND_UNIMPLEMENTED,
             Self::RecoveryProofKindUnknown => Self::RECOVERY_PROOF_KIND_UNKNOWN,
+            Self::RecoveryPublicationAuthorityInvalid => {
+                Self::RECOVERY_PUBLICATION_AUTHORITY_INVALID
+            }
             Self::RecoveryReceiptCompletedAtAfterCommit => {
                 Self::RECOVERY_RECEIPT_COMPLETED_AT_AFTER_COMMIT
             }
@@ -2776,6 +2797,7 @@ impl ReasonCode {
             Self::RecoverySessionChallengeMismatch => Self::RECOVERY_SESSION_CHALLENGE_MISMATCH,
             Self::RecoverySessionNotPending => Self::RECOVERY_SESSION_NOT_PENDING,
             Self::RedactionPreserveInvalidPath => Self::REDACTION_PRESERVE_INVALID_PATH,
+            Self::RedactionPreserveNotStrictSubset => Self::REDACTION_PRESERVE_NOT_STRICT_SUBSET,
             Self::ReducerProjectionFailed => Self::REDUCER_PROJECTION_FAILED,
             Self::RelationKindContainsDerived => Self::RELATION_KIND_CONTAINS_DERIVED,
             Self::RelationKindWatchesDerived => Self::RELATION_KIND_WATCHES_DERIVED,
@@ -2846,6 +2868,7 @@ impl ReasonCode {
             Self::StreamTailMissing => Self::STREAM_TAIL_MISSING,
             Self::StructureDepthExceeded => Self::STRUCTURE_DEPTH_EXCEEDED,
             Self::Superseded => Self::SUPERSEDED,
+            Self::SupersededSeriesLimitExceeded => Self::SUPERSEDED_SERIES_LIMIT_EXCEEDED,
             Self::TestSigningMaterialDenied => Self::TEST_SIGNING_MATERIAL_DENIED,
             Self::TokenIssuerUnauthorised => Self::TOKEN_ISSUER_UNAUTHORISED,
             Self::TrackDisabled => Self::TRACK_DISABLED,
@@ -3249,6 +3272,9 @@ impl ReasonCode {
             Self::RECOVERY_PROOF_KIND_NOT_ALLOWED => Self::RecoveryProofKindNotAllowed,
             Self::RECOVERY_PROOF_KIND_UNIMPLEMENTED => Self::RecoveryProofKindUnimplemented,
             Self::RECOVERY_PROOF_KIND_UNKNOWN => Self::RecoveryProofKindUnknown,
+            Self::RECOVERY_PUBLICATION_AUTHORITY_INVALID => {
+                Self::RecoveryPublicationAuthorityInvalid
+            }
             Self::RECOVERY_RECEIPT_COMPLETED_AT_AFTER_COMMIT => {
                 Self::RecoveryReceiptCompletedAtAfterCommit
             }
@@ -3256,6 +3282,7 @@ impl ReasonCode {
             Self::RECOVERY_SESSION_CHALLENGE_MISMATCH => Self::RecoverySessionChallengeMismatch,
             Self::RECOVERY_SESSION_NOT_PENDING => Self::RecoverySessionNotPending,
             Self::REDACTION_PRESERVE_INVALID_PATH => Self::RedactionPreserveInvalidPath,
+            Self::REDACTION_PRESERVE_NOT_STRICT_SUBSET => Self::RedactionPreserveNotStrictSubset,
             Self::REDUCER_PROJECTION_FAILED => Self::ReducerProjectionFailed,
             Self::RELATION_KIND_CONTAINS_DERIVED => Self::RelationKindContainsDerived,
             Self::RELATION_KIND_WATCHES_DERIVED => Self::RelationKindWatchesDerived,
@@ -3326,6 +3353,7 @@ impl ReasonCode {
             Self::STREAM_TAIL_MISSING => Self::StreamTailMissing,
             Self::STRUCTURE_DEPTH_EXCEEDED => Self::StructureDepthExceeded,
             Self::SUPERSEDED => Self::Superseded,
+            Self::SUPERSEDED_SERIES_LIMIT_EXCEEDED => Self::SupersededSeriesLimitExceeded,
             Self::TEST_SIGNING_MATERIAL_DENIED => Self::TestSigningMaterialDenied,
             Self::TOKEN_ISSUER_UNAUTHORISED => Self::TokenIssuerUnauthorised,
             Self::TRACK_DISABLED => Self::TrackDisabled,
@@ -3646,7 +3674,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BACKUP_REVISION_STALE,
-        applies_to: &["device_recovery", "state_resolution"],
+        applies_to: &["device_recovery", "state_resolution", "event_envelope"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::BACKUP_SUPERSEDED_BY_REPLACEMENT,
@@ -4638,6 +4666,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["schema_validation", "device_recovery"],
     },
     ReasonCodeDescriptor {
+        code: ReasonCode::RECOVERY_PUBLICATION_AUTHORITY_INVALID,
+        applies_to: &["http"],
+    },
+    ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_RECEIPT_COMPLETED_AT_AFTER_COMMIT,
         applies_to: &["recovery_transaction"],
     },
@@ -4656,6 +4688,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::REDACTION_PRESERVE_INVALID_PATH,
         applies_to: &["event_envelope"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::REDACTION_PRESERVE_NOT_STRICT_SUBSET,
+        applies_to: &["event_envelope", "state_resolution"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REDUCER_PROJECTION_FAILED,
@@ -4920,6 +4956,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::SUPERSEDED,
         applies_to: &["device_recovery"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::SUPERSEDED_SERIES_LIMIT_EXCEEDED,
+        applies_to: &["event_envelope", "state_resolution", "device_recovery"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::TEST_SIGNING_MATERIAL_DENIED,

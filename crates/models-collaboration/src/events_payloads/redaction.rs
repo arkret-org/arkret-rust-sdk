@@ -1,25 +1,13 @@
-//! Per-message redaction tombstone wire shape.
-//!
-//! The `arkret` umbrella re-exports these owner-defined helpers at its root.
-//!
-//! Spec `models/strand-and-message.md §9` (Message lifecycle): a redacted
-//! `ak.message.create` keeps its slot and audit metadata (`event_id`,
-//! `created_at`, `sender`, `kind`) while its `content` is cleared and replaced
-//! with a redaction tombstone. The message-level `state` flips to `redacted`
-//! and `redaction_ref` points at the triggering `ak.message.redact` event.
-//!
-//! The server message stream (sync timeline / backfill projection) surfaces the
-//! tombstone instead of either dropping the row or leaking the original body, so
-//! a reader that reloads after a redaction renders a tombstone marker rather
-//! than the plaintext.
+//! Redaction assertions and unsigned projections. Never rewrite signed envelopes.
 
 use arkret_canonical::Timestamp;
 use arkret_models_kernel::exact_current_state::CanonicalEventDot;
+pub use arkret_wire::caller_preservable_paths;
 use arkret_wire::{MessageId, ObjectRef, Result, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use super::message::{ContentBlock, MessageRedactPayload};
+use super::message::MessageRedactPayload;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -40,7 +28,9 @@ struct CrossObjectRedactionPayloadWire {
 impl CrossObjectRedactionPayload {
     /// Reject a Message target: it belongs to `ak.message.redact`.
     pub fn validate(&self) -> Result<()> {
-        if MessageId::new(self.target_ref.as_str()).is_ok() {
+        if !arkret_wire::is_object_ref(self.target_ref.as_str())
+            || MessageId::new(self.target_ref.as_str()).is_ok()
+        {
             return Err(WireError::Protocol(
                 "cross_object_redaction_payload target_ref MUST NOT name a Message".to_owned(),
             ));
@@ -77,20 +67,30 @@ pub enum ObjectRedactionAssertionValue {
     CrossObject(CrossObjectRedactionPayload),
 }
 
-/// Closed caller metadata from target_redaction_policies. No wildcard fallback.
-pub fn caller_preservable_paths(target: &str) -> &'static [&'static str] {
-    match target
-        .split(':')
-        .nth(1)
-        .filter(|_| target.starts_with("ak:"))
-    {
-        Some("event") => &["actor_id", "created_at"],
-        Some("message" | "strand" | "space" | "relation") => {
-            &["created_at", "created_by", "updated_at", "updated_by"]
-        }
-        Some("actor_profile") => &["actor_id", "created_at", "updated_at", "updated_by"],
-        _ => &[],
-    }
+fn extension_path(target: &str, path: &str) -> bool {
+    let key = if target.starts_with("ak:strand:") {
+        path.strip_prefix("metadata.fields.").filter(|k| {
+            !matches!(
+                *k,
+                "stage_reason" | "stage_note" | "stage_explanation" | "stage_comment" | "status"
+            )
+        })
+    } else if target.starts_with("ak:space:") {
+        path.strip_prefix("fields.").filter(|k| *k != "rank")
+    } else {
+        None
+    };
+    key.is_some_and(|k| {
+        k.len() <= 64
+            && !k.starts_with("encrypted_")
+            && k.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+            && k.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    })
+}
+
+fn strict_subset(next: &[String], prior: &[String]) -> bool {
+    next.len() < prior.len() && next.iter().all(|p| prior.binary_search(p).is_ok())
 }
 
 impl ObjectRedactionAssertionValue {
@@ -103,7 +103,9 @@ impl ObjectRedactionAssertionValue {
         let allowed = caller_preservable_paths(self.target_ref());
         if paths.len() > 64
             || paths.windows(2).any(|p| p[0] >= p[1])
-            || paths.iter().any(|p| !allowed.contains(&p.as_str()))
+            || paths
+                .iter()
+                .any(|p| !allowed.contains(&p.as_str()) && !extension_path(self.target_ref(), p))
         {
             return Err(WireError::Protocol(
                 "redaction_preserve_invalid_path".into(),
@@ -133,27 +135,31 @@ impl ObjectRedactionAssertionValue {
 
 impl ObjectRedactionCurrentValue {
     pub fn tighten(&mut self, entry: ObjectRedactionEntry) -> Result<()> {
-        if self.assertions.len() >= 65 {
+        let allowed = caller_preservable_paths(entry.value.target_ref())
+            .iter()
+            .map(|s| s.to_string())
+            .collect::<Vec<_>>();
+        self.tighten_with_allowed(entry, &allowed)
+    }
+
+    /// Pass the verified paths for the subject's committed schema bindings.
+    pub fn tighten_with_allowed(
+        &mut self,
+        entry: ObjectRedactionEntry,
+        allowed: &[String],
+    ) -> Result<()> {
+        let next = entry.value.paths()?;
+        if allowed.len() > 64 || next.iter().any(|p| !allowed.contains(p)) {
             return Err(WireError::Protocol(
-                "redaction assertion limit exceeded".into(),
+                "redaction_preserve_invalid_path".into(),
             ));
         }
-        if !self.assertions.is_empty() {
-            self.validate_for_subject(entry.value.target_ref())?;
-        }
-        let next = entry.value.paths()?;
-        let mut prior = self.assertions.iter();
-        if let Some(first) = prior.next() {
-            let mut effective = first.value.paths()?.to_vec();
-            for row in prior {
-                let paths = row.value.paths()?;
-                effective.retain(|p| paths.binary_search(p).is_ok());
-            }
-            if effective.iter().all(|p| next.binary_search(p).is_ok()) {
-                return Err(WireError::Protocol(
-                    "redaction does not narrow the effective preserve set".into(),
-                ));
-            }
+        if !self.assertions.is_empty()
+            && !strict_subset(next, &self.effective_preserve(entry.value.target_ref())?)
+        {
+            return Err(WireError::Protocol(
+                "redaction_preserve_not_strict_subset".into(),
+            ));
         }
         let index = self
             .assertions
@@ -162,6 +168,29 @@ impl ObjectRedactionCurrentValue {
             .ok_or_else(|| WireError::Protocol("duplicate redaction dot".into()))?;
         self.assertions.insert(index, entry);
         Ok(())
+    }
+
+    /// Project only the surviving metadata, bound to this assertion cut.
+    pub fn event_stub(
+        &self,
+        original: &arkret_wire::Event,
+        redaction_revision: arkret_wire::CurrentRevision,
+    ) -> Result<RedactedEventStubView> {
+        let keep = self.effective_preserve(original.event_id.as_str())?;
+        Ok(RedactedEventStubView {
+            event_id: original.event_id.clone(),
+            kind: original.kind.clone(),
+            scope_ref: original.scope_ref.clone(),
+            actor_id: keep
+                .iter()
+                .any(|key| key == "actor_id")
+                .then(|| original.actor_id.clone()),
+            created_at: keep
+                .iter()
+                .any(|key| key == "created_at")
+                .then_some(original.created_at),
+            redaction_revision,
+        })
     }
 
     /// The intersection is independent of canonical dot order.
@@ -178,9 +207,6 @@ impl ObjectRedactionCurrentValue {
     /// Every assertion redacts exactly `target_ref`, the set is non-empty and
     /// its dots are strictly ascending in canonical string order.
     pub fn validate_for_subject(&self, target_ref: &str) -> Result<()> {
-        for row in &self.assertions {
-            row.value.paths()?;
-        }
         if self.assertions.is_empty() || self.assertions.len() > 65 {
             return Err(WireError::Protocol(
                 "object_redaction assertion count outside 1..=65".to_owned(),
@@ -204,87 +230,137 @@ impl ObjectRedactionCurrentValue {
                 "object_redaction dots are not a canonically sorted set".to_owned(),
             ));
         }
+        let mut chain = self
+            .assertions
+            .iter()
+            .map(|e| e.value.paths())
+            .collect::<Result<Vec<_>>>()?;
+        chain.sort_unstable_by_key(|paths| paths.len());
+        if chain.windows(2).any(|p| !strict_subset(p[0], p[1])) {
+            return Err(WireError::Protocol(
+                "redaction_preserve_not_strict_subset".into(),
+            ));
+        }
         Ok(())
     }
 }
 
-/// Placeholder body for a redacted message tombstone. Mirrors the
-/// erasure / retention placeholder style so renderers can fall back to a
-/// human label when they do not special-case the structured marker.
-pub const REDACTED_MESSAGE_PLACEHOLDER: &str = "[redacted]";
-
-/// Wire field set on a redacted message tombstone marking the row redacted.
-/// Aligns with the Message `state` enum (`active` / `redacted`).
 pub const REDACTED_MESSAGE_STATE: &str = "redacted";
 
-/// Replace a message-create timeline value with its redaction tombstone form.
-///
-/// Preserves audit metadata (`event_id`, `message_id`, `kind`, `created_at`,
-/// `sender`, routing ids) and removes every plaintext / derived surface so the
-/// original body cannot be recovered from the stream. Adds the structured
-/// markers a client folds onto an existing message: `redacted: true`,
-/// `state: "redacted"`, `redacted_at`, and (when known) `redaction_ref`.
+/// Replace an unsigned object or projected state value, never a signed Event.
+/// The event caller adds the assertion row's redaction_revision separately.
+pub fn project_redacted_object(
+    value: &mut Value,
+    target_ref: &str,
+    preserve: &[String],
+    changed_at: &str,
+    event_id: &str,
+) {
+    let Some(obj) = value.as_object_mut() else {
+        return;
+    };
+    let kind = target_ref.split(':').nth(1).unwrap_or_default();
+    let system: &[&str] = match kind {
+        "message" => &[
+            "effective_scope",
+            "strand_id",
+            "revision_root_id",
+            "redaction_event_id",
+        ],
+        "strand" => &[
+            "realm_id",
+            "schema_refs",
+            "stage",
+            "stage_changed_at",
+            "synthesis_revision",
+            "tracks",
+        ],
+        "space" => &["realm_id", "kind", "parent_space_id", "rank", "schema_refs"],
+        "relation" => &[
+            "realm_id",
+            "relation_kind",
+            "effective_scope",
+            "from_ref",
+            "to_ref",
+            "rank",
+        ],
+        "actor_profile" => &[
+            "principal_id",
+            "actor_kind",
+            "realm_id",
+            "accountable_principal_ids",
+        ],
+        "event" => &["event_id", "kind", "scope_ref"],
+        _ => {
+            obj.clear();
+            return;
+        }
+    };
+    let mut fields = Map::new();
+    for path in preserve.iter().filter(|p| extension_path(target_ref, p)) {
+        let mut v: Option<&Value> = None;
+        for (i, key) in path.split('.').enumerate() {
+            v = if i == 0 {
+                obj.get(key)
+            } else {
+                v.and_then(|x| x.get(key))
+            };
+        }
+        if let Some(v) = v {
+            fields.insert(path.rsplit('.').next().unwrap().to_owned(), v.clone());
+        }
+    }
+    obj.retain(|k, _| {
+        system.contains(&k.as_str())
+            || (kind != "event" && matches!(k.as_str(), "schema" | "id" | "state_changed_at"))
+            || (caller_preservable_paths(target_ref).contains(&k.as_str()) && preserve.contains(k))
+    });
+    if kind == "event" {
+        return;
+    }
+    if !fields.is_empty() {
+        if kind == "strand" {
+            obj.insert("metadata".into(), json!({"fields":fields}));
+        } else {
+            obj.insert("fields".into(), Value::Object(fields));
+        }
+    }
+    if let Some(tracks) = obj.get_mut("tracks").and_then(Value::as_object_mut) {
+        tracks.retain(|name, _| matches!(name.as_str(), "discussion" | "synthesis"));
+        for track in tracks.values_mut() {
+            if let Some(t) = track.as_object_mut() {
+                t.retain(|k, _| k == "primary");
+            }
+        }
+    }
+    obj.insert(
+        "state".into(),
+        json!(if matches!(kind, "relation" | "space") {
+            "tombstoned"
+        } else {
+            "redacted"
+        }),
+    );
+    obj.entry("state_changed_at")
+        .or_insert_with(|| json!(changed_at));
+    if kind == "message" && !event_id.is_empty() {
+        obj.entry("redaction_event_id")
+            .or_insert_with(|| json!(event_id));
+    }
+}
+
 pub fn redaction_tombstone_message_value(
     event: &mut Value,
     redacted_at: Timestamp,
     redaction_ref: Option<&str>,
 ) {
-    let Some(object) = event.as_object_mut() else {
-        return;
-    };
-    strip_redaction_derived_fields(object);
-    object.insert("redacted".to_owned(), json!(true));
-    object.insert("state".to_owned(), json!(REDACTED_MESSAGE_STATE));
-    object.insert(
-        "redacted_at".to_owned(),
-        json!(arkret_canonical::format_timestamp_canonical(redacted_at)),
+    project_redacted_object(
+        event,
+        "ak:message:",
+        &[],
+        &arkret_canonical::format_timestamp_canonical(redacted_at),
+        redaction_ref.unwrap_or_default(),
     );
-    if let Some(redaction_ref) = redaction_ref
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-    {
-        object.insert(
-            "redaction_event_id".to_owned(),
-            Value::String(redaction_ref.to_owned()),
-        );
-    }
-    object.insert(
-        "content".to_owned(),
-        serde_json::to_value(ContentBlock::text(REDACTED_MESSAGE_PLACEHOLDER))
-            .expect("typed content block serialization is infallible"),
-    );
-    object.insert("encrypted".to_owned(), json!(false));
-    object.insert("decryption_state".to_owned(), json!("plaintext"));
-}
-
-/// Derived / plaintext-bearing fields that MUST NOT survive a message
-/// redaction tombstone. Reaction / reply / mention surfaces are dropped so the
-/// default view stops exposing them once the target is redacted.
-const REDACTION_DERIVED_FIELD_KEYS: &[&str] = &[
-    "metadata",
-    "encrypted_metadata",
-    "attachments",
-    "blob_refs",
-    "encrypted_content",
-    "media",
-    "mentions",
-    "poll",
-    "preview",
-    "push_snippet",
-    "reaction_summary",
-    "reactions",
-    "relations",
-    "reply_to_id",
-    "search_terms",
-    "search_tokens",
-    "snippet",
-    "thumbnails",
-];
-
-fn strip_redaction_derived_fields(object: &mut Map<String, Value>) {
-    for key in REDACTION_DERIVED_FIELD_KEYS {
-        object.remove(*key);
-    }
 }
 
 #[cfg(test)]
@@ -304,6 +380,95 @@ mod tests {
             arkret_canonical::sha256_bytes(seed),
         );
         format!("{event_id}:0")
+    }
+
+    #[test]
+    fn reject_relisting_even_when_intersection_would_shrink() {
+        let target = message_id(b"strict");
+        let mut state = ObjectRedactionCurrentValue { assertions: vec![] };
+        let entry = |n, paths: &[&str]| {
+            serde_json::from_value(
+                json!({"tag_id":dot(&[n]),"value":{"message_id":target,"preserve":paths}}),
+            )
+            .unwrap()
+        };
+        state
+            .tighten(entry(0, &["created_at", "created_by", "updated_at"]))
+            .unwrap();
+        state
+            .tighten(entry(1, &["created_by", "updated_at"]))
+            .unwrap();
+        let before = serde_json::to_value(&state).unwrap();
+        assert!(
+            matches!(state.tighten(entry(2,&["created_at","updated_at"])),Err(WireError::Protocol(reason)) if reason=="redaction_preserve_not_strict_subset")
+        );
+        assert_eq!(serde_json::to_value(&state).unwrap(), before);
+        state.tighten(entry(3, &["updated_at"])).unwrap();
+        state.tighten(entry(4, &[])).unwrap();
+    }
+
+    #[test]
+    fn maximal_bound_strand_chain_is_order_independent_and_bounded() {
+        let target = message_id(b"bound")
+            .as_str()
+            .replace(":message:", ":strand:");
+        let mut allowed: Vec<_> = caller_preservable_paths(&target)
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        allowed.extend((0..60).map(|i| format!("metadata.fields.f{i:02}{}", "a".repeat(61))));
+        allowed.sort();
+        let mut state = ObjectRedactionCurrentValue { assertions: vec![] };
+        for n in (0..=64).rev() {
+            let entry:ObjectRedactionEntry=serde_json::from_value(json!({"tag_id":dot(&[n as u8]),"value":{"target_ref":target,"reason":"😀".repeat(1024),"preserve":allowed[..n]}})).unwrap();
+            if n == 64 {
+                assert!(state.tighten(entry.clone()).is_err());
+            }
+            state.tighten_with_allowed(entry, &allowed).unwrap();
+            assert_eq!(state.effective_preserve(&target).unwrap(), allowed[..n]);
+        }
+        let row = json!({"selector":{"kind":"object_redaction","target_ref":target},"revision":{"stream_position":9007199254740991u64,"commit_id":format!("ak:stream_commit:{}","A".repeat(44))},"value":state});
+        assert!(arkret_canonical::canonical_json_bytes(&row).unwrap().len() < 451 * 1024);
+    }
+
+    #[test]
+    fn projections_never_merge_old_content_or_invent_attribution() {
+        for kind in [
+            "event",
+            "message",
+            "strand",
+            "space",
+            "relation",
+            "actor_profile",
+        ] {
+            for keep in [vec![], vec!["created_at".to_owned()]] {
+                let target = format!("ak:{kind}:{}", "A".repeat(44));
+                let mut obj = json!({"created_at":"original","updated_by":"actor","content":"secret","payload":{},"display_name":"user","fields":{"x":1},"metadata":{"fields":{"x":2}},"tracks":{"synthesis":{"primary":true,"content":"private"}}});
+                project_redacted_object(&mut obj, &target, &keep, "first", "event");
+                assert_eq!(obj.get("created_at").is_some(), !keep.is_empty());
+                for k in [
+                    "content",
+                    "payload",
+                    "display_name",
+                    "fields",
+                    "metadata",
+                    "updated_by",
+                ] {
+                    assert!(obj.get(k).is_none());
+                }
+                project_redacted_object(&mut obj, &target, &[], "later", "next");
+                assert!(obj.get("created_at").is_none());
+                if kind != "event" {
+                    assert_eq!(obj["state_changed_at"], "first");
+                }
+                if kind == "strand" {
+                    assert_eq!(obj["tracks"], json!({"synthesis":{"primary":true}}));
+                }
+                if kind == "message" {
+                    assert_eq!(obj["redaction_event_id"], "event");
+                }
+            }
+        }
     }
 
     #[test]
@@ -337,7 +502,7 @@ mod tests {
         let mut tags = [dot(b"first redact"), dot(b"second redact")];
         tags.sort();
         let wire = json!({"assertions": [
-            {"tag_id": tags[0], "value": {"message_id": target, "reason": "spam"}},
+            {"tag_id": tags[0], "value": {"message_id": target, "reason": "spam","preserve":["created_at"]}},
             {"tag_id": tags[1], "value": {"message_id": target}},
         ]});
         let value: ObjectRedactionCurrentValue = serde_json::from_value(wire.clone()).unwrap();

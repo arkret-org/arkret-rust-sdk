@@ -141,6 +141,8 @@ impl AppletRevokePlan {
                 .planned_fence_refs
                 .iter()
                 .any(|item| !possible.contains(item))
+            || self.capability_revocations.len() > 64
+            || self.membership_removals.len() > 64
             || self.widget_token_refs.len() > 256
             || self
                 .widget_token_refs
@@ -149,7 +151,7 @@ impl AppletRevokePlan {
             || self
                 .widget_token_refs
                 .iter()
-                .any(|item| !item.starts_with("ak:widget_token:"))
+                .any(|item| item.parse::<arkret_wire::WidgetTokenId>().is_err())
             || (self.revoke_mode == AppletRevokeMode::RevokeRuntimeOnly
                 && !self.widget_token_refs.is_empty())
         {
@@ -183,30 +185,15 @@ pub struct AppletRevokeLocalEffectRef(pub(super) String);
 impl AppletRevokeLocalEffectRef {
     pub fn new(value: impl Into<String>) -> Result<Self> {
         let value = value.into();
-        let Some(rest) = value.strip_prefix("ak:") else {
-            return Err(WireError::Protocol(
-                "Applet revoke local effect ref must start with ak:".to_owned(),
-            ));
-        };
-        let Some((kind, payload)) = rest.split_once(':') else {
-            return Err(WireError::Protocol(
-                "Applet revoke local effect ref must contain a typed payload".to_owned(),
-            ));
-        };
-        let valid_kind = !kind.is_empty()
-            && kind != "event"
-            && kind != "stream_commit"
-            && kind.bytes().enumerate().all(|(index, byte)| {
-                byte.is_ascii_lowercase() || (index > 0 && (byte.is_ascii_digit() || byte == b'_'))
+        let fence = value
+            .strip_prefix("ak:applet_fence:")
+            .and_then(|payload| payload.rsplit_once(':'))
+            .is_some_and(|(event, kind)| {
+                event.parse::<EventId>().is_ok() && matches!(kind, "runtime" | "widget")
             });
-        let valid_payload = !payload.is_empty()
-            && payload.bytes().all(|byte| {
-                byte.is_ascii_alphanumeric()
-                    || matches!(byte, b'.' | b'_' | b'~' | b':' | b'/' | b'-')
-            });
-        if !valid_kind || !valid_payload {
+        if !fence && value.parse::<arkret_wire::WidgetTokenId>().is_err() {
             return Err(WireError::Protocol(
-                "Applet revoke local effect ref must be a non-Event typed resource".to_owned(),
+                "expected an Applet fence or UUIDv7 Widget token".into(),
             ));
         }
         Ok(Self(value))
@@ -254,7 +241,7 @@ impl AppletRevokeRequestBody {
             arkret_wire::EventKind::CapabilityRevoke,
             arkret_wire::EventKind::MemberState,
         ]) {
-            if group.len() > 256
+            if group.len() > 64
                 || (self.revoke_mode == AppletRevokeMode::RevokeWidgetOnly && !group.is_empty())
             {
                 return Err(WireError::Protocol(
@@ -263,10 +250,35 @@ impl AppletRevokeRequestBody {
             }
             for submission in group {
                 submission.validate_initial_admission()?;
-                if submission
-                    .approval_signatures
-                    .as_ref()
-                    .is_some_and(|items| items.len() > 8)
+                let event = &submission.event;
+                if submission.mls_join_keypackage_grant.is_some()
+                    || submission.mls_group_state_material.is_some()
+                    || submission.agent_runtime_key_claim.is_some()
+                    || submission.recovery_policy_approval.is_some()
+                    || submission.request_attestation.is_some()
+                    || submission.device_revoke_approval.is_some()
+                    || submission.request_descriptor.is_some()
+                    || submission.authority_locator_hints.is_some()
+                    || event.actor_id.as_account_id().is_none()
+                    || event.executed_by.is_some()
+                    || event.applet_id.is_some()
+                    || event.external_ref.is_some()
+                    || !event.semantic_refs.is_empty()
+                    || event
+                        .authorization_ref
+                        .as_ref()
+                        .is_some_and(|id| id.as_str().parse::<GrantId>().is_err())
+                    || event
+                        .payload
+                        .get("reason")
+                        .and_then(serde_json::Value::as_str)
+                        != Some(self.reason_code.as_str())
+                    || (kind == arkret_wire::EventKind::MemberState
+                        && event
+                            .payload
+                            .get("membership")
+                            .and_then(serde_json::Value::as_str)
+                            != Some("leave"))
                     || submission.event.kind != kind
                     || submission.event.scope_ref != self.effective_scope
                     || !seen.insert(&submission.event.event_id)
@@ -274,6 +286,29 @@ impl AppletRevokeRequestBody {
                     return Err(WireError::Protocol(
                         "Invalid Applet revoke Event identity".into(),
                     ));
+                }
+                if let Some(votes) = &submission.approval_signatures {
+                    let digest = canonical::canonical_sha256(event)?;
+                    for vote in votes {
+                        vote.validate()?;
+                        let input = &vote.input;
+                        if input.operation
+                            != arkret_wire::ServiceOperationId::SELF_APPLET_COMMAND_REVOKE_V1
+                            || !matches!(&input.approval_target,arkret_wire::ApprovalTarget::Event{event_id} if event_id == &event.event_id)
+                            || !matches!(
+                                input.approval_context,
+                                arkret_wire::ApprovalContext::Grant { .. }
+                                    | arkret_wire::ApprovalContext::RealmGovernance {}
+                            )
+                            || input.request_canonical_digest.as_str() != digest
+                            || input.initiating_actor_id != event.actor_id
+                            || input.realm_id != event.require_realm_id()?
+                        {
+                            return Err(WireError::Protocol(
+                                "approval does not bind this Applet revoke Event".into(),
+                            ));
+                        }
+                    }
                 }
             }
         }
@@ -326,8 +361,8 @@ impl AppletRevokeResponseBody {
             || !matches!(stream, arkret_wire::StreamRef::Realm { .. })
             || self.capability_revoke_commit_refs.len() != request.capability_revoke_events.len()
             || self.membership_state_commit_refs.len() != request.membership_state_events.len()
-            || self.capability_revoke_commit_refs.len() > 256
-            || self.membership_state_commit_refs.len() > 256
+            || self.capability_revoke_commit_refs.len() > 64
+            || self.membership_state_commit_refs.len() > 64
             || self.local_effect_refs.len() > 258
             || self
                 .local_effect_refs

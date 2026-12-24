@@ -210,13 +210,55 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
     use arkret_wire::{AuthoredEvent, Base64UrlString, DidUrl, RealmActorId, StreamCommitId};
 
     let mut pair = original_device_pair();
-    let did = Did::new("did:webvh:zRealmActorFixture:realm.example").unwrap();
+    let key = ed25519_dalek::SigningKey::from_bytes(&[0x72; 32]);
+    let did = Did::new(format!(
+        "did:key:{}",
+        arkret_canonical::ed25519_pubkey_to_did_key_multibase(key.verifying_key().as_bytes())
+    ))
+    .unwrap();
     let device = DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000007").unwrap();
     let method = DidUrl::new(format!("{did}#{device}")).unwrap();
-    let key = ed25519_dalek::SigningKey::from_bytes(&[0x72; 32]);
-    pair.event.actor_id = ActorId::realm(
-        RealmActorId::from_creation(pair.event.require_realm_id().unwrap(), &pair.event.event_id),
+    let realm = pair.event.require_realm_id().unwrap();
+    let reference = |n: u8, control: bool| arkret_wire::CommittedEventRef {
+        event_id: arkret_wire::EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [n; 32]),
+        commit_id: StreamCommitId::from_digest(arkret_canonical::sha256_bytes([n; 32])),
+        stream_ref: if control {
+            arkret_wire::StreamRef::RealmControl {
+                realm_id: realm.clone(),
+            }
+        } else {
+            arkret_wire::StreamRef::Realm {
+                realm_id: realm.clone(),
+            }
+        },
+        stream_position: n.into(),
+    };
+    let admission = arkret_wire::AppletAdmission {
+        applet_id: arkret_wire::AppletId::new("ak:applet:01904100-0000-7000-8000-000000000011")
+            .unwrap(),
+        service_id: arkret_wire::DidCoreId::new("ak:did_core:web:service.example").unwrap(),
+        registration_instance_event_ref: reference(1, false).event_id,
+        registration_commit_ref: reference(1, false),
+        parent_grant_commit_ref: reference(2, false),
+        child_grant_commit_ref: Some(reference(3, false)),
+        actor_role: arkret_wire::AppletAdmissionRole::Bot,
+        actor_create_commit_ref: reference(4, true),
+        manager_commit_ref: reference(5, true),
+        actor_status_commit_ref: reference(6, true),
+        device_authorize_commit_ref: reference(7, true),
+        unique_scope_gateway: false,
+    };
+    pair.event.applet_id = Some(admission.applet_id.clone());
+    pair.event.authorization_ref = Some(
+        arkret_wire::AuthorizationRef::new(
+            arkret_wire::GrantId::from_event_id(&reference(3, false).event_id).to_string(),
+        )
+        .unwrap(),
     );
+    pair.event.actor_id = ActorId::realm(RealmActorId::from_creation(
+        realm,
+        &admission.actor_create_commit_ref.event_id,
+    ));
     pair.event.producer_proof = None;
     let mut authored = AuthoredEvent::finalize_with_digest_suite(
         pair.event,
@@ -232,7 +274,7 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
     pair.event = authored.into_event();
     pair.producer_device_evidence = None;
     let fact = RealmDeviceHistoricalSignerFact {
-        applet_admission: None,
+        applet_admission: Some(admission.clone()),
         ghost_binding: None,
         kind: RealmDeviceHistoricalSignerFactKind::RealmDevice,
         event_id: pair.event.event_id.clone(),
@@ -244,7 +286,7 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
         .unwrap(),
         accepted_at: pair.commit.committed_at,
         device_id: device,
-        authorization_event_id: pair.commit.event_ref.clone(),
+        authorization_event_id: admission.device_authorize_commit_ref.event_id,
         authorized_device_generation: 1,
     };
     pair.commit.event_ref = pair.event.event_id.clone();

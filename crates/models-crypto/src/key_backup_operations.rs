@@ -62,6 +62,24 @@ fn deserialize_retained_series<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Ba
     Ok(ids)
 }
 
+/// Recovery for a refused active-series switch. Neither branch uploads
+/// the replacement again. Unrelated or terminal reasons have no retry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BackupSwitchRecovery {
+    EraseThenReread,
+    Reread,
+}
+
+impl BackupSwitchRecovery {
+    pub fn from_reason(reason: &arkret_wire::ReasonCode) -> Option<Self> {
+        match reason {
+            arkret_wire::ReasonCode::SupersededSeriesLimitExceeded => Some(Self::EraseThenReread),
+            arkret_wire::ReasonCode::BackupRevisionStale => Some(Self::Reread),
+            _ => None,
+        }
+    }
+}
+
 impl BackupActiveSeriesPointer {
     /// Inventory signed after activation. Same-series re-anchoring adds nothing.
     pub fn previous_series_for(&self, next: &BackupSeriesId) -> Option<Vec<BackupSeriesId>> {
@@ -94,6 +112,17 @@ mod active_series_state_tests {
     use serde_json::{Value, json};
 
     use super::BackupActiveSeriesState;
+
+    #[test]
+    fn series_switch_recovery_never_erases_on_stale_or_generic_limits() {
+        use super::BackupSwitchRecovery as Action;
+        use arkret_wire::ReasonCode;
+        assert_eq!(Action::from_reason(&ReasonCode::from_wire("superseded_series_limit_exceeded")), Some(Action::EraseThenReread));
+        assert_eq!(Action::from_reason(&ReasonCode::from_wire("backup_revision_stale")),Some(Action::Reread));
+        for code in ["limit_exceeded", "schema_violation", "unknown"] {
+            assert_eq!(Action::from_reason(&ReasonCode::from_wire(code)),None);
+        }
+    }
 
     fn state() -> Value {
         json!({

@@ -204,7 +204,7 @@ pub enum GrantApprovalThreshold {
 
 impl GrantApprovalThreshold {
     pub fn required_votes(self, eligible_approvers: u64) -> Option<u64> {
-        if eligible_approvers == 0 {
+        if !(1..=8).contains(&eligible_approvers) {
             return None;
         }
         let required = match self {
@@ -238,10 +238,11 @@ impl<'de> Deserialize<'de> for GrantApprovalThreshold {
             Value::String(value) if value == "unanimous" => Ok(Self::Unanimous),
             Value::Number(value) => value
                 .as_u64()
+                .filter(|count| *count <= 8)
                 .and_then(std::num::NonZeroU64::new)
                 .map(Self::Count)
                 .ok_or_else(|| {
-                    serde::de::Error::custom("approval threshold must be a positive integer")
+                    serde::de::Error::custom("approval threshold must be an integer from 1 to 8")
                 }),
             _ => Err(serde::de::Error::custom(
                 "approval threshold must be majority, unanimous or a positive integer",
@@ -605,6 +606,7 @@ pub struct GrantConstraint {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub approval_required: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "deserialize_approval_roster")]
     pub approval_principal_ids: Vec<DidCoreId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -745,3 +747,21 @@ mod tests;
 
 mod constraints;
 pub use constraints::*;
+
+fn deserialize_approval_roster<'de, D: serde::Deserializer<'de>>(
+    de: D,
+) -> std::result::Result<Vec<DidCoreId>, D::Error> {
+    let values = Vec::<DidCoreId>::deserialize(de)?;
+    if !(1..=8).contains(&values.len())
+        || values
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != values.len()
+    {
+        return Err(serde::de::Error::custom(
+            "approval roster requires one to eight distinct principals",
+        ));
+    }
+    Ok(values)
+}

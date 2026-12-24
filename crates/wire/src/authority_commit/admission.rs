@@ -396,7 +396,7 @@ pub struct EventAdmissionSubmission {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_present_approval_signatures"
+        deserialize_with = "deserialize_event_approval_signatures"
     )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Vec<Object>>)))]
     pub approval_signatures: Option<Vec<ApprovalSignature>>,
@@ -463,6 +463,19 @@ where
     D: Deserializer<'de>,
 {
     Vec::<ApprovalSignature>::deserialize(deserializer).map(Some)
+}
+
+fn deserialize_event_approval_signatures<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Option<Vec<ApprovalSignature>>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let votes = Vec::<ApprovalSignature>::deserialize(deserializer)?;
+    if !(1..=16).contains(&votes.len()) {
+        return Err(serde::de::Error::custom("expected 1 to 16 approvals"));
+    }
+    Ok(Some(votes))
 }
 
 impl EventAdmissionSubmission {
@@ -565,9 +578,13 @@ impl EventAdmissionSubmission {
             }
             claim.validate()?;
         }
-        if self.approval_signatures.as_ref().is_some_and(Vec::is_empty) {
+        if self
+            .approval_signatures
+            .as_ref()
+            .is_some_and(|v| !(1..=16).contains(&v.len()))
+        {
             return Err(WireError::Protocol(
-                "approval_signatures must be omitted or non-empty".to_owned(),
+                "approval_signatures must be omitted or have 1 to 16 items".to_owned(),
             ));
         }
         if let Some(hints) = &self.authority_locator_hints {
@@ -970,9 +987,22 @@ impl ApprovalSignature {
     /// signature, historical control, voting qualification, or consumed nonce.
     pub fn validate(&self) -> Result<()> {
         self.input.validate_management_context()?;
-        if !(22..=256).contains(&self.input.nonce.chars().count()) {
+        if self.input.approver_did.as_str().len() > 512
+            || !self.input.approver_did.as_str().is_ascii()
+        {
             return Err(WireError::Protocol(
-                "approval nonce must contain 22..=256 characters".into(),
+                "approval requires an ASCII DID of at most 512 bytes".into(),
+            ));
+        }
+        if !(22..=256).contains(&self.input.nonce.len())
+            || !self
+                .input
+                .nonce
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'~' | b'-'))
+        {
+            return Err(WireError::Protocol(
+                "approval nonce requires 22..=256 unreserved ASCII characters".into(),
             ));
         }
         if self.input.request_canonical_digest.digest_suite()?

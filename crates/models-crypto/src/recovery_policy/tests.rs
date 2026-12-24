@@ -262,3 +262,83 @@ fn recovery_policy_cooldown_must_fit_session_lifetime() {
         );
     }
 }
+
+#[test]
+fn publication_snapshot_matches_canonical_digests_and_drops_only_ineligible_rules() {
+    use arkret_wire::{DeviceId, RealmId};
+
+    use crate::PublicationAuthorityContext;
+    let mut raw = fixtures::policy();
+    let realm = RealmId::new("ak:realm:ARmJMvTcKFyiF-V_8oL4mIoHfnlqERCrcgNBONtY4HQD").unwrap();
+    let basis = StreamCommitId::from_digest([3; 32]);
+    let at: Timestamp = "2026-10-01T00:00:00.000Z".parse().unwrap();
+    let after: Timestamp = "2027-08-01T00:00:00.000Z".parse().unwrap();
+    let a = DeviceId::new("ak:device:0198ff00-0000-7000-8000-00000000000a").unwrap();
+    let b = DeviceId::new("ak:device:0198ff00-0000-7000-8000-00000000000b").unwrap();
+    let devices = [b.clone(), a.clone()]
+        .into_iter()
+        .map(|id| {
+            (
+                id.clone(),
+                DidUrl::new(format!("did:webvh:z6mkfixture:alice.example#{id}")).unwrap(),
+            )
+        })
+        .collect();
+    let root = DidUrl::new("did:webvh:z6mkfixture:alice.example#root").unwrap();
+    let build = |value: &serde_json::Value, time| {
+        let policy = serde_json::from_value(value.clone()).unwrap();
+        PublicationAuthorityContext::at_recovery_cut(
+            &policy,
+            &basis,
+            &realm,
+            time,
+            &[root.clone(), root.clone()],
+            &devices,
+        )
+        .unwrap()
+    };
+    let one = build(&raw, at).unwrap();
+    assert_eq!(
+        one.checked_recovery_digest(&basis).unwrap().as_str(),
+        "sha256:1771dadf5e8cb3164a8491407957a186583f7be61060f27b0e6ca13e7a655782"
+    );
+    assert!(build(&raw, after).is_none());
+    raw["methods"] = json!([
+        {"kind":"trusted_recovery_service","services":[
+            {"service_id":"ak:did_core:web:b.example","audience":"ak:did_core:web:station.example","authorization_verification_method":"did:web:b.example#recovery"},
+            {"service_id":"ak:did_core:web:a.example","audience":"ak:did_core:web:station.example","authorization_verification_method":"did:web:a.example#recovery"}
+        ]},fixtures::recovery_unlock_method(),{"kind":"did_root"},
+        {"kind":"device_quorum","min_device_count":2,"member_ids":[b,a]}
+    ]);
+    let original = build(&raw, at).unwrap();
+    raw["methods"][0]["services"]
+        .as_array_mut()
+        .unwrap()
+        .reverse();
+    raw["methods"].as_array_mut().unwrap().reverse();
+    assert_eq!(build(&raw, at).unwrap(), original);
+    let digest = original.checked_recovery_digest(&basis).unwrap();
+    assert_eq!(
+        digest.as_str(),
+        "sha256:801ae609bce3b548943c24afcec45272f3b6f76d99f1cfa1c548fa0a34eec8d5"
+    );
+    let expired = build(&raw, after).unwrap();
+    assert_eq!(expired.authority_set_policy.authorization_rules.len(), 3);
+    assert_ne!(expired.checked_recovery_digest(&basis).unwrap(), digest);
+    assert!(
+        original
+            .checked_recovery_digest(&StreamCommitId::from_digest([4; 32]))
+            .is_err()
+    );
+    let mut status:RecoveryPolicyStatusView=serde_json::from_value(json!({
+        "account_id":fixtures::account_id(),"active_policy":summary_value(),"evaluated_at":"2026-10-01T00:00:00.000Z",
+        "recovery_policy_ref":{"policy_id":fixtures::POLICY_ID,"policy_revision":1},
+        "current_device_generation":1,"authority_stream_head":{},
+        "publication_authority_context":one,"publication_authority_context_digest":"sha256:1771dadf5e8cb3164a8491407957a186583f7be61060f27b0e6ca13e7a655782"
+    })).unwrap();
+    status.validate_shape().unwrap();
+    status.publication_authority_context_digest = Some(digest);
+    assert!(status.validate_shape().is_err());
+    status.publication_authority_context_digest = None;
+    assert!(status.validate_shape().is_err());
+}

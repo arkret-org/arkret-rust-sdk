@@ -215,15 +215,23 @@ fn full_widget_inventory_and_both_fences_fit_one_receipt() {
         serde_json::from_value(fixture()["preview_plan_digest_kat"]["revoke_plan"].clone())
             .unwrap();
     plan.widget_token_refs = (0..256)
-        .map(|i| format!("ak:widget_token:{i:03}"))
+        .map(|i| format!("ak:widget_token:01904100-0000-7000-8000-{i:012}"))
         .collect();
+    assert!(schema_accepts(&json!(plan)));
+    for invalid in [plan.planned_fence_refs[0].as_str(), "ak:widget_token:001"] {
+        let mut bad = plan.clone();
+        bad.widget_token_refs[0] = invalid.to_owned();
+        assert!(bad.local_effects().is_err());
+        assert!(!schema_accepts(&json!(bad)));
+    }
     let effects = plan.local_effects().unwrap();
     assert_eq!(effects.len(), 258);
     assert!(effects.windows(2).all(|pair| pair[0] < pair[1]));
     let mut receipt = fixture()["receipt"].clone();
     receipt["local_effect_refs"] = json!(effects);
     assert!(receipt_schema_accepts(&receipt));
-    plan.widget_token_refs.push("ak:widget_token:256".into());
+    plan.widget_token_refs
+        .push("ak:widget_token:01904100-0000-7000-8000-000000000256".into());
     assert!(plan.local_effects().is_err());
     assert!(!schema_accepts(&json!(plan)));
 }

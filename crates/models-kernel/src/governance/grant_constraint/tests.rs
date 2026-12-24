@@ -126,6 +126,7 @@ fn executable_approval_threshold_uses_the_eligible_roster() {
     assert_eq!(count.required_votes(1), None);
     assert_eq!(serde_json::to_value(count).unwrap(), serde_json::json!(2));
     for value in [
+        serde_json::json!(9),
         serde_json::json!("quorum"),
         serde_json::json!("custom"),
         serde_json::json!(0),
@@ -145,5 +146,28 @@ fn producer_moderation_cache_hints_are_not_extension_fields() {
     ))
     .unwrap();
     wire["depends_on_moderation_state"] = Value::Bool(false);
+    assert!(serde_json::from_value::<GrantConstraint>(wire).is_err());
+}
+
+#[test]
+fn approval_roster_accepts_eight_distinct_principals_only() {
+    let mut wire = serde_json::to_value(GrantConstraint::new(
+        GrantConstraintKind::AuthorityControl,
+        GrantConstraintEffect::Allow,
+    ))
+    .unwrap();
+    for n in [0, 1, 8, 9] {
+        wire["approval_principal_ids"] = serde_json::json!(
+            (0..n)
+                .map(|i| format!("ak:did_core:web:a{i}.example"))
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            serde_json::from_value::<GrantConstraint>(wire.clone()).is_ok(),
+            matches!(n, 1 | 8)
+        );
+    }
+    wire["approval_principal_ids"] =
+        serde_json::json!(["ak:did_core:web:a.example", "ak:did_core:web:a.example"]);
     assert!(serde_json::from_value::<GrantConstraint>(wire).is_err());
 }

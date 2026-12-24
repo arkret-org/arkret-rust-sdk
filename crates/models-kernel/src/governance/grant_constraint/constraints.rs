@@ -4,6 +4,19 @@ impl GrantConstraint {
     /// Reject grants that would require an approval on an action without
     /// a registered evidence carrier, before persisting the grant.
     pub fn validate_approval_actions(&self, actions: &[String]) -> Result<()> {
+        if self.approval_principal_ids.len() > 8
+            || self
+                .approval_principal_ids
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len()
+                != self.approval_principal_ids.len()
+            || matches!(self.approval_threshold, Some(super::GrantApprovalThreshold::Count(n)) if n.get() > 8)
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "invalid approval principal roster or threshold".into(),
+            ));
+        }
         if self.approval_required != Some(true) {
             return Ok(());
         }

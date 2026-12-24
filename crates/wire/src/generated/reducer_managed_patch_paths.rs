@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/reducer-managed-path-registry.json
-// Entries: objects=4, effective_paths=45, universal_paths=9
+// Entries: objects=4, effective_paths=47, universal_paths=9
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReducerManagedPatchPath {
@@ -79,6 +79,20 @@ pub const REDUCER_MANAGED_PATCH_OBJECTS: &[ReducerManagedPatchObject] = &[
             ReducerManagedPatchPath {
                 path: "schema",
                 basis: "create_locked",
+                reason_code: "patch_path_reducer_managed",
+                owner_kind: "reducer",
+                schema_enforced: None,
+            },
+            ReducerManagedPatchPath {
+                path: "state",
+                basis: "dedicated_event_owned",
+                reason_code: "patch_path_reducer_managed",
+                owner_kind: "reducer",
+                schema_enforced: None,
+            },
+            ReducerManagedPatchPath {
+                path: "state_changed_at",
+                basis: "reducer_derived",
                 reason_code: "patch_path_reducer_managed",
                 owner_kind: "reducer",
                 schema_enforced: None,

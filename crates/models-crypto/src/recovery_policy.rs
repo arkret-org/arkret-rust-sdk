@@ -202,25 +202,47 @@ impl RecoveryPolicySummary {
 // Field declaration order is byte-for-byte the properties order of
 // recovery-policy.schema.json#/$defs/recovery_policy_status_view.
 
+mod publication;
+
 impl RecoveryPolicyStatusView {
     pub fn validate_shape(&self) -> Result<()> {
-        match (&self.active_policy, &self.recovery_policy_ref) {
-            (None, Some(_)) => Err(WireError::Protocol(
-                "recovery policy ref must be absent when no policy is active".to_owned(),
-            )),
-            (Some(summary), reference) => {
-                summary.validate_shape()?;
-                if let Some(reference) = reference
-                    && (reference.policy_id != summary.policy_id
-                        || reference.policy_revision != summary.policy_revision)
-                {
-                    return Err(WireError::Protocol(
-                        "recovery policy ref must match the active policy".to_owned(),
-                    ));
-                }
+        let invalid =
+            || WireError::Protocol("inconsistent recovery policy discovery snapshot".to_owned());
+        let Some(summary) = &self.active_policy else {
+            if self.recovery_policy_ref.is_some()
+                || self.current_device_generation.is_some()
+                || self.publication_authority_context.is_some()
+                || self.publication_authority_context_digest.is_some()
+            {
+                return Err(invalid());
+            }
+            return Ok(());
+        };
+        summary.validate_shape()?;
+        if self.account_id.as_ref() != Some(&summary.account_id)
+            || self.recovery_policy_ref.as_ref().is_none_or(|reference| {
+                reference.policy_id != summary.policy_id
+                    || reference.policy_revision != summary.policy_revision
+            })
+            || self.evaluated_at.is_none()
+            || self.authority_stream_head.is_none()
+            || !self
+                .current_device_generation
+                .is_some_and(|n| (1..=9_007_199_254_740_991).contains(&n))
+        {
+            return Err(invalid());
+        }
+        match (
+            &self.publication_authority_context,
+            &self.publication_authority_context_digest,
+        ) {
+            (Some(context), Some(digest))
+                if context.checked_recovery_digest(&summary.acceptance_basis_ref)? == *digest =>
+            {
                 Ok(())
             }
             (None, None) => Ok(()),
+            _ => Err(invalid()),
         }
     }
 }

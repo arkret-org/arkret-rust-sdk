@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=35, special_forms=15, actions=143, approval_carriers=4, schemas=237,
+// Entries: id_kinds=36, special_forms=15, actions=143, approval_carriers=4, schemas=237,
 // account_data_patterns=23
 
 use serde::{Deserialize, Serialize};
@@ -345,6 +345,13 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
         identity_authority: "producer_signature",
         category: "security",
         wire_form: "ak:transaction:<uuidv7>",
+    },
+    IdKindDescriptor {
+        kind: "widget_token",
+        id_form: "issuer_allocated",
+        identity_authority: "issuer_record",
+        category: "extension",
+        wire_form: "ak:widget_token:<uuidv7>",
     },
 ];
 

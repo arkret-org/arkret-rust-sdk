@@ -173,7 +173,7 @@ pub use http_operation_metadata::{
 };
 pub use ingress_budget::WireBodyClass;
 pub use object_address::*;
-pub use object_ref::is_object_ref;
+pub use object_ref::{caller_preservable_paths, is_object_ref};
 pub use operation_types::*;
 pub use patch::*;
 pub use payload_signer::{PayloadSignature, PayloadSigner};

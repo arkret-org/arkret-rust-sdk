@@ -834,9 +834,14 @@
       "provides": [
         "CrossObjectRedactionPayload",
         "ObjectRedactionEntry",
-        "ObjectRedactionCurrentValue"
+        "ObjectRedactionCurrentValue",
+        "RedactedEventStubView"
       ],
-      "transitive_artifacts": []
+      "transitive_artifacts": [
+        "schemas/common-ids.schema.json",
+        "schemas/event-envelope.schema.json",
+        "schemas/time.schema.json"
+      ]
     },
     {
       "generator": "closed-models",
@@ -1369,6 +1374,8 @@
       ],
       "transitive_artifacts": [
         "schemas/endpoint-auth-bundle.schema.json",
+        "schemas/recovery-authority.schema.json",
+        "schemas/recovery-session.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },

@@ -162,7 +162,7 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
             "updated_by",
             "updated_at",
         ],
-        required: &["tracks", "created_by", "created_at"],
+        required: &["tracks"],
         extensions: false,
     },
     CurrentValueProjection {
@@ -327,7 +327,7 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
             "updated_by",
             "updated_at",
         ],
-        required: &["to_ref", "created_by", "created_at"],
+        required: &["to_ref"],
         extensions: false,
     },
     CurrentValueProjection {
@@ -355,7 +355,7 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
             "updated_by",
             "updated_at",
         ],
-        required: &["kind", "created_by", "created_at"],
+        required: &["kind"],
         extensions: false,
     },
     CurrentValueProjection {
@@ -382,8 +382,10 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
             "created_at",
             "updated_by",
             "updated_at",
+            "state",
+            "state_changed_at",
         ],
-        required: &["actor_kind", "display_name", "created_at"],
+        required: &["actor_kind"],
         extensions: false,
     },
     CurrentValueProjection {

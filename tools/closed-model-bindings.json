@@ -3136,6 +3136,60 @@
               }
             }
           }
+        },
+        {
+          "name": "RedactedEventStubView",
+          "schema": "current-state.schema.json#/$defs/redacted_event_stub_view",
+          "rust": {
+            "signature": "pub struct RedactedEventStubView",
+            "attributes": [
+              "/// Unsigned projection at an object_redaction revision. Never an EventEnvelope.",
+              "#[derive(Clone, Debug, Serialize, Deserialize)]",
+              "#[serde(deny_unknown_fields)]"
+            ],
+            "members": {
+              "event_id": {
+                "name": "event_id",
+                "visibility": "pub",
+                "type": "arkret_wire::EventId",
+                "attributes": []
+              },
+              "kind": {
+                "name": "kind",
+                "visibility": "pub",
+                "type": "arkret_wire::EventKind",
+                "attributes": []
+              },
+              "scope_ref": {
+                "name": "scope_ref",
+                "visibility": "pub",
+                "type": "arkret_wire::ScopeRef",
+                "attributes": []
+              },
+              "actor_id": {
+                "name": "actor_id",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::ActorId>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
+              },
+              "created_at": {
+                "name": "created_at",
+                "visibility": "pub",
+                "type": "Option<Timestamp>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", with = \"arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp\")]"
+                ]
+              },
+              "redaction_revision": {
+                "name": "redaction_revision",
+                "visibility": "pub",
+                "type": "arkret_wire::CurrentRevision",
+                "attributes": []
+              }
+            }
+          }
         }
       ]
     },
@@ -6553,6 +6607,30 @@
                 "name": "authority_stream_head",
                 "visibility": "pub",
                 "type": "Option<RecoveryAuthorityStreamHead>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "current_device_generation": {
+                "name": "current_device_generation",
+                "visibility": "pub",
+                "type": "Option<u64>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "publication_authority_context": {
+                "name": "publication_authority_context",
+                "visibility": "pub",
+                "type": "Option<crate::PublicationAuthorityContext>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                ]
+              },
+              "publication_authority_context_digest": {
+                "name": "publication_authority_context_digest",
+                "visibility": "pub",
+                "type": "Option<Hash>",
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]

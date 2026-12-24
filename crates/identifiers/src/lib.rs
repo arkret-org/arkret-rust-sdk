@@ -30,7 +30,9 @@ mod protocol_clock;
 impl ProtocolTimeToleranceScenarioDescriptor {
     /// Registry-selected tolerance magnitude for this scenario.
     pub fn tolerance_ms(self) -> i64 {
-        if self.direction == ProtocolTimeToleranceDirection::NotAfterCut { return 0; }
+        if self.direction == ProtocolTimeToleranceDirection::NotAfterCut {
+            return 0;
+        }
         protocol_time_tolerance(self.tolerance_id)
             .expect("generated scenario references a generated tolerance")
             .value_ms
@@ -58,9 +60,7 @@ impl ProtocolTimeToleranceScenarioDescriptor {
                         .is_none_or(|min| delta > min || (self.min_inclusive && delta == min))
             }
             ProtocolTimeToleranceDirection::PastOnly => (-limit..=0).contains(&delta),
-            ProtocolTimeToleranceDirection::SymmetricTimestamp => {
-                (-limit..=limit).contains(&delta)
-            }
+            ProtocolTimeToleranceDirection::SymmetricTimestamp => (-limit..=limit).contains(&delta),
         }
     }
 
@@ -740,6 +740,12 @@ id_type!(
                 .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
     }
 );
+
+id_type!(WidgetTokenId, |value: &str| is_strict_typed_id(
+    value,
+    "ak:widget_token:",
+    UUID_VERSION_ISSUER_ALLOCATED
+));
 
 id_type!(SessionGrantId, |value: &str| is_strict_typed_id(
     value,

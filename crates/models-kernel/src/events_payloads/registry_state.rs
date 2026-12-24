@@ -14,9 +14,9 @@ fn invalid(reason: impl Into<String>) -> WireError {
 
 impl PolicyActionDocument {
     pub fn validate(&self) -> Result<()> {
-        if self.min_approver_count == 0 {
+        if !(1..=8).contains(&self.min_approver_count) {
             return Err(invalid(
-                "policy action min_approver_count must be at least 1",
+                "policy action min_approver_count must be between 1 and 8",
             ));
         }
         if !policy_scope_is_valid(&self.policy_scope) {

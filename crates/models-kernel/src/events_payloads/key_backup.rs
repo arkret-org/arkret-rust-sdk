@@ -445,6 +445,8 @@ mod tests {
     fn previous_series_must_be_strictly_sorted() {
         let mut payload = record();
         let id = |n: u64| BackupSeriesId::new(format!("ak:backup_series:01997c77-7ac0-7000-8000-{n:012}")).unwrap();
+        payload.previous_series_ids = (2..67).map(id).collect();
+        assert!(validate_key_backup_active_series_record(&payload).is_err());
         payload.previous_series_ids = vec![id(3),id(2)];
         assert!(validate_key_backup_active_series_record(&payload).is_err());
         payload.previous_series_ids = vec![id(2),id(2)];

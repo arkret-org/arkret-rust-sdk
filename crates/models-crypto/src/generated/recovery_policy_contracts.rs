@@ -4,7 +4,9 @@
 // Input: schemas/call-recording-artifact.schema.json
 // Input: schemas/common-ids.schema.json
 // Input: schemas/endpoint-auth-bundle.schema.json
+// Input: schemas/recovery-authority.schema.json
 // Input: schemas/recovery-policy.schema.json
+// Input: schemas/recovery-session.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -117,6 +119,15 @@ pub struct RecoveryPolicyStatusView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub authority_stream_head: Option<RecoveryAuthorityStreamHead>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub current_device_generation: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub publication_authority_context: Option<crate::PublicationAuthorityContext>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub publication_authority_context_digest: Option<Hash>,
 }
 
 /// Counterpart: `recovery-policy.schema.json#/properties/signature_proof`.
