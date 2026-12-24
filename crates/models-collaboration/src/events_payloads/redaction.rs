@@ -133,6 +133,15 @@ impl ObjectRedactionAssertionValue {
     }
 }
 
+fn validate_row_budget(row: &arkret_wire::CurrentState) -> Result<()> {
+    if arkret_canonical::canonical_json_bytes(row)?.len() > 1_048_576 {
+        return Err(WireError::Protocol(
+            arkret_wire::ReasonCode::STATE_ENTRY_LIMIT_EXCEEDED.into(),
+        ));
+    }
+    Ok(())
+}
+
 impl ObjectRedactionCurrentValue {
     pub fn tighten(&mut self, entry: ObjectRedactionEntry) -> Result<()> {
         let allowed = caller_preservable_paths(entry.value.target_ref())
@@ -234,8 +243,17 @@ impl ObjectRedactionCurrentValue {
                     return Err(invalid());
                 }
                 let _: arkret_wire::StrandId = serde_json::from_value(m["strand_id"].clone())?;
-                let _: arkret_wire::ScopeRef =
+                let scope: arkret_wire::ScopeRef =
                     serde_json::from_value(m["effective_scope"].clone())?;
+                // Every active Message has both creation fields. Unlike edit
+                // attribution, their absence cannot mean "never written".
+                if !matches!(scope, arkret_wire::ScopeRef::Realm { .. })
+                    || ["created_at", "created_by"]
+                        .iter()
+                        .any(|field| keep.iter().any(|p| p == field) && m.get(*field).is_none())
+                {
+                    return Err(invalid());
+                }
                 for field in ["created_by", "updated_by"] {
                     if let Some(actor) = m.get(field) {
                         let _: arkret_wire::ActorId = serde_json::from_value(actor.clone())?;
@@ -263,7 +281,16 @@ impl ObjectRedactionCurrentValue {
             (_, None, None) if arkret_wire::is_object_ref(target) => (),
             _ => return Err(invalid()),
         }
-        Ok(())
+        // Measure the whole row, including explicit empty preserve lists and
+        // the complete attribution, on writes, exact reads and replica installs.
+        let row = arkret_wire::CurrentState::Value {
+            selector: arkret_wire::CurrentSelector::ObjectRedaction {
+                target_ref: target.to_owned(),
+            },
+            revision: revision.clone(),
+            value: serde_json::to_value(self)?,
+        };
+        validate_row_budget(&row)
     }
 
     pub fn validate_realm(&self, realm: &arkret_wire::RealmId) -> Result<()> {
@@ -473,6 +500,29 @@ mod tests {
     }
 
     #[test]
+    fn current_budget_counts_the_envelope_and_accepts_the_exact_limit() {
+        use arkret_wire::{CurrentRevision, CurrentSelector, CurrentState, StreamCommitId};
+        // Isolate byte accounting from the narrower semantic input bounds.
+        let row = |bytes: usize| CurrentState::Value {
+            selector: CurrentSelector::ObjectRedaction {
+                target_ref: message_id(b"budget").to_string(),
+            },
+            revision: CurrentRevision {
+                commit_id: StreamCommitId::from_digest([1; 32]),
+                stream_position: 1,
+            },
+            value: json!({"assertions":[], "redacted_message":{"padding":"a".repeat(bytes)}}),
+        };
+        let overhead = arkret_canonical::canonical_json_bytes(&row(0))
+            .unwrap()
+            .len();
+        validate_row_budget(&row(1_048_576 - overhead)).unwrap();
+        assert!(
+            matches!(validate_row_budget(&row(1_048_577-overhead)), Err(WireError::Protocol(code)) if code == arkret_wire::ReasonCode::STATE_ENTRY_LIMIT_EXCEEDED)
+        );
+    }
+
+    #[test]
     fn snapshot_stubs_follow_the_intersection_and_revision() {
         let message = message_id(b"current");
         let target = message.as_str();
@@ -490,6 +540,25 @@ mod tests {
               "created_by":{"kind":"account","account_id":{"principal_id":"ak:did_core:web:alice.example.com","station_id":"ak:did_core:web:station.example.com"}}}
         })).unwrap();
         state.validate_at_revision(target, &revision).unwrap();
+        for field in ["created_at", "created_by"] {
+            let mut missing = state.clone();
+            missing
+                .redacted_message
+                .as_mut()
+                .unwrap()
+                .as_object_mut()
+                .unwrap()
+                .remove(field);
+            assert!(missing.validate_at_revision(target, &revision).is_err());
+        }
+        let mut invalid_scope = state.clone();
+        invalid_scope.redacted_message.as_mut().unwrap()["effective_scope"]["kind"] =
+            json!("realm_control");
+        assert!(
+            invalid_scope
+                .validate_at_revision(target, &revision)
+                .is_err()
+        );
         assert_eq!(
             arkret_canonical::canonical_json_bytes(state.redacted_message.as_ref().unwrap())
                 .unwrap()
