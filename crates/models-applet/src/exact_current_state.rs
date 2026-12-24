@@ -253,6 +253,7 @@ pub enum ExactCurrentStateSelector {
     AppletRegistration(AppletRegistrationExactCurrentSelector),
     Policy(PolicyExactCurrentSelector),
     CalendarScheduleSource(CalendarScheduleSourceExactSelector),
+    ObjectRedaction(ObjectRedactionSelector),
     MessageRevision(MessageRevisionSelector),
 }
 
@@ -596,6 +597,12 @@ impl ExactCurrentStateSelector {
             | Self::CapabilityGrant(_)
             | Self::CalendarScheduleSource(_)
             | Self::MessageRevision(_) => Ok(()),
+            Self::ObjectRedaction(ObjectRedactionSelector::ObjectRedaction { target_ref }) => {
+                if !arkret_wire::is_object_ref(target_ref) {
+                    return Err(WireError::Protocol("unsupported redaction target".into()));
+                }
+                Ok(())
+            }
         }
     }
 }
@@ -862,4 +869,18 @@ pub struct CurrentMessageRevision {
     pub selector: MessageRevisionSelector,
     pub revision: CurrentRevision,
     pub value: MessageRevisionValue,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ObjectRedactionSelector {
+    ObjectRedaction { target_ref: String },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CurrentObjectRedaction {
+    pub selector: ObjectRedactionSelector,
+    pub revision: CurrentRevision,
+    pub value: arkret_models_collaboration::events_payloads::redaction::ObjectRedactionCurrentValue,
 }

@@ -327,7 +327,7 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
             "updated_by",
             "updated_at",
         ],
-        required: &["to_ref"],
+        required: &["id", "to_ref"],
         extensions: false,
     },
     CurrentValueProjection {

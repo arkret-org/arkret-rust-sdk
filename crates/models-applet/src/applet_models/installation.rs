@@ -288,6 +288,11 @@ impl AppletRevokeRequestBody {
                     ));
                 }
                 if let Some(votes) = &submission.approval_signatures {
+                    if !(1..=16).contains(&votes.len()) {
+                        return Err(WireError::Protocol(
+                            "Applet revoke requires 1 to 16 approvals when present".into(),
+                        ));
+                    }
                     let digest = canonical::canonical_sha256(event)?;
                     for vote in votes {
                         vote.validate()?;

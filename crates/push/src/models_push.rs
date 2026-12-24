@@ -232,15 +232,20 @@ impl<'de> Deserialize<'de> for PushRegistrationId {
 #[serde(deny_unknown_fields)]
 pub struct PushRegisterDeviceIntent {
     pub request_id: arkret_wire::RequestId,
-    pub device_id: DeviceId,
     pub push_gateway_url: String,
     pub push_key: PushKey,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub platform: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub app_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub display_name: Option<String>,
     #[serde(
         default,
         rename = "visible_notification_opted_in",
@@ -252,11 +257,14 @@ pub struct PushRegisterDeviceIntent {
 impl PushRegisterDeviceIntent {
     /// Stable channel shared by the registering device and Station.
     pub fn push_route_id(&self, gateway_id: &DidCoreId) -> WireResult<String> {
-        let bytes = arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1, &serde_json::json!({
-            "destination_gateway_id": gateway_id,
-            "platform": self.platform,
-            "app_id": self.app_id,
-        }))?;
+        let bytes = arkret_wire::native_signing_bytes(
+            arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1,
+            &serde_json::json!({
+                "destination_gateway_id": gateway_id,
+                "platform": self.platform,
+                "app_id": self.app_id,
+            }),
+        )?;
         Ok(format!("gateway:{}", canonical::sha256_hex(&bytes)))
     }
 
@@ -273,12 +281,10 @@ impl PushRegisterDeviceIntent {
         PushRegisterDeviceRequestBody {
             event,
             request_id: self.request_id,
-            device_id: self.device_id,
             push_gateway_url: self.push_gateway_url,
             push_key: self.push_key,
             platform: self.platform,
             app_id: self.app_id,
-            display_name: self.display_name,
             visible_notification_opt_in: self.visible_notification_opt_in,
         }
     }
@@ -287,7 +293,6 @@ impl PushRegisterDeviceIntent {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PushRegisterDeviceRequestBody {
-    pub device_id: DeviceId,
     pub push_gateway_url: String,
     pub push_key: PushKey,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -302,12 +307,6 @@ pub struct PushRegisterDeviceRequestBody {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub app_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub display_name: Option<String>,
     #[serde(
         default,
         rename = "visible_notification_opted_in",
@@ -322,7 +321,7 @@ pub struct PushRegisterDeviceRequestBody {
 fn signed_push_payload(
     event: &arkret_wire::Event,
     digest: Hash,
-    device: Option<&DeviceId>,
+    register: bool,
 ) -> WireResult<u64> {
     use arkret_models_identity::device_push_route::DevicePushRoutePayload;
     let rejected = || {
@@ -345,10 +344,10 @@ fn signed_push_payload(
         || scope.push_route.trim().is_empty()
         || match &payload {
             DevicePushRoutePayload::Active(p) => {
-                device != Some(&p.device_id) || p.registration_intent_digest != digest
+                !register || p.registration_intent_digest != digest
             }
             DevicePushRoutePayload::Revoked(p) => {
-                device.is_some() || p.registration_intent_digest != digest
+                register || p.registration_intent_digest != digest
             }
         }
     {
@@ -362,21 +361,15 @@ fn signed_push_payload(
 }
 impl PushRegisterDeviceRequestBody {
     pub fn expected_response_revision(&self) -> WireResult<u64> {
-        signed_push_payload(
-            &self.event,
-            self.registration_intent_digest()?,
-            Some(&self.device_id),
-        )
+        signed_push_payload(&self.event, self.registration_intent_digest()?, true)
     }
     pub fn intent(&self) -> PushRegisterDeviceIntent {
         PushRegisterDeviceIntent {
             request_id: self.request_id.clone(),
-            device_id: self.device_id.clone(),
             push_gateway_url: self.push_gateway_url.clone(),
             push_key: self.push_key.clone(),
             platform: self.platform.clone(),
             app_id: self.app_id.clone(),
-            display_name: self.display_name.clone(),
             visible_notification_opt_in: self.visible_notification_opt_in,
         }
     }
@@ -485,7 +478,7 @@ pub struct PushUnregisterDeviceRequestBody {
 }
 impl PushUnregisterDeviceRequestBody {
     pub fn validate(&self) -> WireResult<()> {
-        signed_push_payload(&self.event, self.registration_intent_digest()?, None).map(|_| ())
+        signed_push_payload(&self.event, self.registration_intent_digest()?, false).map(|_| ())
     }
     pub fn registration_intent_digest(&self) -> WireResult<Hash> {
         PushUnregisterDeviceIntent {

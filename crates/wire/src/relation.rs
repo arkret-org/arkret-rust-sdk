@@ -430,9 +430,7 @@ where
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RelationStateValue {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub id: Option<RelationId>,
+    pub id: RelationId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub effective_scope: Option<ScopeRef>,
@@ -621,6 +619,36 @@ fn validate_relation_endpoints(
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod relation_instance_tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn current_relation_never_infers_id_from_domain_or_terminal_revision() {
+        let to = "ak:strand:AVEbR6LJe9T0RIh43YEQxR-vov-d4AbPcHIDId501TNw";
+        let from = "ak:strand:ATB8eFsjx2SsBFehta_0LQT_Gm9Fe3YTrFRzNi9_ve_v";
+        let selector = json!({"kind":"relation","primary_conflict_domain":{"domain_kind":"tuple","relation_kind":"references","from_ref":from,"to_ref":to}});
+        let revision =
+            json!({"stream_position":8,"commit_id":crate::StreamCommitId::from_digest([98;32])});
+        for state in ["active", "tombstoned"] {
+            let mut value =
+                json!({"to_ref":to,"state":state,"state_changed_at":"2026-04-26T00:05:00.000Z"});
+            let decode = |value: &Value| {
+                serde_json::from_value::<crate::CurrentState>(
+                    json!({"selector":selector,"revision":revision,"value":value}),
+                )
+            };
+            assert!(decode(&value).is_err());
+            assert!(serde_json::from_value::<RelationStateValue>(value.clone()).is_err());
+            value["id"] = json!(to.replace(":strand:", ":relation:"));
+            assert!(decode(&value).is_ok());
+            assert!(serde_json::from_value::<RelationStateValue>(value).is_ok());
+        }
+    }
 }
 
 include!("generated/relation_contracts.rs");

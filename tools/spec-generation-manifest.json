@@ -840,6 +840,7 @@
       "transitive_artifacts": [
         "schemas/common-ids.schema.json",
         "schemas/event-envelope.schema.json",
+        "schemas/message.schema.json",
         "schemas/time.schema.json"
       ]
     },
@@ -1368,7 +1369,6 @@
         "RecoveryPolicyRef",
         "RecoveryPolicySummary",
         "RecoveryPolicySetPayload",
-        "RecoveryAuthorityStreamHead",
         "RecoveryPolicyStatusView",
         "RecoveryPolicySignatureProof"
       ],
@@ -1376,6 +1376,7 @@
         "schemas/endpoint-auth-bundle.schema.json",
         "schemas/recovery-authority.schema.json",
         "schemas/recovery-session.schema.json",
+        "schemas/stream-commit.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },

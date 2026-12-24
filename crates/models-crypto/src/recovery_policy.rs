@@ -7,7 +7,7 @@
 
 use arkret_canonical::Timestamp;
 use arkret_wire::{
-    AccountId, Base64UrlString, DidUrl, EventId, Hash, PolicyId, Result, SchemaId, StreamCommitId,
+    AccountId, Base64UrlString, DidUrl, Hash, PolicyId, Result, SchemaId, StreamCommitId,
     TrustDomainId, WireError, XExtensionMap,
 };
 pub use arkret_wire::{
@@ -197,14 +197,51 @@ impl RecoveryPolicySummary {
 }
 
 // Field declaration order is byte-for-byte the properties order of
-// recovery-policy.schema.json#/$defs/authority_stream_head.
-
-// Field declaration order is byte-for-byte the properties order of
 // recovery-policy.schema.json#/$defs/recovery_policy_status_view.
 
 mod publication;
 
 impl RecoveryPolicyStatusView {
+    /// Check against independently resolved PCR authority before trusting this view.
+    pub fn validate_for_pcr(
+        &self,
+        account: &AccountId,
+        realm: &arkret_wire::RealmId,
+    ) -> Result<()> {
+        self.validate_shape()?;
+        if self.account_id.as_ref().is_some_and(|a| a != account)
+            || self.authority_stream_head.as_ref().is_some_and(|h| {
+                h.stream_ref
+                    != (arkret_wire::StreamRef::Realm {
+                        realm_id: realm.clone(),
+                    })
+            })
+        {
+            return Err(WireError::Protocol(
+                "recovery checkpoint belongs to another Account or PCR".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Refuse rollback, same-position forks and cross-stream substitution.
+    pub fn check_successor(&self, next: &arkret_wire::CommitStreamHead) -> Result<()> {
+        self.validate_shape()?;
+        let head = self
+            .authority_stream_head
+            .as_ref()
+            .ok_or_else(|| WireError::Protocol("missing recovery checkpoint".into()))?;
+        if next.stream_ref != head.stream_ref
+            || next.stream_position < head.stream_position
+            || (next.stream_position == head.stream_position && next.commit_id != head.commit_id)
+        {
+            return Err(WireError::Protocol(
+                "recovery PCR checkpoint conflict".into(),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate_shape(&self) -> Result<()> {
         let invalid =
             || WireError::Protocol("inconsistent recovery policy discovery snapshot".to_owned());
@@ -225,7 +262,10 @@ impl RecoveryPolicyStatusView {
                     || reference.policy_revision != summary.policy_revision
             })
             || self.evaluated_at.is_none()
-            || self.authority_stream_head.is_none()
+            || !matches!(
+                self.authority_stream_head.as_ref().map(|h| &h.stream_ref),
+                Some(arkret_wire::StreamRef::Realm { .. })
+            )
             || !self
                 .current_device_generation
                 .is_some_and(|n| (1..=9_007_199_254_740_991).contains(&n))
@@ -237,7 +277,12 @@ impl RecoveryPolicyStatusView {
             &self.publication_authority_context_digest,
         ) {
             (Some(context), Some(digest))
-                if context.checked_recovery_digest(&summary.acceptance_basis_ref)? == *digest =>
+                if context.checked_recovery_digest(&summary.acceptance_basis_ref)? == *digest
+                    && self
+                        .authority_stream_head
+                        .as_ref()
+                        .and_then(|h| h.stream_ref.realm_id())
+                        == Some(context.scope_ref.require_realm_id()?) =>
             {
                 Ok(())
             }

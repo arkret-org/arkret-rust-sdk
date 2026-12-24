@@ -1475,8 +1475,9 @@ pub enum ReasonCode {
     RecoverySessionChallengeMismatch,
     /// The recovery session is not in a pending state.
     RecoverySessionNotPending,
-    /// A redaction preserve path is outside the target caller_preservable_paths set. Reject with
-    /// schema_violation before writing.
+    /// Reject a statically ineligible preserve path with 422 schema_violation. A path vetoed by
+    /// the target’s active built-in profile at the committed pre-state instead fails with 409
+    /// failed_precondition. Neither case writes.
     RedactionPreserveInvalidPath,
     /// A subsequent preserve list is not a strict subset of the last effective set. No writes.
     RedactionPreserveNotStrictSubset,

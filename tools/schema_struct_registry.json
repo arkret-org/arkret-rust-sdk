@@ -646,10 +646,6 @@
       "schema": "recovery-policy.schema.json#/$defs/recovery_policy_set_payload"
     },
     {
-      "rust_type": "crates/models-crypto/src/generated/recovery_policy_contracts.rs::RecoveryAuthorityStreamHead",
-      "schema": "recovery-policy.schema.json#/$defs/authority_stream_head"
-    },
-    {
       "rust_type": "crates/models-crypto/src/generated/recovery_policy_contracts.rs::RecoveryPolicyStatusView",
       "schema": "recovery-policy.schema.json#/$defs/recovery_policy_status_view"
     },
@@ -4147,6 +4143,10 @@
       "schema": "current-state.schema.json#/$defs/current_message_revision"
     },
     {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentObjectRedaction",
+      "schema": "current-state.schema.json#/$defs/current_object_redaction"
+    },
+    {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::ProviderDirectoryProof",
       "schema": "mimi-interop.schema.json#/$defs/provider_directory_proof"
     },
@@ -4235,28 +4235,8 @@
       "schema": "security-transaction.schema.json#/$defs/device_revoke_approval_request_body"
     },
     {
-      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorEndpointKey",
-      "schema": "realm-actor.schema.json#/$defs/endpoint_key"
-    },
-    {
-      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorProfile",
-      "schema": "realm-actor.schema.json#/$defs/profile"
-    },
-    {
-      "rust_type": "crates/models-applet/src/applet/realm_actor.rs::RealmActorStateValue",
-      "schema": "current-state.schema.json#/$defs/realm_actor_state_value"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeEnrollmentPackage",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_enrollment_package"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettings",
-      "schema": "event-payload.schema.json#/$defs/realm_settings"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettingsUpdatePayload",
-      "schema": "event-payload.schema.json#/$defs/realm_settings_update_payload"
+      "rust_type": "crates/wire/src/authority_commit/stream.rs::CommitStreamHead",
+      "schema": "stream-commit.schema.json#/$defs/stream_head"
     }
   ],
   "exemptions": [

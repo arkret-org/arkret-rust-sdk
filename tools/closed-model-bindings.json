@@ -3119,12 +3119,7 @@
           "rust": {
             "signature": "pub struct ObjectRedactionCurrentValue",
             "attributes": [
-              "/// Closed value of the `object_redaction` current state",
-              "/// (`current-state.schema.json#/$defs/object_redaction_value`): the",
-              "/// canonically sorted dot set of committed redactions of one subject. Both",
-              "/// writers only add a dot, and the object's own `state` and `redaction_ref`",
-              "/// are never mirrored here.",
-              "#[derive(Clone, Debug, Serialize, Deserialize)]",
+              "#[derive(Clone, Debug, Default, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
@@ -3133,6 +3128,22 @@
                 "visibility": "pub",
                 "type": "Vec<ObjectRedactionEntry>",
                 "attributes": []
+              },
+              "redacted_message": {
+                "name": "redacted_message",
+                "visibility": "pub",
+                "type": "Option<Value>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
+              },
+              "redacted_event_stub": {
+                "name": "redacted_event_stub",
+                "visibility": "pub",
+                "type": "Option<RedactedEventStubView>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
               }
             }
           }
@@ -6525,44 +6536,6 @@
           }
         },
         {
-          "name": "RecoveryAuthorityStreamHead",
-          "schema": "recovery-policy.schema.json#/$defs/authority_stream_head",
-          "rust": {
-            "signature": "pub struct RecoveryAuthorityStreamHead",
-            "attributes": [
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
-              "#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "event_ids": {
-                "name": "event_ids",
-                "visibility": "pub",
-                "type": "arkret_canonical::OptionalField<Vec<EventId>>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"arkret_canonical::OptionalField::is_absent\")]"
-                ]
-              },
-              "source_commit_ref": {
-                "name": "source_commit_ref",
-                "visibility": "pub",
-                "type": "Option<Hash>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "observed_at": {
-                "name": "observed_at",
-                "visibility": "pub",
-                "type": "Option<Timestamp>",
-                "attributes": [
-                  "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::optional_canonical_timestamp\"\n    )]"
-                ]
-              }
-            }
-          }
-        },
-        {
           "name": "RecoveryPolicyStatusView",
           "schema": "recovery-policy.schema.json#/$defs/recovery_policy_status_view",
           "rust": {
@@ -6606,9 +6579,9 @@
               "authority_stream_head": {
                 "name": "authority_stream_head",
                 "visibility": "pub",
-                "type": "Option<RecoveryAuthorityStreamHead>",
+                "type": "Option<arkret_wire::CommitStreamHead>",
                 "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
                 ]
               },
               "current_device_generation": {
@@ -17560,25 +17533,25 @@
       "rust_type": "crates/models-applet/src/applet/realm_actor.rs::RealmActorStateValue",
       "schema": "current-state.schema.json#/$defs/realm_actor_state_value",
       "category": "domain_semantics",
-      "reason": "Realm actor current state binds the profile to its endpoint and authority evidence."
+      "reason": "Realm actor lifecycle projection binds endpoint keys and the owner control generation."
     },
     {
       "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeEnrollmentPackage",
       "schema": "agent-operations.schema.json#/$defs/agent_runtime_enrollment_package",
       "category": "domain_semantics",
-      "reason": "Runtime enrollment combines typed authorization and enrollment evidence for the agent runtime."
+      "reason": "Runtime enrollment binds a verified key claim to its exact candidate proof."
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettings",
       "schema": "event-payload.schema.json#/$defs/realm_settings",
       "category": "domain_semantics",
-      "reason": "Realm settings use domain-specific policy types and validation for committed realm configuration."
+      "reason": "Materialized Realm settings require domain checks on related policy members."
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettingsUpdatePayload",
       "schema": "event-payload.schema.json#/$defs/realm_settings_update_payload",
       "category": "domain_semantics",
-      "reason": "The realm settings update carries the typed realm configuration through event admission."
+      "reason": "Settings admission validates the prior revision and permitted transition together."
     },
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionAddEncryptedPayloadPlaintext",
@@ -21360,6 +21333,12 @@
       "reason": "Exact message reads validate the target identifier and carrier against the requested stream and revision."
     },
     {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentObjectRedaction",
+      "schema": "current-state.schema.json#/$defs/current_object_redaction",
+      "category": "domain_semantics",
+      "reason": "Redaction exact reads bind the subject, assertion set, surviving metadata and revision."
+    },
+    {
       "rust_type": "crates/models-collaboration/src/objects/interop.rs::ProviderDirectoryProof",
       "schema": "mimi-interop.schema.json#/$defs/provider_directory_proof",
       "category": "domain_semantics",
@@ -21444,28 +21423,10 @@
       "reason": "Public field bounds and the revision-preserving empty display override are validated together."
     },
     {
-      "rust_type": "crates/models-applet/src/applet/realm_actor.rs::RealmActorStateValue",
-      "schema": "current-state.schema.json#/$defs/realm_actor_state_value",
+      "rust_type": "crates/wire/src/authority_commit/stream.rs::CommitStreamHead",
+      "schema": "stream-commit.schema.json#/$defs/stream_head",
       "category": "domain_semantics",
-      "reason": "Realm actor lifecycle projection binds endpoint keys and the owner control generation."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeEnrollmentPackage",
-      "schema": "agent-operations.schema.json#/$defs/agent_runtime_enrollment_package",
-      "category": "domain_semantics",
-      "reason": "Runtime enrollment binds a verified key claim to its exact candidate proof."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettings",
-      "schema": "event-payload.schema.json#/$defs/realm_settings",
-      "category": "domain_semantics",
-      "reason": "Materialized Realm settings require domain checks on related policy members."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettingsUpdatePayload",
-      "schema": "event-payload.schema.json#/$defs/realm_settings_update_payload",
-      "category": "domain_semantics",
-      "reason": "Settings admission validates the prior revision and permitted transition together."
+      "reason": "The shared head binds an ordered stream coordinate to its commit and uses the wire JSON-safe position codec."
     }
   ],
   "retained_exemptions": [

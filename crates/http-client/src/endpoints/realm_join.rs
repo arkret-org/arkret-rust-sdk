@@ -122,6 +122,7 @@ impl Client {
         };
         outcome.validate_genesis_producer_fact()?;
         outcome.snapshot.validate_coverage()?;
+        super::events::validate_snapshot_redactions(&outcome.snapshot)?;
         Ok(outcome)
     }
 }

@@ -5,7 +5,6 @@ use super::*;
 #[test]
 fn registration_intent_and_exact_unregistration_are_closed() {
     let mut register = json!({
-        "device_id": "ak:device:01904100-0000-7000-8000-000000000001",
         "push_gateway_url": "https://push.example",
         "push_key": "provider-token",
     });
@@ -15,6 +14,36 @@ fn registration_intent_and_exact_unregistration_are_closed() {
     let intent: PushRegisterDeviceIntent = serde_json::from_value(register.clone()).unwrap();
     let digest = intent.registration_intent_digest().unwrap();
     assert_eq!(digest.as_str(),canonical::canonical_sha256(&json!({"body":register,"operation_id":"ak.edge.push.device_registration.command.register.v1"})).unwrap());
+    assert_eq!(
+        digest.as_str(),
+        "sha256:25334344d097a402359faa0aa99078e5e510cd9db53609efdc2fd9bcd0fa3b46"
+    );
+    for key in [
+        "device_id",
+        "display_name",
+        "platform",
+        "app_id",
+        "visible_notification_opted_in",
+    ] {
+        let mut bad = register.clone();
+        bad[key] = if key == "device_id" {
+            json!("ak:device:01904100-0000-7000-8000-000000000001")
+        } else if key == "display_name" {
+            json!("Alice")
+        } else {
+            serde_json::Value::Null
+        };
+        assert!(serde_json::from_value::<PushRegisterDeviceIntent>(bad).is_err());
+    }
+    let mut tampered = register.clone();
+    tampered["push_key"] = json!("other-provider-token");
+    assert_ne!(
+        digest,
+        serde_json::from_value::<PushRegisterDeviceIntent>(tampered)
+            .unwrap()
+            .registration_intent_digest()
+            .unwrap()
+    );
     register["visible_notification_opted_in"] = json!(false);
     assert_ne!(
         digest,
@@ -26,6 +55,15 @@ fn registration_intent_and_exact_unregistration_are_closed() {
     let mut unregister = json!({"registration_id":"registration_0123456789abcdef"});
     assert!(serde_json::from_value::<PushUnregisterDeviceRequestBody>(unregister.clone()).is_err());
     let body: PushUnregisterDeviceIntent = serde_json::from_value(unregister.clone()).unwrap();
+    let mut changed = unregister.clone();
+    changed["registration_id"] = json!("registration_1123456789abcdef");
+    assert_ne!(
+        body.registration_intent_digest().unwrap(),
+        serde_json::from_value::<PushUnregisterDeviceIntent>(changed)
+            .unwrap()
+            .registration_intent_digest()
+            .unwrap()
+    );
     assert_eq!(serde_json::to_value(body).unwrap(), unregister);
     for field in ["device_id", "app_id", "push_key", "request_id"] {
         unregister[field] = json!("unexpected");

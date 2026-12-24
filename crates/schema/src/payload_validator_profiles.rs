@@ -109,9 +109,76 @@ fn declared_fields(container: &Value, strand: bool) -> Result<std::collections::
     Ok(allowed)
 }
 
+/// A pre-state binding. Only custom IDs are queried from Realm storage.
+pub struct RedactionSchemaBindings<'a> {
+    target: &'a str,
+    custom: std::collections::BTreeSet<String>,
+    calendar: bool,
+}
+
+pub fn redaction_schema_bindings<'a>(
+    target: &'a str,
+    refs: Option<&Value>,
+) -> Result<RedactionSchemaBindings<'a>> {
+    let mut binding = RedactionSchemaBindings {
+        target,
+        custom: Default::default(),
+        calendar: false,
+    };
+    let Some(refs) = refs else { return Ok(binding) };
+    let refs = refs
+        .as_array()
+        .ok_or_else(|| profile_violation("expected schema_refs array"))?;
+    for raw in refs {
+        let id = raw
+            .as_str()
+            .ok_or_else(|| profile_violation("invalid schema_ref"))?;
+        if id == arkret_wire::SchemaId::CALENDAR_EVENT_V1
+            && target.starts_with("ak:strand:")
+            && !binding.calendar
+        {
+            binding.calendar = true;
+        } else if !CurrentSelector::is_schema_definition_id(id)
+            || !binding.custom.insert(id.to_owned())
+        {
+            return Err(profile_violation(
+                "reserved, duplicate or invalid schema_ref",
+            ));
+        }
+    }
+    Ok(binding)
+}
+
+impl RedactionSchemaBindings<'_> {
+    pub fn custom_ids(&self) -> impl Iterator<Item = &str> {
+        self.custom.iter().map(String::as_str)
+    }
+
+    pub fn allowed_paths(&self, documents: &[Value]) -> Result<Vec<String>> {
+        let ids = documents
+            .iter()
+            .filter_map(|doc| doc["$id"].as_str())
+            .collect::<std::collections::BTreeSet<_>>();
+        if ids.len() != documents.len() || !ids.into_iter().eq(self.custom_ids()) {
+            return Err(profile_violation(
+                "schema documents do not match the exact bound IDs",
+            ));
+        }
+        project_allowed_paths(self.target, documents, self.calendar)
+    }
+}
+
 /// The caller resolves the target's exact immutable schema_refs at the pre-write cut.
 /// Documents are original definition values, never Realm defaults or wrappers.
 pub fn redaction_allowed_paths(target_ref: &str, documents: &[Value]) -> Result<Vec<String>> {
+    project_allowed_paths(target_ref, documents, false)
+}
+
+fn project_allowed_paths(
+    target_ref: &str,
+    documents: &[Value],
+    calendar: bool,
+) -> Result<Vec<String>> {
     let mut paths: Vec<String> = arkret_wire::caller_preservable_paths(target_ref)
         .iter()
         .map(|s| (*s).to_owned())
@@ -145,6 +212,9 @@ pub fn redaction_allowed_paths(target_ref: &str, documents: &[Value]) -> Result<
         constraints.push((container, allowed));
     }
     for key in candidates {
+        if calendar && key == "calendar" {
+            continue;
+        }
         if constraints.iter().all(|(container, allowed)| {
             allowed.contains(key)
                 || (container != &&Value::Bool(false)
@@ -173,6 +243,33 @@ mod tests {
     fn custom(tag: &str, fields: Value) -> Value {
         json!({"$schema":JSON_SCHEMA_2020_12_META_SCHEMA_URI,"$id":"ak.schema.test.v1",
             "x_arkret_extension_container":tag,"properties":fields})
+    }
+
+    #[test]
+    fn builtin_schema_is_reserved_and_calendar_veto_is_order_independent() {
+        let id = arkret_wire::SchemaId::CALENDAR_EVENT_V1;
+        let mut doc = custom(
+            "strand_metadata_fields",
+            json!({"calendar":{"preservable_on_redaction":true},"public":{"preservable_on_redaction":true}}),
+        );
+        let target = format!("ak:strand:{}", "A".repeat(44));
+        let custom = doc["$id"].clone();
+        for refs in [json!([id, custom]), json!([custom, id])] {
+            let bindings = redaction_schema_bindings(&target, Some(&refs)).unwrap();
+            assert_eq!(
+                bindings.custom_ids().collect::<Vec<_>>(),
+                vec!["ak.schema.test.v1"]
+            );
+            assert!(bindings.allowed_paths(&[]).is_err());
+            let paths = bindings.allowed_paths(std::slice::from_ref(&doc)).unwrap();
+            assert!(!paths.contains(&"metadata.fields.calendar".to_owned()));
+            assert!(paths.contains(&"metadata.fields.public".to_owned()));
+        }
+        assert!(redaction_schema_bindings("ak:space:", Some(&json!([id]))).is_err());
+        for reserved in arkret_wire::SchemaId::ALL {
+            doc["$id"] = json!(reserved.as_str());
+            assert!(validate_schema_definition_payload(&json!({"value":doc})).is_err());
+        }
     }
 
     #[test]

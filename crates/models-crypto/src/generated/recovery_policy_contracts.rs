@@ -7,6 +7,7 @@
 // Input: schemas/recovery-authority.schema.json
 // Input: schemas/recovery-policy.schema.json
 // Input: schemas/recovery-session.schema.json
+// Input: schemas/stream-commit.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -74,28 +75,6 @@ pub struct RecoveryPolicySetPayload {
     pub recovery_policy_certificate: Option<arkret_wire::RecoveryPolicyCert>,
 }
 
-/// Counterpart: `recovery-policy.schema.json#/$defs/authority_stream_head`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RecoveryAuthorityStreamHead {
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
-    pub event_ids: arkret_canonical::OptionalField<Vec<EventId>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub source_commit_ref: Option<Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
-    )]
-    pub observed_at: Option<Timestamp>,
-}
-
 /// Counterpart: `recovery-policy.schema.json#/$defs/recovery_policy_status_view`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -116,9 +95,12 @@ pub struct RecoveryPolicyStatusView {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub evaluated_at: Option<Timestamp>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub authority_stream_head: Option<RecoveryAuthorityStreamHead>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub authority_stream_head: Option<arkret_wire::CommitStreamHead>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub current_device_generation: Option<u64>,

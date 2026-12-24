@@ -35,6 +35,34 @@ use reqwest::header::CONTENT_TYPE;
 use crate::request::bind;
 use crate::{Client, ClientRequestOptions, Error, Result, reject_path_segment};
 
+/// Wire rows hold raw JSON. Validate the complete projection before either
+/// the normal fetch or peer bootstrap can expose a snapshot to a consumer.
+pub(super) fn validate_snapshot_redactions(snapshot: &RealmStateSnapshot) -> Result<()> {
+    validate_redaction_rows(&snapshot.realm_id, &snapshot.current_state_entries)
+}
+
+fn validate_redaction_rows(
+    realm: &arkret_wire::RealmId,
+    rows: &[arkret_wire::CurrentState],
+) -> Result<()> {
+    use arkret_models_collaboration::events_payloads::redaction::ObjectRedactionCurrentValue;
+    for row in rows {
+        let arkret_wire::CurrentState::Value {
+            selector: arkret_wire::CurrentSelector::ObjectRedaction { target_ref },
+            revision,
+            value,
+        } = row
+        else {
+            continue;
+        };
+        let current: ObjectRedactionCurrentValue = serde_json::from_value(value.clone())
+            .map_err(|error| Error::Protocol(format!("invalid snapshot redaction: {error}")))?;
+        current.validate_at_revision(target_ref, revision)?;
+        current.validate_realm(realm)?;
+    }
+    Ok(())
+}
+
 /// Largest page one stream tail read may request (`stream_scan_request_body.limit`).
 pub const STREAM_SCAN_MAX_LIMIT: u16 = 1000;
 
@@ -451,19 +479,7 @@ impl Client {
             )
             .await?;
         let snapshot = self.collect_snapshot(first).await?;
-        if snapshot.current_state_entries.iter().any(|entry| {
-            matches!(
-                entry,
-                arkret_wire::CurrentState::Value {
-                    selector: arkret_wire::CurrentSelector::Sidecar { .. },
-                    ..
-                }
-            )
-        }) {
-            snapshot.validate_coverage()?;
-        } else {
-            snapshot.validate_coverage()?;
-        }
+        snapshot.validate_coverage()?;
         if Some(&snapshot.realm_id) != stream_ref.realm_id()
             || !snapshot
                 .visible_stream_heads
@@ -553,7 +569,9 @@ impl Client {
             let page: arkret_wire::SnapshotPage = self.send_json(request).await?;
             assembly.push(page)?;
         }
-        Ok(assembly.finish()?)
+        let snapshot = assembly.finish()?;
+        validate_snapshot_redactions(&snapshot)?;
+        Ok(snapshot)
     }
 
     fn realm_state_snapshot_by_ref_request(
@@ -717,6 +735,48 @@ mod tests {
 
     fn realm(seed: u8) -> RealmId {
         RealmId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [seed; 32]))
+    }
+
+    #[test]
+    fn snapshot_redactions_bind_subject_revision_and_realm() {
+        use serde_json::json;
+        let target = EventId::from_digest(DigestSuite::Sha256, [11; 32]);
+        let source = EventId::from_digest(DigestSuite::Sha256, [12; 32]);
+        let revision = arkret_wire::CurrentRevision {
+            commit_id: arkret_wire::StreamCommitId::from_digest([13; 32]),
+            stream_position: 7,
+        };
+        let value = json!({
+          "assertions":[{"tag_id":format!("{source}:0"),"value":{"target_ref":target}}],
+          "redacted_event_stub":{"event_id":target,"kind":"ak.message.create",
+            "scope_ref":{"kind":"realm","realm_id":realm(14)},"redaction_revision":revision}
+        });
+        let check = |value, realm_id| {
+            validate_redaction_rows(
+                &realm_id,
+                &[arkret_wire::CurrentState::Value {
+                    selector: arkret_wire::CurrentSelector::ObjectRedaction {
+                        target_ref: target.to_string(),
+                    },
+                    revision: revision.clone(),
+                    value,
+                }],
+            )
+        };
+        check(value.clone(), realm(14)).unwrap();
+        assert!(check(value.clone(), realm(15)).is_err());
+        let mut wrong = value.clone();
+        wrong["redacted_event_stub"]["redaction_revision"]["stream_position"] = json!(6);
+        assert!(check(wrong, realm(14)).is_err());
+        let mut leak = value.clone();
+        leak["redacted_event_stub"]["payload"] = json!({});
+        assert!(check(leak, realm(14)).is_err());
+        let mut missing = value;
+        missing
+            .as_object_mut()
+            .unwrap()
+            .remove("redacted_event_stub");
+        assert!(check(missing, realm(14)).is_err());
     }
 
     #[test]

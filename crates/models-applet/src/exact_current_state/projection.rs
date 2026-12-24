@@ -200,6 +200,7 @@ pub enum ExactCurrentState {
     AppletRegistration(CurrentAppletRegistration),
     Policy(CurrentPolicy),
     CalendarScheduleSource(CurrentCalendarScheduleSource),
+    ObjectRedaction(CurrentObjectRedaction),
     MessageRevision(CurrentMessageRevision),
 }
 
@@ -237,6 +238,7 @@ impl ExactCurrentState {
             Self::Policy(entry) => &entry.revision,
             Self::CalendarScheduleSource(entry) => &entry.revision,
             Self::MessageRevision(entry) => &entry.revision,
+            Self::ObjectRedaction(entry) => &entry.revision,
         })
     }
 
@@ -262,6 +264,13 @@ impl ExactCurrentState {
         }
         if let (Self::Policy(entry), ExactCurrentStateSelector::Policy(selector)) =
             (self, requested)
+        {
+            return &entry.selector == selector;
+        }
+        if let (
+            Self::ObjectRedaction(entry),
+            ExactCurrentStateSelector::ObjectRedaction(selector),
+        ) = (self, requested)
         {
             return &entry.selector == selector;
         }
@@ -336,6 +345,13 @@ impl ExactCurrentState {
                 Ok(())
             }
             Self::ActorProfileRealmOverride(entry) => entry.validate(),
+            Self::ObjectRedaction(entry) => {
+                let ObjectRedactionSelector::ObjectRedaction { target_ref } = &entry.selector;
+                entry
+                    .value
+                    .validate_at_revision(target_ref, &entry.revision)?;
+                entry.value.validate_realm(realm_id)
+            }
             Self::MemberJoinOrigin(_) | Self::StrandWatch(_) | Self::MessageRevision(_) => Ok(()),
             Self::Sidecar(entry) => {
                 if &entry.realm_id != realm_id

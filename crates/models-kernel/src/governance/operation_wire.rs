@@ -180,14 +180,15 @@ pub struct ManagementReviewRequirement {
 }
 impl ManagementReviewRequirement {
     pub fn validate(&self) -> Result<()> {
-        if self.min_approver_count == 0
-            || self.min_approver_count as usize > self.approver_actor_ids.len()
+        let mut principals = std::collections::BTreeSet::new();
+        if !(1..=8).contains(&self.approver_actor_ids.len())
+            || !(1..=self.approver_actor_ids.len() as u64).contains(&self.min_approver_count)
             || !(1_000..=86_400_000).contains(&self.max_age_ms)
-            || self
-                .approver_actor_ids
-                .iter()
-                .enumerate()
-                .any(|(i, v)| self.approver_actor_ids[..i].contains(v))
+            || self.approver_actor_ids.iter().any(|actor| {
+                actor
+                    .signing_principal_id()
+                    .is_none_or(|id| !principals.insert(id))
+            })
         {
             return Err(WireError::Protocol(
                 "invalid management review requirement".into(),
@@ -847,3 +848,32 @@ mod policy_set_state_tests {
 }
 
 include!("generated/operation_wire_contracts.rs");
+
+#[cfg(test)]
+mod approval_capacity_tests {
+    use super::*;
+    #[test]
+    fn management_review_caps_distinct_principals_and_threshold() {
+        let actor = |i: u8, j: u8| {
+            serde_json::from_value::<ActorId>(serde_json::json!({
+            "kind":"account","account_id":{"principal_id":format!("ak:did_core:web:p{i}.example"),"station_id":format!("ak:did_core:web:s{j}.example")}
+        })).unwrap()
+        };
+        let mut req = ManagementReviewRequirement {
+            approver_actor_ids: (0..8).map(|i| actor(i, 0)).collect(),
+            min_approver_count: 8,
+            max_age_ms: 1000,
+        };
+        req.validate().unwrap();
+        req.min_approver_count = 9;
+        assert!(req.validate().is_err());
+        req.min_approver_count = 8;
+        req.approver_actor_ids.push(actor(8, 0));
+        assert!(req.validate().is_err());
+        req.approver_actor_ids.pop();
+        req.approver_actor_ids[7] = actor(0, 1);
+        assert!(req.validate().is_err());
+        req.approver_actor_ids.pop();
+        assert!(req.validate().is_err());
+    }
+}

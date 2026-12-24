@@ -4,6 +4,7 @@
 // Input: schemas/current-state.schema.json
 // Input: schemas/event-envelope.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/message.schema.json
 // Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
@@ -47,15 +48,22 @@ pub struct ObjectRedactionEntry {
 }
 
 /// Counterpart: `current-state.schema.json#/$defs/object_redaction_value`.
-/// Closed value of the `object_redaction` current state
-/// (`current-state.schema.json#/$defs/object_redaction_value`): the
-/// canonically sorted dot set of committed redactions of one subject. Both
-/// writers only add a dot, and the object's own `state` and `redaction_ref`
-/// are never mirrored here.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ObjectRedactionCurrentValue {
     pub assertions: Vec<ObjectRedactionEntry>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub redacted_message: Option<Value>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub redacted_event_stub: Option<RedactedEventStubView>,
 }
 
 /// Counterpart: `current-state.schema.json#/$defs/redacted_event_stub_view`.

@@ -232,16 +232,20 @@ fn active_outcome_absent_policy_forbids_a_policy_ref() {
 }
 
 #[test]
-fn authority_stream_head_is_closed_and_fully_optional() {
-    let value = json!({});
-    let parsed: RecoveryAuthorityStreamHead =
-        serde_json::from_value(value.clone()).expect("closed head");
-    assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
-
-    assert!(
-        serde_json::from_value::<RecoveryAuthorityStreamHead>(json!({"security_frontier": []}))
+fn authority_stream_head_rejects_empty_and_legacy_wrappers() {
+    for value in [
+        json!({}),
+        json!({"event_ids":[]}),
+        json!({"source_commit_ref":"sha256:old"}),
+        serde_json::Value::Null,
+    ] {
+        assert!(
+            serde_json::from_value::<RecoveryPolicyStatusView>(
+                json!({"active_policy":null,"authority_stream_head":value})
+            )
             .is_err()
-    );
+        );
+    }
 }
 
 #[test]
@@ -333,10 +337,25 @@ fn publication_snapshot_matches_canonical_digests_and_drops_only_ineligible_rule
     let mut status:RecoveryPolicyStatusView=serde_json::from_value(json!({
         "account_id":fixtures::account_id(),"active_policy":summary_value(),"evaluated_at":"2026-10-01T00:00:00.000Z",
         "recovery_policy_ref":{"policy_id":fixtures::POLICY_ID,"policy_revision":1},
-        "current_device_generation":1,"authority_stream_head":{},
+        "current_device_generation":1,"authority_stream_head":{"stream_ref":{"kind":"realm","realm_id":realm},"stream_position":7,"commit_id":basis},
         "publication_authority_context":one,"publication_authority_context_digest":"sha256:1771dadf5e8cb3164a8491407957a186583f7be61060f27b0e6ca13e7a655782"
     })).unwrap();
-    status.validate_shape().unwrap();
+    status
+        .validate_for_pcr(&status.account_id.clone().unwrap(), &realm)
+        .unwrap();
+    let mut next = status.authority_stream_head.clone().unwrap();
+    status.check_successor(&next).unwrap();
+    next.stream_position -= 1;
+    assert!(status.check_successor(&next).is_err());
+    next.stream_position += 1;
+    next.commit_id = StreamCommitId::from_digest([6; 32]);
+    assert!(status.check_successor(&next).is_err());
+    next.stream_ref = arkret_wire::StreamRef::RealmControl {
+        realm_id: realm.clone(),
+    };
+    let mut wrong = status.clone();
+    wrong.authority_stream_head = Some(next);
+    assert!(wrong.validate_shape().is_err());
     status.publication_authority_context_digest = Some(digest);
     assert!(status.validate_shape().is_err());
     status.publication_authority_context_digest = None;

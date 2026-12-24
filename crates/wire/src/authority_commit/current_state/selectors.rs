@@ -4,19 +4,23 @@ impl CurrentSelector {
     /// The open, versioned subject grammar shared by schema definitions and selectors.
     #[must_use]
     pub fn is_schema_definition_id(id: &str) -> bool {
-        id.strip_prefix("ak.schema.")
-            .and_then(|name| name.rsplit_once(".v"))
-            .is_some_and(|(name, version)| {
-                !name.is_empty()
-                    && name.split('.').all(|segment| {
-                        !segment.is_empty()
-                            && segment.bytes().all(|byte| {
-                                byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'
-                            })
-                    })
-                    && !version.is_empty()
-                    && version.bytes().all(|byte| byte.is_ascii_digit())
-            })
+        crate::SchemaId::from_wire(id).is_none()
+            && id
+                .strip_prefix("ak.schema.")
+                .and_then(|name| name.rsplit_once(".v"))
+                .is_some_and(|(name, version)| {
+                    !name.is_empty()
+                        && name.split('.').all(|segment| {
+                            !segment.is_empty()
+                                && segment.bytes().all(|byte| {
+                                    byte.is_ascii_lowercase()
+                                        || byte.is_ascii_digit()
+                                        || byte == b'_'
+                                })
+                        })
+                        && !version.is_empty()
+                        && version.bytes().all(|byte| byte.is_ascii_digit())
+                })
     }
 }
 
@@ -505,7 +509,7 @@ pub struct MlsGroupValue {
 /// `value` against the selector's family (for example `message_reactions`
 /// through `arkret_models_collaboration::events_payloads::reaction`).
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged, deny_unknown_fields)]
 #[cfg_attr(
     feature = "openapi",
@@ -517,6 +521,48 @@ pub enum CurrentState {
         revision: CurrentRevision,
         value: Value,
     },
+}
+
+impl<'de> Deserialize<'de> for CurrentState {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        /// Closed row common to the selector branches of `current-state.schema.json`.
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Row {
+            selector: CurrentSelector,
+            revision: CurrentRevision,
+            value: Value,
+        }
+        let Row {
+            selector,
+            revision,
+            value,
+        } = Row::deserialize(deserializer)?;
+        selector
+            .validate_instance_id(&value)
+            .map_err(serde::de::Error::custom)?;
+        Ok(Self::Value {
+            selector,
+            revision,
+            value,
+        })
+    }
+}
+
+impl CurrentSelector {
+    fn validate_instance_id(&self, value: &Value) -> Result<()> {
+        if matches!(self, Self::Relation { .. })
+            && !value
+                .get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|s| crate::RelationId::new(s).is_ok())
+        {
+            return Err(WireError::Protocol(
+                "schema_violation: relation current requires its creation-derived id".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 impl CurrentState {
@@ -595,6 +641,7 @@ impl CurrentSelector {
         value: &Value,
         materialize: bool,
     ) -> Result<Value> {
+        self.validate_instance_id(value)?;
         let selector = serde_json::to_value(self)?;
         let kind = selector
             .get("kind")

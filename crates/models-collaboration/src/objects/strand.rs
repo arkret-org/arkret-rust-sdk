@@ -576,9 +576,12 @@ impl Strand {
                     "strand schema_refs must be omitted rather than empty".to_owned(),
                 ));
             }
-            if refs.iter().any(|value| value == SchemaId::STRAND_V1) {
+            if refs.iter().any(|value| {
+                value != SchemaId::CALENDAR_EVENT_V1
+                    && !arkret_wire::CurrentSelector::is_schema_definition_id(value)
+            }) {
                 return Err(WireError::Protocol(
-                    "strand schema_refs must not list the container self-schema".to_owned(),
+                    "invalid or reserved strand schema_ref".to_owned(),
                 ));
             }
             let unique = refs.iter().collect::<BTreeSet<_>>().len();
@@ -587,6 +590,18 @@ impl Strand {
                     "strand schema_refs must not contain duplicates".to_owned(),
                 ));
             }
+        }
+        if self.state == Some(ObjectState::Redacted) {
+            if self.encrypted_metadata.is_some()
+                || self
+                    .metadata_fields()
+                    .is_some_and(|fields| fields.contains_key("calendar"))
+            {
+                return Err(WireError::Protocol(
+                    "redacted Strand retains calendar or encrypted metadata".into(),
+                ));
+            }
+            return Ok(());
         }
         let Some(fields) = self.metadata_fields() else {
             // No plaintext metadata object: the co-presence half is not
@@ -829,5 +844,45 @@ mod metadata_scope_tests {
         let ordinary = json!({"fields":{"jira_status":"stage_note","data_type":"text"}});
         let metadata: MessageMetadata = serde_json::from_value(ordinary.clone()).unwrap();
         assert_eq!(serde_json::to_value(metadata).unwrap(), ordinary);
+    }
+}
+
+#[cfg(test)]
+mod profile_erasure_tests {
+    use super::*;
+
+    #[test]
+    fn calendar_reference_survives_erasure_without_its_schedule() {
+        let actor: ActorId=serde_json::from_value(serde_json::json!({
+            "kind":"account","account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:station.example"}
+        })).unwrap();
+        let mut strand = Strand::new_create(
+            "ak:realm:ATB8eFsjx2SsBFehta_0LQT_Gm9Fe3YTrFRzNi9_ve_v"
+                .parse()
+                .unwrap(),
+            "Title",
+            actor,
+        );
+        strand.schema_refs = Some(vec![
+            SchemaId::CALENDAR_EVENT_V1.into(),
+            "ak.schema.test_custom.v1".into(),
+        ]);
+        strand.metadata = Some(StrandMetadata::default());
+        strand
+            .metadata
+            .as_mut()
+            .unwrap()
+            .fields
+            .insert("label".into(), Value::Bool(true));
+        assert!(strand.validate_profile_activation().is_err());
+        strand.state = Some(ObjectState::Redacted);
+        strand.validate_profile_activation().unwrap();
+        strand
+            .metadata
+            .as_mut()
+            .unwrap()
+            .fields
+            .insert("calendar".into(), Value::Bool(true));
+        assert!(strand.validate_profile_activation().is_err());
     }
 }

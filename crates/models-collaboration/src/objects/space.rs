@@ -228,6 +228,15 @@ impl Space {
     }
 
     pub fn validate(&self) -> Result<()> {
+        if self
+            .schema_refs
+            .iter()
+            .any(|id| !arkret_wire::CurrentSelector::is_schema_definition_id(id))
+        {
+            return Err(WireError::Protocol(
+                "invalid or reserved space schema_ref".into(),
+            ));
+        }
         if self.kind.trim().is_empty() {
             return Err(WireError::Protocol(
                 "space kind must not be empty".to_owned(),

@@ -65,11 +65,13 @@ fn approval_shape_validates_nonce_character_boundaries_and_registered_primitives
     let mut approval = approval_shape_fixture();
     approval.validate().unwrap();
     for count in [22, 256] {
-        approval.input.nonce = "票".repeat(count);
+        approval.input.nonce = "a".repeat(count);
         approval.validate().unwrap();
     }
+    approval.input.nonce = "票".repeat(22);
+    assert!(approval.validate().is_err());
     for count in [0, 21, 257] {
-        approval.input.nonce = "票".repeat(count);
+        approval.input.nonce = "a".repeat(count);
         assert!(approval.validate().is_err(), "nonce characters={count}");
     }
     let mut approval = approval_shape_fixture();
@@ -1767,4 +1769,45 @@ fn compact_strand_current_binds_signed_context_and_cas_digest() {
     let mut wrong = full;
     wrong["strand_id"] = json!(strand_id);
     assert!(selector.compact_value(&realm_id, &wrong).is_err());
+}
+
+#[test]
+fn approval_submission_distinguishes_ordinary_and_narrow_carriers() {
+    let mut body =
+        serde_json::to_value(EventAdmissionSubmission::new(sidecar_item(1).event)).unwrap();
+    for n in [0, 16, 17, 64, 65] {
+        let mut signatures = Vec::new();
+        for i in 0..n {
+            let mut sig = serde_json::to_value(approval_shape_fixture()).unwrap();
+            let id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [i + 1; 32]);
+            let commit =
+                StreamCommitId::from_digest(arkret_canonical::sha256_bytes([i / 8 + 1; 32]));
+            let did = format!("did:web:admin{i}.example");
+            sig["input"]["approver_did"] = json!(did);
+            sig["proof"]["verification_method"] = json!(format!("{did}#key"));
+            sig["input"]["nonce"] = json!(format!("{i:032}"));
+            sig["input"]["approval_context"] = match i {
+                0..8 => {
+                    json!({"context_kind":"grant","grant_id":crate::GrantId::from_event_id(&EventId::from_digest(arkret_canonical::DigestSuite::Sha256,[1;32]))})
+                }
+                8..16 => json!({"context_kind":"realm_governance"}),
+                _ if n == 17 => {
+                    json!({"context_kind":"list_wip","list_space_id":crate::SpaceId::from_event_id(&id),"list_policy_revision":{"stream_position":3,"commit_id":commit}})
+                }
+                _ => {
+                    json!({"context_kind":"management","management_operation":"join","expected_commit_id":commit,"effective_scope":{"kind":"realm","realm_id":sig["input"]["realm_id"]},"issued_at":"2026-09-30T00:00:00.000Z","expires_at":"2026-09-30T00:05:00.000Z"})
+                }
+            };
+            signatures.push(sig);
+        }
+        body["approval_signatures"] = json!(signatures);
+        assert_eq!(
+            serde_json::from_value::<EventAdmissionSubmission>(body.clone()).is_ok(),
+            matches!(n, 16 | 17 | 64)
+        );
+        assert_eq!(
+            super::admission::deserialize_present_approval_signatures(json!(signatures)).is_ok(),
+            n == 16
+        );
+    }
 }

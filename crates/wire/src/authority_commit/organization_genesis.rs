@@ -17,7 +17,7 @@ pub struct OrganizationGenesisSignerFact {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        deserialize_with = "super::admission::deserialize_present_approval_signatures"
     )]
     pub approval_signatures: Option<Vec<crate::ApprovalSignature>>,
     #[serde(
@@ -53,8 +53,8 @@ impl OrganizationGenesisSignerFact {
             ));
         }
         if let Some(approvals) = &self.approval_signatures {
-            if approvals.is_empty() {
-                return Err(invalid("present Org approvals cannot be empty"));
+            if !(1..=16).contains(&approvals.len()) {
+                return Err(invalid("present Org approvals require 1 to 16 items"));
             }
             for approval in approvals {
                 approval.validate()?;

@@ -373,6 +373,7 @@ impl StreamCommit {
     }
 }
 
+/// Counterpart: `stream-commit.schema.json#/$defs/stream_head`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

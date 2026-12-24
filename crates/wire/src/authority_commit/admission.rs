@@ -456,13 +456,13 @@ pub struct EventAdmissionSubmission {
 
 // The registered carrier permits absence or an array, never explicit null.
 // Missing members use the field default; present members must decode as Vec.
-fn deserialize_present_approval_signatures<'de, D>(
+pub(super) fn deserialize_present_approval_signatures<'de, D>(
     deserializer: D,
 ) -> std::result::Result<Option<Vec<ApprovalSignature>>, D::Error>
 where
     D: Deserializer<'de>,
 {
-    Vec::<ApprovalSignature>::deserialize(deserializer).map(Some)
+    deserialize_bounded_approvals::<D, 16>(deserializer)
 }
 
 fn deserialize_event_approval_signatures<'de, D>(
@@ -471,9 +471,17 @@ fn deserialize_event_approval_signatures<'de, D>(
 where
     D: Deserializer<'de>,
 {
+    deserialize_bounded_approvals::<D, 64>(deserializer)
+}
+
+fn deserialize_bounded_approvals<'de, D: Deserializer<'de>, const MAX: usize>(
+    deserializer: D,
+) -> std::result::Result<Option<Vec<ApprovalSignature>>, D::Error> {
     let votes = Vec::<ApprovalSignature>::deserialize(deserializer)?;
-    if !(1..=16).contains(&votes.len()) {
-        return Err(serde::de::Error::custom("expected 1 to 16 approvals"));
+    if !(1..=MAX).contains(&votes.len()) {
+        return Err(serde::de::Error::custom(format!(
+            "expected 1 to {MAX} approvals"
+        )));
     }
     Ok(Some(votes))
 }
@@ -581,10 +589,10 @@ impl EventAdmissionSubmission {
         if self
             .approval_signatures
             .as_ref()
-            .is_some_and(|v| !(1..=16).contains(&v.len()))
+            .is_some_and(|v| !(1..=64).contains(&v.len()))
         {
             return Err(WireError::Protocol(
-                "approval_signatures must be omitted or have 1 to 16 items".to_owned(),
+                "approval_signatures must be omitted or have 1 to 64 items".to_owned(),
             ));
         }
         if let Some(hints) = &self.authority_locator_hints {
@@ -1306,7 +1314,7 @@ impl<Source> MlsCommitSubmission<Source> {
             ));
         }
         if let Some(votes) = &self.approval_signatures {
-            if votes.is_empty()
+            if !(1..=16).contains(&votes.len())
                 || self.recovery_source.is_some()
                 || self.commit_event.payload.contains_key("recovery_binding")
             {

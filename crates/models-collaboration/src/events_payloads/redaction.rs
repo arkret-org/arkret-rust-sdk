@@ -166,6 +166,17 @@ impl ObjectRedactionCurrentValue {
             .binary_search_by(|r| r.tag_id.cmp(&entry.tag_id))
             .err()
             .ok_or_else(|| WireError::Protocol("duplicate redaction dot".into()))?;
+        if let Some(message) = &mut self.redacted_message {
+            project_redacted_object(message, entry.value.target_ref(), next, "", "");
+        }
+        if let Some(stub) = &mut self.redacted_event_stub {
+            if !next.iter().any(|p| p == "actor_id") {
+                stub.actor_id = None;
+            }
+            if !next.iter().any(|p| p == "created_at") {
+                stub.created_at = None;
+            }
+        }
         self.assertions.insert(index, entry);
         Ok(())
     }
@@ -193,6 +204,84 @@ impl ObjectRedactionCurrentValue {
         })
     }
 
+    /// Validate the closed projection after a reducer binds the accepting revision.
+    pub fn validate_at_revision(
+        &self,
+        target: &str,
+        revision: &arkret_wire::CurrentRevision,
+    ) -> Result<()> {
+        let keep = self.effective_preserve(target)?;
+        let invalid = || WireError::Protocol("invalid current redaction projection".into());
+        match (
+            target.strip_prefix("ak:").and_then(|s| s.split(':').next()),
+            &self.redacted_message,
+            &self.redacted_event_stub,
+        ) {
+            (Some("message"), Some(m), None) => {
+                let first = self
+                    .assertions
+                    .iter()
+                    .max_by_key(|a| a.value.paths().map_or(0, |p| p.len()))
+                    .ok_or_else(invalid)?;
+                let mut projected = m.clone();
+                project_redacted_object(&mut projected, target, &keep, "", "");
+                if m != &projected
+                    || m["id"] != target
+                    || m["revision_root_id"] != target
+                    || m["schema"] != arkret_wire::SchemaId::MESSAGE_V1
+                    || m["redaction_event_id"] != first.tag_id.event_id().as_str()
+                {
+                    return Err(invalid());
+                }
+                let _: arkret_wire::StrandId = serde_json::from_value(m["strand_id"].clone())?;
+                let _: arkret_wire::ScopeRef =
+                    serde_json::from_value(m["effective_scope"].clone())?;
+                for field in ["created_by", "updated_by"] {
+                    if let Some(actor) = m.get(field) {
+                        let _: arkret_wire::ActorId = serde_json::from_value(actor.clone())?;
+                    }
+                }
+                for field in ["state_changed_at", "created_at", "updated_at"] {
+                    if let Some(t) = m.get(field) {
+                        arkret_canonical::parse_timestamp_canonical(
+                            t.as_str().ok_or_else(invalid)?,
+                        )
+                        .map_err(|_| invalid())?;
+                    }
+                }
+            }
+            (Some("event"), None, Some(stub))
+                if stub.event_id.as_str() == target
+                    && stub.redaction_revision.commit_id == revision.commit_id
+                    && stub.redaction_revision.stream_position == revision.stream_position
+                    && stub.actor_id.is_some() == keep.iter().any(|k| k == "actor_id")
+                    && stub.created_at.is_some() == keep.iter().any(|k| k == "created_at") =>
+            {
+                ()
+            }
+            (Some("event" | "message"), None, None) => return Err(invalid()),
+            (_, None, None) if arkret_wire::is_object_ref(target) => (),
+            _ => return Err(invalid()),
+        }
+        Ok(())
+    }
+
+    pub fn validate_realm(&self, realm: &arkret_wire::RealmId) -> Result<()> {
+        let scope = if let Some(m) = &self.redacted_message {
+            Some(serde_json::from_value::<arkret_wire::ScopeRef>(
+                m["effective_scope"].clone(),
+            )?)
+        } else {
+            self.redacted_event_stub
+                .as_ref()
+                .map(|s| s.scope_ref.clone())
+        };
+        if scope.is_some_and(|s| s.realm_id() != Some(realm)) {
+            return Err(WireError::Protocol("redaction Realm mismatch".into()));
+        }
+        Ok(())
+    }
+
     /// The intersection is independent of canonical dot order.
     pub fn effective_preserve(&self, target_ref: &str) -> Result<Vec<String>> {
         self.validate_for_subject(target_ref)?;
@@ -212,11 +301,12 @@ impl ObjectRedactionCurrentValue {
                 "object_redaction assertion count outside 1..=65".to_owned(),
             ));
         }
-        if self
-            .assertions
-            .iter()
-            .any(|entry| entry.value.target_ref() != target_ref)
-        {
+        if self.assertions.iter().any(|entry| {
+            entry.tag_id.write_index() != 0
+                || entry.value.target_ref() != target_ref
+                || matches!(entry.value, ObjectRedactionAssertionValue::Message(_))
+                    != target_ref.starts_with("ak:message:")
+        }) {
             return Err(WireError::Protocol(
                 "object_redaction assertion redacts another subject".to_owned(),
             ));
@@ -383,9 +473,64 @@ mod tests {
     }
 
     #[test]
+    fn snapshot_stubs_follow_the_intersection_and_revision() {
+        let message = message_id(b"current");
+        let target = message.as_str();
+        let revision = arkret_wire::CurrentRevision {
+            commit_id: arkret_wire::StreamCommitId::from_digest([1; 32]),
+            stream_position: 8,
+        };
+        let mut state:ObjectRedactionCurrentValue=serde_json::from_value(json!({
+            "assertions":[{"tag_id":dot(b"first"),"value":{"message_id":message,"preserve":["created_at","created_by"]}}],
+            "redacted_message":{"id":message,"schema":"ak.schema.message.v1","revision_root_id":message,
+              "effective_scope":{"kind":"realm","realm_id":"ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"},
+              "strand_id":"ak:strand:AdP2S6y0Ms7yp9-GNvXZ3sVfvTEo8mtnV3G_RfApIOn0",
+              "state":"redacted","redaction_event_id":dot(b"first").trim_end_matches(":0"),
+              "state_changed_at":"2026-12-24T09:00:00.000Z","created_at":"2026-12-24T08:00:00.000Z",
+              "created_by":{"kind":"account","account_id":{"principal_id":"ak:did_core:web:alice.example.com","station_id":"ak:did_core:web:station.example.com"}}}
+        })).unwrap();
+        state.validate_at_revision(target, &revision).unwrap();
+        assert_eq!(
+            arkret_canonical::canonical_json_bytes(state.redacted_message.as_ref().unwrap())
+                .unwrap()
+                .len(),
+            675
+        );
+        state.tighten(serde_json::from_value(json!({"tag_id":dot(b"later"),"value":{"message_id":message,"preserve":["created_at"]}})).unwrap()).unwrap();
+        state.validate_at_revision(target, &revision).unwrap();
+        let stub = state.redacted_message.as_mut().unwrap();
+        assert!(stub.get("created_by").is_none() && stub["created_at"].is_string());
+        stub["content"] = json!("leaked");
+        assert!(state.validate_at_revision(target, &revision).is_err());
+        state.redacted_message = None;
+        assert!(state.validate_at_revision(target, &revision).is_err());
+        let event = message.event_id();
+        let mut state:ObjectRedactionCurrentValue=serde_json::from_value(json!({
+            "assertions":[{"tag_id":dot(b"first"),"value":{"target_ref":event}}],
+            "redacted_event_stub":{"event_id":event,"kind":"ak.message.create",
+            "scope_ref":{"kind":"realm","realm_id":"ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"},
+            "redaction_revision":revision}
+        })).unwrap();
+        state
+            .validate_at_revision(event.as_str(), &revision)
+            .unwrap();
+        state
+            .redacted_event_stub
+            .as_mut()
+            .unwrap()
+            .redaction_revision
+            .stream_position += 1;
+        assert!(
+            state
+                .validate_at_revision(event.as_str(), &revision)
+                .is_err()
+        );
+    }
+
+    #[test]
     fn reject_relisting_even_when_intersection_would_shrink() {
         let target = message_id(b"strict");
-        let mut state = ObjectRedactionCurrentValue { assertions: vec![] };
+        let mut state = ObjectRedactionCurrentValue::default();
         let entry = |n, paths: &[&str]| {
             serde_json::from_value(
                 json!({"tag_id":dot(&[n]),"value":{"message_id":target,"preserve":paths}}),
@@ -418,7 +563,7 @@ mod tests {
             .collect();
         allowed.extend((0..60).map(|i| format!("metadata.fields.f{i:02}{}", "a".repeat(61))));
         allowed.sort();
-        let mut state = ObjectRedactionCurrentValue { assertions: vec![] };
+        let mut state = ObjectRedactionCurrentValue::default();
         for n in (0..=64).rev() {
             let entry:ObjectRedactionEntry=serde_json::from_value(json!({"tag_id":dot(&[n as u8]),"value":{"target_ref":target,"reason":"😀".repeat(1024),"preserve":allowed[..n]}})).unwrap();
             if n == 64 {
@@ -474,7 +619,7 @@ mod tests {
     #[test]
     fn preserve_intersection_can_shrink_all_the_way_to_empty() {
         let target = message_id(b"subject");
-        let mut value = ObjectRedactionCurrentValue { assertions: vec![] };
+        let mut value = ObjectRedactionCurrentValue::default();
         let entry = |count: u8| {
             serde_json::from_value(json!({"tag_id":dot(&[count]),"value":{"message_id":target,
             "preserve":(0..count).map(|n|["created_at","created_by","updated_at","updated_by"][n as usize].to_owned()).collect::<Vec<_>>()}}))
@@ -522,7 +667,7 @@ mod tests {
         unsorted.assertions.reverse();
         assert!(unsorted.validate_for_subject(target.as_str()).is_err());
         assert!(
-            ObjectRedactionCurrentValue { assertions: vec![] }
+            ObjectRedactionCurrentValue::default()
                 .validate_for_subject(target.as_str())
                 .is_err()
         );
