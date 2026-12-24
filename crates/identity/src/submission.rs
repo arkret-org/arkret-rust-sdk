@@ -5,7 +5,7 @@
 //! acceptance, Realm ordering, or the authority's independent StreamCommit.
 
 use arkret_canonical::DigestSuite;
-use arkret_event_draft::{ValidatedExtensionPayload, validate_event_for_submit};
+use arkret_event_draft::validate_event_for_submit;
 use arkret_signatures::{
     EventProofBuilder, PublicKeyMaterial, verify_ed25519_event_proof_with_digest_suite,
 };
@@ -55,19 +55,6 @@ impl VerifiedProducerEvent {
     /// Verify a registered standard kind through the SDK's complete typed gate.
     pub fn verify(event: Event, context: &ProducerVerificationContext) -> Result<Self> {
         validate_event_for_submit(&event)
-            .map_err(|error| IdentityError::Protocol(error.to_string()))?;
-        Self::verify_producer(event, context)
-    }
-
-    /// Verify an extension without treating an unknown kind as a standard kind.
-    /// The payload token binds the already loaded, digest-pinned manifest/schema.
-    pub fn verify_extension(
-        event: Event,
-        payload: &ValidatedExtensionPayload,
-        context: &ProducerVerificationContext,
-    ) -> Result<Self> {
-        payload
-            .validate_event(&event)
             .map_err(|error| IdentityError::Protocol(error.to_string()))?;
         Self::verify_producer(event, context)
     }

@@ -2488,7 +2488,7 @@ mod cleanup_delivery {
                     source.attestation.verification_method.as_str(),
                     &source.attestation.signing_bytes().unwrap(),
                 )
-                .unwrap();
+                .unwrap().signature;
             let a = &source.attestation;
             let proof = ContentScopeRetirementProof::Removed {
                 replacement: a.replacement.clone(),
@@ -2513,7 +2513,6 @@ mod cleanup_delivery {
                 nonce_base64url: a.nonce_base64url.clone(),
                 attested_at: issued_at(),
                 verification_method: method(old_did.as_str()),
-                remaining_old_leaf_count: 0,
                 signature: a.signature.clone(),
             };
             let delivery = ContentScopeRetirementDeliveryAttestation {
@@ -2571,7 +2570,7 @@ mod cleanup_delivery {
                 method(self.old_did.as_str()).as_str(),
                 &proof.signing_bytes().unwrap(),
             )
-            .unwrap();
+            .unwrap().signature;
             let (ContentScopeRetirementProof::Removed {
                 signature: slot, ..
             }
@@ -2587,7 +2586,7 @@ mod cleanup_delivery {
                 method(self.new_did.as_str()).as_str(),
                 &delivery.signing_bytes().unwrap(),
             )
-            .unwrap();
+            .unwrap().signature;
         }
         fn verify(
             &self,
@@ -2693,7 +2692,7 @@ mod cleanup_delivery {
             old_method.as_str(),
             &proof.signing_bytes().unwrap(),
         )
-        .unwrap();
+        .unwrap().signature;
         let ContentScopeRetirementProof::Removed { signature, .. } = proof else {
             unreachable!()
         };
@@ -2710,7 +2709,7 @@ mod cleanup_delivery {
             current_method.as_str(),
             &delivery.signing_bytes().unwrap(),
         )
-        .unwrap();
+        .unwrap().signature;
         assert!(f.verify(now()).is_err());
         let mut wrong_delivery = Fixture::new();
         let wrong_method = method(wrong_delivery.new_did.as_str());
@@ -2720,7 +2719,7 @@ mod cleanup_delivery {
             wrong_method.as_str(),
             &delivery.signing_bytes().unwrap(),
         )
-        .unwrap();
+        .unwrap().signature;
         assert!(wrong_delivery.verify(now()).is_err());
         let f = Fixture::new();
         assert!(
@@ -2927,7 +2926,7 @@ mod cleanup_delivery {
                 f.source.attestation.verification_method.as_str(),
                 &f.source.attestation.signing_bytes().unwrap(),
             )
-            .unwrap();
+            .unwrap().signature;
         let old_method = method(f.old_did.as_str());
         let authorization_digest =
             Hash::new(arkret_canonical::canonical_sha256(&f.source.attestation).unwrap()).unwrap();
@@ -2943,7 +2942,7 @@ mod cleanup_delivery {
             old_method.as_str(),
             &d.signing_bytes().unwrap(),
         )
-        .unwrap();
+        .unwrap().signature;
         f.current = f.original.clone();
         f.verify(now()).unwrap();
         // Genuine G0 -> G1 -> G0 history, no editing of Verified generations.
@@ -2961,7 +2960,7 @@ mod cleanup_delivery {
             old_method.as_str(),
             &proof.signing_bytes().unwrap(),
         )
-        .unwrap();
+        .unwrap().signature;
         let ContentScopeRetirementProof::Removed { signature, .. } = proof else {
             unreachable!()
         };
@@ -2977,7 +2976,7 @@ mod cleanup_delivery {
             old_method.as_str(),
             &d.signing_bytes().unwrap(),
         )
-        .unwrap();
+        .unwrap().signature;
         assert!(f.verify(now()).is_err());
     }
 }

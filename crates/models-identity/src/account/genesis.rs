@@ -498,13 +498,6 @@ impl PublishedIdentityRegistration {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AccountBindingState {
-    Bound,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
 pub enum AccountBindingKind {
     PublishedDid,
     IdentityCreation,
@@ -522,7 +515,6 @@ pub enum IdentityCreationOperationStatus {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccountBindingReceipt {
-    pub binding_state: AccountBindingState,
     pub binding_kind: AccountBindingKind,
     pub account_authority_id: DidCoreId,
     pub account_subject: Hash,

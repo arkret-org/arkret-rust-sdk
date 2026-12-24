@@ -298,16 +298,6 @@ impl<'de> Deserialize<'de> for AgentKeyScopeResource {
     }
 }
 
-/// Counterpart for the `runtime_attestation.kind` enum in
-/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_key_authorize_payload`.
-/// v1 registers only `self_asserted`; unknown kinds fail closed at decode
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum AgentKeyRuntimeAttestationKind {
-    SelfAsserted,
-}
-
 /// Why an Event does not carry a valid `ak.agent.key.authorize` payload.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AgentKeyAuthorizePayloadError {

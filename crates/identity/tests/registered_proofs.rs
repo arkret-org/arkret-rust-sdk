@@ -149,11 +149,12 @@ fn signed_membership_grant_precedes_claim_and_limits_allocation() {
     assert!(verify(&submission, issued - SignedDuration::from_millis(60001)).is_err());
     assert!(verify(&submission, expires).is_err());
     assert!(verify_membership_grant_author(&submission, &[0; 32], issued).is_err());
-    let mut forged = submission.clone();
-    forged
-        .mls_join_keypackage_grant
-        .as_mut()
-        .unwrap()
-        .post_join_claim_max_count = 2;
-    assert!(forged.validate().is_err());
+    let mut forged = serde_json::to_value(&submission).unwrap();
+    forged["mls_join_keypackage_grant"]["extra"] = json!(2);
+    assert!(
+        serde_json::from_value::<arkret_wire::MlsJoinKeypackageGrant>(
+            forged["mls_join_keypackage_grant"].clone()
+        )
+        .is_err()
+    );
 }

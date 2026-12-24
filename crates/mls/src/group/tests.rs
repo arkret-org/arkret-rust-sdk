@@ -257,8 +257,6 @@ fn external_recovery_governance_binding_uses_rfc_authenticated_data_without_gce(
                 authorization_event_ref: event(121),
                 signature_key_base64url: base64url_encode(fresh.signer.public()),
             },
-            authorization_event_ref: event(121),
-            base_group_state_ref: event(120),
             expected_epoch: 0,
             inventory_digest: Hash::new(format!("sha256:{}", "77".repeat(32))).unwrap(),
         };

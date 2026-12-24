@@ -202,7 +202,7 @@ fn forwarding_digest_retains_all_five_originals_and_the_founding_basis() {
         .collect::<Vec<_>>();
     let mut carrier = json!({"submission_kind":"authority_forward","direct_conversation_founding_forward":{
         "unit":{"events":events},"founding_authority_evidence":{"round":1},"producer_device_evidence":{"proof":3}},
-        "service_resolutions":[{"version":"origin"}],"endpoint_auth_bundles":[{"bundle":"pinned"}]});
+        "producer_service_resolution":{"version":"origin"},"endpoint_auth_bundles":[{"bundle":"pinned"}]});
     let digest = authority_forward_body_digest(&carrier).unwrap();
     let retry = authority_forward_retry_bytes(&carrier).unwrap();
     assert_eq!(
@@ -220,13 +220,13 @@ fn forwarding_digest_retains_all_five_originals_and_the_founding_basis() {
     );
     carrier["direct_conversation_founding_forward"]["producer_device_evidence"]["proof"] = json!(1);
     assert_ne!(authority_forward_retry_bytes(&carrier).unwrap(), retry);
-    for field in ["service_resolutions", "endpoint_auth_bundles"] {
+    for field in ["producer_service_resolution", "endpoint_auth_bundles"] {
         let mut missing = carrier.clone();
         missing.as_object_mut().unwrap().remove(field);
         assert_ne!(authority_forward_body_digest(&missing).unwrap(), digest);
     }
     let mut agent = unsigned;
-    agent.as_object_mut().unwrap().remove("service_resolutions");
+    agent.as_object_mut().unwrap().remove("producer_service_resolution");
     agent["direct_conversation_founding_forward"]["producer_agent_evidence"] =
         json!({"verification_method":"one"});
     let agent_digest = authority_forward_body_digest(&agent).unwrap();
@@ -284,7 +284,6 @@ fn one_device_authorization_projects_only_the_five_original_slots() {
             "verification_method":"did:web:station.example#signing-1",
             "signature":"A".repeat(86)
         },
-        "service_resolution_index":0,
         "founding_unit_device_authorization":{
             "event_ids":[
                 "ak:event:ASo6zC5lXw3GKOieKXlXJYfKoQKng4sYXtvdUAaE9WRB",
@@ -319,8 +318,6 @@ fn one_device_authorization_projects_only_the_five_original_slots() {
     assert!(proof.for_slot(5, &ids[0]).is_err());
     let mut repeated = proof.clone();
     repeated.founding_unit_device_authorization.event_ids[2] = ids[0].clone();
-    let mut extra = proof.clone();
-    extra.service_resolution_index = 1;
     let mut transfer = proof.clone();
     transfer
         .endpoint_liveness_attestation
@@ -330,7 +327,7 @@ fn one_device_authorization_projects_only_the_five_original_slots() {
             .forward_body_digest
             .clone(),
     );
-    for invalid in [repeated, extra, transfer] {
+    for invalid in [repeated, transfer] {
         assert!(invalid.for_slot(0, &ids[0]).is_err());
         assert!(
             registry

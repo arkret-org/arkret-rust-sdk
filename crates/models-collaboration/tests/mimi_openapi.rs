@@ -19,7 +19,7 @@ fn mimi_request_registers_live_dto_and_resolvable_nested_references() {
         "producer_device_evidence",
         "producer_agent_evidence",
         "endpoint_auth_bundles",
-        "service_resolutions",
+        "producer_service_resolution",
     ] {
         assert!(fields.contains_key(field), "{field}");
     }

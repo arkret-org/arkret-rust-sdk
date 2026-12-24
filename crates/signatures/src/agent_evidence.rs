@@ -71,11 +71,6 @@ pub fn verify_controller_account_gate_attestation(
             "controller gate is outside its validity window".to_owned(),
         ));
     }
-    if attestation.basis_digest != attestation.expected_basis_digest()? {
-        return Err(Error::Protocol(
-            "controller gate basis digest does not match its public projection".to_owned(),
-        ));
-    }
     verify_ed25519_raw_transcript_signature(
         &attestation.signing_bytes()?,
         attestation.proof.signature.as_str(),
@@ -102,8 +97,7 @@ fn gate_method_authority(attestation: &ControllerAccountGateAttestation) -> Resu
 #[cfg(test)]
 mod tests {
     use arkret_models_identity::agent_signer_evidence::{
-        AgentAttestationProof, ControllerAccountEligibility, ControllerAccountGateBasis,
-        ControllerAccountStatus,
+        AgentAttestationProof, ControllerAccountGateBasis, ControllerAccountStatus,
     };
     use arkret_wire::{DidUrl, Hash};
 
@@ -122,17 +116,15 @@ mod tests {
     }
 
     fn unsigned() -> ControllerAccountGateAttestation {
-        let mut gate = ControllerAccountGateAttestation {
+        let gate = ControllerAccountGateAttestation {
             schema: NonEmptyString::new(ControllerAccountGateAttestation::SCHEMA_ID.to_owned())
                 .unwrap(),
             principal_id: principal(),
-            eligibility: ControllerAccountEligibility::Active,
             status: ControllerAccountStatus::Active,
             basis: ControllerAccountGateBasis::AccountBindingDefault {
                 binding_revision: 7,
                 binding_receipt_digest: digest(0x11),
             },
-            basis_digest: digest(0x22),
             authority_id: authority(),
             verification_method: DidUrl::new("did:web:authority.example#account-authority")
                 .unwrap(),
@@ -142,7 +134,6 @@ mod tests {
                 signature: NonEmptyString::new("A".repeat(86)).unwrap(),
             },
         };
-        gate.basis_digest = gate.expected_basis_digest().unwrap();
         gate
     }
 
@@ -251,7 +242,10 @@ mod tests {
         let signing_key = key(59);
         let mut gate = unsigned();
         sign_controller_account_gate_attestation(&mut gate, &signing_key).unwrap();
-        gate.basis_digest = digest(0x33);
+        gate.basis = ControllerAccountGateBasis::AccountBindingDefault {
+            binding_revision: 2,
+            binding_receipt_digest: digest(0x33),
+        };
 
         assert!(
             verify_controller_account_gate_attestation(
@@ -294,43 +288,6 @@ mod tests {
     }
 
     #[test]
-    fn a_true_resigned_gate_with_wrong_public_basis_digest_is_refused() {
-        let signing_key = key(79);
-        for digest_value in [
-            digest(0x33),
-            Hash::new(arkret_canonical::canonical_sha256(&unsigned().basis).unwrap()).unwrap(),
-            Hash::new(
-                arkret_canonical::canonical_sha256(&serde_json::json!({
-                    "principal_id": principal(), "accepted_id": "ak:did_core:web:other.example",
-                    "status":"active", "basis":unsigned().basis,
-                }))
-                .unwrap(),
-            )
-            .unwrap(),
-        ] {
-            let mut gate = unsigned();
-            gate.basis_digest = digest_value;
-            sign_controller_account_gate_attestation(&mut gate, &signing_key).unwrap();
-            // Prove the rejection is not merely invalid Ed25519 bytes.
-            verify_ed25519_raw_transcript_signature(
-                &gate.signing_bytes().unwrap(),
-                gate.proof.signature.as_str(),
-                &public(&signing_key),
-            )
-            .unwrap();
-            let error = verify_controller_account_gate_attestation(
-                &gate,
-                &principal(),
-                &authority(),
-                &public(&signing_key),
-                inside_window(),
-            )
-            .unwrap_err();
-            assert!(error.to_string().contains("basis digest"), "{error}");
-        }
-    }
-
-    #[test]
     fn actual_issuer_record_transcript_covers_initial_default_and_six_strict_statuses() {
         // A public conformance transcript, not a production hidden-Record fetch.
         // This test requires the paired AA r4 Spec candidate to be published/synced.
@@ -367,12 +324,15 @@ mod tests {
                 serde_json::to_value(original_id).unwrap(),
                 record["account_status_record_id"]
             );
-            let record_proof_bytes = arkret_wire::native_signing_bytes("ak.account_status_record_proof.v1", &serde_json::json!({
-                "context":"ak.account_status_record_proof.v1",
-                "payload_digest":record["proof"]["payload_digest"],
-                "verification_method":record["proof"]["verification_method"],
-                "created_at":record["proof"]["created_at"],
-            }))
+            let record_proof_bytes = arkret_wire::native_signing_bytes(
+                "ak.account_status_record_proof.v1",
+                &serde_json::json!({
+                    "context":"ak.account_status_record_proof.v1",
+                    "payload_digest":record["proof"]["payload_digest"],
+                    "verification_method":record["proof"]["verification_method"],
+                    "created_at":record["proof"]["created_at"],
+                }),
+            )
             .unwrap();
             verify_ed25519_raw_transcript_signature(
                 &record_proof_bytes,

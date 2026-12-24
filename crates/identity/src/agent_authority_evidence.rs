@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use arkret_canonical::Timestamp;
-use arkret_models_identity::agent_signer_evidence::ControllerAccountEligibility;
+use arkret_models_identity::agent_signer_evidence::ControllerAccountStatus;
 use arkret_models_identity::{
     AgentAuthorityState, AgentProducerEvidence, AgentSignerDependency,
     AuthenticatedServiceResolution, AuthenticatedSignerKind,
@@ -40,17 +40,7 @@ impl VerifiedAgentProducer {
         at: Timestamp,
     ) -> Result<Self> {
         use arkret_models_collaboration::events_payloads::agent::AgentKeyAuthorizePayload;
-        let state = self
-            .evidence
-            .agent_authority_state_evidence
-            .state
-            .as_ref()
-            .ok_or_else(|| {
-                rejected(
-                    ErrorCode::StreamResyncRequired,
-                    "missing Agent authority state",
-                )
-            })?;
+        let state = &self.evidence.agent_authority_state_evidence.state;
         let payload = AgentKeyAuthorizePayload::try_from(&state.key_authorization_event)
             .map_err(|e| rejected(ErrorCode::SchemaViolation, &e.to_string()))?;
         let controller = AccountId::new(
@@ -83,7 +73,7 @@ impl VerifiedAgentProducer {
             || entry.bundle.capability_certificates.last() != Some(cert)
             || agent_id != &self.account.principal_id
             || key_id.as_str() != payload.key_id.as_str()
-            || verification_method != &payload.verification_method
+            || verification_method != &payload.public_key.verification_method
             || signing_key != &payload.public_key.key
             || agent_key_scope_digest.as_str()
                 != arkret_canonical::canonical_sha256(&payload.agent_key_scope)
@@ -118,17 +108,7 @@ impl VerifiedAgentProducer {
         entry: &arkret_wire::EndpointAuthBundleEntry,
         at: Timestamp,
     ) -> Result<()> {
-        let state = self
-            .evidence
-            .agent_authority_state_evidence
-            .state
-            .as_ref()
-            .ok_or_else(|| {
-                rejected(
-                    ErrorCode::StreamResyncRequired,
-                    "missing Agent authority state",
-                )
-            })?;
+        let state = &self.evidence.agent_authority_state_evidence.state;
         let controller = AccountId::new(
             state.authorization.controller_principal_id.clone(),
             self.account.station_id.clone(),
@@ -165,17 +145,7 @@ impl VerifiedAgentProducer {
         entry: &arkret_wire::EndpointAuthBundleEntry,
         require_exact_bundle_id: bool,
     ) -> Result<()> {
-        let state = self
-            .evidence
-            .agent_authority_state_evidence
-            .state
-            .as_ref()
-            .ok_or_else(|| {
-                rejected(
-                    ErrorCode::StreamResyncRequired,
-                    "missing Agent authority state",
-                )
-            })?;
+        let state = &self.evidence.agent_authority_state_evidence.state;
         let anchor = &entry
             .bundle
             .generation_entries
@@ -287,24 +257,13 @@ impl VerifiedAgentProducer {
         &self.evidence
     }
 }
-
-/// A compact body may use only a locally verified exact state. No resolver or
-/// network callback is available on this path.
 pub fn verify_forwarded_agent_producer(
     event: &Event,
     evidence: &AgentProducerEvidence,
     source_station: &DidCoreId,
     now: Timestamp,
-    verified_state: Option<&AgentAuthorityState>,
 ) -> Result<VerifiedAgentProducer> {
-    verify_producer(
-        event,
-        evidence,
-        source_station,
-        now,
-        verified_state,
-        formal_key,
-    )
+    verify_producer(event, evidence, source_station, now, formal_key)
 }
 
 // This is private: production callers cannot supply a different trust policy.
@@ -336,7 +295,6 @@ fn verify_producer(
     evidence: &AgentProducerEvidence,
     source_station: &DidCoreId,
     now: Timestamp,
-    verified_state: Option<&AgentAuthorityState>,
     check_key: KeyCheck,
 ) -> Result<VerifiedAgentProducer> {
     let account = event.actual_signer().as_account_id().ok_or_else(|| {
@@ -352,32 +310,20 @@ fn verify_producer(
         ));
     }
     evidence.validate_canonical_size()?;
-    let mut full = evidence.clone();
-    let key = verify_closure(
-        &mut full,
-        account,
-        now,
-        &mut BTreeSet::new(),
-        check_key,
-        verified_state,
-    )?;
+    let key = verify_closure(evidence, account, now, &mut BTreeSet::new(), check_key)?;
     verify_event(event, &key)?;
     if event
         .producer_proof
         .as_ref()
         .map(|p| &p.verification_method)
-        != Some(&full.authenticated_signer_evidence.verification_method)
+        != Some(&evidence.authenticated_signer_evidence.verification_method)
     {
         return Err(rejected(
             ErrorCode::SignatureInvalid,
             "Agent producer method differs from resolved key",
         ));
     }
-    let state = full
-        .agent_authority_state_evidence
-        .state
-        .as_ref()
-        .expect("restored above");
+    let state = &evidence.agent_authority_state_evidence.state;
     if !arkret_wire::ProtocolTimeToleranceScenario::AgentAccepted
         .accepts_at(state.authorization.accepted_at, event.created_at)
         || !arkret_wire::ProtocolTimeToleranceScenario::AgentAuthorization
@@ -399,24 +345,23 @@ fn verify_producer(
             .clone()
             .ok_or_else(|| rejected(ErrorCode::SignatureInvalid, "missing Agent proof"))?,
         account: account.clone(),
-        reference: full.authenticated_signer_evidence.signer_evidence_ref()?,
+        reference: evidence
+            .authenticated_signer_evidence
+            .signer_evidence_ref()?,
         key,
-        evidence: full,
+        evidence: evidence.clone(),
         endpoint_authority: None,
     })
 }
 
 fn verify_closure(
-    carrier: &mut AgentProducerEvidence,
+    carrier: &AgentProducerEvidence,
     account: &AccountId,
     at: Timestamp,
     visiting: &mut BTreeSet<SignerEvidenceRef>,
     check_key: KeyCheck,
-    verified_state: Option<&AgentAuthorityState>,
 ) -> Result<PublicKeyMaterial> {
-    carrier
-        .agent_authority_state_evidence
-        .restore(verified_state)?;
+    carrier.agent_authority_state_evidence.check_state()?;
     let reference = carrier
         .authenticated_signer_evidence
         .signer_evidence_ref()?;
@@ -426,11 +371,7 @@ fn verify_closure(
             "cyclic Agent signer evidence",
         ));
     }
-    let state = carrier
-        .agent_authority_state_evidence
-        .state
-        .as_ref()
-        .expect("restored above");
+    let state = &carrier.agent_authority_state_evidence.state;
     state.validate_binding(account)?;
     validate_accepted_payloads(state, account)?;
     let leaf = &carrier.agent_authority_state_evidence.attestation;
@@ -474,7 +415,7 @@ fn verify_closure(
         at,
     )
     .map_err(signature)?;
-    if gate.eligibility != ControllerAccountEligibility::Active {
+    if gate.status != ControllerAccountStatus::Active {
         return Err(rejected(
             ErrorCode::SignatureInvalid,
             "controller account gate denies Agent signing",
@@ -595,7 +536,7 @@ fn verify_closure(
         &state.agent_lifecycle_witness.current_state;
     if signer.signer_kind != AuthenticatedSignerKind::Agent
         || signer.subject_id != account.principal_id
-        || signer.verification_method != binding.verification_method
+        || signer.verification_method != binding.public_key.verification_method
         || signer.authority_commit_id != state.source_commit_id
         || signer.resolved_at < state.commits.last().expect("validated chain").committed_at
         || !arkret_wire::ProtocolTimeToleranceScenario::AgentResolved
@@ -710,14 +651,9 @@ fn verify_dependency(
                     "historical Agent signer is not an Account",
                 )
             })?;
-            let mut full = (**agent_evidence).clone();
-            let key = verify_closure(&mut full, account, accepted_at, visiting, check_key, None)?;
-            let authorization = &full
-                .agent_authority_state_evidence
-                .state
-                .as_ref()
-                .expect("restored closure")
-                .authorization;
+            let evidence = agent_evidence.as_ref();
+            let key = verify_closure(evidence, account, accepted_at, visiting, check_key)?;
+            let authorization = &evidence.agent_authority_state_evidence.state.authorization;
             if !arkret_wire::ProtocolTimeToleranceScenario::AgentAccepted
                 .accepts_at(authorization.accepted_at, event.created_at)
                 || !arkret_wire::ProtocolTimeToleranceScenario::AgentAuthorization
@@ -732,7 +668,9 @@ fn verify_dependency(
                     "historical Agent key was not effective at Event creation",
                 ));
             }
-            if proof.verification_method != full.authenticated_signer_evidence.verification_method {
+            if proof.verification_method
+                != evidence.authenticated_signer_evidence.verification_method
+            {
                 return Err(rejected(
                     ErrorCode::SignatureInvalid,
                     "historical Agent method differs",
@@ -897,14 +835,14 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
         let payload = entry.get("value").cloned().ok_or_else(|| {
             rejected(ErrorCode::SchemaViolation, "authorization dot has no value")
         })?;
-        let (agent_id, key_id) = if payload.get("verification_method").is_some() {
+        let (agent_id, key_id) = if payload.get("public_key").is_some() {
             let payload: AgentKeyAuthorizePayload = serde_json::from_value(payload)?;
             (payload.agent_id, payload.key_id)
         } else {
             let payload: AgentKeyRevokePayload = serde_json::from_value(payload)?;
             (payload.agent_id, payload.key_id)
         };
-        if agent_id != state.agent_id
+        if agent_id != state.authorization.agent_id
             || key_id.as_str() != state.authorization.agent_key_id.as_str()
         {
             return Err(rejected(

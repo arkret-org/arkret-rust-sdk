@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=409, reserved_not_emitted=5
+// Entries: reason_codes=403, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -397,7 +397,7 @@ pub enum ReasonCode {
     /// Authorization outcome when a cached consent decision is re-evaluated and the underlying
     /// consent has been revoked; the stale cache entry MUST NOT authorize the action. See
     /// zh/conformance/conformance-vectors.md §3.5 (ak.vector.consent.cache_invalidation.v1).
-    ConsentRevoked,
+    ConsentRevoke,
     /// A Contact fact forks an issuer-local version, skips a version, references a non-current
     /// predecessor, reuses a consumed request ref, or attempts to revive a tombstoned
     /// generation. The conflicting fact is quarantined.
@@ -599,8 +599,6 @@ pub enum ReasonCode {
     /// publish / subscribe media. Closes the attack where backend cloud key escrow could
     /// intercept ostensibly-E2EE media. See zh/crypto-media/media-service-binding.md §8.1.
     E2eeKeySourceUnauthorised,
-    /// The Realm requires end-to-end encryption and the selected media path cannot provide it.
-    E2eeRequired,
     /// Sub-reason for schema_violation when an actor-supplied payload illegally carries
     /// `effective_scope` where the object schema reserves that name for a read-only materialized
     /// projection. Both surfaces are decided by schema: the create shape bans the member
@@ -839,9 +837,6 @@ pub enum ReasonCode {
     /// envelope with `series_id` and `series_sequence`; client-local secret-storage envelopes
     /// are not accepted on wire endpoints. See zh/crypto-media/device-lifecycle.md §11.
     KeyBackupWireSchemaRequired,
-    /// A profile requiring log-backed key transparency omitted its inclusion proof, consistency
-    /// proof, log head, or required witness evidence.
-    KeyTransparencyProofMissing,
     /// An MLS KeyPackage claim/consume/revoke operation targeted a KeyPackage that has already
     /// been consumed by a Welcome.
     KeypackageAlreadyConsumed,
@@ -862,11 +857,6 @@ pub enum ReasonCode {
     /// The referenced MLS KeyPackage is unknown, expired, revoked, or not visible to the caller
     /// under the active claim policy.
     KeypackageUnknown,
-    /// An MLS Welcome arrived with a `claim_envelope` whose canonical signing input does not
-    /// match the Welcome's actual intended_scope / claim_id / requester_actor_id, or the
-    /// envelope signature does not chain to the requester's PCR current accepted device signing
-    /// key and authorization Event. See zh/crypto-media/encryption-and-audit.md §2.6.
-    KeypackageWelcomeEnvelopeMismatch,
     /// A KeyPackage claim requested a last-resort fallback from a server that does not advertise
     /// `ak.feature.mls_last_resort_keypackage.v1`. The server MUST continue to fail closed on an
     /// empty single-use pool and MUST NOT return a `last_resort_only=true` package. See
@@ -1352,25 +1342,11 @@ pub enum ReasonCode {
     /// specific realm_organization_* reason applies. Downstream implementations MUST emit this
     /// exact code rather than inventing a bare string.
     RealmOrganizationAuthorizationInvalid,
-    /// A ak.realm.organization statement whose authorization.issuer_role is governance_service
-    /// or account_authority omitted authorization.delegation_ref, or the referenced delegation
-    /// does not resolve to a live organization DID delegation whose purpose covers
-    /// ak.realm.organization and the requested relationship/control_scopes.
-    RealmOrganizationDelegationMissing,
     /// A ak.realm.organization statement is outside its validity window: the evaluation time is
     /// before payload.not_before, after payload.expires_at, or outside the referenced
     /// delegation's validity period. Schema validation passes; the reducer MUST reject the
     /// statement as expired or not-yet-valid.
     RealmOrganizationExpired,
-    /// A ak.realm.organization statement lacks the Realm-side acceptance layer: the writing
-    /// principal does not hold ak.realm.admin and the event is not part of an allowed
-    /// create-bootstrap initial-configuration batch. Realm-side acceptance is independent of the
-    /// organization-side proof.
-    RealmOrganizationRealmAcceptanceMissing,
-    /// A ak.realm.organization statement asserts a control_scope (or relationship) that the
-    /// verified organization-side authorization or its delegation does not cover. The
-    /// endorsement boundary in payload.control_scopes exceeds what the proof/delegation grants.
-    RealmOrganizationScopeMissing,
     /// The snapshot issuer, witness quorum, or signing authority cannot be verified for the
     /// requested Realm and manifest time.
     RealmStateSnapshotAuthorityUnverified,
@@ -2052,7 +2028,7 @@ impl ReasonCode {
     pub const CLAIM_FAILED: &'static str = "claim_failed";
     pub const CLAIM_INVALID: &'static str = "claim_invalid";
     pub const CONFLICT: &'static str = "conflict";
-    pub const CONSENT_REVOKED: &'static str = "consent_revoked";
+    pub const CONSENT_REVOKE: &'static str = "consent_revoke";
     pub const CONTACT_LINEAGE_CONFLICT: &'static str = "contact_lineage_conflict";
     pub const CONTACT_SCOPE_STALE: &'static str = "contact_scope_stale";
     pub const CROSS_DOMAIN_REPLAY_REJECTED: &'static str = "cross_domain_replay_rejected";
@@ -2104,7 +2080,6 @@ impl ReasonCode {
         "direct_download_disallowed_presign_forbidden";
     pub const DISCUSSION_TRACK_DISABLED: &'static str = "discussion_track_disabled";
     pub const E2EE_KEY_SOURCE_UNAUTHORISED: &'static str = "e2ee_key_source_unauthorised";
-    pub const E2EE_REQUIRED: &'static str = "e2ee_required";
     pub const EFFECTIVE_SCOPE_REDUCER_MANAGED: &'static str = "effective_scope_reducer_managed";
     pub const EGRESS_POLICY_DENIED: &'static str = "egress_policy_denied";
     pub const ENDPOINT_AUTHORIZATION_INVALID: &'static str = "endpoint_authorization_invalid";
@@ -2154,14 +2129,11 @@ impl ReasonCode {
     pub const JOIN_RULE_POLICY_MISMATCH: &'static str = "join_rule_policy_mismatch";
     pub const JSON_INVALID: &'static str = "json_invalid";
     pub const KEY_BACKUP_WIRE_SCHEMA_REQUIRED: &'static str = "key_backup_wire_schema_required";
-    pub const KEY_TRANSPARENCY_PROOF_MISSING: &'static str = "key_transparency_proof_missing";
     pub const KEYPACKAGE_ALREADY_CONSUMED: &'static str = "keypackage_already_consumed";
     pub const KEYPACKAGE_CLAIM_RATE_LIMITED: &'static str = "keypackage_claim_rate_limited";
     pub const KEYPACKAGE_EXPIRED: &'static str = "keypackage_expired";
     pub const KEYPACKAGE_ROTATED: &'static str = "keypackage_rotated";
     pub const KEYPACKAGE_UNKNOWN: &'static str = "keypackage_unknown";
-    pub const KEYPACKAGE_WELCOME_ENVELOPE_MISMATCH: &'static str =
-        "keypackage_welcome_envelope_mismatch";
     pub const LAST_RESORT_NOT_SUPPORTED: &'static str = "last_resort_not_supported";
     pub const LAST_RESORT_REALM_AFFINITY_VIOLATION: &'static str =
         "last_resort_realm_affinity_violation";
@@ -2278,12 +2250,7 @@ impl ReasonCode {
     pub const REALM_LINK_SELF_REFERENCE: &'static str = "realm_link_self_reference";
     pub const REALM_ORGANIZATION_AUTHORIZATION_INVALID: &'static str =
         "realm_organization_authorization_invalid";
-    pub const REALM_ORGANIZATION_DELEGATION_MISSING: &'static str =
-        "realm_organization_delegation_missing";
     pub const REALM_ORGANIZATION_EXPIRED: &'static str = "realm_organization_expired";
-    pub const REALM_ORGANIZATION_REALM_ACCEPTANCE_MISSING: &'static str =
-        "realm_organization_realm_acceptance_missing";
-    pub const REALM_ORGANIZATION_SCOPE_MISSING: &'static str = "realm_organization_scope_missing";
     pub const REALM_STATE_SNAPSHOT_AUTHORITY_UNVERIFIED: &'static str =
         "realm_state_snapshot_authority_unverified";
     pub const REALM_STATE_SNAPSHOT_UNAVAILABLE: &'static str = "realm_state_snapshot_unavailable";
@@ -2527,7 +2494,7 @@ impl ReasonCode {
             Self::ClaimFailed => Self::CLAIM_FAILED,
             Self::ClaimInvalid => Self::CLAIM_INVALID,
             Self::Conflict => Self::CONFLICT,
-            Self::ConsentRevoked => Self::CONSENT_REVOKED,
+            Self::ConsentRevoke => Self::CONSENT_REVOKE,
             Self::ContactLineageConflict => Self::CONTACT_LINEAGE_CONFLICT,
             Self::ContactScopeStale => Self::CONTACT_SCOPE_STALE,
             Self::CrossDomainReplayRejected => Self::CROSS_DOMAIN_REPLAY_REJECTED,
@@ -2583,7 +2550,6 @@ impl ReasonCode {
             }
             Self::DiscussionTrackDisabled => Self::DISCUSSION_TRACK_DISABLED,
             Self::E2eeKeySourceUnauthorised => Self::E2EE_KEY_SOURCE_UNAUTHORISED,
-            Self::E2eeRequired => Self::E2EE_REQUIRED,
             Self::EffectiveScopeReducerManaged => Self::EFFECTIVE_SCOPE_REDUCER_MANAGED,
             Self::EgressPolicyDenied => Self::EGRESS_POLICY_DENIED,
             Self::EndpointAuthorizationInvalid => Self::ENDPOINT_AUTHORIZATION_INVALID,
@@ -2630,13 +2596,11 @@ impl ReasonCode {
             Self::JoinRulePolicyMismatch => Self::JOIN_RULE_POLICY_MISMATCH,
             Self::JsonInvalid => Self::JSON_INVALID,
             Self::KeyBackupWireSchemaRequired => Self::KEY_BACKUP_WIRE_SCHEMA_REQUIRED,
-            Self::KeyTransparencyProofMissing => Self::KEY_TRANSPARENCY_PROOF_MISSING,
             Self::KeypackageAlreadyConsumed => Self::KEYPACKAGE_ALREADY_CONSUMED,
             Self::KeypackageClaimRateLimited => Self::KEYPACKAGE_CLAIM_RATE_LIMITED,
             Self::KeypackageExpired => Self::KEYPACKAGE_EXPIRED,
             Self::KeypackageRotated => Self::KEYPACKAGE_ROTATED,
             Self::KeypackageUnknown => Self::KEYPACKAGE_UNKNOWN,
-            Self::KeypackageWelcomeEnvelopeMismatch => Self::KEYPACKAGE_WELCOME_ENVELOPE_MISMATCH,
             Self::LastResortNotSupported => Self::LAST_RESORT_NOT_SUPPORTED,
             Self::LastResortRealmAffinityViolation => Self::LAST_RESORT_REALM_AFFINITY_VIOLATION,
             Self::LastResortRotationRequired => Self::LAST_RESORT_ROTATION_REQUIRED,
@@ -2760,12 +2724,7 @@ impl ReasonCode {
             Self::RealmOrganizationAuthorizationInvalid => {
                 Self::REALM_ORGANIZATION_AUTHORIZATION_INVALID
             }
-            Self::RealmOrganizationDelegationMissing => Self::REALM_ORGANIZATION_DELEGATION_MISSING,
             Self::RealmOrganizationExpired => Self::REALM_ORGANIZATION_EXPIRED,
-            Self::RealmOrganizationRealmAcceptanceMissing => {
-                Self::REALM_ORGANIZATION_REALM_ACCEPTANCE_MISSING
-            }
-            Self::RealmOrganizationScopeMissing => Self::REALM_ORGANIZATION_SCOPE_MISSING,
             Self::RealmStateSnapshotAuthorityUnverified => {
                 Self::REALM_STATE_SNAPSHOT_AUTHORITY_UNVERIFIED
             }
@@ -3012,7 +2971,7 @@ impl ReasonCode {
             Self::CLAIM_FAILED => Self::ClaimFailed,
             Self::CLAIM_INVALID => Self::ClaimInvalid,
             Self::CONFLICT => Self::Conflict,
-            Self::CONSENT_REVOKED => Self::ConsentRevoked,
+            Self::CONSENT_REVOKE => Self::ConsentRevoke,
             Self::CONTACT_LINEAGE_CONFLICT => Self::ContactLineageConflict,
             Self::CONTACT_SCOPE_STALE => Self::ContactScopeStale,
             Self::CROSS_DOMAIN_REPLAY_REJECTED => Self::CrossDomainReplayRejected,
@@ -3068,7 +3027,6 @@ impl ReasonCode {
             }
             Self::DISCUSSION_TRACK_DISABLED => Self::DiscussionTrackDisabled,
             Self::E2EE_KEY_SOURCE_UNAUTHORISED => Self::E2eeKeySourceUnauthorised,
-            Self::E2EE_REQUIRED => Self::E2eeRequired,
             Self::EFFECTIVE_SCOPE_REDUCER_MANAGED => Self::EffectiveScopeReducerManaged,
             Self::EGRESS_POLICY_DENIED => Self::EgressPolicyDenied,
             Self::ENDPOINT_AUTHORIZATION_INVALID => Self::EndpointAuthorizationInvalid,
@@ -3115,13 +3073,11 @@ impl ReasonCode {
             Self::JOIN_RULE_POLICY_MISMATCH => Self::JoinRulePolicyMismatch,
             Self::JSON_INVALID => Self::JsonInvalid,
             Self::KEY_BACKUP_WIRE_SCHEMA_REQUIRED => Self::KeyBackupWireSchemaRequired,
-            Self::KEY_TRANSPARENCY_PROOF_MISSING => Self::KeyTransparencyProofMissing,
             Self::KEYPACKAGE_ALREADY_CONSUMED => Self::KeypackageAlreadyConsumed,
             Self::KEYPACKAGE_CLAIM_RATE_LIMITED => Self::KeypackageClaimRateLimited,
             Self::KEYPACKAGE_EXPIRED => Self::KeypackageExpired,
             Self::KEYPACKAGE_ROTATED => Self::KeypackageRotated,
             Self::KEYPACKAGE_UNKNOWN => Self::KeypackageUnknown,
-            Self::KEYPACKAGE_WELCOME_ENVELOPE_MISMATCH => Self::KeypackageWelcomeEnvelopeMismatch,
             Self::LAST_RESORT_NOT_SUPPORTED => Self::LastResortNotSupported,
             Self::LAST_RESORT_REALM_AFFINITY_VIOLATION => Self::LastResortRealmAffinityViolation,
             Self::LAST_RESORT_ROTATION_REQUIRED => Self::LastResortRotationRequired,
@@ -3245,12 +3201,7 @@ impl ReasonCode {
             Self::REALM_ORGANIZATION_AUTHORIZATION_INVALID => {
                 Self::RealmOrganizationAuthorizationInvalid
             }
-            Self::REALM_ORGANIZATION_DELEGATION_MISSING => Self::RealmOrganizationDelegationMissing,
             Self::REALM_ORGANIZATION_EXPIRED => Self::RealmOrganizationExpired,
-            Self::REALM_ORGANIZATION_REALM_ACCEPTANCE_MISSING => {
-                Self::RealmOrganizationRealmAcceptanceMissing
-            }
-            Self::REALM_ORGANIZATION_SCOPE_MISSING => Self::RealmOrganizationScopeMissing,
             Self::REALM_STATE_SNAPSHOT_AUTHORITY_UNVERIFIED => {
                 Self::RealmStateSnapshotAuthorityUnverified
             }
@@ -3787,7 +3738,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["http"],
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::CONSENT_REVOKED,
+        code: ReasonCode::CONSENT_REVOKE,
         applies_to: &["auth_decision"],
     },
     ReasonCodeDescriptor {
@@ -3937,10 +3888,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::E2EE_KEY_SOURCE_UNAUTHORISED,
         applies_to: &["service_call"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::E2EE_REQUIRED,
-        applies_to: &["realtime_signaling"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::EFFECTIVE_SCOPE_REDUCER_MANAGED,
@@ -4131,10 +4078,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["schema_validation"],
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::KEY_TRANSPARENCY_PROOF_MISSING,
-        applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::KEYPACKAGE_ALREADY_CONSUMED,
         applies_to: &["http"],
     },
@@ -4153,10 +4096,6 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::KEYPACKAGE_UNKNOWN,
         applies_to: &["http"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::KEYPACKAGE_WELCOME_ENVELOPE_MISMATCH,
-        applies_to: &["event_envelope", "auth_decision"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::LAST_RESORT_NOT_SUPPORTED,
@@ -4576,19 +4515,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
         applies_to: &["event_envelope", "state_resolution"],
     },
     ReasonCodeDescriptor {
-        code: ReasonCode::REALM_ORGANIZATION_DELEGATION_MISSING,
-        applies_to: &["event_envelope", "state_resolution"],
-    },
-    ReasonCodeDescriptor {
         code: ReasonCode::REALM_ORGANIZATION_EXPIRED,
-        applies_to: &["event_envelope", "state_resolution"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::REALM_ORGANIZATION_REALM_ACCEPTANCE_MISSING,
-        applies_to: &["event_envelope", "state_resolution"],
-    },
-    ReasonCodeDescriptor {
-        code: ReasonCode::REALM_ORGANIZATION_SCOPE_MISSING,
         applies_to: &["event_envelope", "state_resolution"],
     },
     ReasonCodeDescriptor {

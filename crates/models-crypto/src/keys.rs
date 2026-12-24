@@ -71,30 +71,6 @@ impl KeysQueryRequestBody {
     }
 }
 
-/// Directory status of a `(principal_id, device_id)` pair at query time.
-///
-/// `active` = a `ak.device.authorize` is in effect and the device is not
-/// revoked; `revoked` = a `ak.device.revoke` is in effect. Servers MUST omit
-/// non-active devices from the rows of [`KeysQueryResponseBody::device_keys`].
-/// Shared device lifecycle status. Individual wire surfaces narrow the allowed
-/// variants in their own schema; for example, a keys-query attestation pins
-/// `keys-operations.schema.json#/$defs/verified_device_projection/properties/device_status`
-/// to `active`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DeviceStatus {
-    Active,
-    Revoked,
-}
-
-impl DeviceStatus {
-    #[must_use]
-    pub const fn is_active(self) -> bool {
-        matches!(self, Self::Active)
-    }
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -351,7 +327,6 @@ pub fn project_verified_local_endpoint(
             hpke_key,
             device_authorize_event_id,
             authorized_device_generation: anchor.device_generation,
-            device_status: DeviceStatus::Active,
             attested_at,
             expires_at,
             authorization_window: window,
@@ -367,9 +342,6 @@ impl DeviceKeyView {
     /// already discharged by the client's own Station before this row existed;
     /// the client has no origin proof here and MUST NOT try to reconstruct one.
     pub fn is_usable_in_generation(&self, generation: Option<&DeviceGenerationState>) -> bool {
-        if self.device_projection.device_status != DeviceStatus::Active {
-            return false;
-        }
         match generation {
             Some(state) => {
                 self.device_projection.authorized_device_generation
@@ -388,11 +360,6 @@ impl DeviceKeyView {
     pub fn validate_projection(&self) -> arkret_wire::Result<()> {
         if let Some(reference) = &self.signer_evidence_ref {
             reference.content_digest()?;
-        }
-        if self.device_projection.device_status != DeviceStatus::Active {
-            return Err(arkret_wire::WireError::Protocol(
-                "verified device projection does not project a usable device".to_owned(),
-            ));
         }
         if self.device_projection.attested_at >= self.device_projection.expires_at {
             return Err(arkret_wire::WireError::Protocol(
@@ -417,9 +384,6 @@ impl PeerDeviceKeyView {
         else {
             return false;
         };
-        if recovered.projection.device_status != DeviceStatus::Active {
-            return false;
-        }
         match generation {
             Some(state) => {
                 recovered.projection.authorized_device_generation == state.current_device_generation
@@ -428,7 +392,7 @@ impl PeerDeviceKeyView {
         }
     }
 
-    /// Bind the row's outer bundle coordinate and origin-Station proof DID to
+    /// Bind the origin-Station proof DID to
     /// the enclosing `account_id` before consulting bundle dictionaries.
     pub fn validate_attestation_binding(
         &self,
@@ -437,11 +401,6 @@ impl PeerDeviceKeyView {
     ) -> arkret_wire::Result<()> {
         self.signer_evidence_ref.content_digest()?;
         let attestation = &self.endpoint_liveness_attestation;
-        if self.endpoint_bundle_id != attestation.endpoint_bundle_id {
-            return Err(arkret_wire::WireError::Protocol(
-                "peer device key row endpoint_bundle_id differs from signed attestation".to_owned(),
-            ));
-        }
         if liveness_verifier_station(&attestation.verification_method)? != account_id.station_id {
             return Err(arkret_wire::WireError::Protocol(
                 "endpoint liveness attestation signer does not project onto account_id.station_id"
@@ -493,7 +452,7 @@ impl PeerDeviceKeyView {
             ));
         }
         Ok(DeviceKeyView {
-            endpoint_bundle_id: self.endpoint_bundle_id.clone(),
+            endpoint_bundle_id: self.endpoint_liveness_attestation.endpoint_bundle_id.clone(),
             signer_evidence_ref: Some(self.signer_evidence_ref.clone()),
             trust_algorithms: self.trust_algorithms.clone(),
             device_projection: recovered.projection,
@@ -911,7 +870,7 @@ impl PeerKeysQueryResponseBody {
                     let entry = self
                         .endpoint_auth_bundles
                         .iter()
-                        .find(|entry| entry.endpoint_bundle_id == row.endpoint_bundle_id)
+                        .find(|entry| entry.endpoint_bundle_id == attestation.endpoint_bundle_id)
                         .ok_or_else(|| {
                             arkret_wire::WireError::Protocol(
                                 "peer keys query response omits required endpoint_auth_bundle"
@@ -971,5 +930,3 @@ fn deserialize_device_generations<'de, D: serde::Deserializer<'de>>(
 {
     arkret_wire::deserialize_identity_entries(d).map(Into::into)
 }
-
-arkret_wire::wire_enum_subset!(active_device, super::DeviceStatus, Active);

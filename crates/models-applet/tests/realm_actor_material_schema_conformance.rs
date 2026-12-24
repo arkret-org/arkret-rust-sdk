@@ -62,12 +62,12 @@ fn self_and_peer_material_use_only_the_registered_kind_and_preserve_request_dige
         .find(|case| case["context"] == "ak.realm_actor_material_signature.v1")
         .unwrap();
     let signed_input = &actor_case["unsigned_projection"];
-    let entry = &signed_input["material"]["entries"][0];
+    let entry = &signed_input["material"]["entry"];
     let actor_current = json!({
         "material_kind": "current",
         "actor_id": signed_input["actor_id"],
         "request_nonce": signed_input["request_nonce"],
-        "selectors": [entry["current_state"]["selector"]],
+        "selector": entry["current_state"]["selector"],
     });
     let request: RealmActorMaterialRequestBody = round_trip(&actor_current);
     assert_eq!(

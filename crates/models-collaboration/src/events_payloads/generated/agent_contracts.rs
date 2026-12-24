@@ -5,7 +5,6 @@
 // Input: schemas/agent-provision.schema.json
 // Input: schemas/applet-package.schema.json
 // Input: schemas/common-ids.schema.json
-// Input: schemas/content-encryption.schema.json
 // Input: schemas/current-state.schema.json
 // Input: schemas/endpoint-auth-bundle.schema.json
 // Input: schemas/event-payload.schema.json
@@ -112,30 +111,6 @@ pub struct AgentKeyScope {
     pub constraints: arkret_canonical::OptionalField<Vec<GrantConstraint>>,
 }
 
-/// Counterpart:
-/// `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
-/// Closed runtime attestation carried by an Agent key authorize Event.
-///
-/// `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct AgentKeyAuthorizePayloadRuntimeAttestation {
-    pub kind: AgentKeyRuntimeAttestationKind,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub software: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub version: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub attestation_ref: Option<BlobRef>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub recipient_hpke_key_base64url: Option<Base64UrlString>,
-}
-
 /// Counterpart: `event-payload.schema.json#/$defs/agent_key_authorize_payload`.
 /// Counterpart for
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/agent_key_authorize_payload`.
@@ -145,7 +120,6 @@ pub struct AgentKeyAuthorizePayload {
     pub agent_id: DidCoreId,
     #[serde(deserialize_with = "arkret_wire::deserialize_agent_key_identifier")]
     pub key_id: NonEmptyString,
-    pub verification_method: DidUrl,
     pub public_key: crate::agent_scope::AgentRuntimePublicKey,
     pub accountable_principal_id: DidCoreId,
     pub agent_key_scope: AgentKeyScope,
@@ -158,12 +132,6 @@ pub struct AgentKeyAuthorizePayload {
         with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
     )]
     pub expires_at: Option<Timestamp>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub revocation_check_ref: Option<ObjectRef>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub runtime_attestation: Option<AgentKeyAuthorizePayloadRuntimeAttestation>,
     pub expected_control_commit_id: StreamCommitId,
     #[serde(
         rename = "endpoint_capability_certificate",

@@ -14,7 +14,7 @@ fn realm_subject(realm: &str) -> Value {
         "kind": "realm",
         "realm_actor_id": {
             "realm_id": realm,
-            "principal_id": "ak:did_core:webvh:z6mkfixtureBot"
+            "bot_id": "ak:bot:AS8XThowW7JnZc80U10gJh-_lqkA-iSQ-LAvBXj6_9O5"
         }
     })
 }

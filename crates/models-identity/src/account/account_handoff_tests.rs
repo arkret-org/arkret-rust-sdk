@@ -10,7 +10,6 @@ fn account_binding_receipt_rejects_portable_proofs() {
     let principal_did = Did::new("did:webvh:z6mkprincipal:example.com").unwrap();
     let principal_core_id = project_did_to_core_id(&principal_did).unwrap();
     let receipt = AccountBindingReceipt {
-        binding_state: AccountBindingState::Bound,
         binding_kind: AccountBindingKind::IdentityCreation,
         account_authority_id: authority_core_id,
         account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
@@ -307,7 +306,10 @@ fn onboarding_state_is_a_closed_server_goal_projection() {
     assert!(missing_bundle.validate().is_err());
 
     let wire = serde_json::to_value(snapshot).unwrap();
-    assert_eq!(wire["goal"]["goal"], "complete_identity");
+    assert_eq!(wire["goal"], "complete_identity");
+    let mut nested = wire.clone();
+    nested["goal"] = serde_json::json!({"goal": "complete_identity"});
+    assert!(serde_json::from_value::<AccountOnboardingState>(nested).is_err());
     assert!(wire["binding"]["did"].is_string());
     let mut old = wire["binding"].clone();
     old.as_object_mut()

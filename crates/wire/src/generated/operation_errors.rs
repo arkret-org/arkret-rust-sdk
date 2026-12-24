@@ -264,10 +264,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
     // ak.open.mimi.provider_directory.resource.get.v1
     &[],
     // ak.open.principal.resolution.resource.get.v1
-    &[
-        OperationSpecificError::Code(ErrorCode::NotFound),
-        OperationSpecificError::Reason(ReasonCode::KeyTransparencyProofMissing),
-    ],
+    &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.open.realm_authority_bundle.read.resolve.v1
     &[OperationSpecificError::Code(ErrorCode::NotFound)],
     // ak.open.service.resolution.resource.get.v1
@@ -445,9 +442,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::UnsupportedCiphersuite),
     ],
     // ak.peer.keys.read.lookup.v1
-    &[OperationSpecificError::Reason(
-        ReasonCode::KeyTransparencyProofMissing,
-    )],
+    &[],
     // ak.peer.mimi.consent.command.request.v1
     &[
         OperationSpecificError::Code(ErrorCode::DuplicateConflict),
@@ -643,7 +638,6 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::CurrentDidAuthorityUnavailable),
         OperationSpecificError::Reason(ReasonCode::DidNotFound),
         OperationSpecificError::Reason(ReasonCode::DidRevoked),
-        OperationSpecificError::Reason(ReasonCode::KeyTransparencyProofMissing),
         OperationSpecificError::Reason(ReasonCode::UnsupportedDidMethod),
         OperationSpecificError::Reason(ReasonCode::WebvhCacheTooStale),
     ],
@@ -1141,9 +1135,7 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         ReasonCode::UnsupportedCiphersuite,
     )],
     // ak.self.keys.read.lookup.v1
-    &[OperationSpecificError::Reason(
-        ReasonCode::KeyTransparencyProofMissing,
-    )],
+    &[],
     // ak.self.media_service_binding.read.resolve.v1
     &[
         OperationSpecificError::Code(ErrorCode::NotFound),

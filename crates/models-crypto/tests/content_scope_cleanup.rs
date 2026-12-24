@@ -82,13 +82,11 @@ fn retirement_binding_rejects_cross_subject_scope_state_and_inventory_substituti
         "/retirement_proof/inventory_digest",
         "/retirement_proof/inventory_entry_digest",
         "/retirement_proof/nonce_base64url",
-        "/retirement_proof/remaining_old_leaf_count",
         "/retirement_proof/replacement/signature_key_base64url",
     ] {
         let mut changed = original.clone();
         *changed.pointer_mut(pointer).unwrap() = match pointer {
             "/retirement_proof/nonce_base64url" => json!("AA"),
-            "/retirement_proof/remaining_old_leaf_count" => json!(1),
             "/retirement_proof/replacement/signature_key_base64url" => {
                 json!("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
             }

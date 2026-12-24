@@ -363,7 +363,7 @@ impl InstalledMlsRecovery {
         }
         let current = MlsGovernanceBindingPublicState::new(
             group.scope().clone(),
-            Some(self.recovery.base_group_state_ref.clone()),
+            self.binding.base_group_state_ref().cloned(),
             self.recovery.expected_epoch,
             self.binding.key_access_revision(),
         );

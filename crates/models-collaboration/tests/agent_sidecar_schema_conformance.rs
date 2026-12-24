@@ -55,13 +55,13 @@ fn active_state() -> Value {
     let event = &state["key_authorization_event"];
     let commit = &state["commits"][1];
     json!({
-        "agent_id": state["agent_id"],
+        "agent_id": state["authorization"]["agent_id"],
         "controller_account_id": event["executed_by"]["account_id"],
         "principal_control_realm_id": commit["stream_ref"]["realm_id"],
         "requested_scope": event["payload"]["agent_key_scope"],
         "active_authorizations": [{
             "key_id": event["payload"]["key_id"],
-            "verification_method": event["payload"]["verification_method"],
+            "verification_method": event["payload"]["public_key"]["verification_method"],
             "authorized_event_id": event["event_id"]
         }],
         "current_signer_evidence": {

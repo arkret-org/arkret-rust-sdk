@@ -213,13 +213,7 @@ fn dev_proof_kind_vectors_match_wire_validation() {
             dummy_hash.clone(),
             None,
             None,
-            format!(
-                "{}..{}",
-                arkret_canonical::base64url_encode(
-                    br#"{"alg":"ES256","b64":false,"crit":["b64"]}"#
-                ),
-                "A".repeat(86)
-            ),
+            arkret_canonical::base64url_encode([1u8; 64]),
         );
         if v.expect_rejected {
             let mut wire = serde_json::to_value(&proof).unwrap();

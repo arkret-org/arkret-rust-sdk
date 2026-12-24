@@ -136,7 +136,7 @@ impl ForwardAccountDeviceSignerEvidence {
         &self,
         account_id: &AccountId,
         _device_id: &DeviceId,
-        resolutions: &[AuthenticatedServiceResolution],
+        resolutions: &Option<AuthenticatedServiceResolution>,
     ) -> arkret_wire::Result<()> {
         if self
             .endpoint_liveness_attestation
@@ -151,7 +151,7 @@ impl ForwardAccountDeviceSignerEvidence {
         self.event_authorization
             .validate_for_attestation(&self.endpoint_liveness_attestation)?;
         let resolution = resolutions
-            .get(self.service_resolution_index as usize)
+            .as_ref()
             .ok_or_else(|| WireError::Protocol("missing forwarded service resolution".into()))?;
         if resolution.service_id != account_id.station_id {
             return Err(WireError::Protocol(
@@ -184,7 +184,7 @@ impl ForwardAccountDeviceSignerEvidence {
         entry: &EndpointAuthBundleEntry,
         account_id: &AccountId,
         device_id: &DeviceId,
-        resolutions: &[AuthenticatedServiceResolution],
+        resolutions: &Option<AuthenticatedServiceResolution>,
     ) -> arkret_wire::Result<RecoveredEndpointDeviceProjection> {
         self.validate_binding(account_id, device_id, resolutions)?;
         let recovered = self

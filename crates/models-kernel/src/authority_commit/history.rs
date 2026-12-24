@@ -173,59 +173,16 @@ pub(super) fn forward_business_bytes<T: Serialize>(body: &T, for_retry: bool) ->
     Ok(arkret_canonical::canonical_json_bytes(&value)?)
 }
 
-pub(super) fn deserialize_service_resolutions<'de, D: serde::Deserializer<'de>>(
-    de: D,
-) -> std::result::Result<Vec<arkret_models_identity::AuthenticatedServiceResolution>, D::Error> {
-    let rows = Vec::deserialize(de)?;
-    if rows.len() != 1 {
-        return Err(serde::de::Error::custom(
-            "invalid service resolution table length",
-        ));
-    }
-    Ok(rows)
-}
-
-/// Bind a single authenticated service table to the evidence in first-use order.
-pub fn validate_resolution_order(
+/// A Device producer requires one authenticated Station history. Other producers omit it.
+pub fn validate_producer_resolution(
     device: Option<&ForwardAccountDeviceSignerEvidence>,
-    rows: &[arkret_models_identity::AuthenticatedServiceResolution],
+    resolution: &Option<arkret_models_identity::AuthenticatedServiceResolution>,
 ) -> Result<()> {
-    validate_forward_resolution_order(device.map(|e| e.service_resolution_index), rows)
-}
-
-/// Verify a request-level dictionary against its exact sequence of first uses.
-pub fn validate_forward_resolution_order(
-    indices: impl IntoIterator<Item = u32>,
-    rows: &[arkret_models_identity::AuthenticatedServiceResolution],
-) -> Result<()> {
-    let mut next = 0;
-    for index in indices {
-        if index > next || index as usize >= rows.len() {
-            return Err(WireError::Protocol(
-                "invalid service resolution first-use order".into(),
-            ));
-        }
-        if index == next {
-            next += 1;
-        }
+    if device.is_some() != resolution.is_some() {
+        return Err(WireError::Protocol("missing or unused producer service resolution".into()));
     }
-    // A method-native verifier authenticates each boundary before acceptance.
-    // Distinct carriers cannot occupy two rows for the same claimed version.
-    for row in rows {
+    if let Some(row) = resolution {
         row.method_history_evidence.validate_shape()?;
-    }
-    if rows.len() != next as usize
-        || rows.iter().enumerate().any(|(i, row)| {
-            rows[..i].iter().any(|previous| {
-                previous.service_id == row.service_id
-                    && previous.method_history_evidence.boundary().to_version_id
-                        == row.method_history_evidence.boundary().to_version_id
-            })
-        })
-    {
-        return Err(WireError::Protocol(
-            "unused or duplicate service resolution".into(),
-        ));
     }
     Ok(())
 }
@@ -261,7 +218,7 @@ pub(super) fn forward_business_value<T: Serialize>(
     {
         submission.remove("idempotency_key");
     }
-    fields.remove("service_resolutions");
+    fields.remove("producer_service_resolution");
     fields.remove("producer_device_evidence");
     fields.remove("successor_device_evidence");
     if for_retry && fields.contains_key("mls_submission") {

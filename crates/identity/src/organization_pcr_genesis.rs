@@ -536,7 +536,7 @@ pub fn verify_organization_pcr_genesis_source(
                 crate::account_device_signer_evidence::verify_forwarded_account_device_signer_fact(
                     (
                         evidence,
-                        &request.service_resolutions,
+                        &request.producer_service_resolution,
                         &request.endpoint_auth_bundles,
                     ),
                     event,

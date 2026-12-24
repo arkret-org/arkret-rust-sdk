@@ -14,9 +14,9 @@
 
 use arkret::{
     AgentAttestationProof, AgentAuthorizedSigningKey, AgentSigningPublicKey,
-    CONTROLLER_ACCOUNT_GATE_MAX_VALIDITY_SECONDS, ControllerAccountEligibility,
-    ControllerAccountGateAttestation, ControllerAccountGateAttestationIssueResponseBody,
-    ControllerAccountGateBasis, ControllerAccountGateIssuanceInput, ControllerAccountStatus,
+    CONTROLLER_ACCOUNT_GATE_MAX_VALIDITY_SECONDS, ControllerAccountGateAttestation,
+    ControllerAccountGateAttestationIssueResponseBody, ControllerAccountGateBasis,
+    ControllerAccountGateIssuanceInput, ControllerAccountStatus,
     sign_controller_account_gate_attestation, verify_controller_account_gate_attestation,
 };
 
@@ -34,7 +34,6 @@ fn gate_argument_types_are_reachable_through_the_umbrella() {
     nameable::<AgentSigningPublicKey>();
     nameable::<AgentAuthorizedSigningKey>();
     nameable::<ControllerAccountGateBasis>();
-    nameable::<ControllerAccountEligibility>();
     nameable::<ControllerAccountStatus>();
     nameable::<ControllerAccountGateIssuanceInput>();
     nameable::<ControllerAccountGateAttestationIssueResponseBody>();

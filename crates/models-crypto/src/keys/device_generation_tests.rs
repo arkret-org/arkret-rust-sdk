@@ -129,7 +129,6 @@ fn default_bundle_entry(generation: u64) -> arkret_wire::EndpointAuthBundleEntry
 fn peer_row_for_entry(entry: &arkret_wire::EndpointAuthBundleEntry) -> serde_json::Value {
     let trust_algorithm = arkret_wire::generated::HPKE_SUITES[2].canonical_id;
     json!({
-        "endpoint_bundle_id": entry.endpoint_bundle_id,
         "signer_evidence_id": format!("ak:signer_evidence:sha256:{}", "a".repeat(64)),
         "trust_algorithms": [trust_algorithm],
         "endpoint_liveness_attestation": {
@@ -158,7 +157,6 @@ fn self_row(generation: u64) -> serde_json::Value {
             "hpke_key": "hpke-1",
             "device_authorize_event_id": DEVICE_AUTHORIZE_EVENT,
             "authorized_device_generation": generation,
-            "device_status": "active",
             "attested_at": "2026-08-15T00:00:00.000Z",
             "expires_at": "2026-08-15T00:00:30.000Z",
             "authorization_window": {"not_before": "2026-08-01T00:00:00.000Z", "expires_at": null}
@@ -283,14 +281,17 @@ fn attestation_binding_rejects_a_swapped_or_edited_row() {
     );
 
     let other_entry = bundle_entry(&principal, &other_device, 7);
+    let mut duplicate = peer_row_for_entry(&entry);
+    duplicate["endpoint_bundle_id"] = serde_json::json!(entry.endpoint_bundle_id);
+    assert!(serde_json::from_value::<PeerDeviceKeyView>(duplicate).is_err());
     let mut edited: PeerDeviceKeyView = serde_json::from_value(peer_row_for_entry(&entry)).unwrap();
     edited.endpoint_liveness_attestation.endpoint_bundle_id =
         other_entry.endpoint_bundle_id.clone();
     assert!(
         edited
-            .validate_attestation_binding(&principal, &device)
+            .validate_bundle_binding(&entry, &principal, &device)
             .is_err(),
-        "an attestation whose bundle ID differs from the row must be rejected"
+        "an attestation whose bundle ID differs from the supplied bundle must be rejected"
     );
 }
 

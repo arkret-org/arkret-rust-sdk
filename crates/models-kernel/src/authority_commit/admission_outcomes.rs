@@ -133,16 +133,12 @@ pub enum CommittedEventReplicationOutcome {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerAuthorityForwardResponseBody {
-    #[serde(rename = "submission_kind")]
-    pub branch: AuthorityForwardBranch,
     pub response_body: ForwardedAuthorityResponseBody,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerCommittedReplicationResponseBody {
-    #[serde(rename = "submission_kind")]
-    pub branch: CommittedReplicationBranch,
     pub replication_outcomes: Vec<CommittedEventReplicationOutcome>,
 }
 

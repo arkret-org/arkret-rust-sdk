@@ -124,12 +124,6 @@ pub fn verify_owner_transfer_successor_evidence(
     )?;
     let attestation = &evidence.endpoint_liveness_attestation;
     let projection = &recovered.projection;
-    if projection.device_status != arkret_models_crypto::DeviceStatus::Active {
-        return Err(rejected(
-            ErrorCode::EndpointRevokedOrFenced,
-            "successor Device is not active",
-        ));
-    }
     if !arkret_wire::ProtocolTimeToleranceScenario::OwnerTransfer.accepts_window(
         attestation.attested_at,
         attestation.expires_at,
@@ -201,7 +195,7 @@ fn method_controller(method: &str) -> Option<Did> {
 pub fn verify_forwarded_account_device_producer(
     (evidence, resolutions, bundles): (
         &ForwardAccountDeviceSignerEvidence,
-        &[arkret_models_identity::AuthenticatedServiceResolution],
+        &Option<arkret_models_identity::AuthenticatedServiceResolution>,
         &[EndpointAuthBundleEntry],
     ),
     event: &Event,
@@ -212,7 +206,7 @@ pub fn verify_forwarded_account_device_producer(
     now: Timestamp,
 ) -> Result<(AccountDeviceProducer, RecoveredEndpointDeviceProjection)> {
     let resolution = resolutions
-        .get(evidence.service_resolution_index as usize)
+        .as_ref()
         .ok_or_else(|| signature_invalid("unknown service resolution"))?;
     let producer = event.account_device_producer()?.ok_or_else(|| {
         rejected(
@@ -383,7 +377,7 @@ impl VerifiedAccountDeviceHistoricalSignerFact {
 pub fn verify_forwarded_account_device_signer_fact(
     (evidence, resolutions, bundles): (
         &ForwardAccountDeviceSignerEvidence,
-        &[arkret_models_identity::AuthenticatedServiceResolution],
+        &Option<arkret_models_identity::AuthenticatedServiceResolution>,
         &[EndpointAuthBundleEntry],
     ),
     event: &Event,

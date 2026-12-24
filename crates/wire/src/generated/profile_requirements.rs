@@ -897,25 +897,6 @@ static AK_PROFILE_KEY_BACKUP_MEMORY_HARD_V1_OPERATIONS: &[ProfileOperationRequir
 ];
 static AK_PROFILE_KEY_BACKUP_MEMORY_HARD_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
 
-static AK_PROFILE_KEY_TRANSPARENCY_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityLogReadListV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::RootIdentityReceiptReadListV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-];
-static AK_PROFILE_KEY_TRANSPARENCY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
-
 static AK_PROFILE_MEDIA_SERVICE_BINDING_ARKRET_NATIVE_V1_OPERATIONS:
     &[ProfileOperationRequirement] = &[ProfileOperationRequirement {
     direction: ProfileOperationDirection::Provide,
@@ -3840,15 +3821,10 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
                     "ak.schema.encrypted_envelope.v1",
-                    "ak.schema.key_transparency.v1",
                     "ak.schema.realm_state_snapshot.v1",
                 ],
                 rejected_event_kinds: &[],
-                required_fixtures: &[
-                    "did-webvh-v1-fixture.json",
-                    "key-transparency-fixture.json",
-                    "privacy-security-fixture.json",
-                ],
+                required_fixtures: &["did-webvh-v1-fixture.json", "privacy-security-fixture.json"],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],
@@ -3896,7 +3872,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "ak.schema.handle_claim.v1",
                     "ak.schema.identity_receipt.v1",
                     "ak.schema.identity_resolution.v1",
-                    "ak.schema.key_transparency.v1",
                 ],
                 rejected_event_kinds: &[],
                 required_fixtures: &[
@@ -4036,32 +4011,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 ],
                 rejected_event_kinds: &[],
                 required_fixtures: &["key-backup-fixture.json", "privacy-security-fixture.json"],
-                required_capability_actions: &[],
-                required_features: &[],
-                required_constraint_kinds: &[],
-                non_event_grant_authority_rules: &[],
-                event_grant_authority_rules: &[],
-            },
-        );
-        map.insert(
-            "ak.profile.key_transparency.v1",
-            ProfileRequirements {
-                profile_id: "ak.profile.key_transparency.v1",
-                inherits: &[],
-                enforcement_phases: &[
-                    ProfileEnforcementPhase::Conformance,
-                    ProfileEnforcementPhase::StartupClaimGuard,
-                ],
-                operation_requirements: AK_PROFILE_KEY_TRANSPARENCY_V1_OPERATIONS,
-                conditional_operations: AK_PROFILE_KEY_TRANSPARENCY_V1_CONDITIONAL,
-                required_event_kinds: &[],
-                realm_event_kind_allowlist: None,
-                required_schemas: &[
-                    "ak.schema.identity_receipt.v1",
-                    "ak.schema.key_transparency.v1",
-                ],
-                rejected_event_kinds: &[],
-                required_fixtures: &["did-webvh-v1-fixture.json", "key-transparency-fixture.json"],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],
@@ -4310,13 +4259,9 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     AK_PROFILE_ORGANIZATION_HIGH_ASSURANCE_IDENTITY_V1_CONDITIONAL,
                 required_event_kinds: &[],
                 realm_event_kind_allowlist: None,
-                required_schemas: &[
-                    "ak.schema.handle_claim.v1",
-                    "ak.schema.identity_receipt.v1",
-                    "ak.schema.key_transparency.v1",
-                ],
+                required_schemas: &["ak.schema.handle_claim.v1", "ak.schema.identity_receipt.v1"],
                 rejected_event_kinds: &[],
-                required_fixtures: &["did-webvh-v1-fixture.json", "key-transparency-fixture.json"],
+                required_fixtures: &["did-webvh-v1-fixture.json"],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],
@@ -4807,13 +4752,9 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     event_kind_str::REALM_SETTINGS_UPDATE,
                 ],
                 realm_event_kind_allowlist: None,
-                required_schemas: &[
-                    "ak.schema.capability.v1",
-                    "ak.schema.key_transparency.v1",
-                    "ak.schema.policy.v1",
-                ],
+                required_schemas: &["ak.schema.capability.v1", "ak.schema.policy.v1"],
                 rejected_event_kinds: &[],
-                required_fixtures: &["did-webvh-v1-fixture.json", "key-transparency-fixture.json"],
+                required_fixtures: &["did-webvh-v1-fixture.json"],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],

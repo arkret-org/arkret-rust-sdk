@@ -25,7 +25,6 @@ mod generated {
 pub mod http_bodies;
 pub mod key_backup;
 pub mod key_backup_operations;
-pub mod key_transparency;
 pub mod keypackage_capabilities;
 pub mod keys;
 pub mod mls_envelopes;
@@ -50,7 +49,6 @@ pub use high_risk_authority_proof::*;
 pub use http_bodies::*;
 pub use key_backup::*;
 pub use key_backup_operations::*;
-pub use key_transparency::*;
 pub use keypackage_capabilities::*;
 pub use keys::*;
 pub use mls_envelopes::*;

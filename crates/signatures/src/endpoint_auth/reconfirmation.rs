@@ -132,12 +132,11 @@ pub fn verify_response_binding(response: &Response, now: Timestamp) -> Result<()
         candidate.endpoint_subject,
         EndpointSubject::EphemeralSession { .. }
     ) || candidate.account_id != prefix.account_id
-        || candidate_pop_digest(candidate)? != response.candidate_digest
         || prefix.generation_entries.len() as u64 != candidate.device_generation
         || !prefix.capability_certificates.is_empty()
     {
         return Err(invalid(
-            "invalid survivor, candidate digest or anchor prefix",
+            "invalid survivor or anchor prefix",
         ));
     }
     if let Some(signature) = &response.candidate_pop_signature {

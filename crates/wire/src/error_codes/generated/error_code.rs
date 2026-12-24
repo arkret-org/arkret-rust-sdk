@@ -591,11 +591,6 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             409,
             crate::RecoveryClass::FailTerminalNoRetry,
         )),
-        "key_transparency_proof_missing" => Some((
-            ErrorCode::SchemaViolation,
-            422,
-            crate::RecoveryClass::FailTerminalNoRetry,
-        )),
         "param_missing" => Some((
             ErrorCode::InvalidRequest,
             400,

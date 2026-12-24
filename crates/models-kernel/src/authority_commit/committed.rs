@@ -717,10 +717,10 @@ pub struct PeerAuthorityForwardEventRequestBody {
     pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
     #[serde(
         default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "deserialize_service_resolutions"
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+    pub producer_service_resolution: Option<arkret_models_identity::AuthenticatedServiceResolution>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub producer_agent_evidence: Option<AgentProducerEvidence>,
     #[serde(

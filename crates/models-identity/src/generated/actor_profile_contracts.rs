@@ -2,7 +2,6 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/actor-profile.schema.json
 // Input: schemas/common-ids.schema.json
-// Input: schemas/private-profile-fields.schema.json
 // Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -52,12 +51,4 @@ pub struct ActorProfileDefinition {
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub actor_id: Option<ActorId>,
-}
-
-/// Counterpart: `private-profile-fields.schema.json`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PrivateProfileFields {
-    #[serde(with = "private_profile_fields")]
-    pub profile_fields: BTreeMap<String, Value>,
 }

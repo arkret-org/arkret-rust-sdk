@@ -86,14 +86,14 @@ pub use arkret_crypto as crypto;
 pub use arkret_crypto::{account_data_crypto, identity_root, search_shard};
 pub use arkret_egress_policy as network_policy;
 pub use arkret_event_draft::{
-    AppletBridgeErrorBuilder, EVENT_PAYLOAD_BINDINGS, EventAuthoringContext, EventContentDraft,
+    AppletBridgeErrorBuilder, EVENT_PAYLOAD_BINDINGS, EventContentDraft,
     EventContentEnvelope, EventContentEnvelopesExt, EventDraftKindConformanceVector,
     EventDraftKindRegistry, EventDraftKindSpec, EventDraftKindValidation, EventIntent,
     EventMetadataSendGate, EventMetadataSendGateExt, EventPayloadBinding, EventPayloadExt,
-    EventSpec, ExtensionPayloadValidator, GhostActorProfileRequest, LocalOperationDraft,
+    EventSpec, GhostActorProfileRequest, LocalOperationDraft,
     LocalOperationSpec, MessageEventPayload, MlsEnvelopeOperationExt, ProjectedEventOperation,
     ProjectionContext, RsvpAuthoring, RsvpResponseBranch, StrandCreateObject, TypedEventDraft,
-    ValidatedExtensionPayload, accountability_grant_intent, apply_rank_rebalance, bootstrap,
+    accountability_grant_intent, apply_rank_rebalance, bootstrap,
     event_draft_kind_conformance_vectors, local_operation_spec, prepare_rank_rebalance,
     rank_between, rank_exhausted,
     validate_event_for_submit, validate_event_payload,
@@ -256,10 +256,6 @@ pub use arkret_models_crypto::high_risk_authority_proof::*;
 pub use arkret_models_crypto::http_bodies::*;
 pub use arkret_models_crypto::key_backup::*;
 pub use arkret_models_crypto::key_backup_operations::*;
-pub use arkret_models_crypto::key_transparency::{
-    KeyTransparencyEvidence, KeyTransparencySubject, TransparencyConsistencyProof,
-    TransparencyInclusionProof, TransparencyLogHead, TransparencyWitnessSignature,
-};
 pub use arkret_models_crypto::keypackage_capabilities::*;
 pub use arkret_models_crypto::keys::*;
 pub use arkret_models_crypto::mls_envelopes::MlsCommitEnvelope;
@@ -475,7 +471,6 @@ pub use arkret_wire::constants::*;
 pub use arkret_wire::error_codes::*;
 pub use arkret_wire::event_envelope::*;
 pub use arkret_wire::event_submission::*;
-pub use arkret_wire::extension_manifest::*;
 pub use arkret_wire::hlc_generator::HlcGenerator;
 pub use arkret_wire::ingress_budget::*;
 pub use arkret_wire::object_address::*;

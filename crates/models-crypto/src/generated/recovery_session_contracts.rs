@@ -225,7 +225,6 @@ pub struct RecoverySessionProofSubmitRequestBody {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecoverySessionProofSubmitResponseBody {
-    pub recovery_session_id: RecoverySessionId,
     pub proof_summary: RecoverySessionProofSummary,
 }
 

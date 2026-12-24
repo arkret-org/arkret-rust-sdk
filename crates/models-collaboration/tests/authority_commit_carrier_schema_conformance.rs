@@ -133,7 +133,6 @@ fn direct_conversation_dependency_problem_is_closed() {
 #[test]
 fn peer_registered_unit_rejection_has_no_open_or_cross_branch_form() {
     let value = json!({
-        "submission_kind": "registered_atomic_unit",
         "outcome": {
             "unit_kind": "direct_conversation_founding",
             "status": "rejected",
@@ -164,8 +163,7 @@ fn peer_registered_unit_rejection_has_no_open_or_cross_branch_form() {
 fn empty_approval_sidecar_and_unknown_union_members_fail_closed() {
     let mut submission = approved_event_submission();
     submission["approval_signatures"] = json!([]);
-    let parsed: EventAdmissionSubmission = serde_json::from_value(submission).unwrap();
-    assert!(parsed.validate().is_err());
+    assert!(serde_json::from_value::<EventAdmissionSubmission>(submission).is_err());
 
     let unknown = json!({"submission_kind": "future_branch", "event_submission": {}});
     assert!(serde_json::from_value::<PeerAuthoritySubmitRequestBody>(unknown).is_err());
@@ -404,7 +402,6 @@ fn committed_replication_rejects_duplicate_or_non_increasing_stream_coordinates(
 #[test]
 fn committed_replication_outcomes_are_same_order_rows_without_echo() {
     let outcome = json!({
-        "submission_kind": "committed_replication",
         "replication_outcomes": [
             {"status": "stored"},
             {"status": "duplicate"},
@@ -416,6 +413,9 @@ fn committed_replication_outcomes_are_same_order_rows_without_echo() {
         "#/$defs/peer_submit_response_body",
         outcome.clone(),
     );
+    let mut echoed = outcome.clone();
+    echoed["submission_kind"] = json!("committed_replication");
+    assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitResponseBody>("#/$defs/peer_submit_response_body", &echoed);
     let parsed: PeerAuthoritySubmitResponseBody = serde_json::from_value(outcome).unwrap();
     let three: PeerAuthoritySubmitRequestBody =
         serde_json::from_value(replication_request(3)).unwrap();
@@ -431,10 +431,10 @@ fn committed_replication_outcomes_are_same_order_rows_without_echo() {
         json!({"status": "accepted"}),
     ] {
         let value =
-            json!({"submission_kind": "committed_replication", "replication_outcomes": [row]});
+            json!({"replication_outcomes": [row]});
         assert_rejected_by_schema_and_dto::<PeerAuthoritySubmitResponseBody>(fragment, &value);
     }
-    let empty = json!({"submission_kind": "committed_replication", "replication_outcomes": []});
+    let empty = json!({"replication_outcomes": []});
     assert!(schema_rejects(PEER_SCHEMA, fragment, &empty));
     serde_json::from_value::<PeerAuthoritySubmitResponseBody>(empty)
         .unwrap()
@@ -487,7 +487,6 @@ fn evidence_and_resolution() -> (
                 verification_method: DidUrl::new("did:web:station.example#signing-1").unwrap(),
                 signature: arkret_wire::Base64UrlString::new("A".repeat(86)).unwrap(),
             },
-            service_resolution_index: 0,
             event_authorization: AccountDeviceEventAuthorization {
                 event_id: EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [41; 32]),
                 verification_method: DidUrl::new(format!(
@@ -558,7 +557,7 @@ fn forward(submission: &Value, evidence: Option<&Value>) -> Value {
     let mut value = json!({"submission_kind": "authority_forward", "event_submission": submission});
     if let Some(evidence) = evidence {
         value["producer_device_evidence"] = evidence.clone();
-        value["service_resolutions"] = json!([evidence_and_resolution().1]);
+        value["producer_service_resolution"] = json!(evidence_and_resolution().1);
     }
     value
 }
@@ -615,7 +614,7 @@ fn human_device_producer_requires_producer_device_evidence() {
 
     let submission: EventAdmissionSubmission = serde_json::from_value(human).unwrap();
     assert_eq!(
-        PeerAuthorityForwardEventRequestBody::new(submission.clone(), None, None, vec![])
+        PeerAuthorityForwardEventRequestBody::new(submission.clone(), None, None, None)
             .unwrap_err()
             .error_code(),
         Some(ErrorCode::SchemaViolation)
@@ -624,7 +623,7 @@ fn human_device_producer_requires_producer_device_evidence() {
         submission,
         None,
         Some(producer_device_evidence()),
-        vec![evidence_and_resolution().1],
+        Some(evidence_and_resolution().1),
     )
     .unwrap();
 }
@@ -719,7 +718,7 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
         human.clone().for_origin_forward(None),
         material.clone(),
         None,
-        vec![],
+        None,
     )
     .unwrap_err();
     assert_eq!(error.error_code(), Some(ErrorCode::SchemaViolation));
@@ -727,7 +726,7 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
         human.for_origin_forward(None),
         material.clone(),
         Some(evidence.clone()),
-        vec![evidence_and_resolution().1],
+        Some(evidence_and_resolution().1),
     )
     .unwrap();
     PeerAuthoritySubmitRequestBody::AuthorityForwardMls(request.clone())
@@ -761,7 +760,7 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
             account_key.clone().for_origin_forward(None),
             material.clone(),
             None,
-            vec![],
+            None,
         )
         .unwrap_err()
         .error_code(),
@@ -772,7 +771,7 @@ fn mls_forward_presence_follows_the_commit_event_producer() {
             account_key.for_origin_forward(None),
             material,
             Some(evidence),
-            vec![evidence_and_resolution().1],
+            Some(evidence_and_resolution().1),
         )
         .unwrap_err()
         .error_code(),
@@ -951,8 +950,6 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     let base = pending.pcr_cut.event_id.clone();
     let binding = ContentRecoveryBinding {
         replacement: replacement.clone(),
-        authorization_event_ref: replacement.authorization_event_ref.clone(),
-        base_group_state_ref: base.clone(),
         expected_epoch: 1,
         inventory_digest: inventory_digest.clone(),
     };
@@ -963,7 +960,7 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     );
     let mut event = arkret_wire::test_support::raw_event_for_actor_at(
         "ak.mls.commit", scope.clone(), resource,
-        json!({"base_group_state_event_id":base,"previous_epoch":"1","commit_base64url":arkret_canonical::base64url_encode(wire),"recovery_binding":binding}), at,
+        json!({"governance_binding":{"base_group_state_event_id":base,"previous_epoch":"1","next_epoch":"2","key_access_revision":"0","effective_scope":scope},"commit_base64url":arkret_canonical::base64url_encode(wire),"recovery_binding":binding}), at,
     ).unwrap();
     event.executed_by = Some(controller.clone());
     event.authorization_ref = Some(pending.pcr_cut.event_id.clone().into());
@@ -986,11 +983,11 @@ fn recovery_origin_binds_actual_controller_and_independent_event_leaf_keys() {
     event
         .verify_producer_proof_self_consistency(arkret_canonical::DigestSuite::Sha256)
         .unwrap();
-    let mut unsigned = json!({"event_id":event.event_id,"replacement":replacement,"effective_scope":scope,"base_group_state_event_id":base,"previous_epoch":"1","inventory_digest":inventory_digest,"verification_method":method,"attested_at":"2026-11-08T00:00:01.000Z","expires_at":"2026-11-08T00:05:01.000Z"});
+    let mut unsigned = json!({"event_id":event.event_id,"replacement":replacement,"effective_scope":scope,"base_group_state_event_id":base,"previous_epoch":"1","inventory_digest":inventory_digest,"verification_method":"did:web:station.example#signing-1","attested_at":"2026-11-08T00:00:01.000Z","expires_at":"2026-11-08T00:05:01.000Z"});
     let mut bytes = b"ak.mls.recovery_source.v1\n".to_vec();
     bytes.extend(arkret_canonical::canonical_json_bytes(&unsigned).unwrap());
     let signature = ed25519_dalek::SigningKey::from_bytes(&[93; 32]).sign(&bytes);
-    unsigned["signature"] = json!({"verification_method":"did:web:station.example#signing-1","signature":arkret_canonical::base64url_encode(signature.to_bytes())});
+    unsigned["signature"] = json!(arkret_canonical::base64url_encode(signature.to_bytes()));
     let source = ContentRecoverySource {
         attestation: serde_json::from_value::<ContentRecoverySourceAttestation>(unsigned).unwrap(),
         origin_resolution: origin,
@@ -1196,15 +1193,11 @@ fn organization_bootstrap_reuses_the_existing_forward_without_a_human_descriptor
 }
 
 #[test]
-fn direct_founding_resolution_dictionary_is_exact_and_in_first_use_order() {
-    use arkret_models_kernel::authority_commit::validate_forward_resolution_order;
-    let (_, row) = evidence_and_resolution();
-    let one = std::slice::from_ref(&row);
-    validate_forward_resolution_order([0, 0, 0, 0], one).unwrap();
-    assert!(validate_forward_resolution_order([0, 0, 0, 0], &[]).is_err());
-    assert!(validate_forward_resolution_order([0, 0, 1, 0], one).is_err());
-    let duplicate = [row.clone(), row];
-    assert!(validate_forward_resolution_order([0, 1, 0, 0], &duplicate).is_err());
-    assert!(validate_forward_resolution_order([0, 0, 0, 0], &duplicate).is_err());
-    assert!(validate_forward_resolution_order([1, 0, 0, 1], &duplicate).is_err());
+fn device_resolution_matches_the_producer_class() {
+    use arkret_models_kernel::authority_commit::validate_producer_resolution;
+    let (device, row) = evidence_and_resolution();
+    validate_producer_resolution(Some(&device), &Some(row.clone())).unwrap();
+    validate_producer_resolution(None, &None).unwrap();
+    assert!(validate_producer_resolution(Some(&device), &None).is_err());
+    assert!(validate_producer_resolution(None, &Some(row)).is_err());
 }

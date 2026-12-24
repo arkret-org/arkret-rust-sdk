@@ -12,8 +12,8 @@
       "expect_rejected": true
     },
     {
-      "name": "accepts_detached_jws_production_proof",
-      "kind": "detached_jws",
+      "name": "accepts_ed25519_production_proof",
+      "kind": "ed25519",
       "expect_rejected": false
     }
   ]

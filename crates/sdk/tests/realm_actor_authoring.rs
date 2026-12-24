@@ -58,6 +58,6 @@ fn current_material_requires_its_exact_committed_source() {
     let parse = |input|serde_json::from_value::<RealmActorMaterialSignatureInput>(input).unwrap()
         .into_signed(serde_json::from_value(case["signature"].clone()).unwrap());
     parse(input.clone()).validate().unwrap();
-    input["material"]["entries"][0]["source_ref"]["stream_position"] = json!(1);
+    input["material"]["entry"]["source_ref"]["stream_position"] = json!(1);
     assert!(parse(input).validate().is_err());
 }

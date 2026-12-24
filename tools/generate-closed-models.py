@@ -74,11 +74,13 @@ def conditional_closed_union(node: dict) -> dict | None:
     forbidden = []
     for side in ("then", "else"):
         branch = clause[side]
-        if set(branch) != {"required", "not"} or set(branch["not"]) != {"required"}:
+        if (not branch or set(branch) - {"required", "not"}
+            or ("not" in branch and (set(branch["not"]) != {"required"}
+                                     or len(branch["not"]["required"]) != 1))):
             return None
-        extra.append(set(branch["required"]))
-        forbidden.append(set(branch["not"]["required"]))
-    if (any(len(fields) != 1 for fields in forbidden)
+        extra.append(set(branch.get("required", [])))
+        forbidden.append(set(branch.get("not", {}).get("required", [])))
+    if (not any(forbidden)
         or extra != list(reversed(forbidden)) or extra[0] & extra[1]
         or required & (extra[0] | extra[1])
         or set(properties) != required | extra[0] | extra[1]):

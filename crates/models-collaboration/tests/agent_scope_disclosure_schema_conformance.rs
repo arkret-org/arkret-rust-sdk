@@ -52,12 +52,10 @@ fn non_event_proof_matches_formal_schema_and_sdk() {
         "sha256:b5a52d809a2c38c4c10f64f99c9ec78ca5855f078abe626a2042140bf3654a1b"
     );
     parsed.validate().unwrap();
+    let bytes = parsed.canonical_proof_binding_bytes(&parsed.proofs[0]).unwrap();
     let binding: Value = serde_json::from_slice(
-        &parsed
-            .canonical_proof_binding_bytes(&parsed.proofs[0])
-            .unwrap(),
-    )
-    .unwrap();
+        bytes.strip_prefix(b"ak.agent_requested_scope_disclosure_proof.v1\n").unwrap()
+    ).unwrap();
     assert_eq!(
         binding["payload_digest"],
         serde_json::to_value(computed_digest).unwrap()

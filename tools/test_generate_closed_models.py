@@ -457,6 +457,13 @@ class ClosedModelsTests(unittest.TestCase):
         self.assertIn('Terminated {\n        scope: String,\n        terminal: String,', output)
         self.assertNotIn('Option<', output)
         original = copy.deepcopy(self.schema)
+        del self.schema["properties"]["absence"]
+        del self.schema["allOf"][0]["then"]["required"]
+        del self.schema["allOf"][0]["else"]["not"]
+        output = self.generate()
+        self.assertEqual(output.count("terminal: String,"), 1)
+        self.assertNotIn("absence:", output)
+        self.assertNotIn("Option<", output)
         for change in ("extra_field", "missing_forbidden", "overlapping_required", "wrong_tag", "root_constraint"):
             with self.subTest(change=change):
                 self.schema = copy.deepcopy(original)

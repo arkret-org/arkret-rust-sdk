@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use arkret_canonical::{Timestamp, canonical};
 use arkret_identifiers::Did;
-use arkret_wire::{DidCoreId, DidUrl, SchemaId};
+use arkret_wire::{DidCoreId, DidUrl};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use thiserror::Error;
@@ -391,7 +391,6 @@ fn expand_vector_pattern(
 }
 
 impl SdkConformanceClaim {
-    pub const SCHEMA: &'static str = SchemaId::SDK_CONFORMANCE_CLAIM_V1;
     pub fn validate<'a>(
         &self,
         known_clauses: impl IntoIterator<Item = &'a str>,
@@ -765,4 +764,11 @@ fn is_profile_id(value: &str) -> bool {
 #[cfg(test)]
 mod tests;
 
-include!("generated/sdk_conformance_contracts.rs");
+mod verification_method_charset;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SdkClaimIssuer {
+    pub id: DidCoreId,
+    pub verification_method: DidUrl,
+}

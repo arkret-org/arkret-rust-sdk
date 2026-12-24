@@ -7,13 +7,12 @@ use arkret_models_collaboration::agent_scope::AgentRequestedScopeDisclosure;
 pub use arkret_models_collaboration::agent_scope::agent_requested_scope_digest;
 use arkret_models_identity::AgentRuntimePublicKey as PublicKey;
 use arkret_wire::{
-    AccountId, ActorId, AgentRuntimeAttestation, AgentRuntimeClaimPublicKey, AgentRuntimeKeyClaim,
+    AccountId, ActorId, AgentRuntimeClaimPublicKey, AgentRuntimeKeyClaim,
     AgentRuntimeKeyClaimProof, Base64UrlString, Did, DidCoreId, DidUrl, Event, EventKind, Hash,
     ProofContextId, RealmId, project_did_to_core_id,
 };
 use ed25519_dalek::{Signature, Signer, SigningKey};
 use serde::Serialize;
-use serde_json::Value;
 
 use crate::error::{Error, Result};
 
@@ -62,23 +61,34 @@ fn home_request_signature_cannot_move_between_requests() {
         "request_expires_at":"2026-01-01T00:00:00.000Z",
         "verification_method":"did:web:home.example#sign","signature":""
     })).unwrap();
-    let mut descriptor: arkret_wire::HomeRequestDescriptor = serde_json::from_value(serde_json::json!({
-        "request_id":"request-a",
-        "request_canonical_digest":format!("sha256:{}", "c".repeat(64)),
-        "proposed_action":"publish","target_descriptor":{"kind":"realm","realm_id":realm},
-    })).unwrap();
+    let mut descriptor: arkret_wire::HomeRequestDescriptor =
+        serde_json::from_value(serde_json::json!({
+            "request_id":"request-a",
+            "request_canonical_digest":format!("sha256:{}", "c".repeat(64)),
+            "proposed_action":"publish","target_descriptor":{"kind":"realm","realm_id":realm},
+        }))
+        .unwrap();
     evidence.descriptor_digest = descriptor.digest().unwrap();
     evidence.verify_descriptor(&descriptor).unwrap();
     descriptor.request_id = "request-b".into();
     assert!(evidence.verify_descriptor(&descriptor).is_err());
     let peer = serde_json::to_value(arkret_wire::PeerAgentActionRequestSettleRequestBody {
-        attestation:evidence.clone(),
-    }).unwrap();
+        attestation: evidence.clone(),
+    })
+    .unwrap();
     assert!(peer["attestation"].get("request_id").is_none());
-    assert!(serde_json::from_value::<arkret_wire::SelfAgentActionRequestSettleRequestBody>(peer.clone()).is_err());
-    let mut leaked=peer;
-    leaked["descriptor"]=serde_json::to_value(descriptor).unwrap();
-    assert!(serde_json::from_value::<arkret_wire::PeerAgentActionRequestSettleRequestBody>(leaked).is_err());
+    assert!(
+        serde_json::from_value::<arkret_wire::SelfAgentActionRequestSettleRequestBody>(
+            peer.clone()
+        )
+        .is_err()
+    );
+    let mut leaked = peer;
+    leaked["descriptor"] = serde_json::to_value(descriptor).unwrap();
+    assert!(
+        serde_json::from_value::<arkret_wire::PeerAgentActionRequestSettleRequestBody>(leaked)
+            .is_err()
+    );
     let method = evidence.verification_method.clone();
     let controller = evidence.controller_account_id.clone();
     let target = evidence.target_realm_id.clone();
@@ -222,20 +232,9 @@ fn parse_agent_runtime_public_key(
     })
 }
 
-/// Digest the runtime attestation value used by the stable approval binding.
-/// An absent attestation is represented by canonical JSON `null`.
-pub fn agent_runtime_attestation_digest(runtime_attestation: Option<&Value>) -> Result<Hash> {
-    Hash::new(canonical::canonical_sha256(
-        runtime_attestation.unwrap_or(&Value::Null),
-    )?)
-    .map_err(Error::from)
-}
-
 #[derive(Serialize)]
 struct AgentRuntimeKeyClaimTranscript<'a> {
     agent_account_id: &'a AccountId,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    attestation_digest: Option<&'a str>,
     context: &'static str,
     controller_account_id: &'a AccountId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -254,17 +253,11 @@ pub fn agent_runtime_key_claim_proof_transcript(
     controller_account_id: &AccountId,
     principal_control_realm_id: &RealmId,
     public_key_digest: &Hash,
-    runtime_attestation: Option<&AgentRuntimeAttestation>,
     created_at: Timestamp,
     expires_at: Timestamp,
 ) -> Result<Vec<u8>> {
-    let attestation_digest = match runtime_attestation {
-        Some(att) => Some(Hash::new(canonical::canonical_sha256(att)?).map_err(Error::from)?),
-        None => None,
-    };
     let transcript = AgentRuntimeKeyClaimTranscript {
         agent_account_id,
-        attestation_digest: attestation_digest.as_ref().map(Hash::as_str),
         context: ProofContextId::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1,
         controller_account_id,
         created_at,
@@ -286,7 +279,6 @@ pub fn build_agent_runtime_key_claim(
     agent_account_id: AccountId,
     controller_account_id: AccountId,
     principal_control_realm_id: RealmId,
-    runtime_attestation: Option<AgentRuntimeAttestation>,
     created_at: Timestamp,
     expires_at: Timestamp,
 ) -> Result<AgentRuntimeKeyClaim> {
@@ -300,7 +292,6 @@ pub fn build_agent_runtime_key_claim(
         &controller_account_id,
         &principal_control_realm_id,
         &public_key_digest,
-        runtime_attestation.as_ref(),
         created_at,
         expires_at,
     )?;
@@ -312,7 +303,6 @@ pub fn build_agent_runtime_key_claim(
         controller_account_id,
         principal_control_realm_id,
         public_key,
-        runtime_attestation,
         proof_of_possession: AgentRuntimeKeyClaimProof {
             signature_algorithm: "Ed25519".to_owned(),
             expires_at,
@@ -355,7 +345,6 @@ pub fn verify_agent_runtime_key_claim(
         &claim.controller_account_id,
         &claim.principal_control_realm_id,
         &public_key_digest,
-        claim.runtime_attestation.as_ref(),
         claim.proof_of_possession.created_at,
         claim.proof_of_possession.expires_at,
     )?;
@@ -462,7 +451,6 @@ mod tests {
             &claim.controller_account_id,
             &claim.principal_control_realm_id,
             &digest,
-            claim.runtime_attestation.as_ref(),
             claim.proof_of_possession.created_at,
             claim.proof_of_possession.expires_at,
         )

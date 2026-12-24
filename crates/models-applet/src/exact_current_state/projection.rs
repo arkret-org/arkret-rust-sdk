@@ -34,15 +34,25 @@ impl ModerationStateValue {
 
     /// Physical row length and effective length after reserving pending replacements.
     pub fn row_bytes(&self, target: &str, revision: &CurrentRevision) -> Result<(usize, usize)> {
-        let row = serde_json::json!({
-            "selector":{"kind":"moderation_state","target_ref":target},
-            "revision":revision,"value":self
-        });
-        let size = |value: &serde_json::Value| {
+        #[derive(Serialize)]
+        struct Row<'a> {
+            selector: ModerationStateExactCurrentSelector,
+            revision: &'a CurrentRevision,
+            value: &'a ModerationStateValue,
+        }
+        let row = Row {
+            selector: ModerationStateExactCurrentSelector {
+                kind: ModerationStateExactCurrentSelectorKind::ModerationState,
+                target_ref: ExactModerationTargetRef::new(target)?,
+            },
+            revision,
+            value: self,
+        };
+        fn size(value: &impl Serialize) -> Result<usize> {
             arkret_canonical::canonical_json_bytes(value)
                 .map(|bytes| bytes.len())
                 .map_err(|e| WireError::Protocol(e.to_string()))
-        };
+        }
         let physical = size(&row)?;
         let mut effective = physical;
         for entry in self
@@ -50,7 +60,7 @@ impl ModerationStateValue {
             .iter()
             .filter(|e| e.decision == "require_review")
         {
-            effective += 960usize.saturating_sub(size(&serde_json::json!(entry))?);
+            effective += 960usize.saturating_sub(size(entry)?);
         }
         Ok((physical, effective))
     }

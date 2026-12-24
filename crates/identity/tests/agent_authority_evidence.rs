@@ -278,7 +278,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         },
         ActorId::account(agent.clone()),
         json!({
-            "agent_id":agent.principal_id,"key_id":"runtime-key","verification_method":runtime,
+            "agent_id":agent.principal_id,"key_id":"runtime-key",
             "public_key":{"kty":"OKP","verification_method":runtime,"algorithm":"Ed25519","key":encoded},
             "accountable_principal_id":controller.principal_id,
             "agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":genesis.require_realm_id().unwrap()}]},
@@ -296,10 +296,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     let binding = AgentKeyAuthorization {
         agent_id: agent.principal_id.clone(),
         agent_key_id: NonEmptyString::new("runtime-key").unwrap(),
-        verification_method: DidUrl::new(&runtime).unwrap(),
         public_key: serde_json::from_value(key.payload["public_key"].clone()).unwrap(),
-        public_key_digest: arkret_wire::Hash::new(arkret_canonical::canonical::sha256_digest(raw))
-            .unwrap(),
         controller_principal_id: controller.principal_id.clone(),
         accepted_commit_id: last.commit_id.clone(),
         accepted_at: last.committed_at,
@@ -331,7 +328,6 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
     bindings.sort_by(|a, b| a.event_ref.cmp(&b.event_ref));
     let state = AgentAuthorityState {
         authority_id: station.service_id.clone(),
-        agent_id: agent.principal_id.clone(),
         source_commit_id: last.commit_id.clone(),
         pcr_genesis_event: genesis.clone(),
         key_authorization_event: key.clone(),
@@ -390,8 +386,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         &attestation.signing_bytes().unwrap(),
     ))
     .unwrap();
-    let mut gate:ControllerAccountGateAttestation=serde_json::from_value(json!({"schema":ControllerAccountGateAttestation::SCHEMA_ID,"principal_id":controller.principal_id,"eligibility":"active","status":"active","basis":{"kind":"account_binding_default","binding_revision":1,"binding_receipt_digest":digest},"basis_digest":digest,"authority_id":station.service_id,"verification_method":station.method,"issued_at":arkret_canonical::format_timestamp_canonical(at),"expires_at":arkret_canonical::format_timestamp_canonical(expires),"proof":{"signature":"A".repeat(86)}})).unwrap();
-    gate.basis_digest = gate.expected_basis_digest().unwrap();
+    let mut gate:ControllerAccountGateAttestation=serde_json::from_value(json!({"schema":ControllerAccountGateAttestation::SCHEMA_ID,"principal_id":controller.principal_id,"status":"active","basis":{"kind":"account_binding_default","binding_revision":1,"binding_receipt_digest":digest},"authority_id":station.service_id,"verification_method":station.method,"issued_at":arkret_canonical::format_timestamp_canonical(at),"expires_at":arkret_canonical::format_timestamp_canonical(expires),"proof":{"signature":"A".repeat(86)}})).unwrap();
     arkret_signatures::agent_evidence::sign_controller_account_gate_attestation(
         &mut gate,
         &station.signing_key,
@@ -419,8 +414,7 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
         agent_authority_state_evidence: AgentAuthorityStateEvidence {
             schema: NonEmptyString::new(arkret_wire::SchemaId::AGENT_AUTHORITY_STATE_EVIDENCE_V1)
                 .unwrap(),
-            state: Some(state),
-            state_digest: digest,
+            state,
             attestation,
         },
         controller_account_gate_attestation: gate,
@@ -440,49 +434,33 @@ fn fixture() -> (Station, Event, AgentProducerEvidence) {
 }
 
 #[test]
-fn cold_full_agent_proof_and_exact_compact_cache() {
+fn agent_proof_requires_complete_state() {
     let (station, event, evidence) = fixture();
     let now = station.registered_at + SignedDuration::from_secs(61);
     let verified =
-        verify_forwarded_agent_producer(&event, &evidence, &station.service_id, now, None).unwrap();
+        verify_forwarded_agent_producer(&event, &evidence, &station.service_id, now).unwrap();
     assert_eq!(
         verified.account(),
         event.actual_signer().as_account_id().unwrap()
     );
-    let mut compact = evidence.clone();
-    compact.agent_authority_state_evidence.state = None;
-    assert_eq!(
-        verify_forwarded_agent_producer(&event, &compact, &station.service_id, now, None)
-            .unwrap_err()
-            .error_code(),
-        Some(ErrorCode::StreamResyncRequired)
-    );
-    verify_forwarded_agent_producer(
-        &event,
-        &compact,
-        &station.service_id,
-        now,
-        evidence.agent_authority_state_evidence.state.as_ref(),
-    )
-    .unwrap();
-    let mut bad = evidence.clone();
-    bad.agent_authority_state_evidence
-        .state
-        .as_mut()
+    let mut missing = serde_json::to_value(&evidence).unwrap();
+    missing["agent_authority_state_evidence"]
+        .as_object_mut()
         .unwrap()
-        .commits
-        .remove(0);
-    assert!(verify_forwarded_agent_producer(&event, &bad, &station.service_id, now, None).is_err());
+        .remove("state");
+    assert!(serde_json::from_value::<AgentProducerEvidence>(missing).is_err());
+    let mut bad = evidence.clone();
+    bad.agent_authority_state_evidence.state.commits.remove(0);
+    assert!(verify_forwarded_agent_producer(&event, &bad, &station.service_id, now).is_err());
     let mut bad = evidence.clone();
     bad.controller_account_gate_attestation.status = ControllerAccountStatus::Locked;
-    assert!(verify_forwarded_agent_producer(&event, &bad, &station.service_id, now, None).is_err());
+    assert!(verify_forwarded_agent_producer(&event, &bad, &station.service_id, now).is_err());
     assert!(
         verify_forwarded_agent_producer(
             &event,
             &evidence,
             &station.service_id,
-            now + SignedDuration::from_secs(120),
-            None
+            now + SignedDuration::from_secs(120)
         )
         .is_err()
     );
@@ -494,8 +472,6 @@ fn fixed_agent_authority_carrier_has_no_legacy_handoff_slot() {
     let bundle = &evidence
         .agent_authority_state_evidence
         .state
-        .as_ref()
-        .unwrap()
         .authority_bundle;
     let mut legacy = serde_json::to_value(bundle).unwrap();
     assert!(legacy.get("authority_transitions").is_none());
@@ -507,11 +483,7 @@ fn fixed_agent_authority_carrier_has_no_legacy_handoff_slot() {
 fn public_agent_key_extraction_and_authority_binding_enforce_the_shared_selector_profile() {
     use arkret_models_identity::agent_signer_evidence::AgentAuthorizedSigningKey;
     let (_, _, evidence) = fixture();
-    let state = evidence
-        .agent_authority_state_evidence
-        .state
-        .as_ref()
-        .unwrap();
+    let state = &evidence.agent_authority_state_evidence.state;
     let account = state
         .key_authorization_event
         .actor_id

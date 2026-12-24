@@ -530,41 +530,6 @@
       "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
     },
     {
-      "rust_type": "crates/models-crypto/src/key_transparency.rs::KeyTransparencyEvidence",
-      "schema_owners": [
-        "key-transparency.schema.json"
-      ],
-      "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
-      "rust_type": "crates/models-crypto/src/key_transparency.rs::TransparencyLogHead",
-      "schema_owners": [
-        "key-transparency.schema.json#/$defs/log_head"
-      ],
-      "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
-      "rust_type": "crates/models-crypto/src/key_transparency.rs::TransparencyInclusionProof",
-      "schema_owners": [
-        "key-transparency.schema.json#/$defs/inclusion_proof"
-      ],
-      "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
-      "rust_type": "crates/models-crypto/src/key_transparency.rs::TransparencyConsistencyProof",
-      "schema_owners": [
-        "key-transparency.schema.json#/$defs/consistency_proof"
-      ],
-      "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
-      "rust_type": "crates/models-crypto/src/key_transparency.rs::TransparencyWitnessSignature",
-      "schema_owners": [
-        "key-transparency.schema.json#/$defs/witness_signature"
-      ],
-      "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
       "rust_type": "crates/models-identity/src/device_push_route.rs::DevicePushRouteActivePayload",
       "schema_owners": [
         "event-payload.schema.json#/$defs/device_push_route_active_shape"

@@ -190,7 +190,7 @@ mod tests {
     #[test]
     fn private_profile_deletion_uses_the_holder_account_data_register() {
         let deletion = json!({
-            "key":arkret_wire::AccountDataKey::PROFILE_PRIVATE_FIELDS,
+            "key":arkret_wire::AccountDataKey::READ_RECEIPT_PREFERENCE,
             "expected_server_revision":"1",
             "tombstone":true,
         });

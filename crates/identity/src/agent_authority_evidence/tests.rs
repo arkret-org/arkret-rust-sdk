@@ -71,19 +71,16 @@ fn lifecycle_case(id: &str) -> &'static serde_json::Value {
 fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
     let cases = FIXTURE["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 3);
-    let mut verified_cache = None;
     for case in cases {
         let (event, evidence, at) = producer(case);
         let station = &evidence.authority_resolution.service_id;
-        let denied =
-            verify_forwarded_agent_producer(&event, &evidence, station, at, None).unwrap_err();
+        let denied = verify_forwarded_agent_producer(&event, &evidence, station, at).unwrap_err();
         assert!(
             denied
                 .to_string()
                 .contains(crate::test_material::TEST_SIGNING_MATERIAL_DENIED)
         );
-        let verified =
-            verify_producer(&event, &evidence, station, at, None, pinned_fixture_key).unwrap();
+        let verified = verify_producer(&event, &evidence, station, at, pinned_fixture_key).unwrap();
         verified
             .verify_controller_originals(&controller_endpoint(), at)
             .unwrap();
@@ -108,53 +105,19 @@ fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
         })
         .0;
         assert!(!verified.matches_original(&other));
-        let state = verified
-            .evidence()
-            .agent_authority_state_evidence
-            .state
-            .as_ref()
-            .unwrap();
-        let mut compact = evidence.clone();
-        compact.agent_authority_state_evidence.state = None;
-        let cold =
-            verify_producer(&event, &compact, station, at, None, pinned_fixture_key).unwrap_err();
-        assert_eq!(cold.error_code(), Some(ErrorCode::StreamResyncRequired));
+        let state = &verified.evidence().agent_authority_state_evidence.state;
         if case["verification_mode"] == "historical_event" {
             let now = serde_json::from_value(case["verifier_now"].clone()).unwrap();
-            assert!(
-                verify_producer(&event, &evidence, station, now, None, pinned_fixture_key).is_err()
-            );
+            assert!(verify_producer(&event, &evidence, station, now, pinned_fixture_key).is_err());
             assert_eq!(
                 evidence
                     .agent_authority_state_evidence
+                    .attestation
                     .state_digest
                     .as_str(),
                 state.digest().unwrap().as_str()
             );
         } else {
-            if let Some(previous) = &verified_cache {
-                assert!(
-                    verify_producer(
-                        &event,
-                        &compact,
-                        station,
-                        at,
-                        Some(previous),
-                        pinned_fixture_key
-                    )
-                    .is_err()
-                );
-            }
-            let restored = verify_producer(
-                &event,
-                &compact,
-                station,
-                at,
-                Some(state),
-                pinned_fixture_key,
-            )
-            .unwrap();
-            assert_eq!(restored.evidence(), &evidence);
             assert_eq!(
                 case["expected"]["derived_lifecycle_commit_position"],
                 state
@@ -163,7 +126,6 @@ fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
                     .position(|c| c.commit_id == state.agent_lifecycle_witness.commit_id)
                     .unwrap()
             );
-            verified_cache = Some(state.clone());
         }
     }
 }
@@ -176,9 +138,9 @@ fn resealed_invalid_originals_fail_at_their_own_boundary() {
             case["evidence"].clone(),
         );
         if expected == "schema_violation" {
-            if let Ok(mut ev) = entry {
-                ev.restore(None).unwrap();
-                let state = ev.state.as_ref().unwrap();
+            if let Ok(ev) = entry {
+                ev.check_state().unwrap();
+                let state = &ev.state;
                 assert!(
                     state
                         .validate_binding(state.pcr_genesis_event.actor_id.as_account_id().unwrap())
@@ -187,15 +149,15 @@ fn resealed_invalid_originals_fail_at_their_own_boundary() {
             }
             continue;
         }
-        let mut ev = entry.unwrap();
-        if expected == "historical_full_state_required" || expected == "state_digest_mismatch" {
-            assert!(ev.restore(None).is_err());
+        let ev = entry.unwrap();
+        if expected == "state_digest_mismatch" {
+            assert!(ev.check_state().is_err());
             continue;
         }
-        ev.restore(None).unwrap();
+        ev.check_state().unwrap();
         let (event, evidence, at) = producer(case);
         let station = &evidence.authority_resolution.service_id;
-        let error = verify_producer(&event, &evidence, station, at, None, pinned_fixture_key)
+        let error = verify_producer(&event, &evidence, station, at, pinned_fixture_key)
             .and_then(|verified| {
                 verified.verify_controller_originals(&controller_endpoint(), at)?;
                 Ok(verified)
@@ -222,36 +184,28 @@ fn resealed_invalid_originals_fail_at_their_own_boundary() {
 }
 
 #[test]
-fn restored_size_limit_applies_to_exact_canonical_bytes_inclusively() {
+fn evidence_size_limit_applies_to_exact_canonical_bytes_inclusively() {
     let (_, evidence, _) = producer(lifecycle_case("genesis_lifecycle_accept"));
     let mut original = evidence.agent_authority_state_evidence;
     let max = arkret_models_identity::agent_authority_evidence::AGENT_AUTHORITY_EVIDENCE_MAX_CANONICAL_BYTES;
-    // Vary an opaque string inside the restored state while keeping both
-    // fixed-width digest bindings exact. Restoration only checks these bindings and size.
+    // Vary canonical size while keeping the attested state digest exact.
     let set_external_id = |event: &mut arkret_wire::Event, bytes| {
         event.external_ref = Some([("external_id".into(), json!("x".repeat(bytes)))].into());
     };
-    set_external_id(
-        &mut original.state.as_mut().unwrap().key_authorization_event,
-        1,
-    );
+    set_external_id(&mut original.state.key_authorization_event, 1);
     let len = arkret_canonical::canonical_json_bytes(&original)
         .unwrap()
         .len();
     for size in [max - 1, max, max + 1] {
         let mut ev = original.clone();
-        let state = ev.state.as_mut().unwrap();
+        let state = &mut ev.state;
         set_external_id(&mut state.key_authorization_event, size - len + 1);
-        ev.state_digest = state.digest().unwrap();
-        ev.attestation.state_digest = ev.state_digest.clone();
+        ev.attestation.state_digest = state.digest().unwrap();
         assert_eq!(
             arkret_canonical::canonical_json_bytes(&ev).unwrap().len(),
             size
         );
-        assert_eq!(ev.restore(None).is_ok(), size <= max);
-        let previous = ev.state.take().unwrap();
-        assert_eq!(ev.restore(Some(&previous)).is_ok(), size <= max);
-        assert_eq!(ev.state.is_some(), size <= max);
+        assert_eq!(ev.check_state().is_ok(), size <= max);
     }
 }
 
@@ -270,13 +224,13 @@ fn runtime_connection_preserves_authorization_across_pause_and_resume() {
     let auth = &state["key_authorization_event"];
     let source = &state["commits"][1];
     let mut key: KeyState = serde_json::from_value(json!({
-        "agent_id": state["agent_id"],
+        "agent_id": state["authorization"]["agent_id"],
         "controller_account_id": auth["executed_by"]["account_id"],
         "principal_control_realm_id": source["stream_ref"]["realm_id"],
         "requested_scope": auth["payload"]["agent_key_scope"],
         "active_authorizations": [{
             "key_id": auth["payload"]["key_id"],
-            "verification_method": auth["payload"]["verification_method"],
+            "verification_method": auth["payload"]["public_key"]["verification_method"],
             "authorized_event_id": auth["event_id"]
         }],
         "current_signer_evidence": current(lifecycle_case("genesis_lifecycle_accept")),
@@ -305,7 +259,7 @@ fn runtime_connection_preserves_authorization_across_pause_and_resume() {
 }
 
 #[test]
-fn unchanged_signer_reference_cannot_recover_a_different_closure() {
+fn unchanged_signer_reference_cannot_authenticate_a_different_closure() {
     let (_, original, _) = producer(lifecycle_case("genesis_lifecycle_accept"));
     let missing_root = FIXTURE["negative_cases"]
         .as_array()
@@ -324,12 +278,14 @@ fn unchanged_signer_reference_cannot_recover_a_different_closure() {
             .signer_evidence_ref()
             .unwrap()
     );
-    let cached = original.agent_authority_state_evidence;
-    let compact = &mut altered.agent_authority_state_evidence;
-    assert_ne!(cached.state_digest, compact.state_digest);
-    compact.state = None;
-    assert!(compact.restore(cached.state.as_ref()).is_err());
-    assert!(compact.state.is_none());
+    altered.agent_authority_state_evidence.attestation =
+        original.agent_authority_state_evidence.attestation;
+    assert!(
+        altered
+            .agent_authority_state_evidence
+            .check_state()
+            .is_err()
+    );
 }
 
 #[test]

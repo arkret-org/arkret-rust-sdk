@@ -159,12 +159,6 @@ pub struct BlobPresignResponseBody {
     pub url: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub purpose: Option<String>,
 }
 
 #[cfg(test)]

@@ -91,9 +91,7 @@ pub use registry::{
     EventDraftKindConformanceVector, EventDraftKindRegistry, EventDraftKindSpec,
     EventDraftKindValidation, event_draft_kind_conformance_vectors,
 };
-pub use typed_event_draft::{
-    EventAuthoringContext, ExtensionPayloadValidator, TypedEventDraft, ValidatedExtensionPayload,
-};
+pub use typed_event_draft::TypedEventDraft;
 
 /// Result alias for this crate's fallible drafting operations.
 pub type Result<T> = std::result::Result<T, EventDraftError>;

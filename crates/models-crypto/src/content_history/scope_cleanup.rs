@@ -22,20 +22,14 @@ pub struct ContentRecoveryScopeCleanupAuthorizationUnsigned<'a> {
 }
 
 fn validate_signature_shape(
-    signature: &crate::KeyOperationSignature,
-    method: &arkret_wire::DidUrl,
+    signature: &arkret_wire::Base64UrlString,
 ) -> Result<()> {
-    let bytes = base64url_decode(signature.signature.as_str())
+    let bytes = base64url_decode(signature.as_str())
         .map_err(|error| WireError::Protocol(error.to_string()))?;
-    if signature.kid.as_str() != method.as_str()
-        || signature
-            .signature_algorithm
-            .as_ref()
-            .is_some_and(|alg| alg.as_str() != "Ed25519")
-        || bytes.len() != 64
-        || base64url_encode(&bytes) != signature.signature.as_str()
+        if bytes.len() != 64
+        || base64url_encode(&bytes) != signature.as_str()
     {
-        return protocol("cleanup signature shape differs from its exact method");
+        return protocol("expected a canonical Ed25519 signature");
     }
     Ok(())
 }
@@ -71,7 +65,7 @@ impl ContentRecoveryScopeCleanupAuthorization {
         bytes32(&self.nonce_base64url)?;
         bytes32(&self.delivery_challenge_base64url)?;
         self.census_commitment.validate()?;
-        validate_signature_shape(&self.signature, &self.verification_method)
+        validate_signature_shape(&self.signature)
     }
 
     /// Stable I excludes route, current challenge, method and source renewal.
@@ -151,7 +145,7 @@ struct ProofCoordinates<'a> {
     scope_cut: &'a arkret_wire::CommittedEventRef,
     nonce: &'a str,
     method: &'a arkret_wire::DidUrl,
-    signature: &'a crate::KeyOperationSignature,
+    signature: &'a arkret_wire::Base64UrlString,
 }
 
 impl ContentScopeRetirementProof {
@@ -206,19 +200,13 @@ impl ContentScopeRetirementProof {
         sha256_ref(proof.inventory_digest)?;
         sha256_ref(proof.request_digest)?;
         match self {
-            Self::Removed {
-                remaining_old_leaf_count,
-                ..
-            } if *remaining_old_leaf_count != 0 => {
-                return protocol("removed proof retains old leaves");
-            }
             Self::Terminated {
                 terminal_source_digest,
                 ..
             } => sha256_ref(terminal_source_digest)?,
             _ => {}
         }
-        validate_signature_shape(proof.signature, proof.method)
+        validate_signature_shape(proof.signature)
     }
 
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
@@ -248,7 +236,7 @@ impl ContentScopeRetirementDeliveryAttestation {
         {
             return protocol("invalid retirement delivery window");
         }
-        validate_signature_shape(&self.signature, &self.verification_method)
+        validate_signature_shape(&self.signature)
     }
 
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {

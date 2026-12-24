@@ -32,9 +32,7 @@ pub struct AgentKeyAuthorization {
     pub agent_id: DidCoreId,
     #[serde(deserialize_with = "arkret_wire::deserialize_agent_key_identifier")]
     pub agent_key_id: NonEmptyString,
-    pub verification_method: DidUrl,
     pub public_key: AgentRuntimePublicKey,
-    pub public_key_digest: Hash,
     pub controller_principal_id: DidCoreId,
     pub accepted_commit_id: StreamCommitId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -145,7 +143,6 @@ impl AgentSignerDependency {
 #[serde(deny_unknown_fields)]
 pub struct AgentAuthorityState {
     pub authority_id: DidCoreId,
-    pub agent_id: DidCoreId,
     pub source_commit_id: StreamCommitId,
     pub pcr_genesis_event: Event,
     pub key_authorization_event: Event,
@@ -201,39 +198,15 @@ impl AgentAuthorityStateAttestation {
 #[serde(deny_unknown_fields)]
 pub struct AgentAuthorityStateEvidence {
     pub schema: NonEmptyString,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub state: Option<AgentAuthorityState>,
-    pub state_digest: Hash,
+    pub state: AgentAuthorityState,
     pub attestation: AgentAuthorityStateAttestation,
 }
 
 impl AgentAuthorityStateEvidence {
-    /// Restore from a previously verified exact digest only. The caller owns
-    /// the verified cache; a network response is never a cache hit.
-    pub fn restore(&mut self, verified_state: Option<&AgentAuthorityState>) -> Result<()> {
-        if self.state.is_none() {
-            let verified = verified_state.ok_or_else(|| WireError::ProtocolCode {
-                code: arkret_wire::ErrorCode::StreamResyncRequired,
-                message: "compact Agent state has no verified exact digest cache".into(),
-            })?;
-            let mut restored = self.clone();
-            restored.state = Some(verified.clone());
-            restored.check_state()?;
-            self.state = restored.state;
-            return Ok(());
-        }
-        self.check_state()
-    }
-
-    fn check_state(&self) -> Result<()> {
-        let state = self
-            .state
-            .as_ref()
-            .ok_or_else(|| invalid("missing Agent state"))?;
+    pub fn check_state(&self) -> Result<()> {
+        let state = &self.state;
         if self.schema.as_str() != arkret_wire::SchemaId::AGENT_AUTHORITY_STATE_EVIDENCE_V1
-            || state.digest()? != self.state_digest
-            || self.attestation.state_digest != self.state_digest
+            || state.digest()? != self.attestation.state_digest
             || self.attestation.authority_id != state.authority_id
         {
             return Err(invalid("Agent state digest or attestation binding differs"));
@@ -290,7 +263,7 @@ impl AgentAuthorityState {
             .first()
             .ok_or_else(|| invalid("Agent Commit closure is empty"))?;
         if self.authority_id != account.station_id
-            || self.agent_id != account.principal_id
+            || self.authorization.agent_id != account.principal_id
             || genesis.actor_id.as_account_id() != Some(account)
             || genesis.kind != arkret_wire::EventKind::RealmCreate
             || self.authority_bundle.realm_id != *realm
@@ -348,6 +321,7 @@ impl AgentAuthorityState {
         )?;
         let binding = &self.authorization;
         let (did, fragment) = binding
+            .public_key
             .verification_method
             .as_str()
             .split_once('#')
@@ -360,22 +334,18 @@ impl AgentAuthorityState {
             || fragment != binding.agent_key_id.as_str()
             || arkret_canonical::base64url_encode(birth_key) == binding.public_key.key.as_str()
             || arkret_wire::project_did_to_core_id(&arkret_wire::Did::new(did.to_owned())?)?
-                != self.agent_id
+                != self.authorization.agent_id
         {
             return Err(invalid(
                 "runtime method must select an independent key under its Agent birth DID",
             ));
         }
-        if authorized.agent_id != self.agent_id
+        if authorized.agent_id != self.authorization.agent_id
             || authorized.agent_key_id != binding.agent_key_id
-            || authorized.verification_method != binding.verification_method
-            || authorized.public_key_digest != binding.public_key_digest
+            || authorized.verification_method != binding.public_key.verification_method
             || authorized.controller_principal_id != binding.controller_principal_id
             || authorized.issued_at != binding.issued_at
             || authorized.expires_at != binding.expires_at
-            || binding.agent_id != self.agent_id
-            || binding.public_key.verification_method.as_str()
-                != binding.verification_method.as_str()
             || binding.public_key.kty != authorized.public_key.kty
             || binding.public_key.algorithm != authorized.public_key.algorithm
             || binding.public_key.key != authorized.public_key.key
@@ -399,7 +369,7 @@ impl AgentAuthorityState {
             value,
         } = &key.current_state;
         if !matches!(selector, arkret_wire::CurrentSelector::AgentKey { agent_id, agent_key_id }
-                if agent_id == &self.agent_id && agent_key_id.as_str() == binding.agent_key_id.as_str())
+                if agent_id == &self.authorization.agent_id && agent_key_id.as_str() == binding.agent_key_id.as_str())
             || revision.commit_id != key.commit_id
             || revision.stream_position != key_commit.stream_position
         {
@@ -458,7 +428,7 @@ impl AgentAuthorityState {
                 "deactivated",
             ),
         };
-        if !matches!(selector, arkret_wire::CurrentSelector::AgentStatus { agent_id } if agent_id == &self.agent_id)
+        if !matches!(selector, arkret_wire::CurrentSelector::AgentStatus { agent_id } if agent_id == &self.authorization.agent_id)
             || revision.commit_id != lifecycle.commit_id
             || revision.stream_position != lifecycle_commit.stream_position
             || value.as_str() != Some(expected_status)

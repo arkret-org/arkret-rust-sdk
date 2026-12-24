@@ -60,7 +60,7 @@ pub(super) fn original_source_at(at: Option<Timestamp>) -> ContentRecoveryScopeC
         attestation.verification_method.as_str(),
         &attestation.signing_bytes().unwrap(),
     )
-    .unwrap();
+    .unwrap().signature;
     let origin_resolution = crate::build_authenticated_webvh_service_resolution(
         owner,
         "station".into(),
@@ -98,9 +98,6 @@ fn original_station_history_and_scope_source_signature_survive_cold_wire_roundtr
         bytes
     );
     verify(&reopened).unwrap();
-    let mut optional_algorithm = reopened;
-    optional_algorithm.attestation.signature.signature_algorithm = None;
-    verify(&optional_algorithm).unwrap();
 }
 
 #[test]
@@ -253,7 +250,7 @@ fn unsigned_source_projection_matches_the_complete_signing_preimage() {
         source.verification_method.as_str(),
         &before_signature,
     )
-    .unwrap();
+    .unwrap().signature;
     assert_eq!(signed, source.signature);
     verify(&original).unwrap();
 
@@ -311,8 +308,6 @@ fn independently_signed_recovery_source() -> (
     let device_key = ed25519_dalek::SigningKey::from_bytes(&device_seed);
     let binding = ContentRecoveryBinding {
         replacement: replacement.clone(),
-        authorization_event_ref: replacement.authorization_event_ref.clone(),
-        base_group_state_ref: a.inventory_entry.genesis_event_ref.clone(),
         expected_epoch: 0,
         inventory_digest: a.inventory_digest.clone(),
     };
@@ -330,7 +325,7 @@ fn independently_signed_recovery_source() -> (
     let realm = scope.realm_id();
     let governance = MlsGovernanceBindingPayload::realm(
         realm.unwrap().clone(),
-        Some(binding.base_group_state_ref.clone()),
+        Some(a.inventory_entry.genesis_event_ref.clone()),
         binding.expected_epoch,
         binding.expected_epoch + 1,
         0,
@@ -349,7 +344,7 @@ fn independently_signed_recovery_source() -> (
     ))
     .unwrap();
     let payload = MlsCommitPayload::new(
-        binding.base_group_state_ref.clone(),
+        a.inventory_entry.genesis_event_ref.clone(),
         0,
         &envelope,
         governance,
@@ -398,7 +393,7 @@ fn independently_signed_recovery_source() -> (
         source.attestation.verification_method.as_str(),
         &source.signing_payload_bytes().unwrap(),
     )
-    .unwrap();
+    .unwrap().signature;
     let authorization = CommittedEventRef {
         event_id: replacement.authorization_event_ref.clone(),
         commit_id: StreamCommitId::from_digest([201; 32]),
@@ -489,7 +484,7 @@ fn neither_native_producer_nor_origin_service_can_substitute_its_key_for_the_oth
         source.attestation.verification_method.as_str(),
         &source.signing_payload_bytes().unwrap(),
     )
-    .unwrap();
+    .unwrap().signature;
     assert!(verify_mls_recovery_source(&source).is_err());
     let (source, ..) = independently_signed_recovery_source();
     verify_mls_recovery_source(&source).unwrap();
@@ -626,7 +621,7 @@ fn origin_station_source_and_original_agent_runtime_also_keep_independent_method
         source.attestation.verification_method.as_str(),
         &source.signing_payload_bytes().unwrap(),
     )
-    .unwrap();
+    .unwrap().signature;
     let fact = HistoricalProducerSignerFact::AgentRuntime(AgentRuntimeHistoricalSignerFact {
         endpoint_bundle_id: arkret_wire::EndpointAuthBundleId::new(format!(
             "ak:endpoint_bundle:sha256:{}",

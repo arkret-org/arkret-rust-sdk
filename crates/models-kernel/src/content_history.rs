@@ -127,12 +127,15 @@ fn validate_submission_attestation(
         || source.replacement != binding.replacement
         || &source.replacement.actor_id != event.actual_signer()
         || source.effective_scope != event.scope_ref
-        || source.base_group_state_ref != binding.base_group_state_ref
-        || event.payload.get("base_group_state_event_id")
+        || event
+            .payload
+            .get("governance_binding")
+            .and_then(|binding| binding.get("base_group_state_event_id"))
             != Some(&serde_json::to_value(&source.base_group_state_ref)?)
         || event
             .payload
-            .get("previous_epoch")
+            .get("governance_binding")
+            .and_then(|binding| binding.get("previous_epoch"))
             .and_then(serde_json::Value::as_str)
             != Some(source.previous_epoch.to_string().as_str())
         || source.previous_epoch != binding.expected_epoch

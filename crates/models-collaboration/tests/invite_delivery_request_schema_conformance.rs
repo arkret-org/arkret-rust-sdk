@@ -490,8 +490,12 @@ fn independently_signed_locators_project_to_distinct_private_commitments() {
             .proof_signing_bytes(&locator.proofs[0].proof)
             .unwrap();
         assert_eq!(
-            serde_json::from_slice::<Value>(&transcript).unwrap(),
-            case["transcript"]
+            transcript,
+            arkret_wire::native_signing_bytes(
+                arkret_wire::ProofContextId::PRINCIPAL_LOCATOR_PROOF_V1,
+                &case["transcript"],
+            )
+            .unwrap()
         );
         let source = IntroductionEvidence::LocatorRef {
             principal_locator: locator.clone(),
@@ -511,9 +515,9 @@ fn independently_signed_locators_project_to_distinct_private_commitments() {
                 .is_err()
         );
         assert!(serde_json::from_value::<IntroductionEvidence>(case["delivery"].clone()).is_err());
+        let signature = locator.proofs[0].proof.signature.take().unwrap();
         locator.proofs[0].proof.signature = Some("unexpected.second.encoding".into());
         assert!(locator.delivery_reference().is_err());
-        let signature = locator.proofs[0].proof.signature.take().unwrap();
         locator.proofs[0].proof.signature = Some(format!("eyJhbGciOiJFZDI1NTE5In0..{signature}"));
         assert!(locator.delivery_reference().is_err());
         locator.proofs[0].proof.signature = Some("AA".into());

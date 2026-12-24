@@ -22,7 +22,7 @@ pub enum RealmGhostMaterialRequestBody {
     Current {
         realm_ghost_id: RealmGhostId,
         request_nonce: String,
-        selectors: [CurrentSelector; 1],
+        selector: CurrentSelector,
     },
     Event {
         realm_ghost_id: RealmGhostId,
@@ -60,7 +60,7 @@ impl RealmGhostMaterialRequestBody {
         }
         match self {
             Self::Current {
-                selectors: [CurrentSelector::RealmGhostStatus { realm_ghost_id }],
+                selector: CurrentSelector::RealmGhostStatus { realm_ghost_id },
                 ..
             } if realm_ghost_id == ghost => Ok(()),
             Self::Event { target, .. } if target.stream_ref == control_stream(&ghost.realm_id) => {
@@ -130,7 +130,7 @@ pub struct PeerAccountRealmMaterialRequest {
 #[allow(clippy::large_enum_variant)]
 pub enum RealmGhostMaterial {
     Current {
-        entries: [RealmActorMaterialCurrentEntry; 1],
+        entry: RealmActorMaterialCurrentEntry,
     },
     Event {
         event: Event,
@@ -260,23 +260,24 @@ impl RealmGhostMaterialResponseBody {
         }
         let (commit_id, position) = match (request, input.purpose, &input.material) {
             (
-                RealmGhostMaterialRequestBody::Current { selectors, .. },
+                RealmGhostMaterialRequestBody::Current {
+                    selector: requested,
+                    ..
+                },
                 RealmActorMaterialPurpose::Current,
                 RealmGhostMaterial::Current {
-                    entries:
-                        [
-                            RealmActorMaterialCurrentEntry::Present {
-                                current_state:
-                                    CurrentState::Value {
-                                        selector,
-                                        revision,
-                                        value,
-                                    },
-                                source_ref,
-                            },
-                        ],
+                    entry:
+                        RealmActorMaterialCurrentEntry::Present {
+                            current_state:
+                                CurrentState::Value {
+                                    selector,
+                                    revision,
+                                    value,
+                                },
+                            source_ref,
+                        },
                 },
-            ) if selector == &selectors[0]
+            ) if selector == requested
                 && source_ref.stream_ref == stream
                 && source_ref.commit_id == revision.commit_id
                 && source_ref.stream_position == revision.stream_position

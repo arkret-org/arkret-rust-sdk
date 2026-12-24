@@ -19,7 +19,6 @@ use serde_json::Value;
 use crate::events_payloads::agent::AgentKeyScope;
 use crate::sidecar::{Sidecar, SidecarAccessReadiness, SidecarMlsContext};
 
-
 /// The controller freezes both producer Events before submitting one operation.
 /// The replay key belongs to the HTTP request, never to either Event preimage.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -344,7 +343,7 @@ impl KeyState {
                 || !self.active_authorizations.iter().any(|dot| {
                     dot.authorized_event_ref == event.event_id
                         && dot.key_id == payload.key_id
-                        && dot.verification_method == payload.verification_method
+                        && dot.verification_method == payload.public_key.verification_method
                         && dot.expires_at == payload.expires_at
                 })
             {
@@ -392,15 +391,31 @@ impl SidecarView {
             return Err(WireError::Protocol("Sidecar MLS scope mismatch".into()));
         }
         let mut seen = std::collections::BTreeSet::new();
-        let mut previous=None;
-        for permission in self.current_permissions.iter().flatten(){
-            let coordinates=(arkret_canonical::canonical_json_bytes(&permission.agent_account_id)?,permission.admission_generation);
-            let media=&permission.allowed_call_media;
-            if permission.agent_account_id.station_id!=self.sidecar.controller_account_id.station_id || permission.agent_account_id==self.sidecar.controller_account_id || previous.as_ref().is_some_and(|key|key>=&coordinates)
-                || (permission.permission_commit_id.is_none() && (permission.reply_allowed || permission.call_initiate_allowed || permission.recording_allowed || permission.transcription_allowed || media.audio || media.video || media.screen)) {
-                return Err(WireError::Protocol("Invalid private permission projection".into()));
+        let mut previous = None;
+        for permission in self.current_permissions.iter().flatten() {
+            let coordinates = (
+                arkret_canonical::canonical_json_bytes(&permission.agent_account_id)?,
+                permission.admission_generation,
+            );
+            let media = &permission.allowed_call_media;
+            if permission.agent_account_id.station_id
+                != self.sidecar.controller_account_id.station_id
+                || permission.agent_account_id == self.sidecar.controller_account_id
+                || previous.as_ref().is_some_and(|key| key >= &coordinates)
+                || (permission.permission_commit_id.is_none()
+                    && (permission.reply_allowed
+                        || permission.call_initiate_allowed
+                        || permission.recording_allowed
+                        || permission.transcription_allowed
+                        || media.audio
+                        || media.video
+                        || media.screen))
+            {
+                return Err(WireError::Protocol(
+                    "Invalid private permission projection".into(),
+                ));
             }
-            previous=Some(coordinates);
+            previous = Some(coordinates);
         }
         for active in &self.effective_endpoints {
             if active.agent_account_id.station_id != self.sidecar.controller_account_id.station_id

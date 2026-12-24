@@ -352,7 +352,7 @@ fn validate_replacement_identity(
             },
         ) => {
             verification_method == target
-                && agent_key_authorize_event_id == &recovery.authorization_event_ref
+                && agent_key_authorize_event_id == &recovery.replacement.authorization_event_ref
         }
         _ => false,
     };

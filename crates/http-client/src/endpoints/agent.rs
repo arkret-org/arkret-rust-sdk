@@ -487,14 +487,14 @@ fn verify_runtime_authorization(
         || target.key_id.as_str() != payload.key_id.as_str()
         || payload.accountable_principal_id != owner.principal_id
         || payload.agent_id != connection.agent_account_id.principal_id
-        || payload.verification_method != connection.verification_method
+        || payload.public_key.verification_method != connection.verification_method
         || payload
+            .public_key
             .verification_method
             .as_str()
             .split_once('#')
             .map(|(_, id)| id)
             != Some(payload.key_id.as_str())
-        || payload.public_key.verification_method != payload.verification_method
         || payload.public_key.key.as_str() != arkret_canonical::base64url_encode(local_key)
         || payload.endpoint_capability_certificate.as_ref() != Some(leaf)
         || !payload
@@ -516,7 +516,7 @@ fn verify_runtime_authorization(
     let expected = EndpointSubject::OwnedAgentRuntime {
         agent_id: payload.agent_id,
         key_id: arkret_wire::AgentKeyId::new(payload.key_id.as_str())?,
-        verification_method: payload.verification_method,
+        verification_method: payload.public_key.verification_method,
         signing_key: payload.public_key.key,
         agent_key_scope_digest: arkret_wire::Hash::new(arkret_canonical::canonical_sha256(
             &payload.agent_key_scope,

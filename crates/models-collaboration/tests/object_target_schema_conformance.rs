@@ -83,6 +83,7 @@ fn realm_override_uses_typed_actor_profile_id_and_envelope_realm() {
         "actor_profile",
         json!({
             "actor_profile_id": format!("ak:actor_profile:{TOKEN}"),
+            "expected_commit_id": format!("ak:stream_commit:{TOKEN}"),
             "patch": {"display_name": {"$op": "set", "value": "Local name"}}
         }),
     );

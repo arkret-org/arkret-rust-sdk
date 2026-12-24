@@ -63,7 +63,7 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
         .unwrap(),
         serde_json::from_value(json!({"kind":"realm", "realm_actor_id": {
             "realm_id":original.event.require_realm_id().unwrap(),
-            "principal_id":"ak:did_core:webvh:z6mkfixture"
+            "bot_id":"ak:bot:AQ4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4O"
         }}))
         .unwrap(),
     ];
@@ -87,7 +87,7 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
             event_submission: submission.clone(),
             mls_group_state_material: None,
             producer_device_evidence: None,
-            service_resolutions: vec![],
+            producer_service_resolution: None,
             producer_agent_evidence: None,
             successor_device_evidence: None,
         };
@@ -110,7 +110,7 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
                 complete(&submission).for_origin_forward(None),
                 MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3]),
                 None,
-                vec![],
+                None,
             )
             .unwrap()
             .validate()
@@ -132,7 +132,7 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
                 .validate()
                 .unwrap();
             let public = submission.mls_group_state_material.take();
-            PeerAuthorityForwardEventRequestBody::new(submission, public, None, vec![])
+            PeerAuthorityForwardEventRequestBody::new(submission, public, None, None)
                 .unwrap()
                 .validate()
                 .unwrap();

@@ -287,7 +287,6 @@ pub struct DndSettings {
 #[serde(deny_unknown_fields)]
 pub struct DndSchedule {
     pub timezone: String,
-    pub tzdb_version: String,
     pub all_day: bool,
     pub periods: Vec<DndPeriod>,
 }

@@ -58,15 +58,6 @@ impl RecoverySessionGrantRequestBody {
 impl AgentSessionGrantRefreshRequestBody {
     pub fn validate(&self, predecessor_session_grant: &SessionGrantSecret) -> Result<()> {
         self.agent_session_refresh_proof.validate()?;
-        if self
-            .audience_id
-            .as_ref()
-            .is_some_and(|audience_id| audience_id != &self.agent_session_refresh_proof.audience_id)
-        {
-            return Err(WireError::Protocol(
-                "agent session refresh proof audience_id mismatch".to_owned(),
-            ));
-        }
         let expected = agent_session_refresh_request_digest(
             predecessor_session_grant,
             &self.principal_id,
@@ -284,7 +275,6 @@ mod tests {
 
     fn agent_refresh_value() -> Value {
         let mut value = json!({
-            "audience_id": AUDIENCE,
             "principal_id": PRINCIPAL,
             "agent_key_authorization_event_id": AUTHORIZATION,
             "agent_session_refresh_proof": refresh_proof_value()
@@ -397,29 +387,11 @@ mod tests {
         );
     }
 
-    #[test]
-    fn agent_refresh_request_omits_the_optional_audience() {
-        let mut without_audience = agent_refresh_value();
-        without_audience
-            .as_object_mut()
-            .unwrap()
-            .remove("audience_id");
-        let decoded: AgentSessionGrantRefreshRequestBody =
-            serde_json::from_value(without_audience.clone()).unwrap();
-        assert!(decoded.audience_id.is_none());
-        assert_eq!(serde_json::to_value(&decoded).unwrap(), without_audience);
-        decoded
-            .validate(&SessionGrantSecret::from_bytes([42; 32]))
-            .unwrap();
-    }
 
     #[test]
     fn agent_refresh_request_binds_the_audience_to_its_proof() {
         let mut mismatched = agent_refresh_value();
-        mismatched
-            .as_object_mut()
-            .unwrap()
-            .insert("audience_id".to_owned(), json!(PRINCIPAL));
+        mismatched["agent_session_refresh_proof"]["audience_id"] = json!(PRINCIPAL);
         let decoded: AgentSessionGrantRefreshRequestBody =
             serde_json::from_value(mismatched).unwrap();
         assert!(

@@ -139,7 +139,10 @@
     "content-encryption.schema.json#/$defs/cleanup_inventory/properties/inventory_digest": "arkret_wire::Hash",
     "content-encryption.schema.json#/$defs/recovery_source_attestation/properties/inventory_digest": "arkret_wire::Hash",
     "content-encryption.schema.json#/$defs/scope_cleanup/oneOf/0/properties/remaining_old_leaf_count": "u32",
-    "content-encryption.schema.json#/$defs/scope_retirement_proof/properties/remaining_old_leaf_count": "u32",
+    "content-encryption.schema.json#/$defs/recovery_source_attestation/properties/signature": "arkret_wire::Base64UrlString",
+    "content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization/properties/signature": "arkret_wire::Base64UrlString",
+    "content-encryption.schema.json#/$defs/scope_retirement_proof/properties/signature": "arkret_wire::Base64UrlString",
+    "content-encryption.schema.json#/$defs/scope_retirement_delivery_attestation/properties/signature": "arkret_wire::Base64UrlString",
     "content-encryption.schema.json#/$defs/scope_retirement_proof/properties/inventory_digest": "arkret_wire::Hash",
     "content-encryption.schema.json#/$defs/scope_retirement_proof/properties/inventory_entry_digest": "arkret_wire::Hash",
     "content-encryption.schema.json#/$defs/scope_retirement_proof/properties/request_digest": "arkret_wire::Hash",
@@ -1197,61 +1200,6 @@
           }
         },
         {
-          "name": "AgentKeyAuthorizePayloadRuntimeAttestation",
-          "schema": "event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation",
-          "rust": {
-            "signature": "pub struct AgentKeyAuthorizePayloadRuntimeAttestation",
-            "attributes": [
-              "/// Closed runtime attestation carried by an Agent key authorize Event.",
-              "///",
-              "/// `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]",
-              "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
-            ],
-            "members": {
-              "kind": {
-                "name": "kind",
-                "visibility": "pub",
-                "type": "AgentKeyRuntimeAttestationKind",
-                "attributes": []
-              },
-              "software": {
-                "name": "software",
-                "visibility": "pub",
-                "type": "Option<String>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "version": {
-                "name": "version",
-                "visibility": "pub",
-                "type": "Option<String>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "attestation_ref": {
-                "name": "attestation_ref",
-                "visibility": "pub",
-                "type": "Option<BlobRef>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "recipient_hpke_key_base64url": {
-                "name": "recipient_hpke_key_base64url",
-                "visibility": "pub",
-                "type": "Option<Base64UrlString>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              }
-            }
-          }
-        },
-        {
           "name": "AgentKeyAuthorizePayload",
           "schema": "event-payload.schema.json#/$defs/agent_key_authorize_payload",
           "rust": {
@@ -1273,12 +1221,6 @@
                 "name": "key_id",
                 "visibility": "pub",
                 "type": "NonEmptyString",
-                "attributes": []
-              },
-              "verification_method": {
-                "name": "verification_method",
-                "visibility": "pub",
-                "type": "DidUrl",
                 "attributes": []
               },
               "public_key": {
@@ -1319,22 +1261,6 @@
                 "type": "Option<Timestamp>",
                 "attributes": [
                   "#[serde(\n        default,\n        skip_serializing_if = \"Option::is_none\",\n        with = \"arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp\"\n    )]"
-                ]
-              },
-              "revocation_check_ref": {
-                "name": "revocation_check_ref",
-                "visibility": "pub",
-                "type": "Option<ObjectRef>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
-              "runtime_attestation": {
-                "name": "runtime_attestation",
-                "visibility": "pub",
-                "type": "Option<AgentKeyAuthorizePayloadRuntimeAttestation>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
               "expected_control_commit_id": {
@@ -3916,14 +3842,6 @@
                 "type": "Base64UrlString",
                 "attributes": []
               },
-              "key_digest": {
-                "name": "key_digest",
-                "visibility": "pub",
-                "type": "Option<Hash>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
               "device_id": {
                 "name": "device_id",
                 "type": "arkret_wire::DeviceId",
@@ -5469,14 +5387,6 @@
                 "type": "EventId",
                 "attributes": []
               },
-              "device_status": {
-                "name": "device_status",
-                "visibility": "pub",
-                "type": "DeviceStatus",
-                "attributes": [
-                  "#[serde(with = \"active_device\")]"
-                ]
-              },
               "attested_at": {
                 "name": "attested_at",
                 "visibility": "pub",
@@ -5599,12 +5509,6 @@
                 "attributes": [
                   "#[serde(rename = \"signer_evidence_id\")]"
                 ]
-              },
-              "endpoint_bundle_id": {
-                "name": "endpoint_bundle_id",
-                "type": "arkret_wire::EndpointAuthBundleId",
-                "visibility": "pub",
-                "attributes": []
               }
             }
           }
@@ -6277,38 +6181,6 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
                   "#[serde(rename = \"uri\")]"
                 ]
-              }
-            }
-          }
-        }
-      ]
-    },
-    {
-      "output": "crates/schema/src/generated/sdk_conformance_contracts.rs",
-      "inline": true,
-      "types": [
-        {
-          "name": "SdkClaimIssuer",
-          "schema": "sdk-conformance-claim.schema.json#/$defs/issuer",
-          "rust": {
-            "signature": "pub struct SdkClaimIssuer",
-            "attributes": [
-              "/// `spec/v1/artifacts/schemas/sdk-conformance-claim.schema.json#/$defs/issuer`.",
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "id": {
-                "name": "id",
-                "visibility": "pub",
-                "type": "DidCoreId",
-                "attributes": []
-              },
-              "verification_method": {
-                "name": "verification_method",
-                "visibility": "pub",
-                "type": "DidUrl",
-                "attributes": []
               }
             }
           }
@@ -7404,12 +7276,6 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "recovery_session_id": {
-                "name": "recovery_session_id",
-                "visibility": "pub",
-                "type": "RecoverySessionId",
-                "attributes": []
-              },
               "proof_summary": {
                 "name": "proof_summary",
                 "visibility": "pub",
@@ -8995,14 +8861,6 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "audience_id": {
-                "name": "audience_id",
-                "visibility": "pub",
-                "type": "Option<DidCoreId>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
-              },
               "principal_id": {
                 "name": "principal_id",
                 "visibility": "pub",
@@ -9706,12 +9564,12 @@
                   "#[serde(default, skip_serializing_if = \"Vec::is_empty\", deserialize_with = \"deserialize_mimi_bundles\")]"
                 ]
               },
-              "service_resolutions": {
-                "name": "service_resolutions",
+              "producer_service_resolution": {
+                "name": "producer_service_resolution",
                 "visibility": "pub",
-                "type": "Vec<arkret_models_identity::AuthenticatedServiceResolution>",
+                "type": "Option<arkret_models_identity::AuthenticatedServiceResolution>",
                 "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Vec::is_empty\", deserialize_with = \"deserialize_mimi_resolutions\")]"
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
                 ]
               }
             }
@@ -10581,12 +10439,6 @@
                 "visibility": "pub",
                 "type": "arkret_models_crypto::EndpointLivenessAttestation",
                 "attributes": []
-              },
-              "service_resolution_index": {
-                "name": "service_resolution_index",
-                "type": "u32",
-                "attributes": [],
-                "visibility": "pub"
               },
               "event_authorization": {
                 "name": "event_authorization",
@@ -13292,27 +13144,6 @@
               }
             }
           }
-        },
-        {
-          "name": "PrivateProfileFields",
-          "schema": "private-profile-fields.schema.json",
-          "rust": {
-            "signature": "pub struct PrivateProfileFields",
-            "attributes": [
-              "#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "profile_fields": {
-                "name": "profile_fields",
-                "visibility": "pub",
-                "type": "BTreeMap<String, Value>",
-                "attributes": [
-                  "#[serde(with = \"private_profile_fields\")]"
-                ]
-              }
-            }
-          }
         }
       ]
     },
@@ -15587,11 +15418,7 @@
         },
         {
           "name": "ContentRecoveryBinding",
-          "schema": "content-encryption.schema.json#/$defs/recovery_binding",
-          "rust_field_names": {
-            "authorization_event_id": "authorization_event_ref",
-            "base_group_state_event_id": "base_group_state_ref"
-          }
+          "schema": "content-encryption.schema.json#/$defs/recovery_binding"
         },
         {
           "name": "ContentRecoveryState",
@@ -15712,10 +15539,7 @@
         },
         {
           "name": "ContentRecoveryInventory",
-          "schema": "content-encryption.schema.json#/$defs/recovery_inventory",
-          "rust_field_names": {
-            "authorization_event_id": "authorization_event_ref"
-          }
+          "schema": "content-encryption.schema.json#/$defs/recovery_inventory"
         },
         {
           "name": "ContentScopeRetirementProof",
@@ -17517,12 +17341,6 @@
               "current_endpoint_auth_bundle": {
                 "name": "current_endpoint_auth_bundle",
                 "type": "EndpointAuthBundle",
-                "attributes": [],
-                "visibility": "pub"
-              },
-              "candidate_digest": {
-                "name": "candidate_digest",
-                "type": "Hash",
                 "attributes": [],
                 "visibility": "pub"
               },
@@ -20063,24 +19881,6 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/wire/src/extension_manifest.rs::RegistryContentRef",
-      "schema": "extension-manifest.schema.json#/$defs/registry_content_ref",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/wire/src/extension_manifest.rs::ReducerContractRef",
-      "schema": "extension-manifest.schema.json#/$defs/reducer_contract_ref",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
-      "rust_type": "crates/wire/src/extension_manifest.rs::ExtensionManifest",
-      "schema": "extension-manifest.schema.json",
-      "category": "domain_semantics",
-      "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
-    },
-    {
       "rust_type": "crates/wire/src/primitives.rs::AccountId",
       "schema": "common-ids.schema.json#/$defs/account_id",
       "category": "domain_semantics",
@@ -20269,12 +20069,6 @@
     {
       "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhInceptionParameters",
       "schema": "service-operation-dtos.schema.json#/$defs/ServiceWebvhInceptionParameters",
-      "category": "domain_semantics",
-      "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
-    },
-    {
-      "rust_type": "crates/schema/src/sdk_conformance.rs::SdkConformanceClaim",
-      "schema": "sdk-conformance-claim.schema.json",
       "category": "domain_semantics",
       "reason": "Retain the existing typed public declaration and its domain methods at the owning module. Exact canonical fields and scalar encodings are enforced by the shared field-set gate without replacing its validating serde behavior."
     },
@@ -21011,12 +20805,6 @@
       "schema": "mls-roster-authority.schema.json#/$defs/roster_manifest",
       "category": "domain_semantics",
       "reason": "MlsRosterAuthorityManifest: Keep signed roster and removal selectors alongside the existing scope and continuity validators."
-    },
-    {
-      "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeAttestation",
-      "schema": "agent-operations.schema.json#/$defs/runtime_attestation",
-      "category": "domain_semantics",
-      "reason": "AgentRuntimeAttestation: Preserve the typed Agent identity and authorization evidence used by the runtime and controller APIs."
     },
     {
       "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeClaimPublicKey",

@@ -246,8 +246,15 @@ foreach ($rule in $rules.PSObject.Properties) {
     $variant = ConvertTo-Variant -Value $kind -Prefix 'ak.'
     $definition = ([string]$row.payload_schema_ref).Split('/')[-1]
     foreach ($field in $rule.Value.fields) {
-        if (!$payloads['$defs'][$definition]['properties'].Contains($field)) {
-            throw "unknown signature selector: $kind.$field"
+        $schema = $payloads['$defs'][$definition]
+        foreach ($segment in $field.Split('.')) {
+            if ($schema.Contains('$ref') -and $schema['$ref'] -match '^#/\$defs/([^/]+)$') {
+                $schema = $payloads['$defs'][$Matches[1]]
+            }
+            if (!$schema['properties'] -or !$schema['properties'].Contains($segment)) {
+                throw "unknown signature selector: $kind.$field"
+            }
+            $schema = $schema['properties'][$segment]
         }
     }
     $expr = switch ($rule.Value.match) {
@@ -258,7 +265,13 @@ foreach ($rule in $rules.PSObject.Properties) {
         }
         'revision_advanced' {
             if ($rule.Value.fields.Count -ne 1) { throw "invalid revision selector: $kind" }
-            'payload.get("' + $rule.Value.fields[0] + '").and_then(serde_json::Value::as_str).and_then(|s| s.parse::<u64>().ok()).zip(previous_covered_revision).is_none_or(|(next, previous)| next > previous)'
+            $segments = $rule.Value.fields[0].Split('.')
+            if ($segments | Where-Object { $_ -notmatch '^[a-z][a-z0-9_]*$' }) { throw "invalid revision path: $kind" }
+            $lookup = 'payload.get("' + $segments[0] + '")'
+            foreach ($segment in ($segments | Select-Object -Skip 1)) {
+                $lookup += '.and_then(|value| value.get("' + $segment + '"))'
+            }
+            $lookup + '.and_then(serde_json::Value::as_str).and_then(|s| s.parse::<u64>().ok()).zip(previous_covered_revision).is_none_or(|(next, previous)| next > previous)'
         }
         default { throw "unsupported signature selector: $kind" }
     }

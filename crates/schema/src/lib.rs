@@ -17,6 +17,5 @@ pub use event_validation::{EventSchemaExt, validate_event_wire_schema};
 pub use generated::*;
 
 mod payload_validator_profiles;
-pub mod sdk_conformance;
 
 pub use payload_validator_profiles::*;

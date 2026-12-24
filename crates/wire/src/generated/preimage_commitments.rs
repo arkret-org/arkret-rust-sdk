@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: reachable event schema closure
-// Entries: preimage_commitments=69
+// Entries: preimage_commitments=67
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreimageCommitment {
@@ -115,16 +115,6 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     PreimageCommitmentField {
         schema_file: "schemas/content-encryption.schema.json",
         json_pointer: "/$defs/key_selector/oneOf/0/properties/source_event_id",
-        commitment: PreimageCommitment::FixedEvent,
-    },
-    PreimageCommitmentField {
-        schema_file: "schemas/content-encryption.schema.json",
-        json_pointer: "/$defs/recovery_binding/properties/authorization_event_id",
-        commitment: PreimageCommitment::FixedEvent,
-    },
-    PreimageCommitmentField {
-        schema_file: "schemas/content-encryption.schema.json",
-        json_pointer: "/$defs/recovery_binding/properties/base_group_state_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
@@ -249,7 +239,7 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     },
     PreimageCommitmentField {
         schema_file: "schemas/event-payload.schema.json",
-        json_pointer: "/$defs/mls_commit_payload/properties/base_group_state_event_id",
+        json_pointer: "/$defs/mls_commit_payload/properties/governance_binding/properties/base_group_state_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {

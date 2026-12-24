@@ -48,6 +48,5 @@ pub struct AccountDeviceEventAuthorization {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ForwardAccountDeviceSignerEvidence {
     pub endpoint_liveness_attestation: arkret_models_crypto::EndpointLivenessAttestation,
-    pub service_resolution_index: u32,
     pub event_authorization: AccountDeviceEventAuthorization,
 }

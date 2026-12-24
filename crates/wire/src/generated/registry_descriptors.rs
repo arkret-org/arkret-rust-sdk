@@ -2,8 +2,8 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=36, special_forms=15, actions=143, approval_carriers=4, schemas=237,
-// account_data_patterns=23
+// Entries: id_kinds=36, special_forms=15, actions=143, approval_carriers=4, schemas=232,
+// account_data_patterns=21
 
 use serde::{Deserialize, Serialize};
 
@@ -3409,10 +3409,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/exact-current-state-read.schema.json",
     },
     SchemaDescriptor {
-        schema_id: SchemaId::EXTENSION_MANIFEST_V1,
-        file: "schemas/extension-manifest.schema.json",
-    },
-    SchemaDescriptor {
         schema_id: SchemaId::FILE_TRANSFER_V1,
         file: "schemas/file-transfer.schema.json",
     },
@@ -3483,10 +3479,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::KEY_BACKUP_UNLOCK_PROOF_V1,
         file: "schemas/key-backup-unlock-proof.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::KEY_TRANSPARENCY_V1,
-        file: "schemas/key-transparency.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::KEYPACKAGE_OPERATIONS_V1,
@@ -3615,10 +3607,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::PRINCIPAL_REGISTRATION_ANCHOR_V1,
         file: "schemas/principal-registration-anchor.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::PRIVATE_PROFILE_FIELDS_V1,
-        file: "schemas/private-profile-fields.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::PUBLIC_KEY_V1,
@@ -3837,10 +3825,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/content-encryption.schema.json",
     },
     SchemaDescriptor {
-        schema_id: SchemaId::SDK_CONFORMANCE_CLAIM_V1,
-        file: "schemas/sdk-conformance-claim.schema.json",
-    },
-    SchemaDescriptor {
         schema_id: SchemaId::SEARCH_SERVICE_V1,
         file: "schemas/search-service.schema.json",
     },
@@ -3919,10 +3903,6 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::SPACE_V1,
         file: "schemas/space.schema.json",
-    },
-    SchemaDescriptor {
-        schema_id: SchemaId::STICKER_COLLECTION_V1,
-        file: "schemas/account-preferences.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::STRAND_V1,
@@ -4070,19 +4050,6 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         deletion_mode: "physical_delete",
     },
     AccountDataPatternDescriptor {
-        key_pattern: "ak.collections.stickers",
-        scope: "principal_private_preference",
-        storage: "encrypted_account_data",
-        plaintext_schema: None,
-        encrypted_value_schema: Some(
-            "schemas/account-preferences.schema.json#/$defs/sticker_collection",
-        ),
-        writer_authorities: &["holder_event"],
-        holder_self_operations: &["put", "delete"],
-        write_event_kinds: &[event_kind_str::ACCOUNT_DATA_SET],
-        deletion_mode: "physical_delete",
-    },
-    AccountDataPatternDescriptor {
         key_pattern: "ak.contacts.actor.<principal_key>",
         scope: "principal_private_preference",
         storage: "encrypted_account_data",
@@ -4167,17 +4134,6 @@ pub const REGISTERED_ACCOUNT_DATA_PATTERNS: &[AccountDataPatternDescriptor] = &[
         storage: "encrypted_account_data",
         plaintext_schema: None,
         encrypted_value_schema: Some("schemas/presence-visibility.schema.json"),
-        writer_authorities: &["holder_event"],
-        holder_self_operations: &["put", "delete"],
-        write_event_kinds: &[event_kind_str::ACCOUNT_DATA_SET],
-        deletion_mode: "physical_delete",
-    },
-    AccountDataPatternDescriptor {
-        key_pattern: "ak.profile.private_fields",
-        scope: "principal_private_profile",
-        storage: "encrypted_account_data",
-        plaintext_schema: None,
-        encrypted_value_schema: Some("schemas/private-profile-fields.schema.json"),
         writer_authorities: &["holder_event"],
         holder_self_operations: &["put", "delete"],
         write_event_kinds: &[event_kind_str::ACCOUNT_DATA_SET],

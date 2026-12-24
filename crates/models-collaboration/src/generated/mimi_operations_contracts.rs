@@ -6,6 +6,7 @@
 // Input: schemas/common-ids.schema.json
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/endpoint-auth-bundle.schema.json
+// Input: schemas/identity-resolution.schema.json
 // Input: schemas/mimi-interop.schema.json
 // Input: schemas/mimi-operations.schema.json
 // Input: schemas/service-operation-dtos.schema.json
@@ -43,10 +44,10 @@ pub struct MimiSubmitMessageRequestBody {
     pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
     #[serde(
         default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "deserialize_mimi_resolutions"
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+    pub producer_service_resolution: Option<arkret_models_identity::AuthenticatedServiceResolution>,
 }
 
 /// Counterpart: `mimi-operations.schema.json#/$defs/mimi_submit_message_response_body`.

@@ -8,8 +8,8 @@
 // Input: registry/mls-ciphersuite-registry.json
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
-// Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=1,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=74, aead_profiles=2
+// Entries: proof_contexts=30, exporter_labels=10, digest_suites=3, signature_algorithms=1,
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=72, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -23,7 +23,6 @@ pub enum ProofContextId {
     AgentSessionRefreshProofV1,
     AppletPackageProofV1,
     EventProofV1,
-    ExtensionManifestProofV1,
     HandleClaimProofV1,
     HandleClaimRevocationV1,
     HandleClaimStatusV1,
@@ -58,7 +57,6 @@ impl ProofContextId {
         Self::AgentSessionRefreshProofV1,
         Self::AppletPackageProofV1,
         Self::EventProofV1,
-        Self::ExtensionManifestProofV1,
         Self::HandleClaimProofV1,
         Self::HandleClaimRevocationV1,
         Self::HandleClaimStatusV1,
@@ -95,7 +93,6 @@ impl ProofContextId {
     pub const AGENT_SESSION_REFRESH_PROOF_V1: &'static str = "ak.agent_session_refresh_proof.v1";
     pub const APPLET_PACKAGE_PROOF_V1: &'static str = "ak.applet_package_proof.v1";
     pub const EVENT_PROOF_V1: &'static str = "ak.event_proof.v1";
-    pub const EXTENSION_MANIFEST_PROOF_V1: &'static str = "ak.extension_manifest_proof.v1";
     pub const HANDLE_CLAIM_PROOF_V1: &'static str = "ak.handle_claim_proof.v1";
     pub const HANDLE_CLAIM_REVOCATION_V1: &'static str = "ak.handle_claim_revocation.v1";
     pub const HANDLE_CLAIM_STATUS_V1: &'static str = "ak.handle_claim_status.v1";
@@ -144,7 +141,6 @@ impl ProofContextId {
             Self::AgentSessionRefreshProofV1 => Self::AGENT_SESSION_REFRESH_PROOF_V1,
             Self::AppletPackageProofV1 => Self::APPLET_PACKAGE_PROOF_V1,
             Self::EventProofV1 => Self::EVENT_PROOF_V1,
-            Self::ExtensionManifestProofV1 => Self::EXTENSION_MANIFEST_PROOF_V1,
             Self::HandleClaimProofV1 => Self::HANDLE_CLAIM_PROOF_V1,
             Self::HandleClaimRevocationV1 => Self::HANDLE_CLAIM_REVOCATION_V1,
             Self::HandleClaimStatusV1 => Self::HANDLE_CLAIM_STATUS_V1,
@@ -196,7 +192,6 @@ impl ProofContextId {
             Self::AGENT_SESSION_REFRESH_PROOF_V1 => Some(Self::AgentSessionRefreshProofV1),
             Self::APPLET_PACKAGE_PROOF_V1 => Some(Self::AppletPackageProofV1),
             Self::EVENT_PROOF_V1 => Some(Self::EventProofV1),
-            Self::EXTENSION_MANIFEST_PROOF_V1 => Some(Self::ExtensionManifestProofV1),
             Self::HANDLE_CLAIM_PROOF_V1 => Some(Self::HandleClaimProofV1),
             Self::HANDLE_CLAIM_REVOCATION_V1 => Some(Self::HandleClaimRevocationV1),
             Self::HANDLE_CLAIM_STATUS_V1 => Some(Self::HandleClaimStatusV1),
@@ -291,8 +286,6 @@ pub enum DomainSeparationId {
     KeyBackupActiveSeriesSignatureV1,
     KeyBackupSignatureV1,
     KeyBackupUnlockProofSignatureV1,
-    KeyTransparencyLeafV1,
-    KeyTransparencyLogHeadV1,
     KeypackageClaimTerminalReceiptV1,
     KeypackageConsumeReceiptV1,
     KeypackagePeerClaimAuthorizationV1,
@@ -369,8 +362,6 @@ impl DomainSeparationId {
         Self::KeyBackupActiveSeriesSignatureV1,
         Self::KeyBackupSignatureV1,
         Self::KeyBackupUnlockProofSignatureV1,
-        Self::KeyTransparencyLeafV1,
-        Self::KeyTransparencyLogHeadV1,
         Self::KeypackageClaimTerminalReceiptV1,
         Self::KeypackageConsumeReceiptV1,
         Self::KeypackagePeerClaimAuthorizationV1,
@@ -473,8 +464,6 @@ impl DomainSeparationId {
     pub const KEY_BACKUP_SIGNATURE_V1: &'static str = "ak.key_backup_signature.v1";
     pub const KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1: &'static str =
         "ak.key_backup_unlock_proof_signature.v1";
-    pub const KEY_TRANSPARENCY_LEAF_V1: &'static str = "ak.key_transparency_leaf.v1";
-    pub const KEY_TRANSPARENCY_LOG_HEAD_V1: &'static str = "ak.key_transparency_log_head.v1";
     pub const KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1: &'static str =
         "ak.keypackage.claim_terminal_receipt.v1";
     pub const KEYPACKAGE_CONSUME_RECEIPT_V1: &'static str = "ak.keypackage.consume_receipt.v1";
@@ -588,8 +577,6 @@ impl DomainSeparationId {
             Self::KeyBackupActiveSeriesSignatureV1 => Self::KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1,
             Self::KeyBackupSignatureV1 => Self::KEY_BACKUP_SIGNATURE_V1,
             Self::KeyBackupUnlockProofSignatureV1 => Self::KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1,
-            Self::KeyTransparencyLeafV1 => Self::KEY_TRANSPARENCY_LEAF_V1,
-            Self::KeyTransparencyLogHeadV1 => Self::KEY_TRANSPARENCY_LOG_HEAD_V1,
             Self::KeypackageClaimTerminalReceiptV1 => Self::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1,
             Self::KeypackageConsumeReceiptV1 => Self::KEYPACKAGE_CONSUME_RECEIPT_V1,
             Self::KeypackagePeerClaimAuthorizationV1 => {
@@ -721,8 +708,6 @@ impl DomainSeparationId {
             Self::KEY_BACKUP_UNLOCK_PROOF_SIGNATURE_V1 => {
                 Some(Self::KeyBackupUnlockProofSignatureV1)
             }
-            Self::KEY_TRANSPARENCY_LEAF_V1 => Some(Self::KeyTransparencyLeafV1),
-            Self::KEY_TRANSPARENCY_LOG_HEAD_V1 => Some(Self::KeyTransparencyLogHeadV1),
             Self::KEYPACKAGE_CLAIM_TERMINAL_RECEIPT_V1 => {
                 Some(Self::KeypackageClaimTerminalReceiptV1)
             }
@@ -1123,7 +1108,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "controller_account_id",
             "principal_control_realm_id",
             "public_key_digest",
-            "attestation_digest",
             "signature_algorithm",
             "created_at",
             "expires_at",
@@ -1174,22 +1158,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "audience?",
         ],
         schema_ref: "schemas/event-envelope.schema.json#/$defs/event_proof",
-    },
-    ProofContextDescriptor {
-        id: ProofContextId::ExtensionManifestProofV1,
-        context: "ak.extension_manifest_proof.v1",
-        object_family: "extension_manifest",
-        consumer_operation: None,
-        binding_fields: &[
-            "payload_digest",
-            "extension_id",
-            "publisher_id",
-            "verification_method",
-            "created_at",
-            "domain?",
-            "audience?",
-        ],
-        schema_ref: "schemas/extension-manifest.schema.json",
     },
     ProofContextDescriptor {
         id: ProofContextId::HandleClaimProofV1,

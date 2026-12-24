@@ -34,9 +34,6 @@ pub struct RecoverySessionGrantRequestBody {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentSessionGrantRefreshRequestBody {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub audience_id: Option<DidCoreId>,
     pub principal_id: DidCoreId,
     #[serde(rename = "agent_key_authorization_event_id")]
     pub agent_key_authorization_ref: EventId,

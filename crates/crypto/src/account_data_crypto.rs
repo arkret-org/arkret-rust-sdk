@@ -68,11 +68,9 @@ pub fn validate_account_data_key(key: &str) -> Result<()> {
         K::AccountInviteDelivery | K::AccountHolderQuarantine => false,
         K::AccountBlocklist
         | K::ClientUiState
-        | K::CollectionsStickers
         | K::DndSchedule
         | K::PresencePreference
         | K::PresenceVisibility
-        | K::ProfilePrivateFields
         | K::PushRules
         | K::ReadReceiptPreference => tail.is_empty(),
         K::ContactsRealm | K::TagsRealm => tail

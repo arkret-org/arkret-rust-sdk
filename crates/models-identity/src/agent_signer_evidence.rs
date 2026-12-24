@@ -4,7 +4,7 @@
 //! controller principal behind an Agent key authorization still eligible? It is
 //! privacy minimised on purpose. Portable evidence never publishes
 //! service-local account identity, so the object exposes the controller
-//! principal `did_core_id`, a closed eligibility, the six-valued account
+//! principal `did_core_id`, the six-valued account
 //! status, the minimal binding/status digest selected by `basis.kind`, and a
 //! validity window. A service-local `account_id`, a raw account typed current
 //! result, or a caller-asserted "active" boolean are schema violations, not
@@ -37,7 +37,7 @@ pub struct AgentAttestationProof {
     pub signature: NonEmptyString,
 }
 
-/// Which authority-owned projection `basis_digest` commits to.
+/// Authority-owned basis for the signed controller status.
 ///
 /// `account_binding_default` means the authority's private binding carries no
 /// stricter accepted status head yet, or its exact initial Active binding head.
@@ -59,15 +59,6 @@ pub enum ControllerAccountGateBasis {
     },
 }
 
-/// Closed eligibility axis. It is the only decision a consumer acts on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum ControllerAccountEligibility {
-    Active,
-    Inactive,
-}
-
 /// Six-valued controller account status.
 ///
 /// [`ControllerAccountStatus::Active`] is the single status that maps to an
@@ -82,21 +73,6 @@ pub enum ControllerAccountStatus {
     Suspended,
     Deactivated,
     ErasurePending,
-}
-
-impl ControllerAccountStatus {
-    /// The eligibility this status projects onto. `active` is eligible; the
-    /// remaining five statuses are not.
-    pub fn eligibility(self) -> ControllerAccountEligibility {
-        match self {
-            Self::Active => ControllerAccountEligibility::Active,
-            Self::SoftLoggedOut
-            | Self::Locked
-            | Self::Suspended
-            | Self::Deactivated
-            | Self::ErasurePending => ControllerAccountEligibility::Inactive,
-        }
-    }
 }
 
 /// Account Authority-signed controller lifecycle gate.
@@ -114,11 +90,8 @@ impl ControllerAccountStatus {
 pub struct ControllerAccountGateAttestation {
     pub schema: NonEmptyString,
     pub principal_id: DidCoreId,
-    pub eligibility: ControllerAccountEligibility,
     pub status: ControllerAccountStatus,
     pub basis: ControllerAccountGateBasis,
-    #[serde(deserialize_with = "deserialize_sha256_gate_digest")]
-    pub basis_digest: Hash,
     pub authority_id: DidCoreId,
     pub verification_method: DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -150,12 +123,6 @@ impl ControllerAccountGateAttestation {
                 "controller gate must carry the controller gate attestation schema id",
             ));
         }
-        if self.status.eligibility() != self.eligibility {
-            return Err(gate_error(
-                ErrorCode::SchemaViolation,
-                "controller gate eligibility is active exactly when status is active",
-            ));
-        }
         if matches!(
             self.basis,
             ControllerAccountGateBasis::AccountBindingDefault { .. }
@@ -176,7 +143,7 @@ impl ControllerAccountGateAttestation {
                 ..
             } => status_record_digest,
         };
-        if !is_sha256_gate_digest(source_digest) || !is_sha256_gate_digest(&self.basis_digest) {
+        if !is_sha256_gate_digest(source_digest) {
             return Err(gate_error(
                 ErrorCode::SchemaViolation,
                 "controller gate digests require canonical SHA-256",
@@ -197,19 +164,6 @@ impl ControllerAccountGateAttestation {
             ));
         }
         Ok(())
-    }
-
-    /// Recompute the unique public projection; `accepted_id` is a derived
-    /// preimage key, not another wire member or hidden ledger authority.
-    pub fn expected_basis_digest(&self) -> Result<Hash> {
-        Ok(Hash::new(arkret_canonical::canonical_sha256(
-            &serde_json::json!({
-                "principal_id": self.principal_id,
-                "accepted_id": self.authority_id,
-                "status": self.status,
-                "basis": self.basis,
-            }),
-        )?)?)
     }
 
     /// Check the registered future guard and the strict expiry.
@@ -300,11 +254,10 @@ impl AgentAuthorizedSigningKey {
         };
         let agent_key_id: NonEmptyString = serde_json::from_value(field("key_id")?)?;
         arkret_wire::validate_agent_key_identifier(agent_key_id.as_str())?;
-        let verification_method: DidUrl = serde_json::from_value(field("verification_method")?)?;
         let key = field("public_key")?;
-        if key.get("verification_method").and_then(Value::as_str)
-            != Some(verification_method.as_str())
-            || key.get("kty").and_then(Value::as_str) != Some("OKP")
+        let verification_method: DidUrl =
+            serde_json::from_value(key["verification_method"].clone())?;
+        if key.get("kty").and_then(Value::as_str) != Some("OKP")
             || key.get("algorithm").and_then(Value::as_str) != Some("Ed25519")
             || key.as_object().is_none_or(|key| key.len() != 4)
         {
@@ -399,21 +352,17 @@ mod tests {
     use super::*;
 
     const DIGEST: &str = "sha256:1111111111111111111111111111111111111111111111111111111111111111";
-    const BASIS_DIGEST: &str =
-        "sha256:2222222222222222222222222222222222222222222222222222222222222222";
 
     fn attestation_json() -> Value {
         serde_json::json!({
             "schema": "ak.schema.controller_account_gate_attestation.v1",
             "principal_id": "ak:did_core:web:controller.example",
-            "eligibility": "active",
             "status": "active",
             "basis": {
                 "kind": "account_binding_default",
                 "binding_revision": 7,
                 "binding_receipt_digest": DIGEST
             },
-            "basis_digest": BASIS_DIGEST,
             "authority_id": "ak:did_core:web:authority.example",
             "verification_method": "did:web:authority.example#account-authority",
             "issued_at": "2026-09-16T00:00:00.000Z",
@@ -472,10 +421,8 @@ mod tests {
         for required in [
             "schema",
             "principal_id",
-            "eligibility",
             "status",
             "basis",
-            "basis_digest",
             "authority_id",
             "verification_method",
             "issued_at",
@@ -498,7 +445,7 @@ mod tests {
     }
 
     #[test]
-    fn status_is_active_exactly_when_eligibility_is_active() {
+    fn status_record_basis_supports_all_controller_statuses() {
         let statuses = [
             ControllerAccountStatus::Active,
             ControllerAccountStatus::SoftLoggedOut,
@@ -508,29 +455,13 @@ mod tests {
             ControllerAccountStatus::ErasurePending,
         ];
         for status in statuses {
-            let active_status = status == ControllerAccountStatus::Active;
-            let active_eligibility = status.eligibility() == ControllerAccountEligibility::Active;
-            assert_eq!(active_status, active_eligibility);
-
             let mut gate = attestation();
             gate.status = status;
-            gate.eligibility = status.eligibility();
             gate.basis = ControllerAccountGateBasis::AccountStatusRecord {
                 account_status_record_id: AccountStatusRecordId::from_record_digest([1; 32]),
                 status_record_digest: Hash::new(DIGEST).unwrap(),
             };
             gate.validate().unwrap();
-
-            let mut mismatched = attestation();
-            mismatched.status = status;
-            mismatched.eligibility = if active_eligibility {
-                ControllerAccountEligibility::Inactive
-            } else {
-                ControllerAccountEligibility::Active
-            };
-            mismatched
-                .validate()
-                .expect_err("eligibility must track status exactly");
         }
     }
 
@@ -565,7 +496,6 @@ mod tests {
 
         let mut restated = gate;
         restated.status = ControllerAccountStatus::Locked;
-        restated.eligibility = ControllerAccountEligibility::Inactive;
         assert_ne!(restated.signing_bytes().unwrap(), bytes);
     }
 
@@ -587,15 +517,10 @@ mod tests {
         let mut extra = json.clone();
         extra["basis"]["status_sequence"] = serde_json::json!(3);
         assert!(serde_json::from_value::<ControllerAccountGateAttestation>(extra).is_err());
-        for field in ["status_record_digest", "basis_digest"] {
-            let mut bad = json.clone();
-            if field == "basis_digest" {
-                bad[field] = serde_json::json!(format!("blake3:{}", "1".repeat(64)));
-            } else {
-                bad["basis"][field] = serde_json::json!(format!("blake3:{}", "1".repeat(64)));
-            }
-            assert!(serde_json::from_value::<ControllerAccountGateAttestation>(bad).is_err());
-        }
+        let mut bad = json.clone();
+        bad["basis"]["status_record_digest"] =
+            serde_json::json!(format!("blake3:{}", "1".repeat(64)));
+        assert!(serde_json::from_value::<ControllerAccountGateAttestation>(bad).is_err());
         json["basis"] = serde_json::json!({"kind":"account_status_event","status_event_id":"ak:event:Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status_checkpoint_digest":DIGEST});
         assert!(serde_json::from_value::<ControllerAccountGateAttestation>(json).is_err());
     }
@@ -604,12 +529,10 @@ mod tests {
     fn inactive_status_cannot_use_initial_binding_default() {
         let mut gate = attestation();
         gate.status = ControllerAccountStatus::Suspended;
-        gate.eligibility = ControllerAccountEligibility::Inactive;
         assert!(gate.validate().is_err());
         // A restored Active head is a strict Record supplied by its issuer;
         // public consumers never infer sequence/current state from a digest.
         gate.status = ControllerAccountStatus::Active;
-        gate.eligibility = ControllerAccountEligibility::Active;
         gate.basis = ControllerAccountGateBasis::AccountStatusRecord {
             account_status_record_id: AccountStatusRecordId::from_record_digest([7; 32]),
             status_record_digest: Hash::new(DIGEST).unwrap(),

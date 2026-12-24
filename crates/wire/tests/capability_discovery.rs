@@ -127,7 +127,7 @@ fn sensitive_commit_projection_uses_registered_payload_fields() {
         assert!(EventKind::CallState.requires_authority_signature(&json!({(field): {}}), None));
     }
     assert!(!EventKind::CallState.requires_authority_signature(&json!({"roster_delta": {}}), None));
-    let payload = json!({"covered_key_access_revision": "18446744073709551615"});
+    let payload = json!({"governance_binding": {"key_access_revision": "18446744073709551615"}});
     assert!(EventKind::MlsCommit.requires_authority_signature(&payload, None));
     assert!(EventKind::MlsCommit.requires_authority_signature(&payload, Some(u64::MAX - 1)));
     assert!(!EventKind::MlsCommit.requires_authority_signature(&payload, Some(u64::MAX)));

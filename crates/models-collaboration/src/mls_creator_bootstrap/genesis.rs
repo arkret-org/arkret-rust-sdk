@@ -74,7 +74,6 @@ impl MlsCreatorBootstrapDeviceAuthority {
                 != &(arkret_wire::EndpointId::Device {
                     device_id: self.device_id.clone(),
                 })
-            || self.projection.device_status != arkret_models_crypto::DeviceStatus::Active
             || self.projection.authorized_device_generation
                 != self.generation.current_device_generation
             || self.projection.attested_at > self.verified_at

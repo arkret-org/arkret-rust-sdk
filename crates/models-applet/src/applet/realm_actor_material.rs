@@ -34,7 +34,7 @@ pub enum RealmActorMaterialRequestBody {
     Current {
         actor_id: ActorId,
         request_nonce: String,
-        selectors: Vec<CurrentSelector>,
+        selector: CurrentSelector,
     },
     Event {
         actor_id: ActorId,
@@ -89,7 +89,7 @@ pub enum RealmActorRequestStatus {
 #[allow(clippy::large_enum_variant)]
 pub enum RealmActorMaterial {
     Current {
-        entries: Vec<RealmActorMaterialCurrentEntry>,
+        entry: RealmActorMaterialCurrentEntry,
     },
     Event {
         event: Event,
@@ -205,17 +205,9 @@ impl RealmActorMaterialRequestBody {
             return Err(invalid());
         }
         match self {
-            Self::Current { selectors, .. } => {
-                if !(1..=1).contains(&selectors.len()) {
+            Self::Current { selector, .. } => {
+                if realm_actor_selector_subject(selector) != Some(self.actor_id()) {
                     return Err(invalid());
-                }
-                let mut seen = std::collections::BTreeSet::new();
-                for selector in selectors {
-                    if realm_actor_selector_subject(selector) != Some(self.actor_id())
-                        || !seen.insert(arkret_canonical::canonical_json_bytes(selector)?)
-                    {
-                        return Err(invalid());
-                    }
                 }
             }
             Self::Event { target, .. }
@@ -258,39 +250,31 @@ impl RealmActorMaterialResponseBody {
             return Err(invalid());
         }
         match (&self.purpose, &self.material) {
-            (RealmActorMaterialPurpose::Current, RealmActorMaterial::Current { entries, .. }) => {
-                if self.control_stream_head.is_none() || !(1..=1).contains(&entries.len()) {
-                    return Err(invalid());
-                }
-                let mut seen = std::collections::BTreeSet::new();
-                for entry in entries {
-                    let selector = match entry {
-                        RealmActorMaterialCurrentEntry::Present {
-                            current_state:
-                                CurrentState::Value {
-                                    selector, revision, ..
-                                },
-                            source_ref,
-                        } => {
-                            if source_ref.stream_ref != stream
-                                || source_ref.commit_id != revision.commit_id
-                                || source_ref.stream_position != revision.stream_position
-                                || self.control_stream_head.as_ref().is_none_or(|head| {
-                                    revision.stream_position > head.stream_position
-                                        || (revision.stream_position == head.stream_position
-                                            && revision.commit_id != head.commit_id)
-                                })
-                            {
-                                return Err(invalid());
-                            }
-                            selector
+            (RealmActorMaterialPurpose::Current, RealmActorMaterial::Current { entry }) => {
+                let selector = match entry {
+                    RealmActorMaterialCurrentEntry::Present {
+                        current_state:
+                            CurrentState::Value {
+                                selector, revision, ..
+                            },
+                        source_ref,
+                    } => {
+                        if source_ref.stream_ref != stream
+                            || source_ref.commit_id != revision.commit_id
+                            || source_ref.stream_position != revision.stream_position
+                            || self.control_stream_head.as_ref().is_none_or(|head| {
+                                revision.stream_position > head.stream_position
+                                    || (revision.stream_position == head.stream_position
+                                        && revision.commit_id != head.commit_id)
+                            })
+                        {
+                            return Err(invalid());
                         }
-                    };
-                    if realm_actor_selector_subject(selector) != Some(&self.actor_id)
-                        || !seen.insert(arkret_canonical::canonical_json_bytes(selector)?)
-                    {
-                        return Err(invalid());
+                        selector
                     }
+                };
+                if realm_actor_selector_subject(selector) != Some(&self.actor_id) {
+                    return Err(invalid());
                 }
             }
             (RealmActorMaterialPurpose::Event, RealmActorMaterial::Event { event, commit, .. }) => {
@@ -344,20 +328,19 @@ impl RealmActorMaterialResponseBody {
         }
         match (request, &self.material) {
             (
-                RealmActorMaterialRequestBody::Current { selectors, .. },
-                RealmActorMaterial::Current { entries, .. },
+                RealmActorMaterialRequestBody::Current {
+                    selector: requested,
+                    ..
+                },
+                RealmActorMaterial::Current {
+                    entry:
+                        RealmActorMaterialCurrentEntry::Present {
+                            current_state: CurrentState::Value { selector, .. },
+                            ..
+                        },
+                },
             ) => {
-                if selectors.len() != entries.len()
-                    || selectors.iter().zip(entries).any(|(requested, returned)| {
-                        let actual = match returned {
-                            RealmActorMaterialCurrentEntry::Present {
-                                current_state: CurrentState::Value { selector, .. },
-                                ..
-                            } => selector,
-                        };
-                        requested != actual
-                    })
-                {
+                if requested != selector {
                     return Err(invalid());
                 }
             }

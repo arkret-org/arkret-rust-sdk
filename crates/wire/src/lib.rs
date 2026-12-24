@@ -105,7 +105,6 @@ pub mod error_codes;
 pub mod event_envelope;
 pub mod event_submission;
 pub mod events;
-pub mod extension_manifest;
 pub mod forbidden_wire;
 pub mod generated;
 pub mod hlc_generator;
@@ -158,13 +157,6 @@ pub use error_codes::*;
 pub use event_envelope::*;
 pub use event_submission::*;
 pub use events::*;
-pub use extension_manifest::{
-    ConfidentialityClass, ExtensionManifest, ExtensionManifestCatalog,
-    ExtensionManifestProofVerifier, LoadedExtensionManifests, ManifestDependencyLayer,
-    ManifestKernelLimits, ManifestRegistryContent, ManifestRegistryContentKind,
-    ManifestResourceLimits, ProtocolLayerKind, ReducerContractRef, RegistryContentRef,
-    load_extension_manifests,
-};
 pub use extension_map::XExtensionMap;
 pub use generated::*;
 pub use genesis_salt::GenesisSalt;

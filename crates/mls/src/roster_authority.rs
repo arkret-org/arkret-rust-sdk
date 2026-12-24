@@ -44,13 +44,11 @@ pub fn verify_mls_roster_recovery_record(
         .as_account_id()
         .ok_or_else(|| roster_error("recovery requires an actual Account signer"))?;
     let recovery_source = recovery_source.restore(original)?;
-    verify_station_signature(
-        &account.station_id,
-        recovery_source.attestation.attested_at,
-        &recovery_source.attestation.signature,
-        &recovery_source.signing_payload_bytes()?,
-        &recovery_source.origin_resolution,
-    )?;
+    if recovery_source.origin_resolution.service_id != account.station_id {
+        return Err(roster_error("recovery source does not belong to the signing Station"));
+    }
+    arkret_identity::content_scope_cleanup::verify_mls_recovery_source(&recovery_source)
+        .map_err(roster_error)?;
     arkret_identity::account_device_signer_evidence::verify_historical_producer_committed_event(
         &arkret_wire::CommittedEventFullView {
             commit: covering_commit.clone(),

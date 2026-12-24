@@ -5,7 +5,7 @@
 use arkret_canonical::Timestamp;
 use arkret_models_crypto::{
     ContentRecoveryScopeCleanupResponseBody, ContentRecoveryScopeCleanupSelfResponseBody,
-    ContentScopeRetirementProof, ContentScopeRetirementSigningKey, KeyOperationSignature,
+    ContentScopeRetirementProof, ContentScopeRetirementSigningKey,
 };
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_models_kernel::content_history::ContentRecoveryScopeCleanupInline;
@@ -47,12 +47,11 @@ fn verify_signature(
     owner: &DidCoreId,
     at: Timestamp,
     method: &DidUrl,
-    signature: &KeyOperationSignature,
+    signature: &arkret_wire::Base64UrlString,
     input: &[u8],
 ) -> Result<[u8; 32]> {
     if resolution.service_kind != "station"
         || &resolution.service_id != owner
-        || signature.kid.as_str() != method.as_str()
     {
         return Err(invalid("original Station or method differs"));
     }
@@ -80,7 +79,7 @@ fn verify_signature(
             bytes: key.to_vec(),
         },
         input,
-        signature.signature.as_str(),
+        signature.as_str(),
     ) {
         return Err(invalid("original Ed25519 signature differs"));
     }

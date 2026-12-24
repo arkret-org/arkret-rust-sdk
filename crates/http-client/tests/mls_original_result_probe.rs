@@ -77,7 +77,7 @@ fn original() -> (PeerAuthoritySubmitRequestBody, ProducerVerificationContext) {
             mls_group_state_material: MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3]),
             mls_add_claim_sources: None,
             producer_device_evidence: None,
-            service_resolutions: vec![],
+            producer_service_resolution: None,
             producer_agent_evidence: None,
         });
     (request, context)
@@ -144,7 +144,6 @@ async fn verified_original_probe_uses_the_standard_typed_peer_http_endpoint() {
     let endpoint = format!("{base}_arkret/peer/events");
     let reply =
         PeerAuthoritySubmitResponseBody::AuthorityForward(PeerAuthorityForwardResponseBody {
-            branch: AuthorityForwardBranch::AuthorityForward,
             response_body: ForwardedAuthorityResponseBody::Ordinary(
                 arkret_wire::AuthoritySubmitResponseBody::Rejected {
                     status: arkret_wire::AuthorityRejectionStatus::Rejected,

@@ -327,7 +327,6 @@ impl Client {
         let outcome: ConsentRequestResponseBody = self
             .send_operation_with_options(Operation::SelfConsentCommandRequestV1, request, &options)
             .await?;
-        outcome.validate()?;
         Ok(outcome)
     }
 }

@@ -435,17 +435,6 @@ fn schema_violation_error(message: impl Into<String>) -> WireError {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct MlsCommitPayload {
-    #[serde(rename = "base_group_state_event_id")]
-    base_group_state_ref: EventId,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    previous_epoch: u64,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
-    next_epoch: u64,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    covered_key_access_revision: u64,
     commit_base64url: String,
     #[serde(skip)]
     commit_digest: Hash,
@@ -459,14 +448,6 @@ pub struct MlsCommitPayload {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MlsCommitPayloadWire {
-    #[serde(rename = "base_group_state_event_id")]
-    base_group_state_ref: EventId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    previous_epoch: u64,
-    #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
-    next_epoch: u64,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    covered_key_access_revision: u64,
     commit_base64url: String,
     governance_binding: MlsGovernanceBindingPayload,
     group_info_ref: BlobRef,
@@ -489,10 +470,6 @@ impl<'de> Deserialize<'de> for MlsCommitPayload {
         let commit_digest = Hash::new(arkret_wire::canonical::sha256_digest(&commit_bytes))
             .map_err(serde::de::Error::custom)?;
         let payload = Self {
-            base_group_state_ref: wire.base_group_state_ref,
-            previous_epoch: wire.previous_epoch,
-            next_epoch: wire.next_epoch,
-            covered_key_access_revision: wire.covered_key_access_revision,
             commit_base64url: wire.commit_base64url,
             commit_digest,
             governance_binding: wire.governance_binding,
@@ -516,16 +493,13 @@ impl MlsCommitPayload {
     ) -> Result<Self> {
         governance_binding.validate()?;
         if governance_binding.base_group_state_ref() != Some(&base_group_state_ref)
+            || covered_key_access_revision != governance_binding.key_access_revision()
             || commit.group_id != governance_binding.mls_group_id()?
             || commit.epoch != governance_binding.next_epoch()
         {
             return protocol("MLS Commit envelope differs from its governance binding");
         }
         let payload = Self {
-            base_group_state_ref,
-            previous_epoch: governance_binding.previous_epoch(),
-            next_epoch: governance_binding.next_epoch(),
-            covered_key_access_revision,
             commit_base64url: commit.commit.clone(),
             commit_digest: commit.commit_digest.clone(),
             governance_binding,
@@ -539,20 +513,14 @@ impl MlsCommitPayload {
 
     pub fn validate(&self) -> Result<()> {
         self.governance_binding.validate()?;
+        if self.governance_binding.base_group_state_ref().is_none() {
+            return protocol("MLS Commit requires a non-genesis governance binding");
+        }
         if let Some(binding) = &self.recovery_binding {
             binding.validate()?;
-            if binding.base_group_state_ref != self.base_group_state_ref
-                || binding.expected_epoch != self.previous_epoch
-            {
+            if binding.expected_epoch != self.base_epoch() {
                 return protocol("recovery binding differs from exact MLS Commit base");
             }
-        }
-        if self.previous_epoch != self.governance_binding.previous_epoch()
-            || self.next_epoch != self.governance_binding.next_epoch()
-            || self.governance_binding.base_group_state_ref() != Some(&self.base_group_state_ref)
-            || self.covered_key_access_revision < self.governance_binding.key_access_revision()
-        {
-            return protocol("MLS Commit coordinates differ from governance_binding");
         }
         let bytes = arkret_wire::base64url::base64url_decode(&self.commit_base64url)
             .map_err(|error| WireError::Protocol(error.to_string()))?;
@@ -580,16 +548,18 @@ impl MlsCommitPayload {
         &self.ratchet_tree_ref
     }
     pub fn base_group_state_ref(&self) -> &EventId {
-        &self.base_group_state_ref
+        self.governance_binding
+            .base_group_state_ref()
+            .expect("validated non-genesis MLS Commit")
     }
     pub const fn base_epoch(&self) -> u64 {
-        self.previous_epoch
+        self.governance_binding.previous_epoch()
     }
     pub const fn next_epoch(&self) -> u64 {
-        self.next_epoch
+        self.governance_binding.next_epoch()
     }
     pub const fn covered_key_access_revision(&self) -> u64 {
-        self.covered_key_access_revision
+        self.governance_binding.key_access_revision()
     }
     pub fn commit_base64url(&self) -> &str {
         &self.commit_base64url
@@ -607,7 +577,7 @@ impl MlsCommitPayload {
     pub fn commit_envelope(&self) -> Result<MlsCommitEnvelope> {
         Ok(MlsCommitEnvelope {
             group_id: self.mls_group_id()?,
-            epoch: self.next_epoch,
+            epoch: self.governance_binding.next_epoch(),
             commit: self.commit_base64url.clone(),
             commit_digest: self.commit_digest.clone(),
             ratchet_tree: None,

@@ -480,7 +480,7 @@ mod tests {
             invalid["proof_summary"][member] = json!(null);
             assert!(serde_json::from_value::<RecoverySession>(invalid).is_err());
         }
-        let mut reply = json!({"recovery_session_id": value["recovery_session_id"]});
+        let mut reply = json!({});
         assert!(
             serde_json::from_value::<RecoverySessionProofSubmitResponseBody>(reply.clone())
                 .is_err()
@@ -812,7 +812,6 @@ mod tests {
     #[test]
     fn proof_submit_outcome_round_trips_and_is_closed() {
         let value = json!({
-            "recovery_session_id": SESSION_ID,
             "proof_summary": {"kind": "did_root", "proof_digest": digest(0xcd)}
         });
         let parsed: RecoverySessionProofSubmitResponseBody =

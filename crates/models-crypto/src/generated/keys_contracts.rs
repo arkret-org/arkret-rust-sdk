@@ -71,8 +71,6 @@ pub struct VerifiedDeviceProjection {
     pub hpke_key: NonEmptyString,
     pub device_authorize_event_id: EventId,
     pub authorized_device_generation: u64,
-    #[serde(with = "active_device")]
-    pub device_status: DeviceStatus,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub attested_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -126,7 +124,6 @@ pub struct PeerDeviceKeyView {
     pub signer_evidence_ref: arkret_wire::SignerEvidenceRef,
     pub trust_algorithms: Vec<NonEmptyString>,
     pub endpoint_liveness_attestation: EndpointLivenessAttestation,
-    pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/query_account_device_entries/items`.

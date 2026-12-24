@@ -117,25 +117,12 @@ impl PeerConsentRequestBody {
 // consent-operations.schema.json#/$defs/consent_request_response_body.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ConsentRequestResponseBody {
-    pub accepted_for_processing: bool,
-}
+pub struct ConsentRequestResponseBody {}
 
 impl ConsentRequestResponseBody {
     #[must_use]
     pub const fn accepted() -> Self {
-        Self {
-            accepted_for_processing: true,
-        }
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        if !self.accepted_for_processing {
-            return Err(WireError::Protocol(
-                "consent request outcome is pinned to accepted_for_processing = true".to_owned(),
-            ));
-        }
-        Ok(())
+        Self {}
     }
 }
 

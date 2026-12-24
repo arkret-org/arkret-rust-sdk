@@ -384,20 +384,7 @@ pub struct MlsJoinKeypackageGrant {
     pub issued_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    #[serde(deserialize_with = "deserialize_claim_max_count")]
-    pub post_join_claim_max_count: u8,
     pub signature: KeyOperationSignature,
-}
-
-fn deserialize_claim_max_count<'de, D: serde::Deserializer<'de>>(
-    d: D,
-) -> std::result::Result<u8, D::Error> {
-    match u8::deserialize(d)? {
-        1 => Ok(1),
-        _ => Err(serde::de::Error::custom(
-            "post_join_claim_max_count must be one",
-        )),
-    }
 }
 
 impl MlsJoinKeypackageGrant {
@@ -407,7 +394,6 @@ impl MlsJoinKeypackageGrant {
             || self.target.actor_id.as_account_id().is_none()
             || !matches!(self.target.endpoint, EndpointId::Device { .. })
             || self.signature.kid.as_str() != self.target.verification_method.as_str()
-            || self.post_join_claim_max_count != 1
             || self.issued_at >= self.expires_at
             || !Uuid::parse_str(&self.admission_id)
                 .is_ok_and(|id| id.to_string() == self.admission_id)

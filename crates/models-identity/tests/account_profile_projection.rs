@@ -1,7 +1,7 @@
 use arkret_models_identity::{
-    AccountMaterializedProfile, ActorProfile, ActorProfileDefinition, PrivateProfileFields,
+    AccountMaterializedProfile, ActorProfile, ActorProfileDefinition,
 };
-use arkret_schema_conformance::{default_spec_artifacts_dir, schema_registry_from_spec_artifacts};
+use arkret_schema_conformance::default_spec_artifacts_dir;
 use serde_json::{Value, json};
 
 #[test]
@@ -42,7 +42,7 @@ fn account_projection_keeps_the_principal_and_distinguishes_realm_profiles() {
         serde_json::from_value(json!({
             "kind":"realm", "realm_actor_id":{
                 "realm_id":realm,
-                "principal_id":"ak:did_core:webvh:z6mkfixture"
+                "bot_id":"ak:bot:AQ4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4O"
             }
         }))
         .unwrap(),
@@ -55,31 +55,4 @@ fn account_projection_keeps_the_principal_and_distinguishes_realm_profiles() {
     )
     .unwrap();
     assert!(AccountMaterializedProfile::new(realm_profile).is_err());
-}
-
-#[test]
-fn private_plaintext_requires_the_closed_wrapper_and_profile_text_bounds() {
-    let artifacts = default_spec_artifacts_dir().unwrap();
-    let registry = schema_registry_from_spec_artifacts(&artifacts).unwrap();
-    let schema = arkret_wire::SchemaId::PRIVATE_PROFILE_FIELDS_V1;
-    for value in [
-        json!({"profile_fields":{}}),
-        json!({"profile_fields":{"biography":"private"}}),
-        json!({"profile_fields":{"biography":"界".repeat(256)}}),
-    ] {
-        registry.validate_value(schema, &value).unwrap();
-        let decoded: PrivateProfileFields = serde_json::from_value(value.clone()).unwrap();
-        decoded.validate().unwrap();
-        assert_eq!(serde_json::to_value(decoded).unwrap(), value);
-    }
-    for value in [
-        json!({}),
-        json!({"profile_fields":{},"device_authorization":{}}),
-    ] {
-        assert!(registry.validate_value(schema, &value).is_err());
-        assert!(serde_json::from_value::<PrivateProfileFields>(value).is_err());
-    }
-    let oversized = json!({"profile_fields":{"biography":"x".repeat(257)}});
-    assert!(registry.validate_value(schema, &oversized).is_err());
-    assert!(serde_json::from_value::<PrivateProfileFields>(oversized).is_err());
 }

@@ -251,7 +251,7 @@ fn organization_genesis(
         event_submission: submission,
         mls_group_state_material: None,
         producer_device_evidence: None,
-        service_resolutions: vec![],
+        producer_service_resolution: None,
         producer_agent_evidence: None,
         successor_device_evidence: None,
     };

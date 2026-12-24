@@ -33,7 +33,7 @@ fn probe() -> PeerAuthorityForwardMlsRequestBody {
         mls_group_state_material: MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3]),
         mls_add_claim_sources: None,
         producer_device_evidence: None,
-        service_resolutions: vec![],
+        producer_service_resolution: None,
         producer_agent_evidence: None,
     }
 }
@@ -60,7 +60,6 @@ fn account_probe_shape_is_separate_from_first_admission_and_validates_original_r
     );
     let outcome =
         PeerAuthoritySubmitResponseBody::AuthorityForward(PeerAuthorityForwardResponseBody {
-            branch: AuthorityForwardBranch::AuthorityForward,
             response_body: ForwardedAuthorityResponseBody::Ordinary(
                 AuthoritySubmitResponseBody::Rejected {
                     status: AuthorityRejectionStatus::Rejected,

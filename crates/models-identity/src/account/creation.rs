@@ -11,7 +11,7 @@ pub enum IdentityCreationGoal {
 /// Server-authored goal for the currently authenticated onboarding flow.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "goal", rename_all = "snake_case", deny_unknown_fields)]
+#[serde(rename_all = "snake_case")]
 pub enum AccountOnboardingGoal {
     CompleteIdentity,
 }

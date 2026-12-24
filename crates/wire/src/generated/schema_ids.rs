@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=237, active=237
+// Entries: schema_ids=232, active=232
 
 use serde::{Deserialize, Serialize};
 
@@ -95,7 +95,6 @@ pub enum SchemaId {
     EventAdmissionOverlayV1,
     EventPayloadV1,
     ExactCurrentStateReadV1,
-    ExtensionManifestV1,
     FileTransferV1,
     GrantConstraintV1,
     HandleClaimV1,
@@ -114,7 +113,6 @@ pub enum SchemaId {
     KeyBackupActiveSeriesV1,
     KeyBackupPlaintextV1,
     KeyBackupUnlockProofV1,
-    KeyTransparencyV1,
     KeypackageOperationsV1,
     KeysOperationsV1,
     MediaIceConfigurationResponseBodyV1,
@@ -147,7 +145,6 @@ pub enum SchemaId {
     PrincipalLocatorV1,
     PrincipalOperationsV1,
     PrincipalRegistrationAnchorV1,
-    PrivateProfileFieldsV1,
     PublicKeyV1,
     PushOperationsV1,
     PushRulesV1,
@@ -202,7 +199,6 @@ pub enum SchemaId {
     ScheduledSendV1,
     ScopeRetirementDeliveryAttestationV1,
     ScopeRetirementProofV1,
-    SdkConformanceClaimV1,
     SearchServiceV1,
     SecurityTransactionV1,
     ServiceDescribeV1,
@@ -223,7 +219,6 @@ pub enum SchemaId {
     SignerKeyQueryResponseBodyV1,
     SnoozeV1,
     SpaceV1,
-    StickerCollectionV1,
     StrandV1,
     StreamCommitV1,
     StringProfilesV1,
@@ -336,7 +331,6 @@ impl SchemaId {
         Self::EventAdmissionOverlayV1,
         Self::EventPayloadV1,
         Self::ExactCurrentStateReadV1,
-        Self::ExtensionManifestV1,
         Self::FileTransferV1,
         Self::GrantConstraintV1,
         Self::HandleClaimV1,
@@ -355,7 +349,6 @@ impl SchemaId {
         Self::KeyBackupActiveSeriesV1,
         Self::KeyBackupPlaintextV1,
         Self::KeyBackupUnlockProofV1,
-        Self::KeyTransparencyV1,
         Self::KeypackageOperationsV1,
         Self::KeysOperationsV1,
         Self::MediaIceConfigurationResponseBodyV1,
@@ -388,7 +381,6 @@ impl SchemaId {
         Self::PrincipalLocatorV1,
         Self::PrincipalOperationsV1,
         Self::PrincipalRegistrationAnchorV1,
-        Self::PrivateProfileFieldsV1,
         Self::PublicKeyV1,
         Self::PushOperationsV1,
         Self::PushRulesV1,
@@ -443,7 +435,6 @@ impl SchemaId {
         Self::ScheduledSendV1,
         Self::ScopeRetirementDeliveryAttestationV1,
         Self::ScopeRetirementProofV1,
-        Self::SdkConformanceClaimV1,
         Self::SearchServiceV1,
         Self::SecurityTransactionV1,
         Self::ServiceDescribeV1,
@@ -464,7 +455,6 @@ impl SchemaId {
         Self::SignerKeyQueryResponseBodyV1,
         Self::SnoozeV1,
         Self::SpaceV1,
-        Self::StickerCollectionV1,
         Self::StrandV1,
         Self::StreamCommitV1,
         Self::StringProfilesV1,
@@ -577,7 +567,6 @@ impl SchemaId {
         Self::EventAdmissionOverlayV1,
         Self::EventPayloadV1,
         Self::ExactCurrentStateReadV1,
-        Self::ExtensionManifestV1,
         Self::FileTransferV1,
         Self::GrantConstraintV1,
         Self::HandleClaimV1,
@@ -596,7 +585,6 @@ impl SchemaId {
         Self::KeyBackupActiveSeriesV1,
         Self::KeyBackupPlaintextV1,
         Self::KeyBackupUnlockProofV1,
-        Self::KeyTransparencyV1,
         Self::KeypackageOperationsV1,
         Self::KeysOperationsV1,
         Self::MediaIceConfigurationResponseBodyV1,
@@ -629,7 +617,6 @@ impl SchemaId {
         Self::PrincipalLocatorV1,
         Self::PrincipalOperationsV1,
         Self::PrincipalRegistrationAnchorV1,
-        Self::PrivateProfileFieldsV1,
         Self::PublicKeyV1,
         Self::PushOperationsV1,
         Self::PushRulesV1,
@@ -684,7 +671,6 @@ impl SchemaId {
         Self::ScheduledSendV1,
         Self::ScopeRetirementDeliveryAttestationV1,
         Self::ScopeRetirementProofV1,
-        Self::SdkConformanceClaimV1,
         Self::SearchServiceV1,
         Self::SecurityTransactionV1,
         Self::ServiceDescribeV1,
@@ -705,7 +691,6 @@ impl SchemaId {
         Self::SignerKeyQueryResponseBodyV1,
         Self::SnoozeV1,
         Self::SpaceV1,
-        Self::StickerCollectionV1,
         Self::StrandV1,
         Self::StreamCommitV1,
         Self::StringProfilesV1,
@@ -988,8 +973,6 @@ impl SchemaId {
     /// Closed authenticated request/outcome carrier for one exact Relation primary-domain or
     /// moderation-target current state at a governing-Station durable cut.
     pub const EXACT_CURRENT_STATE_READ_V1: &'static str = "ak.schema.exact_current_state_read.v1";
-    /// Declarative extension loading and conformance manifest.
-    pub const EXTENSION_MANIFEST_V1: &'static str = "ak.schema.extension_manifest.v1";
     /// Encrypted account-data plaintext shape and to-device key message content for
     /// principal-private cross-device file transfer.
     pub const FILE_TRANSFER_V1: &'static str = "ak.schema.file_transfer.v1";
@@ -1041,9 +1024,6 @@ impl SchemaId {
     /// Proof binding a key-backup read/decrypt action to one recovery session, requesting device,
     /// backup object, selected series, ciphertext digest, and accepted proof transcript.
     pub const KEY_BACKUP_UNLOCK_PROOF_V1: &'static str = "ak.schema.key_backup_unlock_proof.v1";
-    /// Canonical log head, inclusion proof, consistency proof and witness evidence for
-    /// ak.profile.key_transparency.v1 and high-security log-backed identity checks.
-    pub const KEY_TRANSPARENCY_V1: &'static str = "ak.schema.key_transparency.v1";
     /// Closed request/response DTO bundle for self KeyPackage
     /// upload/claim/consume/revoke/claim-query and atomic peer claim/outcome-query operations.
     pub const KEYPACKAGE_OPERATIONS_V1: &'static str = "ak.schema.keypackage_operations.v1";
@@ -1121,8 +1101,6 @@ impl SchemaId {
     /// and PCR genesis.
     pub const PRINCIPAL_REGISTRATION_ANCHOR_V1: &'static str =
         "ak.schema.principal_registration_anchor.v1";
-    /// Closed decrypted plaintext shape for ak.profile.private_fields.
-    pub const PRIVATE_PROFILE_FIELDS_V1: &'static str = "ak.schema.private_profile_fields.v1";
     /// Defs-only canonical PublicKey DTO (kty/kid/algorithm/key, optional key_digest). Owned by its
     /// own document so device, agent, account and to-device surfaces reference one shared
     /// definition instead of reverse-referencing each other's bundles. The {kid, alg, public_key}
@@ -1281,8 +1259,6 @@ impl SchemaId {
         "ak.schema.scope_retirement_delivery_attestation.v1";
     /// Closed native recovery-scope retirement contract; see content-history.md section 10.1.
     pub const SCOPE_RETIREMENT_PROOF_V1: &'static str = "ak.schema.scope_retirement_proof.v1";
-    /// Machine-verifiable SDK release claim against the canonical sdk_conformance_contract.
-    pub const SDK_CONFORMANCE_CLAIM_V1: &'static str = "ak.schema.sdk_conformance_claim.v1";
     /// Privacy-preserving search index manifest, blind index query, and policy shapes.
     pub const SEARCH_SERVICE_V1: &'static str = "ak.schema.search_service.v1";
     /// Single-submit Recovery completion.
@@ -1348,8 +1324,6 @@ impl SchemaId {
     /// Holder-side encrypted Account Data plaintext for ak.snooze.&lt;target_key&gt;.
     pub const SNOOZE_V1: &'static str = "ak.schema.snooze.v1";
     pub const SPACE_V1: &'static str = "ak.schema.space.v1";
-    /// Holder-side encrypted Account Data plaintext for ak.collections.stickers.
-    pub const STICKER_COLLECTION_V1: &'static str = "ak.schema.sticker_collection.v1";
     pub const STRAND_V1: &'static str = "ak.schema.strand.v1";
     /// Authority-signed finality record for one Realm or Sidecar stream.
     pub const STREAM_COMMIT_V1: &'static str = "ak.schema.stream_commit.v1";
@@ -1504,7 +1478,6 @@ impl SchemaId {
             Self::EventAdmissionOverlayV1 => Self::EVENT_ADMISSION_OVERLAY_V1,
             Self::EventPayloadV1 => Self::EVENT_PAYLOAD_V1,
             Self::ExactCurrentStateReadV1 => Self::EXACT_CURRENT_STATE_READ_V1,
-            Self::ExtensionManifestV1 => Self::EXTENSION_MANIFEST_V1,
             Self::FileTransferV1 => Self::FILE_TRANSFER_V1,
             Self::GrantConstraintV1 => Self::GRANT_CONSTRAINT_V1,
             Self::HandleClaimV1 => Self::HANDLE_CLAIM_V1,
@@ -1523,7 +1496,6 @@ impl SchemaId {
             Self::KeyBackupActiveSeriesV1 => Self::KEY_BACKUP_ACTIVE_SERIES_V1,
             Self::KeyBackupPlaintextV1 => Self::KEY_BACKUP_PLAINTEXT_V1,
             Self::KeyBackupUnlockProofV1 => Self::KEY_BACKUP_UNLOCK_PROOF_V1,
-            Self::KeyTransparencyV1 => Self::KEY_TRANSPARENCY_V1,
             Self::KeypackageOperationsV1 => Self::KEYPACKAGE_OPERATIONS_V1,
             Self::KeysOperationsV1 => Self::KEYS_OPERATIONS_V1,
             Self::MediaIceConfigurationResponseBodyV1 => {
@@ -1558,7 +1530,6 @@ impl SchemaId {
             Self::PrincipalLocatorV1 => Self::PRINCIPAL_LOCATOR_V1,
             Self::PrincipalOperationsV1 => Self::PRINCIPAL_OPERATIONS_V1,
             Self::PrincipalRegistrationAnchorV1 => Self::PRINCIPAL_REGISTRATION_ANCHOR_V1,
-            Self::PrivateProfileFieldsV1 => Self::PRIVATE_PROFILE_FIELDS_V1,
             Self::PublicKeyV1 => Self::PUBLIC_KEY_V1,
             Self::PushOperationsV1 => Self::PUSH_OPERATIONS_V1,
             Self::PushRulesV1 => Self::PUSH_RULES_V1,
@@ -1627,7 +1598,6 @@ impl SchemaId {
                 Self::SCOPE_RETIREMENT_DELIVERY_ATTESTATION_V1
             }
             Self::ScopeRetirementProofV1 => Self::SCOPE_RETIREMENT_PROOF_V1,
-            Self::SdkConformanceClaimV1 => Self::SDK_CONFORMANCE_CLAIM_V1,
             Self::SearchServiceV1 => Self::SEARCH_SERVICE_V1,
             Self::SecurityTransactionV1 => Self::SECURITY_TRANSACTION_V1,
             Self::ServiceDescribeV1 => Self::SERVICE_DESCRIBE_V1,
@@ -1648,7 +1618,6 @@ impl SchemaId {
             Self::SignerKeyQueryResponseBodyV1 => Self::SIGNER_KEY_QUERY_RESPONSE_BODY_V1,
             Self::SnoozeV1 => Self::SNOOZE_V1,
             Self::SpaceV1 => Self::SPACE_V1,
-            Self::StickerCollectionV1 => Self::STICKER_COLLECTION_V1,
             Self::StrandV1 => Self::STRAND_V1,
             Self::StreamCommitV1 => Self::STREAM_COMMIT_V1,
             Self::StringProfilesV1 => Self::STRING_PROFILES_V1,
@@ -1794,7 +1763,6 @@ impl SchemaId {
             Self::EventAdmissionOverlayV1 => "schemas/event-admission-overlay.schema.json",
             Self::EventPayloadV1 => "schemas/event-payload.schema.json",
             Self::ExactCurrentStateReadV1 => "schemas/exact-current-state-read.schema.json",
-            Self::ExtensionManifestV1 => "schemas/extension-manifest.schema.json",
             Self::FileTransferV1 => "schemas/file-transfer.schema.json",
             Self::GrantConstraintV1 => "schemas/grant-constraint.schema.json",
             Self::HandleClaimV1 => "schemas/handle-claim.schema.json",
@@ -1813,7 +1781,6 @@ impl SchemaId {
             Self::KeyBackupActiveSeriesV1 => "schemas/key-backup-active-series.schema.json",
             Self::KeyBackupPlaintextV1 => "schemas/key-backup-plaintext.schema.json",
             Self::KeyBackupUnlockProofV1 => "schemas/key-backup-unlock-proof.schema.json",
-            Self::KeyTransparencyV1 => "schemas/key-transparency.schema.json",
             Self::KeypackageOperationsV1 => "schemas/keypackage-operations.schema.json",
             Self::KeysOperationsV1 => "schemas/keys-operations.schema.json",
             Self::MediaIceConfigurationResponseBodyV1 => {
@@ -1854,7 +1821,6 @@ impl SchemaId {
             Self::PrincipalRegistrationAnchorV1 => {
                 "schemas/principal-registration-anchor.schema.json"
             }
-            Self::PrivateProfileFieldsV1 => "schemas/private-profile-fields.schema.json",
             Self::PublicKeyV1 => "schemas/public-key.schema.json",
             Self::PushOperationsV1 => "schemas/push-operations.schema.json",
             Self::PushRulesV1 => "schemas/push-rules.schema.json",
@@ -1913,7 +1879,6 @@ impl SchemaId {
             Self::ScheduledSendV1 => "schemas/personal-productivity.schema.json",
             Self::ScopeRetirementDeliveryAttestationV1 => "schemas/content-encryption.schema.json",
             Self::ScopeRetirementProofV1 => "schemas/content-encryption.schema.json",
-            Self::SdkConformanceClaimV1 => "schemas/sdk-conformance-claim.schema.json",
             Self::SearchServiceV1 => "schemas/search-service.schema.json",
             Self::SecurityTransactionV1 => "schemas/security-transaction.schema.json",
             Self::ServiceDescribeV1 => "schemas/service-describe.schema.json",
@@ -1936,7 +1901,6 @@ impl SchemaId {
             Self::SignerKeyQueryResponseBodyV1 => "schemas/signer-key-operations.schema.json",
             Self::SnoozeV1 => "schemas/personal-productivity.schema.json",
             Self::SpaceV1 => "schemas/space.schema.json",
-            Self::StickerCollectionV1 => "schemas/account-preferences.schema.json",
             Self::StrandV1 => "schemas/strand.schema.json",
             Self::StreamCommitV1 => "schemas/stream-commit.schema.json",
             Self::StringProfilesV1 => "schemas/string-profiles.schema.json",
@@ -2070,7 +2034,6 @@ impl SchemaId {
             Self::EVENT_ADMISSION_OVERLAY_V1 => Some(Self::EventAdmissionOverlayV1),
             Self::EVENT_PAYLOAD_V1 => Some(Self::EventPayloadV1),
             Self::EXACT_CURRENT_STATE_READ_V1 => Some(Self::ExactCurrentStateReadV1),
-            Self::EXTENSION_MANIFEST_V1 => Some(Self::ExtensionManifestV1),
             Self::FILE_TRANSFER_V1 => Some(Self::FileTransferV1),
             Self::GRANT_CONSTRAINT_V1 => Some(Self::GrantConstraintV1),
             Self::HANDLE_CLAIM_V1 => Some(Self::HandleClaimV1),
@@ -2089,7 +2052,6 @@ impl SchemaId {
             Self::KEY_BACKUP_ACTIVE_SERIES_V1 => Some(Self::KeyBackupActiveSeriesV1),
             Self::KEY_BACKUP_PLAINTEXT_V1 => Some(Self::KeyBackupPlaintextV1),
             Self::KEY_BACKUP_UNLOCK_PROOF_V1 => Some(Self::KeyBackupUnlockProofV1),
-            Self::KEY_TRANSPARENCY_V1 => Some(Self::KeyTransparencyV1),
             Self::KEYPACKAGE_OPERATIONS_V1 => Some(Self::KeypackageOperationsV1),
             Self::KEYS_OPERATIONS_V1 => Some(Self::KeysOperationsV1),
             Self::MEDIA_ICE_CONFIGURATION_RESPONSE_BODY_V1 => {
@@ -2126,7 +2088,6 @@ impl SchemaId {
             Self::PRINCIPAL_LOCATOR_V1 => Some(Self::PrincipalLocatorV1),
             Self::PRINCIPAL_OPERATIONS_V1 => Some(Self::PrincipalOperationsV1),
             Self::PRINCIPAL_REGISTRATION_ANCHOR_V1 => Some(Self::PrincipalRegistrationAnchorV1),
-            Self::PRIVATE_PROFILE_FIELDS_V1 => Some(Self::PrivateProfileFieldsV1),
             Self::PUBLIC_KEY_V1 => Some(Self::PublicKeyV1),
             Self::PUSH_OPERATIONS_V1 => Some(Self::PushOperationsV1),
             Self::PUSH_RULES_V1 => Some(Self::PushRulesV1),
@@ -2199,7 +2160,6 @@ impl SchemaId {
                 Some(Self::ScopeRetirementDeliveryAttestationV1)
             }
             Self::SCOPE_RETIREMENT_PROOF_V1 => Some(Self::ScopeRetirementProofV1),
-            Self::SDK_CONFORMANCE_CLAIM_V1 => Some(Self::SdkConformanceClaimV1),
             Self::SEARCH_SERVICE_V1 => Some(Self::SearchServiceV1),
             Self::SECURITY_TRANSACTION_V1 => Some(Self::SecurityTransactionV1),
             Self::SERVICE_DESCRIBE_V1 => Some(Self::ServiceDescribeV1),
@@ -2220,7 +2180,6 @@ impl SchemaId {
             Self::SIGNER_KEY_QUERY_RESPONSE_BODY_V1 => Some(Self::SignerKeyQueryResponseBodyV1),
             Self::SNOOZE_V1 => Some(Self::SnoozeV1),
             Self::SPACE_V1 => Some(Self::SpaceV1),
-            Self::STICKER_COLLECTION_V1 => Some(Self::StickerCollectionV1),
             Self::STRAND_V1 => Some(Self::StrandV1),
             Self::STREAM_COMMIT_V1 => Some(Self::StreamCommitV1),
             Self::STRING_PROFILES_V1 => Some(Self::StringProfilesV1),

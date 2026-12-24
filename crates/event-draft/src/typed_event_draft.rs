@@ -5,8 +5,8 @@ use std::marker::PhantomData;
 
 use arkret_canonical::{DigestSuite, Timestamp};
 use arkret_wire::{
-    ActorId, AppletId, AuthoredEvent, AuthorizationRef, EventKind, ExtensionManifest,
-    RegistryContentRef, ScopeRef, SemanticRef,
+    ActorId, AppletId, AuthoredEvent, AuthorizationRef,
+    ScopeRef, SemanticRef,
 };
 use serde_json::Value;
 
@@ -107,169 +107,18 @@ impl<K: EventSpec> TypedEventDraft<K> {
     }
 }
 
-/// Runtime validator used by extension authoring after manifest loading.
-pub trait ExtensionPayloadValidator {
-    fn validate_payload(
-        &self,
-        schema_ref: &RegistryContentRef,
-        payload: &Value,
-    ) -> arkret_wire::Result<()>;
-}
-
-/// Producer coordinates needed to finalize a validated extension Event.
-#[derive(Clone, Debug)]
-pub struct EventAuthoringContext {
-    pub scope_ref: ScopeRef,
-    pub actor_id: ActorId,
-    pub created_at: Timestamp,
-    pub digest_suite: DigestSuite,
-}
-
-impl<F> ExtensionPayloadValidator for F
-where
-    F: Fn(&RegistryContentRef, &Value) -> arkret_wire::Result<()>,
-{
-    fn validate_payload(
-        &self,
-        schema_ref: &RegistryContentRef,
-        payload: &Value,
-    ) -> arkret_wire::Result<()> {
-        self(schema_ref, payload)
-    }
-}
-
-/// Extension payload proven against one digest-pinned schema declared by its
-/// loaded manifest. Standard kinds are rejected at this boundary.
-pub struct ValidatedExtensionPayload {
-    kind: EventKind,
-    payload: BTreeMap<String, Value>,
-    schema_ref: RegistryContentRef,
-    manifest_id: String,
-}
-
-impl ValidatedExtensionPayload {
-    pub fn validate(
-        kind: EventKind,
-        payload: Value,
-        manifest: &ExtensionManifest,
-        schema_ref: &RegistryContentRef,
-        validator: &impl ExtensionPayloadValidator,
-    ) -> Result<Self> {
-        if !matches!(kind, EventKind::Unknown(_)) {
-            return Err(EventDraftError::Protocol(
-                "extension authoring rejects registered standard Event kinds".to_owned(),
-            ));
-        }
-        let namespace_prefix = format!("{}.", manifest.namespace.trim_end_matches('.'));
-        if !kind.as_str().starts_with(&namespace_prefix) {
-            return Err(EventDraftError::Protocol(format!(
-                "extension Event kind '{}' is outside manifest namespace '{}'",
-                kind.as_str(),
-                manifest.namespace
-            )));
-        }
-        if !manifest.payload_schema_refs.contains(schema_ref) {
-            return Err(EventDraftError::Protocol(format!(
-                "extension manifest '{}' does not declare payload schema '{}'",
-                manifest.manifest_id, schema_ref.registry_id
-            )));
-        }
-        let Value::Object(payload) = payload else {
-            return Err(EventDraftError::Protocol(
-                "extension Event payload must be a JSON object".to_owned(),
-            ));
-        };
-        validator.validate_payload(schema_ref, &Value::Object(payload.clone()))?;
-        Ok(Self {
-            kind,
-            payload: payload.into_iter().collect(),
-            schema_ref: schema_ref.clone(),
-            manifest_id: manifest.manifest_id.clone(),
-        })
-    }
-
-    pub fn kind(&self) -> &EventKind {
-        &self.kind
-    }
-
-    pub fn schema_ref(&self) -> &RegistryContentRef {
-        &self.schema_ref
-    }
-
-    pub fn manifest_id(&self) -> &str {
-        &self.manifest_id
-    }
-
-    /// Bind a signed extension envelope to the exact manifest-validated payload.
-    /// Validation of its identity and producer proof belongs to the verifier.
-    pub fn validate_event(&self, event: &arkret_wire::Event) -> Result<()> {
-        event.validate_for_submit_structural()?;
-        if event.kind != self.kind || event.payload != self.payload {
-            return Err(EventDraftError::Protocol(
-                "extension Event differs from the manifest-validated payload".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn author(self, context: EventAuthoringContext) -> Result<AuthoredEvent> {
-        EventIntent::new(
-            self.kind,
-            context.scope_ref,
-            context.actor_id,
-            context.created_at,
-            self.payload,
-        )
-        .author_with_digest_suite(context.digest_suite)
-    }
-}
 
 #[cfg(test)]
 mod tests {
     use arkret_models_kernel::events_payloads::DeviceReanchorPayload;
     use arkret_wire::{
-        AccountId, ConfidentialityClass, DidCoreId, ExtensionManifest, Hash,
-        ManifestResourceLimits, ProtocolLayerKind, RealmId, RegistryContentRef, event_spec,
+        AccountId, DidCoreId,
+        RealmId, event_spec,
     };
     use serde_json::json;
 
     use super::*;
     use crate::EventPayloadExt;
-
-    fn hash(byte: char) -> Hash {
-        Hash::new(format!("sha256:{}", byte.to_string().repeat(64))).unwrap()
-    }
-
-    fn schema_ref(name: &str, byte: char) -> RegistryContentRef {
-        RegistryContentRef {
-            registry_id: name.to_owned(),
-            digest: hash(byte),
-            retrieval_url: None,
-        }
-    }
-
-    fn extension_manifest(schema_ref: RegistryContentRef) -> ExtensionManifest {
-        ExtensionManifest {
-            manifest_id: "ak.manifest.example.v1".to_owned(),
-            extension_id: "ak.extension.example.v1".to_owned(),
-            namespace: "ak.example".to_owned(),
-            protocol_layer_kind: ProtocolLayerKind::Extension,
-            manifest_digest: hash('a'),
-            publisher_id: DidCoreId::new("ak:did_core:web:publisher.example").unwrap(),
-            published_at: "2026-08-09T00:00:00Z".parse().unwrap(),
-            dependency_refs: Vec::new(),
-            payload_schema_refs: vec![schema_ref],
-            reducer_contract_refs: Vec::new(),
-            required_actions: Vec::new(),
-            confidentiality_class: ConfidentialityClass::PlaintextAllowed,
-            transport_rail_ids: Vec::new(),
-            recovery_profile_ref: None,
-            federation_profile_ref: None,
-            conformance_vector_refs: Vec::new(),
-            resource_limits: ManifestResourceLimits::default(),
-            proofs: Vec::new(),
-        }
-    }
 
     #[test]
     fn device_reanchor_typed_draft_authors_the_registered_event() {
@@ -324,28 +173,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn extension_authoring_requires_namespace_declared_schema_and_validator() {
-        let reference = schema_ref("ak.schema.example.note.v1", 'b');
-        let manifest = extension_manifest(reference.clone());
-        let validator = |_: &RegistryContentRef, payload: &Value| {
-            payload
-                .get("text")
-                .and_then(Value::as_str)
-                .map(|_| ())
-                .ok_or_else(|| {
-                    arkret_wire::WireError::Protocol("example note requires text".to_owned())
-                })
-        };
-
-        let validated = ValidatedExtensionPayload::validate(
-            EventKind::from_wire("ak.example.note"),
-            json!({"text": "hello"}),
-            &manifest,
-            &reference,
-            &validator,
-        )
-        .unwrap();
-        assert_eq!(validated.kind().as_str(), "ak.example.note");
-    }
 }

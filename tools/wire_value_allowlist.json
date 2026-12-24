@@ -57,15 +57,27 @@
       "adjudication": "manual"
     },
     {
-      "finding": "closed_dispatch:coland/crates/http/src/routing/events/operations/semantics.rs::validate_typed_payload_shapes:1f9aa1aab4579f3e",
+      "finding": "closed_dispatch:coland/crates/http/src/routing/events/operations/semantics.rs::validate_typed_payload_shapes:4928ac77c2f616e6",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
-      "authority": "arkret_wire::EventKind and operation.typed_payload<EventSpec>",
+      "authority": "arkret_wire::EventKind and Operation::typed_payload<EventSpec>",
       "owner_repository": "coland",
-      "action": "Retain this exact reviewed boundary; keep the separate canonical SDK authoring or validation path enforced.",
+      "action": "Keep this check confined to the existing validation or projection boundary.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact receiver-side dispatch validates incoming Event payloads with SDK EventSpec types before admission. Raw field checks only reject malformed legacy input; validate_operation_payload_schema subsequently enforces the authoritative SDK schema. It does not construct a second wire type.",
+      "reason": "Ingress validation dispatches an existing Operation to its registered typed payload decoder. It does not author a discriminator or payload.",
+      "adjudication": "manual"
+    },
+    {
+      "finding": "closed_dispatch:coland/crates/http/src/routing/interop/mimi/handlers.rs::mimi_room_update:ff43c4f2e5560a0d",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "MimiRoomUpdateRequestBody and the authenticated MIMI update envelope",
+      "owner_repository": "coland",
+      "action": "Keep this check confined to the existing validation or projection boundary.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "The foreign update is decoded only after source authentication. Its declared kind is checked against its content, and only a matching native binding can admit the separately submitted signed event.",
       "adjudication": "manual"
     },
     {
@@ -78,6 +90,30 @@
       "action": "Retain exact raw key-presence evidence at the authoritative SDK decoding boundary before serde defaults erase empty/null plaintext metadata. Every selected payload is decoded through its EventSpec and encrypted envelopes are validated; this read-only projection is never serialized or submitted.",
       "test": "cargo test -p arkret-event-draft --locked --lib metadata_send_gate::tests",
       "reason": "The static create(&[\"metadata\"], ...) key-name slice is not payload indexing. Raw object.contains_key is necessary to preserve original wire key presence, while the returned envelope list is strongly typed and bound to the full Event or EventIntent. Consumers reject mixed plaintext/ciphertext and retain their current epoch checks.",
+      "adjudication": "manual"
+    },
+    {
+      "finding": "closed_dispatch:crates/models-collaboration/src/events_payloads/redaction.rs::project_redacted_object:343f1d56c7b5678e",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Arkret redaction preserve path registry and the target object reference",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Keep this check confined to the existing validation or projection boundary.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "The target prefix selects a retention mask for an unsigned projection. The returned field list is not an event payload and cannot set the event kind.",
+      "adjudication": "manual"
+    },
+    {
+      "finding": "closed_dispatch:crates/models-kernel/src/authority_commit/committed.rs::validate:5fe83cea4507beba",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "OrdinaryRealmBootstrapUnitSubmission and realm_bootstrap_profile_descriptor",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Keep this check confined to the existing validation or projection boundary.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "The ordered slot check fixes the allowed event kinds before the validator inspects the signed Strand genesis object. This check neither creates nor rewrites the submitted event.",
       "adjudication": "manual"
     },
     {
@@ -684,6 +720,17 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
+      "finding": "coland/crates/domain/src/reducer/projection_state.rs::ProjectionState.schema_definitions",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "BTreeMap<String, Value>",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
       "finding": "coland/crates/domain/src/reducer/projections.rs::AppletProjection.capabilities",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -1082,18 +1129,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "coland/crates/storage/src/agents.rs::AgentScopeEncryptedEvidence.associated_data",
-      "classification": "internal_or_fixture",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Coland verifier-private encrypted receipt custody; scope_custody_aad and decrypt_scope_custody in pairing.rs",
-      "owner_repository": "coland",
-      "action": "Retain this exact reviewed boundary; keep the owning validation and canonical SDK authoring paths enforced.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "Verifier-private AEAD associated data, never a wire DTO or authority source. The owning receipt validator checks canonical AAD, authenticated decryption, content digest and exact original binding before use.",
-      "adjudication": "manual"
-    },
-    {
       "finding": "coland/crates/storage/src/agents.rs::EnqueueAgentRuntimeMessage.content",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -1341,17 +1376,6 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
-      "finding": "coland/crates/storage/src/mls.rs::VerifiedJoinReceiptStage.device_evidence",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "&'a serde_json::Value",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
       "finding": "coland/crates/storage/src/organization_pcr_genesis.rs::OrganizationPcrGenesisAdmissionWrite.organization_log_entries",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -1398,6 +1422,39 @@
       "test": "python tools/wire_value_audit.py --check",
       "reason": "Native external witness proofs retain their original JSON signature material. The internal transaction carrier transports evidence to the authority verifier, rather than declaring an Arkret protocol structure or bypassing SDK verification.",
       "adjudication": "manual"
+    },
+    {
+      "finding": "coland/crates/storage/src/projection.rs::ObjectCurrentSnapshot.schema_definitions",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "BTreeMap<String, serde_json::Value>",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "coland/crates/storage/src/projection.rs::RedactedMetadata.fields",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "BTreeMap<String, serde_json::Value>",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "coland/crates/storage/src/projection.rs::RedactedObjectSnapshot.fields",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "BTreeMap<String, serde_json::Value>",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
       "finding": "coland/crates/storage/src/records.rs::AccountDataRecord.payload",
@@ -1501,6 +1558,17 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
+      "finding": "coland/crates/storage/src/records.rs::RecoverySessionRecord.create_response",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "Option<Value>",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
       "finding": "coland/crates/storage/src/records.rs::RecoverySessionRecord.policy_payload",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -1512,33 +1580,22 @@
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
     },
     {
+      "finding": "coland/crates/storage/src/records.rs::RecoverySessionRecord.proof_failures",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "std::collections::BTreeMap<String, Value>",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
       "finding": "coland/crates/storage/src/records.rs::RecoverySessionRecord.proof_payload",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
       "authority": "Option<Value>",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "coland/crates/storage/src/records.rs::SecurityTransactionStepOutcomeRecord.participant_outcome",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Option<Value>",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
-    },
-    {
-      "finding": "coland/crates/storage/src/records.rs::SecurityTransactionStepOutcomeRecord.response",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Value",
       "owner_repository": "coland",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
@@ -1667,6 +1724,17 @@
     },
     {
       "finding": "coland/crates/storage/src/unit_of_work.rs::AppletRecordCommit.record",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "serde_json::Value",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "coland/crates/storage/src/unit_of_work.rs::AppletRevokeCommit.expected",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -1811,6 +1879,18 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic."
+    },
+    {
+      "finding": "crates/models-collaboration/src/events_payloads/generated/redaction_contracts.rs::ObjectRedactionCurrentValue.redacted_message",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "current-state.schema.json#/$defs/object_redaction_value/properties/redacted_message",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact public Value field is a raw polymorphic boundary and must be decoded to its authoritative type before protocol business logic.",
+      "spec_pointer": "current-state.schema.json#/$defs/object_redaction_value/properties/redacted_message"
     },
     {
       "finding": "crates/models-collaboration/src/events_payloads/message.rs::ContentBlock.extra",
@@ -2140,15 +2220,27 @@
     },
     {
       "finding": "crates/models-identity/src/actor_profile.rs::ActorProfile.profile_fields",
-      "classification": "open_json",
+      "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
-      "decision": "open",
+      "decision": "raw",
       "authority": "actor-profile.schema.json#/properties/profile_fields",
       "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
+      "reason": "Profile fields are a bounded map of named values and x_ extension keys validated by validate_public_fields; arbitrary extra keys are rejected.",
       "spec_pointer": "actor-profile.schema.json#/properties/profile_fields"
+    },
+    {
+      "finding": "crates/models-identity/src/actor_profile.rs::ActorProfileRealmOverrideValue.profile_fields",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "current-state.schema.json#/$defs/actor_profile_realm_override_value/properties/profile_fields",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "Profile fields are a bounded map of named values and x_ extension keys validated by validate_public_fields; arbitrary extra keys are rejected.",
+      "spec_pointer": "current-state.schema.json#/$defs/actor_profile_realm_override_value/properties/profile_fields"
     },
     {
       "finding": "crates/models-identity/src/admin_grant.rs::SessionGrantIntrospection.audit_context",
@@ -2163,28 +2255,15 @@
     },
     {
       "finding": "crates/models-identity/src/generated/actor_profile_contracts.rs::ActorProfileDefinition.profile_fields",
-      "classification": "open_json",
+      "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
-      "decision": "open",
+      "decision": "raw",
       "authority": "actor-profile.schema.json#/$defs/actor_profile_definition/properties/profile_fields",
       "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only at the exact schema-declared open JSON boundary.",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
-      "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
+      "reason": "Profile fields are a bounded map of named values and x_ extension keys validated by validate_public_fields; arbitrary extra keys are rejected.",
       "spec_pointer": "actor-profile.schema.json#/$defs/actor_profile_definition/properties/profile_fields"
-    },
-    {
-      "finding": "crates/models-identity/src/generated/actor_profile_contracts.rs::PrivateProfileFields.profile_fields",
-      "classification": "open_json",
-      "lifecycle": "retained_boundary",
-      "decision": "open",
-      "authority": "actor-profile.schema.json#/properties/profile_fields",
-      "spec_pointer": "actor-profile.schema.json#/properties/profile_fields",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Preserve the generated map at this exact schema-declared profile extension boundary; do not treat extensions as identity, device, recovery, or capability authority.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The authoritative private_profile_fields.profile_fields resolves to the profile_fields object with additionalProperties:true. Its BTreeMap<String, Value> preserves the declared user-profile extension space and is not a discriminator-selected protocol payload.",
-      "adjudication": "manual"
     },
     {
       "finding": "crates/models-identity/src/identity.rs::DidOperationSubmitRequestBody.operation",
@@ -3305,17 +3384,6 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/http/src/routing/mls/post_join.rs::issue_receipt:470fd96aa59acaab",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning request,response",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
       "finding": "json_authoring:coland/crates/http/src/routing/system/describe.rs::auth_bridge_describe:76fc7e33e59cf721",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -3338,7 +3406,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/agent_current_states.rs::project_agent_key_in_connection:96555646463f9023",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/agent_current_states.rs::project_agent_key_in_connection:bf1fc8d102ce2076",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3360,7 +3428,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/agent_management_review/applet.rs::event_pins:ae4500cfc1317336",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/agent_management_review/applet.rs::event_pins:7c8f731e5c295130",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3393,7 +3461,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/applet_configuration.rs::source:769abc12cabb7154",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/applet_configuration.rs::source:86f9b93c00c37dce",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3415,40 +3483,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/applet_device_admission/gateway.rs::require_unique_device:7c7c5868e1674f73",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning actor_id,device_id",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/applet_scope_profiles.rs::prepare_control:19128c95412aa661",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/applet_scope_profiles.rs::prepare_control:dc501dd703065596",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/applet_scope_profiles.rs::write:19128c95412aa661",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/applet_device_admission/gateway.rs::require_unique_device:f5059df51d0484f7",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3492,7 +3527,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/capability_grant_current_states.rs::managed_subject_role:dbaffc88a42bce93",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/capability_grant_current_states.rs::managed_subject_role:ed74da27d1a1b311",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3514,7 +3549,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/managed_message_actor.rs::require_managed_identity_in_connection:7b7088a8f9cde105",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/devices/queue_authority/visibility.rs::refresh:6df18053219c148b",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3525,7 +3560,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/managed_message_actor.rs::require_managed_identity_in_connection:cebe7fd7c93cd28e",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/managed_message_actor.rs::require_applet_producer_inner:9c257a2b227df5a3",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3536,11 +3571,33 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/managed_message_actor.rs::service_for_event:2a32b7118c6e5daa",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/managed_message_actor.rs::require_managed_identity_in_connection:56e6583db642c3dd",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
       "authority": "arkret closed union selected by kind",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
+    },
+    {
+      "finding": "json_authoring:coland/crates/storage-postgres/src/managed_message_actor.rs::service_for_event:9c257a2b227df5a3",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret closed union selected by kind",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
+    },
+    {
+      "finding": "json_authoring:coland/crates/storage-postgres/src/object_projection_reads.rs::terminal_projection:4b12bedf00ab972f",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret closed union selected by state",
       "owner_repository": "coland",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
@@ -3580,7 +3637,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_governance.rs::commit_inner:788c260caf844124",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_creation.rs::admit_service_update:4feafe111a2040fe",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3591,7 +3648,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_governance.rs::commit_inner:ab418a8e6aee10e6",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_creation.rs::inventory:945d10fd48dcb3d6",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3602,7 +3659,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_governance.rs::commit_inner:af8bcd04b5863912",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_device_authority.rs::current_in_connection:4feafe111a2040fe",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3613,7 +3670,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_governance.rs::commit_inner:ffd48d1ed02b8cc8",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_governance.rs::commit_inner:4feafe111a2040fe",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3624,7 +3681,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_material.rs::read:af8bcd04b5863912",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_material.rs::read:4feafe111a2040fe",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3635,62 +3692,7 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_owner_control.rs::admit:3bf0209bc158412b",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_owner_control.rs::admit:788c260caf844124",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_owner_control.rs::admit:8dacf05a0a5b1bd9",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_owner_control.rs::admit:ab418a8e6aee10e6",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/realm_actor_owner_control.rs::admit:ffd48d1ed02b8cc8",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret closed union selected by kind",
-      "owner_repository": "coland",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:coland/crates/storage-postgres/src/sidecar_current_states.rs::commit_in_connection:9b096464ddcfe848",
+      "finding": "json_authoring:coland/crates/storage-postgres/src/sidecar_current_states.rs::commit_in_connection:f94cec7a98214265",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -3748,6 +3750,17 @@
       "adjudication": "manual"
     },
     {
+      "finding": "json_authoring:coland/crates/storage-postgres/src/test_fixtures/ordinary_realm.rs::submit_ensure:bac04df019a279f7",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret closed union selected by kind",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
+    },
+    {
       "finding": "json_authoring:crates/crypto/src/account_data_crypto.rs::derive_account_data_value_key:4d08de2df0786f0a",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -3770,55 +3783,11 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:crates/crypto/src/content_history/backup_draft.rs::seal:4ff03fcc27b1d1cd",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning actor_id,device_id",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
       "finding": "json_authoring:crates/models-applet/src/applet_models/install_intent.rs::project_grants:7639b7550fefc2fb",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
       "authority": "arkret closed union selected by schema",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:crates/models-identity/src/member_identity.rs::member_display_state_digest:f72ac927fb27aeb2",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning actor_id,realm_id",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:crates/models-kernel/src/events_payloads/device_identity.rs::realm_device_possession_signature_input:9311405f74f4f1c9",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret protocol schema owning actor_id,device_id",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:crates/models-kernel/src/events_payloads/key_backup.rs::unsigned:33bf4bf170d08598",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret_models_crypto::KeyBackupActiveSeries signing typestate",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
@@ -3845,18 +3814,6 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:garth/src/mls/content_roots/native_root_publication.rs::current_publication_intent:4df4653736738256",
-      "classification": "internal_or_fixture",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "Garth native publication journal only",
-      "owner_repository": "garth",
-      "action": "Retain only the exact reviewed local presentation, privacy probe or durable journal identity; never treat it as an independent protocol DTO or current authorization.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "The temporary JSON cut serializes existing typed SDK values and local stable operation identity, hashes it with the existing canonical SHA helper, and uses only the returned digest in private append-only publication-intent indexing and frozen/ACK journal lookup. The cut is not a KeyBackup/Event/material/request/response and is never sent over transport. Actual PUT uses the existing typed SDK KeyBackup and Bound response.",
-      "adjudication": "manual"
     },
     {
       "finding": "json_authoring:inkson/src/bin/inkson-wire/realm_fixture.rs::exact_current:fbd779188aea264f",
@@ -3914,22 +3871,11 @@
       "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
     },
     {
-      "finding": "json_authoring:inkson/src/views/chat/mod.rs::submit_private_sidecar_message:cf3d0bbfe2f0ea84",
+      "finding": "json_authoring:inkson/src/views/chat/mod.rs::submit_private_sidecar_message:bc094268b61aac8e",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
       "authority": "arkret closed union selected by kind,status",
-      "owner_repository": "inkson",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol hand-authors a protocol-shaped JSON object; it must serialize an authoritative SDK type or stay behind a named validated raw boundary."
-    },
-    {
-      "finding": "json_authoring:inkson/src/views/chat/model/events.rs::local_redaction_tombstone_for_message:be34ec6afe5d11b9",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret_wire::event_spec::EventSpec associated Payload",
       "owner_repository": "inkson",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
@@ -4151,6 +4097,28 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
+      "finding": "json_path_mutation:coland/crates/http/src/routing/events/sync/websocket.rs::delivery_bytes:afd142c6ed5dc663",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret protocol schema owning payload",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
+    },
+    {
+      "finding": "json_path_mutation:coland/crates/http/src/routing/realm_state_snapshot.rs::page_response:880f40bd83cbde18",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret protocol schema owning signature",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
+    },
+    {
       "finding": "json_path_mutation:coland/crates/services/src/projection/tombstone.rs::retention_tombstone_payload_value:ddfb83365e757d2d",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -4240,7 +4208,7 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:coland/crates/storage-postgres/src/pcr_device_revocation_proposals.rs::validate_device_cut:1a7452749cb297d6",
+      "finding": "json_path_mutation:coland/crates/storage-postgres/src/pcr_device_revocations.rs::validate_device_cut:1a7452749cb297d6",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4251,7 +4219,7 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:coland/crates/storage-postgres/src/security_transactions/recovery_scope_cleanup/proof.rs::signed:6a49d5843e48b993",
+      "finding": "json_path_mutation:coland/crates/storage-postgres/src/security_transactions/recovery_scope_cleanup/proof.rs::signed:9ad9b8bef3b11bef",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4306,6 +4274,17 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
+      "finding": "json_path_mutation:coland/crates/storage-postgres/src/unit_of_work/applets.rs::finish_revoke:0b62a71059374748",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret protocol schema owning status",
+      "owner_repository": "coland",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
+    },
+    {
       "finding": "json_path_mutation:crates/crypto/src/backup.rs::aad:035c600ffa48419c",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
@@ -4337,19 +4316,6 @@
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
-    },
-    {
-      "finding": "json_path_mutation:crates/crypto/src/content_history/backup_draft.rs::seal:9d88d0f610986d0d",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "key-backup.schema.json; validated HPKE backup signing boundary",
-      "spec_pointer": "key-backup.schema.json",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain signature insertion only within the two backup seal implementations; require a 64-byte signer result, decode and validate KeyBackup, and assert its signing payload equals the original canonical preimage.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "Both seal implementations produce a real HPKE envelope from validated typed secret-storage contents and bound AAD, sign its finite canonical preimage, then insert the actual signature. The completed object is immediately decoded to and validated as KeyBackup with a signing-payload equality check; no unsigned public protocol mirror or placeholder signature is introduced.",
-      "adjudication": "manual"
     },
     {
       "finding": "json_path_mutation:crates/crypto/src/content_history/backup_draft.rs::seal_items:9d88d0f610986d0d",
@@ -4418,7 +4384,7 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:crates/models-collaboration/src/events_payloads/redaction.rs::redaction_tombstone_message_value:70bf25f32941bfda",
+      "finding": "json_path_mutation:crates/models-collaboration/src/events_payloads/redaction.rs::project_redacted_object:c3c30f2e3dd887cb",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
@@ -4429,11 +4395,33 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:crates/models-collaboration/src/events_payloads/redaction.rs::redaction_tombstone_message_value:ddfb83365e757d2d",
+      "finding": "json_path_mutation:crates/models-collaboration/src/events_payloads/redaction.rs::project_redacted_object:ee72ee3eac61fc88",
       "classification": "polymorphic_boundary",
       "lifecycle": "retained_boundary",
       "decision": "raw",
-      "authority": "arkret protocol schema owning content",
+      "authority": "arkret protocol schema owning metadata",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
+    },
+    {
+      "finding": "json_path_mutation:crates/models-collaboration/src/sync_frames/committed_event_subscribe/segments.rs::project_window:db5c8776050fbc10",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret protocol schema owning signature",
+      "owner_repository": "arkret-rust-sdk",
+      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
+      "test": "python tools/wire_value_audit.py --check",
+      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
+    },
+    {
+      "finding": "json_path_mutation:crates/models-crypto/src/account_content_backup.rs::from_query_pairs:a43c29fb7b693007",
+      "classification": "polymorphic_boundary",
+      "lifecycle": "retained_boundary",
+      "decision": "raw",
+      "authority": "arkret protocol schema owning realm_id",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
@@ -4528,17 +4516,6 @@
       "lifecycle": "retained_boundary",
       "decision": "raw",
       "authority": "arkret protocol schema owning actor_id",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
-    },
-    {
-      "finding": "json_path_mutation:crates/models-kernel/src/events_payloads/key_backup.rs::attach_signature:c3d7ae620dbd16e6",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "authority": "arkret_models_crypto::KeyBackupActiveSeries signing typestate",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only as a named raw/validated boundary; decode to the authoritative SDK type before business use.",
       "test": "python tools/wire_value_audit.py --check",
@@ -4743,18 +4720,6 @@
       "reason": "This exact production symbol mutates a protocol field by string path outside the authoritative SDK serializer and is tracked until migrated."
     },
     {
-      "finding": "json_path_mutation:inkson/src/event_submit/card_placement.rs::card_placement_projection_updates:c15510c37570a9c3",
-      "classification": "internal_or_fixture",
-      "lifecycle": "retained_boundary",
-      "decision": "independent",
-      "authority": "holder-local optimistic card placement row",
-      "owner_repository": "inkson",
-      "action": "Retain this exact reviewed boundary; keep the separate canonical SDK authoring or validation path enforced.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "This exact mutation updates an unsigned local projection row for queued card placement. Producer-signed Event bytes remain the separately frozen SDK StrandMove submission; local write_state and view bookkeeping cannot change its preimage.",
-      "adjudication": "manual"
-    },
-    {
       "finding": "json_path_mutation:inkson/src/event_submit/metadata.rs::replace_payload:c50d5e01428b2d4f",
       "classification": "polymorphic_boundary",
       "adjudication": "manual",
@@ -4884,18 +4849,6 @@
       "adjudication": "manual"
     },
     {
-      "finding": "paired_api:coland/crates/http/src/routing/identity/recovery/security_transaction_endpoints.rs::backup_value_matches_rotation",
-      "classification": "independent",
-      "lifecycle": "retained_boundary",
-      "decision": "independent",
-      "authority": "SDK BackupObjectRef and BackupRotationKind",
-      "owner_repository": "coland",
-      "action": "Retain this exact symbol; the adjacent value does not select the data shape.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "backup_kind is compared as one scalar identity field alongside typed IDs and digest; it never selects value shape.",
-      "adjudication": "manual"
-    },
-    {
       "finding": "paired_api:coland/crates/storage-postgres/src/test_fixtures/device_authorization_history.rs::event",
       "classification": "internal_or_fixture",
       "lifecycle": "retained_boundary",
@@ -5002,18 +4955,6 @@
       "test": "cargo test -p arkret-event-draft --lib",
       "reason": "Named raw validation boundary: rejects forbidden fields, dispatches registered kinds to their associated typed Payload and runs validation, rejecting unknown kinds. Replacing the input with a pre-decoded type would prevent this gate from detecting illegal received JSON.",
       "adjudication": "manual"
-    },
-    {
-      "finding": "paired_api:crates/event-draft/src/typed_event_draft.rs::validate",
-      "classification": "polymorphic_boundary",
-      "lifecycle": "retained_boundary",
-      "decision": "raw",
-      "adjudication": "manual",
-      "authority": "ValidatedExtensionPayload plus ExtensionManifest RegistryContentRef validator",
-      "owner_repository": "arkret-rust-sdk",
-      "action": "Retain payload erasure only at the extension authoring gate; accept only EventKind::Unknown inside the manifest namespace, resolve the declared content reference and validate the payload before an extension Event can be authored.",
-      "test": "python tools/wire_value_audit.py --check",
-      "reason": "Extension schemas are intentionally runtime-polymorphic and cannot be represented by the standard EventSpec catalog. ValidatedExtensionPayload::validate fails closed on registered kinds, namespace drift, manifest/schema mismatch and validator failure; typed_event_draft tests cover each rejection."
     },
     {
       "finding": "paired_api:crates/schema-conformance/src/payloads.rs::validate_payload",

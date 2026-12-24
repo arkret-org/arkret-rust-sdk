@@ -246,7 +246,6 @@ pub struct EndpointReconfirmationExchangeRequestBody {
 pub struct EndpointReconfirmationResponseBody {
     pub candidate: EndpointCapabilityCandidatePopInput,
     pub current_endpoint_auth_bundle: EndpointAuthBundle,
-    pub candidate_digest: Hash,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

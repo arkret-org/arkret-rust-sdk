@@ -40,7 +40,6 @@ pub struct FoundingUnitDeviceAuthorization {
 #[serde(deny_unknown_fields)]
 pub struct FoundingUnitDeviceEvidence {
     pub endpoint_liveness_attestation: arkret_models_crypto::EndpointLivenessAttestation,
-    pub service_resolution_index: u32,
     pub founding_unit_device_authorization: FoundingUnitDeviceAuthorization,
 }
 
@@ -56,14 +55,13 @@ impl FoundingUnitDeviceEvidence {
             .events
             .each_ref()
             .map(|item| item.event.event_id.clone());
-        if auth.event_id != event_ids[0] || source.service_resolution_index != 0 {
+        if auth.event_id != event_ids[0] {
             return Err(WireError::Protocol(
                 "invalid founding authorization origin".into(),
             ));
         }
         Ok(Self {
             endpoint_liveness_attestation: source.endpoint_liveness_attestation,
-            service_resolution_index: 0,
             founding_unit_device_authorization: FoundingUnitDeviceAuthorization {
                 event_ids,
                 verification_method: auth.verification_method,
@@ -85,8 +83,7 @@ impl FoundingUnitDeviceEvidence {
         id: &arkret_wire::EventId,
     ) -> Result<ForwardAccountDeviceSignerEvidence> {
         let auth = &self.founding_unit_device_authorization;
-        if self.service_resolution_index != 0
-            || self
+        if self
                 .endpoint_liveness_attestation
                 .owner_transfer_acceptance_intent_digest
                 .is_some()
@@ -103,7 +100,6 @@ impl FoundingUnitDeviceEvidence {
         }
         Ok(ForwardAccountDeviceSignerEvidence {
             endpoint_liveness_attestation: self.endpoint_liveness_attestation.clone(),
-            service_resolution_index: 0,
             event_authorization: arkret_models_identity::AccountDeviceEventAuthorization {
                 event_id: id.clone(),
                 verification_method: auth.verification_method.clone(),
@@ -157,10 +153,10 @@ pub struct PeerAuthorityForwardDirectConversationRequestBody<
     pub direct_conversation_founding_forward: DirectConversationFoundingForward<U>,
     #[serde(
         default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "deserialize_direct_resolutions"
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub service_resolutions: Vec<AuthenticatedServiceResolution>,
+    pub producer_service_resolution: Option<AuthenticatedServiceResolution>,
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
@@ -172,24 +168,12 @@ pub struct PeerAuthorityForwardDirectConversationRequestBody<
 pub type PeerAuthorityForwardDirectConversationHttpBody =
     PeerAuthorityForwardDirectConversationRequestBody<DirectConversationFoundingHttpBody>;
 
-fn deserialize_direct_resolutions<'de, D: serde::Deserializer<'de>>(
-    de: D,
-) -> std::result::Result<Vec<AuthenticatedServiceResolution>, D::Error> {
-    let rows = Vec::deserialize(de)?;
-    if rows.len() != 1 {
-        return Err(serde::de::Error::custom(
-            "direct founding requires exactly one service resolution when present",
-        ));
-    }
-    Ok(rows)
-}
-
 /// Freeze the request before binding the ordered founding authorization.
 /// Neither the transport key nor a placeholder signature participates.
 pub fn direct_founding_device_forward_body_digest(
     unit: &DirectConversationFoundingHttpBody,
     founding_authority_evidence: &DirectConversationFoundingAuthorityEvidence,
-    service_resolutions: &[AuthenticatedServiceResolution],
+    producer_service_resolution: &Option<AuthenticatedServiceResolution>,
     endpoint_auth_bundles: &[arkret_wire::EndpointAuthBundleEntry],
     session_anchor_at: Option<arkret_canonical::Timestamp>,
 ) -> Result<arkret_wire::Hash> {
@@ -202,7 +186,7 @@ pub fn direct_founding_device_forward_body_digest(
             producer_device_evidence: None,
             producer_agent_evidence: None,
         },
-        service_resolutions: service_resolutions.to_vec(),
+        producer_service_resolution: producer_service_resolution.clone(),
         endpoint_auth_bundles: endpoint_auth_bundles.to_vec(),
     })
 }
@@ -219,7 +203,7 @@ impl<U> PeerAuthorityForwardDirectConversationRequestBody<U> {
                 producer_device_evidence: forward.producer_device_evidence,
                 producer_agent_evidence: forward.producer_agent_evidence,
             },
-            service_resolutions: self.service_resolutions,
+            producer_service_resolution: self.producer_service_resolution,
             endpoint_auth_bundles: self.endpoint_auth_bundles,
         }
     }
@@ -328,10 +312,7 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
         forward.validate()?;
         let mut ids = Vec::with_capacity(1);
         if let Some(evidence) = &forward.producer_device_evidence {
-            validate_forward_resolution_order(
-                std::iter::once(evidence.service_resolution_index),
-                &self.service_resolutions,
-            )?;
+            self.producer_service_resolution.as_ref().ok_or_else(|| WireError::Protocol("missing Direct Device resolution".into()))?.method_history_evidence.validate_shape()?;
             if evidence
                 .founding_unit_device_authorization
                 .forward_body_digest
@@ -359,12 +340,12 @@ impl PeerAuthorityForwardDirectConversationRequestBody {
                         entry,
                         &signer.account_id,
                         &signer.device_id,
-                        &self.service_resolutions,
+                        &self.producer_service_resolution,
                     )?;
             }
             ids.push(bundle_id);
         } else if let Some(agent) = &forward.producer_agent_evidence {
-            if !self.service_resolutions.is_empty() {
+            if self.producer_service_resolution.is_some() {
                 return Err(WireError::Protocol(
                     "Agent direct founding forbids service resolutions".into(),
                 ));
@@ -623,8 +604,6 @@ pub enum RegisteredAtomicUnitAdmissionOutcome {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerRegisteredAtomicUnitResponseBody {
-    #[serde(rename = "submission_kind")]
-    pub branch: RegisteredAtomicUnitBranch,
     pub outcome: RegisteredAtomicUnitAdmissionOutcome,
 }
 

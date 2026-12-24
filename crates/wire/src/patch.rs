@@ -651,20 +651,8 @@ fn patch_apply_failed(path: &str, detail: &str) -> WireError {
 }
 
 /// Preserve specific registered causes before the payload allow-list rejects the same path.
-pub fn strand_payload_rejection_reason(kind: &str, payload: &Value) -> Option<&'static str> {
-    if !matches!(
-        kind,
-        crate::event_kind_str::STRAND_STAGE_SET | crate::event_kind_str::STRAND_UPDATE
-    ) {
-        return None;
-    }
-    if payload.get("stage_changed_at").is_some() {
-        return Some(ReasonCode::UNKNOWN_FIELD);
-    }
-    if kind != crate::event_kind_str::STRAND_UPDATE {
-        return None;
-    }
-    let patch = serde_json::from_value::<Patch>(payload.get("patch")?.clone()).ok()?;
+pub fn strand_update_patch_rejection_reason(patch: &Value) -> Option<&'static str> {
+    let patch = serde_json::from_value::<Patch>(patch.clone()).ok()?;
     patch.validate().ok()?;
     for (path, _) in patch.iter() {
         if let Some(reason) = reducer_managed_patch_reason("strand", path) {

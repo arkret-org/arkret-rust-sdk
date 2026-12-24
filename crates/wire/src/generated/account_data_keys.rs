@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/account-data-key-registry.json
-// Entries: account_data_keys=23
+// Entries: account_data_keys=21
 
 use serde::{Deserialize, Serialize};
 
@@ -16,7 +16,6 @@ pub enum AccountDataKey {
     AccountHolderQuarantine,
     AccountInviteDelivery,
     ClientUiState,
-    CollectionsStickers,
     ContactsActor,
     ContactsRealm,
     DndSchedule,
@@ -25,7 +24,6 @@ pub enum AccountDataKey {
     NotificationsInbox,
     PresencePreference,
     PresenceVisibility,
-    ProfilePrivateFields,
     PushRules,
     ReadReceiptPreference,
     Reminder,
@@ -43,7 +41,6 @@ impl AccountDataKey {
         Self::AccountHolderQuarantine,
         Self::AccountInviteDelivery,
         Self::ClientUiState,
-        Self::CollectionsStickers,
         Self::ContactsActor,
         Self::ContactsRealm,
         Self::DndSchedule,
@@ -52,7 +49,6 @@ impl AccountDataKey {
         Self::NotificationsInbox,
         Self::PresencePreference,
         Self::PresenceVisibility,
-        Self::ProfilePrivateFields,
         Self::PushRules,
         Self::ReadReceiptPreference,
         Self::Reminder,
@@ -96,10 +92,6 @@ impl AccountDataKey {
     ///
     /// Key pattern: `ak.client.ui_state`.
     pub const CLIENT_UI_STATE: &'static str = "ak.client.ui_state";
-    /// Principal-private custom emoji and sticker collection metadata.
-    ///
-    /// Key pattern: `ak.collections.stickers`.
-    pub const COLLECTIONS_STICKERS: &'static str = "ak.collections.stickers";
     /// Principal-private holder-authored petname, explicitly confirmed PCR display-name baseline,
     /// note, tag, and pin metadata for one accepted human Contact peer.principal_id. Contact
     /// acceptance may initialize confirmed_display_name only from profile evidence displayed during
@@ -150,12 +142,6 @@ impl AccountDataKey {
     ///
     /// Key pattern: `ak.presence.visibility`.
     pub const PRESENCE_VISIBILITY: &'static str = "ak.presence.visibility";
-    /// Principal-private profile fields stored in account-private encrypted_account_data rather
-    /// than in the PCR Event log or public Actor Profile. Decrypted plaintext validates as
-    /// ak.schema.private_profile_fields.v1.
-    ///
-    /// Key pattern: `ak.profile.private_fields`.
-    pub const PROFILE_PRIVATE_FIELDS: &'static str = "ak.profile.private_fields";
     /// Principal-private notification and push rule configuration.
     ///
     /// Key pattern: `ak.push_rules`.
@@ -212,7 +198,6 @@ impl AccountDataKey {
             Self::AccountHolderQuarantine => Self::ACCOUNT_HOLDER_QUARANTINE,
             Self::AccountInviteDelivery => Self::ACCOUNT_INVITE_DELIVERY,
             Self::ClientUiState => Self::CLIENT_UI_STATE,
-            Self::CollectionsStickers => Self::COLLECTIONS_STICKERS,
             Self::ContactsActor => Self::CONTACTS_ACTOR,
             Self::ContactsRealm => Self::CONTACTS_REALM,
             Self::DndSchedule => Self::DND_SCHEDULE,
@@ -221,7 +206,6 @@ impl AccountDataKey {
             Self::NotificationsInbox => Self::NOTIFICATIONS_INBOX,
             Self::PresencePreference => Self::PRESENCE_PREFERENCE,
             Self::PresenceVisibility => Self::PRESENCE_VISIBILITY,
-            Self::ProfilePrivateFields => Self::PROFILE_PRIVATE_FIELDS,
             Self::PushRules => Self::PUSH_RULES,
             Self::ReadReceiptPreference => Self::READ_RECEIPT_PREFERENCE,
             Self::Reminder => Self::REMINDER,
@@ -250,7 +234,6 @@ impl AccountDataKey {
             Self::ACCOUNT_HOLDER_QUARANTINE => Some(Self::AccountHolderQuarantine),
             Self::ACCOUNT_INVITE_DELIVERY => Some(Self::AccountInviteDelivery),
             Self::CLIENT_UI_STATE => Some(Self::ClientUiState),
-            Self::COLLECTIONS_STICKERS => Some(Self::CollectionsStickers),
             Self::CONTACTS_ACTOR => Some(Self::ContactsActor),
             Self::CONTACTS_REALM => Some(Self::ContactsRealm),
             Self::DND_SCHEDULE => Some(Self::DndSchedule),
@@ -259,7 +242,6 @@ impl AccountDataKey {
             Self::NOTIFICATIONS_INBOX => Some(Self::NotificationsInbox),
             Self::PRESENCE_PREFERENCE => Some(Self::PresencePreference),
             Self::PRESENCE_VISIBILITY => Some(Self::PresenceVisibility),
-            Self::PROFILE_PRIVATE_FIELDS => Some(Self::ProfilePrivateFields),
             Self::PUSH_RULES => Some(Self::PushRules),
             Self::READ_RECEIPT_PREFERENCE => Some(Self::ReadReceiptPreference),
             Self::REMINDER => Some(Self::Reminder),

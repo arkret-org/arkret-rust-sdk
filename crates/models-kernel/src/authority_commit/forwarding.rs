@@ -46,11 +46,11 @@ impl PeerAuthorityForwardEventRequestBody {
         event_submission: EventAdmissionSubmission,
         mls_group_state_material: Option<MlsGroupStateMaterial>,
         producer_agent_evidence: AgentProducerEvidence,
-        service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+        producer_service_resolution: Option<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
             endpoint_auth_bundles: Vec::new(),
-            service_resolutions,
+            producer_service_resolution,
             branch: AuthorityForwardBranch::AuthorityForward,
             session_anchor_at: None,
             event_submission,
@@ -70,11 +70,11 @@ impl PeerAuthorityForwardEventRequestBody {
         event_submission: EventAdmissionSubmission,
         mls_group_state_material: Option<MlsGroupStateMaterial>,
         producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
-        service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+        producer_service_resolution: Option<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
             endpoint_auth_bundles: Vec::new(),
-            service_resolutions,
+            producer_service_resolution,
             branch: AuthorityForwardBranch::AuthorityForward,
             session_anchor_at: None,
             event_submission,
@@ -91,11 +91,11 @@ impl PeerAuthorityForwardEventRequestBody {
         event_submission: EventAdmissionSubmission,
         producer_device_evidence: ForwardAccountDeviceSignerEvidence,
         successor_device_evidence: arkret_models_identity::AccountDeviceSignerEvidence,
-        service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+        producer_service_resolution: Option<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
             endpoint_auth_bundles: Vec::new(),
-            service_resolutions,
+            producer_service_resolution,
             branch: AuthorityForwardBranch::AuthorityForward,
             session_anchor_at: None,
             event_submission,
@@ -161,9 +161,9 @@ impl PeerAuthorityForwardEventRequestBody {
             }
             _ => {}
         }
-        validate_resolution_order(
+        validate_producer_resolution(
             self.producer_device_evidence.as_ref(),
-            &self.service_resolutions,
+            &self.producer_service_resolution,
         )?;
         let genesis = self.event_submission.event.kind == EventKind::MlsGenesis;
         match (&self.mls_group_state_material, genesis) {
@@ -251,10 +251,10 @@ pub struct PeerAuthorityForwardMlsRequestBody {
     pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
     #[serde(
         default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "deserialize_service_resolutions"
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+    pub producer_service_resolution: Option<arkret_models_identity::AuthenticatedServiceResolution>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -302,10 +302,10 @@ pub struct PeerAuthorityForwardMlsHttpBody {
     pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
     #[serde(
         default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "deserialize_service_resolutions"
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+    pub producer_service_resolution: Option<arkret_models_identity::AuthenticatedServiceResolution>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -346,7 +346,7 @@ impl PeerAuthorityForwardMlsRequestBody {
             mls_group_state_material: self.mls_group_state_material.clone(),
             mls_add_claim_sources: self.mls_add_claim_sources.clone(),
             producer_device_evidence: self.producer_device_evidence.clone(),
-            service_resolutions: self.service_resolutions.clone(),
+            producer_service_resolution: self.producer_service_resolution.clone(),
             producer_agent_evidence: self.producer_agent_evidence.clone(),
         }
     }
@@ -365,7 +365,7 @@ impl PeerAuthorityForwardMlsHttpBody {
             mls_group_state_material: self.mls_group_state_material,
             mls_add_claim_sources: self.mls_add_claim_sources,
             producer_device_evidence: self.producer_device_evidence,
-            service_resolutions: self.service_resolutions,
+            producer_service_resolution: self.producer_service_resolution,
             producer_agent_evidence: self.producer_agent_evidence,
         })
     }
@@ -376,11 +376,11 @@ impl PeerAuthorityForwardMlsRequestBody {
         mls_submission: crate::content_history::PeerMlsCommitSubmission,
         mls_group_state_material: MlsGroupStateMaterial,
         producer_agent_evidence: AgentProducerEvidence,
-        service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+        producer_service_resolution: Option<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
             endpoint_auth_bundles: Vec::new(),
-            service_resolutions,
+            producer_service_resolution,
             branch: AuthorityForwardBranch::AuthorityForward,
             session_anchor_at: None,
             mls_submission,
@@ -398,11 +398,11 @@ impl PeerAuthorityForwardMlsRequestBody {
         mls_submission: crate::content_history::PeerMlsCommitSubmission,
         mls_group_state_material: MlsGroupStateMaterial,
         producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
-        service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
+        producer_service_resolution: Option<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
         let request = Self {
             endpoint_auth_bundles: Vec::new(),
-            service_resolutions,
+            producer_service_resolution,
             branch: AuthorityForwardBranch::AuthorityForward,
             session_anchor_at: None,
             mls_submission,
@@ -449,9 +449,9 @@ impl PeerAuthorityForwardMlsRequestBody {
                 }
             }
         }
-        validate_resolution_order(
+        validate_producer_resolution(
             self.producer_device_evidence.as_ref(),
-            &self.service_resolutions,
+            &self.producer_service_resolution,
         )?;
         self.mls_group_state_material.validate()?;
         if self

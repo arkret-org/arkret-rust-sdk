@@ -32,7 +32,7 @@ impl MlsPublicGroupTracker {
         if binding.mls_group_id()?.as_str() != self.group_id()
             || binding.previous_epoch() != self.epoch()
             || recovery.expected_epoch != self.epoch()
-            || binding.base_group_state_ref() != Some(&recovery.base_group_state_ref)
+            || binding.base_group_state_ref().is_none()
         {
             return Err(Error::Protocol(
                 "recovery Commit differs from exact current group base".into(),

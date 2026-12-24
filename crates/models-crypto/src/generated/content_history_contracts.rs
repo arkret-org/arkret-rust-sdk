@@ -7,7 +7,6 @@
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/event-envelope.schema.json
 // Input: schemas/event-payload.schema.json
-// Input: schemas/keypackage-operations.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -100,10 +99,6 @@ pub struct HistoryGrant {
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoveryBinding {
     pub replacement: arkret_wire::ContentEndpoint,
-    #[serde(rename = "authorization_event_id")]
-    pub authorization_event_ref: arkret_wire::EventId,
-    #[serde(rename = "base_group_state_event_id")]
-    pub base_group_state_ref: arkret_wire::EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub expected_epoch: u64,
@@ -207,10 +202,7 @@ pub struct ContentRecoveryInventoryEntry {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoveryInventory {
-    pub actor_id: arkret_wire::ActorId,
     pub replacement: arkret_wire::ContentEndpoint,
-    #[serde(rename = "authorization_event_id")]
-    pub authorization_event_ref: arkret_wire::EventId,
     pub pcr_cut: arkret_wire::CommittedEventRef,
     pub entries: Vec<ContentRecoveryInventoryEntry>,
 }
@@ -243,8 +235,7 @@ pub enum ContentScopeRetirementProof {
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         attested_at: arkret_canonical::Timestamp,
         verification_method: arkret_wire::DidUrl,
-        remaining_old_leaf_count: u32,
-        signature: crate::artifacts_keys::KeyOperationSignature,
+        signature: arkret_wire::Base64UrlString,
     },
     #[serde(rename = "terminated")]
     Terminated {
@@ -270,7 +261,7 @@ pub enum ContentScopeRetirementProof {
         attested_at: arkret_canonical::Timestamp,
         verification_method: arkret_wire::DidUrl,
         terminal_source_digest: arkret_wire::Hash,
-        signature: crate::artifacts_keys::KeyOperationSignature,
+        signature: arkret_wire::Base64UrlString,
     },
 }
 
@@ -303,7 +294,7 @@ pub struct ContentRecoverySourceAttestation {
     pub attested_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: arkret_canonical::Timestamp,
-    pub signature: crate::artifacts_keys::KeyOperationSignature,
+    pub signature: arkret_wire::Base64UrlString,
 }
 
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_request_body`.
@@ -360,7 +351,7 @@ pub struct ContentRecoveryScopeCleanupAuthorization {
     pub attested_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: arkret_canonical::Timestamp,
-    pub signature: crate::artifacts_keys::KeyOperationSignature,
+    pub signature: arkret_wire::Base64UrlString,
 }
 
 /// Counterpart: `content-encryption.schema.json#/$defs/scope_cleanup/oneOf/1`.
@@ -410,7 +401,7 @@ pub struct ContentScopeRetirementDeliveryAttestation {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: arkret_canonical::Timestamp,
     pub verification_method: arkret_wire::DidUrl,
-    pub signature: crate::artifacts_keys::KeyOperationSignature,
+    pub signature: arkret_wire::Base64UrlString,
 }
 
 /// Counterpart:

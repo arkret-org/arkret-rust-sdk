@@ -307,12 +307,6 @@ impl ActorProfileDefinition {
     }
 }
 
-impl PrivateProfileFields {
-    pub fn validate(&self) -> arkret_wire::Result<()> {
-        validate_public_fields(&self.profile_fields)
-    }
-}
-
 fn validate_profile_owner(
     principal: Option<&DidCoreId>,
     actor: Option<&ActorId>,
@@ -692,4 +686,3 @@ arkret_wire::checked_wire_field!(
     arkret_canonical::OptionalField<std::collections::BTreeMap<String, serde_json::Value>>,
     super::validate_public_fields
 );
-arkret_wire::checked_wire_field!(private_profile_fields, std::collections::BTreeMap<String,serde_json::Value>,super::validate_public_fields);

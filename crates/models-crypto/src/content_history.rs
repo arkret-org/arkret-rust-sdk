@@ -354,9 +354,6 @@ impl ContentRecoveryBinding {
     pub fn validate(&self) -> Result<()> {
         self.replacement.validate()?;
         sha256_ref(&self.inventory_digest)?;
-        if self.authorization_event_ref != self.replacement.authorization_event_ref {
-            return protocol("recovery binding differs from replacement authorization");
-        }
         Ok(())
     }
 }
@@ -411,11 +408,6 @@ impl ContentRecoveryInventoryEntry {
 impl ContentRecoveryInventory {
     pub fn validate(&self) -> Result<()> {
         self.replacement.validate()?;
-        if self.actor_id != self.replacement.actor_id
-            || self.authorization_event_ref != self.replacement.authorization_event_ref
-        {
-            return protocol("recovery inventory subject and replacement differ");
-        }
         let mut previous: Option<Vec<u8>> = None;
         for entry in &self.entries {
             #[derive(Serialize)]
@@ -559,19 +551,6 @@ impl ContentScopeRetirementProof {
         expected_digest: &arkret_wire::Hash,
     ) -> Result<()> {
         self.validate_shape()?;
-        match self {
-            Self::Removed {
-                remaining_old_leaf_count,
-                ..
-            } if *remaining_old_leaf_count != 0 => {
-                return protocol("removed proof retains a displaced endpoint");
-            }
-            Self::Terminated {
-                terminal_source_digest,
-                ..
-            } => sha256_ref(terminal_source_digest)?,
-            _ => {}
-        }
         let (Self::Removed {
             replacement,
             inventory_digest,

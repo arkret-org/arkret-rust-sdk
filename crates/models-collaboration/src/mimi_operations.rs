@@ -384,17 +384,6 @@ fn deserialize_mimi_bundles<'de, D: serde::Deserializer<'de>>(
     Ok(entries)
 }
 
-fn deserialize_mimi_resolutions<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> std::result::Result<Vec<arkret_models_identity::AuthenticatedServiceResolution>, D::Error> {
-    let rows = Vec::deserialize(deserializer)?;
-    if rows.len() != 1 {
-        return Err(serde::de::Error::custom(
-            "MIMI service_resolutions requires one entry",
-        ));
-    }
-    Ok(rows)
-}
 
 impl MimiSubmitMessageRequestBody {
     /// Verify all bindings which depend only on the signed original and the two Stations.
@@ -485,33 +474,33 @@ impl MimiSubmitMessageRequestBody {
                         entry,
                         &device.account_id,
                         &device.device_id,
-                        &self.service_resolutions,
+                        &self.producer_service_resolution,
                     )?;
                 } else {
                     evidence.validate_binding(
                         &device.account_id,
                         &device.device_id,
-                        &self.service_resolutions,
+                        &self.producer_service_resolution,
                     )?;
                 }
             }
         }
-        if self.service_resolutions.iter().any(|r| {
+        if self.producer_service_resolution.iter().any(|r| {
             r.service_kind != "station"
                 || &r.service_id != source
                 || arkret_wire::project_did_to_core_id(&r.normalized_did_document.id)
                     .as_ref()
                     .ok()
                     != Some(source)
-        }) || self.producer_device_evidence.is_some() == self.service_resolutions.is_empty()
+        }) || self.producer_device_evidence.is_some() == self.producer_service_resolution.is_none()
         {
             return Err(invalid(
                 "MIMI forwarding evidence differs from the authenticated Station pair",
             ));
         }
-        arkret_models_kernel::authority_commit::validate_resolution_order(
+        arkret_models_kernel::authority_commit::validate_producer_resolution(
             self.producer_device_evidence.as_ref(),
-            &self.service_resolutions,
+            &self.producer_service_resolution,
         )?;
         let slot = event
             .payload

@@ -1,5 +1,5 @@
 //! These operations never install authority or advance local pins.
-use arkret_signatures::reconfirmation::{verify_exchange, verify_response_binding};
+use arkret_signatures::reconfirmation::{candidate_pop_digest, verify_exchange, verify_response_binding};
 use arkret_wire::{
     EndpointReconfirmationExchangeRequestBody as Exchange,
     EndpointReconfirmationRegisterRequestBody as Register,
@@ -38,12 +38,13 @@ impl Client {
             )
             .await?;
         verify_response_binding(&response, arkret_canonical::Timestamp::now())?;
+        let digest = candidate_pop_digest(&response.candidate)?;
         if request.account_id != response.candidate.account_id
             || request.endpoint_subject != response.candidate.endpoint_subject
             || request
                 .candidate_digest
                 .as_ref()
-                .is_some_and(|d| d != &response.candidate_digest)
+                .is_some_and(|d| d != &digest)
             || (request.candidate_pop_signature.is_some()
                 && request.candidate_pop_signature != response.candidate_pop_signature)
         {

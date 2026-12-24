@@ -190,7 +190,7 @@ fn submit_request_round_trips_in_schema_property_order() {
 fn resolution_dictionary_must_be_omitted_instead_of_empty_or_null() {
     for supplied in [Value::Null, json!([]), json!([{}, {}, {}])] {
         let mut request = submit_body_value();
-        request["service_resolutions"] = supplied;
+        request["producer_service_resolution"] = supplied;
         assert!(serde_json::from_value::<MimiSubmitMessageRequestBody>(request).is_err());
     }
 }

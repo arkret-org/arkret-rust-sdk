@@ -506,7 +506,6 @@ pub struct AccountDevicePairResponseBody {
 pub fn validate_pairing_key(key: &PublicKey) -> Result<()> {
     if key.kty.as_str() != "OKP"
         || key.algorithm.as_str() != "Ed25519"
-        || key.key_digest.is_some()
         || arkret_canonical::base64url_decode(key.key.as_str())?.len() != 32
     {
         return Err(WireError::Protocol("invalid device pairing key".into()));

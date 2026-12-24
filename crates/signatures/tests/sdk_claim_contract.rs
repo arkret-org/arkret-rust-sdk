@@ -1,4 +1,5 @@
-use arkret_schema::sdk_conformance::{
+mod sdk_conformance;
+use sdk_conformance::{
     SdkConformanceClaim, SdkConformanceClaimError, SdkConformanceContract,
 };
 use arkret_signatures::{PublicKeyMaterial, verify_detached_ed25519_signature};
@@ -29,8 +30,8 @@ fn contract() -> SdkConformanceContract {
 }
 
 fn verify_claim_signature(
-    _: &arkret_schema::sdk_conformance::SdkClaimIssuer,
-    proof: &arkret_schema::sdk_conformance::SdkConformanceProof,
+    _: &sdk_conformance::SdkClaimIssuer,
+    proof: &sdk_conformance::SdkConformanceProof,
     signing_bytes: &[u8],
 ) -> bool {
     let Some(multibase) = proof
@@ -53,7 +54,7 @@ fn verify_claim_signature(
 #[test]
 fn published_claim_fixture_uses_real_signature_and_distinct_negative_failures() {
     let fixture: Value = serde_json::from_slice(
-        &std::fs::read(artifacts_root().join("fixtures/sdk-conformance-claim-fixture.json"))
+        &std::fs::read(artifacts_root().join("../../../tools/data/sdk-conformance-claim-fixture.json"))
             .unwrap(),
     )
     .unwrap();

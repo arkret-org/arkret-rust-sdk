@@ -97,7 +97,7 @@ fn agent_key_actual_event_state_serde_share_the_terminal() {
     let public_key = json!({"kty":"OKP","verification_method":method,"algorithm":"Ed25519","key":arkret_canonical::base64url_encode(key_bytes)});
     let authorize = json!({
         "agent_id":"ak:did_core:web:agent.example","key_id":"runtime-key",
-        "verification_method":method,"public_key":public_key,
+        "public_key":public_key,
         "accountable_principal_id":"ak:did_core:web:controller.example",
         "agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":realm_id}]},
         "audience":["station.example"],"issued_at":"2026-11-12T00:00:00.000Z",
@@ -110,13 +110,12 @@ fn agent_key_actual_event_state_serde_share_the_terminal() {
     for literal in [
         "runtime-key".to_owned(),
         "a".repeat(256),
-        format!("did:web:{}#k", "é".repeat(246)),
+        format!("did:web:{}#k", "a".repeat(246)),
     ] {
         let mut body = authorize.clone();
         body["key_id"] = json!(literal);
         let parsed: AgentKeyAuthorizePayload = serde_json::from_value(body).unwrap();
         assert_eq!(parsed.key_id.as_str(), literal);
-        assert_eq!(parsed.verification_method.as_str(), method);
         assert_eq!(parsed.public_key.verification_method.as_str(), method);
         let mut body = revoke.clone();
         body["key_id"] = json!(literal);
@@ -132,7 +131,7 @@ fn agent_key_actual_event_state_serde_share_the_terminal() {
         json!(""),
         json!("ak:key:example"),
         json!("a".repeat(257)),
-        json!(format!("did:web:{}#k", "é".repeat(247))),
+        json!(format!("did:web:{}#k", "a".repeat(247))),
         json!(" "),
         json!("runtime\n"),
         json!("did:web:example#key\n"),

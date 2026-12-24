@@ -2,7 +2,7 @@
 // Generator: tools/generate-http-operation-metadata.py
 // Input: registry/contract-registry.json
 // Input: openapi/arkret-service-api.openapi.yaml
-// Entries: operations=194, response_shapes=32, default_responses=2, idempotency_carriers=35
+// Entries: operations=194, response_shapes=31, default_responses=2, idempotency_carriers=35
 
 // Used by:
 // - ak.self.recovery_session.proof.command.submit.v1
@@ -532,33 +532,6 @@ const RESPONSES_200_8DEF52D67D07: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
-// - ak.open.principal.resolution.resource.get.v1
-const RESPONSES_200_98EDC4EB938E: &[HttpResponseDescriptor] = &[
-    HttpResponseDescriptor {
-        status: 200,
-        problem_body: false,
-        headers: &["Cache-Control"],
-        required_headers: &[],
-    },
-    problem(400),
-    problem(404),
-    problem(422),
-    HttpResponseDescriptor {
-        status: 429,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &["Retry-After"],
-    },
-    problem(500),
-    HttpResponseDescriptor {
-        status: 503,
-        problem_body: true,
-        headers: &["Retry-After"],
-        required_headers: &[],
-    },
-];
-
-// Used by:
 // - ak.self.account.current_principal.resource.get.v1
 const RESPONSES_200_A010FAE2242A: &[HttpResponseDescriptor] = &[
     ok_empty(200),
@@ -801,6 +774,7 @@ const RESPONSES_200_ECD827133A88: &[HttpResponseDescriptor] = &[
 ];
 
 // Used by:
+// - ak.open.principal.resolution.resource.get.v1
 // - ak.open.service.resolution.resource.get.v1
 const RESPONSES_200_FCE7D0D43F57: &[HttpResponseDescriptor] = &[
     HttpResponseDescriptor {
@@ -1045,7 +1019,7 @@ impl ServiceOperationId {
             Self::OpenInviteLocatorReadResolveV1 => RESPONSES_200_B1EAA19D1EDE,
             Self::OpenMimiIdentifierReadLookupV1 => RESPONSES_200_FE702134D355,
             Self::OpenMimiProviderDirectoryResourceGetV1 => RESPONSES_200_C6EEB346248E,
-            Self::OpenPrincipalResolutionResourceGetV1 => RESPONSES_200_98EDC4EB938E,
+            Self::OpenPrincipalResolutionResourceGetV1 => RESPONSES_200_FCE7D0D43F57,
             Self::OpenRealmAuthorityBundleReadResolveV1 => RESPONSES_200_2AD324AA1E8D,
             Self::OpenServiceResolutionResourceGetV1 => RESPONSES_200_FCE7D0D43F57,
             Self::PeerAccountStatusCommandSubmitV1 => RESPONSES_200_FE702134D355,

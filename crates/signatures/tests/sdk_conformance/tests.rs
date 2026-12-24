@@ -170,13 +170,13 @@ fn mismatched_build_inventory_digest_is_rejected() {
 }
 
 #[test]
-fn fixture_schema_cases_match_the_published_schema() {
+fn fixture_schema_cases_match_the_release_schema() {
     let artifacts =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../arkret/spec/v1/artifacts");
-    let path = artifacts.join("fixtures/sdk-conformance-claim-fixture.json");
+    let path = artifacts.join("../../../tools/data/sdk-conformance-claim-fixture.json");
     let fixture: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     let schema: Value = serde_json::from_slice(
-        &std::fs::read(artifacts.join("schemas/sdk-conformance-claim.schema.json")).unwrap(),
+        &std::fs::read(artifacts.join("../../../tools/data/sdk-conformance-claim.schema.json")).unwrap(),
     )
     .unwrap();
     let mut registry = arkret_schema_conformance::ProtocolSchemaRegistry::new();
@@ -254,7 +254,7 @@ fn formal_contract_digest_and_vector_evidence_are_generated_from_artifacts() {
     let contract_value = &profiles["sdk_conformance_contract"];
     let contract = SdkConformanceContract::from_value(contract_value, active).unwrap();
     let claims: Value = serde_json::from_slice(
-        &std::fs::read(artifacts.join("fixtures/sdk-conformance-claim-fixture.json")).unwrap(),
+        &std::fs::read(artifacts.join("../../../tools/data/sdk-conformance-claim-fixture.json")).unwrap(),
     )
     .unwrap();
     let bound_claim: SdkConformanceClaim = serde_json::from_value(

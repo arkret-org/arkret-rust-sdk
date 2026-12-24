@@ -161,11 +161,6 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
             ),
             signature_key_base64url: key(9).as_str().to_owned(),
         },
-        authorization_event_ref: EventId::from_digest(
-            arkret_canonical::DigestSuite::Sha256,
-            [9; 32],
-        ),
-        base_group_state_ref: base.event.event_id.clone(),
         expected_epoch: 1,
         inventory_digest: Hash::new(format!("sha256:{}", "77".repeat(32))).unwrap(),
     };
@@ -362,7 +357,6 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
         ..removal.commit
     };
     let mut cleanup_recovery = recovery;
-    cleanup_recovery.base_group_state_ref = view.event.event_id.clone();
     cleanup_recovery.expected_epoch = 2;
     set_payload(
         &mut cleanup,

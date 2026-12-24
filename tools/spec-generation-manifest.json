@@ -627,7 +627,6 @@
         "AgentActionRequestPayload",
         "AgentDeactivatePayload",
         "AgentKeyScope",
-        "AgentKeyAuthorizePayloadRuntimeAttestation",
         "AgentKeyAuthorizePayload",
         "AgentKeyRevokePayload",
         "AgentPausePayload",
@@ -641,7 +640,6 @@
       "transitive_artifacts": [
         "schemas/agent-operations.schema.json",
         "schemas/applet-package.schema.json",
-        "schemas/content-encryption.schema.json",
         "schemas/endpoint-auth-bundle.schema.json"
       ]
     },
@@ -1319,23 +1317,6 @@
     {
       "generator": "closed-models",
       "outputs": [
-        "crates/schema/src/generated/sdk_conformance_contracts.rs"
-      ],
-      "owner": "arkret-schema",
-      "mode": "closed-schema-model",
-      "artifacts": [
-        "schemas/sdk-conformance-claim.schema.json"
-      ],
-      "provides": [
-        "SdkClaimIssuer"
-      ],
-      "transitive_artifacts": [
-        "schemas/common-ids.schema.json"
-      ]
-    },
-    {
-      "generator": "closed-models",
-      "outputs": [
         "crates/models-crypto/src/generated/authority_set_policy_contracts.rs"
       ],
       "owner": "arkret-models-crypto",
@@ -1661,6 +1642,7 @@
         "schemas/agent-authority-evidence.schema.json",
         "schemas/decimal-integers.schema.json",
         "schemas/endpoint-auth-bundle.schema.json",
+        "schemas/identity-resolution.schema.json",
         "schemas/string-profiles.schema.json"
       ]
     },
@@ -2124,12 +2106,10 @@
         "schemas/string-profiles.schema.json"
       ],
       "provides": [
-        "ActorProfileDefinition",
-        "PrivateProfileFields"
+        "ActorProfileDefinition"
       ],
       "transitive_artifacts": [
-        "schemas/common-ids.schema.json",
-        "schemas/private-profile-fields.schema.json"
+        "schemas/common-ids.schema.json"
       ]
     },
     {
@@ -2431,7 +2411,6 @@
         "schemas/decimal-integers.schema.json",
         "schemas/event-envelope.schema.json",
         "schemas/event-payload.schema.json",
-        "schemas/keypackage-operations.schema.json",
         "schemas/time.schema.json"
       ]
     },

@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: profiles/conformance-profiles.json
-// Entries: profile_ids=72
+// Entries: profile_ids=71
 
 use serde::{Deserialize, Serialize};
 
@@ -51,7 +51,6 @@ pub enum ProfileId {
     KanbanMvpV1,
     KemHybridXwingV1,
     KeyBackupMemoryHardV1,
-    KeyTransparencyV1,
     MediaServiceBindingArkretNativeV1,
     MediaServiceBindingLivekitV1,
     MediaServiceBindingV1,
@@ -165,7 +164,6 @@ impl ProfileId {
         Self::KanbanMvpV1,
         Self::KemHybridXwingV1,
         Self::KeyBackupMemoryHardV1,
-        Self::KeyTransparencyV1,
         Self::MediaServiceBindingArkretNativeV1,
         Self::MediaServiceBindingLivekitV1,
         Self::MediaServiceBindingV1,
@@ -250,7 +248,6 @@ impl ProfileId {
     pub const KANBAN_MVP_V1: &'static str = "ak.profile.kanban_mvp.v1";
     pub const KEM_HYBRID_XWING_V1: &'static str = "ak.profile.kem.hybrid_xwing.v1";
     pub const KEY_BACKUP_MEMORY_HARD_V1: &'static str = "ak.profile.key_backup.memory_hard.v1";
-    pub const KEY_TRANSPARENCY_V1: &'static str = "ak.profile.key_transparency.v1";
     pub const MEDIA_SERVICE_BINDING_ARKRET_NATIVE_V1: &'static str =
         "ak.profile.media_service_binding.arkret_native.v1";
     pub const MEDIA_SERVICE_BINDING_LIVEKIT_V1: &'static str =
@@ -332,7 +329,6 @@ impl ProfileId {
             Self::KanbanMvpV1 => Self::KANBAN_MVP_V1,
             Self::KemHybridXwingV1 => Self::KEM_HYBRID_XWING_V1,
             Self::KeyBackupMemoryHardV1 => Self::KEY_BACKUP_MEMORY_HARD_V1,
-            Self::KeyTransparencyV1 => Self::KEY_TRANSPARENCY_V1,
             Self::MediaServiceBindingArkretNativeV1 => Self::MEDIA_SERVICE_BINDING_ARKRET_NATIVE_V1,
             Self::MediaServiceBindingLivekitV1 => Self::MEDIA_SERVICE_BINDING_LIVEKIT_V1,
             Self::MediaServiceBindingV1 => Self::MEDIA_SERVICE_BINDING_V1,
@@ -411,7 +407,6 @@ impl ProfileId {
             Self::KanbanMvpV1 => ProfileRole::Client,
             Self::KemHybridXwingV1 => ProfileRole::Admin,
             Self::KeyBackupMemoryHardV1 => ProfileRole::Admin,
-            Self::KeyTransparencyV1 => ProfileRole::Directory,
             Self::MediaServiceBindingArkretNativeV1 => ProfileRole::Server,
             Self::MediaServiceBindingLivekitV1 => ProfileRole::Server,
             Self::MediaServiceBindingV1 => ProfileRole::Server,
@@ -497,7 +492,6 @@ impl ProfileId {
             Self::KANBAN_MVP_V1 => Some(Self::KanbanMvpV1),
             Self::KEM_HYBRID_XWING_V1 => Some(Self::KemHybridXwingV1),
             Self::KEY_BACKUP_MEMORY_HARD_V1 => Some(Self::KeyBackupMemoryHardV1),
-            Self::KEY_TRANSPARENCY_V1 => Some(Self::KeyTransparencyV1),
             Self::MEDIA_SERVICE_BINDING_ARKRET_NATIVE_V1 => {
                 Some(Self::MediaServiceBindingArkretNativeV1)
             }

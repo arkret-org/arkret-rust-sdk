@@ -304,7 +304,6 @@ pub fn verify_device_pairing_originals(
         algorithm: NonEmptyString::new("Ed25519").expect("constant"),
         device_id: device_id.clone(),
         key: signing_key.clone(),
-        key_digest: None,
     };
     verify_bound_target_key(&key, expected_account_id, proof)?;
     Ok(key)
@@ -356,10 +355,7 @@ fn validate_public_key(
     public_key: &PublicKey,
     expected_bytes: &[u8; 32],
 ) -> Result<(), DevicePairingProofError> {
-    if public_key.key_digest.is_some()
-        || public_key.kty.as_str() != "OKP"
-        || public_key.algorithm.as_str() != "Ed25519"
-    {
+    if public_key.kty.as_str() != "OKP" || public_key.algorithm.as_str() != "Ed25519" {
         return Err(DevicePairingProofError::UnsupportedKey);
     }
     let decoded = URL_SAFE_NO_PAD
@@ -397,7 +393,6 @@ mod tests {
                 URL_SAFE_NO_PAD.encode(signing_key.verifying_key().to_bytes()),
             )
             .unwrap(),
-            key_digest: None,
         };
         let challenge = ServerDevicePairingChallenge {
             client_nonce: DevicePairingNonce::new("AAAAAAAAAAAAAAAAAAAAAA").unwrap(),
@@ -419,9 +414,6 @@ mod tests {
     fn server_transcript_round_trip_and_tamper_rejection() {
         let (public_key, challenge, signing_key) = fixture();
         let (_, digest) = server_device_pairing_transcript(&public_key, &challenge).unwrap();
-        let mut echoed = public_key.clone();
-        echoed.key_digest = Some(digest.clone());
-        assert!(server_device_pairing_transcript(&echoed, &challenge).is_err());
         let metadata = serde_json::json!({"display_name":"duplicate"});
         assert!(serde_json::from_value::<DeviceMetadata>(metadata).is_err());
         let mut empty_metadata = challenge.clone();

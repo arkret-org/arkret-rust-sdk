@@ -137,10 +137,6 @@
       "schema": "event-payload.schema.json#/$defs/agent_key_scope"
     },
     {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentKeyAuthorizePayloadRuntimeAttestation",
-      "schema": "event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentKeyAuthorizePayload",
       "schema": "event-payload.schema.json#/$defs/agent_key_authorize_payload"
     },
@@ -610,10 +606,6 @@
     {
       "rust_type": "crates/push/src/generated/models_push_contracts.rs::PushGatewaySubmissionOutcome",
       "schema": "push-operations.schema.json#/$defs/push_gateway_submission_outcome"
-    },
-    {
-      "rust_type": "crates/schema/src/generated/sdk_conformance_contracts.rs::SdkClaimIssuer",
-      "schema": "sdk-conformance-claim.schema.json#/$defs/issuer"
     },
     {
       "rust_type": "crates/models-crypto/src/generated/authority_set_policy_contracts.rs::AuthoritySetPolicy",
@@ -2971,18 +2963,6 @@
       }
     },
     {
-      "rust_type": "crates/wire/src/extension_manifest.rs::RegistryContentRef",
-      "schema": "extension-manifest.schema.json#/$defs/registry_content_ref"
-    },
-    {
-      "rust_type": "crates/wire/src/extension_manifest.rs::ReducerContractRef",
-      "schema": "extension-manifest.schema.json#/$defs/reducer_contract_ref"
-    },
-    {
-      "rust_type": "crates/wire/src/extension_manifest.rs::ExtensionManifest",
-      "schema": "extension-manifest.schema.json"
-    },
-    {
       "rust_type": "crates/wire/src/primitives.rs::AccountId",
       "schema": "common-ids.schema.json#/$defs/account_id"
     },
@@ -3111,10 +3091,6 @@
     {
       "rust_type": "crates/models-identity/src/service_identity.rs::ServiceWebvhInceptionParameters",
       "schema": "service-operation-dtos.schema.json#/$defs/ServiceWebvhInceptionParameters"
-    },
-    {
-      "rust_type": "crates/schema/src/sdk_conformance.rs::SdkConformanceClaim",
-      "schema": "sdk-conformance-claim.schema.json"
     },
     {
       "rust_type": "crates/identity/src/binding_digest.rs::ResolverPolicySnapshot",
@@ -3456,10 +3432,6 @@
     {
       "rust_type": "crates/models-kernel/src/generated/mls_roster_authority_contracts.rs::MlsRosterRecoverySigningKey",
       "schema": "mls-roster-authority.schema.json#/$defs/roster_recovery_signing_key"
-    },
-    {
-      "rust_type": "crates/models-identity/src/generated/actor_profile_contracts.rs::PrivateProfileFields",
-      "schema": "private-profile-fields.schema.json"
     },
     {
       "rust_type": "crates/models-crypto/src/generated/security_transaction_contracts.rs::RecoveryUnit",
@@ -3844,10 +3816,6 @@
     {
       "rust_type": "crates/models-kernel/src/mls_roster_authority.rs::MlsRemovalTargetsReadResponseBody",
       "schema": "mls-roster-authority.schema.json#/$defs/mls_removal_targets_read_response_body"
-    },
-    {
-      "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeAttestation",
-      "schema": "agent-operations.schema.json#/$defs/runtime_attestation"
     },
     {
       "rust_type": "crates/wire/src/agent_runtime_key_claim.rs::AgentRuntimeClaimPublicKey",

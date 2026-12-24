@@ -136,9 +136,31 @@ fn mls_commit_payload_matches_registered_event_schema() {
         .unwrap();
     assert!(value.get("group_id").is_none());
     assert!(value.get("expected_prev_epoch").is_none());
-    assert_eq!(value["previous_epoch"], "0");
-    assert_eq!(value["next_epoch"], "1");
-    assert_eq!(value["covered_key_access_revision"], "0");
+    for field in [
+        "base_group_state_event_id",
+        "previous_epoch",
+        "next_epoch",
+        "covered_key_access_revision",
+    ] {
+        assert!(value.get(field).is_none());
+        let mut duplicated = value.clone();
+        duplicated[field] = value["governance_binding"][if field == "covered_key_access_revision" {
+            "key_access_revision"
+        } else {
+            field
+        }]
+        .clone();
+        assert!(serde_json::from_value::<MlsCommitPayload>(duplicated.clone()).is_err());
+        assert!(
+            event_payload_validator_catalog()
+                .unwrap()
+                .validate_payload(payload.event_kind(), &duplicated)
+                .is_err()
+        );
+    }
+    assert_eq!(value["governance_binding"]["previous_epoch"], "0");
+    assert_eq!(value["governance_binding"]["next_epoch"], "1");
+    assert_eq!(value["governance_binding"]["key_access_revision"], "0");
     assert_eq!(
         value["commit_base64url"],
         base64url::base64url_encode(commit_bytes)

@@ -31,8 +31,8 @@ individual profile claim.
 ## SDK claim contract
 
 The normative contract is `conformance-profiles.md` section 23 and its canonical
-`sdk_conformance_contract`. The public APIs are in
-`arkret_schema::sdk_conformance`:
+`sdk_conformance_contract`. The release checks run in
+`crates/signatures/tests/sdk_claim_contract.rs` with test-only helpers in `tests/sdk_conformance/`.
 
 1. Load `SdkConformanceContract::from_value` with the pinned contract and active
    vector IDs. Retain its canonical digest.

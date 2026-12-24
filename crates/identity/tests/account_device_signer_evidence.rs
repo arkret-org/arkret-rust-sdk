@@ -220,7 +220,7 @@ fn body_digest_for_event(event: &Event, bundles: &[EndpointAuthBundleEntry]) -> 
     };
     authority_forward_body_digest(&PeerAuthorityForwardEventRequestBody {
         endpoint_auth_bundles: bundles.to_vec(),
-        service_resolutions: vec![],
+        producer_service_resolution: None,
         branch: AuthorityForwardBranch::AuthorityForward,
         session_anchor_at: None,
         event_submission: arkret_wire::EventAdmissionSubmission::new(event.clone()),
@@ -299,7 +299,6 @@ fn evidence_for_bundle(
     edit(&mut attestation, &mut auth);
     ForwardAccountDeviceSignerEvidence {
         endpoint_liveness_attestation: sign_raw(attestation, &station.method, &station.signing_key),
-        service_resolution_index: 0,
         event_authorization: auth,
     }
 }
@@ -520,7 +519,7 @@ fn rejection(
 ) -> Option<ErrorCode> {
     let bundles = std::slice::from_ref(entry);
     verify_forwarded_account_device_producer(
-        (evidence, std::slice::from_ref(resolution), bundles),
+        (evidence, &Some(resolution.clone()), bundles),
         event,
         source,
         &destination(),
@@ -619,7 +618,7 @@ fn fresh_forwarded_evidence_admits_the_human_device_producer() {
     let (producer, recovered) = verify_forwarded_account_device_producer(
         (
             &evidence,
-            std::slice::from_ref(&station.service_resolution),
+            &Some(station.service_resolution.clone()),
             bundles,
         ),
         &event,
@@ -981,7 +980,7 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
         verify_forwarded_account_device_signer_fact(
             (
                 evidence,
-                std::slice::from_ref(&station.service_resolution),
+                &Some(station.service_resolution.clone()),
                 bundles,
             ),
             &event,
@@ -1044,7 +1043,7 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
     };
     let mut body = PeerAuthorityForwardEventRequestBody {
         endpoint_auth_bundles: vec![entry.clone()],
-        service_resolutions: vec![station.service_resolution.clone()],
+        producer_service_resolution: Some(station.service_resolution.clone()),
         branch: AuthorityForwardBranch::AuthorityForward,
         session_anchor_at: None,
         event_submission: arkret_wire::EventAdmissionSubmission::new(event.clone()),
@@ -1097,10 +1096,10 @@ fn five_originals_reuse_one_liveness_signature_and_forbid_permuted_event_authori
     let submissions = originals
         .clone()
         .map(arkret_wire::EventAdmissionSubmission::new);
-    let rows = std::slice::from_ref(&station.service_resolution);
+    let rows = &Some(station.service_resolution.clone());
     let body = serde_json::json!({
         "submission_kind":"authority_forward",
-        "service_resolutions":rows,
+        "producer_service_resolution":rows,
         "endpoint_auth_bundles":bundles,
         "direct_conversation_founding_forward":{"unit":{"unit_kind":"direct_conversation_founding","events":submissions}}
     });
@@ -1115,7 +1114,6 @@ fn five_originals_reuse_one_liveness_signature_and_forbid_permuted_event_authori
         auth.forward_body_digest = digest.clone();
         ForwardAccountDeviceSignerEvidence {
             endpoint_liveness_attestation: shared_liveness.clone(),
-            service_resolution_index: 0,
             event_authorization: auth,
         }
     });
@@ -1144,14 +1142,11 @@ fn five_originals_reuse_one_liveness_signature_and_forbid_permuted_event_authori
     let mut swapped = evidences.clone();
     swapped.swap(1, 2);
     assert!(verify(&swapped, &digest).is_err());
-    let mut wrong_index = evidences.clone();
-    wrong_index[4].service_resolution_index = 1;
-    assert!(verify(&wrong_index, &digest).is_err());
     let mut missing = body;
     missing
         .as_object_mut()
         .unwrap()
-        .remove("service_resolutions");
+        .remove("producer_service_resolution");
     assert!(
         verify(
             &evidences,

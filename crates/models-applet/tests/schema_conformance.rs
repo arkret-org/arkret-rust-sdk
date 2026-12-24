@@ -83,7 +83,7 @@ fn realm_bot_current_requires_both_status_gates() {
     let fixture = arkret_schema_conformance::spec_json_artifact(
         "fixtures/realm-actor-signature-kat-fixture.json",
     ).unwrap();
-    let mut current = fixture["cases"][1]["unsigned_projection"]["material"]["entries"][0]["current_state"]["value"].clone();
+    let mut current = fixture["cases"][1]["unsigned_projection"]["material"]["entry"]["current_state"]["value"].clone();
     serde_json::from_value::<arkret_models_applet::RealmActorStateValue>(current.clone()).unwrap();
     current.as_object_mut().unwrap().remove("governance_status");
     assert!(serde_json::from_value::<arkret_models_applet::RealmActorStateValue>(current).is_err());
