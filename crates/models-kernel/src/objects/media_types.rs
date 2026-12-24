@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Mirrors the wire enum `ak.realm.media_service.foci[].focus_kind`. The registry is
+/// Mirrors the wire enum `settings.media_service.foci[].focus_kind`. The registry is
 /// closed, so successful deserialization *is* the known-backend check: an
 /// unrecognized label fails to deserialize rather than surviving as a
 /// catch-all variant, and receivers MUST fail closed with

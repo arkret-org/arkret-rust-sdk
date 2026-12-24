@@ -61,7 +61,7 @@ fn absent() -> Value {
 
 fn active(revision: Value, tail_revision: Value) -> Value {
     json!({
-        "state": "active",
+        "state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]),
         "active_series_id": SERIES,
         "series_pointer_revision": revision,
         "series_tail_mutation_revision": tail_revision,
@@ -93,6 +93,7 @@ fn schema_and_dto_accept_only_the_secret_storage_pointer_branches() {
         parsed.active_series.secret_storage,
         BackupActiveSeriesPointer::Active {
             active_series_id: arkret_wire::BackupSeriesId::new(SERIES).unwrap(),
+            current_commit_id: arkret_wire::StreamCommitId::from_digest([41; 32]),
             series_pointer_revision: 3,
             series_tail_mutation_revision: 5,
         }
@@ -142,7 +143,15 @@ fn schema_and_dto_reject_every_other_backup_class_and_open_pointer() {
         ),
         (
             "active without version",
-            json!({"state": "active", "active_series_id": SERIES}),
+            json!({"state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]), "active_series_id": SERIES}),
+        ),
+        (
+            "missing exact pointer commit",
+            json!({"state":"active","active_series_id":SERIES,"series_pointer_revision":"1","series_tail_mutation_revision":"0"}),
+        ),
+        (
+            "absent has a pointer commit",
+            json!({"state":"absent","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32])}),
         ),
         ("active version zero", active(json!("0"), json!("0"))),
         ("active version negative", active(json!("-1"), json!("0"))),
@@ -152,7 +161,7 @@ fn schema_and_dto_reject_every_other_backup_class_and_open_pointer() {
         (
             "pointer names its class",
             json!({
-                "state": "active",
+                "state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]),
                 "active_series_id": SERIES,
                 "series_pointer_revision": "1",
                 "series_tail_mutation_revision": "0",

@@ -273,14 +273,14 @@ impl<'de> Deserialize<'de> for AgentSlug {
     }
 }
 
-/// Closed class used by native backup current selectors.
+/// Only secret storage has a mutable active series pointer.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "openapi",
-    salvo(schema(name = "arkret_wire.authority_commit.RealmActorBackupKind"))
+    salvo(schema(name = "arkret_wire.authority_commit.ActiveSeriesBackupKind"))
 )]
-pub enum RealmActorBackupKind {
+pub enum ActiveSeriesBackupKind {
     #[serde(rename = "secret_storage")]
     SecretStorage,
 }
@@ -536,7 +536,7 @@ pub enum CurrentSelector {
     KeyBackupActiveSeries {
         #[serde(deserialize_with = "deserialize_non_realm_actor_selector")]
         actor_id: ActorId,
-        backup_kind: RealmActorBackupKind,
+        backup_kind: ActiveSeriesBackupKind,
     },
     /// Per-Realm ActorProfile override binding
     /// (`current-state.schema.json#/$defs/current_actor_profile_realm_override`).
@@ -758,7 +758,7 @@ enum FlatCurrentSelector {
     KeyBackupActiveSeries {
         #[serde(deserialize_with = "deserialize_non_realm_actor_selector")]
         actor_id: ActorId,
-        backup_kind: RealmActorBackupKind,
+        backup_kind: ActiveSeriesBackupKind,
     },
     ActorProfileRealmOverride {
         actor_profile_id: ActorProfileId,

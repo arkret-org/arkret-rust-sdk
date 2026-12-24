@@ -126,7 +126,7 @@ impl IdentityReceipt {
         Ok(Hash::new(canonical::sha256_digest(&bytes))?)
     }
 
-    /// Canonical detached-JWS binding bytes defined by `identity-did.md`
+    /// Canonical domain-prefixed Ed25519 binding bytes defined by `identity-did.md`
     /// section 4.3.
     pub fn proof_binding_bytes(&self) -> Result<Vec<u8>> {
         identity_receipt_proof_binding_bytes(
@@ -256,7 +256,7 @@ mod tests {
         receipt.signature.payload_digest = Some(receipt.payload_digest().unwrap());
         receipt.validate_proof_binding().unwrap();
         let binding: Value =
-            serde_json::from_slice(&receipt.proof_binding_bytes().unwrap()).unwrap();
+            serde_json::from_slice(receipt.proof_binding_bytes().unwrap().strip_prefix(b"ak.identity_receipt_proof.v1\n").unwrap()).unwrap();
         assert_eq!(binding["context"], IDENTITY_RECEIPT_PROOF_BINDING_CONTEXT);
         assert_eq!(binding["registry_id"], receipt.registry_id.as_str());
         assert_eq!(binding["subject_did"], receipt.subject_did.as_str());

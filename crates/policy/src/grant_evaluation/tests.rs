@@ -663,8 +663,9 @@ fn validity_window_boundaries_follow_the_registered_tolerance() {
             instant,
         ))
     };
-    assert!(check(expires + skew));
-    assert!(!check(expires + skew + SignedDuration::from_millis(1)));
+    assert!(check(expires - SignedDuration::from_millis(1)));
+    assert!(!check(expires));
+    assert!(!check(expires + skew));
     let starts = [grant(
         2,
         &[CapabilityActionId::REALM_ADMIN],
@@ -726,15 +727,15 @@ fn signed_audit_horizon_stops_at_recurring_and_physical_boundaries() {
         capability_grant_temporal_horizon(&grants[0], now, now + SignedDuration::from_secs(60)),
         at("2026-09-21T09:00:12.123Z")
     );
-    let tolerated = at("2026-09-21T09:05:00Z");
+    let before_start = at("2026-09-21T00:59:00Z");
     grants[0].constraints.make_present()[0].expires_at = None;
     assert_eq!(
         capability_grant_temporal_horizon(
             &grants[0],
-            tolerated,
-            tolerated + SignedDuration::from_secs(60)
+            before_start,
+            before_start + SignedDuration::from_secs(60)
         ),
-        at("2026-09-21T09:05:30Z")
+        at("2026-09-21T00:59:30Z")
     );
 }
 
@@ -752,10 +753,10 @@ fn weekly_windows_match_local_days_hours_and_midnight_crossings() {
     assert!(recurrence_allows(&office, "2026-09-21T01:00:00Z"));
     assert!(!recurrence_allows(&office, "2026-09-21T09:30:00Z"));
     // Within the tolerance before the start and before the end.
-    assert!(recurrence_allows(&office, "2026-09-21T00:56:00Z"));
-    assert!(!recurrence_allows(&office, "2026-09-21T00:54:59Z"));
+    assert!(recurrence_allows(&office, "2026-09-21T00:59:30Z"));
+    assert!(!recurrence_allows(&office, "2026-09-21T00:59:29.999Z"));
     assert!(recurrence_allows(&office, "2026-09-21T08:59:00Z"));
-    assert!(!recurrence_allows(&office, "2026-09-21T09:05:00Z"));
+    assert!(!recurrence_allows(&office, "2026-09-21T09:00:00Z"));
     // Tuesday is not listed.
     assert!(!recurrence_allows(&office, "2026-09-22T01:00:00Z"));
 
@@ -839,13 +840,13 @@ fn self_service_windows_follow_their_own_action() {
         &grants,
         revise,
         "2026-09-21T12:00:00Z",
-        "2026-09-21T12:20:00Z"
+        "2026-09-21T12:14:59.999Z"
     ));
     assert!(!own(
         &grants,
         revise,
         "2026-09-21T12:00:00Z",
-        "2026-09-21T12:20:01Z"
+        "2026-09-21T12:15:00Z"
     ));
     // A window gated to another action is neutral.
     assert!(own(
@@ -1644,7 +1645,9 @@ fn typed_managed_child(
     let subject = ActorId::realm(
         arkret_wire::RealmActorId::new(
             parents[0].realm_id.clone().unwrap(),
-            "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
+            "ak:bot:AXrw54_r8iPVFSBGJhTZduzx5vRg62wu8bdDrUhCm9hR"
+                .parse()
+                .unwrap(),
         )
         .unwrap(),
     );
@@ -1713,7 +1716,9 @@ fn managed_source_contributions_cover_actions_resources_and_full_identity() {
             "ak:realm:AT2LoQ65P6bU2ZDxq9XbubTSMDrqzlK8EFJNmM_pxt62"
                 .parse()
                 .unwrap(),
-            "ak:did_core:webvh:zRealmBotFixture".parse().unwrap(),
+            "ak:bot:AXrw54_r8iPVFSBGJhTZduzx5vRg62wu8bdDrUhCm9hR"
+                .parse()
+                .unwrap(),
         )
         .unwrap(),
     ));

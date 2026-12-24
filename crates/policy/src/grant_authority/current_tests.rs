@@ -360,13 +360,13 @@ fn current_action_windows_preserve_registered_local_temporal_boundaries() {
             at(60) - skew - SignedDuration::from_millis(1),
             false,
         ),
-        (None, Some(60), at(60) + skew, true),
         (
             None,
             Some(60),
-            at(60) + skew + SignedDuration::from_millis(1),
-            false,
+            at(60) - SignedDuration::from_millis(1),
+            true,
         ),
+        (None, Some(60), at(60), false),
     ] {
         let source = grant(
             246,
@@ -435,7 +435,8 @@ fn current_local_tolerance_does_not_change_global_lifecycle_or_admission_geometr
     ));
     assert_eq!(window(&source, ACTION), (Some(at(60)), Some(at(90))));
     let unbounded = grant(248, actor("holder"), Vec::new());
-    assert!(!current_action_window_is_open(
+    // Start-only tolerance cannot underflow at the earliest timestamp.
+    assert!(current_action_window_is_open(
         &unbounded,
         ACTION,
         Timestamp::MIN,
@@ -474,8 +475,9 @@ fn delegated_current_candidates_keep_the_same_local_temporal_tolerance() {
     ]);
     let target = WireResourceSelector::realm(realm());
     for (time, expected) in [
-        (at(60) + skew, true),
-        (at(60) + skew + SignedDuration::from_millis(1), false),
+        (at(60) - SignedDuration::from_millis(1), true),
+        (at(60), false),
+        (at(60) + skew, false),
     ] {
         assert_eq!(
             current_sources(&child, ACTION, &target, &rows, time, root_current).is_ok(),

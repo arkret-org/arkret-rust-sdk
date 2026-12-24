@@ -23,10 +23,7 @@ pub struct ActorProfileCreatePayload {
 pub struct ActorProfileUpdatePayload {
     pub actor_profile_id: ActorProfileId,
     pub patch: Patch,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
-    )]
+    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expected_commit_id: Option<Option<arkret_wire::StreamCommitId>>,
 }

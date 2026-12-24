@@ -16,7 +16,7 @@ pub struct ContentRootContext {
     #[serde(rename = "genesis_event_id")]
     pub genesis_event_ref: arkret_wire::EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub epoch: u64,
     #[serde(rename = "group_state_event_id")]
     pub group_state_ref: arkret_wire::EventId,
@@ -47,8 +47,7 @@ pub enum ContentPurpose {
     EventBody,
 }
 
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/content_context/properties/encryption_algorithm`.
+/// Counterpart: `content-encryption.schema.json#/$defs/content_context/properties/encryption_algorithm`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ContentEncryptionAlgorithm {

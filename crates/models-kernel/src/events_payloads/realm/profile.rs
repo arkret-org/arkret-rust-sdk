@@ -41,7 +41,7 @@ impl RealmProfile {
     }
 }
 
-// `ak.realm.archive` and `ak.realm.tombstone` are the only Realm terminal/archive lifecycle
+// `ak.realm.lifecycle.set` and `ak.realm.tombstone` are the only Realm terminal/archive lifecycle
 // payloads in v1.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -1821,7 +1821,7 @@
         "authority-commit-operations.schema.json#/$defs/peer_submit_request_body"
       ],
       "exclusive_branch": 3,
-      "rationale": "Exact registered source unit branch forbids first-admission evidence, content backup sources, service resolutions and incompatible carriers."
+      "rationale": "Exact registered source unit branch forbids first-admission evidence, service resolutions and incompatible carriers."
     },
     {
       "rust_type": "crates/wire/src/authority_commit/reads.rs::AuthoritySubmitResponseBody",

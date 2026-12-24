@@ -86,11 +86,8 @@ pub struct HistoryGrant {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: arkret_canonical::Timestamp,
     pub entries: Vec<HistoryGrantEntry>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub sealed_list_titles_base64url: Option<String>,
 }
 
@@ -105,7 +102,7 @@ pub struct ContentRecoveryBinding {
     #[serde(rename = "base_group_state_event_id")]
     pub base_group_state_ref: arkret_wire::EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub expected_epoch: u64,
     pub inventory_digest: arkret_wire::Hash,
 }
@@ -130,11 +127,7 @@ pub struct ContentRecoveryCheckpoint {
     #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub restored_event_count: u64,
     pub inventory_blob_ref: arkret_wire::BlobRef,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub cleanup_blob_ref: Option<arkret_wire::BlobRef>,
     pub replacement: ContentEndpoint,
 }
@@ -157,11 +150,7 @@ pub struct ContentRecoveryPreparation {
     pub state: ContentRecoveryPreparationState,
     pub replacement: ContentEndpoint,
     pub pcr_cut: arkret_wire::CommittedEventRef,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub inventory_blob_ref: Option<arkret_wire::BlobRef>,
 }
 
@@ -175,11 +164,8 @@ pub struct HistoryRequest {
     pub history_cut: arkret_wire::CommittedEventRef,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: arkret_canonical::Timestamp,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub current_list_space_ids: Option<Vec<arkret_wire::SpaceId>>,
 }
 
@@ -231,13 +217,13 @@ pub enum ContentScopeRetirementProof {
         genesis_event_ref: arkret_wire::EventId,
         governance_station_id: arkret_wire::DidCoreId,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-        #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
         governance_generation: u64,
         scope_cut: arkret_wire::CommittedEventRef,
         #[serde(rename = "group_state_event_id")]
         group_state_ref: arkret_wire::EventId,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-        #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
         epoch: u64,
         nonce_base64url: String,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -257,13 +243,13 @@ pub enum ContentScopeRetirementProof {
         genesis_event_ref: arkret_wire::EventId,
         governance_station_id: arkret_wire::DidCoreId,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-        #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
         governance_generation: u64,
         scope_cut: arkret_wire::CommittedEventRef,
         #[serde(rename = "group_state_event_id")]
         group_state_ref: arkret_wire::EventId,
         #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-        #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
         epoch: u64,
         nonce_base64url: String,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -295,7 +281,7 @@ pub struct ContentRecoverySourceAttestation {
     #[serde(rename = "base_group_state_event_id")]
     pub base_group_state_ref: arkret_wire::EventId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub previous_epoch: u64,
     pub inventory_digest: arkret_wire::Hash,
     pub verification_method: arkret_wire::DidUrl,
@@ -320,9 +306,7 @@ pub struct ContentRecoveryScopeCleanupRequestBody {
     pub nonce_base64url: String,
 }
 
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization/properties/
-/// superseded_endpoints/items`.
+/// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_authorization/properties/superseded_endpoints/items`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -362,9 +346,7 @@ pub struct ContentRetiredScopeCleanup {
     pub retirement_proof: ContentScopeRetirementProof,
 }
 
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/0/properties/
-/// state`.
+/// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/0/properties/state`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ContentScopeCleanupPendingState {
@@ -372,8 +354,7 @@ pub enum ContentScopeCleanupPendingState {
     Pending,
 }
 
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/0`.
+/// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/0`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -392,7 +373,7 @@ pub struct ContentScopeRetirementDeliveryAttestation {
     pub recipient_service_id: arkret_wire::DidCoreId,
     pub governance_station_id: arkret_wire::DidCoreId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
+#[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub governance_generation: u64,
     pub nonce_base64url: String,
     pub delivery_challenge_base64url: String,
@@ -404,8 +385,7 @@ pub struct ContentScopeRetirementDeliveryAttestation {
     pub signature: crate::artifacts_keys::KeyOperationSignature,
 }
 
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/1`.
+/// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body/oneOf/1`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -417,18 +397,14 @@ pub struct ContentRecoveryScopeCleanupRetired {
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
+#[expect(clippy::large_enum_variant, reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy.")]
 #[serde(untagged)]
 pub enum ContentRecoveryScopeCleanupResponseBody {
     Pending(ContentRecoveryScopeCleanupPending),
     Retired(ContentRecoveryScopeCleanupRetired),
 }
 
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery/oneOf/1`.
+/// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery/oneOf/1`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -439,19 +415,14 @@ pub struct ContentRecoveryScopeCleanupSelfRetired {
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_delivery`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
+#[expect(clippy::large_enum_variant, reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy.")]
 #[serde(untagged)]
 pub enum ContentRecoveryScopeCleanupSelfDelivery {
     Pending(crate::content_history::ContentRecoveryScopeCleanupPending),
     Retired(ContentRecoveryScopeCleanupSelfRetired),
 }
 
-/// Counterpart:
-/// `content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/
-/// attestor_signing_key`.
+/// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/attestor_signing_key`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -467,10 +438,7 @@ pub struct ContentScopeRetirementSigningKey {
 #[serde(deny_unknown_fields)]
 pub struct ContentRecoveryScopeCleanupSelfResponseBody {
     pub delivery: ContentRecoveryScopeCleanupSelfDelivery,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub attestor_signing_key: Option<ContentScopeRetirementSigningKey>,
 }

@@ -5,8 +5,7 @@
 // Input: schemas/event-payload.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart:
-/// `event-payload.schema.json#/$defs/mimi_room_binding_payload/properties/binding_scope`.
+/// Counterpart: `event-payload.schema.json#/$defs/mimi_room_binding_payload/properties/binding_scope`.
 /// Counterpart for
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/mimi_room_binding_payload`.
 #[derive(Clone, Debug, Serialize, Deserialize)]

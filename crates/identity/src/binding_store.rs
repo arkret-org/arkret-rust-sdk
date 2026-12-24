@@ -5,7 +5,7 @@
 //!
 //! An [`AcceptedDidBinding`] is a [`VerifiedDidBinding`] **plus the pinned DID
 //! document it was accepted against**. Carrying the document is what makes
-//! `crate::verifier::verify_jws_with_binding` a zero-network operation: the
+//! `crate::verifier::verify_native_with_binding` a zero-network operation: the
 //! public key comes out of the stored document, not out of a resolver. The
 //! pairing is checked — [`AcceptedDidBinding::new`] and
 //! [`VerifiedDidBindingStore::accept`] both recompute the document's canonical

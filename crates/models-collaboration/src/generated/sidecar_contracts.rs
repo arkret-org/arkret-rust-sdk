@@ -89,8 +89,7 @@ pub struct SidecarMlsContext {
     pub current_controller_device_ready: bool,
 }
 
-/// Counterpart:
-/// `current-state.schema.json#/$defs/sidecar_exchange_controls_value/properties/assertions/items`.
+/// Counterpart: `current-state.schema.json#/$defs/sidecar_exchange_controls_value/properties/assertions/items`.
 /// One accepted encrypted control carrier, identified by the Event's only
 /// registered keyed-set write (`current-state.schema.json`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -141,11 +140,7 @@ pub struct SidecarExchangeProjection {
     pub realm_id: RealmId,
     pub controller_account_id: AccountId,
     pub exchange_id: String,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub source_track_ref: Option<SidecarSourceTrackRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -206,11 +201,7 @@ pub struct SidecarEventExchangeBinding {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SidecarExchangeRequestContext {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub source_track_ref: Option<SidecarSourceTrackRef>,
     pub source_hlc: Hlc,
     pub client_order_key: String,
@@ -223,8 +214,7 @@ pub struct SidecarExchangeRequestContext {
     pub source_event_id: Option<EventId>,
 }
 
-/// Counterpart:
-/// `agent-operations.schema.json#/$defs/sidecar_view/properties/effective_endpoints/items`.
+/// Counterpart: `agent-operations.schema.json#/$defs/sidecar_view/properties/effective_endpoints/items`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

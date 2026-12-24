@@ -35,11 +35,7 @@ pub struct SidecarBackupSeriesContextResponseBody {
     pub supersedes_digest: Option<arkret_wire::Hash>,
     pub recovery_policy_ref: crate::RecoveryPolicyRef,
     pub backup_hpke: crate::RecoveryKeyAgreementEntry,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub current_epoch_covered_backup: Option<SidecarCurrentEpochCoveredBackup>,
 }
 

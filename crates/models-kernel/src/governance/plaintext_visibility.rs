@@ -1,9 +1,8 @@
-use arkret_wire::{DidCoreId, PlaintextDataClassKind, Result, WireError};
+use arkret_wire::{DidCoreId, PlaintextDataClassKind};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 /// Exposure level at
-/// `event-payload.schema.json#/$defs/plaintext_visible_services_payload/properties/services/items/
+/// `event-payload.schema.json#/$defs/realm_settings/properties/plaintext_visible_services/items/
 /// properties/visibility`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -13,7 +12,7 @@ pub enum PlaintextServiceVisibility {
 }
 
 /// One declared plaintext-visible service
-/// (`plaintext_visible_services_payload` `services[]` item).
+/// (`realm_settings.plaintext_visible_services[]` item).
 ///
 /// The spec item is `additionalProperties:true`, so this struct does NOT use
 /// `deny_unknown_fields`; the required fields are strongly typed and any future

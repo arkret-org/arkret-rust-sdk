@@ -386,7 +386,7 @@ fn installation_receipt_binds_exact_handoff_and_gateway_signer() {
         .unwrap();
 
     let transcript: Value =
-        serde_json::from_slice(&receipt.proof_binding_bytes().unwrap()).unwrap();
+        serde_json::from_slice(receipt.proof_binding_bytes().unwrap().strip_prefix(b"ak.push_registration_installation_receipt_proof.v1\n").unwrap()).unwrap();
     assert_eq!(
         transcript["context"],
         arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1

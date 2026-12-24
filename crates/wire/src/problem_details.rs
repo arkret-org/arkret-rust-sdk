@@ -623,7 +623,16 @@ impl Problem {
     }
 
     pub fn with_extension(mut self, key: impl Into<String>, value: Value) -> Self {
-        self.extensions.insert(key.into(), value);
+        let key = key.into();
+        if key == "reason_code" {
+            let selector = value.as_str().and_then(crate::error_codes::problem_projection)
+                .filter(|(base, _, _)| base.as_str() == self.code())
+                .or_else(|| crate::error_codes::problem_projection(self.code()));
+            if let Some((_, _, class)) = selector {
+                self.recovery_class = class;
+            }
+        }
+        self.extensions.insert(key, value);
         self
     }
 
@@ -665,7 +674,7 @@ impl Problem {
     }
 
     fn with_extensions(mut self, extensions: BTreeMap<String, Value>) -> Self {
-        self.extensions.extend(extensions);
+        for (key, value) in extensions { self = self.with_extension(key, value); }
         self
     }
 

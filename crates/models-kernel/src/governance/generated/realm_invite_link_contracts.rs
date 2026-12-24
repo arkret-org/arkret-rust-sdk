@@ -76,11 +76,8 @@ pub struct RealmInviteLinkAcceptPayload {
     pub realm_invite_link_id: arkret_wire::RealmInviteLinkId,
     pub request_id: arkret_wire::RequestId,
     pub link_proof: RealmInviteLinkProof,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub gate_proofs: Option<Vec<crate::governance::membership_invite::JoinGateProof>>,
 }
 

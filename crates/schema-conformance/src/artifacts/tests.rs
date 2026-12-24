@@ -316,68 +316,31 @@ fn generated_error_codes_match_configured_registry() {
 }
 
 #[test]
-fn generated_error_code_context_statuses_match_configured_registry() {
+fn generated_http_status_is_fixed_by_base_code() {
     let registry = read_spec_json_artifact("registry/error-code-registry.json")
         .expect("configured error-code-registry must load");
     let entries = registry
         .get("codes")
         .and_then(Value::as_array)
         .expect("configured error-code-registry missing codes");
-    let mut contexts_seen = 0usize;
+    let mut checked = 0;
     for entry in entries {
         if entry.get("status").and_then(Value::as_str) != Some("active") {
             continue;
         }
-        let wire = entry
-            .get("code")
-            .and_then(Value::as_str)
-            .expect("registry code entry missing code");
+        let wire = entry["code"].as_str().expect("registry code");
         let code = ErrorCode::from_wire(wire)
             .unwrap_or_else(|| panic!("generated table missing error code {wire}"));
-        let expected = entry
-            .get("http_status_by_context")
-            .and_then(Value::as_object);
-        let generated = code.descriptor().http_status_by_context;
-        let Some(expected) = expected else {
-            assert!(
-                generated.is_empty(),
-                "{wire} carries context statuses the registry does not declare"
-            );
-            continue;
-        };
-        assert_eq!(
-            generated.len(),
-            expected.len(),
-            "{wire} context status count drifted from the registry"
-        );
-        for (context, status) in generated {
-            let declared = expected
-                .get(context.as_str())
-                .and_then(Value::as_u64)
-                .unwrap_or_else(|| panic!("{wire} registry missing context {context}"));
-            assert_eq!(u64::from(*status), declared, "{wire} context {context}");
-            assert_eq!(
-                code.http_status_in(*context),
-                *status,
-                "{wire} lookup disagrees with its descriptor for {context}"
-            );
-            contexts_seen += 1;
-        }
+        let status = entry["http_status"].as_u64().expect("registry HTTP status");
+        assert_eq!(u64::from(code.http_status()), status, "{wire}");
+        assert!(entry.get("http_status_by_context").is_none(), "{wire}");
+        assert!(code.descriptor().http_status_by_context.is_empty(), "{wire}");
         for context in ErrorStatusContext::ALL {
-            if expected.contains_key(context.as_str()) {
-                continue;
-            }
-            assert_eq!(
-                code.http_status_in(*context),
-                code.http_status(),
-                "{wire} must fall back to its default status for {context}"
-            );
+            assert_eq!(u64::from(code.http_status_in(*context)), status, "{wire}");
         }
+        checked += 1;
     }
-    assert!(
-        contexts_seen > 0,
-        "registry declares no context-specific statuses; generator coverage is untested"
-    );
+    assert_eq!(checked, generated_error_codes().len());
 }
 
 #[test]

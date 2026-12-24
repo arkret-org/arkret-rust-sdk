@@ -241,10 +241,7 @@ mod tests {
     #[test]
     fn concurrent_catalog_clones_compile_each_payload_validator_once() {
         let catalog = event_payload_validator_catalog_from_configured_spec_artifacts().unwrap();
-        let payload = Arc::new(json!({
-            "policy_revision": 1,
-            "federation_policy": "restricted"
-        }));
+        let payload = Arc::new(settings_update());
         let worker_count = 8;
         let barrier = Arc::new(Barrier::new(worker_count));
         let workers = (0..worker_count)
@@ -255,7 +252,7 @@ mod tests {
                 std::thread::spawn(move || {
                     barrier.wait();
                     catalog
-                        .validate_payload("ak.realm.policy_bundle", payload.as_ref())
+                        .validate_payload("ak.realm.settings.update", payload.as_ref())
                         .unwrap();
                 })
             })
@@ -608,45 +605,44 @@ mod tests {
         );
     }
 
-    #[test]
-    fn strong_catalog_accepts_read_receipt_policy_payload() {
-        let catalog = event_payload_validator_catalog_from_configured_spec_artifacts().unwrap();
-        assert_eq!(
-            catalog.rules["ak.scope.read_receipt_policy"].payload_schema_id,
-            format!(
-                "{schemaid_event_payload_v1}#/$defs/read_receipt_policy_payload",
-                schemaid_event_payload_v1 = SchemaId::EVENT_PAYLOAD_V1
-            )
-        );
-        catalog
-            .validate_payload(
-                "ak.scope.read_receipt_policy",
-                &json!({
-                    "disclosure": "required"
-                }),
-            )
-            .unwrap();
+    fn settings_update() -> Value {
+        json!({"expected_commit_id":null,"settings":{"join_rule":"invite","discoverability":{"discoverability":"invite_only"},"history_access":"since_join","schema_refs":["ak.schema.realm.v1"],"default_strand_id":null,
+    "preview_policy":{"preview_kind":"none","audiences":["invited"],"fields":["title"]},
+    "asset_privacy_policy":{"download_mode":"provider_proxy","direct_download_allowed":false,"client_digest_check_required":true},
+    "read_receipt_policy":{"disclosure":"disabled"},
+    "search_policy":{"enabled_profile_refs":[],"allowed_service_ids":[],"data_classes":[]},
+    "plaintext_visible_services":[],"media_service":null,"policy_components":{"policy_revision":1,"federation_policy":"closed"}}})
     }
 
     #[test]
-    fn realm_join_rule_and_discovery_each_close_their_own_whole_value() {
+    fn strong_catalog_accepts_read_receipt_policy_in_settings() {
         let catalog = event_payload_validator_catalog_from_configured_spec_artifacts().unwrap();
         assert_eq!(
-            catalog.rules["ak.realm.join_rule"].payload_schema_id,
+            catalog.rules["ak.realm.settings.update"].payload_schema_id,
             format!(
-                "{schemaid_event_payload_v1}#/$defs/realm_join_rule_payload",
-                schemaid_event_payload_v1 = SchemaId::EVENT_PAYLOAD_V1
+                "{}#/$defs/realm_settings_update_payload",
+                SchemaId::EVENT_PAYLOAD_V1
             )
         );
-        assert_eq!(
-            catalog.rules["ak.realm.discovery"].payload_schema_id,
-            format!(
-                "{schemaid_event_payload_v1}#/$defs/realm_discovery_payload",
-                schemaid_event_payload_v1 = SchemaId::EVENT_PAYLOAD_V1
-            )
+        let mut payload = settings_update();
+        payload["settings"]["read_receipt_policy"] = json!({"disclosure":"required"});
+        catalog
+            .validate_payload("ak.realm.settings.update", &payload)
+            .unwrap();
+        payload["settings"]["read_receipt_policy"]["unknown"] = json!(true);
+        assert!(
+            catalog
+                .validate_payload("ak.realm.settings.update", &payload)
+                .is_err()
         );
+    }
 
-        for value in [
+    #[test]
+    fn settings_close_join_rule_discoverability_and_revision() {
+        let catalog = event_payload_validator_catalog_from_configured_spec_artifacts().unwrap();
+        let validate =
+            |payload: &Value| catalog.validate_payload("ak.realm.settings.update", payload);
+        for join in [
             "public",
             "invite",
             "knock",
@@ -654,11 +650,11 @@ mod tests {
             "knock_restricted",
             "closed",
         ] {
-            catalog
-                .validate_payload("ak.realm.join_rule", &json!({"value": value}))
-                .unwrap();
+            let mut body = settings_update();
+            body["settings"]["join_rule"] = json!(join);
+            validate(&body).unwrap();
         }
-        for discoverability in [
+        for discovery in [
             "public",
             "listed",
             "restricted",
@@ -666,45 +662,33 @@ mod tests {
             "invite_only",
             "secret",
         ] {
-            catalog
-                .validate_payload(
-                    "ak.realm.discovery",
-                    &json!({"value": {"discoverability": discoverability}}),
-                )
-                .unwrap();
+            let mut body = settings_update();
+            body["settings"]["discoverability"] = json!({"discoverability":discovery});
+            validate(&body).unwrap();
         }
-
-        // The point of the dedicated defs: the wire shape itself now closes the
-        // value space, so enum closure no longer depends on the typed model
-        // downstream of the catalog.
-        for (kind, payload, why) in [
+        for (field, value) in [
+            ("join_rule", json!("open")),
+            ("discoverability", json!(1)),
+            ("discoverability", json!("listed")),
             (
-                "ak.realm.join_rule",
-                json!({"value": "open"}),
-                "join_rule value outside the closed enum",
+                "discoverability",
+                json!({"discoverability":"listed","unexpected":true}),
             ),
-            (
-                "ak.realm.discovery",
-                json!({"value": 1}),
-                "discovery value that is not the closed object",
-            ),
-            (
-                "ak.realm.discovery",
-                json!({"value": "listed"}),
-                "discovery bare string instead of {discoverability}",
-            ),
-            (
-                "ak.realm.discovery",
-                json!({"value": {"discoverability": "listed"}, "unexpected": true}),
-                "unknown sibling member",
-            ),
-            ("ak.realm.join_rule", json!({}), "missing value"),
+            ("unknown", json!(true)),
         ] {
-            assert!(
-                catalog.validate_payload(kind, &payload).is_err(),
-                "{kind} unexpectedly accepted {payload} ({why})"
-            );
+            let mut body = settings_update();
+            body["settings"][field] = value;
+            assert!(validate(&body).is_err(), "{field} accepted: {body}");
         }
+        let mut body = settings_update();
+        body["settings"]
+            .as_object_mut()
+            .unwrap()
+            .remove("join_rule");
+        assert!(validate(&body).is_err());
+        let mut body = settings_update();
+        body.as_object_mut().unwrap().remove("expected_commit_id");
+        assert!(validate(&body).is_err());
     }
 
     fn registration_anchored_device_authorize_payload() -> Value {

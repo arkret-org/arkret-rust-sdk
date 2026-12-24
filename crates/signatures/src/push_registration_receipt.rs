@@ -11,7 +11,7 @@ use crate::PublicKeyMaterial;
 /// The caller resolves `receipt.proof.verification_method` through the
 /// authenticated Gateway DID history effective at `receipt.stored_at` and
 /// supplies that exact Ed25519 key. This helper first validates every closed
-/// request/receipt/proof binding and only then checks the detached JWS. Keeping
+/// request/receipt/proof binding and only then checks the Ed25519 signature. Keeping
 /// that order prevents a valid signature from authenticating a receipt whose
 /// echoed request, source Station, destination Gateway, or proof metadata has
 /// drifted.
@@ -119,7 +119,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_binding_tampering_before_detached_jws_verification() {
+    fn rejects_binding_tampering_before_signature_verification() {
         let (request, mut receipt, source, destination, signing_key) = fixture();
         receipt.registration_id = PushRegistrationId::new("other_registration_0123456789").unwrap();
         let sig = receipt.proof.signature.as_mut().unwrap();

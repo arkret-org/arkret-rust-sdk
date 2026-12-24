@@ -159,7 +159,7 @@ pub struct StrandView {
     pub assigned_to_relations: arkret_canonical::OptionalField<Vec<ProjectionAssignedToRelation>>,
     /// Derived, never independent storage: `true` exactly when `strand_id`
     /// equals the parent Realm projection default_strand_id pointer written by
-    /// `ak.realm.default_strand.set`. A stale pointer never resolves to `true`
+    /// `ak.realm.settings.update`. A stale pointer never resolves to `true`
     /// because the reducer rejects `set_default_strand` against a
     /// non-existent Strand.
     pub is_default_strand: bool,

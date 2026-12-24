@@ -50,7 +50,7 @@ pub fn validate_token_ttl(now: Timestamp, expires_at: Timestamp) -> Result<()> {
 /// [`CallMediaTokenExchangeResponseBody`]. Callers MUST then pass the response through
 /// [`verify_call_media_token_outcome`], which anchors `participant_binding.issuer_kid`
 /// to the current
-/// `ak.realm.media_service.service_id` ([`MediaServiceAnchors`]), enforces the
+/// `settings.media_service.service_id` ([`MediaServiceAnchors`]), enforces the
 /// the remaining-time bound ([`validate_token_ttl`]), and checks the binding six-tuple against
 /// this request. Focus backend labels are rejected up front by
 /// [`MediaBackendKind`] deserialization: the registry is closed, so an
@@ -76,7 +76,7 @@ pub fn call_media_token_exchange(
 }
 
 /// Verified media-service routes anchored by the current epoch's core
-/// `ak.realm.media_service.service_id`, together with each route's current full
+/// `settings.media_service.service_id`, together with each route's current full
 /// DID and the ed25519 keys published by that exact DID version.
 ///
 /// Token issuer `kid`s MUST resolve to one of these DIDs, otherwise the client
@@ -489,7 +489,7 @@ fn verify_issuer_signature(
 /// Checks performed (all fail closed):
 /// - required fields present (`connect_url`, `backend_token`, `participant_id`,
 ///   `participant_binding.signature`, `issuer_kid`);
-/// - `participant_binding.issuer_kid` resolves to an anchored `ak.realm.media_service.service_id`
+/// - `participant_binding.issuer_kid` resolves to an anchored `settings.media_service.service_id`
 ///   otherwise `token_issuer_unauthorised`;
 /// - the binding's `(scope_ref, call_id, focus_id, actor_id, endpoint)` six-tuple matches the
 ///   request and `participant_id` matches the top-level one;

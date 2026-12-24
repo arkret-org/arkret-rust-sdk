@@ -8,7 +8,7 @@ fn protocol_now() -> Timestamp {
 }
 use std::collections::BTreeMap;
 
-use arkret_signatures::jws::sign_jws_ed25519;
+use arkret_signatures::sign_native_ed25519;
 use ed25519_dalek::SigningKey;
 use jiff::SignedDuration;
 
@@ -103,8 +103,8 @@ fn accepted(document: &W3cDidDocument) -> AcceptedDidBinding {
 #[test]
 fn verify_with_document_round_trips() {
     let canonical = br#"{"hello":"world"}"#;
-    let jws = sign_jws_ed25519(canonical, &signing_key()).expect("sign");
-    verify_jws_with_document(
+    let jws = sign_native_ed25519(&signing_key(), canonical);
+    verify_native_with_document(
         canonical,
         &jws,
         &verification_method(),
@@ -131,12 +131,11 @@ fn published_fixture_key_cannot_verify_a_claim_after_renaming_or_reencoding() {
     .unwrap();
     let signing_key = SigningKey::from_bytes(seed.as_slice().try_into().unwrap());
     let canonical = br#"{"claim":"accepted-only-after-verification"}"#;
-    let jws = sign_jws_ed25519(canonical, &signing_key).unwrap();
+    let jws = sign_native_ed25519(&signing_key, canonical);
     let raw_key = PublicKeyMaterial::Ed25519Raw {
         bytes: signing_key.verifying_key().to_bytes().to_vec(),
     };
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(&jws, canonical, &raw_key)
+    arkret_signatures::verify_ed25519_raw_transcript_signature(canonical, &jws, &raw_key)
         .expect("the published fixture signature is cryptographically valid");
 
     let method = DidUrl::new(format!("{}#live-key", did())).unwrap();
@@ -159,7 +158,7 @@ fn published_fixture_key_cannot_verify_a_claim_after_renaming_or_reencoding() {
                 serde_json::json!([method]),
             )]),
         };
-        let error = verify_jws_with_document(canonical, &jws, &method, &did(), &document)
+        let error = verify_native_with_document(canonical, &jws, &method, &did(), &document)
             .expect_err("published key must not authorize the claim");
         let BindingVerifyError::TestMaterial(FormalTestMaterialPolicyError::Denied(denial)) = error
         else {
@@ -171,7 +170,7 @@ fn published_fixture_key_cannot_verify_a_claim_after_renaming_or_reencoding() {
         );
         assert!(!denial.reserved_identifiers.any());
         assert!(matches!(
-            verify_jws_with_document(canonical, "malformed-jws", &method, &did(), &document),
+            verify_native_with_document(canonical, "malformed-jws", &method, &did(), &document),
             Err(BindingVerifyError::TestMaterial(
                 FormalTestMaterialPolicyError::Denied(_)
             ))
@@ -182,10 +181,10 @@ fn published_fixture_key_cannot_verify_a_claim_after_renaming_or_reencoding() {
 #[test]
 fn reserved_key_id_rejects_an_otherwise_valid_unlisted_claim_key() {
     let canonical = br#"{"claim":"ordinary-key"}"#;
-    let jws = sign_jws_ed25519(canonical, &signing_key()).unwrap();
+    let jws = sign_native_ed25519(&signing_key(), canonical);
     let method = DidUrl::new(format!("{}#claim-fixture", did())).unwrap();
     let document = document(method.as_str());
-    let error = verify_jws_with_document(canonical, &jws, &method, &did(), &document)
+    let error = verify_native_with_document(canonical, &jws, &method, &did(), &document)
         .expect_err("reserved key id must not authorize the claim");
     let BindingVerifyError::TestMaterial(FormalTestMaterialPolicyError::Denied(denial)) = error
     else {
@@ -292,9 +291,9 @@ fn normalized_assertion_relationship_preserves_membership_and_controller_checks(
 fn verify_with_document_accepts_a_relative_fragment_key_id() {
     // DID Documents commonly store `verificationMethod[].id` relative.
     let canonical = br#"{"hello":"world"}"#;
-    let jws = sign_jws_ed25519(canonical, &signing_key()).expect("sign");
+    let jws = sign_native_ed25519(&signing_key(), canonical);
     assert!(
-        verify_jws_with_document(
+        verify_native_with_document(
             canonical,
             &jws,
             &verification_method(),
@@ -303,7 +302,7 @@ fn verify_with_document_accepts_a_relative_fragment_key_id() {
         )
         .is_err()
     );
-    verify_jws_with_document(
+    verify_native_with_document(
         canonical,
         &jws,
         &verification_method(),
@@ -317,9 +316,9 @@ fn verify_with_document_accepts_a_relative_fragment_key_id() {
 fn verify_with_document_enforces_the_issuer_argument() {
     // The removed resolver-driven verifier took `issuer` and never used it.
     let canonical = br#"{"hello":"world"}"#;
-    let jws = sign_jws_ed25519(canonical, &signing_key()).expect("sign");
+    let jws = sign_native_ed25519(&signing_key(), canonical);
     let other = Did::new("did:webvh:z6mkfixture:other.example".to_owned()).expect("valid did");
-    let error = verify_jws_with_document(
+    let error = verify_native_with_document(
         canonical,
         &jws,
         &verification_method(),
@@ -336,10 +335,10 @@ fn verify_with_document_enforces_the_issuer_argument() {
 #[test]
 fn verify_with_document_rejects_a_document_for_another_did() {
     let canonical = br#"{"hello":"world"}"#;
-    let jws = sign_jws_ed25519(canonical, &signing_key()).expect("sign");
+    let jws = sign_native_ed25519(&signing_key(), canonical);
     let mut foreign = document(&format!("{}#key-1", did()));
     foreign.id = Did::new("did:webvh:z6mkfixture:other.example".to_owned()).expect("valid did");
-    let error = verify_jws_with_document(canonical, &jws, &verification_method(), &did(), &foreign)
+    let error = verify_native_with_document(canonical, &jws, &verification_method(), &did(), &foreign)
         .unwrap_err();
     assert!(matches!(
         error,
@@ -348,13 +347,13 @@ fn verify_with_document_rejects_a_document_for_another_did() {
 }
 
 #[test]
-fn verify_with_document_rejects_a_duplicate_protected_header_key() {
+fn verify_with_document_rejects_any_jose_wrapper() {
     // A protected header that repeats a member is not canonical JSON, so
     // the detached-JWS verifier refuses it before any signature check.
     let header = arkret_canonical::base64url_encode(br#"{"alg":"Ed25519","alg":"Ed25519"}"#);
     let signature = arkret_canonical::base64url_encode([1u8; 64]);
     let jws = format!("{header}..{signature}");
-    let error = verify_jws_with_document(
+    let error = verify_native_with_document(
         br#"{}"#,
         &jws,
         &verification_method(),
@@ -362,17 +361,13 @@ fn verify_with_document_rejects_a_duplicate_protected_header_key() {
         &document(&format!("{}#key-1", did())),
     )
     .expect_err("a duplicate protected-header key must be rejected");
-    let rendered = error.to_string();
-    assert!(
-        rendered.contains("duplicate key") || rendered.contains("canonical JSON"),
-        "got `{rendered}`"
-    );
+    assert!(matches!(error, BindingVerifyError::Proof { .. }));
 }
 
 #[test]
 fn verify_with_document_rejects_a_tampered_payload() {
-    let jws = sign_jws_ed25519(b"original", &signing_key()).expect("sign");
-    let error = verify_jws_with_document(
+    let jws = sign_native_ed25519(&signing_key(), b"original");
+    let error = verify_native_with_document(
         b"tampered",
         &jws,
         &verification_method(),
@@ -388,8 +383,8 @@ fn verify_with_binding_round_trips() {
     let document = document(&format!("{}#key-1", did()));
     let accepted = accepted(&document);
     let canonical = br#"{"hello":"world"}"#;
-    let jws = sign_jws_ed25519(canonical, &signing_key()).expect("sign");
-    verify_jws_with_binding(canonical, &jws, &verification_method(), &accepted).expect("verify");
+    let jws = sign_native_ed25519(&signing_key(), canonical);
+    verify_native_with_binding(canonical, &jws, &verification_method(), &accepted).expect("verify");
 }
 
 #[test]
@@ -397,9 +392,9 @@ fn verify_with_binding_refuses_a_deactivated_binding() {
     let document = document(&format!("{}#key-1", did()));
     let accepted = accepted(&document).with_binding_status(DidBindingStatus::Deactivated);
     let canonical = br#"{"hello":"world"}"#;
-    let jws = sign_jws_ed25519(canonical, &signing_key()).expect("sign");
+    let jws = sign_native_ed25519(&signing_key(), canonical);
     let error =
-        verify_jws_with_binding(canonical, &jws, &verification_method(), &accepted).unwrap_err();
+        verify_native_with_binding(canonical, &jws, &verification_method(), &accepted).unwrap_err();
     assert!(matches!(
         error,
         BindingVerifyError::BindingStatusNotUsable {
@@ -413,9 +408,9 @@ fn verify_with_binding_refuses_a_different_verification_method() {
     let document = document(&format!("{}#key-1", did()));
     let accepted = accepted(&document);
     let canonical = br#"{"hello":"world"}"#;
-    let jws = sign_jws_ed25519(canonical, &signing_key()).expect("sign");
+    let jws = sign_native_ed25519(&signing_key(), canonical);
     let other = DidUrl::new(format!("{}#key-2", did())).expect("valid did url");
-    let error = verify_jws_with_binding(canonical, &jws, &other, &accepted).unwrap_err();
+    let error = verify_native_with_binding(canonical, &jws, &other, &accepted).unwrap_err();
     assert!(matches!(
         error,
         BindingVerifyError::BindingVerificationMethodMismatch { .. }
@@ -427,8 +422,8 @@ fn verify_with_binding_serves_a_stale_binding_without_a_resolver() {
     let document = document(&format!("{}#key-1", did()));
     let accepted = accepted(&document).with_binding_status(DidBindingStatus::Stale);
     let canonical = br#"{"hello":"world"}"#;
-    let jws = sign_jws_ed25519(canonical, &signing_key()).expect("sign");
-    verify_jws_with_binding(canonical, &jws, &verification_method(), &accepted)
+    let jws = sign_native_ed25519(&signing_key(), canonical);
+    verify_native_with_binding(canonical, &jws, &verification_method(), &accepted)
         .expect("stale bindings still verify ordinary signatures");
 }
 
@@ -657,7 +652,7 @@ mod event_proof {
     #[test]
     fn signature_must_cover_the_binding_object_not_the_envelope() {
         // The single most important reason this cannot route through
-        // `verify_jws_with_binding`: that path verifies the JWS over the
+        // `verify_native_with_binding`: that path verifies the JWS over the
         // bytes it is handed, and the Event profile signs a different
         // transcript.
         let document = document(&format!("{}#key-1", did()));
@@ -987,11 +982,10 @@ fn request() -> BindingResolveRequest {
 fn authority_rejects_published_key_before_accepting_a_new_binding() {
     let fixture_key = published_fixture_signing_key();
     let claim = br#"{"claim":"valid-published-key"}"#;
-    let jws = sign_jws_ed25519(claim, &fixture_key).unwrap();
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(
-            &jws,
+    let jws = sign_native_ed25519(&fixture_key, claim);
+    arkret_signatures::verify_ed25519_raw_transcript_signature(
             claim,
+            &jws,
             &PublicKeyMaterial::Ed25519Raw {
                 bytes: fixture_key.verifying_key().as_bytes().to_vec(),
             },

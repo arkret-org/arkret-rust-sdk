@@ -76,7 +76,7 @@ fn home_request_signature_cannot_move_between_requests() {
     );
 }
 
-/// Verify the single detached JWS using an independently authorized controller
+/// Verify the single Ed25519 signature using an independently authorized controller
 /// key. Admission additionally requires the current challenge, window, birth
 /// commitment and a single atomic consume by the verifier.
 pub fn verify_requested_scope_disclosure_proof(
@@ -378,7 +378,7 @@ mod tests {
         assert!(disclosure.validate_at(disclosure.expires_at).is_err());
         let mut future = disclosure.clone();
         future.proofs[0].created_at =
-            disclosure.issued_at + jiff::SignedDuration::from_millis(60_000);
+            disclosure.issued_at + jiff::SignedDuration::from_millis(30_000);
         future.validate_at(disclosure.issued_at).unwrap();
         future.proofs[0].created_at += jiff::SignedDuration::from_millis(1);
         assert!(future.validate_at(disclosure.issued_at).is_err());

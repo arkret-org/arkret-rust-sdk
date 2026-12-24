@@ -128,7 +128,7 @@ pub use verifier::{
     DidVerificationRelationship, public_key_material_from_binding,
     public_key_material_from_document, resolve_and_verify_binding,
     resolve_and_verify_binding_async, validate_verification_method_relationship,
-    verify_event_proof_with_binding, verify_jws_with_binding, verify_jws_with_document,
-    verify_jws_with_document_relationship, verify_native_with_document_relationship,
+    verify_event_proof_with_binding, verify_native_with_binding, verify_native_with_document,
+    verify_native_with_document_relationship,
 };
 

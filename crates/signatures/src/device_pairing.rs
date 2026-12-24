@@ -496,8 +496,8 @@ mod tests {
             device_metadata: None,
         };
         for (elapsed_ms, ok) in [
-            (-60001, false),
-            (-60000, true),
+            (-30001, false),
+            (-30000, true),
             (-1, true),
             (0, true),
             (299999, true),

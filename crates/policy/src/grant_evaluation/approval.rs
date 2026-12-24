@@ -430,7 +430,7 @@ pub(super) fn temporal_matches(
     if window_subkind && constraint.applies_to_actions.is_empty() {
         return Tri::Unknown;
     }
-    let (Some(earliest), Some(latest)) = (now.checked_sub(skew), now.checked_add(skew)) else {
+    let Some(latest) = now.checked_add(skew) else {
         return Tri::Unknown;
     };
     let mut result = Tri::Yes;
@@ -498,7 +498,7 @@ pub(super) fn temporal_matches(
         result = result.and(Tri::from_bool(latest >= not_before));
     }
     if let Some(expires_at) = constraint.expires_at {
-        result = result.and(Tri::from_bool(earliest <= expires_at));
+        result = result.and(Tri::from_bool(now < expires_at));
     }
     if let Some(recurrence) = constraint.recurrence.as_ref() {
         result = result.and(recurrence_matches(now, skew, recurrence));
@@ -539,9 +539,9 @@ pub(super) fn object_window_predicate(
         .then(|| Some(SignedDuration::from_millis(window_ms as i64)))
         .flatten()
         .and_then(|window| created_at.checked_add(window))
-        .zip(now.checked_sub(skew));
+        .zip(now.checked_add(skew));
     match deadline {
-        Some((deadline, earliest)) => Tri::from_bool(earliest <= deadline),
+        Some((deadline, latest)) => Tri::from_bool(created_at <= latest && now < deadline),
         None => Tri::Unknown,
     }
 }

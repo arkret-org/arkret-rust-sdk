@@ -51,10 +51,7 @@ pub struct RecoverySessionCreateRequestBody {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub expected_recovery_policy_ref: Option<RecoveryPolicyRef>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub recovery_proof: Option<InlineRecoveryProof>,
 }
 
@@ -125,8 +122,7 @@ pub struct TrustedRecoveryServiceProofBodyWithSignature {
     pub signature: Base64UrlString,
 }
 
-/// Counterpart:
-/// `recovery-session.schema.json#/$defs/device_quorum_proof/properties/signatures/items`.
+/// Counterpart: `recovery-session.schema.json#/$defs/device_quorum_proof/properties/signatures/items`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -137,8 +133,7 @@ pub struct DeviceQuorumSignature {
     pub signature: Base64UrlString,
 }
 
-/// Counterpart:
-/// `recovery-session.schema.json#/$defs/device_quorum_proof_body/properties/signatures/items`.
+/// Counterpart: `recovery-session.schema.json#/$defs/device_quorum_proof_body/properties/signatures/items`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

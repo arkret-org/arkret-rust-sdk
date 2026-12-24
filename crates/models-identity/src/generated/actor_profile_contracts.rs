@@ -17,10 +17,7 @@
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActorProfileDefinition {
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub principal_id: Option<DidCoreId>,
     pub actor_kind: ActorKind,
@@ -34,22 +31,13 @@ pub struct ActorProfileDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub avatar_blob_ref: Option<BlobRef>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub accountable_principal_ids: Option<Vec<DidCoreId>>,
     #[serde(with = "optional_profile_fields")]
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
+    #[serde(default, skip_serializing_if = "arkret_canonical::OptionalField::is_absent")]
     pub profile_fields: arkret_canonical::OptionalField<BTreeMap<String, Value>>,
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub actor_id: Option<ActorId>,
 }

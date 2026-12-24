@@ -155,7 +155,7 @@ impl Client {
             error,
             &input,
             0,
-        ) != Some(Recovery::Once("recover_erasure_read_grant_once"))
+        ) != Some(Recovery::Once("refresh_auth_and_retry"))
         {
             return Err(failure);
         }

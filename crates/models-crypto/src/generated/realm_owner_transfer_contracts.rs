@@ -15,9 +15,7 @@ pub struct RealmOwnerTransferPatch {
     pub controller_actor_id: ActorId,
 }
 
-/// Counterpart:
-/// `event-payload.schema.json#/$defs/realm_owner_transfer_acceptance_transcript/properties/
-/// payload_without_successor_acceptance`.
+/// Counterpart: `event-payload.schema.json#/$defs/realm_owner_transfer_acceptance_transcript/properties/payload_without_successor_acceptance`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -37,9 +35,7 @@ pub struct RealmOwnerTransferAcceptanceIntent {
     pub payload_without_successor_acceptance: RealmOwnerTransferUnsignedPayload,
 }
 
-/// Counterpart:
-/// `keys-operations.schema.json#/$defs/peer_keys_query_request_body/properties/
-/// owner_transfer_acceptance`.
+/// Counterpart: `keys-operations.schema.json#/$defs/peer_keys_query_request_body/properties/owner_transfer_acceptance`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

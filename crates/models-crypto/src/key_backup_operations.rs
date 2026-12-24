@@ -41,6 +41,8 @@ pub enum BackupActiveSeriesPointer {
     Absent {},
     Active {
         active_series_id: BackupSeriesId,
+        /// Commit of this exact pointer, independent of the PCR head.
+        current_commit_id: StreamCommitId,
         #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
         series_pointer_revision: u64,
         #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
@@ -119,7 +121,7 @@ mod active_series_state_tests {
     fn secret_storage_is_the_only_backup_class() {
         let absent = json!({"state": "absent"});
         let active = json!({
-            "state": "active",
+            "state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]),
             "active_series_id": "ak:backup_series:01964137-1000-7000-8000-000000000000",
             "series_pointer_revision": "1",
             "series_tail_mutation_revision": "0"
@@ -162,7 +164,7 @@ mod active_series_state_tests {
         assert!(parse(json!({"state": "absent"})).is_ok());
         assert!(
             parse(json!({
-                "state": "active",
+                "state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]),
                 "active_series_id": series,
                 "series_pointer_revision": "1",
                 "series_tail_mutation_revision": "0"
@@ -173,12 +175,12 @@ mod active_series_state_tests {
             json!({}),
             json!({"state": "unknown"}),
             json!({"state": "absent", "active_series_id": series}),
-            json!({"state": "active", "active_series_id": series}),
-            json!({"state": "active", "series_pointer_revision": "1", "series_tail_mutation_revision": "0"}),
-            json!({"state": "active", "active_series_id": series, "series_pointer_revision": "0", "series_tail_mutation_revision": "0"}),
-            json!({"state": "active", "active_series_id": series, "series_pointer_revision": 1, "series_tail_mutation_revision": 0}),
+            json!({"state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]), "active_series_id": series}),
+            json!({"state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]), "series_pointer_revision": "1", "series_tail_mutation_revision": "0"}),
+            json!({"state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]), "active_series_id": series, "series_pointer_revision": "0", "series_tail_mutation_revision": "0"}),
+            json!({"state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]), "active_series_id": series, "series_pointer_revision": 1, "series_tail_mutation_revision": 0}),
             json!({
-                "state": "active", "active_series_id": series, "series_pointer_revision": "1",
+                "state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]), "active_series_id": series, "series_pointer_revision": "1",
                 "series_tail_mutation_revision": "0",
                 "backup_kind": "secret_storage"
             }),
@@ -784,7 +786,10 @@ impl KeysBackupsDeleteChallenge {
             "created_at".to_owned(),
             serde_json::Value::String(arkret_canonical::format_timestamp_canonical(created_at)),
         );
-        let bytes = arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::KEY_BACKUP_DELETE_PROOF_V1, &serde_json::Value::Object(binding))?;
+        let bytes = arkret_wire::native_signing_bytes(
+            arkret_wire::ProofContextId::KEY_BACKUP_DELETE_PROOF_V1,
+            &serde_json::Value::Object(binding),
+        )?;
         Ok((payload_digest, bytes))
     }
 
@@ -826,24 +831,38 @@ pub enum KeysBackupsEraseRequestBody {
         request_id: RequestId,
         backup_id: BackupId,
         challenge_token: Base64UrlString,
-        #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
         reason: Option<AuditReasonText>,
         proof: crate::HighRiskAuthorityProof,
     },
     SupersededSeries {
         request_id: RequestId,
         superseded_series_id: BackupSeriesId,
-        #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+        )]
         reason: Option<AuditReasonText>,
     },
 }
 
 impl KeysBackupsEraseRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        if let Self::Package { challenge_token, proof, .. } = self {
+        if let Self::Package {
+            challenge_token,
+            proof,
+            ..
+        } = self
+        {
             if !(22..=128).contains(&challenge_token.as_str().len()) {
                 return Err(arkret_wire::WireError::Protocol(
-                    "backup erase challenge_token must contain 22 to 128 base64url characters".into(),
+                    "backup erase challenge_token must contain 22 to 128 base64url characters"
+                        .into(),
                 ));
             }
             proof.validate_shape()?;
@@ -858,7 +877,10 @@ fn erase_selector_is_exclusive() {
         "request_id":"ak:request:01964137-0000-7000-8000-000000000001",
         "superseded_series_id":"ak:backup_series:0196419b-0000-7000-8000-000000000002"
     });
-    serde_json::from_value::<KeysBackupsEraseRequestBody>(series.clone()).unwrap().validate().unwrap();
+    serde_json::from_value::<KeysBackupsEraseRequestBody>(series.clone())
+        .unwrap()
+        .validate()
+        .unwrap();
     for key in ["challenge_token", "proof", "backup_id", "reason"] {
         let mut mixed = series.clone();
         mixed[key] = serde_json::Value::Null;

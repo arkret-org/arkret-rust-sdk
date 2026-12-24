@@ -18,10 +18,7 @@
 pub struct AccountBlocklistValue {
     pub entries: Vec<AccountBlocklistEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
-    )]
+    #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp")]
     pub updated_at: Option<Timestamp>,
 }
 
@@ -47,27 +44,15 @@ pub struct CalendarEventFields {
     pub all_day: bool,
     pub status: CalendarStatus,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub recurrence: Option<CalendarRecurrence>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub location: Option<CalendarEventLocation>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub call_id: Option<CallId>,
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
+    #[serde(default, skip_serializing_if = "arkret_canonical::OptionalField::is_absent")]
     pub attendees: arkret_canonical::OptionalField<Vec<CalendarAttendee>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

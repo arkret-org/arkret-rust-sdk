@@ -510,7 +510,7 @@ mod tests {
             DidCoreId::new("ak:did_core:web:identity.example").unwrap(),
             DidCoreId::new("ak:did_core:web:station.example").unwrap(),
         ));
-        let raw = serde_json::json!({"member_actor_id":actor,"segment":"member_identity",
+        let raw = serde_json::json!({"expected_commit_id":null,"member_actor_id":actor,"segment":"member_identity",
             "replaces":[],"identity_payload":{"member_identity":sample_identity("Unverified")}});
         let value = serde_json::json!({"assertions":[{"tag_id":format!("{}:0",fake_event_ref("raw-current")),"value":raw}]});
         let parsed: MemberIdentityUpdatesValue = serde_json::from_value(value.clone()).unwrap();
@@ -539,7 +539,7 @@ mod tests {
             principal,
             DidCoreId::new("ak:did_core:web:second.example").unwrap(),
         ));
-        let raw = serde_json::json!({"member_actor_id":first,"segment":"member_identity","identity_payload":{"member_identity":sample_identity("Unverified")}});
+        let raw = serde_json::json!({"expected_commit_id":null,"member_actor_id":first,"segment":"member_identity","identity_payload":{"member_identity":sample_identity("Unverified")}});
         let assertion = serde_json::json!({"tag_id":format!("{}:0",fake_event_ref("selector-current")),"value":raw});
         let parsed: MemberIdentityUpdatesValue =
             serde_json::from_value(serde_json::json!({"assertions":[assertion]})).unwrap();

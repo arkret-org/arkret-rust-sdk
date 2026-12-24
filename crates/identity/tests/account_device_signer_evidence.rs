@@ -362,7 +362,7 @@ fn device_event_with_method(
     seed: [u8; 32],
 ) -> Event {
     let event = arkret_wire::test_support::raw_event_for_actor_at(
-        "ak.realm.policy_bundle",
+"ak.realm.settings.update",
         ScopeRef::Realm {
             realm_id: RealmId::from_event_id(&EventId::from_digest(
                 DigestSuite::Sha256,
@@ -370,10 +370,12 @@ fn device_event_with_method(
             )),
         },
         actor,
-        serde_json::to_value(
-            arkret_models_kernel::events_payloads::realm::RealmPolicyBundlePayload::new(1),
-        )
-        .unwrap(),
+serde_json::json!({"expected_commit_id":null,"settings":{"join_rule":"invite","discoverability":{"discoverability":"invite_only"},"history_access":"since_join","schema_refs":["ak.schema.realm.v1"],"default_strand_id":null,
+    "preview_policy":{"preview_kind":"none","audiences":["invited"],"fields":["title"]},
+    "asset_privacy_policy":{"download_mode":"provider_proxy","direct_download_allowed":false,"client_digest_check_required":true},
+    "read_receipt_policy":{"disclosure":"disabled"},
+    "search_policy":{"enabled_profile_refs":[],"allowed_service_ids":[],"data_classes":[]},
+    "plaintext_visible_services":[],"media_service":null,"policy_components":{"policy_revision":1,"federation_policy":"closed"}}}),
         created_at,
     )
     .unwrap();
@@ -415,7 +417,7 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
         scope_ref: ScopeRef::Realm { realm_id: realm },
         actor_id: ActorId::account(account(&a)),
         payload_without_successor_acceptance: RealmOwnerTransferUnsignedPayload {
-            expected_commit_id: Some(arkret_wire::StreamCommitId::from_digest([18;32])),
+            expected_commit_id: Some(arkret_wire::StreamCommitId::from_digest([18; 32])),
             patch: RealmOwnerTransferPatch {
                 controller_actor_id: ActorId::account(account(&c)),
             },
@@ -1074,7 +1076,6 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
     assert_ne!(replaced_digest, actual_body_digest);
     assert!(verify(&actual_evidence, &destination(), &replaced_digest).is_err());
 }
-
 
 // Exercise the cryptographic layer separately from the founding event reducer:
 // all 4 events reuse ONE signed 30s EndpointLivenessAttestation while each

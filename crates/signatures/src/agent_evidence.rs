@@ -367,7 +367,7 @@ mod tests {
                 serde_json::to_value(original_id).unwrap(),
                 record["account_status_record_id"]
             );
-            let record_proof_bytes = arkret_canonical::canonical_json_bytes(&serde_json::json!({
+            let record_proof_bytes = arkret_wire::native_signing_bytes("ak.account_status_record_proof.v1", &serde_json::json!({
                 "context":"ak.account_status_record_proof.v1",
                 "payload_digest":record["proof"]["payload_digest"],
                 "verification_method":record["proof"]["verification_method"],

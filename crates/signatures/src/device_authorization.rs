@@ -131,7 +131,7 @@ mod tests {
         assert!(admit(899, 0, None, None).is_ok());
         assert!(admit(900, 0, None, None).is_err());
         assert!(admit(-1, 0, None, None).is_err());
-        for (lead, ok) in [(60_000, true), (60_001, false)] {
+        for (lead, ok) in [(30_000, true), (30_001, false)] {
             let cut = now - SignedDuration::from_millis(lead);
             assert_eq!(
                 capability

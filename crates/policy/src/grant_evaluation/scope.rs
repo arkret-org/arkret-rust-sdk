@@ -366,11 +366,14 @@ pub fn capability_grant_temporal_horizon(
 ) -> Timestamp {
     let mut limit = horizon;
     let skew = temporal_skew();
-    let mut include = |boundary: Timestamp| {
+    let mut include = |boundary: Timestamp, start: bool| {
         for candidate in [
             Some(boundary),
-            boundary.checked_sub(skew),
-            boundary.checked_add(skew),
+            if start {
+                boundary.checked_sub(skew)
+            } else {
+                None
+            },
         ]
         .into_iter()
         .flatten()
@@ -388,11 +391,11 @@ pub fn capability_grant_temporal_horizon(
         if constraint.max_duration_ms.is_some() || constraint.max_session_duration_ms.is_some() {
             return at;
         }
-        for boundary in [constraint.not_before, constraint.expires_at]
-            .into_iter()
-            .flatten()
-        {
-            include(boundary);
+        if let Some(start) = constraint.not_before {
+            include(start, true);
+        }
+        if let Some(end) = constraint.expires_at {
+            include(end, false);
         }
         let Some(recurrence) = &constraint.recurrence else {
             continue;
@@ -435,14 +438,14 @@ pub fn capability_grant_temporal_horizon(
                     None => (Time::MIN, Time::MIN, next),
                     Some((start, end)) => (start, end, if start <= end { day } else { next }),
                 };
-                for boundary in [
-                    local_instant(&timezone, day, start),
-                    local_instant(&timezone, end_day, end),
+                for (boundary, is_start) in [
+                    (local_instant(&timezone, day, start), true),
+                    (local_instant(&timezone, end_day, end), false),
                 ] {
                     let Some(boundary) = boundary else {
                         return at;
                     };
-                    include(boundary);
+                    include(boundary, is_start);
                 }
             }
             day = next;

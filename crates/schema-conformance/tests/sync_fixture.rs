@@ -306,7 +306,7 @@ fn a_durable_checkpoint_never_outruns_the_installed_projection() {
         "both the ordering rule and the merge rule must stay covered"
     );
     for case in [
-        "sidecar_missing_tail_does_not_install_newer_current_or_checkpoint",
+        "sidecar_missing_tail_preserves_stream_checkpoint_and_advances_account_cursor",
         "sidecar_projection_transaction_failure_preserves_prior_cut",
     ] {
         assert!(

@@ -425,14 +425,14 @@ fn ensure_classifies_time_scope_and_proof_rejections() {
     // the verifier's own challenge lifetime and strict expiry.
     let last_live = challenge.expires_at - jiff::SignedDuration::from_millis(1);
     for (cut, offset_ms, accepted) in [
-        (challenge.created_at, -60_001, false),
-        (challenge.created_at, -60_000, true),
+        (challenge.created_at, -300_000, false),
+        (challenge.created_at, -299_999, true),
         (challenge.created_at, 0, true),
-        (last_live, -299_999, false),
+        (last_live, -299_999, true),
         (last_live, 0, true),
         (last_live, 1, true),
-        (last_live, 60_000, true),
-        (last_live, 60_001, false),
+        (last_live, 30_000, true),
+        (last_live, 30_001, false),
     ] {
         let mut request = base.clone();
         rebind_proof_time(

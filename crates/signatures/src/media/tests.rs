@@ -523,7 +523,7 @@ fn direct_media_focus_carriers_are_checked_before_signing_and_verification() {
         // Sign directly to prove the verifier rejects malformed profiles even
         // when the signature and all request/outcome coordinates match.
         let mut raw = ParticipantBinding::SCHEMA.as_bytes().to_vec();
-        raw.push(0);
+        raw.push(10);
         raw.extend(canonical_json_bytes(&fields).unwrap());
         outcome.participant_binding.signature =
             arkret_canonical::base64url_encode(key.sign(&raw).to_bytes());

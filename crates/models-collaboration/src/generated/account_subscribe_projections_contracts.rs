@@ -37,10 +37,7 @@ pub struct MemberRosterEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub subject_account_id: Option<AccountId>,
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
+    #[serde(default, skip_serializing_if = "arkret_canonical::OptionalField::is_absent")]
     pub identity_event_ids: arkret_canonical::OptionalField<Vec<EventId>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

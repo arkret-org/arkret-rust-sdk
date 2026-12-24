@@ -47,13 +47,6 @@
     },
     {
       "owners": [
-        "crates/models-kernel/src/generated/authority_commit_contracts.rs::ManagementPrivateHandoffManifest",
-        "crates/models-kernel/src/generated/authority_commit_contracts.rs::PrivateHandoffManifest"
-      ],
-      "reason": "The management handoff limits its nonce to 22–64 characters while the private handoff accepts 22–128. Both closed contracts bind the same five members and enforce different nonce limits before acceptance."
-    },
-    {
-      "owners": [
         "crates/models-applet/src/applet/configuration.rs::AppletConfigurationSignature",
         "crates/models-identity/src/member_identity.rs::MemberIdentityProof",
         "crates/models-kernel/src/governance/erasure.rs::ErasureReceiptProof",

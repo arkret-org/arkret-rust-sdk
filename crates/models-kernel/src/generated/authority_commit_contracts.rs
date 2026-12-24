@@ -15,8 +15,7 @@
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/account_device_historical_signer_fact`.
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/account_device_historical_signer_fact`.
 /// Immutable authorization source, with no target Commit coordinate.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -33,8 +32,7 @@ pub struct AccountDeviceHistoricalSignerFact {
     pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
 }
 
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/peer_stream_scan_response_body/oneOf/0`.
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/peer_stream_scan_response_body/oneOf/0`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerStreamScanResponseBody {
@@ -44,16 +42,11 @@ pub struct PeerStreamScanResponseBody {
     pub readable_floor: Option<arkret_wire::ReadableFloor>,
     pub truncated: bool,
     pub producer_signer_facts: Vec<HistoricalProducerSignerFact>,
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles"
-    )]
+    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "arkret_wire::deserialize_endpoint_auth_bundles")]
     pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
 }
 
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/realm_authority_handoff_request_body`.
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/realm_authority_handoff_request_body`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthorityRealmAuthorityHandoffRequestBody {
@@ -91,17 +84,14 @@ pub struct CommittedEventSubmission {
     pub join_grant: Option<Box<arkret_wire::MlsJoinKeypackageGrant>>,
 }
 
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/realm_device_historical_signer_fact/properties/
-/// kind`.
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/realm_device_historical_signer_fact/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmDeviceHistoricalSignerFactKind {
     #[serde(rename = "realm_device")]
     RealmDevice,
 }
 
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/realm_device_historical_signer_fact`.
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/realm_device_historical_signer_fact`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmDeviceHistoricalSignerFact {
@@ -123,17 +113,14 @@ pub struct RealmDeviceHistoricalSignerFact {
     pub ghost_binding: Option<arkret_wire::GhostBinding>,
 }
 
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/realm_control_historical_signer_fact/properties/
-/// kind`.
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/realm_control_historical_signer_fact/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RealmControlHistoricalSignerFactKind {
     #[serde(rename = "realm_control")]
     RealmControl,
 }
 
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/realm_control_historical_signer_fact`.
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/realm_control_historical_signer_fact`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmControlHistoricalSignerFact {
@@ -147,9 +134,7 @@ pub struct RealmControlHistoricalSignerFact {
     pub control_event_ref: arkret_wire::CommittedEventRef,
 }
 
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/agent_runtime_historical_signer_fact/properties/
-/// kind`.
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/agent_runtime_historical_signer_fact/properties/kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum AgentRuntimeHistoricalSignerFactKind {
@@ -157,8 +142,7 @@ pub enum AgentRuntimeHistoricalSignerFactKind {
     AgentRuntime,
 }
 
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/agent_runtime_historical_signer_fact`.
+/// Counterpart: `authority-commit-operations.schema.json#/$defs/agent_runtime_historical_signer_fact`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

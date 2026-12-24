@@ -654,7 +654,7 @@ impl PushRegistrationInstallationReceipt {
     }
 
     /// Validate every receipt/proof binding that does not require resolving the
-    /// Gateway verification method or checking its detached JWS bytes.
+    /// Gateway verification method or checking its Ed25519 signature bytes.
     pub fn validate_proof_binding(&self) -> WireResult<()> {
         self.proof.validate_production()?;
         let expected_digest = self.expected_payload_digest()?;

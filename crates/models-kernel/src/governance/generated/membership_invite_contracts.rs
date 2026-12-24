@@ -98,10 +98,7 @@ pub struct MembershipPayload {
     #[serde(rename = "member_actor_id")]
     pub member_id: ActorId,
     pub membership: MembershipPayloadState,
-    #[serde(
-        default,
-        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
-    )]
+    #[serde(default, skip_serializing_if = "arkret_canonical::OptionalField::is_absent")]
     pub gate_proofs: arkret_canonical::OptionalField<Vec<JoinGateProof>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

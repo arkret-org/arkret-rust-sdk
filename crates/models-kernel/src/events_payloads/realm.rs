@@ -95,18 +95,7 @@ pub struct RealmPreauthPolicy {
 /// Counterpart for
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_policy_bundle_payload`.
 ///
-/// Payload of `ak.realm.policy_bundle`: the payload **is** this flat closed
-/// object, not a `state_payload` wrapper. Every revision restates the complete
-/// enabled component set. The governance Station commits each replacement as
-/// one Realm-stream Event and projections use the latest committed revision.
-///
-/// The closed property set is exactly the Realm policy components that have
-/// **no** independent facet Event kind. Components that own their own kind and
-/// cell (`ak.realm.join_rule`, `ak.realm.history_access`,
-/// `ak.scope.read_receipt_policy`, `ak.realm.media_service`, …) are written by
-/// those events and reach the accepted policy projection through their own
-/// current state; echoing them here would create a second, drifting
-/// truth.
+/// The closed `settings.policy_components` object inside a single Realm settings update. Its revision changes only when a policy component changes.
 ///
 /// `policy_revision` is strictly monotonic: the governance Station rejects a
 /// rollback or a gap, so a later revision always supersedes an earlier one even

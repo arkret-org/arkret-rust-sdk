@@ -233,7 +233,7 @@ impl AgentRequestedScopeDisclosure {
         proof: &AgentRequestedScopeDisclosureProof,
     ) -> Result<Vec<u8>> {
         let payload_digest = self.payload_digest()?;
-        canonical::canonical_json_bytes(&serde_json::json!({
+        arkret_wire::native_signing_bytes(DomainSeparationId::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1, &serde_json::json!({
             "context": DomainSeparationId::AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1,
             "payload_digest": payload_digest,
             "agent_id": self.agent_id,

@@ -6,8 +6,7 @@
 // Input: schemas/common-ids.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart:
-/// `applet-authority-material.schema.json#/$defs/applet_authority_material_request_body`.
+/// Counterpart: `applet-authority-material.schema.json#/$defs/applet_authority_material_request_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -16,8 +15,7 @@ pub struct AppletAuthorityMaterialRequestBody {
     pub grant_ids: Vec<arkret_wire::GrantId>,
 }
 
-/// Counterpart:
-/// `applet-authority-material.schema.json#/$defs/applet_authority_material_response_body`.
+/// Counterpart: `applet-authority-material.schema.json#/$defs/applet_authority_material_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -30,10 +28,7 @@ pub struct AppletAuthorityMaterialResponseBody {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub grant_events: Vec<AppletCommittedEvent>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
-    #[serde(
-        deserialize_with = "deserialize_present_current_states",
-        serialize_with = "serialize_present_current_states"
-    )]
+    #[serde(deserialize_with = "deserialize_present_current_states", serialize_with = "serialize_present_current_states")]
     pub current_states: Vec<ExactCurrentStateReadResponseBody>,
     pub current_binding: AppletInstallationCurrentBinding,
 }

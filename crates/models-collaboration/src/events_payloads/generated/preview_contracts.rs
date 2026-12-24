@@ -3,8 +3,7 @@
 // Input: schemas/event-payload.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart:
-/// `event-payload.schema.json#/$defs/realm_settings/properties/preview_policy/properties/history`.
+/// Counterpart: `event-payload.schema.json#/$defs/realm_settings/properties/preview_policy/properties/history`.
 /// Counterpart for
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/preview_policy_payload`.
 #[derive(Clone, Debug, Serialize, Deserialize)]

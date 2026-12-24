@@ -46,11 +46,6 @@ impl SearchPolicy {
         require_unique("enabled_profile_refs", &self.enabled_profile_refs)?;
         require_unique("allowed_service_ids", &self.allowed_service_ids)?;
         require_unique("data_classes", &self.data_classes)?;
-        if self.data_classes.is_empty() {
-            return Err(WireError::Protocol(
-                "search_policy.data_classes must not be empty".to_owned(),
-            ));
-        }
         Ok(())
     }
 }

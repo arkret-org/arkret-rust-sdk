@@ -1,6 +1,6 @@
 //! Telling a real proof apart from a placeholder.
 //!
-//! Placeholder detached JWS values (`"eyJhbGciOiJFZDI1NTE5In0..c2lnbmF0dXJl"`,
+//! Placeholder Ed25519 signature values (`"eyJhbGciOiJFZDI1NTE5In0..c2lnbmF0dXJl"`,
 //! `"header..producer"`, `"test-detached-jws"`, ...) and real Ed25519
 //! signatures land in the same `ProducerEventProof` with the same field shape,
 //! so replacing either with the other passes: a test that only ever checked
@@ -42,7 +42,7 @@ impl ProofFidelity {
     }
 }
 
-/// A [`PayloadSigner`] that produces a wire-valid detached JWS with no key.
+/// A [`PayloadSigner`] that produces a wire-valid Ed25519 signature with no key.
 ///
 /// The signature segment is the payload digest, so the placeholder still
 /// changes when the covered bytes change — a fixture cannot accidentally pin a

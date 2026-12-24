@@ -21,11 +21,11 @@ use arkret_identity::binding_store::{
     VerifiedDidBindingStore,
 };
 use arkret_identity::verifier::{
-    BindingResolveRequest, resolve_and_verify_binding, verify_jws_with_binding,
-    verify_jws_with_document,
+    BindingResolveRequest, resolve_and_verify_binding, verify_native_with_binding,
+    verify_native_with_document,
 };
 use arkret_identity::{DidResolver, ResolvedDid, W3cDidDocument, document_canonical_digest};
-use arkret_signatures::jws::sign_jws_ed25519;
+use arkret_signatures::sign_native_ed25519;
 use arkret_wire::{Did, DidUrl, Hash, TrustDomainId};
 use ed25519_dalek::SigningKey;
 use jiff::SignedDuration;
@@ -205,13 +205,13 @@ fn ordinary_verification_never_calls_the_resolver() {
     let spy = spy();
     let now = Timestamp::now();
     let accepted = accepted_without_resolver(now);
-    let jws = sign_jws_ed25519(CANONICAL, &signing_key()).expect("sign");
+    let jws = sign_native_ed25519(&signing_key(), CANONICAL);
 
     let mut verified = 0usize;
     for _ in 0..5 {
-        verify_jws_with_binding(CANONICAL, &jws, &verification_method(), &accepted)
+        verify_native_with_binding(CANONICAL, &jws, &verification_method(), &accepted)
             .expect("binding verify");
-        verify_jws_with_document(
+        verify_native_with_document(
             CANONICAL,
             &jws,
             &verification_method(),
@@ -226,7 +226,7 @@ fn ordinary_verification_never_calls_the_resolver() {
     assert_eq!(
         spy.calls(),
         0,
-        "verify_jws_with_binding / verify_jws_with_document must never resolve"
+        "verify_native_with_binding / verify_native_with_document must never resolve"
     );
 }
 
@@ -345,10 +345,10 @@ fn one_authority_resolve_then_five_ordinary_verifications_add_no_resolver_calls(
     let accepted = resolve_and_verify_binding(&spy, &store, &request, now).expect("resolve");
     assert_eq!(spy.calls(), 1, "authority_network_call_count = 1");
 
-    let jws = sign_jws_ed25519(CANONICAL, &signing_key()).expect("sign");
+    let jws = sign_native_ed25519(&signing_key(), CANONICAL);
     let mut signature_verify_count = 0usize;
     for _ in 0..5 {
-        verify_jws_with_binding(CANONICAL, &jws, &verification_method(), &accepted)
+        verify_native_with_binding(CANONICAL, &jws, &verification_method(), &accepted)
             .expect("ordinary verify");
         signature_verify_count += 1;
     }
@@ -373,10 +373,10 @@ fn a_tampered_payload_still_fails_without_falling_back_to_the_resolver() {
     let accepted = resolve_and_verify_binding(&spy, &store, &request, now).expect("resolve");
     assert_eq!(spy.calls(), 1);
 
-    let jws = sign_jws_ed25519(CANONICAL, &signing_key()).expect("sign");
+    let jws = sign_native_ed25519(&signing_key(), CANONICAL);
     for _ in 0..3 {
         assert!(
-            verify_jws_with_binding(b"tampered", &jws, &verification_method(), &accepted).is_err(),
+            verify_native_with_binding(b"tampered", &jws, &verification_method(), &accepted).is_err(),
             "a bad signature must fail closed"
         );
     }
@@ -392,8 +392,8 @@ fn did_key_wrong_selector_and_substituted_material_never_install_a_binding() {
     let now = Timestamp::now();
     let store = InMemoryVerifiedDidBindingStore::default();
     let canonical_method = verification_method();
-    let signature = sign_jws_ed25519(CANONICAL, &signing_key()).unwrap();
-    verify_jws_with_document(
+    let signature = sign_native_ed25519(&signing_key(), CANONICAL);
+    verify_native_with_document(
         CANONICAL,
         &signature,
         &canonical_method,
@@ -402,7 +402,7 @@ fn did_key_wrong_selector_and_substituted_material_never_install_a_binding() {
     )
     .unwrap();
     let wrong = DidUrl::new(format!("{}#wrong", did())).unwrap();
-    assert!(verify_jws_with_document(CANONICAL, &signature, &wrong, &did(), &document()).is_err());
+    assert!(verify_native_with_document(CANONICAL, &signature, &wrong, &did(), &document()).is_err());
     let mut bad_request = request();
     bad_request.verification_method = Some(wrong);
     assert!(resolve_and_verify_binding(&FixtureResolver, &store, &bad_request, now).is_err());
@@ -426,9 +426,9 @@ fn did_key_wrong_selector_and_substituted_material_never_install_a_binding() {
     }
     let substituted = SubstitutedResolver.resolve_did_document(&did()).unwrap();
     let valid_for_substitute =
-        sign_jws_ed25519(CANONICAL, &SigningKey::from_bytes(&[18; 32])).unwrap();
+        sign_native_ed25519(&SigningKey::from_bytes(&[18; 32]), CANONICAL);
     assert!(
-        verify_jws_with_document(
+        verify_native_with_document(
             CANONICAL,
             &valid_for_substitute,
             &canonical_method,

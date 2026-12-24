@@ -25,7 +25,7 @@ pub struct ReactionCurrentEntry {
 #[derive(Clone, Debug, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MessageReactionsCurrentValue {
-    entries: Vec<ReactionCurrentEntry>,
+     entries: Vec<ReactionCurrentEntry>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/reaction_payload`.
@@ -44,8 +44,7 @@ pub struct ReactionPayload {
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/reaction_remove_payload`.
-/// Counterpart for
-/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/reaction_remove_payload`.
+/// Counterpart for `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/reaction_remove_payload`.
 #[derive(Clone, Debug, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReactionRemovePayload {

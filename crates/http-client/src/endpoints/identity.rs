@@ -41,7 +41,7 @@ impl Client {
     /// (`sync/server-trusted-results.md` §5.9).
     ///
     /// `accepted_service_id` is the `service_id` the caller already installed
-    /// from the Realm's accepted `ak.realm.media_service` cell. A route that
+    /// from the Realm's accepted `settings.media_service` cell. A route that
     /// does not match it is rejected here rather than adopted.
     pub async fn media_service_binding(
         &self,

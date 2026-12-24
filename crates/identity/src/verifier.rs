@@ -8,32 +8,32 @@
 //!
 //! | counter | grows with | who drives it |
 //! | --- | --- | --- |
-//! | `signature_verify_count` | every signed object ingested | [`verify_jws_with_document`] / [`verify_jws_with_binding`] / [`verify_event_proof_with_binding`] |
+//! | `signature_verify_count` | every signed object ingested | [`verify_native_with_document`] / [`verify_native_with_binding`] / [`verify_event_proof_with_binding`] |
 //! | `authority_network_call_count` | §4 trigger scenarios only | [`resolve_and_verify_binding`] |
 //!
 //! # Picking the right ordinary entry point
 //!
-//! | signed object | entry point | what the JWS covers |
+//! | signed object | entry point | what the signature covers |
 //! | --- | --- | --- |
 //! | Event [`ProducerEventProof`] | [`verify_event_proof_with_binding`] | the canonical **proof binding object** (`encoding.md` §6) |
-//! | anything else (auth data, receipts, handle claims) | [`verify_jws_with_binding`] | the canonical bytes you pass in |
+//! | anything else (auth data, receipts, handle claims) | [`verify_native_with_binding`] | the canonical bytes you pass in |
 //!
-//! Routing an Event proof through [`verify_jws_with_binding`] verifies the wrong
+//! Routing an Event proof through [`verify_native_with_binding`] verifies the wrong
 //! transcript *and* silently relaxes two protected-header checks — see
 //! [`verify_event_proof_with_binding`] for the comparison table.
 //!
 //! Verifying N signatures against one accepted binding costs **N** signature
 //! verifications and **0** resolver calls. That property is enforced at the type
-//! level here, not by convention: [`verify_jws_with_document`] and
-//! [`verify_jws_with_binding`] take no
+//! level here, not by convention: [`verify_native_with_document`] and
+//! [`verify_native_with_binding`] take no
 //! [`DidResolver`] parameter at all, so they physically
 //! cannot reach the network. `crates/identity/tests/binding_resolver_spy.rs`
 //! proves the same thing with a counting resolver.
 //!
 //! # Choosing a path
 //!
-//! Use the **ordinary path** ([`verify_jws_with_binding`], or
-//! [`verify_jws_with_document`] when the caller already pinned a historical
+//! Use the **ordinary path** ([`verify_native_with_binding`], or
+//! [`verify_native_with_document`] when the caller already pinned a historical
 //! document) when the signed object's key comes from an already-accepted
 //! authority commit, device authorization, agent signer evidence or a pinned
 //! historical binding. §3 lists these explicitly as identity-anchor operations:
@@ -64,7 +64,7 @@
 //! it is an identity-anchor path and belongs on the ordinary API.
 
 use arkret_canonical::Timestamp;
-use arkret_signatures::{Ed25519DetachedJwsVerifier, PublicKeyMaterial};
+use arkret_signatures::PublicKeyMaterial;
 #[cfg(test)]
 use arkret_wire::Event;
 use arkret_wire::{ActorId, Did, DidUrl, Hash, ProducerEventProof, TrustDomainId};
@@ -148,8 +148,8 @@ pub enum BindingVerifyError {
     /// Published signing material or a reserved identifier cannot authorize a claim.
     #[error(transparent)]
     TestMaterial(#[from] FormalTestMaterialPolicyError),
-    /// JWS shape / header / signature rejected.
-    #[error("detached JWS rejected: {source}")]
+    /// Signature shape or content rejected.
+    #[error("native signature rejected: {source}")]
     Proof {
         #[source]
         source: arkret_signatures::VerifierError,
@@ -213,10 +213,10 @@ impl DidVerificationRelationship {
 ///    Document `verificationMethod[].id` entries are commonly relative `#key-1` references);
 /// 5. the material decodes to an Ed25519 key (multibase or JWK);
 /// 6. the key fingerprint, DID and key id are not registered test material;
-/// 7. the detached JWS verifies over `canonical_bytes`.
-pub fn verify_jws_with_document(
+/// 7. the native signature verifies over `canonical_bytes`.
+pub fn verify_native_with_document(
     canonical_bytes: &[u8],
-    jws: &str,
+    signature: &str,
     verification_method: &DidUrl,
     issuer: &Did,
     document: &W3cDidDocument,
@@ -244,43 +244,14 @@ pub fn verify_jws_with_document(
         });
     }
 
-    verify_jws_with_document_relationship(
+    verify_native_with_document_relationship(
         canonical_bytes,
-        jws,
+        signature,
         verification_method,
         issuer,
         document,
         DidVerificationRelationship::AssertionMethod,
     )
-}
-
-/// Verify a detached JWS against a key that is active in a specific DID Core
-/// relationship of an already-pinned authority document.
-///
-/// Unlike [`verify_jws_with_document`], the verification method id may be
-/// externally named when the document explicitly declares that method's
-/// `controller` as `authority`. The relationship and controller checks happen
-/// before any signature work. This supports explicit controller delegation
-/// without treating every key that merely appears in a document as an
-/// assertion authority.
-pub fn verify_jws_with_document_relationship(
-    canonical_bytes: &[u8],
-    jws: &str,
-    verification_method: &DidUrl,
-    authority: &Did,
-    document: &W3cDidDocument,
-    relationship: DidVerificationRelationship,
-) -> Result<(), BindingVerifyError> {
-    let public_key = authorized_signing_material(
-        canonical_bytes,
-        verification_method,
-        authority,
-        document,
-        relationship,
-    )?;
-    Ed25519DetachedJwsVerifier::new()
-        .verify_detached_jws(jws, canonical_bytes, &public_key)
-        .map_err(|source| BindingVerifyError::Proof { source })
 }
 
 /// Verify an exact native Ed25519 transcript against the authorized relationship
@@ -488,20 +459,20 @@ fn verification_method_controller<'a>(
     })
 }
 
-/// Verify a detached Ed25519 JWS against an accepted binding and the DID
+/// Verify a native Ed25519 signature against an accepted binding and the DID
 /// document that binding pins.
 ///
 /// Also zero network calls by construction. In addition to
-/// [`verify_jws_with_document`] this checks that:
+/// [`verify_native_with_document`] this checks that:
 ///
 /// 1. the binding's [`DidBindingStatus`] still permits ordinary verification (a `Deactivated` or
 ///    `Quarantined` binding stops authorizing signatures without any resolver call);
 /// 2. the presented `verification_method` is the one the binding accepted, when the binding is
 ///    key-specific;
 /// 3. the pinned document still hashes to the binding's `document_digest`.
-pub fn verify_jws_with_binding(
+pub fn verify_native_with_binding(
     canonical_bytes: &[u8],
-    jws: &str,
+    signature: &str,
     verification_method: &DidUrl,
     accepted: &AcceptedDidBinding,
 ) -> Result<(), BindingVerifyError> {
@@ -528,9 +499,9 @@ pub fn verify_jws_with_binding(
         });
     }
 
-    verify_jws_with_document(
+    verify_native_with_document(
         canonical_bytes,
-        jws,
+        signature,
         verification_method,
         binding.did(),
         accepted.document(),

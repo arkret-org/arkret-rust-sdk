@@ -24,7 +24,7 @@ pub struct RealmLifecycleSetPayload {
 /// (`event-payload.schema.json#/$defs/realm_tombstone_payload`).
 ///
 /// Terminal lifecycle event pointing at a successor Realm. `reason` and
-/// `successor_realm_id` are both required by spec; `ak.realm.archive`
+/// `successor_realm_id` are both required by spec; `ak.realm.lifecycle.set`
 /// archives a Realm without a successor. `additionalProperties:false`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

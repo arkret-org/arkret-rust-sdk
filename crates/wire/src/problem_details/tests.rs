@@ -256,3 +256,14 @@ fn replay_indeterminate_never_fabricates_terminal_details() {
         None
     );
 }
+
+#[test]
+fn a_registered_reason_projects_the_same_class_as_its_typed_constructor() {
+    let from_reason = Problem::from_code("mls_activation_required", "waiting for admission");
+    let from_base = Problem::from_code("failed_precondition", "waiting for admission")
+        .with_extension("reason_code", serde_json::json!("mls_activation_required"));
+    assert_eq!(from_reason.recovery_class, from_base.recovery_class);
+    from_base.validate().unwrap();
+    let mismatched = from_base.with_extension("reason_code", serde_json::json!("epoch_mismatch"));
+    assert!(mismatched.validate().is_err());
+}

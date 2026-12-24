@@ -830,7 +830,7 @@ fn remaining_registered_current_selectors_round_trip_and_enforce_constraints() {
         (
             CurrentSelector::KeyBackupActiveSeries {
                 actor_id: account_actor.clone(),
-                backup_kind: RealmActorBackupKind::SecretStorage,
+                backup_kind: ActiveSeriesBackupKind::SecretStorage,
             },
             json!({"kind":"key_backup_active_series","actor_id":account_actor,"backup_kind":"secret_storage"}),
         ),

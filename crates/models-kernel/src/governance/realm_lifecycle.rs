@@ -404,7 +404,6 @@ mod object_lifecycle_tests {
     }
 }
 
-/// Scope-local history-access state-machine transition.
 include!("generated/realm_lifecycle_contracts.rs");
 
 #[cfg(test)]

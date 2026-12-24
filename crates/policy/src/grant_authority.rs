@@ -109,7 +109,7 @@ fn candidate_active(grant: &CapabilityGrant, at: Timestamp) -> bool {
 /// Qualify a current action's numeric temporal bounds, not its permission.
 ///
 /// The independent global lifecycle stays strict. Local action/recurrence
-/// bounds retain the registered inclusive temporal tolerance; their complete
+/// bounds retain the registered start-only tolerance; their complete
 /// predicates, required facts and every other constraint still belong to the
 /// business evaluator. Admission window geometry is unchanged.
 pub fn current_action_window_is_open(grant: &CapabilityGrant, action: &str, at: Timestamp) -> bool {
@@ -120,7 +120,7 @@ pub fn current_action_window_is_open(grant: &CapabilityGrant, action: &str, at: 
         arkret_identifiers::ProtocolTimeToleranceScenario::TemporalConstraint,
     );
     let skew = jiff::SignedDuration::from_millis(descriptor.tolerance_ms());
-    let (Some(earliest), Some(latest)) = (at.checked_sub(skew), at.checked_add(skew)) else {
+    let Some(latest) = at.checked_add(skew) else {
         return false;
     };
     grant
@@ -138,7 +138,7 @@ pub fn current_action_window_is_open(grant: &CapabilityGrant, action: &str, at: 
         })
         .all(|constraint| {
             constraint.not_before.is_none_or(|from| from <= latest)
-                && constraint.expires_at.is_none_or(|until| earliest <= until)
+                && constraint.expires_at.is_none_or(|until| at < until)
         })
 }
 

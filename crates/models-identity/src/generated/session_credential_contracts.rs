@@ -35,8 +35,7 @@ pub struct SessionGrantScopeResources {
     pub strand_ids: Vec<arkret_wire::StrandId>,
 }
 
-/// Counterpart:
-/// `service-operation-dtos.schema.json#/$defs/SessionGrantScope/properties/constraints`.
+/// Counterpart: `service-operation-dtos.schema.json#/$defs/SessionGrantScope/properties/constraints`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

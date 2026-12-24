@@ -471,7 +471,9 @@ async fn terminal_session_grant_replay_is_not_automatically_reissued() {
         let (mut socket, _) = listener.accept().await.unwrap();
         let _ = read_http_request(&mut socket).await;
         let body = serde_json::json!({
-            "type": "https://arkret.org/problems/session_grant_replay_terminal",
+            "type": "https://arkret.org/problems/duplicate_conflict",
+            "reason_code": "session_grant_replay_terminal",
+            "recovery_class": "fail_terminal_no_retry",
             "title": "Session grant replay terminal",
             "status": 409,
             "detail": "recorded grant is superseded",

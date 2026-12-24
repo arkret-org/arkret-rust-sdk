@@ -94,10 +94,7 @@ pub struct RealmAuthorityHandoff {
     pub change_event_ref: EventId,
     pub change_commit_id: StreamCommitId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
-    )]
+    #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp")]
     pub mls_admission_floor_at: Option<Timestamp>,
     pub private_state_digest: String,
     pub old_authority_signature: DetachedObjectSignature,

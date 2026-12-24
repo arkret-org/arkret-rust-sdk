@@ -92,7 +92,7 @@ pub fn structural_only_event_signature(event_digest: &Hash) -> String {
     arkret_canonical::base64url_encode(hex.as_bytes())
 }
 
-/// Shape-only detached JWS for non-Event payload fixtures.
+/// Shape-only Ed25519 signature for non-Event payload fixtures.
 ///
 /// The signature segment is `payload_digest` itself, so the value is a function
 /// of the bytes it claims to cover: a fixture cannot pin a constant that

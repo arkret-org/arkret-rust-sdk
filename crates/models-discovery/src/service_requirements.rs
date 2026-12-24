@@ -274,7 +274,7 @@ mod tests {
         assert!(
             error
                 .to_string()
-                .contains(arkret_wire::ReasonCode::UNSUPPORTED_PROTOCOL_VERSION)
+                .contains(arkret_wire::error_codes::ErrorCode::UNSUPPORTED)
         );
     }
 

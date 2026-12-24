@@ -381,13 +381,15 @@ fn exact_actor_resource_ceiling_narrows_grants_keys_and_content() {
 }
 
 #[test]
-fn realm_actor_resource_does_not_widen_to_shared_principal_or_realm() {
+fn realm_actor_resource_does_not_widen_to_ordinary_actor_or_other_realm() {
     let realm: arkret_wire::RealmId = REALM.parse().unwrap();
     let actor = |r| {
         ActorId::realm(
             arkret_wire::RealmActorId::new(
                 r,
-                "ak:did_core:webvh:z6mkghost:ghost.example".parse().unwrap(),
+                "ak:bot:AXrw54_r8iPVFSBGJhTZduzx5vRg62wu8bdDrUhCm9hR"
+                    .parse()
+                    .unwrap(),
             )
             .unwrap(),
         )

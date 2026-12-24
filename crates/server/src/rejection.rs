@@ -154,7 +154,7 @@ mod tests {
             .with_status_context(ErrorStatusContext::ProtectedResource);
         let issuance = ProtocolRejection::new(ErrorCode::AccountStateBlocked, "inactive")
             .with_status_context(ErrorStatusContext::SessionIssuanceOrRefresh);
-        assert_eq!(protected.http_status(), 401);
+        assert_eq!(protected.http_status(), 403);
         assert_eq!(issuance.http_status(), 403);
     }
 
@@ -164,7 +164,7 @@ mod tests {
             .with_detail("reason_code", "selector_invalid".into())
             .with_retry_after_ms(250)
             .into_problem("ak:request:test");
-        assert_eq!(envelope.code(), "param_invalid");
+        assert_eq!(envelope.code(), "invalid_request");
         assert_eq!(envelope.instance.as_deref(), Some("ak:request:test"));
         assert_eq!(envelope.retry_after_ms(), Some(250));
         assert_eq!(

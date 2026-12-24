@@ -49,7 +49,7 @@ pub(crate) fn is_daily_utc_window(recurrence: &GrantConstraintRecurrence) -> boo
 }
 
 /// `matches_recurrence` of §16.1: the tolerance interval
-/// `[now - skew, now + skew]` overlaps one window instance. An instance
+/// `[now, now + skew]` overlaps one window instance. An instance
 /// starts on a listed local day; a window crossing midnight ends on the next
 /// local day. An unregistered frequency, an unknown timezone, a lone window
 /// boundary, or a boundary that falls in a DST gap or overlap fails closed.
@@ -82,11 +82,11 @@ pub(super) fn recurrence_matches(
         },
         _ => return Tri::Unknown,
     };
-    let (Some(earliest), Some(latest)) = (now.checked_sub(skew), now.checked_add(skew)) else {
+    let Some(latest) = now.checked_add(skew) else {
         return Tri::Unknown;
     };
     let Some(first_day) = timezone
-        .local_datetime(earliest)
+        .local_datetime(now)
         .and_then(|local| local.date().yesterday().ok())
     else {
         return Tri::Unknown;
@@ -115,7 +115,7 @@ pub(super) fn recurrence_matches(
                 // A resolved boundary can exclude a window without guessing
                 // its missing or ambiguous other endpoint.
                 (Some(start), _) if start > latest => Tri::No,
-                (_, Some(end)) if earliest >= end => Tri::No,
+                (_, Some(end)) if now >= end => Tri::No,
                 (Some(_), Some(_)) => Tri::Yes,
                 _ => Tri::Unknown,
             };
