@@ -10,7 +10,8 @@
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `agent-operations.schema.json#/$defs/agent_grant_view`.
-/// Counterpart for `spec/v1/artifacts/schemas/agent-operations.schema.json#/$defs/agent_grant_view`.
+/// Counterpart for
+/// `spec/v1/artifacts/schemas/agent-operations.schema.json#/$defs/agent_grant_view`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -21,7 +22,10 @@ pub struct AgentGrantView {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub grant_digest: Option<Hash>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp")]
+    #[serde(
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+    )]
     pub expires_at: Option<Timestamp>,
 }
 
@@ -38,7 +42,10 @@ pub struct AgentKeyAuthorizationState {
     #[serde(rename = "authorized_event_id")]
     pub authorized_event_ref: EventId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp")]
+    #[serde(
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+    )]
     pub expires_at: Option<Timestamp>,
 }
 

@@ -1928,8 +1928,6 @@
         "CommittedEventSubmission",
         "RealmDeviceHistoricalSignerFactKind",
         "RealmDeviceHistoricalSignerFact",
-        "RealmControlHistoricalSignerFactKind",
-        "RealmControlHistoricalSignerFact",
         "AgentRuntimeHistoricalSignerFactKind",
         "AgentRuntimeHistoricalSignerFact",
         "PrivateHandoffManifest"

@@ -1935,6 +1935,16 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
             variant(base, &[]), variant(class, &[]))?;
     }
     output.push_str("        _ => None,\n    }\n}\n");
+    output.push_str("\npub fn problem_status_in(selector: &str, context: ErrorStatusContext) -> Option<u16> {\n    match (selector, context) {\n");
+    for row in rows.iter().copied().chain(reason_rows.iter().copied()) {
+        let Some(overrides) = row.get("http_status_by_context").and_then(Value::as_object) else { continue };
+        let selector = string(row, "code")?;
+        for (context, status) in overrides {
+            writeln!(output, "        ({selector:?}, ErrorStatusContext::{}) => Some({}),",
+                variant(context, &[]), status.as_u64().context("invalid context status")?)?;
+        }
+    }
+    output.push_str("        _ => problem_projection(selector).map(|(_, status, _)| status),\n    }\n}\n");
     Ok(GeneratedOutput {
         relative_path: "crates/wire/src/error_codes/generated/error_code.rs".into(),
         contents: output,

@@ -22,15 +22,30 @@ pub struct MimiSubmitMessageRequestBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub mls_group_id: Option<MlsGroupId>,
-    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub producer_device_evidence: Option<arkret_models_identity::ForwardAccountDeviceSignerEvidence>,
-    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub producer_device_evidence:
+        Option<arkret_models_identity::ForwardAccountDeviceSignerEvidence>,
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub producer_agent_evidence: Option<arkret_models_identity::AgentProducerEvidence>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "deserialize_mimi_bundles")]
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_mimi_bundles"
+    )]
     pub endpoint_auth_bundles: Vec<arkret_wire::EndpointAuthBundleEntry>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "deserialize_mimi_resolutions")]
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_mimi_resolutions"
+    )]
     pub service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
 }
 
@@ -46,7 +61,10 @@ pub struct MimiSubmitMessageResponseBody {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub event_ref: Option<EventId>,
     pub delivery: MimiDelivery,
-    #[serde(default, skip_serializing_if = "arkret_canonical::OptionalField::is_absent")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
     pub rejections: arkret_canonical::OptionalField<Vec<MimiFailure>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -79,12 +97,16 @@ pub struct MimiIdentifierQueryResponseBody {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct MimiProxyDownloadResponseBody {
     pub download_ref: NonEmptyString,
-    #[serde(default, skip_serializing_if = "arkret_canonical::OptionalField::is_absent")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
     pub download_request_headers: arkret_canonical::OptionalField<BTreeMap<String, NonEmptyString>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub expires_at: Option<Timestamp>,
 }

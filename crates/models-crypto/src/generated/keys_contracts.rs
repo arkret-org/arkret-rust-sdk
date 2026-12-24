@@ -10,7 +10,8 @@
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart: `keys-operations.schema.json#/$defs/verified_device_projection/properties/authorization_window`.
+/// Counterpart:
+/// `keys-operations.schema.json#/$defs/verified_device_projection/properties/authorization_window`.
 /// Exact original device grant window, independent of current-query cache TTL.
 /// `keys-operations.schema.json#/$defs/verified_device_projection/properties/
 /// authorization_window`.
@@ -25,7 +26,8 @@ pub struct DeviceAuthorizationWindow {
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/endpoint_liveness_attestation`.
-/// Closed 6+1 field origin-Station endpoint liveness attestation (`ak.endpoint_liveness_attestation.v1`).
+/// Closed 6+1 field origin-Station endpoint liveness attestation
+/// (`ak.endpoint_liveness_attestation.v1`).
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -36,7 +38,11 @@ pub struct EndpointLivenessAttestation {
     pub attested_at: Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub owner_transfer_acceptance_intent_digest: Option<Hash>,
     pub verification_method: DidUrl,
     #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
@@ -91,7 +97,11 @@ pub struct VerifiedDeviceProjection {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceKeyView {
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     #[serde(rename = "signer_evidence_id")]
     pub signer_evidence_ref: Option<arkret_wire::SignerEvidenceRef>,
     pub trust_algorithms: Vec<NonEmptyString>,

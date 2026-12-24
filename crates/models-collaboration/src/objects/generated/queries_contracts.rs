@@ -12,7 +12,10 @@ pub struct SortSpecification {
     pub field: String,
     pub direction: SortDirection,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub nulls: Option<NullsOrder>,
 }
 
@@ -72,7 +75,10 @@ pub enum QueryViewRenderer {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QueryRequestBody {
-    #[serde(serialize_with="serialize_query_realms",deserialize_with="deserialize_query_realms")]
+    #[serde(
+        serialize_with = "serialize_query_realms",
+        deserialize_with = "deserialize_query_realms"
+    )]
     pub realm_ids: Vec<arkret_wire::RealmId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

@@ -1824,15 +1824,13 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     handoff.snapshot_ref = snapshot.snapshot_id.clone();
     handoff.final_stream_heads_digest =
         Hash::new(arkret_canonical::canonical_sha256(&heads).unwrap()).unwrap();
-    let private_handoff_manifest =
-        arkret_models_kernel::authority_commit::PrivateHandoffManifest {
-            realm_id: handoff.realm_id.clone(),
-            governance_generation: handoff.from_generation,
-            final_stream_heads_digest: handoff.final_stream_heads_digest.clone(),
-            nonce: NONCE.to_owned(),
-            state_digest: Hash::new(arkret_canonical::canonical_sha256(&json!({})).unwrap())
-                .unwrap(),
-        };
+    let private_handoff_manifest = arkret_models_kernel::authority_commit::PrivateHandoffManifest {
+        realm_id: handoff.realm_id.clone(),
+        governance_generation: handoff.from_generation,
+        final_stream_heads_digest: handoff.final_stream_heads_digest.clone(),
+        nonce: NONCE.to_owned(),
+        state_digest: Hash::new(arkret_canonical::canonical_sha256(&json!({})).unwrap()).unwrap(),
+    };
     handoff.private_state_digest = private_handoff_manifest.digest().unwrap().to_string();
     handoff = seal_handoff(
         handoff,
@@ -1878,6 +1876,95 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
     let mut altered = request;
     altered.snapshot.retention_and_history_floor.history_access = HistoryAccess::SinceJoin;
     assert!(altered.validate_shape().is_err());
+}
+
+#[test]
+fn bot_update_requires_the_signing_service_and_exact_private_predecessor() {
+    use arkret_models_identity::ServiceHistoricalSigningKey;
+    use arkret_models_kernel::authority_commit::{
+        HistoricalProducerSignerFact, ServiceHistoricalSignerFact,
+    };
+    use arkret_signatures::{Ed25519DetachedJwsSigner, SignEventOptions, sign_event};
+    let chain = chain();
+    let suite = arkret_canonical::DigestSuite::Sha256;
+    let actor = arkret_wire::ActorId::service(core_id("did:web:applet.example"));
+    let scope = ScopeRef::Realm {
+        realm_id: realm_id(),
+    };
+    let applet =
+        arkret_wire::AppletId::new("ak:applet:018f0f51-7b44-7a2e-8c2f-9b1d6e3a4c5d").unwrap();
+    let mut raw = arkret_wire::test_support::raw_event_for_actor_at(
+        "ak.realm.actor.update",
+        ScopeRef::RealmControl { realm_id: realm_id() },
+        actor.clone(),
+        json!({"bot_id":"ak:bot:AVauOonCi85thnMecy5MopqVPIzhJK8a1GcxI5nkGNJT","profile":{"display_name":"Updated Bot"},"expected_commit_id":StreamCommitId::from_digest([32;32])}),
+        now(),
+    )
+    .unwrap();
+    raw.applet_id = Some(applet.clone());
+    let mut authored = arkret_wire::AuthoredEvent::finalize_with_digest_suite(raw, suite).unwrap();
+    let seed = [78; 32];
+    let vm = DidUrl::new("did:web:applet.example#producer").unwrap();
+    sign_event(
+        &mut authored,
+        &Ed25519DetachedJwsSigner::from_seed(seed, vm.to_string()),
+        SignEventOptions::new().with_created_at(now()),
+    )
+    .unwrap();
+    let event = authored.into_event();
+    let coordinate = |byte| arkret_wire::CommittedEventRef {
+        event_id: EventId::from_digest(suite, [byte; 32]),
+        commit_id: StreamCommitId::from_digest([byte; 32]),
+        stream_ref: StreamRef::Realm {
+            realm_id: realm_id(),
+        },
+        stream_position: 0,
+    };
+    let fact = ServiceHistoricalSignerFact {
+        event_id: event.event_id.clone(),
+        actor,
+        verification_method: vm,
+        key: ServiceHistoricalSigningKey {
+            public_key_base64url: Base64UrlString::new(arkret_canonical::base64url_encode(
+                SigningKey::from_bytes(&seed).verifying_key().as_bytes(),
+            ))
+            .unwrap(),
+            applet_id: applet,
+            registration_epoch: Hash::new(format!("sha256:{}", "12".repeat(32))).unwrap(),
+            registration_ref: coordinate(31),
+            authorization_ref: arkret_wire::CommittedEventRef {
+                stream_ref: StreamRef::RealmControl {
+                    realm_id: realm_id(),
+                },
+                ..coordinate(32)
+            },
+            effective_scope: scope,
+        },
+        accepted_at: chain.item.commit.committed_at,
+    };
+    let verify_source = |fact: ServiceHistoricalSignerFact| {
+        crate::account_device_signer_evidence::verify_historical_producer_event_signature(
+            &event,
+            &HistoricalProducerSignerFact::Service(fact),
+            suite,
+        )
+    };
+    verify_source(fact.clone()).unwrap();
+    let mut wrong = fact.clone();
+    wrong.actor = arkret_wire::ActorId::service(core_id("did:web:other.example"));
+    assert!(verify_source(wrong).is_err());
+    let mut wrong = fact.clone();
+    wrong.key.authorization_ref.commit_id = StreamCommitId::from_digest([33; 32]);
+    assert!(verify_source(wrong).is_err());
+    let mut wrong = fact.clone();
+    wrong.key.authorization_ref = coordinate(32);
+    assert!(verify_source(wrong).is_err());
+    let mut wrong = fact;
+    wrong.key.public_key_base64url = Base64UrlString::new(arkret_canonical::base64url_encode(
+        SigningKey::from_bytes(&[79; 32]).verifying_key().as_bytes(),
+    ))
+    .unwrap();
+    assert!(verify_source(wrong).is_err());
 }
 
 #[test]

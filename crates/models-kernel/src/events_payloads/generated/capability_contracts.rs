@@ -41,14 +41,20 @@ pub struct CapabilityRelinquishPayload {
 pub struct CapabilityGrantCreateBody {
     pub schema: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub realm_id: Option<RealmId>,
     #[serde(rename = "issuer_actor_id")]
     pub issuer_id: ActorId,
     pub subject: CapabilitySubject,
     pub actions: Vec<String>,
     pub resources: Vec<WireResourceSelector>,
-    #[serde(default, skip_serializing_if = "arkret_canonical::OptionalField::is_absent")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
     pub constraints: arkret_canonical::OptionalField<Vec<GrantConstraint>>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,

@@ -25,7 +25,8 @@ pub struct RecoveryKeyEntry {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub revoked_at: Option<Timestamp>,
 }
@@ -47,7 +48,8 @@ pub struct RecoveryKeyAgreementEntry {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
     )]
     pub revoked_at: Option<Timestamp>,
 }
@@ -96,7 +98,11 @@ pub struct EndpointAuthorityProof {
     pub method: EndpointAuthorityMethod,
     pub signer_kids: Vec<DidUrl>,
     pub device_witnesses: Vec<Vec<EndpointCapabilityCert>>,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub recovery_service_audience: Option<String>,
     pub signatures: Vec<Base64UrlString>,
 }
@@ -111,7 +117,11 @@ pub struct RecoveryPolicyCert {
     pub previous_policy_digest: Hash,
     pub policy: EndpointRecoveryPolicyCore,
     pub authority_proof: EndpointAuthorityProof,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub republication_device_approval: Option<RepublicationDeviceApproval>,
 }
 
@@ -165,7 +175,11 @@ pub struct EndpointAuthBundle {
     pub did_webvh_control_proof: ResolutionMethodHistoryEvidence,
     pub generation_entries: Vec<EndpointGenerationEntry>,
     pub capability_certificates: Vec<EndpointCapabilityCert>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "deserialize_service_histories")]
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_service_histories"
+    )]
     pub service_resolutions: Vec<AuthenticatedServiceResolution>,
 }
 
@@ -190,7 +204,8 @@ pub struct EndpointCapabilityCandidatePopInput {
     pub candidate_issued_at: Timestamp,
 }
 
-/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/endpoint_reconfirmation_register_request_body`.
+/// Counterpart:
+/// `endpoint-auth-bundle.schema.json#/$defs/endpoint_reconfirmation_register_request_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -198,7 +213,8 @@ pub struct EndpointReconfirmationRegisterRequestBody {
     pub candidate: EndpointCapabilityCandidatePopInput,
 }
 
-/// Counterpart: `endpoint-auth-bundle.schema.json#/$defs/endpoint_reconfirmation_exchange_request_body`.
+/// Counterpart:
+/// `endpoint-auth-bundle.schema.json#/$defs/endpoint_reconfirmation_exchange_request_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -209,9 +225,17 @@ pub struct EndpointReconfirmationExchangeRequestBody {
     pub issued_at: Timestamp,
     pub nonce: String,
     pub holder_signature: Base64UrlString,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub candidate_digest: Option<Hash>,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub candidate_pop_signature: Option<Base64UrlString>,
 }
 
@@ -223,6 +247,10 @@ pub struct EndpointReconfirmationResponseBody {
     pub candidate: EndpointCapabilityCandidatePopInput,
     pub current_endpoint_auth_bundle: EndpointAuthBundle,
     pub candidate_digest: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub candidate_pop_signature: Option<Base64UrlString>,
 }

@@ -48,7 +48,8 @@ pub struct RealmAliasTombstonePayload {
     pub tombstone: bool,
 }
 
-/// Counterpart: `realm-organization-operations.schema.json#/$defs/realm_organization_relationship_page`.
+/// Counterpart:
+/// `realm-organization-operations.schema.json#/$defs/realm_organization_relationship_page`.
 /// Response DTO for `ak.self.realm_organization.read.list.v1`
 /// (`realm-organization-operations.schema.json#/$defs/realm_organization_relationship_page`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -173,7 +173,6 @@ pub enum HistoricalProducerSignerFact {
     Service(ServiceHistoricalSignerFact),
     CallService(CallServiceHistoricalSignerFact),
     RealmDevice(RealmDeviceHistoricalSignerFact),
-    RealmControl(RealmControlHistoricalSignerFact),
     AgentRuntime(AgentRuntimeHistoricalSignerFact),
     OrganizationGenesis(OrganizationGenesisSignerFact),
 }
@@ -203,7 +202,6 @@ impl HistoricalProducerSignerFact {
             Self::Service(f) => &f.event_id,
             Self::CallService(f) => &f.event_id,
             Self::RealmDevice(f) => &f.event_id,
-            Self::RealmControl(f) => &f.event_id,
             Self::AgentRuntime(f) => &f.event_ref,
             Self::OrganizationGenesis(f) => &f.event_id,
         }
@@ -221,7 +219,6 @@ impl HistoricalProducerSignerFact {
             Self::Service(_)
             | Self::CallService(_)
             | Self::RealmDevice(_)
-            | Self::RealmControl(_)
             | Self::AgentRuntime(_)
             | Self::OrganizationGenesis(_) => None,
         }
@@ -232,7 +229,6 @@ impl HistoricalProducerSignerFact {
             Self::Service(f) => f.digest(),
             Self::CallService(f) => f.digest(),
             Self::RealmDevice(f) => f.digest(),
-            Self::RealmControl(f) => f.digest(),
             Self::AgentRuntime(f) => f.digest(),
             Self::OrganizationGenesis(f) => f.digest(),
         }
@@ -247,7 +243,6 @@ impl HistoricalProducerSignerFact {
             Self::Service(f) => f.validate_event_binding(event, suite),
             Self::CallService(f) => f.validate_event_binding(event, suite),
             Self::RealmDevice(f) => f.validate_event_binding(event, suite),
-            Self::RealmControl(f) => f.validate_event_binding(event, suite),
             Self::AgentRuntime(f) => f.validate_event_binding(event, suite),
             Self::OrganizationGenesis(f) => f.validate_event_binding(event, suite),
         }
@@ -262,7 +257,6 @@ impl HistoricalProducerSignerFact {
             Self::Service(f) => f.validate_commit_binding(full, suite),
             Self::CallService(f) => f.validate_commit_binding(full, suite),
             Self::RealmDevice(f) => f.validate_commit_binding(full, suite),
-            Self::RealmControl(f) => f.validate_commit_binding(full, suite),
             Self::AgentRuntime(f) => f.validate_commit_binding(full, suite),
             Self::OrganizationGenesis(f) => f.validate_commit_binding(full, suite),
         }

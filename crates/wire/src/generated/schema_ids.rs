@@ -1303,10 +1303,10 @@ impl SchemaId {
     /// Controller-owned private AI workspace with private Realm scope and ownership-derived Agent
     /// access. Its participant set is fixed by its controller binding. See zh/models/sidecar.md.
     pub const SIDECAR_V1: &'static str = "ak.schema.sidecar.v1";
-    /// Closed exchange binding inside the permitted plaintext metadata or authenticated encrypted
-    /// metadata of Sidecar-scoped Message events. Sole normative declaration of explicit
-    /// user-facing/internal response disposition. Never legal in plaintext metadata or shared Realm
-    /// events. See zh/models/sidecar.md section 8.
+    /// Closed exchange binding inside authenticated encrypted metadata of Sidecar-scoped Message
+    /// events. Sole normative declaration of explicit user-facing/internal response disposition.
+    /// Never legal in plaintext metadata or shared Realm events. See zh/models/sidecar.md section
+    /// 8.
     pub const SIDECAR_EVENT_EXCHANGE_BINDING_V1: &'static str =
         "ak.schema.sidecar_event_exchange_binding.v1";
     /// Closed control selected by the signed protection of ak.sidecar.exchange.control. Sole

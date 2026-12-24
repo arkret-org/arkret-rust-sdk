@@ -105,12 +105,16 @@ pub struct AgentKeyScope {
     pub actions: Vec<String>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub resources: Vec<AgentKeyScopeResource>,
-    #[serde(default, skip_serializing_if = "arkret_canonical::OptionalField::is_absent")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Vec<serde_json::Value>)))]
     pub constraints: arkret_canonical::OptionalField<Vec<GrantConstraint>>,
 }
 
-/// Counterpart: `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
+/// Counterpart:
+/// `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
 /// Closed runtime attestation carried by an Agent key authorize Event.
 ///
 /// `event-payload.schema.json#/$defs/agent_key_authorize_payload/properties/runtime_attestation`.
@@ -162,7 +166,12 @@ pub struct AgentKeyAuthorizePayload {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub runtime_attestation: Option<AgentKeyAuthorizePayloadRuntimeAttestation>,
     pub expected_control_commit_id: StreamCommitId,
-    #[serde(rename = "endpoint_capability_certificate", default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        rename = "endpoint_capability_certificate",
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub endpoint_capability_certificate: Option<EndpointCapabilityCert>,
 }
 

@@ -555,12 +555,10 @@ pub fn verify_historical_producer_event_signature(
             verify_historical_account_device_event_signature(event, fact, suite)
         }
         F::RealmDevice(_)
-        | F::RealmControl(_)
         | F::AgentRuntime(_) => {
             fact.validate_event_binding(event, suite)?;
             let (method, key) = match fact {
                 F::RealmDevice(f) => (&f.verification_method, f.public_key_base64url.as_str()),
-                F::RealmControl(f) => (&f.verification_method, f.public_key_base64url.as_str()),
                 F::AgentRuntime(f) => (&f.verification_method, f.public_key_base64url.as_str()),
                 _ => unreachable!(),
             };

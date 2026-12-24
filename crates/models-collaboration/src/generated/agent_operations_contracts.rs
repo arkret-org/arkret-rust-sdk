@@ -34,10 +34,16 @@ pub struct AgentProjection {
     pub readiness: AgentReadiness,
     pub presence: AgentPresence,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp")]
+    #[serde(
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+    )]
     pub created_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp")]
+    #[serde(
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+    )]
     pub updated_at: Option<Timestamp>,
 }
 
@@ -63,8 +69,13 @@ pub struct AgentPage {
 #[serde(deny_unknown_fields)]
 pub struct AgentView {
     pub agent: AgentProjection,
-    #[serde(default, skip_serializing_if = "arkret_canonical::OptionalField::is_absent")]
-    pub grants: arkret_canonical::OptionalField<Vec<arkret_models_kernel::governance::agent_artifacts::AgentGrantView>>,
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
+    pub grants: arkret_canonical::OptionalField<
+        Vec<arkret_models_kernel::governance::agent_artifacts::AgentGrantView>,
+    >,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub key_state: Option<KeyState>,
@@ -86,7 +97,10 @@ pub struct KeyState {
     pub controller_account_id: AccountId,
     pub principal_control_realm_id: RealmId,
     pub requested_scope: AgentKeyScope,
-    #[serde(default, skip_serializing_if = "arkret_canonical::OptionalField::is_absent")]
+    #[serde(
+        default,
+        skip_serializing_if = "arkret_canonical::OptionalField::is_absent"
+    )]
     pub active_authorizations: arkret_canonical::OptionalField<Vec<AgentKeyAuthorizationState>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -113,7 +127,11 @@ pub struct SidecarView {
     pub access_readiness: SidecarAccessReadiness,
     pub effective_endpoints: Vec<crate::sidecar::SidecarEffectiveEndpoint>,
     pub main_strand_id: arkret_wire::StrandId,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub current_permissions: Option<Vec<crate::sidecar::SidecarCurrentPermission>>,
 }
 

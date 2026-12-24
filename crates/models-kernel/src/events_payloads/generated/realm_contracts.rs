@@ -22,7 +22,8 @@ pub struct RealmOwnerTransferPayload {
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/birth_anchor_assertion`.
-/// Counterpart for `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/birth_anchor_assertion`.
+/// Counterpart for
+/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/birth_anchor_assertion`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[serde(remote = "Self")]
@@ -40,7 +41,11 @@ pub struct BirthAnchorAssertion {
 #[serde(remote = "Self")]
 pub struct RealmCreatePayload {
     pub object: RealmGenesis,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_non_null_optional"
+    )]
     pub birth_anchor_assertion: Option<BirthAnchorAssertion>,
 }
 
@@ -64,10 +69,16 @@ pub struct RealmOrganizationPayload {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp")]
+    #[serde(
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+    )]
     pub not_before: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp")]
+    #[serde(
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+    )]
     pub expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
@@ -94,7 +105,8 @@ pub struct RealmAuthorityResetPayload {
     pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
 }
 
-/// Counterpart: `event-payload.schema.json#/$defs/realm_organization_payload/properties/authorization`.
+/// Counterpart:
+/// `event-payload.schema.json#/$defs/realm_organization_payload/properties/authorization`.
 /// Counterpart for the inner `authorization` object of
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_organization_payload`.
 ///

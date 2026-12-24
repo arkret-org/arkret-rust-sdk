@@ -458,15 +458,11 @@ impl Event {
             .payload
             .get("metadata")
             .is_some_and(|metadata| metadata.get("sidecar_exchange_binding").is_some())
-            && (!matches!(self.scope_ref, ScopeRef::Realm { .. })
-                || !self.payload.contains_key("content")
-                || self.payload.contains_key("encrypted_content")
-                || self.payload.contains_key("encrypted_metadata"))
         {
             return Err(WireError::ProtocolCode {
                 code: crate::ErrorCode::SchemaViolation,
                 message:
-                    "An exchange binding in message metadata requires a plaintext Sidecar message"
+                    "A Sidecar exchange binding requires authenticated encrypted metadata"
                         .into(),
             });
         }

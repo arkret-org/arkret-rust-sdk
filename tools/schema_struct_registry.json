@@ -1392,10 +1392,6 @@
       "schema": "authority-commit-operations.schema.json#/$defs/realm_device_historical_signer_fact"
     },
     {
-      "rust_type": "crates/models-kernel/src/generated/authority_commit_contracts.rs::RealmControlHistoricalSignerFact",
-      "schema": "authority-commit-operations.schema.json#/$defs/realm_control_historical_signer_fact"
-    },
-    {
       "rust_type": "crates/models-kernel/src/events_payloads/generated/consent_contracts.rs::ConsentReplacePayload",
       "schema": "event-payload.schema.json#/$defs/consent_replace_payload"
     },

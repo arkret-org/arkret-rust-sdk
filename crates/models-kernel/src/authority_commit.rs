@@ -5,7 +5,6 @@
 //! `arkret-wire`; this module adds the registered aggregate and replication
 //! branches without inventing a generic federation envelope.
 
-
 mod organization_genesis;
 use arkret_canonical::Timestamp;
 use arkret_models_identity::{
@@ -95,9 +94,7 @@ arkret_canonical::string_marker!(
     "Dependency missing"
 );
 
-pub use arkret_wire::{
-    ProtocolSignature,
-};
+pub use arkret_wire::ProtocolSignature;
 
 fn deserialize_signing_account_actor<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
@@ -198,18 +195,47 @@ impl ServiceHistoricalSignerFact {
     ) -> Result<()> {
         self.digest()?;
         event.verify_producer_proof_self_consistency(suite)?;
+        let owner_control = matches!(
+            event.kind,
+            EventKind::RealmActorUpdate | EventKind::RealmActorStatusSet
+        );
         if self.event_id != event.event_id
             || &self.actor != event.actual_signer()
             || event.applet_id.as_ref() != Some(&self.key.applet_id)
-            || event
-                .authorization_ref
-                .as_ref()
-                .map(|reference| reference.as_str())
-                != Some(
-                    arkret_wire::GrantId::from_event_id(&self.key.authorization_ref.event_id)
-                        .as_str(),
-                )
-            || if event.kind == EventKind::RealmGhostCreate {
+            || (!owner_control
+                && event
+                    .authorization_ref
+                    .as_ref()
+                    .map(|reference| reference.as_str())
+                    != Some(
+                        arkret_wire::GrantId::from_event_id(&self.key.authorization_ref.event_id)
+                            .as_str(),
+                    ))
+            || if owner_control {
+                let realm = event.require_realm_id()?;
+                event.authorization_ref.is_some()
+                    || event.executed_by.is_some()
+                    || event.scope_ref
+                        != (arkret_wire::ScopeRef::RealmControl {
+                            realm_id: realm.clone(),
+                        })
+                    || self.key.authorization_ref.stream_ref
+                        != (StreamRef::RealmControl {
+                            realm_id: realm.clone(),
+                        })
+                    || self.key.effective_scope != arkret_wire::ScopeRef::realm(realm)
+                    || event
+                        .payload
+                        .get("expected_commit_id")
+                        .and_then(serde_json::Value::as_str)
+                        != Some(self.key.authorization_ref.commit_id.as_str())
+                    || (event.kind == EventKind::RealmActorStatusSet
+                        && event
+                            .payload
+                            .get("gate")
+                            .and_then(serde_json::Value::as_str)
+                            != Some("owner"))
+            } else if event.kind == EventKind::RealmGhostCreate {
                 let payload: crate::events_payloads::realm::RealmGhostCreatePayload =
                     serde_json::from_value(serde_json::to_value(&event.payload)?)?;
                 payload.validate()?;
@@ -375,7 +401,6 @@ macro_rules! realm_fact_binding {
     };
 }
 realm_fact_binding!(RealmDeviceHistoricalSignerFact);
-realm_fact_binding!(RealmControlHistoricalSignerFact);
 impl RealmDeviceHistoricalSignerFact {
     pub fn validate_managed_binding(&self, event: &Event) -> Result<()> {
         let invalid =
@@ -404,8 +429,12 @@ impl RealmDeviceHistoricalSignerFact {
             .child_grant_commit_ref
             .as_ref()
             .unwrap_or(&a.parent_grant_commit_ref);
-        if self.actor_id.as_realm_actor_id().is_none_or(|bot| *bot!=arkret_wire::RealmActorId::from_creation(realm_id.clone(),&a.actor_create_commit_ref.event_id))
-            || a.registration_commit_ref.stream_ref != public
+        if self.actor_id.as_realm_actor_id().is_none_or(|bot| {
+            *bot != arkret_wire::RealmActorId::from_creation(
+                realm_id.clone(),
+                &a.actor_create_commit_ref.event_id,
+            )
+        }) || a.registration_commit_ref.stream_ref != public
             || a.parent_grant_commit_ref.stream_ref != public
             || terminal.stream_ref != public
             || a.child_grant_commit_ref.as_ref().is_some_and(|child| {
@@ -458,9 +487,20 @@ impl RealmDeviceHistoricalSignerFact {
     ) -> Result<()> {
         self.digest()?;
         self.validate_managed_binding(event)?;
-        let key:[u8;32]=arkret_canonical::base64url_decode(self.public_key_base64url.as_str())?.try_into().map_err(|_|WireError::Protocol("invalid Bot public key".into()))?;
-        if self.applet_admission.is_none() || self.verification_method.as_str()!=format!("did:key:{}#{}",arkret_canonical::ed25519_pubkey_to_did_key_multibase(&key),self.device_id) {
-            return Err(WireError::Protocol("historical Bot endpoint is not bound to admission".into()));
+        let key: [u8; 32] = arkret_canonical::base64url_decode(self.public_key_base64url.as_str())?
+            .try_into()
+            .map_err(|_| WireError::Protocol("invalid Bot public key".into()))?;
+        if self.applet_admission.is_none()
+            || self.verification_method.as_str()
+                != format!(
+                    "did:key:{}#{}",
+                    arkret_canonical::ed25519_pubkey_to_did_key_multibase(&key),
+                    self.device_id
+                )
+        {
+            return Err(WireError::Protocol(
+                "historical Bot endpoint is not bound to admission".into(),
+            ));
         }
         event.verify_producer_proof_self_consistency(suite)?;
         if self.event_id != event.event_id
@@ -491,44 +531,6 @@ impl RealmDeviceHistoricalSignerFact {
         Ok(())
     }
 }
-impl RealmControlHistoricalSignerFact {
-    pub fn validate_event_binding(
-        &self,
-        event: &Event,
-        suite: arkret_canonical::DigestSuite,
-    ) -> Result<()> {
-        self.digest()?;
-        event.verify_producer_proof_self_consistency(suite)?;
-        if self.event_id != event.event_id
-            || self.actor_id != event.actor_id
-            || event.executed_by.is_some()
-            || event.authorization_ref.is_some()
-            || event
-                .actor_id
-                .as_realm_actor_id()
-                .is_none_or(|actor| Some(&actor.realm_id) != event.scope_ref.realm_id())
-            || event
-                .producer_proof
-                .as_ref()
-                .map(|proof| &proof.verification_method)
-                != Some(&self.verification_method)
-            || event.scope_ref
-                != (arkret_wire::ScopeRef::RealmControl {
-                    realm_id: event.require_realm_id()?,
-                })
-            || self.control_event_ref.stream_ref
-                != (StreamRef::RealmControl {
-                    realm_id: event.require_realm_id()?,
-                })
-        {
-            return Err(WireError::Protocol(
-                "Realm control historical fact differs from the exact Event".into(),
-            ));
-        }
-        Ok(())
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ForwardedAuthorityResponseBody {

@@ -479,7 +479,7 @@ mod tests {
 
     #[cfg(feature = "extension")]
     #[test]
-    fn plaintext_sidecar_message_and_revision_preserve_the_exact_response_binding() {
+    fn plaintext_message_and_revision_reject_sidecar_exchange_binding() {
         let mut event = base_event();
         event.scope_ref = ScopeRef::Realm {
             realm_id: RealmId::from_event_id(&event_id(88)),
@@ -508,13 +508,11 @@ mod tests {
             }
             payload["track_name"] = json!("discussion");
             event.kind = kind;
-            event.payload = serde_json::from_value(payload.clone()).unwrap();
-            validate_event_payload(&event.kind, &payload).unwrap();
-            let decoded: Event = serde_json::from_value(json!(event)).unwrap();
-            assert_eq!(
-                decoded.payload["metadata"]["sidecar_exchange_binding"],
-                binding
-            );
+            let error = validate_event_payload(&event.kind, &payload).unwrap_err();
+            assert!(error.to_string().contains("sidecar_exchange_binding"));
+            let mut ordinary = payload.clone();
+            ordinary.as_object_mut().unwrap().remove("metadata");
+            validate_event_payload(&event.kind, &ordinary).unwrap();
         }
     }
 

@@ -23,9 +23,7 @@ pub struct ParticipationBits {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum ParticipationScope {
     #[serde(rename = "realm")]
-    Realm {
-        realm_id: arkret_wire::RealmId,
-    },
+    Realm { realm_id: arkret_wire::RealmId },
     #[serde(rename = "strand")]
     Strand {
         realm_id: arkret_wire::RealmId,

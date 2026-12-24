@@ -39,7 +39,8 @@ pub struct HumanSessionGrantRefreshRequestBody {
     pub accepted_device_possession_proof: AcceptedDeviceRefreshPossessionProof,
 }
 
-/// Counterpart: `service-operation-dtos.schema.json#/$defs/AgentSessionGrantRequestBody/properties/proof`.
+/// Counterpart:
+/// `service-operation-dtos.schema.json#/$defs/AgentSessionGrantRequestBody/properties/proof`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentSessionGrantProof {

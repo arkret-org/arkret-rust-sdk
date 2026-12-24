@@ -1178,3 +1178,13 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
         _ => None,
     }
 }
+
+pub fn problem_status_in(selector: &str, context: ErrorStatusContext) -> Option<u16> {
+    match (selector, context) {
+        ("account_locked", ErrorStatusContext::ProtectedResource) => Some(401),
+        ("account_locked", ErrorStatusContext::SessionIssuanceOrRefresh) => Some(403),
+        ("account_deactivated", ErrorStatusContext::ProtectedResource) => Some(401),
+        ("account_deactivated", ErrorStatusContext::SessionIssuanceOrRefresh) => Some(403),
+        _ => problem_projection(selector).map(|(_, status, _)| status),
+    }
+}

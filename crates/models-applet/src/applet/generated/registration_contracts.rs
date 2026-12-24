@@ -23,9 +23,16 @@
 pub struct AppletDidMethodVersionEvidence {
     pub method: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub version_id: Option<String>,
-    #[serde(default, serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp")]
+    #[serde(
+        default,
+        serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional_timestamp"
+    )]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub version_created_at: Option<Timestamp>,
     #[serde(rename = "unversioned_refetch_performed")]

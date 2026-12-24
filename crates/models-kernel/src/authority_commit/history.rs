@@ -106,9 +106,7 @@ pub fn validate_resolution_order(
     device: Option<&ForwardAccountDeviceSignerEvidence>,
     rows: &[arkret_models_identity::AuthenticatedServiceResolution],
 ) -> Result<()> {
-    validate_forward_resolution_order(device.map(|e| e.service_resolution_index),
-        rows,
-    )
+    validate_forward_resolution_order(device.map(|e| e.service_resolution_index), rows)
 }
 
 /// Verify a request-level dictionary against its exact sequence of first uses.
@@ -233,10 +231,9 @@ pub fn validate_new_producer_admission_fact(
     if event.actor_id.as_realm_actor_id().is_some() || event.actor_id.as_realm_ghost_id().is_some()
     {
         return match fact {
-            Some(
-                fact @ (HistoricalProducerSignerFact::RealmDevice(_)
-                | HistoricalProducerSignerFact::RealmControl(_)),
-            ) => fact.validate_event_binding(event, suite),
+            Some(fact @ HistoricalProducerSignerFact::RealmDevice(_)) => {
+                fact.validate_event_binding(event, suite)
+            }
             _ => Err(WireError::Protocol(
                 "Realm actor requires its original Realm producer signer fact".into(),
             )),

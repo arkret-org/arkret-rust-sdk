@@ -12,7 +12,8 @@
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/holder_session_context/properties/kind`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/holder_session_context/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ConsentPrivateHolderSessionContextKind {
     #[serde(rename = "holder_session")]
@@ -43,7 +44,8 @@ pub struct ConsentPrivateStationContext {
     pub actor_id: arkret_wire::ActorId,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/proxy_request_body/properties/context`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/proxy_request_body/properties/context`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum ConsentPrivateContext {
@@ -66,8 +68,7 @@ pub struct ConsentPrivateListBody {
 /// Counterpart: `consent-private-operations.schema.json#/$defs/effects_command/properties/body`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ConsentPrivateEmptyBody {
-}
+pub struct ConsentPrivateEmptyBody {}
 
 /// Counterpart: `consent-private-operations.schema.json#/$defs/list_command/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -99,7 +100,8 @@ pub struct ConsentPrivateEffectsCommand {
     pub body: ConsentPrivateEmptyBody,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/invite_policy_command/properties/kind`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/invite_policy_command/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ConsentPrivateInvitePolicyCommandKind {
     #[serde(rename = "invite_policy")]
@@ -114,7 +116,8 @@ pub struct ConsentPrivateInvitePolicyCommand {
     pub body: arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/invite_delivery_command/properties/body`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/invite_delivery_command/properties/body`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateInviteDeliveryBody {
@@ -122,7 +125,8 @@ pub struct ConsentPrivateInviteDeliveryBody {
     pub delivery: arkret_models_kernel::governance::invite_addressing::InviteDeliveryRequestBody,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/invite_delivery_command/properties/kind`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/invite_delivery_command/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ConsentPrivateInviteDeliveryCommandKind {
     #[serde(rename = "invite_delivery")]
@@ -162,7 +166,10 @@ pub struct ConsentPrivateRequestCommand {
 
 /// Counterpart: `consent-private-operations.schema.json#/$defs/command`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-#[expect(clippy::large_enum_variant, reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy.")]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
+)]
 #[serde(untagged)]
 pub enum ConsentPrivateCommand {
     List(ConsentPrivateListCommand),
@@ -172,7 +179,9 @@ pub enum ConsentPrivateCommand {
     Request(ConsentPrivateRequestCommand),
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/effects_response_body/properties/body/properties/holder_quarantine/oneOf/0`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/effects_response_body/properties/body/properties/
+/// holder_quarantine/oneOf/0`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateHolderQuarantineCell {
@@ -181,7 +190,9 @@ pub struct ConsentPrivateHolderQuarantineCell {
     pub content: arkret_models_kernel::governance::holder_quarantine::HolderQuarantine,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/effects_response_body/properties/body/properties/invite_delivery/oneOf/0`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/effects_response_body/properties/body/properties/
+/// invite_delivery/oneOf/0`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateInviteDeliveryCell {
@@ -190,7 +201,9 @@ pub struct ConsentPrivateInviteDeliveryCell {
     pub content: arkret_models_kernel::governance::invite_addressing::InviteDelivery,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/effects_response_body/properties/body/properties/invite_receive_policy/oneOf/0`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/effects_response_body/properties/body/properties/
+/// invite_receive_policy/oneOf/0`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateInviteReceivePolicyCell {
@@ -199,7 +212,8 @@ pub struct ConsentPrivateInviteReceivePolicyCell {
     pub content: arkret_models_kernel::governance::invite_addressing::InviteReceivePolicy,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/effects_response_body/properties/body`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/effects_response_body/properties/body`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsentPrivateEffects {
@@ -226,7 +240,8 @@ pub struct ConsentPrivateListResponseBody {
     pub body: crate::consent_operations::ConsentPage,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/effects_response_body/properties/kind`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/effects_response_body/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ConsentPrivateEffectsOutcomeKind {
     #[serde(rename = "effects")]
@@ -241,7 +256,8 @@ pub struct ConsentPrivateEffectsResponseBody {
     pub body: ConsentPrivateEffects,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/invite_policy_response_body/properties/kind`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/invite_policy_response_body/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ConsentPrivateInvitePolicyOutcomeKind {
     #[serde(rename = "invite_policy")]
@@ -256,7 +272,8 @@ pub struct ConsentPrivateInvitePolicyResponseBody {
     pub body: ConsentPrivateInviteReceivePolicyCell,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/invite_delivery_response_body/properties/kind`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/invite_delivery_response_body/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ConsentPrivateInviteDeliveryOutcomeKind {
     #[serde(rename = "invite_delivery")]
@@ -271,7 +288,8 @@ pub struct ConsentPrivateInviteDeliveryResponseBody {
     pub body: arkret_models_kernel::governance::invite_addressing::InviteDeliveryResponseBody,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/request_response_body/properties/kind`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/request_response_body/properties/kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ConsentPrivateRequestOutcomeKind {
     #[serde(rename = "request")]
@@ -328,7 +346,8 @@ pub struct ConsentPrivateProxyResponseBody {
     pub response_body: ConsentPrivateCommandResponseBody,
 }
 
-/// Counterpart: `consent-private-operations.schema.json#/$defs/effects_publish_response_body/properties/status`.
+/// Counterpart:
+/// `consent-private-operations.schema.json#/$defs/effects_publish_response_body/properties/status`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ConsentPrivateEffectsPublishStatus {
     #[serde(rename = "applied")]

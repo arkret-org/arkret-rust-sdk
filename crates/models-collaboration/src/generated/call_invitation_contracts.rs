@@ -53,7 +53,8 @@ pub struct CallVoluntaryJoinProof {
     pub signature: String,
 }
 
-/// Counterpart: `call-invitation-operations.schema.json#/$defs/send_response_body/properties/status`.
+/// Counterpart:
+/// `call-invitation-operations.schema.json#/$defs/send_response_body/properties/status`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CallInvitationSendStatus {
@@ -61,7 +62,9 @@ pub enum CallInvitationSendStatus {
     Deferred,
 }
 
-/// Counterpart: `call-invitation-operations.schema.json#/$defs/admission_request_body/properties/admission_phase`.
+/// Counterpart:
+/// `call-invitation-operations.schema.json#/$defs/admission_request_body/properties/
+/// admission_phase`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CallInvitationAdmissionPhase {
@@ -69,7 +72,8 @@ pub enum CallInvitationAdmissionPhase {
     ProductDelivery,
 }
 
-/// Counterpart: `call-invitation-operations.schema.json#/$defs/invitation_join_context/properties/kind`.
+/// Counterpart:
+/// `call-invitation-operations.schema.json#/$defs/invitation_join_context/properties/kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CallInvitationJoinKind {
@@ -77,7 +81,8 @@ pub enum CallInvitationJoinKind {
     Invitation,
 }
 
-/// Counterpart: `call-invitation-operations.schema.json#/$defs/voluntary_join_context/properties/kind`.
+/// Counterpart:
+/// `call-invitation-operations.schema.json#/$defs/voluntary_join_context/properties/kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CallVoluntaryJoinKind {
@@ -85,7 +90,8 @@ pub enum CallVoluntaryJoinKind {
     Voluntary,
 }
 
-/// Counterpart: `call-invitation-operations.schema.json#/$defs/refresh_join_context/properties/kind`.
+/// Counterpart:
+/// `call-invitation-operations.schema.json#/$defs/refresh_join_context/properties/kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CallRefreshJoinKind {
@@ -100,7 +106,10 @@ pub enum CallRefreshJoinKind {
 pub struct CallInvitationEnvelope {
     pub inviter_actor_id: arkret_wire::ActorId,
     pub holder_account_id: arkret_wire::AccountId,
-    #[serde(serialize_with = "arkret_wire::ScopeRef::serialize_chat", deserialize_with = "arkret_wire::ScopeRef::deserialize_chat")]
+    #[serde(
+        serialize_with = "arkret_wire::ScopeRef::serialize_chat",
+        deserialize_with = "arkret_wire::ScopeRef::deserialize_chat"
+    )]
     pub scope_ref: arkret_wire::ScopeRef,
     pub call_id: arkret_wire::CallId,
     pub media: CallInvitationMedia,
@@ -193,7 +202,11 @@ pub struct CallVoluntaryJoinContext {
     pub expires_at: arkret_canonical::Timestamp,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: arkret_canonical::Timestamp,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub proof: Option<CallVoluntaryJoinProof>,
 }
 
@@ -209,7 +222,10 @@ pub struct CallRefreshJoinContext {
 /// Counterpart: `call-invitation-operations.schema.json#/$defs/join_context`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[expect(clippy::large_enum_variant, reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy.")]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
+)]
 #[serde(untagged)]
 pub enum CallMediaJoinContext {
     Invitation(CallInvitationJoinContext),
@@ -217,7 +233,8 @@ pub enum CallMediaJoinContext {
     Refresh(CallRefreshJoinContext),
 }
 
-/// Counterpart: `current-state.schema.json#/$defs/current_consent/properties/selector/properties/kind`.
+/// Counterpart:
+/// `current-state.schema.json#/$defs/current_consent/properties/selector/properties/kind`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ConsentCurrentSelectorKind {
@@ -284,7 +301,8 @@ pub struct ConsentCurrentReadResponseBody {
     pub proof: ConsentCurrentReadProof,
 }
 
-/// Counterpart: `consent-operations.schema.json#/$defs/human_self_consent_current_read_response_body`.
+/// Counterpart:
+/// `consent-operations.schema.json#/$defs/human_self_consent_current_read_response_body`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(deny_unknown_fields)]

@@ -18,7 +18,8 @@ pub struct RecoveryCompletionGrantRequestBody {
     pub accepted_device_possession_proof: arkret_wire::AcceptedDeviceIssuePossessionProof,
 }
 
-/// Counterpart: `recovery-authority.schema.json#/$defs/issue_recovery_completion_grant_response_body`.
+/// Counterpart:
+/// `recovery-authority.schema.json#/$defs/issue_recovery_completion_grant_response_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

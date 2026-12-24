@@ -36,7 +36,11 @@ pub struct PolicyRule {
     pub rule_id: String,
     pub kind: PolicyRuleKind,
     pub effect: PolicyEffect,
-    #[serde(default, deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub priority: Option<i64>,
     #[serde(
         default,
@@ -165,6 +169,10 @@ pub struct PolicySetStatePayload {
     )]
     pub expected_commit_id: Option<Option<StreamCommitId>>,
     pub value: PolicySetValue,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     pub recovery_policy_certificate: Option<arkret_wire::RecoveryPolicyCert>,
 }

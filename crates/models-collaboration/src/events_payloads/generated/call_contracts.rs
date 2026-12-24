@@ -37,7 +37,11 @@ pub struct CallRecordingArtifact {
     pub retention_policy_id: Option<PolicyId>,
     pub retention: CallRecordingRetention,
     pub produced_by: CaptureProducer,
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     #[serde(rename = "recording_initiator_capability_grant_id")]
     pub recording_initiator_capability_ref: Option<GrantId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -158,7 +162,8 @@ pub enum CallCaptureResultStatus {
     Failed,
 }
 
-/// Counterpart: `current-state.schema.json#/$defs/current_call_recording_artifact/properties/value`.
+/// Counterpart:
+/// `current-state.schema.json#/$defs/current_call_recording_artifact/properties/value`.
 /// Complete capture result; revision belongs to the enclosing CurrentState.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -167,7 +172,8 @@ pub struct CallRecordingArtifactCurrentValue {
     pub details: CallRecordingMetadata,
 }
 
-/// Counterpart: `current-state.schema.json#/$defs/current_call_transcript_artifact/properties/value`.
+/// Counterpart:
+/// `current-state.schema.json#/$defs/current_call_transcript_artifact/properties/value`.
 /// Complete capture result; revision belongs to the enclosing CurrentState.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -176,7 +182,9 @@ pub struct CallTranscriptArtifactCurrentValue {
     pub details: CallTranscriptMetadata,
 }
 
-/// Counterpart: `event-payload.schema.json#/$defs/call_state_payload/properties/moderation_delta/oneOf/2/properties/media`.
+/// Counterpart:
+/// `event-payload.schema.json#/$defs/call_state_payload/properties/moderation_delta/oneOf/2/
+/// properties/media`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CallModeratedTrackMedia {
     #[serde(rename = "audio")]

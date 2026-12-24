@@ -7866,9 +7866,7 @@
           "rust": {
             "signature": "pub struct SidecarMlsContext",
             "attributes": [
-              "/// MLS coordinates of one Sidecar scope. The MLS scope is plaintext before its",
-              "/// own accepted `ak.mls.genesis` and irreversibly activates to standard",
-              "/// RFC 9420 afterwards.",
+              "/// RFC 9420 coordinates established atomically with the private Sidecar.",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]"
@@ -12019,69 +12017,6 @@
                 "attributes": [
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
-              }
-            }
-          }
-        },
-        {
-          "name": "RealmControlHistoricalSignerFactKind",
-          "schema": "authority-commit-operations.schema.json#/$defs/realm_control_historical_signer_fact/properties/kind",
-          "openapi": false,
-          "copy": true
-        },
-        {
-          "name": "RealmControlHistoricalSignerFact",
-          "schema": "authority-commit-operations.schema.json#/$defs/realm_control_historical_signer_fact",
-          "rust": {
-            "signature": "pub struct RealmControlHistoricalSignerFact",
-            "attributes": [
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "kind": {
-                "name": "kind",
-                "visibility": "pub",
-                "type": "RealmControlHistoricalSignerFactKind",
-                "attributes": []
-              },
-              "event_id": {
-                "name": "event_id",
-                "visibility": "pub",
-                "type": "EventId",
-                "attributes": []
-              },
-              "actor_id": {
-                "name": "actor_id",
-                "visibility": "pub",
-                "type": "ActorId",
-                "attributes": []
-              },
-              "verification_method": {
-                "name": "verification_method",
-                "visibility": "pub",
-                "type": "DidUrl",
-                "attributes": []
-              },
-              "public_key_base64url": {
-                "name": "public_key_base64url",
-                "visibility": "pub",
-                "type": "arkret_wire::Base64UrlString",
-                "attributes": []
-              },
-              "accepted_at": {
-                "name": "accepted_at",
-                "visibility": "pub",
-                "type": "Timestamp",
-                "attributes": [
-                  "#[serde(with = \"arkret_wire::serde_helpers::canonical_timestamp\")]"
-                ]
-              },
-              "control_event_ref": {
-                "name": "control_event_ref",
-                "visibility": "pub",
-                "type": "arkret_wire::CommittedEventRef",
-                "attributes": []
               }
             }
           }

@@ -21,7 +21,8 @@ pub struct AccountDeviceSignerEvidence {
     pub service_resolution: AuthenticatedServiceResolution,
 }
 
-/// Counterpart: `account-device-signer-evidence.schema.json#/$defs/account_device_event_authorization`.
+/// Counterpart:
+/// `account-device-signer-evidence.schema.json#/$defs/account_device_event_authorization`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -39,7 +40,8 @@ pub struct AccountDeviceEventAuthorization {
     pub accepted_at: arkret_canonical::Timestamp,
 }
 
-/// Counterpart: `account-device-signer-evidence.schema.json#/$defs/forward_account_device_signer_evidence`.
+/// Counterpart:
+/// `account-device-signer-evidence.schema.json#/$defs/forward_account_device_signer_evidence`.
 /// Closed authority-forward sibling; never accepted as a directory row.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

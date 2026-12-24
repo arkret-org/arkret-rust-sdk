@@ -46,14 +46,14 @@ pub const FORBIDDEN_WIRE_FIELDS: &[ForbiddenWireFieldDescriptor] = &[
                 document_kind: "schema_instance",
                 schema_ref: "event-payload.schema.json#/$defs/message_create_payload",
                 instance_pointer: "",
-                except_instance_pointer: Some("/metadata/sidecar_exchange_binding"),
+                except_instance_pointer: None,
                 match_kind: "descendants",
             },
             ForbiddenWireSelector {
                 document_kind: "schema_instance",
                 schema_ref: "event-payload.schema.json#/$defs/message_revise_payload",
                 instance_pointer: "",
-                except_instance_pointer: Some("/metadata/sidecar_exchange_binding"),
+                except_instance_pointer: None,
                 match_kind: "descendants",
             },
             ForbiddenWireSelector {

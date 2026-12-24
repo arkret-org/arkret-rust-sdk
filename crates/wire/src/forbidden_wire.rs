@@ -207,10 +207,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sidecar_binding_exception_is_local_to_the_metadata_member() {
+    fn sidecar_binding_is_forbidden_in_plaintext_event_metadata() {
         let schema = "event-payload.schema.json#/$defs/message_create_payload";
         for (value, rejected) in [
-            (json!({"metadata":{"sidecar_exchange_binding":{}}}), false),
+            (json!({"metadata":{"sidecar_exchange_binding":{}}}), true),
             (
                 json!({"metadata":{"fields":{"sidecar_exchange_binding":{}}}}),
                 true,
