@@ -193,6 +193,7 @@ pub enum AccountHandoffBinding {
         expires_at: Timestamp,
     },
     Bound {
+        principal_control_realm_id: RealmId,
         principal_id: DidCoreId,
         did: Did,
     },
@@ -282,7 +283,9 @@ impl AccountOnboardingState {
                     ));
                 }
             }
-            AccountHandoffBinding::Bound { principal_id, did } => {
+            AccountHandoffBinding::Bound {
+                principal_id, did, ..
+            } => {
                 if project_did_to_core_id(did)?.as_str() != principal_id.as_str() {
                     return Err(WireError::Protocol(
                         "bound account onboarding did does not project to principal_id".to_owned(),

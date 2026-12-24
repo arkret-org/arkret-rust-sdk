@@ -145,6 +145,9 @@ pub fn select_applet_management(
     {
         return Err(AppletManagementError::InvalidOperationContext);
     }
+    if policies.len() > arkret_wire::RealmStateSnapshot::MANAGEMENT_POLICY_SLOTS {
+        return Err(AppletManagementError::InvalidPolicy);
+    }
     let mut ids = std::collections::BTreeSet::new();
     let mut result = PolicyEffect::Allow;
     let mut review_requirements = Vec::new();

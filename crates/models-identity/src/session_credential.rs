@@ -219,6 +219,12 @@ pub struct SessionGrantMetadata {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub scope_details: Option<SessionGrantScope>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub principal_control_realm_id: Option<arkret_wire::RealmId>,
 }
 
 #[derive(Deserialize)]
@@ -260,6 +266,12 @@ struct RawSessionGrantMetadata {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     scope_details: Option<SessionGrantScope>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    principal_control_realm_id: Option<arkret_wire::RealmId>,
 }
 
 impl TryFrom<RawSessionGrantMetadata> for SessionGrantMetadata {
@@ -284,6 +296,7 @@ impl TryFrom<RawSessionGrantMetadata> for SessionGrantMetadata {
             device_binding: raw.device_binding,
             proof_kind: raw.proof_kind,
             scope_details: raw.scope_details,
+            principal_control_realm_id: raw.principal_control_realm_id,
         };
         value.validate()?;
         Ok(value)
@@ -427,6 +440,13 @@ impl SessionGrantMetadata {
     /// Check local invariants only. The exact credential's authenticated issuer result is required.
     pub fn validate(&self) -> Result<()> {
         let invalid = |message: &str| WireError::Protocol(message.to_owned());
+        if (self.credential_class == SessionGrantCredentialClass::RecoverySession)
+            != self.principal_control_realm_id.is_some()
+        {
+            return Err(invalid(
+                "recovery grant must exclusively bind the Account PCR",
+            ));
+        }
         if self.scopes.is_empty()
             || self.scopes.iter().any(|scope| scope.trim().is_empty())
             || self.scopes.windows(2).any(|pair| pair[0] >= pair[1])
@@ -892,6 +912,24 @@ mod tests {
             metadata("issuer_a_standard").session_public_key.as_str()
         );
         assert!(serde_json::from_value::<CanonicalSessionPublicJwk>(Value::String(wire)).is_err());
+    }
+
+    #[test]
+    fn only_recovery_grants_require_a_valid_pcr_binding() {
+        let mut candidate = vector("recovery_candidate");
+        let realm = candidate
+            .as_object_mut()
+            .unwrap()
+            .remove("principal_control_realm_id")
+            .unwrap();
+        assert!(serde_json::from_value::<SessionGrantMetadata>(candidate.clone()).is_err());
+        for value in [Value::Null, Value::String("wrong".into())] {
+            candidate["principal_control_realm_id"] = value;
+            assert!(serde_json::from_value::<SessionGrantMetadata>(candidate.clone()).is_err());
+        }
+        let mut standard = vector("issuer_a_standard");
+        standard["principal_control_realm_id"] = realm;
+        assert!(serde_json::from_value::<SessionGrantMetadata>(standard).is_err());
     }
 
     #[test]

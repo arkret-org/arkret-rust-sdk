@@ -1244,9 +1244,12 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Code(ErrorCode::NotFound),
     ],
     // ak.self.recovery_policy.resource.get.v1
-    &[],
+    &[OperationSpecificError::Reason(
+        ReasonCode::RecoveryEvidenceUnbound,
+    )],
     // ak.self.recovery_session.command.create.v1
     &[
+        OperationSpecificError::Reason(ReasonCode::RecoveryEvidenceUnbound),
         OperationSpecificError::Reason(ReasonCode::RecoveryPolicyMismatch),
         OperationSpecificError::Reason(ReasonCode::RecoveryPublicationAuthorityInvalid),
     ],
@@ -1264,7 +1267,10 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::Superseded),
     ],
     // ak.self.recovery_session.resource.get.v1
-    &[OperationSpecificError::Code(ErrorCode::NotFound)],
+    &[
+        OperationSpecificError::Code(ErrorCode::NotFound),
+        OperationSpecificError::Reason(ReasonCode::RecoveryEvidenceUnbound),
+    ],
     // ak.self.security_transaction.command.create.v1
     &[
         OperationSpecificError::Reason(ReasonCode::DeviceReanchorAuthorityMismatch),

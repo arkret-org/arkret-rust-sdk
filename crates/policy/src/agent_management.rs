@@ -107,6 +107,9 @@ pub fn evaluate_agent_management(
     {
         return Err(AgentManagementError::InvalidOperationContext);
     }
+    if policies.len() > arkret_wire::RealmStateSnapshot::MANAGEMENT_POLICY_SLOTS {
+        return Err(AgentManagementError::InvalidPolicy);
+    }
     let mut ids = std::collections::BTreeSet::new();
     let mut result = PolicyEffect::Allow;
     for policy in policies {

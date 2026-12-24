@@ -114,8 +114,19 @@ impl Policy {
                 ));
             }
         }
+        let mut agent_groups = ReviewGroups::new();
+        let mut applet_groups = ReviewGroups::new();
         for rule in &self.rules {
             rule.validate()?;
+            if let Some(review) = &rule.review_requirement {
+                let priority = rule.priority.unwrap_or_default();
+                if let Some(operations) = &rule.agent_operations {
+                    merge_review_group(&mut agent_groups, operations, priority, review)?;
+                }
+                if let Some(operations) = &rule.applet_operations {
+                    merge_review_group(&mut applet_groups, operations, priority, review)?;
+                }
+            }
             if rule.kind == PolicyRuleKind::Applet && self.policy_kind != PolicyKind::Applet {
                 return Err(WireError::Protocol(
                     "Applet rule in wrong Policy family".into(),
@@ -131,6 +142,37 @@ impl Policy {
         }
         Ok(())
     }
+}
+
+// A single candidate selects one operation and one priority. Selectors
+// deliberately do not partition this bound, even when apparently disjoint.
+type ReviewGroups<'a, Op> = std::collections::HashMap<(Op, i64), Vec<&'a ActorId>>;
+
+fn merge_review_group<'a, Op: Copy + Eq + std::hash::Hash>(
+    groups: &mut ReviewGroups<'a, Op>,
+    operations: &[Op],
+    priority: i64,
+    review: &'a ManagementReviewRequirement,
+) -> Result<()> {
+    for &operation in operations {
+        let actors = groups.entry((operation, priority)).or_default();
+        for actor in &review.approver_actor_ids {
+            if actors.contains(&actor) {
+                continue;
+            }
+            if actors.len() >= 8
+                || actors
+                    .iter()
+                    .any(|existing| existing.signing_principal_id() == actor.signing_principal_id())
+            {
+                return Err(WireError::Protocol(
+                    "invalid joint management review roster".into(),
+                ));
+            }
+            actors.push(actor);
+        }
+    }
+    Ok(())
 }
 
 /// Discriminator for a [`PolicyRule`] (mirrors `policy.schema.json`
@@ -159,7 +201,7 @@ pub enum AgentPolicyTarget {
     Agent { agent_account_id: AccountId },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentPolicyOperation {
     Join,
@@ -198,7 +240,7 @@ impl ManagementReviewRequirement {
     }
 }
 pub use arkret_wire::ManagementOperation;
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AppletPolicyOperation {
     Install,
@@ -852,6 +894,36 @@ include!("generated/operation_wire_contracts.rs");
 #[cfg(test)]
 mod approval_capacity_tests {
     use super::*;
+    #[test]
+    fn management_union_ignores_selectors_even_when_controllers_differ() {
+        use serde_json::json;
+        let realm = RealmId::from_event_id(&arkret_wire::EventId::from_digest(
+            arkret_canonical::DigestSuite::Sha256,
+            [42; 32],
+        ));
+        let account = |n| json!({"principal_id":format!("ak:did_core:web:p{n}.example"),"station_id":"ak:did_core:web:station.example"});
+        let rule = |n| {
+            json!({
+                "rule_id":format!("rule_{n}"),"kind":"agent","effect":"require_review",
+                "agent_operations":["join"],"agent_target":{"kind":"controller","controller_account_id":account(n)},
+                "review_requirement":{"approver_actor_ids":[{"kind":"account","account_id":account(n+10)}],"min_approver_count":1,"max_age_ms":1000}
+            })
+        };
+        let mut policy: Policy = serde_json::from_value(json!({
+            "schema":"ak.schema.policy.v1","id":"ak:policy:0198ff00-0000-7000-8000-000000000001",
+            "realm_id":realm,"policy_kind":"agent","rules":(0..9).map(rule).collect::<Vec<_>>(),
+            "default_effect":"allow","created_by":{"kind":"account","account_id":account(20)},
+            "created_at":"2026-12-24T08:00:00.000Z"
+        }))
+        .unwrap();
+        assert!(policy.validate().is_err());
+        policy.rules[8].priority = Some(1);
+        policy.validate().unwrap();
+        policy.rules[8].priority = Some(0);
+        policy.rules[8].review_requirement = policy.rules[0].review_requirement.clone();
+        policy.validate().unwrap();
+    }
+
     #[test]
     fn management_review_caps_distinct_principals_and_threshold() {
         let actor = |i: u8, j: u8| {

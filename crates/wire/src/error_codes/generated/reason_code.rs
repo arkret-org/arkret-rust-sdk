@@ -1411,7 +1411,8 @@ pub enum ReasonCode {
     /// zh/crypto-media/call-state.md §4.2.
     RecordingStateTransitionInvalid,
     /// Recovery evidence does not bind the current transaction, recovery session, principal,
-    /// replacement device or prepared-plan digest.
+    /// Account PCR, replacement device or prepared-plan digest. An Account Authority PCR
+    /// mismatch is a 409 with no writes.
     RecoveryEvidenceUnbound,
     /// The device is not authorized under the recovery policy.
     RecoveryPolicyDeviceUnauthorized,

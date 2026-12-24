@@ -76,6 +76,7 @@ pub(super) fn page_hash(entries: &[CurrentState]) -> Result<Hash> {
 impl RealmStateSnapshot {
     /// Caller supplies rows in their authenticated source order.
     pub fn compact_pages(&self) -> Result<Vec<Vec<CurrentState>>> {
+        self.validate_management_slots()?;
         let mut pages = Vec::new();
         let mut rows = Vec::new();
         let mut bytes = 1;

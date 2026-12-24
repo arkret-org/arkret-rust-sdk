@@ -289,7 +289,14 @@ fn onboarding_state_is_a_closed_server_goal_projection() {
         handoff_request_id: realm_authority_handoff_request_body().request_id,
         account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
         observed_at: Timestamp::now(),
-        binding: AccountHandoffBinding::Bound { principal_id, did },
+        binding: AccountHandoffBinding::Bound {
+            principal_id,
+            did,
+            principal_control_realm_id: arkret_wire::RealmId::new(
+                "ak:realm:ARmJMvTcKFyiF-V_8oL4mIoHfnlqERCrcgNBONtY4HQD",
+            )
+            .unwrap(),
+        },
         goal: AccountOnboardingGoal::CompleteIdentity,
         current_endpoint_auth_bundle: Some(bundle),
     };
@@ -302,6 +309,12 @@ fn onboarding_state_is_a_closed_server_goal_projection() {
     let wire = serde_json::to_value(snapshot).unwrap();
     assert_eq!(wire["goal"]["goal"], "complete_identity");
     assert!(wire["binding"]["did"].is_string());
+    let mut old = wire["binding"].clone();
+    old.as_object_mut()
+        .unwrap()
+        .remove("principal_control_realm_id")
+        .unwrap();
+    assert!(serde_json::from_value::<AccountHandoffBinding>(old).is_err());
     assert!(wire["current_endpoint_auth_bundle"].is_object());
 }
 
@@ -314,6 +327,10 @@ fn bound_onboarding_rejects_a_core_and_did_mismatch() {
         account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
         observed_at: Timestamp::now(),
         binding: AccountHandoffBinding::Bound {
+            principal_control_realm_id: arkret_wire::RealmId::new(
+                "ak:realm:ARmJMvTcKFyiF-V_8oL4mIoHfnlqERCrcgNBONtY4HQD",
+            )
+            .unwrap(),
             principal_id: alice_id.clone(),
             did: Did::new("did:webvh:z6mkbob:bob.example").unwrap(),
         },

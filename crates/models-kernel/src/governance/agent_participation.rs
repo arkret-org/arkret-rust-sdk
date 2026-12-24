@@ -266,6 +266,7 @@ mod observation_tests {
         .unwrap();
         let realms = vec![expected.entries[0].target_scope.realm_id().clone()];
         let mut metadata = SessionGrantMetadata {
+            principal_control_realm_id: None,
             id: expected.grant_ref.id.clone(),
             issuer_id: expected.grant_ref.issuer_id.clone(),
             account_id: expected.agent_account.clone(),

@@ -343,6 +343,19 @@ fn publication_snapshot_matches_canonical_digests_and_drops_only_ineligible_rule
     status
         .validate_for_pcr(&status.account_id.clone().unwrap(), &realm)
         .unwrap();
+    let pinned = RealmId::new("ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19").unwrap();
+    // Both the returned head and signed context agree on the wrong Realm.
+    assert!(
+        status
+            .validate_for_pcr(status.account_id.as_ref().unwrap(), &pinned)
+            .is_err()
+    );
+    let mut forward = status.authority_stream_head.clone().unwrap();
+    forward.stream_position += 1;
+    forward.commit_id = StreamCommitId::from_digest([7; 32]);
+    status.check_successor(&forward).unwrap();
+    forward.stream_ref = arkret_wire::StreamRef::Realm { realm_id: pinned };
+    assert!(status.check_successor(&forward).is_err());
     let mut next = status.authority_stream_head.clone().unwrap();
     status.check_successor(&next).unwrap();
     next.stream_position -= 1;

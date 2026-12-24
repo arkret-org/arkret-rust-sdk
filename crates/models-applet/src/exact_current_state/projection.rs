@@ -507,6 +507,54 @@ pub enum ExactCurrentStateReadResponseBody {
 }
 
 impl ExactCurrentStateReadResponseBody {
+    /// Validate the current disclosure baseline for a historically verified scan item.
+    /// The caller authenticates the peer against the pinned authority before decoding.
+    pub fn validate_scan_redaction(
+        &self,
+        request: &ExactCurrentStateReadRequestBody,
+        authority_generation: u64,
+        commit: &arkret_wire::StreamCommit,
+        event: &arkret_wire::Event,
+    ) -> Result<()> {
+        let unavailable = || WireError::Protocol("revision_unavailable".into());
+        self.validate_for_request(request, authority_generation)
+            .map_err(|_| unavailable())?;
+        let Self::Present {
+            current_state: ExactCurrentState::ObjectRedaction(entry),
+            ..
+        } = self
+        else {
+            return Err(unavailable());
+        };
+        let ObjectRedactionSelector::ObjectRedaction { target_ref } = &entry.selector;
+        let key = match event.kind {
+            arkret_wire::EventKind::MessageRedact => "message_id",
+            arkret_wire::EventKind::Redaction if target_ref.starts_with("ak:event:") => {
+                "target_ref"
+            }
+            _ => return Err(unavailable()),
+        };
+        let dot = CanonicalEventDot::new(event.event_id.clone(), 0).map_err(|_| unavailable())?;
+        if commit.governance_generation > authority_generation
+            || commit.event_ref != event.event_id
+            || event.realm_id().as_ref() != commit.stream_ref.realm_id()
+            || commit.stream_ref != request.stream_ref
+            || !matches!(request.stream_ref, StreamRef::Realm { .. })
+            || event.payload.get(key).and_then(|v| v.as_str()) != Some(target_ref.as_str())
+            || entry.revision.stream_position < commit.stream_position
+            || (entry.revision.stream_position == commit.stream_position
+                && entry.revision.commit_id != commit.commit_id)
+            || !entry.value.assertions.iter().any(|a| {
+                a.tag_id == dot && serde_json::json!(a.value) == serde_json::json!(event.payload)
+            })
+        {
+            return Err(unavailable());
+        }
+        Ok(())
+    }
+}
+
+impl ExactCurrentStateReadResponseBody {
     /// Validate every caller-visible binding before the result can supply a CAS
     /// basis. The governing generation must come from the caller's separately
     /// verified current Station state.
@@ -736,5 +784,105 @@ pub fn agent_interaction_from_verified_exact_read(
         _ => Err(WireError::Protocol(
             "Agent interaction controller binding differs from current ownership".into(),
         )),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn scan_redaction_binds_current_generation_and_original_assertion() {
+    use serde_json::{Value, json};
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../../../arkret/spec/v1/artifacts/fixtures/exact-current-state-read-fixture.json"
+    ))
+    .unwrap();
+    let original: Value = serde_json::from_str(include_str!(
+        "../../../../../arkret/spec/v1/artifacts/fixtures/applet-management-source-fixture.json"
+    ))
+    .unwrap();
+    let row = &original["governance_delivery_kats"]["source_rows"][0];
+    for (case_id, kind) in [
+        ("redaction_message_present", "ak.message.redact"),
+        ("redaction_event_present", "ak.redaction"),
+    ] {
+        let mut raw = fixture["schema_validation_cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["case_id"] == case_id)
+            .unwrap()["instance"]
+            .clone();
+        raw["governance_generation"] = json!("1");
+        let request = ExactCurrentStateReadRequestBody {
+            stream_ref: serde_json::from_value(raw["effective_stream_head"]["stream_ref"].clone())
+                .unwrap(),
+            selector: serde_json::from_value(raw["current_state"]["selector"].clone()).unwrap(),
+        };
+        let response: ExactCurrentStateReadResponseBody =
+            serde_json::from_value(raw.clone()).unwrap();
+        let initial = &raw["current_state"]["value"]["assertions"][1];
+        let mut event = row["event"].clone();
+        event["kind"] = json!(kind);
+        event["payload"] = initial["value"].clone();
+        event["event_id"] = json!(
+            initial["tag_id"]
+                .as_str()
+                .unwrap()
+                .strip_suffix(":0")
+                .unwrap()
+        );
+        event["scope_ref"] = json!(request.stream_ref);
+        let mut event: arkret_wire::Event = serde_json::from_value(event).unwrap();
+        let mut commit: arkret_wire::StreamCommit =
+            serde_json::from_value(row["commit"].clone()).unwrap();
+        commit.stream_ref = request.stream_ref.clone();
+        commit.event_ref = event.event_id.clone();
+        commit.governance_generation = 0;
+        let position = raw["current_state"]["revision"]["stream_position"]
+            .as_u64()
+            .unwrap();
+        commit.stream_position = position - 1;
+        response
+            .validate_scan_redaction(&request, 1, &commit, &event)
+            .unwrap();
+        assert!(
+            response
+                .validate_scan_redaction(&request, 2, &commit, &event)
+                .is_err()
+        );
+        commit.governance_generation = 2;
+        assert!(
+            response
+                .validate_scan_redaction(&request, 1, &commit, &event)
+                .is_err()
+        );
+        commit.governance_generation = 0;
+        commit.stream_position = position;
+        assert!(
+            response
+                .validate_scan_redaction(&request, 1, &commit, &event)
+                .is_err()
+        );
+        commit.commit_id =
+            serde_json::from_value(raw["current_state"]["revision"]["commit_id"].clone()).unwrap();
+        response
+            .validate_scan_redaction(&request, 1, &commit, &event)
+            .unwrap();
+        let mut foreign = event.clone();
+        foreign.scope_ref = arkret_wire::ScopeRef::Realm {
+            realm_id: RealmId::from_event_id(&event.event_id),
+        };
+        assert!(
+            response
+                .validate_scan_redaction(&request, 1, &commit, &foreign)
+                .is_err()
+        );
+        let mut changed = initial["value"].clone();
+        changed["preserve"] = json!([]);
+        event.payload = serde_json::from_value(changed).unwrap();
+        assert!(
+            response
+                .validate_scan_redaction(&request, 1, &commit, &event)
+                .is_err()
+        );
     }
 }

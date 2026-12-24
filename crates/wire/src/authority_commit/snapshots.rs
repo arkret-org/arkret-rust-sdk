@@ -170,6 +170,7 @@ impl RealmStateSnapshot {
 
     /// Check the complete current snapshot against its signed stream coverage.
     pub fn validate_coverage(&self) -> Result<()> {
+        self.validate_management_slots()?;
         let reject = || WireError::Protocol("invalid current snapshot coverage".into());
         let mut unique_heads = std::collections::BTreeSet::new();
         let mut unique_floors = std::collections::BTreeSet::new();
@@ -196,21 +197,71 @@ impl RealmStateSnapshot {
         }) {
             return Err(reject());
         }
-        let realm = StreamRef::Realm { realm_id: self.realm_id.clone() };
-        if !unique_heads.contains(&realm) || unique_heads != unique_floors
-            || unique_heads.iter().any(|stream| stream.realm_id() != Some(&self.realm_id))
-            || self.retention_and_history_floor.stream_floors.iter().any(|floor| {
-                self.visible_stream_heads.iter().find(|h| h.stream_ref == floor.stream_ref)
-                    .is_none_or(|h| floor.oldest_position > h.stream_position)
-            })
+        let realm = StreamRef::Realm {
+            realm_id: self.realm_id.clone(),
+        };
+        if !unique_heads.contains(&realm)
+            || unique_heads != unique_floors
+            || unique_heads
+                .iter()
+                .any(|stream| stream.realm_id() != Some(&self.realm_id))
+            || self
+                .retention_and_history_floor
+                .stream_floors
+                .iter()
+                .any(|floor| {
+                    self.visible_stream_heads
+                        .iter()
+                        .find(|h| h.stream_ref == floor.stream_ref)
+                        .is_none_or(|h| floor.oldest_position > h.stream_position)
+                })
         {
             return Err(reject());
         }
-        if self.current_state_entries.iter().any(|row| matches!(row, CurrentState::Value {
-            selector: CurrentSelector::Sidecar { .. }, ..
-        })) {
-            if unique_heads.len() != 1 { return Err(reject()); }
+        if self.current_state_entries.iter().any(|row| {
+            matches!(
+                row,
+                CurrentState::Value {
+                    selector: CurrentSelector::Sidecar { .. },
+                    ..
+                }
+            )
+        }) {
+            if unique_heads.len() != 1 {
+                return Err(reject());
+            }
             self.sidecar_history_definition()?;
+        }
+        Ok(())
+    }
+
+    /// Permanent IDs per Realm and family, including expired and allow-only policies.
+    pub const MANAGEMENT_POLICY_SLOTS: usize = 6;
+
+    pub(super) fn validate_management_slots(&self) -> Result<()> {
+        let mut ids = std::collections::BTreeSet::new();
+        let mut agent = 0;
+        let mut applet = 0;
+        for row in &self.current_state_entries {
+            let CurrentState::Value {
+                selector: CurrentSelector::Policy { policy_id },
+                value,
+                ..
+            } = row
+            else {
+                continue;
+            };
+            let count = match value.get("policy_kind").and_then(|kind| kind.as_str()) {
+                Some("agent") => &mut agent,
+                Some("applet") => &mut applet,
+                _ => continue,
+            };
+            *count += 1;
+            if *count > Self::MANAGEMENT_POLICY_SLOTS || !ids.insert(policy_id) {
+                return Err(WireError::Protocol(
+                    "invalid management policy slots".into(),
+                ));
+            }
         }
         Ok(())
     }
@@ -232,14 +283,19 @@ impl RealmStateSnapshot {
                 .and_then(|id| RealmId::new(id.to_owned()).ok())
                 .is_none()
             || self.governance_generation != 0
-            || detached_signature_service_id(&self.signature)?.as_str() != value["controller_account_id"]["station_id"].as_str().ok_or_else(reject)?
+            || detached_signature_service_id(&self.signature)?.as_str()
+                != value["controller_account_id"]["station_id"]
+                    .as_str()
+                    .ok_or_else(reject)?
             || revision.stream_position != 0
         {
             return Err(reject());
         }
         let reference = CommittedEventRef {
             event_id: realm_id.event_id(),
-            stream_ref: StreamRef::Realm { realm_id: realm_id.clone() },
+            stream_ref: StreamRef::Realm {
+                realm_id: realm_id.clone(),
+            },
             commit_id: revision.commit_id.clone(),
             stream_position: revision.stream_position,
         };

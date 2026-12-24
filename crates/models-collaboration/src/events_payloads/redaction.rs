@@ -528,6 +528,64 @@ mod tests {
     }
 
     #[test]
+    fn maximum_actor_stubs_keep_all_authorized_fields_until_tightened() {
+        let core = |prefix: &str| format!("{prefix}{}", "x".repeat(512 - prefix.len()));
+        let actor = json!({"kind":"account","account_id":{
+            "principal_id":core("ak:did_core:web:alice.example:"),"station_id":core("ak:did_core:web:station.example:")}});
+        let revision = arkret_wire::CurrentRevision {
+            commit_id: arkret_wire::StreamCommitId::from_digest([1; 32]),
+            stream_position: 9007199254740991,
+        };
+        let id = message_id(b"long-stub");
+        let scope = json!({"kind":"realm","realm_id":"ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"});
+        let at = "2026-12-24T09:00:00.000Z";
+        let mut message:ObjectRedactionCurrentValue=serde_json::from_value(json!({
+          "assertions":[{"tag_id":dot(b"created"),"value":{"message_id":id,"preserve":["created_at","created_by","updated_at","updated_by"]}}],
+          "redacted_message":{"id":id,"schema":"ak.schema.message.v1","revision_root_id":id,"effective_scope":scope,
+            "strand_id":"ak:strand:AdP2S6y0Ms7yp9-GNvXZ3sVfvTEo8mtnV3G_RfApIOn0","state":"redacted",
+            "redaction_event_id":dot(b"created").trim_end_matches(":0"),"state_changed_at":at,
+            "created_at":at,"created_by":actor,"updated_at":at,"updated_by":actor}
+        })).unwrap();
+        message
+            .validate_at_revision(id.as_str(), &revision)
+            .unwrap();
+        assert_eq!(
+            arkret_canonical::canonical_json_bytes(message.redacted_message.as_ref().unwrap())
+                .unwrap()
+                .len(),
+            2776
+        );
+        message.tighten(serde_json::from_value(json!({"tag_id":dot(b"next"),"value":{"message_id":id,"preserve":["created_by","updated_by"]}})).unwrap()).unwrap();
+        message
+            .validate_at_revision(id.as_str(), &revision)
+            .unwrap();
+        let stub = message.redacted_message.unwrap();
+        assert_eq!(stub["created_by"], actor);
+        assert_eq!(stub["updated_by"], actor);
+        assert!(stub.get("created_at").is_none() && stub.get("updated_at").is_none());
+        let event = id.event_id();
+        let mut current:ObjectRedactionCurrentValue=serde_json::from_value(json!({
+          "assertions":[{"tag_id":dot(b"created"),"value":{"target_ref":event,"preserve":["actor_id","created_at"]}}],
+          "redacted_event_stub":{"event_id":event,"kind":"ak.realm.governance_station.change",
+            "scope_ref":{"kind":"call","parent_scope":scope,"call_id":"ak:call:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19"},
+            "actor_id":actor,"created_at":at,"redaction_revision":revision}
+        })).unwrap();
+        current
+            .validate_at_revision(event.as_str(), &revision)
+            .unwrap();
+        assert_eq!(
+            arkret_canonical::canonical_json_bytes(current.redacted_event_stub.as_ref().unwrap())
+                .unwrap()
+                .len(),
+            1581
+        );
+        current.tighten(serde_json::from_value(json!({"tag_id":dot(b"next"),"value":{"target_ref":event,"preserve":["actor_id"]}})).unwrap()).unwrap();
+        let stub = current.redacted_event_stub.unwrap();
+        assert_eq!(json!(stub.actor_id), actor);
+        assert!(stub.created_at.is_none());
+    }
+
+    #[test]
     fn reject_relisting_even_when_intersection_would_shrink() {
         let target = message_id(b"strict");
         let mut state = ObjectRedactionCurrentValue::default();

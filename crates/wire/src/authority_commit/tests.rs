@@ -1597,15 +1597,14 @@ fn realm_settings_are_a_realm_singleton() {
     assert!(serde_json::from_value::<CurrentSelector>(legacy).is_err());
 }
 
-#[test]
-fn snapshot_requires_unique_heads_and_matching_floors() {
+fn empty_covered_snapshot() -> RealmStateSnapshot {
     let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [91; 32]);
     let realm_id = RealmId::from_event_id(&event);
     let stream_ref = StreamRef::Realm {
         realm_id: realm_id.clone(),
     };
     let commit_id = StreamCommitId::from_digest([92; 32]);
-    let mut snapshot = RealmStateSnapshot {
+    RealmStateSnapshot {
         snapshot_id: RealmSnapshotId::from_digest([93; 32]),
         realm_id,
         governance_generation: 0,
@@ -1624,16 +1623,58 @@ fn snapshot_requires_unique_heads_and_matching_floors() {
         },
         created_at: Timestamp::from_parts(1_800_000_000, 0).unwrap(),
         signature: signature(DetachedSignatureContext::RealmSnapshot),
+    }
+}
+
+#[test]
+fn management_snapshot_counts_permanent_slots_by_family() {
+    let mut snapshot = empty_covered_snapshot();
+    let realm_id = snapshot.realm_id.clone();
+    let row = |i: u8, kind: &str| {
+        let policy_id =
+            PolicyId::new(format!("ak:policy:01904100-0000-7000-8000-{i:012}")).unwrap();
+        CurrentState::Value {
+            selector: CurrentSelector::Policy {
+                policy_id: policy_id.clone(),
+            },
+            revision: CurrentRevision {
+                commit_id: StreamCommitId::from_digest([i; 32]),
+                stream_position: 1,
+            },
+            value: json!({
+                "schema":"ak.schema.policy.v1","id":policy_id,"realm_id":realm_id,"policy_kind":kind,
+                "rules":[{"kind":kind,"rule_id":"all","effect":"allow",
+                    (format!("{kind}_target")):{"kind":"all"},(format!("{kind}_operations")):["join"]}],
+                "default_effect":"allow","expires_at":"2026-10-13T00:00:00.000Z",
+                "created_by":{"kind":"account","account_id":{"principal_id":"ak:did_core:web:p.example","station_id":"ak:did_core:web:s.example"}},
+                "created_at":"2026-10-12T00:00:00.000Z"
+            }),
+        }
     };
+    for i in 1..=6 {
+        snapshot.current_state_entries.push(row(i, "agent"));
+        snapshot.current_state_entries.push(row(i + 6, "applet"));
+    }
     snapshot.validate_coverage().unwrap();
+    snapshot.compact_pages().unwrap();
+    for kind in ["agent", "applet"] {
+        snapshot.current_state_entries.push(row(13, kind));
+        assert!(snapshot.validate_coverage().is_err());
+        assert!(snapshot.compact_pages().is_err());
+        snapshot.current_state_entries.pop();
+    }
+}
+
+#[test]
+fn snapshot_requires_unique_heads_and_matching_floors() {
+    let mut snapshot = empty_covered_snapshot();
+    let realm_id = snapshot.realm_id.clone();
     snapshot.validate_coverage().unwrap();
     let mut wire = serde_json::to_value(&snapshot).unwrap();
     wire["unknown_coverage"] = Value::Null;
     assert!(serde_json::from_value::<RealmStateSnapshot>(wire).is_err());
     snapshot.visible_stream_heads.push(CommitStreamHead {
-        stream_ref: StreamRef::Realm {
-            realm_id: RealmId::from_event_id(&event),
-        },
+        stream_ref: StreamRef::Realm { realm_id },
         stream_position: 0,
         commit_id: StreamCommitId::from_digest([94; 32]),
     });
