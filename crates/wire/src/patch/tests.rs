@@ -8,11 +8,12 @@ fn reducer_managed_reason_follows_the_registered_effective_set() {
         reducer_managed_patch_reason("actor_profile", "id"),
         Some(ReasonCode::PATCH_PATH_REDUCER_MANAGED)
     );
-    assert_eq!(reducer_managed_patch_reason("actor_profile", "state"), None);
-    assert_eq!(
-        reducer_managed_patch_reason("actor_profile", "state_changed_at"),
-        None
-    );
+    for path in ["state", "state_changed_at"] {
+        assert_eq!(
+            reducer_managed_patch_reason("actor_profile", path),
+            Some(ReasonCode::PATCH_PATH_REDUCER_MANAGED)
+        );
+    }
 
     assert_eq!(
         reducer_managed_patch_reason("relation", "effective_scope"),
