@@ -64,17 +64,6 @@ impl CommittedEventSubmission {
                 "winning grant requires a membership admission".into(),
             ));
         }
-        if uses_compensation_delegation(event)
-            != matches!(
-                self.producer_signer_fact,
-                Some(HistoricalProducerSignerFact::MembershipCompensation(_))
-            )
-        {
-            return Err(WireError::Protocol(
-                "delegated reduction and its original compensation fact must appear together"
-                    .into(),
-            ));
-        }
         if event.kind == EventKind::CallState
             && event.applet_id.is_none()
             && matches!(event.actual_signer(), ActorId::Service { .. })
@@ -335,7 +324,24 @@ impl OrdinaryRealmBootstrapUnitSubmission {
             ));
         }
         let mut strand_id = None;
-        let mut default_set = false;
+        let settings = &self
+            .events
+            .get(2)
+            .ok_or_else(|| WireError::Protocol("missing initial settings".into()))?
+            .event;
+        if !(4..=7).contains(&self.events.len())
+            || settings.kind != EventKind::RealmSettingsUpdate
+            || settings.payload.get("expected_commit_id") != Some(&serde_json::Value::Null)
+        {
+            return Err(WireError::Protocol(
+                "invalid initial settings revision".into(),
+            ));
+        }
+        let initial = settings
+            .payload
+            .get("settings")
+            .and_then(|v| v.get("default_strand_id"))
+            .ok_or_else(|| WireError::Protocol("missing explicit initial default".into()))?;
         for event in &self.events {
             event.validate()?;
             let submitted = &event.event;
@@ -357,24 +363,6 @@ impl OrdinaryRealmBootstrapUnitSubmission {
                     }
                     strand_id = Some(arkret_wire::StrandId::from_event_id(&submitted.event_id));
                 }
-                EventKind::RealmDefaultStrandSet => {
-                    if strand_id.is_none()
-                        || submitted
-                            .payload
-                            .get("strand_id")
-                            .and_then(serde_json::Value::as_str)
-                            != strand_id.as_ref().map(|id| id.as_str())
-                        || submitted
-                            .payload
-                            .get("expected_default_strand_id")
-                            .is_some()
-                    {
-                        return Err(WireError::Protocol(
-                            "default must select the initial Strand".into(),
-                        ));
-                    }
-                    default_set = true;
-                }
                 _ => {}
             }
             if submitted.executed_by.is_some()
@@ -392,9 +380,9 @@ impl OrdinaryRealmBootstrapUnitSubmission {
                 ));
             }
         }
-        if strand_id.is_some() != default_set {
+        if serde_json::to_value(&strand_id)? != *initial {
             return Err(WireError::Protocol(
-                "initial default Strand slots are indivisible".into(),
+                "initial default must match the in-unit Strand".into(),
             ));
         }
         Ok(())
@@ -494,85 +482,6 @@ pub fn validate_direct_conversation_event_order(
         }
     }
     Ok(())
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MembershipCompensationEvidence {
-    pub mls_join_timeout_compensation: arkret_wire::MlsJoinTimeoutCompensation,
-}
-
-impl MembershipCompensationEvidence {
-    pub fn validate(&self) -> Result<()> {
-        self.mls_join_timeout_compensation.validate_shape()
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MembershipCompensationUnitSubmission {
-    pub unit_kind: MembershipCompensationUnitKind,
-    pub event_submission: EventAdmissionSubmission,
-    pub membership_compensation_evidence: MembershipCompensationEvidence,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum MembershipCompensationUnitKind {
-    #[serde(rename = "membership_compensation")]
-    MembershipCompensation,
-}
-
-impl MembershipCompensationUnitSubmission {
-    pub fn validate(&self) -> Result<()> {
-        self.event_submission.validate()?;
-        self.membership_compensation_evidence.validate()?;
-
-        let event = &self.event_submission.event;
-        // The executor signs this distinct Event after expiry. The private
-        // opening commits its full envelope, including that producer proof.
-        event.verify_event_id_matches_content_with_digest_suite(
-            event.event_id.digest_suite_code().digest_suite(),
-        )?;
-        if event.kind != EventKind::MemberState
-            || !matches!(event.executed_by, Some(ActorId::Service { .. }))
-            || event.actor_id.as_account_id().is_none()
-            || event.authorization_ref.as_ref().map(|r| r.as_str())
-                != Some(arkret_wire::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1)
-            || event.producer_proof.is_none()
-            || !event.payload.contains_key("member_actor_id")
-            || event.scope_ref.as_realm_scope().is_none()
-            || event.payload.get("member_actor_id") != Some(&serde_json::to_value(&event.actor_id)?)
-            || event
-                .payload
-                .get("membership")
-                .and_then(|value| value.as_str())
-                != Some("leave")
-        {
-            return Err(WireError::Protocol(
-                "compensation must execute the reserved self leave".into(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MembershipCompensationFederationSubmission {
-    pub unit_kind: MembershipCompensationUnitKind,
-    pub committed_event: CommittedEventSubmission,
-}
-
-impl MembershipCompensationFederationSubmission {
-    pub fn validate(&self) -> Result<()> {
-        self.committed_event.validate()?;
-        if !uses_compensation_delegation(&self.committed_event.event_submission.event) {
-            return Err(WireError::Protocol(
-                "compensation replication requires the original delegated reduction".into(),
-            ));
-        }
-        Ok(())
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -751,12 +660,6 @@ pub struct PeerAuthorityForwardEventRequestBody {
     pub event_submission: EventAdmissionSubmission,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mls_group_state_material: Option<MlsGroupStateMaterial>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
     #[serde(

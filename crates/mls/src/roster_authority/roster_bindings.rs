@@ -501,9 +501,22 @@ fn authority_from_record(
     authorization_event_ref: &EventId,
 ) -> Result<MlsVerifiedLeafBinding, String> {
     let (endpoint, device_authorize_event_id) = match endpoint {
+        EndpointId::Device { device_id } if actor_id.as_realm_actor_id().is_some() => (
+            MlsEndpointIdentity::RealmDevice {
+                realm_actor_id: actor_id
+                    .as_realm_actor_id()
+                    .ok_or("missing Realm actor")?
+                    .clone(),
+                device_id: device_id.clone(),
+            },
+            Some(authorization_event_ref.clone()),
+        ),
         EndpointId::Device { device_id } => (
             MlsEndpointIdentity::human_device(
-                actor_id.signing_principal_id().unwrap().clone(),
+                actor_id
+                    .signing_principal_id()
+                    .ok_or("account signer required")?
+                    .clone(),
                 device_id.clone(),
             ),
             Some(authorization_event_ref.clone()),
@@ -512,7 +525,10 @@ fn authority_from_record(
             verification_method,
         } => (
             MlsEndpointIdentity::agent_runtime(
-                actor_id.signing_principal_id().unwrap().clone(),
+                actor_id
+                    .signing_principal_id()
+                    .ok_or("account signer required")?
+                    .clone(),
                 verification_method.clone(),
                 authorization_event_ref.clone(),
             )
@@ -526,7 +542,7 @@ fn authority_from_record(
     match (&endpoint, actor_id) {
         (MlsEndpointIdentity::HumanDevice { .. }, ActorId::Account { .. })
         | (MlsEndpointIdentity::AgentRuntime { .. }, ActorId::Account { .. }) => {}
-        (MlsEndpointIdentity::HumanDevice { .. }, ActorId::Realm { realm_actor_id })
+        (MlsEndpointIdentity::RealmDevice { .. }, ActorId::Realm { realm_actor_id })
             if Some(&realm_actor_id.realm_id) == scope.as_realm_scope() => {}
         _ => return Err("MLS roster endpoint differs from the Actor kind or Realm".to_owned()),
     }
@@ -583,7 +599,12 @@ mod roster_binding_tests {
             .unwrap();
         let principal: DidCoreId = "ak:did_core:webvh:zRealmBotFixture".parse().unwrap();
         let actor = ActorId::realm(
-            arkret_wire::RealmActorId::new(realm.clone(), principal.clone()).unwrap(),
+            arkret_wire::RealmActorId::new(
+                realm.clone(),
+                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB")
+                    .unwrap(),
+            )
+            .unwrap(),
         );
         let device = EndpointId::Device {
             device_id: "ak:device:0196419b-0000-7000-8000-000000000001"

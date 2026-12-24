@@ -53,7 +53,6 @@ fn signal(group: &mut ArkretMlsGroup, plaintext: &[u8]) -> (SignalEnvelope, Stat
             domain: None,
             audience: None,
             signature: None,
-            jws: None,
         },
     };
     envelope.encrypted_payload = group

@@ -67,6 +67,12 @@ struct MlsWelcomeEnvelopeWire {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
+    recipient_realm_actor_id: Option<arkret_wire::RealmActorId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     recipient_device_id: Option<DeviceId>,
     #[serde(
         default,
@@ -108,6 +114,9 @@ impl Serialize for MlsWelcomeEnvelope {
             method,
             authorization_ref,
         ) = match &self.recipient {
+            MlsEndpointIdentity::RealmDevice { device_id, .. } => {
+                (None, Some(device_id.clone()), None, None, None)
+            }
             MlsEndpointIdentity::HumanDevice {
                 principal_id,
                 device_id,
@@ -133,6 +142,12 @@ impl Serialize for MlsWelcomeEnvelope {
         MlsWelcomeEnvelopeWire {
             group_id: self.group_id.clone(),
             epoch: self.epoch,
+            recipient_realm_actor_id: match &self.recipient {
+                MlsEndpointIdentity::RealmDevice { realm_actor_id, .. } => {
+                    Some(realm_actor_id.clone())
+                }
+                _ => None,
+            },
             recipient_principal_id,
             recipient_device_id,
             recipient_agent_id,
@@ -153,18 +168,27 @@ impl<'de> Deserialize<'de> for MlsWelcomeEnvelope {
     {
         let wire = MlsWelcomeEnvelopeWire::deserialize(deserializer)?;
         let recipient = match (
+            wire.recipient_realm_actor_id,
             wire.recipient_device_id,
             wire.recipient_agent_id,
             wire.recipient_agent_verification_method,
             wire.agent_key_authorize_event_id,
         ) {
-            (Some(device_id), None, None, None) => {
+            (Some(realm_actor_id), Some(device_id), None, None, None)
+                if wire.recipient_principal_id.is_none() =>
+            {
+                MlsEndpointIdentity::RealmDevice {
+                    realm_actor_id,
+                    device_id,
+                }
+            }
+            (None, Some(device_id), None, None, None) => {
                 let principal_id = wire.recipient_principal_id.clone().ok_or_else(|| {
                     serde::de::Error::custom("human MLS Welcome requires recipient_principal_id")
                 })?;
                 MlsEndpointIdentity::human_device(principal_id, device_id)
             }
-            (None, Some(agent_id), Some(method), Some(authorization_ref))
+            (None, None, Some(agent_id), Some(method), Some(authorization_ref))
                 if wire.recipient_principal_id.as_ref() == Some(&agent_id) =>
             {
                 MlsEndpointIdentity::agent_runtime(agent_id, method, authorization_ref)
@@ -172,7 +196,7 @@ impl<'de> Deserialize<'de> for MlsWelcomeEnvelope {
             }
             _ => {
                 return Err(serde::de::Error::custom(
-                    "MLS Welcome must select exactly one human device or Agent endpoint",
+                    "MLS Welcome must select exactly one device or Agent endpoint",
                 ));
             }
         };

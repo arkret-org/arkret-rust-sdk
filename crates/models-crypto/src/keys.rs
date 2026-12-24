@@ -38,7 +38,7 @@ fn validate_keys_query_bytes(value: &impl Serialize, request: bool) -> arkret_wi
             code: if request {
                 arkret_wire::ErrorCode::PayloadTooLarge
             } else {
-                arkret_wire::ErrorCode::LimitExceeded
+                arkret_wire::ErrorCode::PayloadTooLarge
             },
             message: "keys query exceeds its canonical byte budget".to_owned(),
         });
@@ -870,7 +870,7 @@ impl PeerKeysQueryResponseBody {
             || self.requester_actor_id != request.requester_actor_id
         {
             return Err(arkret_wire::WireError::ProtocolCode {
-                code: arkret_wire::ErrorCode::StateMismatch,
+                code: arkret_wire::ErrorCode::CasConflict,
                 message: "peer keys query result answers a different request or requester"
                     .to_owned(),
             });
@@ -890,7 +890,7 @@ impl PeerKeysQueryResponseBody {
                 .any(|entry| !selected.contains(&entry.account_id))
         {
             return Err(arkret_wire::WireError::ProtocolCode {
-                code: arkret_wire::ErrorCode::StateMismatch,
+                code: arkret_wire::ErrorCode::CasConflict,
                 message: "peer keys query result carries an unselected account".to_owned(),
             });
         }

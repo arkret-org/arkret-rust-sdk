@@ -53,8 +53,7 @@ impl ContactRoundBasis {
                     .normal_response_receipt
                     .as_ref()
                     .ok_or_else(|| invalid("normal response confirmation missing"))?;
-                if self.glare_concurrency_attestations.is_some()
-                    || &request.core.request_event_ref != request_event_ref
+                if &request.core.request_event_ref != request_event_ref
                     || &request.computed_receipt_digest()? != request_acceptance_receipt_digest
                     || response.request_receipt != *request
                     || response.contact_round_id != self.contact_round_id
@@ -67,57 +66,6 @@ impl ContactRoundBasis {
                     response.revision,
                     response.predecessor_event_ref.as_ref(),
                 )?;
-            }
-            ContactRound::Glare { requests, .. } => {
-                if self.normal_response_receipt.is_some() || self.request_receipts.len() != 2 {
-                    return Err(invalid(
-                        "glare requires two requests and no normal response",
-                    ));
-                }
-                let attestations = self
-                    .glare_concurrency_attestations
-                    .as_ref()
-                    .ok_or_else(|| invalid("glare needs both durable choices"))?;
-                let mut subjects = BTreeSet::new();
-                for request in requests {
-                    let receipt = self
-                        .request_receipts
-                        .iter()
-                        .find(|r| r.core.request_event_ref == request.request_event_ref)
-                        .ok_or_else(|| invalid("glare request confirmation missing"))?;
-                    if receipt.computed_receipt_digest()?
-                        != request.request_acceptance_receipt_digest
-                    {
-                        return Err(invalid("glare receipt digest mismatch"));
-                    }
-                }
-                let digests = [
-                    requests[0].request_acceptance_receipt_digest.clone(),
-                    requests[1].request_acceptance_receipt_digest.clone(),
-                ];
-                for attestation in attestations {
-                    attestation.validate_slot_commitment()?;
-                    let receipt = self
-                        .request_receipts
-                        .iter()
-                        .find(|r| r.core.holder.contact_actor_id() == attestation.subject_id)
-                        .ok_or_else(|| invalid("glare subject mismatch"))?;
-                    if !subjects.insert(attestation.subject_id.clone())
-                        || attestation.peer_id != receipt.core.peer.contact_actor_id()
-                        || attestation.issuer_id != receipt.core.issuer_id
-                        || attestation.trust_domain_id != receipt.core.trust_domain_id
-                        || attestation.initial_contact_round_id
-                            != receipt.core.initial_contact_round_id
-                        || attestation.contact_round_id != self.contact_round_id
-                        || attestation.request_event_ref != receipt.core.request_event_ref
-                        || attestation.revision != receipt.core.revision
-                        || attestation.request_receipt_digests != digests
-                    {
-                        return Err(invalid(
-                            "glare choice does not bind the canonical exact requests",
-                        ));
-                    }
-                }
             }
         }
         Ok(())
@@ -163,7 +111,6 @@ impl ContactRoundEvidenceBundle {
             contact_round: self.contact_round.clone(),
             request_receipts: self.request_receipts.clone(),
             normal_response_receipt: self.normal_response_receipt.clone(),
-            glare_concurrency_attestations: self.glare_concurrency_attestations.clone(),
         }
     }
     pub fn validate_shape(&self) -> arkret_wire::Result<()> {

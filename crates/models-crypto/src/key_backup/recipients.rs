@@ -28,7 +28,7 @@ impl BackupRecoveryRecipient<'_> {
     ) -> Result<()> {
         policy.validate_shape()?;
         let mismatch = |message: &str| WireError::ProtocolCode {
-            code: arkret_wire::ErrorCode::RecoveryPolicyMismatch,
+            code: arkret_wire::ErrorCode::FailedPrecondition,
             message: message.to_owned(),
         };
         let policy_subject = self.subject;
@@ -90,7 +90,7 @@ impl BackupRecoveryRecipient<'_> {
         }
         if !agreement.hpke_suites.contains(&suite) {
             return Err(WireError::ProtocolCode {
-                code: arkret_wire::ErrorCode::UnsupportedHpkeSuite,
+                code: arkret_wire::ErrorCode::Unsupported,
                 message: "backup HPKE suite is not allowed by its recipient".to_owned(),
             });
         }
@@ -105,7 +105,6 @@ pub enum KeyBackupRecipientMethod {
     PassphraseKdf,
     RecoveryPublicKey,
     SecretStorageKey,
-    RealmActorRecovery,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -147,7 +146,7 @@ pub(super) fn recovery_backup_hpke_suite(
 ) -> Result<RecoveryBackupHpkeSuite> {
     let suite = selector.unwrap_or(HPKE_SUITE_X25519_CHACHA20POLY1305_V1);
     serde_json::from_value(Value::String(suite.to_owned())).map_err(|_| WireError::ProtocolCode {
-        code: arkret_wire::ErrorCode::UnsupportedHpkeSuite,
+        code: arkret_wire::ErrorCode::Unsupported,
         message: "unsupported recovery backup HPKE suite".to_owned(),
     })
 }
@@ -212,8 +211,7 @@ impl KeyBackupEncryption {
                     return protocol("secret_storage_key has inconsistent encryption fields");
                 }
             }
-            KeyBackupRecipientMethod::RecoveryPublicKey
-            | KeyBackupRecipientMethod::RealmActorRecovery => {
+            KeyBackupRecipientMethod::RecoveryPublicKey => {
                 if self.kdf.is_some()
                     || self.recipient_key_ref.as_deref().is_none_or(str::is_empty)
                     || self.key_commitment.is_some()

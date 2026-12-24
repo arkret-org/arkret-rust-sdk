@@ -519,7 +519,6 @@ mod event_proof {
             audience: None,
             proof_purpose: None,
             signature: None,
-            jws: None,
         }
     }
 
@@ -641,7 +640,7 @@ mod event_proof {
             assert!(matches!(
                 verify_event_proof_with_binding(
                     &ProducerEventProof {
-                        jws: Some("malformed-jws".to_owned()),
+                        signature: Some("malformed-proof".to_owned()),
                         ..proof.clone()
                     },
                     &envelope,
@@ -666,7 +665,7 @@ mod event_proof {
         let event = event();
         let bytes = envelope_bytes(&event);
         let mut proof = unsigned_proof(&event);
-        proof.jws = Some(sign_ed25519_detached_jws(&signing_key(), &bytes).expect("sign"));
+        proof.signature = Some(sign_ed25519_detached_jws(&signing_key(), &bytes).expect("sign"));
 
         let error = verify_event_proof_with_binding(&proof, &bytes, &event.actor_id, &accepted)
             .unwrap_err();
@@ -677,7 +676,7 @@ mod event_proof {
         // ...while the generic detached-JWS primitive happily accepts it,
         // which is exactly the relaxation this API exists to prevent.
         Ed25519DetachedJwsVerifier::new()
-            .verify_detached_jws(proof.jws.as_deref().unwrap(), &bytes, &public_key())
+            .verify_detached_jws(proof.signature.as_deref().unwrap(), &bytes, &public_key())
             .expect("the generic profile verifies the envelope-bytes signature");
     }
 
@@ -692,7 +691,7 @@ mod event_proof {
         let binding_bytes = proof
             .canonical_binding_bytes(&event_digest(&event), &event.actor_id)
             .expect("binding bytes");
-        proof.jws = Some(detached_jws_with_header(
+        proof.signature = Some(detached_jws_with_header(
             serde_json::json!({"alg": "Ed25519", "kid": verification_method().as_str()}),
             &binding_bytes,
         ));
@@ -711,7 +710,7 @@ mod event_proof {
         // The generic profile accepts the very same JWS — proving the
         // header hygiene is genuinely stricter here, not incidentally so.
         Ed25519DetachedJwsVerifier::new()
-            .verify_detached_jws(proof.jws.as_deref().unwrap(), &binding_bytes, &public_key())
+            .verify_detached_jws(proof.signature.as_deref().unwrap(), &binding_bytes, &public_key())
             .expect("the generic profile accepts a `kid` header");
     }
 
@@ -724,7 +723,7 @@ mod event_proof {
         let binding_bytes = proof
             .canonical_binding_bytes(&event_digest(&event), &event.actor_id)
             .expect("binding bytes");
-        proof.jws = Some(detached_jws_with_header(
+        proof.signature = Some(detached_jws_with_header(
             serde_json::json!({"alg": "ES256"}),
             &binding_bytes,
         ));
@@ -741,7 +740,7 @@ mod event_proof {
             "an unsupported protected header algorithm must be rejected, got {error}"
         );
         let generic_error = Ed25519DetachedJwsVerifier::new()
-            .verify_detached_jws(proof.jws.as_deref().unwrap(), &binding_bytes, &public_key())
+            .verify_detached_jws(proof.signature.as_deref().unwrap(), &binding_bytes, &public_key())
             .unwrap_err();
         assert!(
             matches!(generic_error, arkret_signatures::VerifierError::Backend(_)),
@@ -758,7 +757,7 @@ mod event_proof {
         let binding_bytes = proof
             .canonical_binding_bytes(&event_digest(&event), &event.actor_id)
             .expect("binding bytes");
-        proof.jws = Some(detached_jws_with_header(
+        proof.signature = Some(detached_jws_with_header(
             serde_json::json!({"alg": "Ed25519", "crit": ["b64"]}),
             &binding_bytes,
         ));
@@ -1071,8 +1070,8 @@ fn authority_checks_the_registered_p256_and_mldsa_public_key_encodings() {
         .unwrap(),
     )
     .unwrap();
-    let p256 = &fixture["vectors"][1]["did_document_fragment"]["publicKeyJwk"];
-    let mldsa_public = fixture["vectors"][2]["public_key_base64url"]
+    let p256 = &fixture["denied_public_keys"]["p256"];
+    let mldsa_public = fixture["denied_public_keys"]["ml_dsa_65"]
         .as_str()
         .unwrap();
     let materials = [

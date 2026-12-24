@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: active_events=133
+// Entries: active_events=111
 
 use crate::event_kind_str;
 
@@ -344,39 +344,9 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_ACTOR_CONTROL_RESET,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_ACTOR_CONTROL_UPDATE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_ACTOR_CREATE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_ACTOR_DEVICES_RESET,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_ACTOR_MANAGER_CHANGE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_ACTOR_RECOVERY_BEGIN,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_ACTOR_RECOVERY_SET,
-        id_source: None,
-        derived_id_kinds: &[],
+        id_source: Some(EventIdSource::EventDerived),
+        derived_id_kinds: &["bot"],
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_ACTOR_STATUS_SET,
@@ -384,17 +354,12 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
+        event_kind: event_kind_str::REALM_ACTOR_UPDATE,
+        id_source: None,
+        derived_id_kinds: &[],
+    },
+    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_ALIAS,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_ARCHIVE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_ASSET_PRIVACY_POLICY,
         id_source: None,
         derived_id_kinds: &[],
     },
@@ -407,21 +372,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         event_kind: event_kind_str::REALM_CREATE,
         id_source: Some(EventIdSource::EventDerived),
         derived_id_kinds: &["realm"],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_DEFAULT_STRAND_SET,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_DISCOVERY,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_FREEZE,
-        id_source: None,
-        derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_GHOST_CREATE,
@@ -444,22 +394,12 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_HISTORY_ACCESS,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_JOIN_RULE,
+        event_kind: event_kind_str::REALM_LIFECYCLE_SET,
         id_source: None,
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_LINK,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_MEDIA_SERVICE,
         id_source: None,
         derived_id_kinds: &[],
     },
@@ -474,47 +414,17 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_PLAINTEXT_VISIBLE_SERVICES,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_POLICY_BUNDLE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_PREVIEW_POLICY,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_PROFILE,
         id_source: None,
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_RESTORE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_SCHEMA,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_SEARCH_POLICY,
+        event_kind: event_kind_str::REALM_SETTINGS_UPDATE,
         id_source: None,
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::REALM_TOMBSTONE,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::REALM_UNFREEZE,
         id_source: None,
         derived_id_kinds: &[],
     },
@@ -569,24 +479,9 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
         derived_id_kinds: &[],
     },
     EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::SCOPE_READ_RECEIPT_POLICY,
-        id_source: None,
-        derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
-        id_source: None,
-        derived_id_kinds: &["realm"],
-    },
-    EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SIDECAR_CONTEXT_ATTACH,
         id_source: None,
         derived_id_kinds: &[],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
-        id_source: None,
-        derived_id_kinds: &["realm"],
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SIDECAR_EXCHANGE_CONTROL,
@@ -595,11 +490,6 @@ pub const EVENT_RUNTIME_CONTRACTS: &[EventRuntimeContractDescriptor] = &[
     },
     EventRuntimeContractDescriptor {
         event_kind: event_kind_str::SIDECAR_PERMISSION_SET,
-        id_source: None,
-        derived_id_kinds: &["realm"],
-    },
-    EventRuntimeContractDescriptor {
-        event_kind: event_kind_str::SIDECAR_SOLO_BEGIN,
         id_source: None,
         derived_id_kinds: &["realm"],
     },

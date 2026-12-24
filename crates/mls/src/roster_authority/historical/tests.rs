@@ -4,8 +4,8 @@
 
 use arkret_canonical::{DigestSuite, canonical_json_bytes, canonical_sha256, sha256_bytes};
 use arkret_models_crypto::{
-    ContentEncryptionAlgorithm, ContentProtection, ContentPurpose, ContentRootSecret,
-    EventContentPreEncryptionHeader, EventContentRoutingContext,
+    ContentEncryptionAlgorithm, ContentPurpose, ContentRootSecret, EventContentPreEncryptionHeader,
+    EventContentRoutingContext,
 };
 use arkret_models_kernel::mls_roster_authority::{
     MlsRosterAuthorityManifest, MlsRosterAuthorityReadResponseBody, MlsRosterSigningKey,
@@ -194,17 +194,6 @@ fn fixture_with_group() -> (Fixture, crate::ArkretMlsGroup) {
     };
     let root = group.export_content_root(&context).unwrap();
     let root_ref = arkret_crypto::content_history::content_root_ref(&root, &context).unwrap();
-    let vectors =
-        arkret_schema_conformance::spec_json_artifact("fixtures/content-history-fixture.json")
-            .unwrap();
-    let protection = ContentProtection {
-        root_refs: vec![root_ref.clone()],
-        blob_refs: vec![],
-        backup_refs: serde_json::from_value(
-            vectors["kat"]["envelope"]["encryption_context"]["protection"]["backup_ids"].clone(),
-        )
-        .unwrap(),
-    };
     let mut original = arkret_test_kit::signed_event::SignedEventFixtureBuilder::new(
         EventKind::MessageCreate.as_str(), scope.clone(), actor.clone(), json!({
             "strand_id":arkret_wire::StrandId::from_event_id(&EventId::from_digest(DigestSuite::Sha256, [29;32])),"track_name":"discussion",
@@ -237,7 +226,6 @@ fn fixture_with_group() -> (Fixture, crate::ArkretMlsGroup) {
                 .unwrap(),
             content_context: content,
             outer_event: EventContentMaterial::outer_event_for(&original).unwrap(),
-            protection,
         },
     )
     .unwrap();

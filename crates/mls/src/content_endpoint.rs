@@ -36,9 +36,11 @@ pub fn content_endpoint_from_verified_roster<'a>(
             return false;
         }
         match (&binding.endpoint, &device) {
-            (MlsEndpointIdentity::HumanDevice { device_id, .. }, Some(device)) => {
-                device_id == device
-            }
+            (
+                MlsEndpointIdentity::HumanDevice { device_id, .. }
+                | MlsEndpointIdentity::RealmDevice { device_id, .. },
+                Some(device),
+            ) => device_id == device,
             (
                 MlsEndpointIdentity::AgentRuntime {
                     verification_method,
@@ -58,7 +60,8 @@ pub fn content_endpoint_from_verified_roster<'a>(
         ));
     }
     let (endpoint, authorization_event_ref) = match &binding.endpoint {
-        MlsEndpointIdentity::HumanDevice { device_id, .. } => (
+        MlsEndpointIdentity::HumanDevice { device_id, .. }
+        | MlsEndpointIdentity::RealmDevice { device_id, .. } => (
             EndpointId::Device {
                 device_id: device_id.clone(),
             },

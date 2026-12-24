@@ -86,22 +86,10 @@ pub enum DetachedSignatureContext {
     RealmOwnerTransferAcceptance,
     #[serde(rename = "ak.mls_welcome_delivery_signature.v1")]
     MlsWelcomeDelivery,
-    #[serde(rename = "ak.realm_actor_creation_signature.v1")]
-    RealmActorCreation,
-    #[serde(rename = "ak.realm_actor_control_acceptance_signature.v1")]
-    RealmActorControlAcceptance,
     #[serde(rename = "ak.realm_actor_manager_acceptance_signature.v1")]
     RealmActorManagerAcceptance,
-    #[serde(rename = "ak.realm_actor_recovery_acceptance_signature.v1")]
-    RealmActorRecoveryAcceptance,
     #[serde(rename = "ak.realm_actor_material_signature.v1")]
     RealmActorMaterial,
-    #[serde(rename = "ak.realm_actor_content_backup_admission_signature.v1")]
-    RealmActorContentBackupAdmission,
-    #[serde(rename = "ak.realm_actor_content_backup_offer_signature.v1")]
-    RealmActorContentBackupOffer,
-    #[serde(rename = "ak.realm_actor_content_backup_confirmation_signature.v1")]
-    RealmActorContentBackupConfirmation,
 }
 
 impl DetachedSignatureContext {
@@ -116,26 +104,8 @@ impl DetachedSignatureContext {
             Self::RealmOwnerTransferAcceptance => {
                 crate::DomainSeparationId::REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1
             }
-            Self::RealmActorContentBackupAdmission => {
-                "ak.realm_actor_content_backup_admission_signature.v1"
-            }
-            Self::RealmActorContentBackupOffer => {
-                "ak.realm_actor_content_backup_offer_signature.v1"
-            }
-            Self::RealmActorContentBackupConfirmation => {
-                "ak.realm_actor_content_backup_confirmation_signature.v1"
-            }
-            Self::RealmActorCreation => {
-                crate::DomainSeparationId::REALM_ACTOR_CREATION_SIGNATURE_V1
-            }
-            Self::RealmActorControlAcceptance => {
-                crate::DomainSeparationId::REALM_ACTOR_CONTROL_ACCEPTANCE_SIGNATURE_V1
-            }
             Self::RealmActorManagerAcceptance => {
                 crate::DomainSeparationId::REALM_ACTOR_MANAGER_ACCEPTANCE_SIGNATURE_V1
-            }
-            Self::RealmActorRecoveryAcceptance => {
-                crate::DomainSeparationId::REALM_ACTOR_RECOVERY_ACCEPTANCE_SIGNATURE_V1
             }
             Self::RealmActorMaterial => {
                 crate::DomainSeparationId::REALM_ACTOR_MATERIAL_SIGNATURE_V1
@@ -158,7 +128,7 @@ impl DetachedSignatureContext {
     }
 
     /// Every context the closed enum admits, in declaration order.
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 9] = [
         Self::StreamCommit,
         Self::RealmAuthorityHandoffOld,
         Self::RealmAuthorityHandoffNewAcceptance,
@@ -166,14 +136,8 @@ impl DetachedSignatureContext {
         Self::RealmSnapshot,
         Self::RealmOwnerTransferAcceptance,
         Self::MlsWelcomeDelivery,
-        Self::RealmActorCreation,
-        Self::RealmActorControlAcceptance,
         Self::RealmActorManagerAcceptance,
-        Self::RealmActorRecoveryAcceptance,
         Self::RealmActorMaterial,
-        Self::RealmActorContentBackupAdmission,
-        Self::RealmActorContentBackupOffer,
-        Self::RealmActorContentBackupConfirmation,
     ];
 }
 

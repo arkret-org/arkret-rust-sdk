@@ -531,7 +531,7 @@ impl OrganizationRegistrationReceipt {
         if self.proof.audience.is_none() {
             compact.remove("audience");
         }
-        Ok(arkret_canonical::canonical::canonical_json_bytes(&compact)?)
+        arkret_wire::native_signing_bytes(ProofContextId::ORGANIZATION_REGISTRATION_RECEIPT_PROOF_V1, &compact)
     }
 
     pub fn validate(&self) -> Result<()> {

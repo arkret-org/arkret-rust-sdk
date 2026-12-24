@@ -116,9 +116,22 @@ fn project_claim_key_package(
         &claim.agent_verification_method,
         &claim.agent_key_authorize_event_id,
     ) {
-        (Some(device), None, None, None) => {
-            MlsEndpointIdentity::human_device(claim.principal_id.clone(), device.clone())
-        }
+        (Some(device), None, None, None) => match (&claim.actor_id, &claim.principal_id) {
+            (ActorId::Realm { realm_actor_id }, None) => MlsEndpointIdentity::RealmDevice {
+                realm_actor_id: realm_actor_id.clone(),
+                device_id: device.clone(),
+            },
+            (ActorId::Account { account_id }, Some(principal))
+                if principal == &account_id.principal_id =>
+            {
+                MlsEndpointIdentity::human_device(principal.clone(), device.clone())
+            }
+            _ => {
+                return Err(Error::Protocol(
+                    "claim ActorId differs from device authority".into(),
+                ));
+            }
+        },
         (None, Some(agent), Some(method), Some(event)) => {
             MlsEndpointIdentity::agent_runtime(agent.clone(), method.clone(), event.clone())?
         }
@@ -224,9 +237,8 @@ impl ArkretMlsIdentityProfile {
 
     pub(crate) fn validate_endpoint(&self, endpoint: &MlsEndpointIdentity) -> Result<()> {
         let valid = match (self, endpoint) {
-            (Self::HumanDevice | Self::RealmDevice, MlsEndpointIdentity::HumanDevice { .. }) => {
-                true
-            }
+            (Self::HumanDevice, MlsEndpointIdentity::HumanDevice { .. })
+            | (Self::RealmDevice, MlsEndpointIdentity::RealmDevice { .. }) => true,
             (
                 Self::Agent {
                     verification_method,
@@ -432,7 +444,7 @@ impl ArkretMlsIdentity {
     pub(super) fn validate_local_binding(&self) -> Result<()> {
         self.actor_id.validate()?;
         self.profile.validate_endpoint(&self.endpoint)?;
-        if Some(self.endpoint.principal_id()) != self.actor_id.signing_principal_id() {
+        if !self.endpoint.matches_actor(&self.actor_id) {
             return Err(Error::Protocol(
                 "MLS identity principal differs from endpoint".into(),
             ));
@@ -575,11 +587,13 @@ impl ArkretMlsIdentity {
         let principal = actor_id
             .as_realm_actor_id()
             .ok_or_else(|| Error::Protocol("Realm Device requires a Realm ActorId".into()))?
-            .principal_id
             .clone();
         Self::new_with_signer(
             actor_id,
-            MlsEndpointIdentity::human_device(principal, device_id),
+            MlsEndpointIdentity::RealmDevice {
+                realm_actor_id: principal,
+                device_id,
+            },
             ArkretMlsIdentityProfile::RealmDevice,
             signer.0,
         )
@@ -686,7 +700,7 @@ impl ArkretMlsIdentity {
     ) -> Result<Self> {
         actor_id.validate()?;
         profile.validate_endpoint(&endpoint)?;
-        if Some(endpoint.principal_id()) != actor_id.signing_principal_id() {
+        if !endpoint.matches_actor(&actor_id) {
             return Err(Error::Protocol(
                 "MLS endpoint selector differs from complete ActorId".to_owned(),
             ));

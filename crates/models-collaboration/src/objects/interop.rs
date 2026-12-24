@@ -125,7 +125,7 @@ impl ProviderDirectory {
                 self.proof.created_at,
             )),
         );
-        Ok(arkret_canonical::canonical_json_bytes(&binding)?)
+        arkret_wire::native_signing_bytes(ProofContextId::MIMI_PROVIDER_DIRECTORY_PROOF_V1, &binding)
     }
 
     /// Validate the closed v1 capability declaration without normalizing it.

@@ -129,7 +129,6 @@ pub enum DeviceAuthorizationBindingKind {
     PcrRecovery,
     AcceptedDevice,
     Reconfirmation,
-    RealmManagedDelegation,
 }
 
 impl DeviceAuthorizationBindingKind {
@@ -140,9 +139,6 @@ impl DeviceAuthorizationBindingKind {
             Self::Reconfirmation => DomainSeparationId::ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1,
             Self::AcceptedDevice => {
                 DomainSeparationId::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1
-            }
-            Self::RealmManagedDelegation => {
-                DomainSeparationId::DEVICE_AUTHORIZE_REALM_ACTOR_POSSESSION_PROOF_V1
             }
         }
     }
@@ -409,7 +405,6 @@ impl DeviceAuthorizePayload {
                 && matches!(&cert.endpoint_subject,arkret_wire::EndpointSubject::HumanDevice{device_id,algorithms,..} if device_id==&self.device_id&&algorithms_match(algorithms))
                 && matches!(&self.authorized_by,DeviceOrPrincipalRef::DeviceId(id) if id==&cert.issuer_device_id) =>
                 {}
-            (DeviceAuthorizationBindingKind::RealmManagedDelegation, None, None) => {}
             _ => return Err("device_authorize_endpoint_authority_mismatch"),
         }
         // Signed endpoint material must match the exact device keys in the
@@ -491,29 +486,14 @@ impl DeviceAuthorizePayload {
                 | DeviceAuthorizationBindingKind::Reconfirmation,
                 DeviceOrPrincipalRef::DeviceId(_),
             ) if self.recovery_session_id.is_none() => {}
-            (
-                DeviceAuthorizationBindingKind::RealmManagedDelegation,
-                DeviceOrPrincipalRef::Principal(_),
-            ) if self.recovery_session_id.is_none() => {}
             _ => return Err("device_authorize_authorization_binding_mismatch"),
         }
-        let applet_branch = self.authorization_binding_kind
-            == DeviceAuthorizationBindingKind::RealmManagedDelegation;
-        if applet_branch != self.applet_id.is_some()
-            || applet_branch != self.expected_control_commit_id.is_some()
-            || applet_branch != self.expected_device_commit_id.is_some()
-        {
+        if self.applet_id.is_some() || self.expected_control_commit_id.is_some() || self.expected_device_commit_id.is_some() {
             return Err("device_authorize_applet_binding_mismatch");
         }
-        if applet_branch && (self.expires_at.is_none() || self.scopes.is_none()) {
-            return Err("device_authorize_applet_managed_delegation_requires_bounds");
-        }
         match &self.scopes {
-            Some(DeviceAuthorizationScopes::AppletManaged(_)) if !applet_branch => {
+            Some(DeviceAuthorizationScopes::AppletManaged(_)) => {
                 return Err("device_authorize_managed_scopes_on_ordinary_branch");
-            }
-            Some(DeviceAuthorizationScopes::Ordinary(_)) if applet_branch => {
-                return Err("device_authorize_managed_scopes_require_pairs");
             }
             Some(DeviceAuthorizationScopes::Ordinary(scopes))
                 if scopes.is_empty()
@@ -526,57 +506,6 @@ impl DeviceAuthorizePayload {
         Ok(())
     }
 
-    pub fn realm_device_possession_signature_input(
-        &self,
-        actor_id: &arkret_wire::ActorId,
-    ) -> Result<Vec<u8>> {
-        self.validate_wire_constraints()
-            .map_err(|reason| WireError::Protocol(reason.into()))?;
-        actor_id.validate()?;
-        let actor = actor_id
-            .as_realm_actor_id()
-            .ok_or_else(|| WireError::Protocol("Realm Device requires a Realm ActorId".into()))?;
-        let Some(DeviceAuthorizationScopes::AppletManaged(scopes)) = &self.scopes else {
-            return Err(WireError::Protocol(
-                "Realm Device requires bounded scope/action pairs".into(),
-            ));
-        };
-        if self.authorization_binding_kind != DeviceAuthorizationBindingKind::RealmManagedDelegation
-            || !matches!(&self.authorized_by, DeviceOrPrincipalRef::Principal(id) if id == &actor.principal_id)
-            || scopes
-                .entries()
-                .iter()
-                .any(|entry| entry.effective_scope.realm_id() != Some(&actor.realm_id))
-            || self
-                .expires_at
-                .is_none_or(|expires| expires <= self.not_before)
-        {
-            return Err(WireError::Protocol(
-                "Realm Device authority, expiry or scope does not match its owner".into(),
-            ));
-        }
-        let body = serde_json::json!({
-            "actor_id": actor_id, "device_id": self.device_id,
-            "device_public_key_did": self.device_public_key_did, "hpke_key": self.hpke_key,
-            "algorithms": self.algorithms, "device_key_algorithm": self.device_key_algorithm,
-            "authorized_by": self.authorized_by, "authorization_binding_kind": self.authorization_binding_kind,
-            "authorized_device_generation": self.authorized_device_generation,
-            "not_before": canonical::format_timestamp_canonical(self.not_before),
-            "expires_at": self.expires_at.map(canonical::format_timestamp_canonical),
-            "scopes": self.scopes, "applet_id": self.applet_id,
-            "expected_control_commit_id": self.expected_control_commit_id,
-            "expected_device_commit_id": self.expected_device_commit_id,
-        });
-        let mut bytes = self
-            .authorization_binding_kind
-            .possession_proof_context()
-            .as_bytes()
-            .to_vec();
-        bytes.push(b'\n');
-        bytes.extend(canonical::canonical_json_bytes(&body)?);
-        Ok(bytes)
-    }
-
     pub fn device_possession_signature_input(
         &self,
         subject_account_id: &AccountId,
@@ -587,12 +516,6 @@ impl DeviceAuthorizePayload {
             DeviceOrPrincipalRef::DeviceId(id) => id.as_str(),
             DeviceOrPrincipalRef::Principal(id) => id.as_str(),
         };
-        if self.authorization_binding_kind == DeviceAuthorizationBindingKind::RealmManagedDelegation
-        {
-            return Err(WireError::Protocol(
-                "Realm Device proof requires its full Realm ActorId, not an AccountId".into(),
-            ));
-        }
         if self.authorization_binding_kind == DeviceAuthorizationBindingKind::Reconfirmation {
             let cert = self
                 .endpoint_capability_certificate
@@ -828,11 +751,7 @@ impl<'de> Deserialize<'de> for DeviceRevocationReason {
 //
 // The revoked subject account is derived exclusively from the Event envelope
 // `actor_id`, so the payload carries no `principal_id` mirror. It likewise
-// carries no checkpoint, generation or pending-selector member: the permanent
-// cutoff is the accepted `StreamCommit` covering this Event, and the
-// `revocation_pending` record for the reducer-derived authorization and
-// generation is created by first durable acceptance, never self-reported by
-// the producer.
+// carries no generation. The PCR commits revocation and consumes the approval atomically.
 // Field declaration order is byte-for-byte the properties order of
 // event-payload.schema.json#/$defs/device_revoke_payload.
 

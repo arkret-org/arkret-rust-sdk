@@ -44,10 +44,8 @@ fn strand_tracks_update_accepts_configuration_leaf_patch() {
     let mut configuration = StrandPatchPayload {
         strand_id,
         patch,
-        expected_state_digest: None,
+        expected_commit_id: None,
         expected_synthesis_commit_id: None,
-        participant_authority_digest: None,
-        audience_revision: None,
     };
     configuration.validate_tracks_update().unwrap();
     let payload = serde_json::to_value(&configuration).unwrap();

@@ -80,7 +80,6 @@ fn attach_test_proof(event: &mut arkret_wire::AuthoredEvent, verification_method
         audience: None,
         proof_purpose: None,
         signature: Some("A".repeat(86)),
-        jws: None,
     });
 }
 

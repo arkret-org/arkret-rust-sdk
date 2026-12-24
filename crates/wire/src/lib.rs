@@ -180,7 +180,7 @@ pub use payload_signer::{PayloadSignature, PayloadSigner};
 mod realm_join_locator;
 pub use peer_operation_paths::*;
 pub use plaintext::PlaintextDataClassKind;
-pub use primitives::{proof_kind, *};
+pub use primitives::*;
 pub use problem_details::*;
 pub use query_auth::{
     QUERY_AUTH_PARAMETER_NAMES, contains_query_auth_material, is_query_auth_parameter,

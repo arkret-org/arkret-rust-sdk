@@ -390,8 +390,8 @@ mod tests {
         let certificates = spec_json_artifact("fixtures/crypto-signature-fixture.json").unwrap();
         let cert = &certificates["transcript_kats"]["ak.endpoint_auth.generation_anchor_pop.v1"]["carrier"];
         let histories =
-            spec_json_artifact("fixtures/realm-actor-content-backup-fixture.json").unwrap();
-        let history = &histories["native_source"]["origin_resolution"]["method_history_evidence"];
+            spec_json_artifact("fixtures/agent-authority-evidence-fixture.json").unwrap();
+        let history = &histories["cases"][0]["evidence"]["state"]["authority_bundle"]["signer_histories"][0]["method_history_evidence"];
         json!({
             "schema": "ak.schema.recovery_session.v1",
             "request_id": REQUEST_ID,

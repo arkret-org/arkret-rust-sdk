@@ -155,7 +155,6 @@ mod tests {
         receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
         receipt.proof.signature =
             Some(signer.sign_raw_base64url(&receipt.proof_signing_bytes().unwrap()));
-        receipt.proof.jws = None;
         receipt.validate().unwrap();
         OrganizationRegistrationResponseBody {
             registration_receipt: receipt,
@@ -300,8 +299,7 @@ mod tests {
         let bytes = arkret_canonical::canonical_json_bytes(&transcript).unwrap();
         proof.payload_digest =
             Some(arkret_wire::Hash::new(arkret_canonical::sha256_digest(&bytes)).unwrap());
-        proof.signature = Some(signer.sign_raw_base64url(&bytes));
-        proof.jws = None;
+        proof.signature = Some(signer.sign_raw_base64url(&arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::ORGANIZATION_REGISTRATION_CONTROL_PROOF_V1, &transcript).unwrap()));
         request.validate().unwrap();
         for variant in 0..5 {
             let mut response = output.clone();
@@ -330,7 +328,6 @@ mod tests {
             );
             r.proof.signature =
                 Some(registry.sign_raw_base64url(&r.proof_signing_bytes().unwrap()));
-            r.proof.jws = None;
             response.validate().unwrap();
             let (client, capture) = reply(serde_json::to_value(response).unwrap()).await;
             assert_eq!(

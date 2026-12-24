@@ -113,13 +113,13 @@ fn realm_media_service_payload_round_trips_and_requires_foci() {
             "recording_supported": false
         }
     });
-    let payload: RealmMediaServicePayload = serde_json::from_value(json.clone()).unwrap();
+    let payload: RealmMediaServiceValue = serde_json::from_value(json["value"].clone()).unwrap();
     payload.validate().unwrap();
-    assert_eq!(serde_json::to_value(&payload).unwrap(), json);
+    assert_eq!(serde_json::to_value(&payload).unwrap(), json["value"]);
 
     let mut empty = json;
     empty["value"]["foci"] = serde_json::json!([]);
-    let payload: RealmMediaServicePayload = serde_json::from_value(empty).unwrap();
+    let payload: RealmMediaServiceValue = serde_json::from_value(empty["value"].clone()).unwrap();
     let message = payload.validate().unwrap_err().to_string();
     assert!(message.contains(ReasonCode::MEDIA_SERVICE_FOCI_REQUIRED));
 }

@@ -186,10 +186,10 @@ mod tests {
             &seed,
         )
         .unwrap();
-        for delta in [-60, 60] {
+        for delta in [-30, 299] {
             verify_exchange(&read, at + jiff::SignedDuration::from_secs(delta)).unwrap();
         }
-        for delta in [-61, 61] {
+        for delta in [-31, 300] {
             assert!(verify_exchange(&read, at + jiff::SignedDuration::from_secs(delta)).is_err());
         }
         read.nonce = arkret_canonical::base64url_encode([19; 32]);

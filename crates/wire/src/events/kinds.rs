@@ -12,10 +12,7 @@ pub fn realm_write_gate_exempt(kind: &EventKind, payload: &serde_json::Value) ->
     is_audit_kind(kind)
         || matches!(
             kind,
-            EventKind::RealmArchive
-                | EventKind::RealmRestore
-                | EventKind::RealmFreeze
-                | EventKind::RealmUnfreeze
+            EventKind::RealmLifecycleSet
                 | EventKind::RealmTombstone
                 | EventKind::CapabilityRevoke
                 | EventKind::CapabilityRelinquish
@@ -91,20 +88,12 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         | EventKind::AgentPause
         | EventKind::AgentResume => EventProductClass::Agent,
 
-        EventKind::SidecarSoloBegin
-        | EventKind::SidecarAudienceConfirm
-        | EventKind::SidecarPermissionSet
-        | EventKind::SidecarEndpointConfirm
+        EventKind::SidecarPermissionSet
         | EventKind::SidecarContextAttach
         | EventKind::SidecarExchangeControl => EventProductClass::Sidecar,
         EventKind::AppletBridgeError
         | EventKind::RealmActorCreate
-        | EventKind::RealmActorControlUpdate
-        | EventKind::RealmActorControlReset
-        | EventKind::RealmActorDevicesReset
-        | EventKind::RealmActorManagerChange
-        | EventKind::RealmActorRecoveryBegin
-        | EventKind::RealmActorRecoverySet
+        | EventKind::RealmActorUpdate
         | EventKind::RealmActorStatusSet
         | EventKind::RealmGhostCreate
         | EventKind::RealmGhostProfileUpdate
@@ -171,27 +160,14 @@ pub fn event_product_class(kind: &EventKind) -> EventProductClass {
         EventKind::ActorProfileCreate
         | EventKind::ActorProfileRealmOverride
         | EventKind::ActorProfileUpdate => EventProductClass::Profile,
-        EventKind::ReadCursorAdvance | EventKind::ScopeReadReceiptPolicy => EventProductClass::Read,
-        EventKind::RealmArchive
-        | EventKind::RealmRestore
-        | EventKind::RealmAssetPrivacyPolicy
+        EventKind::ReadCursorAdvance => EventProductClass::Read,
+        EventKind::RealmLifecycleSet
         | EventKind::RealmCreate
-        | EventKind::RealmDiscovery
-        | EventKind::RealmFreeze
         | EventKind::RealmGovernanceStationChange
-        | EventKind::RealmUnfreeze
         | EventKind::RealmAlias
-        | EventKind::RealmHistoryAccess
-        | EventKind::RealmJoinRule
-        | EventKind::RealmDefaultStrandSet
+        | EventKind::RealmSettingsUpdate
         | EventKind::RealmLink
-        | EventKind::RealmMediaService
         | EventKind::RealmOrganization
-        | EventKind::RealmPlaintextVisibleServices
-        | EventKind::RealmPolicyBundle
-        | EventKind::RealmPreviewPolicy
-        | EventKind::RealmSchema
-        | EventKind::RealmSearchPolicy
         | EventKind::RealmTombstone
         | EventKind::RealmProfile => EventProductClass::Realm,
         EventKind::RelationCreate
@@ -237,10 +213,7 @@ pub fn is_realm_lifecycle_kind(kind: &EventKind) -> bool {
         kind,
         EventKind::RealmCreate
             | EventKind::RealmProfile
-            | EventKind::RealmArchive
-            | EventKind::RealmRestore
-            | EventKind::RealmFreeze
-            | EventKind::RealmUnfreeze
+            | EventKind::RealmLifecycleSet
             | EventKind::RealmTombstone
     )
 }

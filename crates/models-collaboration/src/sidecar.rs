@@ -26,7 +26,6 @@ pub struct SidecarParticipantAuthorityCut {
     pub controller_account_id: AccountId,
     pub controller_join_event_ref: EventId,
     pub desired_agents: Vec<SidecarParticipantAuthorityAgent>,
-    pub participant_authority_digest: Hash,
     pub visible_stream_heads: Vec<CommitStreamHead>,
 }
 
@@ -49,7 +48,6 @@ pub struct Sidecar {
     pub schema: String,
     pub source_realm_id: RealmId,
     pub controller_account_id: AccountId,
-    pub encryption_mode: SidecarEncryptionMode,
     pub state: SidecarState,
     #[serde(
         default,
@@ -66,8 +64,6 @@ pub struct Sidecar {
     )]
     pub updated_at: Option<Timestamp>,
 }
-
-use arkret_models_kernel::sidecar_types::SidecarEncryptionMode;
 
 impl Sidecar {
     pub fn validate_shape(&self) -> Result<()> {
@@ -103,10 +99,9 @@ impl SidecarHistorySnapshotExt for arkret_wire::RealmStateSnapshot {
         &self,
         original: &arkret_wire::CommittedEventFullView,
     ) -> Result<()> {
-        self.validate_purpose()?;
+        self.validate_coverage()?;
         let reject =
             || WireError::Protocol("Sidecar definition differs from its accepted create".into());
-        let basis = self.history_basis.as_ref().ok_or_else(reject)?;
         let (reference, value) = self.sidecar_history_definition()?;
         let definition: Sidecar = serde_json::from_value(value.clone())?;
         definition.validate_shape()?;
@@ -129,7 +124,6 @@ impl SidecarHistorySnapshotExt for arkret_wire::RealmStateSnapshot {
                 .verify_producer_proof_self_consistency(suite)?
                 .is_none()
             || event.scope_ref != arkret_wire::ScopeRef::RealmGenesis
-            || payload.object.encryption_mode != Some(definition.encryption_mode)
             || event.created_at != definition.created_at
             || payload.object.source_realm_id.as_ref() != Some(&definition.source_realm_id)
             || event.event_id != reference.event_id
@@ -137,7 +131,7 @@ impl SidecarHistorySnapshotExt for arkret_wire::RealmStateSnapshot {
             || original.commit.commit_id != reference.commit_id
             || original.commit.stream_position != reference.stream_position
             || arkret_wire::detached_signature_service_id(&original.commit.signature)?
-                != basis.account_id.station_id
+                != definition.controller_account_id.station_id
             || original.commit.governance_generation != self.governance_generation
         {
             return Err(reject());
@@ -287,9 +281,7 @@ impl SidecarExchangeControlsValue {
         }
         for entry in &assertions {
             entry.value.validate()?;
-            if let Some(encrypted) = &entry.value.encrypted_payload {
-                encrypted.validate()?;
-            }
+            entry.value.encrypted_payload.validate()?;
         }
         if assertions
             .windows(2)
@@ -602,240 +594,16 @@ pub enum SidecarAccessReadiness {
     Failed,
 }
 
-/// Domain member for the signed Sidecar participant-authority transcript.
-pub const SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN: &str = "ak.sidecar.participant_authority.v1";
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SidecarAudienceMode {
-    Project,
-    Solo,
-}
-
-/// The home Station signs the current audience, never the optional project candidate.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+/// Internal authorization inputs only. The accepted MLS tree determines readership.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SidecarAudienceState {
-    pub realm_id: RealmId,
-    pub participant_authority_digest: Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    pub audience_revision: u64,
-    pub encryption_mode: SidecarEncryptionMode,
-    pub confirmation_pending: bool,
-}
-
-/// Local storage cut used to check the serving station before projection.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SidecarAudienceUnsigned {
-    pub realm_id: RealmId,
-    pub participant_authority_digest: Hash,
-    pub audience_revision: u64,
-    pub encryption_mode: SidecarEncryptionMode,
-    pub confirmation_pending: bool,
-    pub governance_station_id: DidCoreId,
-    pub issued_at: Timestamp,
-}
-
-impl SidecarAudienceUnsigned {
-    pub fn into_authenticated_view(self, home: &DidCoreId) -> Result<SidecarAudienceState> {
-        if self.governance_station_id != *home {
-            return Err(WireError::Protocol("foreign Sidecar home".into()));
-        }
-        Ok(SidecarAudienceState {
-            realm_id: self.realm_id,
-            participant_authority_digest: self.participant_authority_digest,
-            audience_revision: self.audience_revision,
-            encryption_mode: self.encryption_mode,
-            confirmation_pending: self.confirmation_pending,
-        })
-    }
-}
-
-impl SidecarAudienceState {
-    /// The caller must authenticate the home via TLS and DPoP before checking the stream.
-    pub fn validate_binding(&self, stream: &arkret_wire::StreamRef) -> Result<()> {
-        if !matches!(stream, arkret_wire::StreamRef::Realm { realm_id } if realm_id == &self.realm_id)
-        {
-            return Err(WireError::Protocol(
-                "Sidecar audience stream mismatch".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    /// A refresh may span more than one revision after
-    /// separately re-establishing current access and history for this stream.
-    pub fn validate_refresh_from(&self, previous: &Self) -> Result<()> {
-        if self.realm_id != previous.realm_id
-            || self.audience_revision < previous.audience_revision
-            || (previous.encryption_mode == SidecarEncryptionMode::MlsRequired
-                && self.encryption_mode != previous.encryption_mode)
-            || (self.audience_revision == previous.audience_revision
-                && (self.participant_authority_digest != previous.participant_authority_digest
-                    || self.encryption_mode != previous.encryption_mode
-                    || (!previous.confirmation_pending && self.confirmation_pending)))
-        {
-            return Err(WireError::Protocol(
-                "Sidecar audience rollback or conflicting cut".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    /// A sequential window may only repeat, confirm, or advance one revision.
-    pub fn validate_successor_of(&self, previous: &Self) -> Result<()> {
-        self.validate_refresh_from(previous)?;
-        if self.audience_revision - previous.audience_revision > 1 {
-            return Err(WireError::Protocol(
-                "Sidecar audience gap requires fresh verified material".into(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-/// Read-only projection of the project roster while solo mode is effective.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SidecarProjectResumeView {
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    pub expected_audience_revision: u64,
-    #[serde(rename = "solo_intent_event_id")]
-    pub solo_intent_event_ref: EventId,
-    pub participant_authority: SidecarParticipantAuthorityPreimage,
-    #[serde(with = "project_encryption")]
-    pub encryption_mode: SidecarEncryptionMode,
-    #[serde(rename = "genesis_event_id")]
-    pub genesis_event_ref: EventId,
-}
-
-impl SidecarProjectResumeView {
-    /// Check the displayed roster against an already authenticated current cut.
-    /// This neither reserves a generation nor replaces the Station's admission CAS.
-    pub fn validate_against(
-        &self,
-        current: &SidecarAudienceState,
-        solo: &SidecarParticipantAuthorityPreimage,
-        mls: &SidecarMlsContext,
-    ) -> Result<()> {
-        let target = &self.participant_authority;
-        target.digest()?;
-        if current.confirmation_pending
-            || current.audience_revision != self.expected_audience_revision
-            || current.realm_id != solo.realm_id
-            || current.participant_authority_digest != solo.digest()?
-            || current.encryption_mode != SidecarEncryptionMode::MlsRequired
-            || self.encryption_mode != current.encryption_mode
-            || solo.mode != SidecarAudienceMode::Solo
-            || solo.solo_intent_event_ref.as_ref() != Some(&self.solo_intent_event_ref)
-            || mls.genesis_event_ref != self.genesis_event_ref
-            || mls.participant_authority_digest != current.participant_authority_digest
-            || mls.mls_group_id
-                != (arkret_wire::ScopeRef::Realm {
-                    realm_id: current.realm_id.clone(),
-                })
-                .canonical_mls_group_id()?
-            || target.mode != SidecarAudienceMode::Project
-            || target.realm_id != current.realm_id
-            || target.source_realm_id != solo.source_realm_id
-            || target.controller_account_id != solo.controller_account_id
-        {
-            return Err(WireError::Protocol(
-                "project resume differs from the active solo cut".into(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-/// Canonicalize complete accounts before committing the current admissions.
-pub fn sidecar_participant_authority_digest(
-    realm_id: &RealmId,
-    source_realm_id: &RealmId,
-    controller_account_id: &AccountId,
-    controller_join_event_ref: &EventId,
-    desired_agents: &[SidecarParticipantAuthorityAgent],
-) -> Result<Hash> {
-    let mut keyed = desired_agents
-        .iter()
-        .map(|agent| {
-            Ok((
-                arkret_canonical::canonical_json_bytes(&agent.agent_account_id)?,
-                agent.clone(),
-            ))
-        })
-        .collect::<Result<Vec<_>>>()?;
-    keyed.sort_by(|a, b| a.0.cmp(&b.0));
-    SidecarParticipantAuthorityPreimage {
-        domain: SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN.to_owned(),
-        realm_id: realm_id.clone(),
-        mode: SidecarAudienceMode::Project,
-        solo_intent_event_ref: None,
-        source_realm_id: source_realm_id.clone(),
-        controller_account_id: controller_account_id.clone(),
-        controller_join_event_ref: Some(controller_join_event_ref.clone()),
-        desired_agents: Some(keyed.into_iter().map(|(_, a)| a).collect()),
-    }
-    .digest()
-}
-
-impl SidecarParticipantAuthorityPreimage {
-    pub fn agents(&self) -> &[SidecarParticipantAuthorityAgent] {
-        self.desired_agents.as_deref().unwrap_or_default()
-    }
-    pub fn digest(&self) -> Result<Hash> {
-        self.controller_account_id.validate()?;
-        if self.domain != SIDECAR_PARTICIPANT_AUTHORITY_DOMAIN {
-            return Err(WireError::Protocol(
-                "wrong Sidecar participant authority domain".into(),
-            ));
-        }
-        let valid = match self.mode {
-            SidecarAudienceMode::Project => {
-                self.controller_join_event_ref.is_some()
-                    && self.desired_agents.is_some()
-                    && self.solo_intent_event_ref.is_none()
-            }
-            SidecarAudienceMode::Solo => {
-                self.controller_join_event_ref.is_none()
-                    && self.desired_agents.is_none()
-                    && self.solo_intent_event_ref.is_some()
-            }
-        };
-        if !valid || self.realm_id == self.source_realm_id {
-            return Err(WireError::Protocol(
-                "invalid private Realm participant authority".into(),
-            ));
-        }
-        let mut previous = None;
-        for agent in self.agents() {
-            agent.agent_account_id.validate()?;
-            let bytes = arkret_canonical::canonical_json_bytes(&agent.agent_account_id)?;
-            if previous.as_ref().is_some_and(|p| p >= &bytes) {
-                return Err(WireError::Protocol(
-                    "Sidecar accounts must be in unique canonical order".into(),
-                ));
-            }
-            previous = Some(bytes);
-        }
-        Hash::new(arkret_canonical::canonical_sha256(self)?).map_err(Into::into)
-    }
+pub struct SidecarParticipantAuthorityAgent {
+    pub agent_account_id: AccountId,
+    pub admission_generation: u64,
+    pub agent_join_event_ref: EventId,
 }
 
 #[cfg(test)]
 mod tests;
 
 include!("generated/sidecar_contracts.rs");
-
-include!("generated/sidecar_participant_authority.rs");
-
-arkret_wire::wire_enum_subset!(
-    project_encryption,
-    super::SidecarEncryptionMode,
-    MlsRequired
-);

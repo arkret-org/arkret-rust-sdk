@@ -92,19 +92,6 @@ pub struct CommittedEventSubmission {
 }
 
 /// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/management_private_handoff_manifest`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ManagementPrivateHandoffManifest {
-    pub realm_id: RealmId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub governance_generation: u64,
-    pub final_stream_heads_digest: Hash,
-    pub nonce: String,
-    pub state_digest: Hash,
-}
-
-/// Counterpart:
 /// `authority-commit-operations.schema.json#/$defs/realm_device_historical_signer_fact/properties/
 /// kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -158,35 +145,6 @@ pub struct RealmControlHistoricalSignerFact {
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
     pub control_event_ref: arkret_wire::CommittedEventRef,
-}
-
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/realm_recovery_service_historical_signer_fact/
-/// properties/kind`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum RealmRecoveryServiceHistoricalSignerFactKind {
-    #[serde(rename = "realm_recovery_service")]
-    RealmRecoveryService,
-}
-
-/// Counterpart:
-/// `authority-commit-operations.schema.json#/$defs/realm_recovery_service_historical_signer_fact`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmRecoveryServiceHistoricalSignerFact {
-    pub kind: RealmRecoveryServiceHistoricalSignerFactKind,
-    pub event_id: EventId,
-    pub actor_id: ActorId,
-    pub target_actor_id: ActorId,
-    pub verification_method: DidUrl,
-    pub public_key_base64url: arkret_wire::Base64UrlString,
-    #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
-    pub accepted_at: Timestamp,
-    pub applet_id: arkret_wire::AppletId,
-    pub registration_epoch: Hash,
-    pub registration_ref: arkret_wire::CommittedEventRef,
-    pub manager_ref: arkret_wire::CommittedEventRef,
-    pub recovery_ref: arkret_wire::CommittedEventRef,
 }
 
 /// Counterpart:

@@ -164,8 +164,6 @@ pub enum RealmBootstrapIdSource {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RealmBootstrapCondition {
-    DeclaredPlaintextServiceVisibility,
-    InitialDefaultStrandPresent,
     MainStrandInOrdinaryRealm,
     SubjectIsGenesisActorAndMembershipIsJoin,
     SubjectIsPeerParticipantAndMembershipIsJoin,
@@ -214,35 +212,11 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
     },
     RealmBootstrapSlotDescriptor {
         pair_group: None,
-        event_kind: event_kind_str::REALM_POLICY_BUNDLE,
+        event_kind: event_kind_str::REALM_SETTINGS_UPDATE,
         presence: RealmBootstrapPresence::Required,
         id_source: None,
         condition: None,
-        expected_commit_id: None,
-    },
-    RealmBootstrapSlotDescriptor {
-        pair_group: None,
-        event_kind: event_kind_str::REALM_JOIN_RULE,
-        presence: RealmBootstrapPresence::Required,
-        id_source: None,
-        condition: None,
-        expected_commit_id: None,
-    },
-    RealmBootstrapSlotDescriptor {
-        pair_group: None,
-        event_kind: event_kind_str::REALM_HISTORY_ACCESS,
-        presence: RealmBootstrapPresence::Required,
-        id_source: None,
-        condition: None,
-        expected_commit_id: None,
-    },
-    RealmBootstrapSlotDescriptor {
-        pair_group: None,
-        event_kind: event_kind_str::REALM_DISCOVERY,
-        presence: RealmBootstrapPresence::Required,
-        id_source: None,
-        condition: None,
-        expected_commit_id: None,
+        expected_commit_id: Some(RealmBootstrapExpectedCommitId::Null),
     },
     RealmBootstrapSlotDescriptor {
         pair_group: None,
@@ -254,14 +228,6 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
     },
     RealmBootstrapSlotDescriptor {
         pair_group: None,
-        event_kind: event_kind_str::REALM_PLAINTEXT_VISIBLE_SERVICES,
-        presence: RealmBootstrapPresence::Conditional,
-        id_source: None,
-        condition: Some(RealmBootstrapCondition::DeclaredPlaintextServiceVisibility),
-        expected_commit_id: None,
-    },
-    RealmBootstrapSlotDescriptor {
-        pair_group: None,
         event_kind: event_kind_str::MEMBER_STATE,
         presence: RealmBootstrapPresence::Required,
         id_source: None,
@@ -269,19 +235,11 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
         expected_commit_id: Some(RealmBootstrapExpectedCommitId::Null),
     },
     RealmBootstrapSlotDescriptor {
-        pair_group: Some("initial_default_strand"),
+        pair_group: None,
         event_kind: event_kind_str::STRAND_CREATE,
         presence: RealmBootstrapPresence::Optional,
         id_source: Some(RealmBootstrapIdSource::EventDerived),
         condition: None,
-        expected_commit_id: None,
-    },
-    RealmBootstrapSlotDescriptor {
-        pair_group: Some("initial_default_strand"),
-        event_kind: event_kind_str::REALM_DEFAULT_STRAND_SET,
-        presence: RealmBootstrapPresence::Conditional,
-        id_source: None,
-        condition: Some(RealmBootstrapCondition::InitialDefaultStrandPresent),
         expected_commit_id: None,
     },
     RealmBootstrapSlotDescriptor {
@@ -420,7 +378,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         operations: &[
             ServiceOperationId::SelfSecurityTransactionCommandCreateV1,
             ServiceOperationId::SelfSecurityTransactionResourceGetV1,
-            ServiceOperationId::SelfSecurityTransactionCommandContinueV1,
         ],
     },
     OperationSurfaceGroupDescriptor {
@@ -466,7 +423,6 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::PeerMlsFirstLeafCommandReconcileV1,
             ServiceOperationId::PeerMlsRecoveryScopeCommandReconcileV1,
             ServiceOperationId::PeerMlsClaimFinalityReadResolveV1,
-            ServiceOperationId::PeerMlsJoinFinalityReadResolveV1,
             ServiceOperationId::PeerCurrentStateReadExactV1,
         ],
     },
@@ -734,7 +690,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
             ServiceOperationId::GateAccountDevicePairingCommandClaimCodeV1,
             ServiceOperationId::GateAccountSessionGrantCommandIssueV1,
             ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
-            ServiceOperationId::GateAccountSecurityRotationApprovalCommandIssueV1,
+            ServiceOperationId::GateAccountDeviceRevokeApprovalCommandIssueV1,
             ServiceOperationId::GateAccountSessionGrantCommandRefreshV1,
             ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1,
             ServiceOperationId::GateAccountCommandLogoutV1,

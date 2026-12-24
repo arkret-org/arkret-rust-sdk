@@ -159,7 +159,7 @@ fn keypackages_claim_outcome_uses_typed_records_and_failures() {
     assert!(serde_json::from_value::<KeyPackagesClaimResponseBody>(empty.clone()).is_err());
     assert!(serde_json::from_value::<KeyPackagesClaimResponseBody>(empty).is_err());
     let parsed: KeyPackagesClaimResponseBody = serde_json::from_value(outcome).unwrap();
-    assert_eq!(parsed.claims[0].principal_id.as_str(), principal);
+    assert_eq!(parsed.claims[0].principal_id.as_ref().unwrap().as_str(), principal);
     assert!(parsed.claims[0].device_authorize_event_id.is_some());
 
     let malformed_claim = json!({

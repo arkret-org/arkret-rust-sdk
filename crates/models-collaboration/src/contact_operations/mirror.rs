@@ -74,7 +74,6 @@ pub(super) fn canonical_signing_bytes_without_signature(
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum PeerContactControlKind {
     CurrentRefresh,
-    GlareFinalize,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -133,17 +132,6 @@ pub enum PeerContactControlSubmitResponseBody {
         status: PeerContactAdmissionAttemptOutcome,
         control_receipt: PeerContactControlReceipt,
         material: ContactCurrentMaterial,
-    },
-    GlareFinalize {
-        status: PeerContactAdmissionAttemptOutcome,
-        control_receipt: PeerContactControlReceipt,
-        glare_concurrency_attestation: GlareConcurrencyAttestation,
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-        )]
-        current_proof: Option<ContactCurrentProof>,
     },
 }
 

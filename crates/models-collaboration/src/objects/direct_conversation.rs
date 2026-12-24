@@ -215,8 +215,6 @@ pub fn direct_conversation_main_strand_create_payload(
     StrandCreatePayload {
         initial_placement: None,
         object: strand,
-        participant_authority_digest: None,
-        audience_revision: None,
     }
 }
 
@@ -238,13 +236,6 @@ pub enum DirectConversationFoundingAuthority {
     /// acceptance evidence. Current online status does not select or replace the founder;
     /// either participant may submit to this same governance Station.
     Normal { request_author_actor_id: ActorId },
-    /// Concurrent requests from both sides. The caller supplies the signed Event author ActorId
-    /// of `requests[0]` after validating strict full request_event_ref wire-byte order and
-    /// evidence. This is never the Station receipt issuer, receipt-digest order, or arrival
-    /// order.
-    Glare {
-        first_request_author_actor_id: ActorId,
-    },
     /// controller-to-own-Agent conversations have no Contact round at all. The founder is fixed to
     /// the controller so an Agent runtime key never needs Direct Conversation founding scope.
     ControllerOwnedAgent { controller_actor_id: ActorId },
@@ -274,18 +265,6 @@ pub fn direct_conversation_founder(
             } else {
                 Err(WireError::Protocol(
                     "direct conversation normal authority request author is not a pair participant"
-                        .to_owned(),
-                ))
-            }
-        }
-        DirectConversationFoundingAuthority::Glare {
-            first_request_author_actor_id,
-        } => {
-            if *first_request_author_actor_id == left || *first_request_author_actor_id == right {
-                Ok(first_request_author_actor_id.clone())
-            } else {
-                Err(WireError::Protocol(
-                    "direct conversation glare authority requests[0] request author is not a pair participant"
                         .to_owned(),
                 ))
             }
@@ -321,8 +300,7 @@ pub fn direct_conversation_may_found(
         DirectConversationFoundingAuthority::ControllerOwnedAgent { .. } => {
             static_founder == *actor
         }
-        DirectConversationFoundingAuthority::Normal { .. }
-        | DirectConversationFoundingAuthority::Glare { .. } => participants.contains(actor),
+        DirectConversationFoundingAuthority::Normal { .. } => participants.contains(actor),
     })
 }
 
@@ -436,13 +414,6 @@ impl DirectConversationFoundingAuthorityEvidence {
                 request_event_ref,
                 ..
             } => (sorted_pair_member_ids.clone(), request_event_ref),
-            ContactRound::Glare {
-                sorted_pair_member_ids,
-                requests,
-            } => (
-                sorted_pair_member_ids.clone(),
-                &requests[0].request_event_ref,
-            ),
         };
         root.contact_round.validate_canonical_order()?;
         let request_author_actor_id = root
@@ -458,9 +429,6 @@ impl DirectConversationFoundingAuthorityEvidence {
         let authority = match &root.contact_round {
             ContactRound::Normal { .. } => DirectConversationFoundingAuthority::Normal {
                 request_author_actor_id,
-            },
-            ContactRound::Glare { .. } => DirectConversationFoundingAuthority::Glare {
-                first_request_author_actor_id: request_author_actor_id,
             },
         };
         let founder = direct_conversation_founder(participants.clone(), &authority)?;

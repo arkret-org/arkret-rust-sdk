@@ -175,39 +175,6 @@ impl StateAtWindowStart {
     }
 }
 
-/// Verifiable rebuild material for one stream's window start: the state
-/// holds after every Commit of the stream through `anchor_position`.
-// Field declaration order is byte-for-byte the `properties` order of
-// `account-subscribe-frame.schema.json#/$defs/realm_stream_window/properties/window_start_basis`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StreamWindowStartBasis {
-    pub anchor_position: u64,
-    #[serde(rename = "anchor_commit_id")]
-    pub anchor_commit_ref: StreamCommitId,
-    #[serde(rename = "snapshot_id")]
-    pub snapshot_ref: RealmSnapshotId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub governance_generation: u64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub accepted_dependency_refs: Option<Vec<CommittedEventRef>>,
-}
-
-impl StreamWindowStartBasis {
-    pub fn validate(&self) -> Result<()> {
-        if self
-            .accepted_dependency_refs
-            .as_ref()
-            .is_some_and(|refs| refs.len() > 64)
-        {
-            return Err(protocol_error(
-                "stream window basis exceeds 64 accepted dependency refs",
-            ));
-        }
-        Ok(())
-    }
-}
-
 /// Per-stream frozen delivery window in one Realm bucket.
 // Field declaration order is byte-for-byte the `properties` order of
 // `account-subscribe-frame.schema.json#/$defs/realm_stream_window`.
@@ -221,12 +188,6 @@ pub struct RealmStreamWindow {
     pub limited: bool,
     pub max_window_event_count: u32,
     pub complete: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub preview_only: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub window_start_basis: Option<StreamWindowStartBasis>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -241,9 +202,6 @@ impl RealmStreamWindow {
             return Err(protocol_error(
                 "stream max_window_event_count must be <= 100",
             ));
-        }
-        if let Some(basis) = &self.window_start_basis {
-            basis.validate()?;
         }
         if let Some(epoch) = &self.e2ee_epoch {
             epoch.validate()?;

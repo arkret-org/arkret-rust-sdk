@@ -370,7 +370,6 @@ fn validate_proof(
 
 #[derive(Serialize)]
 struct HandleClaimProofSigningInput<'a> {
-    kind: &'a str,
     verification_method: &'a DidUrl,
     payload_digest: &'a Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -380,16 +379,17 @@ struct HandleClaimProofSigningInput<'a> {
     proof_purpose: &'a Option<PayloadProofPurpose>,
 }
 
-/// Exact detached-JWS transcript shared by HandleClaim core, status and
-/// revocation proofs. The JWS covers all proof role/binding metadata as well
-/// as the domain-separated payload digest.
+/// Bind each proof to its registered core, status or revocation domain.
 pub fn handle_claim_proof_signing_bytes(proof: &PayloadProof) -> Result<Vec<u8>> {
     let payload_digest = proof
         .payload_digest
         .as_ref()
         .ok_or_else(|| protocol("handle claim proof requires payload_digest"))?;
-    arkret_canonical::canonical_json_bytes(&HandleClaimProofSigningInput {
-        kind: arkret_wire::proof_kind::DETACHED_JWS,
+    let domain = match proof.domain.as_deref() {
+        Some(domain @ (HANDLE_CLAIM_PROOF_DOMAIN | HANDLE_CLAIM_STATUS_DOMAIN | HANDLE_CLAIM_REVOCATION_DOMAIN)) => domain,
+        _ => return Err(protocol("invalid handle claim proof domain")),
+    };
+    arkret_wire::native_signing_bytes(domain, &HandleClaimProofSigningInput {
         verification_method: &proof.verification_method,
         payload_digest,
         created_at: proof.created_at,

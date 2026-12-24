@@ -58,7 +58,7 @@ pub use content_coverage::pcr_public_blob_dependencies;
 #[cfg(feature = "extension")]
 pub use content_envelopes::content_block_plaintext;
 pub use content_envelopes::{
-    EventContentEnvelope, EventContentEnvelopesExt, validate_cross_station_content_backup_sources,
+    EventContentEnvelope, EventContentEnvelopesExt,
 };
 #[cfg(feature = "extension")]
 pub use content_history::{

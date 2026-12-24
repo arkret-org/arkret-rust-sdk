@@ -32,7 +32,6 @@ fn producer_proof() -> ProducerEventProof {
         audience: None,
         proof_purpose: None,
         signature: Some("A".repeat(86)),
-        jws: None,
     }
 }
 
@@ -60,7 +59,7 @@ fn ghost_event_requires_a_same_realm_gateway_and_binds_its_key() {
     event.executed_by = Some(ActorId::realm(
         crate::RealmActorId::new(
             realm(),
-            DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
+            crate::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
         )
         .unwrap(),
     ));
@@ -78,6 +77,8 @@ fn ghost_event_requires_a_same_realm_gateway_and_binds_its_key() {
         .into_iter()
         .collect(),
     );
+    let endpoint = with_consistent_proof(event.clone(), "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuVkhY7g94pVQyG98x#ak:device:01904100-0000-7000-8000-000000000001");
+    assert!(endpoint.verify_producer_proof_self_consistency(SHA256).unwrap().is_none());
     let signed = with_consistent_proof(event, "did:webvh:z6mkfixture:gateway.example#key-1");
     let decoded: Event = serde_json::from_value(serde_json::to_value(&signed).unwrap()).unwrap();
     assert!(decoded.actor_id.signing_principal_id().is_none());
@@ -85,7 +86,7 @@ fn ghost_event_requires_a_same_realm_gateway_and_binds_its_key() {
     assert!(
         decoded
             .verify_producer_proof_self_consistency(SHA256)
-            .is_ok()
+            .is_err()
     );
     let mut wrong = decoded.clone();
     wrong.executed_by = Some(ActorId::service(
@@ -257,7 +258,7 @@ fn self_consistency_binds_the_executor_not_the_actor() {
 fn self_consistency_rejects_malformed_proof_carrier() {
     let mut event =
         with_consistent_proof(base_event(), "did:webvh:z6mkfixture:alice.example#key-1");
-    event.producer_proof.as_mut().unwrap().jws = Some("not-a-detached-jws".to_owned());
+    event.producer_proof.as_mut().unwrap().signature = Some("not-a-detached-jws".to_owned());
     assert!(
         event
             .verify_producer_proof_self_consistency(SHA256)
@@ -423,28 +424,10 @@ fn structural_validation_requires_producer_proof() {
 #[test]
 fn realm_control_authority_does_not_become_a_business_grant_bypass() {
     let mut event = base_event();
-    event.applet_id =
-        Some(AppletId::new("ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb").unwrap());
-    event.actor_id = ActorId::realm(
-        crate::RealmActorId::new(
-            event.require_realm_id().unwrap(),
-            event.actor_id.signing_principal_id().unwrap().clone(),
-        )
-        .unwrap(),
-    );
-    event.scope_ref = ScopeRef::RealmControl {
-        realm_id: event.require_realm_id().unwrap(),
-    };
-    for kind in [
-        EventKind::DeviceAuthorize,
-        EventKind::DeviceRevoke,
-        EventKind::ActorProfileCreate,
-        EventKind::ActorProfileUpdate,
-        EventKind::RealmActorControlUpdate,
-        EventKind::RealmActorStatusSet,
-        EventKind::RealmActorDevicesReset,
-        EventKind::RealmActorManagerChange,
-    ] {
+    event.applet_id = Some(AppletId::new("ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb").unwrap());
+    event.actor_id = ActorId::service(event.actor_id.signing_principal_id().unwrap().clone());
+    event.scope_ref = ScopeRef::RealmControl { realm_id: event.require_realm_id().unwrap() };
+    for kind in [EventKind::RealmActorUpdate, EventKind::RealmActorStatusSet] {
         event.kind = kind;
         serde_json::from_value::<Event>(serde_json::to_value(&event).unwrap()).unwrap();
     }
@@ -460,14 +443,6 @@ fn realm_control_authority_does_not_become_a_business_grant_bypass() {
     event.actor_id = base_event().actor_id;
     assert!(serde_json::from_value::<Event>(serde_json::to_value(&event).unwrap()).is_err());
     event = control;
-    event.actor_id = ActorId::service(event.actor_id.signing_principal_id().unwrap().clone());
-    for kind in [
-        EventKind::RealmActorRecoveryBegin,
-        EventKind::RealmActorControlReset,
-    ] {
-        event.kind = kind;
-        serde_json::from_value::<Event>(serde_json::to_value(&event).unwrap()).unwrap();
-    }
     let mut delegated = event.clone();
     delegated.executed_by = Some(event.actor_id.clone());
     assert!(serde_json::from_value::<Event>(serde_json::to_value(&delegated).unwrap()).is_err());
@@ -475,50 +450,6 @@ fn realm_control_authority_does_not_become_a_business_grant_bypass() {
         AuthorizationRef::new("ak:grant:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM").unwrap(),
     );
     assert!(serde_json::from_value::<Event>(serde_json::to_value(&event).unwrap()).is_err());
-}
-
-#[test]
-fn native_backup_series_service_exception_has_exact_envelope_and_subject_bounds() {
-    let mut event = base_event();
-    let subject = ActorId::realm(
-        crate::RealmActorId::new(
-            event.require_realm_id().unwrap(),
-            event.actor_id.signing_principal_id().unwrap().clone(),
-        )
-        .unwrap(),
-    );
-    event.kind = EventKind::KeyBackupActiveSeries;
-    event.actor_id = ActorId::service(subject.signing_principal_id().unwrap().clone());
-    event.scope_ref = ScopeRef::RealmControl {
-        realm_id: event.require_realm_id().unwrap(),
-    };
-    event.applet_id =
-        Some(AppletId::new("ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb").unwrap());
-    event.payload = BTreeMap::from([(
-        "actor_id".to_owned(),
-        serde_json::to_value(subject).unwrap(),
-    )]);
-    let baseline = serde_json::to_value(&event).unwrap();
-    serde_json::from_value::<Event>(baseline.clone()).unwrap();
-    let mut wrong_subject = baseline.clone();
-    wrong_subject["payload"]["actor_id"] = serde_json::to_value(base_event().actor_id).unwrap();
-    assert!(serde_json::from_value::<Event>(wrong_subject).is_err());
-    let mut wrong_signer = baseline.clone();
-    wrong_signer["actor_id"] = serde_json::to_value(base_event().actor_id).unwrap();
-    assert!(serde_json::from_value::<Event>(wrong_signer).is_err());
-    let mut business_scope = baseline.clone();
-    business_scope["scope_ref"] =
-        json!({"kind":"realm","realm_id":event.require_realm_id().unwrap()});
-    assert!(serde_json::from_value::<Event>(business_scope).is_err());
-    let mut no_applet = baseline.clone();
-    no_applet.as_object_mut().unwrap().remove("applet_id");
-    assert!(serde_json::from_value::<Event>(no_applet).is_err());
-    let mut delegated = baseline.clone();
-    delegated["executed_by"] = serde_json::to_value(base_event().actor_id).unwrap();
-    assert!(serde_json::from_value::<Event>(delegated).is_err());
-    let mut grant = baseline;
-    grant["authorization_ref"] = json!("ak:grant:AdIAmf-J5rIPxEomGXwJblJdhNg-TllVN8uRTI85EUIM");
-    assert!(serde_json::from_value::<Event>(grant).is_err());
 }
 
 #[test]

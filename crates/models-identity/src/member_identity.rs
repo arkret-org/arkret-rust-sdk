@@ -13,11 +13,10 @@
 //! * Roster `identity_state_digest` renamed to `member_display_state_digest` and now folds the
 //!   visible handle-claim digest set.
 //!
-//! Two wire digests plus one local helper live here and MUST NOT be confused:
+//! Identity digests have distinct uses.
 //! * [`IdentityPayloadCarrier::carrier_sha256`] derives the exact `identity_payload` carrier digest
 //!   locally; it is not a payload field.
-//! * [`member_identity_effective_set_digest`] → `expected_state_digest` (writer-observed
-//!   effective-set guard over the exact signed payloads, `current-state.md` §2).
+//! * The CAS guard identifies the exact revision of the current assertion set.
 //! * [`member_display_state_digest`] → roster display cache key (includes effective events +
 //!   visible handle-claim digests).
 
@@ -184,16 +183,9 @@ pub struct MemberIdentityUpdatePayload {
     )]
     pub replaces: arkret_canonical::OptionalField<Vec<MemberIdentityReplacementRef>>,
     pub identity_payload: IdentityPayloadCarrier,
-    /// Optimistic concurrency guard. When present, MUST equal the
-    /// writer-observed effective-set digest computed by
-    /// [`member_identity_effective_set_digest`]. This is not the locally
-    /// derived carrier digest or the roster `member_display_state_digest`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub expected_state_digest: Option<Hash>,
+    /// Null requires that no prior revision exists.
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
 }
 
 /// One accepted identity dot. The payload stays raw because the digest names
@@ -255,7 +247,6 @@ impl MemberIdentityUpdatesValue {
 }
 
 /// Per-(event_id, segment) entry used by
-/// [`member_identity_effective_set_digest`] and
 /// [`member_display_state_digest`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct EffectiveIdentityEntry {
@@ -325,24 +316,6 @@ where
         .filter(|(event_id, _)| !replaced.contains(event_id.as_str()))
         .collect();
     Ok(effective)
-}
-
-/// `expected_state_digest` writer-observed effective-set guard
-/// (`current-state.md` §2).
-///
-/// `"sha256:" || lowercase_hex(SHA-256(RFC8785_JCS(v)))` with no domain
-/// prefix, where `v` is the array of the exact signed payload objects of every
-/// update in the `(realm_id, member_id, segment)` effective set, ordered by
-/// the carrying `event_id` ascending. The empty effective set digests `[]`.
-/// Callers pass the payloads exactly as signed, never a re-serialized typed
-/// struct, so the digest names the bytes the writer observed.
-pub fn member_identity_effective_set_digest(effective: &[(&EventId, &Value)]) -> Result<String> {
-    let mut sorted: Vec<&(&EventId, &Value)> = effective.iter().collect();
-    sorted.sort_by(|a, b| a.0.as_str().cmp(b.0.as_str()));
-    let payloads: Vec<&Value> = sorted.into_iter().map(|(_, payload)| *payload).collect();
-    Ok(canonical::sha256_digest(canonical::canonical_json_bytes(
-        &payloads,
-    )?))
 }
 
 /// R3.2 — roster `member_display_state_digest` projection.
@@ -468,7 +441,7 @@ mod tests {
             segment: MemberIdentitySegment::MemberIdentity,
             replaces: Default::default(),
             identity_payload: carrier_a,
-            expected_state_digest: None,
+            expected_commit_id: None,
         };
         let payload_b = MemberIdentityUpdatePayload {
             member_id: fake_actor("alice"),
@@ -479,7 +452,7 @@ mod tests {
             }]
             .into(),
             identity_payload: carrier_b,
-            expected_state_digest: None,
+            expected_commit_id: None,
         };
 
         let effective =
@@ -507,7 +480,7 @@ mod tests {
             segment: MemberIdentitySegment::MemberIdentity,
             replaces: Default::default(),
             identity_payload: carrier_a,
-            expected_state_digest: None,
+            expected_commit_id: None,
         };
         let payload_b = MemberIdentityUpdatePayload {
             member_id: fake_actor("alice"),
@@ -522,7 +495,7 @@ mod tests {
             }]
             .into(),
             identity_payload: carrier_b,
-            expected_state_digest: None,
+            expected_commit_id: None,
         };
 
         let effective =
@@ -530,32 +503,6 @@ mod tests {
         assert_eq!(effective.len(), 2);
     }
 
-    #[test]
-    fn identity_state_digest_is_sort_stable() {
-        let first = fake_event_ref("0020");
-        let second = fake_event_ref("0021");
-        let payload_first = serde_json::json!({"segment": "member_identity", "n": 1});
-        let payload_second = serde_json::json!({"segment": "member_identity", "n": 2});
-        let forward = member_identity_effective_set_digest(&[
-            (&first, &payload_first),
-            (&second, &payload_second),
-        ])
-        .unwrap();
-        let reverse = member_identity_effective_set_digest(&[
-            (&second, &payload_second),
-            (&first, &payload_first),
-        ])
-        .unwrap();
-        assert_eq!(forward, reverse);
-    }
-
-    #[test]
-    fn empty_effective_set_digests_the_empty_array() {
-        assert_eq!(
-            member_identity_effective_set_digest(&[]).unwrap(),
-            "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
-        );
-    }
     #[test]
     fn current_assertions_preserve_signed_empty_members_and_bad_inner_proof() {
         let realm = fake_realm();

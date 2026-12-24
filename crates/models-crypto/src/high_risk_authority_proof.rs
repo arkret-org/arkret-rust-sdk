@@ -85,8 +85,8 @@ mod tests {
             json!({"kind":"trusted_recovery_service","recovery_service_id":"ak:did_core:web:recovery.example","initiating_device_proof":proof,"recovery_service_proof":proof}),
         ];
         for branch in branches {
-            let value = json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","challenge_token":"BBBBBBBBBBBBBBBBBBBBBB","proof":branch});
-            let request: crate::KeysBackupsDeleteRequestBody =
+            let value = json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","backup_id":"ak:backup:0196419b-0000-7000-8000-000000000001","challenge_token":"BBBBBBBBBBBBBBBBBBBBBB","proof":branch});
+            let request: crate::KeysBackupsEraseRequestBody =
                 serde_json::from_value(value.clone()).unwrap();
             request.validate().unwrap();
             assert_eq!(serde_json::to_value(request).unwrap(), value);
@@ -97,7 +97,7 @@ mod tests {
             json!({"kind":"recovery_unlock","recovery_session_id":SESSION_ID,"proof":proof}),
             json!({"kind":"trusted_recovery_service","recovery_service_id":"ak:did_core:web:recovery.example","recovery_session_id":SESSION_ID,"proof":proof}),
         ] {
-            assert!(serde_json::from_value::<crate::KeysBackupsDeleteRequestBody>(json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","challenge_token":"BBBBBBBBBBBBBBBBBBBBBB","proof":branch})).is_err());
+            assert!(serde_json::from_value::<crate::KeysBackupsEraseRequestBody>(json!({"request_id":"ak:request:01964137-0000-7000-8000-000000000001","backup_id":"ak:backup:0196419b-0000-7000-8000-000000000001","challenge_token":"BBBBBBBBBBBBBBBBBBBBBB","proof":branch})).is_err());
         }
     }
 

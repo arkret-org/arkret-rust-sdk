@@ -139,8 +139,7 @@ fn receipt(operation: &ServiceWebvhInceptionOperation) -> ServiceRegistrationRec
             domain: None,
             audience: None,
             proof_purpose: None,
-            signature: None,
-            jws: Some("placeholder".to_owned()),
+            signature: Some("A".repeat(86)),
         },
     };
     receipt.registration_receipt_id = receipt.expected_registration_receipt_id().unwrap();
@@ -522,8 +521,7 @@ fn provider_signed_receipt(
             domain: None,
             audience: None,
             proof_purpose: None,
-            signature: None,
-            jws: Some("placeholder".to_owned()),
+            signature: Some("A".repeat(86)),
         },
     };
     receipt.registration_receipt_id = receipt.expected_registration_receipt_id().unwrap();
@@ -571,7 +569,6 @@ fn forged_provider_signature_is_rejected() {
         "2026-07-15T00:00:01Z".parse().unwrap(),
     );
     receipt.proof.signature = forged.proof.signature;
-    receipt.proof.jws = forged.proof.jws;
 
     assert!(
         super::verify_registration_receipt_provider_proof(

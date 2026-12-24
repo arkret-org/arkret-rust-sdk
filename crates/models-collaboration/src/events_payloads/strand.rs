@@ -1,70 +1,12 @@
 //! Strand lifecycle and ordering event payloads.
 
 use crate::internal_prelude::*;
-use crate::strand_watch_operations::StrandWatchValue;
 
 // `strand_move_payload` uses `models::operation_payloads::StrandMovePayload`.
 
 // `strand_reorder_payload` now has a strong type:
 // `models::operation_payloads::StrandReorderPayload` (single List-Space
 // re-rank; `additionalProperties:false`).
-
-/// Strong payload for `ak.realm.default_strand.set`.
-///
-/// `strand_id` is required on the wire and allows an explicit `null` (`None`)
-/// to actively clear the Realm default Strand pointer while rejecting omission.
-/// `expected_default_strand_id` is absent only for a confirmed never-written
-/// pointer; an explicit `null` matches either never-written or cleared, and a
-/// concrete Strand ID matches that exact current pointer.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmSetDefaultStrandPayload {
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub strand_id: Option<StrandId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
-    )]
-    pub expected_default_strand_id: Option<Option<StrandId>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub reason: Option<String>,
-}
-
-impl RealmSetDefaultStrandPayload {
-    pub fn new(strand_id: StrandId) -> Self {
-        Self {
-            strand_id: Some(strand_id),
-            expected_default_strand_id: None,
-            reason: None,
-        }
-    }
-
-    pub fn clear() -> Self {
-        Self {
-            strand_id: None,
-            expected_default_strand_id: None,
-            reason: None,
-        }
-    }
-
-    pub fn expecting(mut self, strand_id: StrandId) -> Self {
-        self.expected_default_strand_id = Some(Some(strand_id));
-        self
-    }
-
-    /// Match a never-written or cleared pointer using an explicit JSON null.
-    pub fn expecting_no_default(mut self) -> Self {
-        self.expected_default_strand_id = Some(None);
-        self
-    }
-}
-
-// `strand_watch_set_payload` now has a strong type:
-// `models::operation_payloads::StrandWatchSetPayload` (carries the
-// `StrandWatchLevel` enum / nullable `level` clear path and the
-// `level_public`/`expected_value` CAS fields; `additionalProperties:false`).
 
 /// Shared payload for `ak.strand.update` and `ak.strand.tracks.update`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -77,25 +19,13 @@ pub struct StrandPatchPayload {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub expected_state_digest: Option<Hash>,
+    pub expected_commit_id: Option<StreamCommitId>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_optional_value_preserving_null"
     )]
     pub expected_synthesis_commit_id: Option<Option<StreamCommitId>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub participant_authority_digest: Option<Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
-    )]
-    pub audience_revision: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -133,7 +63,7 @@ impl StrandPatchPayload {
     pub fn for_chat_rank(
         strand_id: StrandId,
         rank: Option<String>,
-        expected_state_digest: Hash,
+        expected_commit_id: StreamCommitId,
     ) -> Result<Self> {
         let mut patch = Patch::new();
         let op = match rank {
@@ -145,11 +75,9 @@ impl StrandPatchPayload {
         };
         patch.insert_op("chat_rank", op)?;
         let payload = Self {
-            participant_authority_digest: None,
-            audience_revision: None,
             strand_id,
             patch,
-            expected_state_digest: Some(expected_state_digest),
+            expected_commit_id: Some(expected_commit_id),
             expected_synthesis_commit_id: None,
         };
         payload.validate()?;
@@ -158,7 +86,18 @@ impl StrandPatchPayload {
 
     /// Pure target/CAS check for the Realm authority cut and verified replicas.
     /// Authorization is independently evaluated by the accepting Station.
-    pub fn validate_chat_rank_update(&self, current_value: &Value) -> Result<()> {
+    pub fn validate_chat_rank_update(
+        &self,
+        current_value: &Value,
+        current_commit_id: &StreamCommitId,
+    ) -> Result<()> {
+        if self.expected_commit_id.as_ref().is_some_and(|id|id!=current_commit_id) {
+            return Err(WireError::Protocol("cas_conflict".into()));
+        }
+        self.validate_chat_rank_target(current_value)
+    }
+
+    pub(crate) fn validate_chat_rank_target(&self, current_value:&Value) -> Result<()> {
         self.validate()?;
         let Some((_, op)) = self
             .patch
@@ -174,18 +113,6 @@ impl StrandPatchPayload {
         {
             return Err(WireError::Protocol(
                 "Chat order target is absent or inactive".into(),
-            ));
-        }
-        let digest =
-            arkret_canonical::sha256_digest(arkret_canonical::canonical_json_bytes(current_value)?);
-        if self
-            .expected_state_digest
-            .as_ref()
-            .map(|value| value.as_str())
-            != Some(digest.as_str())
-        {
-            return Err(WireError::Protocol(
-                "Chat order expected_state_digest differs from current".into(),
             ));
         }
         if op.op() == PatchOpKind::Set {
@@ -211,7 +138,7 @@ impl StrandPatchPayload {
     pub fn for_topic(
         strand_id: StrandId,
         topic: Option<StrandTopic>,
-        expected_state_digest: Hash,
+        expected_commit_id: StreamCommitId,
     ) -> Result<Self> {
         let op = match topic {
             Some(topic) => PatchOp::set(
@@ -222,11 +149,9 @@ impl StrandPatchPayload {
         let mut patch = Patch::new();
         patch.insert_op("topic", op)?;
         let payload = Self {
-            participant_authority_digest: None,
-            audience_revision: None,
             strand_id,
             patch,
-            expected_state_digest: Some(expected_state_digest),
+            expected_commit_id: Some(expected_commit_id),
             expected_synthesis_commit_id: None,
         };
         payload.validate()?;
@@ -234,11 +159,6 @@ impl StrandPatchPayload {
     }
 
     pub fn validate(&self) -> Result<()> {
-        if self.audience_revision.is_some() != self.participant_authority_digest.is_some() {
-            return Err(WireError::Protocol(
-                "incomplete Sidecar audience evidence".into(),
-            ));
-        }
         validate_patch_semantic_safety(&self.patch)?;
         for (path, op) in self.patch.iter() {
             let root = path.split('.').next().unwrap_or(path);
@@ -284,7 +204,7 @@ impl StrandPatchPayload {
             .iter()
             .filter(|(path, _)| path.as_str() == "chat_rank" || path.starts_with("chat_rank."))
         {
-            if path != "chat_rank" || self.expected_state_digest.is_none() {
+            if path != "chat_rank" || self.expected_commit_id.is_none() {
                 return Err(WireError::Protocol(
                     "Chat rank requires whole-field CAS".into(),
                 ));
@@ -310,7 +230,7 @@ impl StrandPatchPayload {
             .iter()
             .filter(|(path, _)| path.as_str() == "topic" || path.starts_with("topic."))
         {
-            if path != "topic" || self.expected_state_digest.is_none() {
+            if path != "topic" || self.expected_commit_id.is_none() {
                 return Err(WireError::Protocol(
                     "Topic update requires whole-field CAS".into(),
                 ));
@@ -339,10 +259,7 @@ impl StrandPatchPayload {
 
     pub fn validate_tracks_update(&self) -> Result<()> {
         self.patch.validate()?;
-        if self.expected_synthesis_commit_id.is_some()
-            || self.audience_revision.is_some()
-            || self.participant_authority_digest.is_some()
-        {
+        if self.expected_synthesis_commit_id.is_some() {
             return Err(WireError::Protocol(
                 "content evidence on a track configuration update".into(),
             ));
@@ -385,11 +302,9 @@ impl StrandPatchPayload {
         expected_commit_id: Option<StreamCommitId>,
     ) -> Result<Self> {
         let payload = Self {
-            participant_authority_digest: None,
-            audience_revision: None,
             strand_id,
             patch,
-            expected_state_digest: None,
+            expected_commit_id: None,
             expected_synthesis_commit_id: Some(expected_commit_id),
         };
         payload.validate()?;
@@ -423,11 +338,9 @@ impl StrandPatchPayload {
 
     pub fn for_strand(strand_id: StrandId, patch: Patch) -> Result<Self> {
         let payload = Self {
-            participant_authority_digest: None,
-            audience_revision: None,
             strand_id,
             patch,
-            expected_state_digest: None,
+            expected_commit_id: None,
             expected_synthesis_commit_id: None,
         };
         payload.validate()?;
@@ -567,15 +480,6 @@ where
     Option::<StrandWatchLevel>::deserialize(deserializer)
 }
 
-fn deserialize_watch_preimage<'de, D>(
-    deserializer: D,
-) -> std::result::Result<Option<StrandWatchValue>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    StrandWatchValue::deserialize(deserializer).map(Some)
-}
-
 impl StrandWatchSetPayload {
     /// Set a concrete watch level. `level_public` opts the level into
     /// non-self projection (ignored for `muted` by the reducer).
@@ -584,7 +488,7 @@ impl StrandWatchSetPayload {
             strand_id,
             level: Some(level),
             level_public,
-            expected_value: None,
+            expected_commit_id: None,
         }
     }
 
@@ -595,14 +499,13 @@ impl StrandWatchSetPayload {
             strand_id,
             level: None,
             level_public: None,
-            expected_value: None,
+            expected_commit_id: None,
         }
     }
 
-    /// Compare the complete written value, including an explicitly cleared cell.
-    /// Omission remains reserved for a Station-confirmed never-written cell.
-    pub fn with_expected_value(mut self, expected: StrandWatchValue) -> Self {
-        self.expected_value = Some(expected);
+    /// A cleared watch is still a written row with a covering commit.
+    pub fn with_expected_commit_id(mut self, commit: StreamCommitId) -> Self {
+        self.expected_commit_id = Some(commit);
         self
     }
 
@@ -681,27 +584,3 @@ mod position_preimage_tests {
 }
 
 include!("generated/strand_contracts.rs");
-
-#[test]
-fn default_pointer_preserves_omission_and_explicit_null() {
-    let strand_value = serde_json::json!("ak:strand:AVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFR");
-    for strand_json in [strand_value, Value::Null] {
-        let mut payload = serde_json::json!({
-            "strand_id": strand_json
-        });
-        for expected in [None, Some(None)] {
-            let parsed: RealmSetDefaultStrandPayload =
-                serde_json::from_value(payload.clone()).unwrap();
-            assert_eq!(parsed.strand_id.is_some(), !payload["strand_id"].is_null());
-            assert_eq!(parsed.expected_default_strand_id, expected);
-            assert_eq!(serde_json::to_value(parsed).unwrap(), payload);
-            payload["expected_default_strand_id"] = Value::Null;
-        }
-    }
-    assert!(
-        serde_json::from_value::<RealmSetDefaultStrandPayload>(serde_json::json!({
-            "realm_id": "ak:realm:AU9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P"
-        }))
-        .is_err()
-    );
-}

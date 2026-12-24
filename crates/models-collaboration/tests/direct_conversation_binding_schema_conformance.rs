@@ -175,14 +175,11 @@ fn both_contact_participants_can_found_while_the_governance_station_stays_fixed(
     let normal = Basis::Normal {
         request_author_actor_id: a.clone(),
     };
-    let glare = Basis::Glare {
-        first_request_author_actor_id: b.clone(),
-    };
     let owned = Basis::ControllerOwnedAgent {
         controller_actor_id: a.clone(),
     };
     for pair in [[a.clone(), b.clone()], [b.clone(), a.clone()]] {
-        for authority in [&normal, &glare] {
+        for authority in [&normal] {
             assert_eq!(
                 direct_conversation_founder(pair.clone(), authority).unwrap(),
                 b

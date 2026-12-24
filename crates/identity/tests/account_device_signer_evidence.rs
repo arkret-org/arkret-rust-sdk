@@ -225,7 +225,6 @@ fn body_digest_for_event(event: &Event, bundles: &[EndpointAuthBundleEntry]) -> 
         session_anchor_at: None,
         event_submission: arkret_wire::EventAdmissionSubmission::new(event.clone()),
         mls_group_state_material: None,
-        content_backup_sources: None,
         producer_device_evidence: None,
         producer_agent_evidence: None,
         successor_device_evidence: None,
@@ -416,8 +415,7 @@ fn successor_source_uses_real_service_history_and_the_original_commit_window() {
         scope_ref: ScopeRef::Realm { realm_id: realm },
         actor_id: ActorId::account(account(&a)),
         payload_without_successor_acceptance: RealmOwnerTransferUnsignedPayload {
-            expected_state_digest: arkret_wire::Hash::new(format!("sha256:{}", "17".repeat(32)))
-                .unwrap(),
+            expected_commit_id: Some(arkret_wire::StreamCommitId::from_digest([18;32])),
             patch: RealmOwnerTransferPatch {
                 controller_actor_id: ActorId::account(account(&c)),
             },
@@ -769,7 +767,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
             &station.service_id,
             evidence.endpoint_liveness_attestation.expires_at
         ),
-        Some(ErrorCode::DeviceUnauthorized)
+        Some(ErrorCode::EndpointRevokedOrFenced)
     );
 
     // Step 3b: `attested_at > G_now + 60s` clock skew fails closed.
@@ -784,7 +782,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
                 - SignedDuration::from_secs(60)
                 - SignedDuration::from_millis(1),
         ),
-        Some(ErrorCode::DeviceUnauthorized)
+        Some(ErrorCode::EndpointRevokedOrFenced)
     );
 
     // Step 4: the original window does not yet cover the Event.
@@ -809,7 +807,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
             &station.service_id,
             now(&station)
         ),
-        Some(ErrorCode::DeviceUnauthorized)
+        Some(ErrorCode::EndpointRevokedOrFenced)
     );
 
     // Step 4: the capability certificate expires before the Event was created (`expires_at <=
@@ -834,7 +832,7 @@ fn stale_or_out_of_window_evidence_is_unauthorized() {
             &station.service_id,
             station.registered_at + SignedDuration::from_secs(15),
         ),
-        Some(ErrorCode::DeviceUnauthorized)
+        Some(ErrorCode::EndpointRevokedOrFenced)
     );
 
     // Step 4b: an attestation whose `expires_at` exceeds `min_chain_cert_expires_at` is rejected.
@@ -1049,7 +1047,6 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
         session_anchor_at: None,
         event_submission: arkret_wire::EventAdmissionSubmission::new(event.clone()),
         mls_group_state_material: None,
-        content_backup_sources: None,
         producer_device_evidence: Some(evidence),
         producer_agent_evidence: None,
         successor_device_evidence: None,
@@ -1078,35 +1075,6 @@ fn forward_original_source_fact_is_not_the_target_and_binds_destination_and_body
     assert!(verify(&actual_evidence, &destination(), &replaced_digest).is_err());
 }
 
-#[test]
-fn compensated_membership_uses_the_executor_key_frozen_by_governance() {
-    use arkret_identity::account_device_signer_evidence::verify_historical_producer_event_signature;
-    use arkret_models_kernel::authority_commit::MembershipCompensationFederationSubmission;
-    let fixture =
-        arkret_schema_conformance::spec_json_artifact("fixtures/mls-roster-authority-fixture.json")
-            .unwrap();
-    let original = fixture["compensation_replica"]["replica"].clone();
-    let verify = |value| {
-        let replica: MembershipCompensationFederationSubmission =
-            serde_json::from_value(value).unwrap();
-        let item = replica.committed_event;
-        let event = &item.event_submission.event;
-        verify_historical_producer_event_signature(
-            event,
-            item.producer_signer_fact.as_ref().unwrap(),
-            event.event_id.digest_suite_code().digest_suite(),
-        )
-    };
-    verify(original.clone()).unwrap();
-    let mut wrong = original;
-    wrong["committed_event"]["producer_signer_fact"]["executor_signer_fact"]["public_key_base64url"] =
-        serde_json::json!(arkret_canonical::base64url_encode(
-            ed25519_dalek::SigningKey::from_bytes(&[95; 32])
-                .verifying_key()
-                .to_bytes()
-        ));
-    assert!(verify(wrong).is_err());
-}
 
 // Exercise the cryptographic layer separately from the founding event reducer:
 // all 4 events reuse ONE signed 30s EndpointLivenessAttestation while each

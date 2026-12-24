@@ -470,7 +470,7 @@ impl<T: Clone + Send + 'static> TransactionIdempotencyStore<T> for IdempotencyWi
                 IdempotencyClaim::DuplicateConflict { .. } => TransactionClaim::Conflict,
                 IdempotencyClaim::CapacityExhausted => {
                     return Err(WireError::ProtocolCode {
-                        code: arkret_wire::ErrorCode::ServiceUnavailable,
+                        code: arkret_wire::ErrorCode::TemporarilyUnavailable,
                         message: "idempotency window capacity exhausted".into(),
                     });
                 }

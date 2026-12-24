@@ -68,7 +68,7 @@ impl RealmJoinBootstrapAssembly {
     /// handed the joiner a target it has already passed.
     pub fn new(outcome: PeerRealmJoinBootstrapResponseBody) -> Result<Self> {
         outcome.validate_genesis_producer_fact()?;
-        outcome.snapshot.require_full_recovery()?;
+        outcome.snapshot.validate_coverage()?;
         let heads = &outcome.snapshot.visible_stream_heads;
         if heads.is_empty() {
             return Err(invalid("realm join bootstrap advertises no visible stream"));
@@ -315,16 +315,14 @@ mod tests {
 
     fn snapshot(realm: &RealmId, floors: Vec<CommitStreamHead>) -> RealmStateSnapshot {
         let mut snapshot = RealmStateSnapshot {
-            purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
-            history_basis: None,
             snapshot_id: RealmSnapshotId::from_digest([0x44; 32]),
             realm_id: realm.clone(),
             governance_generation: 0,
-            visible_stream_heads: floors,
+            visible_stream_heads: floors.clone(),
             current_state_entries: Vec::new(),
             retention_and_history_floor: RetentionAndHistoryFloor {
                 history_access: HistoryAccess::SinceJoin,
-                stream_floors: Vec::new(),
+                stream_floors:floors.into_iter().map(|head|arkret_wire::StreamHistoryFloor{stream_ref:head.stream_ref,oldest_position:0}).collect(),
             },
             created_at: arkret_canonical::Timestamp::from_parts(1_800_000_003, 0).unwrap(),
             signature: signature(DetachedSignatureContext::RealmSnapshot),

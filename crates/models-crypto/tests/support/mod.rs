@@ -52,7 +52,5 @@ pub fn material(
             data["encryption_context"]["key_commitment"].clone(),
         )
         .unwrap(),
-        protection: serde_json::from_value(data["encryption_context"]["protection"].clone())
-            .unwrap(),
     }
 }

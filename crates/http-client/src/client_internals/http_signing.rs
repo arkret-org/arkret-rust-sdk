@@ -165,25 +165,8 @@ impl Client {
         {
             return Err(Error::Protocol("managed Device metadata changed".into()));
         }
-        let control_header = arkret_models_applet::RealmActorControlHttpMetadata::HEADER;
-        if self.realm_actor_control_signature_identity.is_some()
-            && let Some(value) = request.headers().get(control_header)
-        {
-            let metadata = arkret_models_applet::RealmActorControlHttpMetadata::from_header_value(
-                value.to_str().map_err(|e| Error::Protocol(e.to_string()))?,
-            )?;
-            request.headers_mut().insert(
-                control_header,
-                HeaderValue::from_str(&metadata.to_header_value()?)
-                    .map_err(|e| Error::Protocol(e.to_string()))?,
-            );
-        }
         let signature_scenario = signature_scenario.or_else(|| {
-            if self.realm_actor_control_signature_identity.is_some()
-                && request.headers().contains_key(control_header)
-            {
-                Some(HttpSignatureScenario::RealmActorDirectV1)
-            } else if request
+            if request
                 .headers()
                 .contains_key(arkret_models_applet::AppletManagedDeviceMetadata::HEADER)
                 && self.managed_device_signature_identity.is_some()

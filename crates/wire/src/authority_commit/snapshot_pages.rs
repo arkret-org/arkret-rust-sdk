@@ -201,9 +201,7 @@ impl SnapshotAssembly {
             } = &row;
             let sel = serde_json::to_value(selector)?;
             let kind = sel["kind"].as_str().ok_or_else(invalid_page)?;
-            let stream = if let Some(basis) = &m.history_basis {
-                basis.stream_ref.clone()
-            } else if kind.starts_with("realm_actor_") {
+            let stream = if kind.starts_with("realm_actor_") {
                 StreamRef::RealmControl {
                     realm_id: m.realm_id.clone(),
                 }
@@ -248,7 +246,7 @@ impl SnapshotAssembly {
             return Err(invalid_page());
         }
         let snapshot = self.manifest.assemble(self.rows)?;
-        snapshot.validate_purpose()?;
+        snapshot.validate_coverage()?;
         Ok(snapshot)
     }
 }

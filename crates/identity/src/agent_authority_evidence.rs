@@ -47,7 +47,7 @@ impl VerifiedAgentProducer {
             .as_ref()
             .ok_or_else(|| {
                 rejected(
-                    ErrorCode::DependencyMissing,
+                    ErrorCode::StreamResyncRequired,
                     "missing Agent authority state",
                 )
             })?;
@@ -62,7 +62,7 @@ impl VerifiedAgentProducer {
             .as_ref()
             .ok_or_else(|| {
                 rejected(
-                    ErrorCode::DependencyMissing,
+                    ErrorCode::StreamResyncRequired,
                     "missing controller-signed runtime certificate",
                 )
             })?;
@@ -125,7 +125,7 @@ impl VerifiedAgentProducer {
             .as_ref()
             .ok_or_else(|| {
                 rejected(
-                    ErrorCode::DependencyMissing,
+                    ErrorCode::StreamResyncRequired,
                     "missing Agent authority state",
                 )
             })?;
@@ -172,7 +172,7 @@ impl VerifiedAgentProducer {
             .as_ref()
             .ok_or_else(|| {
                 rejected(
-                    ErrorCode::DependencyMissing,
+                    ErrorCode::StreamResyncRequired,
                     "missing Agent authority state",
                 )
             })?;
@@ -497,7 +497,7 @@ fn verify_closure(
             .find(|(_, r)| r.service_id == station)
             .ok_or_else(|| {
                 rejected(
-                    ErrorCode::DependencyMissing,
+                    ErrorCode::StreamResyncRequired,
                     "missing authority signer history",
                 )
             })?;

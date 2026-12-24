@@ -99,8 +99,7 @@ pub struct RealmActorId(RealmActorComponents);
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct RealmActorComponents {
     pub realm_id: RealmId,
-    #[serde(deserialize_with = "deserialize_realm_actor_principal")]
-    pub principal_id: DidCoreId,
+    pub bot_id: BotId,
 }
 
 impl std::ops::Deref for RealmActorId {
@@ -110,37 +109,17 @@ impl std::ops::Deref for RealmActorId {
     }
 }
 
-fn deserialize_realm_actor_principal<'de, D>(
-    deserializer: D,
-) -> std::result::Result<DidCoreId, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let principal = DidCoreId::deserialize(deserializer)?;
-    validate_realm_actor_principal(&principal).map_err(serde::de::Error::custom)?;
-    Ok(principal)
-}
-
-fn validate_realm_actor_principal(principal: &DidCoreId) -> Result<()> {
-    if !principal.as_str().starts_with("ak:did_core:webvh:") {
-        return Err(WireError::Protocol(
-            "Realm actors require an independent did:webvh identity".into(),
-        ));
-    }
-    Ok(())
-}
-
 impl RealmActorId {
-    pub fn new(realm_id: RealmId, principal_id: DidCoreId) -> Result<Self> {
-        validate_realm_actor_principal(&principal_id)?;
-        Ok(Self(RealmActorComponents {
-            realm_id,
-            principal_id,
-        }))
+    pub fn new(realm_id: RealmId, bot_id: BotId) -> Result<Self> {
+        Ok(Self(RealmActorComponents { realm_id, bot_id }))
+    }
+
+    pub fn from_creation(realm_id: RealmId, event_id: &EventId) -> Self {
+        Self(RealmActorComponents { realm_id, bot_id: BotId::from_event_id(event_id) })
     }
 
     pub fn validate(&self) -> Result<()> {
-        validate_realm_actor_principal(&self.principal_id)
+        BotId::new(self.bot_id.as_str()).map(|_| ()).map_err(Into::into)
     }
 
     pub fn canonical_bytes(&self) -> Result<Vec<u8>> {
@@ -251,14 +230,14 @@ impl ActorId {
         match self {
             Self::Account { account_id } => Some(&account_id.principal_id),
             Self::Service { service_id } => Some(service_id),
-            Self::Realm { realm_actor_id } => Some(&realm_actor_id.principal_id),
+            Self::Realm { .. } => None,
             Self::Ghost { .. } => None,
         }
     }
 
     pub fn require_signing_principal_id(&self) -> Result<&DidCoreId> {
         self.signing_principal_id()
-            .ok_or_else(|| WireError::Protocol("keyless Ghost has no signing principal".to_owned()))
+            .ok_or_else(|| WireError::Protocol("actor has no independent signing principal".to_owned()))
     }
 
     /// A fixed identity route, if the identity carries one. Realm actors must
@@ -323,16 +302,6 @@ impl fmt::Display for ActorId {
 pub use crate::generated::relation_kinds::{
     RELATION_KIND_DESCRIPTORS, RelationKind, RelationKindDescriptor, RelationTruthSourceClass,
 };
-
-/// Canonical proof kind constants.
-pub mod proof_kind {
-    /// Standard actor / device / service detached JWS. Per `encoding.md` §6
-    /// the signed bytes are the canonical **proof binding object**
-    /// (`{event_digest, actor_id, verification_method, created_at, domain?,
-    /// audience?}`), NOT the raw canonical event bytes — see
-    /// [`super::ProducerEventProof::canonical_binding_bytes`].
-    pub const DETACHED_JWS: &str = "detached_jws";
-}
 
 #[cfg(test)]
 mod tests;

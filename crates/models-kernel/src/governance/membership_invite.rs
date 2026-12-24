@@ -623,7 +623,7 @@ mod invite_accept_payload_tests {
         let realm_actor_a = ActorId::realm(
             arkret_wire::RealmActorId::new(
                 realm_a.clone(),
-                DidCoreId::new("ak:did_core:webvh:z6mkfixturegateway").unwrap(),
+                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
             )
             .unwrap(),
         );

@@ -25,19 +25,7 @@ impl CallFounderOutcome {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MembershipCompensationAcceptanceOutcome {
-    pub unit_kind: MembershipCompensationUnitKind,
-    pub status: AggregateAcceptanceStatus,
-    pub commit: StreamCommit,
-}
 
-impl MembershipCompensationAcceptanceOutcome {
-    pub fn validate(&self) -> Result<()> {
-        self.commit.validate_shape()
-    }
-}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -175,7 +163,6 @@ pub struct RegisteredAtomicUnitRejection {
 #[serde(rename_all = "snake_case")]
 pub enum RegisteredAtomicUnitKind {
     DirectConversationFounding,
-    MembershipCompensation,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -366,58 +353,6 @@ impl PrivateHandoffManifest {
         {
             return Err(WireError::Protocol(
                 "private handoff nonce or digest is invalid".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn digest(&self) -> Result<Hash> {
-        self.validate()?;
-        Ok(Hash::new(arkret_canonical::canonical_sha256(self)?)?)
-    }
-
-    pub fn validate_handoff(&self, handoff: &RealmAuthorityHandoff) -> Result<()> {
-        self.validate()?;
-        if self.realm_id != handoff.realm_id
-            || self.governance_generation != handoff.from_generation
-            || self.final_stream_heads_digest != handoff.final_stream_heads_digest
-            || handoff.private_state_digest != self.digest()?.as_str()
-        {
-            return Err(WireError::Protocol(
-                "private handoff manifest differs from the signed frozen cut".into(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-impl From<ManagementPrivateHandoffManifest> for PrivateHandoffManifest {
-    fn from(value: ManagementPrivateHandoffManifest) -> Self {
-        Self {
-            realm_id: value.realm_id,
-            governance_generation: value.governance_generation,
-            final_stream_heads_digest: value.final_stream_heads_digest,
-            nonce: value.nonce,
-            state_digest: value.state_digest,
-        }
-    }
-}
-
-impl ManagementPrivateHandoffManifest {
-    pub fn validate(&self) -> Result<()> {
-        if !(22..=64).contains(&self.nonce.len())
-            || !self
-                .nonce
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
-            || !self.state_digest.as_str().starts_with("sha256:")
-            || !self
-                .final_stream_heads_digest
-                .as_str()
-                .starts_with("sha256:")
-        {
-            return Err(WireError::Protocol(
-                "management private handoff nonce or digest is invalid".into(),
             ));
         }
         Ok(())

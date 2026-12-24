@@ -97,9 +97,7 @@ fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
         assert!(!verified.matches_original(&changed));
         let mut changed = event.clone();
         let proof = changed.producer_proof.as_mut().unwrap();
-        if let Some(jws) = proof.jws.as_mut() {
-            jws.push('A');
-        } else if let Some(sig) = proof.signature.as_mut() {
+        if let Some(sig) = proof.signature.as_mut() {
             sig.push('A');
         }
         assert!(!verified.matches_original(&changed));
@@ -120,7 +118,7 @@ fn portable_agent_vectors_execute_the_receiver_and_reject_public_test_keys() {
         compact.agent_authority_state_evidence.state = None;
         let cold =
             verify_producer(&event, &compact, station, at, None, pinned_fixture_key).unwrap_err();
-        assert_eq!(cold.error_code(), Some(ErrorCode::DependencyMissing));
+        assert_eq!(cold.error_code(), Some(ErrorCode::StreamResyncRequired));
         if case["verification_mode"] == "historical_event" {
             let now = serde_json::from_value(case["verifier_now"].clone()).unwrap();
             assert!(

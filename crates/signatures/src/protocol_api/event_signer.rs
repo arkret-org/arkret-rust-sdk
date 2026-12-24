@@ -104,7 +104,6 @@ fn prepare_proof(
         audience: options.audience,
         proof_purpose: None,
         signature: None,
-        jws: None,
     };
     let binding = proof.canonical_binding_bytes(&event_digest, &event.actor_id)?;
     Ok((proof, binding))

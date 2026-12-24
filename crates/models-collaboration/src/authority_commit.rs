@@ -434,14 +434,12 @@ impl DirectConversationFoundingFederationSubmission {
 )]
 pub enum PeerRegisteredAtomicUnit {
     DirectConversationFounding(DirectConversationFoundingFederationSubmission),
-    MembershipCompensation(MembershipCompensationFederationSubmission),
 }
 
 impl PeerRegisteredAtomicUnit {
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::DirectConversationFounding(value) => value.validate(),
-            Self::MembershipCompensation(value) => value.validate(),
         }
     }
 }
@@ -589,11 +587,6 @@ impl PeerAuthoritySubmitRequestBody {
                 }
                 for replication in &value.replications {
                     replication.validate()?;
-                    if uses_compensation_delegation(&replication.event_submission.event) {
-                        return Err(WireError::Protocol(
-                            "compensation requires registered atomic replication".into(),
-                        ));
-                    }
                 }
                 Ok(())
             }
@@ -602,9 +595,6 @@ impl PeerAuthoritySubmitRequestBody {
                 let events: &[CommittedEventSubmission] = match &value.unit {
                     PeerRegisteredAtomicUnit::DirectConversationFounding(unit) => {
                         &unit.committed_events
-                    }
-                    PeerRegisteredAtomicUnit::MembershipCompensation(unit) => {
-                        std::slice::from_ref(&unit.committed_event)
                     }
                 };
                 arkret_wire::validate_endpoint_auth_dictionary(
@@ -626,7 +616,6 @@ impl PeerAuthoritySubmitRequestBody {
 )]
 pub enum RegisteredAtomicUnitAdmissionOutcome {
     DirectConversationFounding(DirectConversationFoundingAcceptanceOutcome),
-    MembershipCompensation(MembershipCompensationAcceptanceOutcome),
 
     Rejected(RegisteredAtomicUnitRejection),
 }
@@ -671,9 +660,6 @@ impl PeerAuthoritySubmitResponseBody {
             }
             Self::RegisteredAtomicUnit(value) => match &value.outcome {
                 RegisteredAtomicUnitAdmissionOutcome::DirectConversationFounding(value) => {
-                    value.validate()
-                }
-                RegisteredAtomicUnitAdmissionOutcome::MembershipCompensation(value) => {
                     value.validate()
                 }
 
@@ -749,16 +735,10 @@ impl PeerAuthoritySubmitResponseBody {
                     PeerRegisteredAtomicUnit::DirectConversationFounding(_) => {
                         RegisteredAtomicUnitKind::DirectConversationFounding
                     }
-                    PeerRegisteredAtomicUnit::MembershipCompensation(_) => {
-                        RegisteredAtomicUnitKind::MembershipCompensation
-                    }
                 };
                 let outcome_kind = match &outcome.outcome {
                     RegisteredAtomicUnitAdmissionOutcome::DirectConversationFounding(_) => {
                         RegisteredAtomicUnitKind::DirectConversationFounding
-                    }
-                    RegisteredAtomicUnitAdmissionOutcome::MembershipCompensation(_) => {
-                        RegisteredAtomicUnitKind::MembershipCompensation
                     }
 
                     RegisteredAtomicUnitAdmissionOutcome::Rejected(value) => value.unit_kind,

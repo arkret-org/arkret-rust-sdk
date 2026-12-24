@@ -296,23 +296,6 @@ impl Client {
                     )
                     .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str()));
             }
-            if let Some((metadata, destination)) = &self.realm_actor_control_signature_identity {
-                let scenario =
-                    arkret_signatures::http_signature::http_signature_scenario_descriptor(
-                        HttpSignatureScenario::RealmActorDirectV1,
-                    );
-                if !scenario.operations.contains(&operation.as_str()) {
-                    return Err(Error::Protocol(
-                        "operation is not eligible for Realm control authentication".into(),
-                    ));
-                }
-                return Ok(builder
-                    .header(
-                        arkret_models_applet::RealmActorControlHttpMetadata::HEADER,
-                        metadata.to_header_value()?,
-                    )
-                    .header(crate::HEADER_DESTINATION_SERVICE_ID, destination.as_str()));
-            }
             self.apply_auth(builder, &method_for_auth, &url_for_auth)
         } else {
             Ok(builder)

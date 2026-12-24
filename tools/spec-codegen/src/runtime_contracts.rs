@@ -247,10 +247,10 @@ fn generate_protocol_time_tolerances(inputs: &SpecInputs) -> Result<String> {
         "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n\
 pub enum ProtocolTimeToleranceDirection {\n\
     NotApplicable,\n\
+    NotAfterCut,\n\
     FutureOnly,\n\
     PastOnly,\n\
     SymmetricTimestamp,\n\
-    SymmetricNotBeforeAndExpiry,\n\
 }\n\n\
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\n\
 pub enum ProtocolTimeToleranceScenario {\n",
@@ -396,10 +396,10 @@ fn validate_protocol_time_tolerances(
         if !matches!(
             scenario.direction.as_str(),
             "not_applicable"
+                | "not_after_cut"
                 | "future_only"
                 | "past_only"
                 | "symmetric_timestamp"
-                | "symmetric_not_before_and_expiry"
         ) {
             bail!(
                 "protocol time tolerance scenario {} uses unsupported direction {}",

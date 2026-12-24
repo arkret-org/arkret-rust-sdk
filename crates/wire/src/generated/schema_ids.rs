@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=238, active=238
+// Entries: schema_ids=237, active=237
 
 use serde::{Deserialize, Serialize};
 
@@ -48,7 +48,6 @@ pub enum SchemaId {
     AuthenticatedSignerResolutionEvidenceV1,
     AuthorityCommitOperationsV1,
     AuthoritySetPolicyV1,
-    BackupSeriesEraseConfirmationV1,
     BlobV1,
     BlobOperationsV1,
     CalendarEventV1,
@@ -290,7 +289,6 @@ impl SchemaId {
         Self::AuthenticatedSignerResolutionEvidenceV1,
         Self::AuthorityCommitOperationsV1,
         Self::AuthoritySetPolicyV1,
-        Self::BackupSeriesEraseConfirmationV1,
         Self::BlobV1,
         Self::BlobOperationsV1,
         Self::CalendarEventV1,
@@ -532,7 +530,6 @@ impl SchemaId {
         Self::AuthenticatedSignerResolutionEvidenceV1,
         Self::AuthorityCommitOperationsV1,
         Self::AuthoritySetPolicyV1,
-        Self::BackupSeriesEraseConfirmationV1,
         Self::BlobV1,
         Self::BlobOperationsV1,
         Self::CalendarEventV1,
@@ -853,10 +850,6 @@ impl SchemaId {
         "ak.schema.authority_commit_operations.v1";
     /// Recovery or admission signer policy accepted at one StreamCommit.
     pub const AUTHORITY_SET_POLICY_V1: &'static str = "ak.schema.authority_set_policy.v1";
-    /// Closed request/response DTO bundle for ak.self.keys.read.lookup.v1,
-    /// ak.peer.keys.read.lookup.v1, and key backup put/list/delete/unlock operations.
-    pub const BACKUP_SERIES_ERASE_CONFIRMATION_V1: &'static str =
-        "ak.schema.backup_series_erase_confirmation.v1";
     pub const BLOB_V1: &'static str = "ak.schema.blob.v1";
     /// Closed request/response DTO bundle for Blob service operations.
     pub const BLOB_OPERATIONS_V1: &'static str = "ak.schema.blob_operations.v1";
@@ -958,8 +951,8 @@ impl SchemaId {
     /// replacement authorization digest.
     pub const DEVICE_REANCHOR_V1: &'static str = "ak.schema.device_reanchor.v1";
     /// Authority-commit-owned durable state for ak.device.revoke security transactions: exact
-    /// authority/device/generation binding, universal revocation_pending gates, terminal
-    /// command-result release, fault retention and consecutive same-stream StreamCommit finality.
+    /// authority/device/generation binding, universal revoked gates, terminal command-result
+    /// release, fault retention and consecutive same-stream StreamCommit finality.
     pub const DEVICE_REVOCATION_STATE_V1: &'static str = "ak.schema.device_revocation_state.v1";
     /// Verified DID binding contracts behind identity/did-usage-and-verification.md §5: canonical
     /// evidence receipt (evidence_digest), canonical resolver policy snapshot (policy_digest),
@@ -1292,7 +1285,7 @@ impl SchemaId {
     pub const SDK_CONFORMANCE_CLAIM_V1: &'static str = "ak.schema.sdk_conformance_claim.v1";
     /// Privacy-preserving search index manifest, blind index query, and policy shapes.
     pub const SEARCH_SERVICE_V1: &'static str = "ak.schema.search_service.v1";
-    /// Single-submit Recovery success or durable multi-step SecurityRotation resource.
+    /// Single-submit Recovery completion.
     pub const SECURITY_TRANSACTION_V1: &'static str = "ak.schema.security_transaction.v1";
     /// Canonical ServiceDescribe response for ak.server.read.describe.v1 and per-surface describe
     /// operations: base service metadata plus exact supported_operation_bundles and claim-level
@@ -1460,7 +1453,6 @@ impl SchemaId {
             }
             Self::AuthorityCommitOperationsV1 => Self::AUTHORITY_COMMIT_OPERATIONS_V1,
             Self::AuthoritySetPolicyV1 => Self::AUTHORITY_SET_POLICY_V1,
-            Self::BackupSeriesEraseConfirmationV1 => Self::BACKUP_SERIES_ERASE_CONFIRMATION_V1,
             Self::BlobV1 => Self::BLOB_V1,
             Self::BlobOperationsV1 => Self::BLOB_OPERATIONS_V1,
             Self::CalendarEventV1 => Self::CALENDAR_EVENT_V1,
@@ -1747,7 +1739,6 @@ impl SchemaId {
             }
             Self::AuthorityCommitOperationsV1 => "schemas/authority-commit-operations.schema.json",
             Self::AuthoritySetPolicyV1 => "schemas/authority-set-policy.schema.json",
-            Self::BackupSeriesEraseConfirmationV1 => "schemas/keys-operations.schema.json",
             Self::BlobV1 => "schemas/blob.schema.json",
             Self::BlobOperationsV1 => "schemas/blob-operations.schema.json",
             Self::CalendarEventV1 => "schemas/calendar-event.schema.json",
@@ -2028,9 +2019,6 @@ impl SchemaId {
             }
             Self::AUTHORITY_COMMIT_OPERATIONS_V1 => Some(Self::AuthorityCommitOperationsV1),
             Self::AUTHORITY_SET_POLICY_V1 => Some(Self::AuthoritySetPolicyV1),
-            Self::BACKUP_SERIES_ERASE_CONFIRMATION_V1 => {
-                Some(Self::BackupSeriesEraseConfirmationV1)
-            }
             Self::BLOB_V1 => Some(Self::BlobV1),
             Self::BLOB_OPERATIONS_V1 => Some(Self::BlobOperationsV1),
             Self::CALENDAR_EVENT_V1 => Some(Self::CalendarEventV1),

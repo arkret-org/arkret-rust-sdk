@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: profiles/conformance-profiles.json
-// Entries: profile_ids=74
+// Entries: profile_ids=72
 
 use serde::{Deserialize, Serialize};
 
@@ -55,7 +55,6 @@ pub enum ProfileId {
     MediaServiceBindingArkretNativeV1,
     MediaServiceBindingLivekitV1,
     MediaServiceBindingV1,
-    MembershipJoinCompensationV1,
     MimiInteropV1,
     MinimalClientV1,
     MlsCiphersuiteChacha20poly1305V1,
@@ -74,7 +73,6 @@ pub enum ProfileId {
     SidecarV1,
     SignalMessageStreamV1,
     SignalPeerRelayV1,
-    SignatureEcdsaP256V1,
     SignaturePqcV1,
     SmallTeamV1,
     SovereignClientV1,
@@ -171,7 +169,6 @@ impl ProfileId {
         Self::MediaServiceBindingArkretNativeV1,
         Self::MediaServiceBindingLivekitV1,
         Self::MediaServiceBindingV1,
-        Self::MembershipJoinCompensationV1,
         Self::MimiInteropV1,
         Self::MinimalClientV1,
         Self::MlsCiphersuiteChacha20poly1305V1,
@@ -190,7 +187,6 @@ impl ProfileId {
         Self::SidecarV1,
         Self::SignalMessageStreamV1,
         Self::SignalPeerRelayV1,
-        Self::SignatureEcdsaP256V1,
         Self::SignaturePqcV1,
         Self::SmallTeamV1,
         Self::SovereignClientV1,
@@ -260,8 +256,6 @@ impl ProfileId {
     pub const MEDIA_SERVICE_BINDING_LIVEKIT_V1: &'static str =
         "ak.profile.media_service_binding.livekit.v1";
     pub const MEDIA_SERVICE_BINDING_V1: &'static str = "ak.profile.media_service_binding.v1";
-    pub const MEMBERSHIP_JOIN_COMPENSATION_V1: &'static str =
-        "ak.profile.membership_join_compensation.v1";
     pub const MIMI_INTEROP_V1: &'static str = "ak.profile.mimi_interop.v1";
     pub const MINIMAL_CLIENT_V1: &'static str = "ak.profile.minimal_client.v1";
     pub const MLS_CIPHERSUITE_CHACHA20POLY1305_V1: &'static str =
@@ -284,7 +278,6 @@ impl ProfileId {
     pub const SIDECAR_V1: &'static str = "ak.profile.sidecar.v1";
     pub const SIGNAL_MESSAGE_STREAM_V1: &'static str = "ak.profile.signal_message_stream.v1";
     pub const SIGNAL_PEER_RELAY_V1: &'static str = "ak.profile.signal_peer_relay.v1";
-    pub const SIGNATURE_ECDSA_P256_V1: &'static str = "ak.profile.signature.ecdsa_p256.v1";
     pub const SIGNATURE_PQC_V1: &'static str = "ak.profile.signature.pqc.v1";
     pub const SMALL_TEAM_V1: &'static str = "ak.profile.small_team.v1";
     pub const SOVEREIGN_CLIENT_V1: &'static str = "ak.profile.sovereign_client.v1";
@@ -343,7 +336,6 @@ impl ProfileId {
             Self::MediaServiceBindingArkretNativeV1 => Self::MEDIA_SERVICE_BINDING_ARKRET_NATIVE_V1,
             Self::MediaServiceBindingLivekitV1 => Self::MEDIA_SERVICE_BINDING_LIVEKIT_V1,
             Self::MediaServiceBindingV1 => Self::MEDIA_SERVICE_BINDING_V1,
-            Self::MembershipJoinCompensationV1 => Self::MEMBERSHIP_JOIN_COMPENSATION_V1,
             Self::MimiInteropV1 => Self::MIMI_INTEROP_V1,
             Self::MinimalClientV1 => Self::MINIMAL_CLIENT_V1,
             Self::MlsCiphersuiteChacha20poly1305V1 => Self::MLS_CIPHERSUITE_CHACHA20POLY1305_V1,
@@ -364,7 +356,6 @@ impl ProfileId {
             Self::SidecarV1 => Self::SIDECAR_V1,
             Self::SignalMessageStreamV1 => Self::SIGNAL_MESSAGE_STREAM_V1,
             Self::SignalPeerRelayV1 => Self::SIGNAL_PEER_RELAY_V1,
-            Self::SignatureEcdsaP256V1 => Self::SIGNATURE_ECDSA_P256_V1,
             Self::SignaturePqcV1 => Self::SIGNATURE_PQC_V1,
             Self::SmallTeamV1 => Self::SMALL_TEAM_V1,
             Self::SovereignClientV1 => Self::SOVEREIGN_CLIENT_V1,
@@ -424,7 +415,6 @@ impl ProfileId {
             Self::MediaServiceBindingArkretNativeV1 => ProfileRole::Server,
             Self::MediaServiceBindingLivekitV1 => ProfileRole::Server,
             Self::MediaServiceBindingV1 => ProfileRole::Server,
-            Self::MembershipJoinCompensationV1 => ProfileRole::Server,
             Self::MimiInteropV1 => ProfileRole::Interop,
             Self::MinimalClientV1 => ProfileRole::Client,
             Self::MlsCiphersuiteChacha20poly1305V1 => ProfileRole::Interop,
@@ -443,7 +433,6 @@ impl ProfileId {
             Self::SidecarV1 => ProfileRole::Server,
             Self::SignalMessageStreamV1 => ProfileRole::Client,
             Self::SignalPeerRelayV1 => ProfileRole::Server,
-            Self::SignatureEcdsaP256V1 => ProfileRole::Admin,
             Self::SignaturePqcV1 => ProfileRole::Admin,
             Self::SmallTeamV1 => ProfileRole::Admin,
             Self::SovereignClientV1 => ProfileRole::Client,
@@ -514,7 +503,6 @@ impl ProfileId {
             }
             Self::MEDIA_SERVICE_BINDING_LIVEKIT_V1 => Some(Self::MediaServiceBindingLivekitV1),
             Self::MEDIA_SERVICE_BINDING_V1 => Some(Self::MediaServiceBindingV1),
-            Self::MEMBERSHIP_JOIN_COMPENSATION_V1 => Some(Self::MembershipJoinCompensationV1),
             Self::MIMI_INTEROP_V1 => Some(Self::MimiInteropV1),
             Self::MINIMAL_CLIENT_V1 => Some(Self::MinimalClientV1),
             Self::MLS_CIPHERSUITE_CHACHA20POLY1305_V1 => {
@@ -539,7 +527,6 @@ impl ProfileId {
             Self::SIDECAR_V1 => Some(Self::SidecarV1),
             Self::SIGNAL_MESSAGE_STREAM_V1 => Some(Self::SignalMessageStreamV1),
             Self::SIGNAL_PEER_RELAY_V1 => Some(Self::SignalPeerRelayV1),
-            Self::SIGNATURE_ECDSA_P256_V1 => Some(Self::SignatureEcdsaP256V1),
             Self::SIGNATURE_PQC_V1 => Some(Self::SignaturePqcV1),
             Self::SMALL_TEAM_V1 => Some(Self::SmallTeamV1),
             Self::SOVEREIGN_CLIENT_V1 => Some(Self::SovereignClientV1),

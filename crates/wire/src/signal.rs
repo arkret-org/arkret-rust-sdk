@@ -209,7 +209,7 @@ impl SignalAeadBinding<'_> {
         let ceiling = self.signal_class.max_ttl();
         if ttl > ceiling || ttl > MAX_SIGNAL_TTL {
             return Err(WireError::ProtocolCode {
-                code: ErrorCode::SignalTtlOutOfRange,
+                code: ErrorCode::InvalidRequest,
                 message: format!(
                     "signal TTL {}s exceeds the {:?} class ceiling of {}s",
                     ttl.as_secs(),
@@ -300,12 +300,6 @@ pub struct SignalProof {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub audience: Option<Audience>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub jws: Option<String>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -451,7 +445,7 @@ impl SignalEnvelope {
         if let Some(audience) = &self.proof.audience {
             object.insert("audience".to_owned(), serde_json::to_value(audience)?);
         }
-        Ok(canonical::canonical_json_bytes(&Value::Object(object))?)
+        crate::primitives::native_signing_bytes(ProofContextId::SIGNAL_PROOF_V1, &Value::Object(object))
     }
 
     /// Closed schema shape, independent of an individual item's admission.
@@ -498,10 +492,8 @@ impl SignalEnvelope {
         {
             return Err(invalid());
         }
-        match (&self.proof.signature, &self.proof.jws) {
-            (Some(sig), None) if crate::is_raw_ed25519_signature(sig) => (),
-            (None, Some(jws)) if crate::is_es256_event_jws(jws) => {}
-            _ => return Err(invalid()),
+        if !self.proof.signature.as_deref().is_some_and(crate::is_raw_ed25519_signature) {
+            return Err(invalid());
         }
         if canonical::canonical_json_bytes(self)?.len() > MAX_SIGNAL_ENVELOPE_BYTES {
             return Err(WireError::ProtocolCode {
@@ -727,7 +719,7 @@ mod tests {
         let mut wire = serde_json::to_value(&original).unwrap();
         assert!(wire["proof"].get("created_at").is_none());
         let binding: Value =
-            serde_json::from_slice(&original.proof_binding_bytes().unwrap()).unwrap();
+            serde_json::from_slice(original.proof_binding_bytes().unwrap().strip_prefix(b"ak.signal_proof.v1\n").unwrap()).unwrap();
         assert_eq!(binding["created_at"], wire["sent_at"]);
         wire["proof"]["created_at"] = wire["sent_at"].clone();
         assert!(serde_json::from_value::<SignalEnvelope>(wire).is_err());
@@ -735,7 +727,7 @@ mod tests {
         changed.sent_at += SignedDuration::from_secs(1);
         assert_ne!(
             changed.proof_binding_bytes().unwrap(),
-            canonical::canonical_json_bytes(&binding).unwrap()
+            crate::primitives::native_signing_bytes(ProofContextId::SIGNAL_PROOF_V1, &binding).unwrap()
         );
     }
 
@@ -752,7 +744,7 @@ mod tests {
         )
         .unwrap();
         let proof: Value =
-            serde_json::from_slice(&original.proof_binding_bytes().unwrap()).unwrap();
+            serde_json::from_slice(original.proof_binding_bytes().unwrap().strip_prefix(b"ak.signal_proof.v1\n").unwrap()).unwrap();
         assert_eq!(aad["sender_actor_id"], value["sender_actor_id"]);
         assert_eq!(proof["sender_actor_id"], value["sender_actor_id"]);
         let mut moved = original.clone();
@@ -874,7 +866,7 @@ mod tests {
             (SignalClass::Setup, 121),
         ] {
             let err = envelope(class, over).validate_structural().unwrap_err();
-            assert_eq!(err.error_code(), Some(ErrorCode::SignalTtlOutOfRange));
+            assert_eq!(err.error_code(), Some(ErrorCode::InvalidRequest));
         }
     }
 
@@ -911,9 +903,8 @@ mod tests {
             serde_json::to_value(signal.envelope_digest().unwrap()).unwrap();
         assert!(serde_json::from_value::<SignalEnvelope>(wire).is_err());
         let mut conflicting = signal;
-        conflicting.proof.jws = Some("AA..AA".into());
+        conflicting.proof.signature = Some("AA..AA".into());
         assert!(conflicting.validate_structural().is_err());
-        conflicting.proof.jws = None;
         conflicting.proof.signature = None;
         assert!(conflicting.validate_structural().is_err());
     }

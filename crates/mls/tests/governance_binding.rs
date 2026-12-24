@@ -35,42 +35,19 @@ fn assert_semantic_result(
 fn deterministic_cbor_case_uses_the_closed_production_decoder() {
     let fixture = fixture();
     let case = &fixture["cases"][0];
-    let sidecar = case["accepted"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|sample| sample["name"] == "sidecar_scope_commit")
-        .unwrap();
-    let private_scope = binding(&sidecar["binding"]).effective_scope().clone();
     for sample in case["accepted"].as_array().unwrap() {
         let encoded = hex::decode(sample["encoded_map_hex"].as_str().unwrap()).unwrap();
         let decoded = MlsGovernanceBindingPayload::from_deterministic_cbor(&encoded).unwrap();
         assert_eq!(decoded, binding(&sample["binding"]));
         decoded
-            .validate_for_scope(
-                decoded.effective_scope(),
-                decoded.effective_scope() == &private_scope,
-            )
+            .validate_for_scope(decoded.effective_scope())
             .unwrap();
         assert_eq!(decoded.to_deterministic_cbor().unwrap(), encoded);
     }
     for sample in case["rejection_samples"].as_array().unwrap() {
         let encoded = hex::decode(sample["encoded_map_hex"].as_str().unwrap()).unwrap();
         let decoded = MlsGovernanceBindingPayload::from_deterministic_cbor(&encoded);
-        let error = match sample["name"].as_str() {
-            Some("sidecar_member_missing") => decoded
-                .unwrap()
-                .validate_for_scope(&private_scope, true)
-                .unwrap_err(),
-            Some("non_sidecar_carries_sidecar_member") => {
-                let ordinary = decoded.unwrap();
-                assert_ne!(ordinary.effective_scope(), &private_scope);
-                ordinary
-                    .validate_for_scope(ordinary.effective_scope(), false)
-                    .unwrap_err()
-            }
-            _ => decoded.unwrap_err(),
-        };
+        let error = decoded.unwrap_err();
         assert_eq!(
             error.error_code(),
             Some(ErrorCode::SchemaViolation),

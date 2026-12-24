@@ -93,21 +93,11 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                 kind @ ("realm_genesis"
                 | "realm_authority_root"
                 | "realm_profile"
-                | "realm_policy_bundle"
-                | "realm_join_rule"
-                | "realm_history_access"
-                | "realm_preview_policy"
-                | "realm_asset_privacy_policy"
+                | "realm_settings"
                 | "realm_tombstone"
-                | "realm_archive"
-                | "realm_freeze"
-                | "realm_discovery"
+                | "realm_lifecycle"
                 | "realm_alias"
-                | "realm_plaintext_visible_services"
-                | "realm_set_default_strand"
-                | "identity_resolution"
-                | "realm_schema"
-                | "realm_search_policy"),
+                | "identity_resolution"),
             ) => {
                 if wire.len() != 1 {
                     return Err(serde::de::Error::custom(format!(
@@ -118,21 +108,11 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                     "realm_genesis" => Self::RealmGenesis,
                     "realm_authority_root" => Self::RealmAuthorityRoot,
                     "realm_profile" => Self::RealmProfile,
-                    "realm_policy_bundle" => Self::RealmPolicyBundle,
-                    "realm_join_rule" => Self::RealmJoinRule,
-                    "realm_history_access" => Self::RealmHistoryAccess,
-                    "realm_preview_policy" => Self::RealmPreviewPolicy,
-                    "realm_asset_privacy_policy" => Self::RealmAssetPrivacyPolicy,
+                    "realm_settings" => Self::RealmSettings,
                     "realm_tombstone" => Self::RealmTombstone,
-                    "realm_archive" => Self::RealmArchive,
-                    "realm_freeze" => Self::RealmFreeze,
-                    "realm_discovery" => Self::RealmDiscovery,
+                    "realm_lifecycle" => Self::RealmLifecycle,
                     "realm_alias" => Self::RealmAlias,
-                    "realm_plaintext_visible_services" => Self::RealmPlaintextVisibleServices,
-                    "realm_set_default_strand" => Self::RealmSetDefaultStrand,
                     "identity_resolution" => Self::IdentityResolution,
-                    "realm_schema" => Self::RealmSchema,
-                    "realm_search_policy" => Self::RealmSearchPolicy,
                     _ => unreachable!(),
                 })
             }
@@ -143,63 +123,7 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                     FlatCurrentSelector::RealmGhostStatus { realm_ghost_id } => {
                         Self::RealmGhostStatus { realm_ghost_id }
                     }
-                    FlatCurrentSelector::RealmActorIdentity { actor_id } => {
-                        Self::RealmActorIdentity { actor_id }
-                    }
-                    FlatCurrentSelector::RealmActorControl { actor_id } => {
-                        Self::RealmActorControl { actor_id }
-                    }
-                    FlatCurrentSelector::RealmActorManager { actor_id } => {
-                        Self::RealmActorManager { actor_id }
-                    }
-                    FlatCurrentSelector::RealmActorStatus { actor_id, gate } => {
-                        Self::RealmActorStatus { actor_id, gate }
-                    }
-                    FlatCurrentSelector::RealmActorDeviceGeneration { actor_id } => {
-                        Self::RealmActorDeviceGeneration { actor_id }
-                    }
-                    FlatCurrentSelector::RealmActorDeviceAuthorization {
-                        actor_id,
-                        device_id,
-                    } => Self::RealmActorDeviceAuthorization {
-                        actor_id,
-                        device_id,
-                    },
-                    FlatCurrentSelector::RealmActorDeviceRevocationProposals {
-                        actor_id,
-                        device_id,
-                    } => Self::RealmActorDeviceRevocationProposals {
-                        actor_id,
-                        device_id,
-                    },
-                    FlatCurrentSelector::RealmActorProfile { actor_id } => {
-                        Self::RealmActorProfile { actor_id }
-                    }
-                    FlatCurrentSelector::RealmActorRecovery { actor_id } => {
-                        Self::RealmActorRecovery { actor_id }
-                    }
-                    FlatCurrentSelector::RealmActorKeyBackupActiveSeries {
-                        actor_id,
-                        effective_scope,
-                        backup_kind,
-                    } => {
-                        let ActorId::Realm { realm_actor_id } = &actor_id else {
-                            return Err(serde::de::Error::custom(
-                                "native series requires Realm actor",
-                            ));
-                        };
-                        if !matches!(&effective_scope, ScopeRef::Realm { realm_id } if realm_id == &realm_actor_id.realm_id)
-                        {
-                            return Err(serde::de::Error::custom(
-                                "native series requires the actor's Realm",
-                            ));
-                        }
-                        Self::RealmActorKeyBackupActiveSeries {
-                            actor_id,
-                            effective_scope,
-                            backup_kind,
-                        }
-                    }
+                    FlatCurrentSelector::RealmActorState { actor_id } => Self::RealmActorState { actor_id },
                     FlatCurrentSelector::Sidecar { realm_id } => Self::Sidecar { realm_id },
                     FlatCurrentSelector::SidecarContext {
                         realm_id,
@@ -232,26 +156,12 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                     },
                     FlatCurrentSelector::RealmAuthorityRoot => Self::RealmAuthorityRoot,
                     FlatCurrentSelector::RealmProfile => Self::RealmProfile,
-                    FlatCurrentSelector::RealmPolicyBundle => Self::RealmPolicyBundle,
-                    FlatCurrentSelector::RealmJoinRule => Self::RealmJoinRule,
-                    FlatCurrentSelector::RealmHistoryAccess => Self::RealmHistoryAccess,
-                    FlatCurrentSelector::RealmPreviewPolicy => Self::RealmPreviewPolicy,
-                    FlatCurrentSelector::RealmAssetPrivacyPolicy => Self::RealmAssetPrivacyPolicy,
-                    FlatCurrentSelector::ScopeReadReceiptPolicy {} => Self::ScopeReadReceiptPolicy,
+                    FlatCurrentSelector::RealmSettings => Self::RealmSettings,
                     FlatCurrentSelector::RealmTombstone => Self::RealmTombstone,
-                    FlatCurrentSelector::RealmArchive => Self::RealmArchive,
-                    FlatCurrentSelector::RealmFreeze => Self::RealmFreeze,
-                    FlatCurrentSelector::RealmDiscovery => Self::RealmDiscovery,
+                    FlatCurrentSelector::RealmLifecycle => Self::RealmLifecycle,
                     FlatCurrentSelector::RealmAlias => Self::RealmAlias,
-                    FlatCurrentSelector::RealmPlaintextVisibleServices => {
-                        Self::RealmPlaintextVisibleServices
-                    }
-                    FlatCurrentSelector::RealmSetDefaultStrand => Self::RealmSetDefaultStrand,
                     FlatCurrentSelector::DeviceAuthorization { device_id } => {
                         Self::DeviceAuthorization { device_id }
-                    }
-                    FlatCurrentSelector::DeviceRevocationProposals { device_id } => {
-                        Self::DeviceRevocationProposals { device_id }
                     }
                     FlatCurrentSelector::MemberState { actor_id } => Self::MemberState { actor_id },
                     FlatCurrentSelector::MemberIdentityUpdates { member_id, segment } => {
@@ -363,7 +273,6 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                         call_id,
                         recording_id,
                     },
-                    FlatCurrentSelector::RealmMediaService => Self::RealmMediaService,
                     FlatCurrentSelector::ModerationState { target_ref } => {
                         Self::ModerationState { target_ref }
                     }
@@ -413,7 +322,6 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                         accountability_scope,
                     },
                     FlatCurrentSelector::IdentityResolution => Self::IdentityResolution,
-                    FlatCurrentSelector::RealmSchema => Self::RealmSchema,
                     FlatCurrentSelector::RealmLink {
                         target_realm_id,
                         link_kind,
@@ -446,7 +354,6 @@ impl<'de> Deserialize<'de> for CurrentSelector {
                     FlatCurrentSelector::ActorProfileRealmOverride { actor_profile_id } => {
                         Self::ActorProfileRealmOverride { actor_profile_id }
                     }
-                    FlatCurrentSelector::RealmSearchPolicy => Self::RealmSearchPolicy,
                 })
             }
         }

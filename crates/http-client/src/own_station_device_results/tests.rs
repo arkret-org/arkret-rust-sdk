@@ -21,7 +21,7 @@ fn native(base: &str) -> (Client, Arc<Source>) {
         actor_id: ActorId::realm(
             arkret_wire::RealmActorId::new(
                 RealmId::from_event_id(&event),
-                arkret_wire::DidCoreId::new("ak:did_core:webvh:zbot").unwrap(),
+                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
             )
             .unwrap(),
         ),
@@ -177,8 +177,6 @@ fn native_snapshot_rejects_sibling_heads_floors_and_current_rows() {
     // Only the local scope checker is under test; this shape fixture is
     // not an accepted signature, source, current cut or historical proof.
     let mut snapshot = RealmStateSnapshot {
-        purpose: arkret_wire::RealmSnapshotPurpose::FullRecovery,
-        history_basis: None,
         snapshot_id: RealmSnapshotId::from_digest([129; 32]),
         realm_id: realm.clone(),
         governance_generation: 0,

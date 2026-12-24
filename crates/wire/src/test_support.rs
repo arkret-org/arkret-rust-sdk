@@ -48,7 +48,6 @@ pub fn structural_signal_envelope_at(
             domain: None,
             audience: None,
             signature: Some("A".repeat(86)),
-            jws: None,
         },
     }
 }
@@ -104,17 +103,13 @@ pub fn structural_only_event_signature(event_digest: &Hash) -> String {
 /// `ProofFidelity::StructuralOnly`.
 #[doc(hidden)]
 #[must_use]
-pub fn structural_only_detached_jws(payload_digest: &Hash) -> String {
+pub fn structural_only_signature(payload_digest: &Hash) -> String {
     let digest_hex = payload_digest
         .as_str()
         .rsplit(':')
         .next()
         .unwrap_or_default();
-    format!(
-        "{}..{}",
-        crate::ES256_DETACHED_JWS_HEADER,
-        arkret_canonical::base64url_encode(digest_hex.as_bytes())
-    )
+    arkret_canonical::base64url_encode(digest_hex.as_bytes())
 }
 
 /// Envelope metadata embedded in raw projection fixture payloads.

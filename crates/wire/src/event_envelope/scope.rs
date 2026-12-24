@@ -137,6 +137,17 @@ impl Event {
                 )
             })?;
         let signer = self.actual_signer();
+        if let Some(bot)=signer.as_realm_actor_id() {
+            // Only a shape check. The verifier must resolve this exact endpoint
+            // from the accepted Bot roster or a Commit-bound historical fact.
+            if !matches!(&self.scope_ref,ScopeRef::Realm{realm_id} if realm_id==&bot.realm_id)
+                || self.applet_id.is_none() || self.authorization_ref.is_none()
+                || (self.executed_by.is_some() && self.ghost_gateway().is_none())
+                || controller.as_str().strip_prefix("did:key:").and_then(|key|arkret_canonical::decode_ed25519_multibase(key).ok()).is_none()
+                || arkret_identifiers::DeviceId::new(fragment.to_owned()).is_err()
+            {return Err(rejected(crate::ErrorCode::SignatureInvalid,"invalid Bot endpoint proof binding"));}
+            return Ok(None);
+        }
         if signer.signing_principal_id().is_none()
             || project_did_to_core_id(&controller).ok().as_ref() != signer.signing_principal_id()
         {
@@ -532,43 +543,22 @@ impl Event {
                 );
             }
         }
-        let native_backup_series = self.kind == EventKind::KeyBackupActiveSeries
-            && self
-                .payload
-                .get("actor_id")
-                .and_then(|actor| actor.get("kind"))
-                .and_then(Value::as_str)
-                == Some("realm");
-        if native_backup_series
-            && (!matches!(self.actor_id, ActorId::Service { .. })
-                || !matches!(self.scope_ref, ScopeRef::RealmControl { .. })
-                || self.applet_id.is_none()
-                || self.authorization_ref.is_some()
-                || self.executed_by.is_some())
-        {
-            return Err("native backup series requires an original Service Applet realm_control Event without business delegation".into());
-        }
         let private_control = matches!(self.scope_ref, ScopeRef::RealmControl { .. })
-            && ((self.actor_id.as_realm_actor_id().is_some()
-                && matches!(
-                    self.kind,
-                    EventKind::RealmActorControlUpdate
-                        | EventKind::RealmActorStatusSet
-                        | EventKind::RealmActorDevicesReset
-                        | EventKind::RealmActorManagerChange
-                        | EventKind::DeviceAuthorize
-                        | EventKind::DeviceRevoke
-                        | EventKind::ActorProfileCreate
-                        | EventKind::ActorProfileUpdate
-                ))
-                || (matches!(self.actor_id, ActorId::Service { .. })
-                    && (matches!(
-                        self.kind,
-                        EventKind::RealmActorRecoveryBegin | EventKind::RealmActorControlReset
-                    ) || native_backup_series)));
+            && matches!(self.actor_id, ActorId::Service { .. })
+            && matches!(self.kind, EventKind::RealmActorUpdate | EventKind::RealmActorStatusSet);
+        if matches!(self.kind, EventKind::RealmActorCreate | EventKind::RealmActorUpdate | EventKind::RealmActorStatusSet) {
+            let governance = self.kind == EventKind::RealmActorStatusSet
+                && self.payload.get("gate").and_then(Value::as_str) == Some("governance");
+            if !matches!(self.scope_ref, ScopeRef::RealmControl { .. })
+                || self.applet_id.is_none() || self.executed_by.is_some()
+                || !(if governance { matches!(self.actor_id, ActorId::Account { .. }) } else { matches!(self.actor_id, ActorId::Service { .. }) })
+            {
+                return Err("invalid Realm Bot lifecycle authority".into());
+            }
+        }
         if self.applet_id.is_some() && private_control {
             if self.authorization_ref.is_some() || self.executed_by.is_some() {
-                return Err("Realm control and recovery Events forbid business authorization_ref and executed_by".into());
+                return Err("Service control Events forbid business authorization_ref and executed_by".into());
             }
         } else if self.applet_id.is_some() && self.authorization_ref.is_none() {
             return Err(

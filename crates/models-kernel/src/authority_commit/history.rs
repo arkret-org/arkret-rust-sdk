@@ -93,7 +93,7 @@ pub(super) fn deserialize_service_resolutions<'de, D: serde::Deserializer<'de>>(
     de: D,
 ) -> std::result::Result<Vec<arkret_models_identity::AuthenticatedServiceResolution>, D::Error> {
     let rows = Vec::deserialize(de)?;
-    if !(1..=3).contains(&rows.len()) {
+    if rows.len() != 1 {
         return Err(serde::de::Error::custom(
             "invalid service resolution table length",
         ));
@@ -103,18 +103,10 @@ pub(super) fn deserialize_service_resolutions<'de, D: serde::Deserializer<'de>>(
 
 /// Bind a single authenticated service table to the evidence in first-use order.
 pub fn validate_resolution_order(
-    sources: &[crate::content_history::ContentBackupSource],
     device: Option<&ForwardAccountDeviceSignerEvidence>,
     rows: &[arkret_models_identity::AuthenticatedServiceResolution],
 ) -> Result<()> {
-    if sources.len() > 2 {
-        return Err(WireError::Protocol("too many backup sources".into()));
-    }
-    validate_forward_resolution_order(
-        sources
-            .iter()
-            .map(|source| source.service_resolution_index)
-            .chain(device.map(|e| e.service_resolution_index)),
+    validate_forward_resolution_order(device.map(|e| e.service_resolution_index),
         rows,
     )
 }
@@ -187,31 +179,7 @@ pub(super) fn forward_business_value<T: Serialize>(
     {
         submission.remove("idempotency_key");
     }
-    if let Some(table) = fields.remove("service_resolutions") {
-        let rows = table
-            .as_array()
-            .ok_or_else(|| WireError::Protocol("expected service resolutions".into()))?;
-        if let Some(sources) = fields
-            .get_mut("content_backup_sources")
-            .and_then(serde_json::Value::as_array_mut)
-        {
-            for source in sources {
-                let index = source
-                    .get("service_resolution_index")
-                    .and_then(serde_json::Value::as_u64)
-                    .and_then(|v| usize::try_from(v).ok())
-                    .ok_or_else(|| WireError::Protocol("missing backup resolution index".into()))?;
-                let resolution = rows.get(index).ok_or_else(|| {
-                    WireError::Protocol("out-of-range backup resolution index".into())
-                })?;
-                let fields = source
-                    .as_object_mut()
-                    .ok_or_else(|| WireError::Protocol("invalid backup source".into()))?;
-                fields.remove("service_resolution_index");
-                fields.insert("origin_resolution".into(), resolution.clone());
-            }
-        }
-    }
+    fields.remove("service_resolutions");
     fields.remove("producer_device_evidence");
     fields.remove("successor_device_evidence");
     if for_retry && fields.contains_key("mls_submission") {
@@ -271,26 +239,6 @@ pub fn validate_new_producer_admission_fact(
             ) => fact.validate_event_binding(event, suite),
             _ => Err(WireError::Protocol(
                 "Realm actor requires its original Realm producer signer fact".into(),
-            )),
-        };
-    }
-    if matches!(
-        event.kind,
-        EventKind::RealmActorRecoveryBegin | EventKind::RealmActorControlReset
-    ) || (event.kind == EventKind::KeyBackupActiveSeries
-        && event
-            .payload
-            .get("actor_id")
-            .and_then(|v| v.get("kind"))
-            .and_then(serde_json::Value::as_str)
-            == Some("realm"))
-    {
-        return match fact {
-            Some(HistoricalProducerSignerFact::RealmRecoveryService(f)) => {
-                f.validate_event_binding(event, suite)
-            }
-            _ => Err(WireError::Protocol(
-                "recovery Service requires its private original signer fact".into(),
             )),
         };
     }

@@ -208,10 +208,5 @@ fn project_bootstrap_rejects_private_sidecar_selectors_and_roots() {
     body["content_intent"]["effective_scope"] = removed_sidecar.clone();
     assert!(!accepted(&body));
     body.as_object_mut().unwrap().remove("content_intent");
-    body["history_stream_ref"] = realm_control;
-    assert!(!accepted(&body));
-    body["history_stream_ref"] = removed_sidecar;
-    assert!(!accepted(&body));
-    body["history_stream_ref"] = realm.clone();
     assert!(accepted(&body));
 }

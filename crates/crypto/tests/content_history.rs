@@ -106,10 +106,6 @@ fn header(f: &Value) -> EventContentPreEncryptionHeader {
         EventContentMaterial {
             content_context: context,
             outer_event: f["kat"]["outer_event"].clone(),
-            protection: serde_json::from_value(
-                f["kat"]["envelope"]["encryption_context"]["protection"].clone(),
-            )
-            .unwrap(),
             key_commitment: serde_json::from_value(
                 f["kat"]["envelope"]["encryption_context"]["key_commitment"].clone(),
             )
@@ -233,13 +229,13 @@ fn formal_metadata_slot_uses_independent_salt_key_and_authenticates_the_same_out
 }
 
 #[test]
-fn missing_backup_dependency_refuses_seal_and_historical_open() {
+fn delayed_root_deposit_does_not_block_live_content() {
     let f = fixture();
-    let mut h = header(&f);
-    h.material.protection.backup_refs.clear();
+    let h = header(&f);
     let r = root(&f);
-    assert!(seal_content(&r, &h, b"content without recoverability").is_err());
-    assert!(open_content(&r, &h, f["kat"]["envelope"]["ciphertext"].as_str().unwrap()).is_err());
+    let clear = b"pending local root deposit";
+    let sealed = seal_content(&r, &h, clear).unwrap();
+    assert_eq!(open_content(&r, &h, &sealed).unwrap().as_slice(), clear);
 }
 
 #[test]

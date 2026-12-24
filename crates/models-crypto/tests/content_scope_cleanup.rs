@@ -60,7 +60,7 @@ fn formal_retirement_codec_preserves_the_original_bytes_and_closed_states() {
         );
         assert!(original["retirement_proof"]["epoch"].is_string());
         validate(&f, original).unwrap();
-        for member in ["winning_commit", "root_refs", "backup_ids"] {
+        for member in ["winning_commit", "root_refs"] {
             let mut disclosed = original.clone();
             disclosed[member] = json!([]);
             assert!(serde_json::from_value::<ContentScopeCleanup>(disclosed).is_err());
@@ -117,13 +117,12 @@ fn rekeyed_result_requires_zero_old_leaves_and_unique_references() {
         "winning_commit":retired["retirement_proof"]["scope_cut"],
         "remaining_old_leaf_count":0,
         "root_refs":[f["kat"]["content_context"]["root_ref"]],
-        "backup_ids":f["kat"]["envelope"]["encryption_context"]["protection"]["backup_ids"],
     });
     validate(&f, &original).unwrap();
-    for field in ["root_refs", "backup_ids"] {
+    for field in ["root_refs"] {
         let mut changed = original.clone();
         changed[field] = json!([]);
-        assert_eq!(validate(&f, &changed).is_ok(), field == "backup_ids");
+        assert!(validate(&f, &changed).is_err());
         changed[field] = json!([original[field][0], original[field][0]]);
         assert!(validate(&f, &changed).is_err());
     }

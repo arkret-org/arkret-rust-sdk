@@ -311,7 +311,7 @@ impl Cursor {
         self.validate_ttl_bound(now_ms)?;
         if self.expires_at.as_millisecond() <= now_ms {
             return Err(WireError::ProtocolCode {
-                code: arkret_wire::ErrorCode::CursorExpired,
+                code: arkret_wire::ErrorCode::StreamResyncRequired,
                 message: "cursor has expired".to_owned(),
             });
         }
@@ -425,7 +425,7 @@ mod tests {
         assert!(matches!(
             Cursor::decode_at(&token, at.as_millisecond() + 1_000),
             Err(WireError::ProtocolCode {
-                code: arkret_wire::ErrorCode::CursorExpired,
+                code: arkret_wire::ErrorCode::StreamResyncRequired,
                 ..
             })
         ));
@@ -615,7 +615,7 @@ mod tests {
             Cursor::decode_at(&token, at.as_millisecond() + 1_000)
                 .unwrap_err()
                 .error_code(),
-            Some(arkret_wire::ErrorCode::CursorExpired)
+            Some(arkret_wire::ErrorCode::StreamResyncRequired)
         );
         for key in ["_mac", "_sig", "_invalid-name", "issuer", "positions"] {
             let mut invalid = body.clone();

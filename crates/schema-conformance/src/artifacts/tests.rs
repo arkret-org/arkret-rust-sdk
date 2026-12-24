@@ -118,10 +118,6 @@ fn device_selectors_match_formal_complete_current_states() {
             "test:current_device_generation",
             "#/$defs/current_device_generation",
         ),
-        (
-            "test:current_device_revocation_proposals",
-            "#/$defs/current_device_revocation_proposals",
-        ),
     ] {
         registry
             .register_fragment(name, schema.clone(), fragment)
@@ -147,11 +143,6 @@ fn device_selectors_match_formal_complete_current_states() {
             "test:current_device_generation",
             serde_json::json!({"kind":"device_generation"}),
             serde_json::json!({"current_device_generation":1}),
-        ),
-        (
-            "test:current_device_revocation_proposals",
-            serde_json::json!({"kind":"device_revocation_proposals","device_id":device}),
-            serde_json::json!({"proposals":[]}),
         ),
     ];
     for (schema_id, selector, value) in samples {

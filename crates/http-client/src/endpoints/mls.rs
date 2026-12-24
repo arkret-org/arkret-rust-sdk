@@ -99,21 +99,6 @@ impl Client {
         Ok(outcome)
     }
 
-    /// Query `ak.peer.mls.join_finality.read.resolve.v1` as the original reservation issuer.
-    /// Authenticate a terminal receipt against the current governor before releasing any retained
-    /// claim material.
-    pub async fn peer_mls_join_finality(
-        &self,
-        request: &arkret_wire::MlsJoinFinalityRequestBody,
-    ) -> Result<arkret_wire::MlsJoinFinalityResponseBody> {
-        request.validate()?;
-        let result: arkret_wire::MlsJoinFinalityResponseBody = self
-            .send_operation(Operation::PeerMlsJoinFinalityReadResolveV1, request)
-            .await?;
-        result.validate_for_request(request)?;
-        Ok(result)
-    }
-
     /// Query the current governing Station about one claim H originally signed.
     pub async fn peer_mls_claim_finality(
         &self,

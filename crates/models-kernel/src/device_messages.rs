@@ -365,13 +365,10 @@ mod tests {
     fn realm_device_queue_rejects_device_messages_and_account_substitution() {
         let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [31; 32]);
         let realm = arkret_wire::RealmId::from_event_id(&event);
-        let actor = arkret_wire::ActorId::realm(
-            arkret_wire::RealmActorId::new(
-                realm.clone(),
-                "ak:did_core:webvh:zBot".parse().unwrap(),
-            )
-            .unwrap(),
-        );
+        let actor = arkret_wire::ActorId::realm(arkret_wire::RealmActorId::from_creation(
+            realm.clone(),
+            &event,
+        ));
         let device = "ak:device:01964137-0000-7000-8000-000000000003"
             .parse()
             .unwrap();

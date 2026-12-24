@@ -48,10 +48,9 @@ impl<'a> SidecarCaptureOriginal<'a> {
         keys: &dyn RealmAuthorityKeyDirectory,
     ) -> Result<&'a CommittedEventFullView, WireError> {
         let snapshot = current.value().map_err(protocol)?;
-        let basis = snapshot
-            .history_basis
-            .as_ref()
-            .ok_or_else(|| protocol("missing private history basis"))?;
+        let basis = snapshot.visible_stream_heads.iter()
+            .find(|head| &head.stream_ref == current.request())
+            .ok_or_else(|| protocol("missing private stream head"))?;
         let (creation, _) = snapshot.sidecar_history_definition()?;
         let CommittedEventView::Full(row) = self.accepted.value().map_err(protocol)? else {
             return Err(protocol("private capture original not disclosed"));
@@ -67,9 +66,9 @@ impl<'a> SidecarCaptureOriginal<'a> {
             || commit.governance_generation != 0
             || commit.authority_ref
                 != StreamCommitAuthorityRef::GenesisOrChangeEvent(creation.event_id)
-            || commit.stream_position > basis.anchor_position
-            || (commit.stream_position == basis.anchor_position
-                && commit.commit_id != basis.anchor_commit_ref)
+            || commit.stream_position > basis.stream_position
+            || (commit.stream_position == basis.stream_position
+                && commit.commit_id != basis.commit_id)
         {
             return Err(protocol(
                 "private capture original differs from its signed home cut",
@@ -102,13 +101,11 @@ impl BoundRecordingSource {
         keys: &dyn RealmAuthorityKeyDirectory,
     ) -> Result<Self, WireError> {
         let snapshot = current.value().map_err(protocol)?;
-        snapshot.validate_purpose()?;
+        snapshot.validate_coverage()?;
         if !matches!(current.request(), StreamRef::Realm { .. })
             || snapshot.governance_generation != 0
-            || snapshot.history_basis.as_ref().is_none_or(|basis| {
-                &basis.account_id != current.session().account_id()
-                    || &basis.stream_ref != current.request()
-            })
+            || snapshot.visible_stream_heads.len() != 1
+            || &snapshot.visible_stream_heads[0].stream_ref != current.request()
             || group.local_actor_id().as_account_id() != Some(current.session().account_id())
         {
             return Err(protocol(

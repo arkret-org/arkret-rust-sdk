@@ -58,7 +58,7 @@ fn current_principal_error(code: arkret_wire::ErrorCode, message: &str) -> arkre
 fn current_principal_bytes(value: &impl Serialize) -> arkret_wire::Result<()> {
     if arkret_canonical::canonical_json_bytes(value)?.len() > CURRENT_PRINCIPAL_MAX_BYTES {
         return Err(current_principal_error(
-            arkret_wire::ErrorCode::LimitExceeded,
+            arkret_wire::ErrorCode::PayloadTooLarge,
             "current principal exceeds its canonical byte budget",
         ));
     }
@@ -90,7 +90,7 @@ impl CurrentPrincipalResponseBody {
             != request.principal_id
         {
             return Err(current_principal_error(
-                arkret_wire::ErrorCode::StateMismatch,
+                arkret_wire::ErrorCode::CasConflict,
                 "current principal result differs from the exact request/account",
             ));
         }
@@ -132,7 +132,7 @@ pub struct PrincipalResolutionProjectionAttestation {
 impl PrincipalResolutionProjectionAttestation {
     pub fn proof_signing_bytes(&self) -> arkret_wire::Result<Vec<u8>> {
         let payload_digest = Hash::new(arkret_canonical::canonical_sha256(&self.attestation)?)?;
-        arkret_canonical::canonical_json_bytes(&serde_json::json!({
+        arkret_wire::native_signing_bytes(PRINCIPAL_RESOLUTION_PROJECTION_ATTESTATION_CONTEXT, &serde_json::json!({
             "context": PRINCIPAL_RESOLUTION_PROJECTION_ATTESTATION_CONTEXT,
             "payload_digest": payload_digest,
             "account_id": self.attestation.account_id,
@@ -633,7 +633,7 @@ mod current_principal_tests {
         result.resolution_projection.method_history_head = "x".repeat(CURRENT_PRINCIPAL_MAX_BYTES);
         assert_eq!(
             result.validate().unwrap_err().error_code(),
-            Some(arkret_wire::ErrorCode::LimitExceeded)
+            Some(arkret_wire::ErrorCode::PayloadTooLarge)
         );
         result.resolution_projection.method_history_head = "x".repeat(513);
         assert_eq!(

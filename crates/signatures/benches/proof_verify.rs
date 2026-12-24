@@ -37,7 +37,6 @@ fn bench_proof_verify(c: &mut Criterion) {
     // canonical binding object (what the verifier actually checks).
     let event_digest = Hash::new(canonical::sha256_digest(&canonical_bytes)).expect("digest");
     let mut proof = build_proof_envelope(
-        "detached_jws",
         verification_method,
         event_digest.clone(),
         None,
@@ -48,7 +47,6 @@ fn bench_proof_verify(c: &mut Criterion) {
         .canonical_binding_bytes(&event_digest, &actor_id)
         .expect("binding bytes");
     let signing_key = ed25519_dalek::SigningKey::from_bytes(&seed);
-    proof.jws = None;
     proof.signature = Some(arkret_canonical::base64url_encode(
         ed25519_dalek::Signer::sign(&signing_key, &binding_bytes).to_bytes(),
     ));

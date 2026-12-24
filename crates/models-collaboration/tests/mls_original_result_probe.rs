@@ -32,7 +32,6 @@ fn probe() -> PeerAuthorityForwardMlsRequestBody {
         mls_submission: submission.for_origin_forward(None),
         mls_group_state_material: MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3]),
         mls_add_claim_sources: None,
-        content_backup_sources: None,
         producer_device_evidence: None,
         service_resolutions: vec![],
         producer_agent_evidence: None,

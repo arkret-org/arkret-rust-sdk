@@ -159,9 +159,7 @@ impl Error {
         matches!(
             self.error_code(),
             Some(
-                ErrorCode::CursorExpired
-                    | ErrorCode::CursorIntegrityInvalid
-                    | ErrorCode::CursorInvalid
+                ErrorCode::StreamResyncRequired
             )
         )
     }

@@ -877,15 +877,8 @@ fn sidecar_frozen_add_verifies_public_transition_without_rewinding_live_ratchets
         realm_id: sidecar_realm_id.clone(),
     };
     let binding_for = |base, previous, next, revision| {
-        MlsGovernanceBindingPayload::sidecar(
-            sidecar_realm_id.clone(),
-            base,
-            previous,
-            next,
-            revision,
-            Hash::new(canonical::sha256_digest([4])).unwrap(),
-        )
-        .unwrap()
+        MlsGovernanceBindingPayload::realm(sidecar_realm_id.clone(), base, previous, next, revision)
+            .unwrap()
     };
     let genesis = binding_for(None, 0, 0, 0);
     let binding = binding_for(Some(event(1)), 0, 1, 1);
@@ -2157,9 +2150,8 @@ fn application_header(
 ) -> EventContentPreEncryptionHeader {
     use arkret_models_collaboration::events_payloads::message::ContentBlock;
     use arkret_models_crypto::{
-        ContentEncryptionAlgorithm, ContentEndpoint, ContentProtection, ContentPurpose,
-        ContentRootContext, ContentRootSecret, EventContentMaterial, EventContentRoutingContext,
-        MlsPayloadType,
+        ContentEncryptionAlgorithm, ContentEndpoint, ContentPurpose, ContentRootContext,
+        ContentRootSecret, EventContentMaterial, EventContentRoutingContext, MlsPayloadType,
     };
     let root_context = ContentRootContext {
         effective_scope: group.scope().clone(),
@@ -2180,7 +2172,8 @@ fn application_header(
     let root = ContentRootSecret::new(exporter.as_slice().try_into().unwrap());
     let actor: ActorId = serde_json::from_str(&sender_domain).unwrap();
     let (endpoint, authorization_event_ref) = match &group.identity.endpoint {
-        MlsEndpointIdentity::HumanDevice { device_id, .. } => (
+        MlsEndpointIdentity::HumanDevice { device_id, .. }
+        | MlsEndpointIdentity::RealmDevice { device_id, .. } => (
             EndpointId::Device {
                 device_id: device_id.clone(),
             },
@@ -2220,14 +2213,6 @@ fn application_header(
         arkret_crypto::content_history::content_key_commitment(&context, &key).unwrap();
     let material = EventContentMaterial {
         outer_event: serde_json::json!({"kind": EventKind::MessageCreate.as_str(), "scope_ref": group.scope(), "actor_id": actor}),
-        protection: ContentProtection {
-            root_refs: vec![context.root_ref.clone()],
-            backup_refs: vec![
-                arkret_wire::BackupId::new("ak:backup:01904100-0000-7000-8000-000000000001")
-                    .unwrap(),
-            ],
-            blob_refs: vec![],
-        },
         content_context: context,
         key_commitment,
     };
@@ -2292,20 +2277,12 @@ fn application_sender_binding_survives_private_restart() {
 }
 
 #[test]
-fn application_without_backup_dependency_is_rejected_before_private_state_mutates() {
+fn application_is_sendable_while_cold_storage_is_offline() {
     let (_, mut sender) = application_message_pair();
-    let mut header = application_header(&sender, sender.local_content_sender_domain().unwrap());
-    header.material.protection.backup_refs.clear();
-    let before = sender.export_state_record().unwrap().serialized_state;
-    assert!(
-        sender
-            .encrypt_payload(header, b"missing durable root backup")
-            .is_err()
-    );
-    assert_eq!(
-        sender.export_state_record().unwrap().serialized_state,
-        before
-    );
+    let header = application_header(&sender, sender.local_content_sender_domain().unwrap());
+    sender
+        .encrypt_payload(header, b"pending root deposit")
+        .unwrap();
 }
 
 #[test]

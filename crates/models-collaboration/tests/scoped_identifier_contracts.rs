@@ -81,9 +81,9 @@ fn preview_binding_obligation_rejects_false_and_old_names_at_serde_boundary() {
 }
 
 #[test]
-fn agent_key_actual_event_state_and_supersession_serde_share_the_terminal() {
+fn agent_key_actual_event_state_serde_share_the_terminal() {
     use arkret_models_collaboration::events_payloads::agent::{
-        AgentKeyAuthorizePayload, AgentKeyRevokePayload, AgentKeySupersession,
+        AgentKeyAuthorizePayload, AgentKeyRevokePayload,
     };
     use arkret_models_kernel::governance::agent_artifacts::AgentKeyAuthorizationState;
     use arkret_wire::{CurrentSelector, RealmId};
@@ -106,7 +106,6 @@ fn agent_key_actual_event_state_and_supersession_serde_share_the_terminal() {
     let revoke = json!({"agent_id":"ak:did_core:web:agent.example","key_id":"runtime-key","revoked_by":"ak:did_core:web:controller.example","revoked_at":"2026-11-12T00:00:00.000Z"});
     let state =
         json!({"key_id":"runtime-key","verification_method":method,"authorized_event_id":event_id});
-    let supersession = json!({"key_id":"runtime-key","authorized_event_id":event_id});
     let selector = json!({"kind":"agent_key","agent_id":"ak:did_core:web:agent.example","agent_key_id":"runtime-key"});
     for literal in [
         "runtime-key".to_owned(),
@@ -125,9 +124,6 @@ fn agent_key_actual_event_state_and_supersession_serde_share_the_terminal() {
         let mut body = state.clone();
         body["key_id"] = json!(literal);
         assert!(serde_json::from_value::<AgentKeyAuthorizationState>(body).is_ok());
-        let mut body = supersession.clone();
-        body["key_id"] = json!(literal);
-        assert!(serde_json::from_value::<AgentKeySupersession>(body).is_ok());
         let mut body = selector.clone();
         body["agent_key_id"] = json!(literal);
         assert!(serde_json::from_value::<CurrentSelector>(body).is_ok());
@@ -151,9 +147,6 @@ fn agent_key_actual_event_state_and_supersession_serde_share_the_terminal() {
         let mut body = state.clone();
         body["key_id"] = literal.clone();
         assert!(serde_json::from_value::<AgentKeyAuthorizationState>(body).is_err());
-        let mut body = supersession.clone();
-        body["key_id"] = literal.clone();
-        assert!(serde_json::from_value::<AgentKeySupersession>(body).is_err());
         let mut body = selector.clone();
         body["agent_key_id"] = literal;
         assert!(serde_json::from_value::<CurrentSelector>(body).is_err());

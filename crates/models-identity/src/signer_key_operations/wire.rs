@@ -55,12 +55,6 @@ pub enum ResolvedKeyWire {
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         accepted_at: Timestamp,
     },
-    CompensationService {
-        key: CurrentDeviceSigningKey,
-        #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-        accepted_at: Timestamp,
-        compensation_basis_digest: arkret_wire::Hash,
-    },
 }
 
 impl SignerKeyResolutionWire {
@@ -153,19 +147,9 @@ impl SignerKeyResolutionWire {
                     key,
                     accepted_at,
                 },
-                ResolvedKeyWire::CompensationService {
-                    key,
-                    accepted_at,
-                    compensation_basis_digest,
-                } => SignerKeyResolution::CompensationStationResolved {
-                    selector,
-                    key,
-                    accepted_at,
-                    compensation_basis_digest,
-                },
                 _ => {
                     return Err(self_signer_error(
-                        ErrorCode::StateMismatch,
+                        ErrorCode::CasConflict,
                         "signer principal kind does not match its selector",
                     ));
                 }
@@ -265,16 +249,6 @@ impl TryFrom<&SignerKeyResolution> for SignerKeyResolutionWire {
                 key: key.clone(),
                 accepted_at: *accepted_at,
             },
-            SignerKeyResolution::CompensationStationResolved {
-                key,
-                accepted_at,
-                compensation_basis_digest,
-                ..
-            } => ResolvedKeyWire::CompensationService {
-                key: key.clone(),
-                accepted_at: *accepted_at,
-                compensation_basis_digest: compensation_basis_digest.clone(),
-            },
             SignerKeyResolution::HistoricalResolved { .. } => {
                 return Err(self_signer_error(
                     ErrorCode::SchemaViolation,
@@ -322,7 +296,7 @@ impl SignerKeyQueryResponseWire {
             || self.resolutions.len() != request.queries.len()
         {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "signer result does not match frozen query",
             ));
         }
@@ -398,7 +372,7 @@ impl SignerKeyQueryResponseBody {
             || self.recipient_actor_id != request.recipient_actor_id
         {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "signer-key outcome does not match its request",
             ));
         }
@@ -429,7 +403,7 @@ impl SignerKeyQueryResponseBody {
             .eq(&request.queries)
         {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "signer-key outcome must answer every exact selector once",
             ));
         }

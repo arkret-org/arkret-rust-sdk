@@ -2,8 +2,7 @@
 
 use arkret_canonical::Timestamp;
 use arkret_models_crypto::{
-    ContentBackupSourceAttestation, ContentEndpoint, ContentRecoveryBinding,
-    ContentRecoverySourceAttestation,
+    ContentEndpoint, ContentRecoveryBinding, ContentRecoverySourceAttestation,
 };
 use arkret_models_identity::AuthenticatedServiceResolution;
 use arkret_wire::{Event, EventKind, Hash, Result, WireError};
@@ -41,93 +40,6 @@ impl ContentRecoveryScopeCleanupSource {
     }
 }
 
-impl ContentBackupSource {
-    /// Byte binding after independent original producer and typed-slot projection.
-    /// This does not verify the Service method history, signature or storage.
-    pub fn validate_submission_binding(
-        &self,
-        event: &Event,
-        actual_producer: &ContentEndpoint,
-        destination: &arkret_wire::DidCoreId,
-        registered_protections_digest: &Hash,
-        resolutions: &[AuthenticatedServiceResolution],
-    ) -> Result<()> {
-        let source = &self.attestation;
-        source.validate()?;
-        let account = actual_producer.actor_id.as_account_id().ok_or_else(|| {
-            WireError::Protocol("backup source requires an actual Account producer".to_owned())
-        })?;
-        let origin_resolution = resolutions
-            .get(self.service_resolution_index as usize)
-            .ok_or_else(|| WireError::Protocol("unknown backup service resolution".into()))?;
-        if origin_resolution.service_id != account.station_id
-            || origin_resolution.service_kind != "station"
-        {
-            return Err(WireError::Protocol(
-                "backup source is not the actual owning Station".to_owned(),
-            ));
-        }
-        source.validate_original_binding(
-            event,
-            actual_producer,
-            destination,
-            registered_protections_digest,
-        )
-    }
-}
-
-/// Candidate integrity only. Native admission independently enforces complete
-/// registered-slot coverage, issuer qualification, signature and destination.
-pub fn validate_backup_source_candidates(
-    events: &[&Event],
-    sources: Option<&[ContentBackupSource]>,
-    resolutions: &[AuthenticatedServiceResolution],
-) -> Result<()> {
-    let sources = sources.unwrap_or_default();
-    let mut required = Vec::new();
-    for event in events {
-        if !crate::content_slots::registered_content_slots(event)?.is_empty()
-            && event.account_device_producer()?.is_some()
-        {
-            required.push(*event);
-        }
-    }
-    if sources.len() != required.len() || sources.len() > 2 {
-        return Err(WireError::Protocol(
-            "expected one custody source per encrypted Human Device original".into(),
-        ));
-    }
-    for (source, event) in sources.iter().zip(required) {
-        source.attestation.validate()?;
-        if source.attestation.event_ref != event.event_id {
-            return Err(WireError::Protocol(
-                "backup sources differ from original submission order".into(),
-            ));
-        }
-        let declared = &source.attestation;
-        let account = declared
-            .producer
-            .actor_id
-            .as_account_id()
-            .expect("validated Account producer");
-        let origin_resolution = resolutions
-            .get(source.service_resolution_index as usize)
-            .ok_or_else(|| WireError::Protocol("unknown backup service resolution".into()))?;
-        if !declared.matches_producer_proof(event)?
-            || declared.effective_scope != event.scope_ref
-            || &declared.producer.actor_id != event.executed_by.as_ref().unwrap_or(&event.actor_id)
-            || origin_resolution.service_id != account.station_id
-            || origin_resolution.service_kind != "station"
-        {
-            return Err(WireError::Protocol(
-                "backup-source candidate differs from original bytes".to_owned(),
-            ));
-        }
-    }
-    Ok(())
-}
-
-/// The original client carrier rejects source; only the owning Station emits this peer form.
 pub type PeerMlsCommitSubmission = arkret_wire::MlsCommitSubmission<ContentRecoverySource>;
 
 #[derive(Serialize)]

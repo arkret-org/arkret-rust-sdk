@@ -1,7 +1,7 @@
-//! Verification of membership grants and governor terminal receipts.
+//! Verification of membership grants.
 use arkret_canonical::Timestamp;
 use arkret_signatures::{PublicKeyMaterial, verify_ed25519_raw_transcript_signature};
-use arkret_wire::{EventAdmissionSubmission, MlsJoinClaimTerminalReceipt, WireError};
+use arkret_wire::{EventAdmissionSubmission, WireError};
 
 /// Verify the original Human author and the live, single-use grant.
 /// Before the join Commit exists the signed grant binds this submission.
@@ -55,42 +55,6 @@ pub fn verify_membership_grant_author(
         &PublicKeyMaterial::Ed25519Raw {
             bytes: author_key.to_vec(),
         },
-    )
-    .map_err(|e| WireError::Protocol(e.to_string()))
-}
-
-/// Verify a `G -> C` `MlsJoinClaimTerminalReceipt` signature against the
-/// current governor Station's resolved assertionMethod key.
-pub fn verify_mls_join_claim_terminal_receipt(
-    receipt: &MlsJoinClaimTerminalReceipt,
-    governor_history: &arkret_models_identity::AuthenticatedServiceResolution,
-) -> Result<(), WireError> {
-    receipt.validate_shape()?;
-    let document = crate::service_resolution_evidence::authenticated_service_document_at(
-        governor_history,
-        &receipt.governor_service_id,
-        receipt.created_at,
-    )
-    .map_err(|e| WireError::Protocol(e.to_string()))?;
-    crate::validate_verification_method_relationship(
-        &document,
-        &receipt.verification_method,
-        &document.id,
-        crate::DidVerificationRelationship::AssertionMethod,
-    )
-    .map_err(|e| WireError::Protocol(e.to_string()))?;
-    let verifying_key = crate::jws::resolve_ed25519_pubkey_from_document(
-        &document,
-        receipt.verification_method.as_str(),
-    )
-    .map_err(|e| WireError::Protocol(e.to_string()))?;
-    let key = PublicKeyMaterial::Ed25519Raw {
-        bytes: verifying_key.to_bytes().to_vec(),
-    };
-    verify_ed25519_raw_transcript_signature(
-        &receipt.signing_bytes()?,
-        receipt.signature.as_str(),
-        &key,
     )
     .map_err(|e| WireError::Protocol(e.to_string()))
 }

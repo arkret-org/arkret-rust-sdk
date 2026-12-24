@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/applet-managed-authority-registry.json
 // Input: registry/contract-registry.json
-// Entries: managed_device_operations=28
+// Entries: managed_device_operations=23
 
 use super::{CapabilityActionId, ServiceOperationId};
 
@@ -13,17 +13,11 @@ pub enum ManagedDeviceControl {
     OwnExactKeypackageDisposal,
     OwnScopeBoundKeypackageUpload,
     OwnExactDurableWelcomeReceiptConsume,
-    OwnExactDeviceAuthorizationOrNativeBackupCurrentMaterialRead,
-    NativeRootBackup,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ManagedDeviceScopeRule {
     AllActions(&'static [CapabilityActionId]),
-    AllActionsAndControl {
-        actions: &'static [CapabilityActionId],
-        control: ManagedDeviceControl,
-    },
     SubmittedBusinessActions,
     DeviceControl(ManagedDeviceControl),
 }
@@ -107,35 +101,6 @@ pub const fn applet_managed_device_scope_rule(
         }
         ServiceOperationId::SelfEventsCommandSubmitV1 => {
             ManagedDeviceScopeRule::SubmittedBusinessActions
-        }
-        ServiceOperationId::SelfRealmActorMaterialReadResolveV1 => {
-            ManagedDeviceScopeRule::DeviceControl(
-                ManagedDeviceControl::OwnExactDeviceAuthorizationOrNativeBackupCurrentMaterialRead,
-            )
-        }
-        ServiceOperationId::SelfKeysBackupResourceReplaceV1 => {
-            ManagedDeviceScopeRule::AllActionsAndControl {
-                actions: &[CapabilityActionId::SelfKeysBackupResourceReplaceV1],
-                control: ManagedDeviceControl::NativeRootBackup,
-            }
-        }
-        ServiceOperationId::SelfKeysBackupReadListV1 => {
-            ManagedDeviceScopeRule::AllActionsAndControl {
-                actions: &[CapabilityActionId::SelfKeysBackupReadListV1],
-                control: ManagedDeviceControl::NativeRootBackup,
-            }
-        }
-        ServiceOperationId::SelfKeysBackupUnlockChallengeCommandIssueV1 => {
-            ManagedDeviceScopeRule::AllActionsAndControl {
-                actions: &[CapabilityActionId::SelfKeysBackupUnlockChallengeCommandIssueV1],
-                control: ManagedDeviceControl::NativeRootBackup,
-            }
-        }
-        ServiceOperationId::SelfKeysBackupCommandUnlockV1 => {
-            ManagedDeviceScopeRule::AllActionsAndControl {
-                actions: &[CapabilityActionId::SelfKeysBackupCommandUnlockV1],
-                control: ManagedDeviceControl::NativeRootBackup,
-            }
         }
         ServiceOperationId::SelfKeysKeypackageDisposalReadResolveV1 => {
             ManagedDeviceScopeRule::DeviceControl(ManagedDeviceControl::OwnExactKeypackageDisposal)

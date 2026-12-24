@@ -79,7 +79,7 @@ where
 
 /// Registered envelope classes for an Account backup listing.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BackupKind {
     SecretStorage,
@@ -185,12 +185,6 @@ pub struct KeyBackup {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     pub retention: Option<KeyBackupRetention>,
     #[serde(
         default,
@@ -270,12 +264,6 @@ struct KeyBackupEnvelopeWire {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     plaintext_commitment: Option<Hash>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -372,12 +360,6 @@ pub struct KeyBackupUpload {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    authorization_binding: Option<crate::RealmActorBackupAuthorizationBinding>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     retention: Option<KeyBackupRetention>,
     #[serde(
         default,
@@ -437,7 +419,6 @@ impl KeyBackupUpload {
             supersedes_digest: self.supersedes_digest,
             source_commit_ref: self.source_commit_ref,
             recovery_policy_ref: self.recovery_policy_ref,
-            authorization_binding: self.authorization_binding,
             extra: self.extra,
         })
     }
@@ -473,7 +454,6 @@ impl KeyBackup {
             supersedes_digest: self.supersedes_digest.clone(),
             source_commit_ref: self.source_commit_ref.clone(),
             recovery_policy_ref: self.recovery_policy_ref.clone(),
-            authorization_binding: self.authorization_binding.clone(),
             extra: self.extra.clone(),
         }
     }
@@ -503,7 +483,6 @@ impl Serialize for KeyBackup {
             supersedes_digest: self.supersedes_digest.clone(),
             source_commit_ref: self.source_commit_ref.clone(),
             recovery_policy_ref: self.recovery_policy_ref.clone(),
-            authorization_binding: self.authorization_binding.clone(),
             extra: self.extra.clone(),
         }
         .serialize(serializer)
@@ -553,7 +532,6 @@ impl TryFrom<KeyBackupEnvelopeWire> for KeyBackup {
             supersedes_digest: wire.supersedes_digest,
             source_commit_ref: wire.source_commit_ref,
             recovery_policy_ref: wire.recovery_policy_ref,
-            authorization_binding: wire.authorization_binding,
             extra: wire.extra,
         };
         record.validate()?;
@@ -641,46 +619,9 @@ impl KeyBackupUpload {
             return protocol("series_sequence must be a safe integer");
         }
         self.signature_proof.validate()?;
-        let native = match &self.actor_id {
-            ActorId::Realm { realm_actor_id } => {
-                realm_actor_id.validate()?;
-                let binding = self.authorization_binding.as_ref().ok_or_else(|| {
-                    WireError::Protocol(
-                        "native backup requires its accepted public auth binding".into(),
-                    )
-                })?;
-                binding.validate()?;
-                if self.expires_at.is_some()
-                    || self.source_commit_ref.is_some()
-                    || self.recovery_policy_ref.is_some()
-                    || self.device_id.is_none()
-                    || self.signature_proof.device_authorize_event_id.is_none()
-                    || self.signature_proof.agent_authorization_event_ref.is_some()
-                    || self.signature_proof.signature_algorithm
-                        != KeyBackupSignatureAlgorithm::Ed25519
-                    || self.encryption.recipient_method
-                        != KeyBackupRecipientMethod::RealmActorRecovery
-                    || self.encryption.hpke_suite.as_deref()
-                        != Some(HPKE_SUITE_X25519_CHACHA20POLY1305_V1)
-                    || self.contents.len() != 1
-                    || self.contents[0].item_kind != SecretStorageItemKind::ContentEpochRoot
-                {
-                    return protocol(
-                        "native root backup cannot borrow expiry, Account, Agent or PCR authority",
-                    );
-                }
-                true
-            }
-            _ => {
-                if self.authorization_binding.is_some()
-                    || self.encryption.recipient_method
-                        == KeyBackupRecipientMethod::RealmActorRecovery
-                {
-                    return protocol("native backup authority is restricted to a Realm actor");
-                }
-                false
-            }
-        };
+        if self.actor_id.as_account_id().is_none() {
+            return protocol("backup requires an Account actor");
+        }
         if self
             .contents
             .iter()
@@ -688,7 +629,6 @@ impl KeyBackupUpload {
             && (self.contents.len() != 1
                 || self.actor_id.as_account_id().is_none()
                 || self.secret_storage_mixed.unwrap_or(false)
-                || native
                 || self.encryption.recipient_method != KeyBackupRecipientMethod::RecoveryPublicKey
                 || self.encryption.hpke_suite.as_deref()
                     != Some(HPKE_SUITE_X25519_CHACHA20POLY1305_V1)
@@ -700,7 +640,6 @@ impl KeyBackupUpload {
             && (!matches!(self.contents.as_slice(),[item] if item.is_sidecar_deposit_item())
                 || self.actor_id.as_account_id().is_none()
                 || self.secret_storage_mixed.unwrap_or(false)
-                || native
                 || (self.contents[0].item_kind == SecretStorageItemKind::ContentEpochRoot
                     && self.recovery_policy_ref.is_none())
                 || self.encryption.recipient_method != KeyBackupRecipientMethod::RecoveryPublicKey
@@ -736,9 +675,7 @@ impl KeyBackupUpload {
         if root_count > 0
             && (root_count != self.contents.len()
                 || self.secret_storage_mixed.unwrap_or(false)
-                || (!native
-                    && self.encryption.recipient_method
-                        != KeyBackupRecipientMethod::RecoveryPublicKey)
+                || self.encryption.recipient_method != KeyBackupRecipientMethod::RecoveryPublicKey
                 || self
                     .encryption
                     .hpke_suite
@@ -823,22 +760,6 @@ impl KeyBackup {
         Ok(())
     }
 
-    pub fn validate_native_recipient(
-        &self,
-        recipient: &crate::RealmActorContentBackupRecipient,
-    ) -> Result<()> {
-        self.validate()?;
-        recipient.validate()?;
-        if self.authorization_binding.is_none()
-            || self.encryption.recipient_key_ref.as_deref()
-                != Some(recipient.key_agreement_ref.as_str())
-            || self.encryption.hpke_suite.as_deref() != Some(HPKE_SUITE_X25519_CHACHA20POLY1305_V1)
-        {
-            return protocol("native backup differs from its accepted archive recipient");
-        }
-        Ok(())
-    }
-
     /// Bind a recovery-public-key envelope to an independently authenticated
     /// policy. The caller must establish that this is the accepted current
     /// policy in the same authority transaction as admission; this pure check
@@ -850,7 +771,7 @@ impl KeyBackup {
     ) -> Result<()> {
         self.validate()?;
         let mismatch = |message: &str| WireError::ProtocolCode {
-            code: arkret_wire::ErrorCode::RecoveryPolicyMismatch,
+            code: arkret_wire::ErrorCode::FailedPrecondition,
             message: message.to_owned(),
         };
         if self.encryption.recipient_method != KeyBackupRecipientMethod::RecoveryPublicKey {

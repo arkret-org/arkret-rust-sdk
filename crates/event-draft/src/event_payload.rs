@@ -2,9 +2,7 @@
 
 #[cfg(feature = "extension")]
 use arkret_models_applet::applet::{
-    AppletRegistrationPayload, RealmActorControlResetPayload, RealmActorControlUpdatePayload,
-    RealmActorCreatePayload, RealmActorDevicesResetPayload, RealmActorManagerChangePayload,
-    RealmActorRecoveryBeginPayload, RealmActorRecoverySetPayload, RealmActorStatusSetPayload,
+    AppletRegistrationPayload, RealmActorCreatePayload, RealmActorUpdatePayload, RealmActorStatusSetPayload,
 };
 #[cfg(feature = "extension")]
 use arkret_models_applet::applet_audit_payload::AppletBridgeErrorPayload;
@@ -30,7 +28,7 @@ use arkret_models_collaboration::object_lifecycle::{
 };
 #[cfg(feature = "extension")]
 use arkret_models_collaboration::objects::productivity::{
-    PinAddPayload, PinRemovePayload, PinReorderPayload, RsvpSetPayload, SearchPolicy,
+    PinAddPayload, PinRemovePayload, PinReorderPayload, RsvpSetPayload,
 };
 #[cfg(feature = "extension")]
 use arkret_models_collaboration::objects::read_receipts::ReadCursor;
@@ -52,15 +50,12 @@ use arkret_models_kernel::governance::membership_invite::{
     MembershipPayload,
 };
 use arkret_models_kernel::governance::operation_wire::PolicySetStatePayload;
-use arkret_models_kernel::governance::plaintext_visibility::PlaintextVisibleServicesPayload;
 use arkret_models_kernel::governance::realm_governance::{RealmAliasPayload, RealmLinkPayload};
 use arkret_models_kernel::governance::realm_invite_link::{
     RealmInviteLinkAcceptPayload, RealmInviteLinkCreatePayload, RealmInviteLinkRevokePayload,
 };
 use arkret_models_kernel::governance::realm_lifecycle::{
-    HistoryAccessPayload, ObjectLifecyclePayload, RealmArchivePayload,
-    RealmAssetPrivacyPolicyPayload, RealmDiscoveryPayload, RealmJoinRulePayload,
-    RealmSchemaPayload, RealmTombstonePayload,
+    ObjectLifecyclePayload, RealmLifecycleSetPayload, RealmTombstonePayload,
 };
 use arkret_wire::{Event, Result, WireError, event_spec};
 use serde::Serialize;
@@ -289,18 +284,7 @@ event_payload_accessors! {
         event_spec::RealmAlias => (as_realm_alias, RealmAliasPayload),
         event_spec::RealmOrganization => (as_realm_organization, RealmOrganizationPayload, RealmOrganizationPayload::validate),
         event_spec::RealmLink => (as_realm_link, RealmLinkPayload),
-        event_spec::RealmJoinRule => (as_realm_join_rule, RealmJoinRulePayload),
-        event_spec::RealmHistoryAccess => (as_realm_history_access, HistoryAccessPayload, HistoryAccessPayload::validate),
-        event_spec::RealmDiscovery => (as_realm_discovery, RealmDiscoveryPayload),
-        event_spec::RealmPolicyBundle => (as_realm_policy_bundle, RealmPolicyBundlePayload),
-        event_spec::RealmAssetPrivacyPolicy => (as_realm_asset_privacy_policy, RealmAssetPrivacyPolicyPayload),
-        event_spec::RealmPlaintextVisibleServices => (as_realm_plaintext_visible_services, PlaintextVisibleServicesPayload),
-        event_spec::RealmMediaService => (as_realm_media_service, RealmMediaServicePayload, RealmMediaServicePayload::validate),
-        event_spec::RealmSchema => (as_realm_schema, RealmSchemaPayload),
-        event_spec::RealmArchive => (as_realm_archive, RealmArchivePayload),
-        event_spec::RealmRestore => (as_realm_restore, RealmArchivePayload),
-        event_spec::RealmFreeze => (as_realm_freeze, RealmFreezePayload),
-        event_spec::RealmUnfreeze => (as_realm_unfreeze, RealmFreezePayload),
+        event_spec::RealmLifecycleSet => (as_realm_lifecycle_set, RealmLifecycleSetPayload),
         event_spec::RealmTombstone => (as_realm_tombstone, RealmTombstonePayload),
         event_spec::IdentityAccountabilityGrant => (as_identity_accountability_grant, AccountabilityGrantPayload),
         event_spec::MemberState => (as_member_state, MembershipPayload, MembershipPayload::validate),
@@ -344,14 +328,8 @@ event_payload_accessors! {
         event_spec::SchemaDefine => (as_schema_define, SchemaDefineStatePayload, SchemaDefineStatePayload::validate),
     }
     extension {
-        event_spec::RealmPreviewPolicy => (as_realm_preview_policy, PreviewPolicyPayload),
-        event_spec::RealmSearchPolicy => (as_realm_search_policy, SearchPolicy),
-        event_spec::RealmDefaultStrandSet => (as_realm_set_default_strand, RealmSetDefaultStrandPayload),
-        event_spec::ScopeReadReceiptPolicy => (as_scope_read_receipt_policy, ReadReceiptPolicyPayload, ReadReceiptPolicyPayload::validate),
-        event_spec::SidecarAudienceConfirm => (as_sidecar_audience_confirm, SidecarAudienceConfirmPayload, SidecarAudienceConfirmPayload::validate),
+        event_spec::RealmSettingsUpdate => (as_realm_settings_update, RealmSettingsUpdatePayload, RealmSettingsUpdatePayload::validate),
         event_spec::SidecarPermissionSet => (as_sidecar_permission_set, SidecarPermissionSetPayload, SidecarPermissionSetPayload::validate),
-        event_spec::SidecarEndpointConfirm => (as_sidecar_endpoint_confirm, SidecarEndpointConfirmPayload, SidecarEndpointConfirmPayload::validate),
-        event_spec::SidecarSoloBegin => (as_sidecar_solo_begin, SidecarSoloBeginPayload),
         event_spec::SidecarContextAttach => (as_sidecar_context_attach, SidecarContextAttachPayload, SidecarContextAttachPayload::validate),
         event_spec::SidecarExchangeControl => (as_sidecar_exchange_control, SidecarExchangeControlPayload, SidecarExchangeControlPayload::validate),
         event_spec::MessageCreate => (as_message_create, MessageCreatePayload, |payload: &MessageCreatePayload| payload.to_value().map(|_| ())),
@@ -410,13 +388,8 @@ event_payload_accessors! {
         event_spec::AppletBridgeError => (as_applet_bridge_error, AppletBridgeErrorPayload),
         event_spec::AppletRegistration => (as_applet_registration, AppletRegistrationPayload),
         event_spec::RealmActorCreate => (as_realm_actor_create, RealmActorCreatePayload, RealmActorCreatePayload::validate),
-        event_spec::RealmActorControlUpdate => (as_realm_actor_control_update, RealmActorControlUpdatePayload),
+        event_spec::RealmActorUpdate => (as_realm_actor_update, RealmActorUpdatePayload, RealmActorUpdatePayload::validate),
         event_spec::RealmActorStatusSet => (as_realm_actor_status_set, RealmActorStatusSetPayload),
-        event_spec::RealmActorDevicesReset => (as_realm_actor_devices_reset, RealmActorDevicesResetPayload),
-        event_spec::RealmActorManagerChange => (as_realm_actor_manager_change, RealmActorManagerChangePayload),
-        event_spec::RealmActorRecoveryBegin => (as_realm_actor_recovery_begin, RealmActorRecoveryBeginPayload),
-        event_spec::RealmActorControlReset => (as_realm_actor_control_reset, RealmActorControlResetPayload),
-        event_spec::RealmActorRecoverySet => (as_realm_actor_recovery_set, RealmActorRecoverySetPayload),
         event_spec::MimiRoomBinding => (as_mimi_room_binding, MimiRoomBindingPayload),
         event_spec::CallCreate => (as_call_create, CallCreatePayload),
         event_spec::CallState => (as_call_state, CallStatePayload, |payload: &CallStatePayload| payload.validate().map_err(|reason| WireError::Protocol(reason.into()))),
@@ -497,15 +470,9 @@ mod tests {
         });
         let tracks = EventKind::StrandTracksUpdate;
         validate_event_payload(&tracks, &payload).unwrap();
-        payload["audience_revision"] = json!("1");
-        assert!(validate_event_payload(&EventKind::StrandUpdate, &payload).is_err());
-        payload["participant_authority_digest"] = json!(arkret_canonical::sha256_digest(b"cut"));
+        payload["unknown_authority"] = json!("1");
         assert!(validate_event_payload(&tracks, &payload).is_err());
-        payload
-            .as_object_mut()
-            .unwrap()
-            .remove("participant_authority_digest");
-        payload.as_object_mut().unwrap().remove("audience_revision");
+        payload.as_object_mut().unwrap().remove("unknown_authority");
         payload["patch"] = json!({"tracks.synthesis.body": {"op":"set","value":"text"}});
         assert!(validate_event_payload(&tracks, &payload).is_err());
     }
@@ -767,7 +734,7 @@ mod tests {
                 .unwrap(),
         };
         event.payload = serde_json::from_value(json!({
-            "expected_state_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "expected_commit_id": "ak:stream_commit:AQTZUQWhSCmw_2KxNPC2Qc-ZVOfu1a07t3-z34n69CW6"
         }))
         .unwrap();
 

@@ -203,12 +203,12 @@ pub struct ParticipantBindingContext<'a> {
 /// Rebuild the normative `signing_input` for a participant binding:
 ///
 /// ```text
-/// "ak.media.participant_binding.v1" || 0x00 ||
+/// "ak.media.participant_binding.v1" || 0x0A ||
 /// canonical_json({ actor_id, call_id, endpoint, expires_at,
 ///                  focus_id, participant_id, scope_ref, media, issuer_kid })
 /// ```
 ///
-/// The first segment is the fixed ASCII label, then a single `0x00`, then the
+/// The first segment is the fixed ASCII label, then a single `0x0A`, then the
 /// canonical JSON of exactly the nine authoritative fields. Implementations
 /// MUST NOT introduce a private domain prefix or fold metadata into the input.
 ///
@@ -239,7 +239,7 @@ pub fn participant_binding_signing_input(
         .map_err(|reason| Error::Protocol(format!("participant_binding_invalid: {reason}")))?;
     let mut input = Vec::new();
     input.extend_from_slice(ParticipantBinding::SCHEMA.as_bytes());
-    input.push(0x00);
+    input.push(0x0A);
     input.extend_from_slice(&canonical_json_bytes(fields)?);
     Ok(input)
 }

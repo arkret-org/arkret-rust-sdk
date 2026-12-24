@@ -48,7 +48,10 @@ impl RegistrationDidEvidenceDraft {
             "verification_method": &self.control_proof.verification_method,
             "created_at": canonical::format_timestamp_canonical(self.control_proof.created_at),
         });
-        Ok(canonical::canonical_json_bytes(&value)?)
+        let mut bytes = crate::ProofContextId::REGISTRATION_DID_EVIDENCE_CONTROL_PROOF_V1.as_bytes().to_vec();
+        bytes.push(10);
+        bytes.extend(canonical::canonical_json_bytes(&value)?);
+        Ok(bytes)
     }
 
     /// Attach the registry's own original acceptance time. That instant and

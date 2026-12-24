@@ -123,7 +123,7 @@ fn freeze() -> Replay {
     let actor = ActorId::realm(
         RealmActorId::new(
             chain.bundle.realm_id.clone(),
-            DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap(),
+            arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
         )
         .unwrap(),
     );

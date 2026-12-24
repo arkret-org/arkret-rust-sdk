@@ -4,7 +4,6 @@ use super::*;
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ContactPrivateState {
-    pub local_glare_attestations: Vec<GlareConcurrencyAttestation>,
     pub observed_closure: Option<Box<ContactRoundClosure>>,
     pub initial_root_floor: Option<Hash>,
     pub observed_scope_update: Option<Box<ContactOperationEvidence>>,
@@ -579,7 +578,6 @@ impl ContactPrivateState {
             contact_round: basis.contact_round.clone(),
             request_receipts: basis.request_receipts.clone(),
             normal_response_receipt: basis.normal_response_receipt.clone(),
-            glare_concurrency_attestations: basis.glare_concurrency_attestations.clone(),
             current_proofs: proofs,
             initial_identity: initial.clone(),
             scope_grants: grants,
@@ -595,7 +593,6 @@ impl ContactPrivateState {
 pub fn peer_contact_control_result_digest(
     request_digest: &Hash,
     operation_kind: PeerContactControlKind,
-    attestation: Option<&GlareConcurrencyAttestation>,
     current_proof: Option<&ContactCurrentProof>,
     material: Option<&ContactCurrentMaterial>,
 ) -> arkret_wire::Result<Hash> {
@@ -604,17 +601,11 @@ pub fn peer_contact_control_result_digest(
         request_digest: &'a Hash,
         operation_kind: PeerContactControlKind,
         #[serde(skip_serializing_if = "Option::is_none")]
-        glare_concurrency_attestation: Option<&'a GlareConcurrencyAttestation>,
-        #[serde(skip_serializing_if = "Option::is_none")]
         current_proof: Option<&'a ContactCurrentProof>,
         #[serde(skip_serializing_if = "Option::is_none")]
         material: Option<&'a ContactCurrentMaterial>,
     }
-    if (operation_kind == PeerContactControlKind::CurrentRefresh
-        && (material.is_none() || attestation.is_some() || current_proof.is_some()))
-        || (operation_kind == PeerContactControlKind::GlareFinalize
-            && (attestation.is_none() || material.is_some()))
-    {
+    if material.is_none() || current_proof.is_some() {
         return Err(invalid(
             "control result branch contains inconsistent members",
         ));
@@ -624,7 +615,6 @@ pub fn peer_contact_control_result_digest(
         &ResultTranscript {
             request_digest,
             operation_kind,
-            glare_concurrency_attestation: attestation,
             current_proof,
             material,
         },
@@ -636,154 +626,4 @@ impl PeerContactControlReceipt {
     pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
         canonical_signing_bytes_without_signature(self, "ak.peer_contact.control_receipt.v1")
     }
-}
-
-#[derive(Serialize)]
-pub(super) struct GlareSlotObservation<'a> {
-    pub(super) trust_domain_id: &'a TrustDomainId,
-    #[serde(rename = "subject_actor_id")]
-    pub(super) subject_id: &'a ActorId,
-    #[serde(rename = "peer_actor_id")]
-    pub(super) peer_id: &'a ActorId,
-    pub(super) contact_round_id: &'a Hash,
-    #[serde(rename = "request_event_id")]
-    pub(super) request_event_ref: &'a EventId,
-    pub(super) revision: u64,
-    pub(super) request_receipt_digests: &'a [Hash; 2],
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub(super) observed_at: Timestamp,
-    pub(super) slot_state: &'static str,
-}
-
-#[derive(Serialize)]
-pub(super) struct UnsignedGlareConcurrencyAttestation {
-    pub(super) trust_domain_id: TrustDomainId,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) initial_contact_round_id: Option<Hash>,
-    pub(super) contact_round_id: Hash,
-    pub(super) revision: u64,
-    #[serde(rename = "request_event_id")]
-    pub(super) request_event_ref: EventId,
-    #[serde(rename = "subject_actor_id")]
-    pub(super) subject_id: ActorId,
-    pub(super) issuer_id: DidCoreId,
-    #[serde(rename = "peer_actor_id")]
-    pub(super) peer_id: ActorId,
-    pub(super) request_receipt_digests: [Hash; 2],
-    pub(super) unconsumed_slot_checkpoint: Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub(super) observed_at: Timestamp,
-}
-
-impl GlareConcurrencyAttestation {
-    pub fn slot_commitment(&self) -> arkret_wire::Result<Hash> {
-        glare_slot_commitment(
-            &self.trust_domain_id,
-            &self.subject_id,
-            &self.peer_id,
-            &self.contact_round_id,
-            &self.request_event_ref,
-            self.revision,
-            &self.request_receipt_digests,
-            self.observed_at,
-        )
-    }
-    pub fn validate_slot_commitment(&self) -> arkret_wire::Result<()> {
-        if self.revision == 0
-            || self.request_receipt_digests[0] == self.request_receipt_digests[1]
-            || self.slot_commitment()? != self.unconsumed_slot_checkpoint
-        {
-            return Err(invalid(
-                "glare source choice has an invalid bounded slot commitment",
-            ));
-        }
-        Ok(())
-    }
-    #[allow(clippy::too_many_arguments)]
-    pub fn sign_with(
-        trust_domain_id: TrustDomainId,
-        initial_contact_round_id: Option<Hash>,
-        contact_round_id: Hash,
-        revision: u64,
-        request_event_ref: EventId,
-        subject_id: ActorId,
-        issuer_id: DidCoreId,
-        peer_id: ActorId,
-        request_receipt_digests: [Hash; 2],
-        observed_at: Timestamp,
-        sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
-    ) -> arkret_wire::Result<Self> {
-        let unconsumed_slot_checkpoint = glare_slot_commitment(
-            &trust_domain_id,
-            &subject_id,
-            &peer_id,
-            &contact_round_id,
-            &request_event_ref,
-            revision,
-            &request_receipt_digests,
-            observed_at,
-        )?;
-        let unsigned = UnsignedGlareConcurrencyAttestation {
-            trust_domain_id,
-            initial_contact_round_id,
-            contact_round_id,
-            revision,
-            request_event_ref,
-            subject_id,
-            issuer_id,
-            peer_id,
-            request_receipt_digests,
-            unconsumed_slot_checkpoint,
-            observed_at,
-        };
-        let signature = sign(&contact_signature_bytes(
-            "ak.contact.glare_concurrency_attestation.v1",
-            &unsigned,
-        )?)?;
-        validate_contact_signature(&signature)?;
-        let result = Self {
-            trust_domain_id: unsigned.trust_domain_id,
-            initial_contact_round_id: unsigned.initial_contact_round_id,
-            contact_round_id: unsigned.contact_round_id,
-            revision: unsigned.revision,
-            request_event_ref: unsigned.request_event_ref,
-            subject_id: unsigned.subject_id,
-            issuer_id: unsigned.issuer_id,
-            peer_id: unsigned.peer_id,
-            request_receipt_digests: unsigned.request_receipt_digests,
-            unconsumed_slot_checkpoint: unsigned.unconsumed_slot_checkpoint,
-            observed_at: unsigned.observed_at,
-            signature,
-        };
-        result.validate_slot_commitment()?;
-        Ok(result)
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-pub(super) fn glare_slot_commitment(
-    trust_domain_id: &TrustDomainId,
-    subject_id: &ActorId,
-    peer_id: &ActorId,
-    contact_round_id: &Hash,
-    request_event_ref: &EventId,
-    revision: u64,
-    request_receipt_digests: &[Hash; 2],
-    observed_at: Timestamp,
-) -> arkret_wire::Result<Hash> {
-    Hash::new(arkret_canonical::domain_prefixed_canonical_sha256(
-        arkret_wire::DomainSeparationId::CONTACT_GLARE_UNCONSUMED_SLOT_V1,
-        &GlareSlotObservation {
-            trust_domain_id,
-            subject_id,
-            peer_id,
-            contact_round_id,
-            request_event_ref,
-            revision,
-            request_receipt_digests,
-            observed_at,
-            slot_state: "glare_selected",
-        },
-    )?)
-    .map_err(Into::into)
 }

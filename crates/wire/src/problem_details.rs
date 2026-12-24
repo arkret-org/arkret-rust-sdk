@@ -316,9 +316,22 @@ pub enum InviteLiveTargetOccupiedProblemError {
 }
 
 /// Canonical RFC 9457 Problem Details wire object.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RecoveryClass {
+    RetryExactBackoff,
+    RefreshAuthAndRetry,
+    ResyncStateAndRebase,
+    AwaitExternalGate,
+    IsolateScopeDegrade,
+    ReauthenticateOrRecover,
+    FailTerminalNoRetry,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self")]
 pub struct Problem {
+    pub recovery_class: RecoveryClass,
     #[serde(rename = "type")]
     pub problem_type: String,
     pub title: String,
@@ -359,6 +372,7 @@ impl salvo_oapi::ToSchema for Problem {
         let string = || Object::new().schema_type(BasicType::String);
         Object::new()
             .property("type", string())
+            .property("recovery_class", string()).required("recovery_class")
             .property("title", string())
             .property("status", Object::new().schema_type(BasicType::Integer))
             .property("detail", string())
@@ -512,7 +526,13 @@ impl Problem {
                 return Err(invalid());
             }
         }
-        if ["type", "title", "status", "detail", "instance"]
+        let selector = self.extensions.get("reason_code").and_then(Value::as_str)
+            .filter(|reason| crate::error_codes::problem_projection(reason).is_some()).unwrap_or(code);
+        let (base, _, class) = crate::error_codes::problem_projection(selector).ok_or_else(invalid)?;
+        if base.as_str() != code || class != self.recovery_class {
+            return Err(invalid());
+        }
+        if ["type", "title", "status", "detail", "instance", "recovery_class"]
             .iter()
             .any(|key| self.extensions.contains_key(*key))
         {
@@ -543,25 +563,24 @@ impl Problem {
     }
 
     fn from_members(code: String, status: u16, detail: String) -> Self {
-        let registered = crate::error_codes::ErrorCode::from_wire(&code);
-        let problem_type = registered.map_or_else(
-            || {
-                if code.starts_with("https://") || code.starts_with("http://") {
-                    code.clone()
-                } else {
-                    format!("{PROBLEM_TYPE_BASE}{code}")
+        let mut extensions = BTreeMap::new();
+        let (problem_type, title, recovery_class) = match crate::error_codes::problem_projection(&code) {
+            Some((base, _, class)) => {
+                if base.as_str() != code {
+                    extensions.insert("reason_code".to_owned(), Value::String(code));
                 }
-            },
-            |entry| entry.type_uri().to_owned(),
-        );
+                (base.type_uri().to_owned(), base.title().to_owned(), class)
+            }
+            None => (format!("{PROBLEM_TYPE_BASE}{code}"), problem_title(&code), RecoveryClass::FailTerminalNoRetry),
+        };
         Self {
             problem_type,
-            title: registered
-                .map_or_else(|| problem_title(&code), |entry| entry.title().to_owned()),
+            title,
+            recovery_class,
             status,
             detail,
             instance: None,
-            extensions: BTreeMap::new(),
+            extensions,
         }
     }
 
@@ -569,6 +588,15 @@ impl Problem {
         self.problem_type
             .strip_prefix(PROBLEM_TYPE_BASE)
             .unwrap_or_default()
+    }
+
+    /// A former domain code is usable only under its registered base error.
+    /// Additional operation-specific reasons never replace the base category.
+    pub fn diagnostic_code(&self) -> &str {
+        self.extensions.get("reason_code").and_then(Value::as_str)
+            .filter(|reason| crate::error_codes::problem_projection(reason)
+                .is_some_and(|(base, _, _)| base.as_str() == self.code()))
+            .unwrap_or_else(|| self.code())
     }
 
     /// Typed registry view of the wire code, so callers can `match` on
@@ -610,8 +638,7 @@ impl Problem {
     /// the compatibility envelope used before it was removed.
     pub fn from_code(code: impl Into<String>, detail: impl Into<String>) -> Self {
         let code = code.into();
-        let status = crate::error_codes::ErrorCode::from_wire(&code)
-            .map_or(500, crate::error_codes::ErrorCode::http_status);
+        let status = crate::error_codes::problem_projection(&code).map_or(500, |(_, status, _)| status);
         Self::new(code, status, detail)
     }
 
@@ -647,7 +674,7 @@ impl Problem {
         detail: impl Into<String>,
         details: AccountRevisionStaleProblemExtensions,
     ) -> Self {
-        Self::from_code(crate::error_codes::ErrorCode::REVISION_STALE, detail).with_extension(
+        Self::from_code(crate::ReasonCode::REVISION_STALE, detail).with_extension(
             "continuation_cursor",
             Value::String(details.continuation_cursor),
         )
@@ -659,7 +686,7 @@ impl Problem {
     pub fn account_revision_stale_details(
         &self,
     ) -> crate::Result<Option<AccountRevisionStaleProblemExtensions>> {
-        if self.error_code() != Some(crate::error_codes::ErrorCode::RevisionStale) {
+        if self.extensions.get("reason_code").and_then(Value::as_str) != Some(crate::ReasonCode::REVISION_STALE) {
             return Ok(None);
         }
         if self.status != 409 {
@@ -746,7 +773,7 @@ impl Problem {
         &self,
     ) -> StdResult<Option<SessionGrantReplayExpiredProblemExtensions>, SessionGrantReplayProblemError>
     {
-        if self.code() != crate::error_codes::ErrorCode::SESSION_GRANT_REPLAY_EXPIRED {
+        if self.extensions.get("reason_code").and_then(Value::as_str) != Some(crate::ReasonCode::SESSION_GRANT_REPLAY_EXPIRED) {
             return Ok(None);
         }
         self.decode_extensions()
@@ -762,7 +789,7 @@ impl Problem {
         Option<SessionGrantReplayTerminalProblemExtensions>,
         SessionGrantReplayProblemError,
     > {
-        if self.code() != crate::error_codes::ErrorCode::SESSION_GRANT_REPLAY_TERMINAL {
+        if self.extensions.get("reason_code").and_then(Value::as_str) != Some(crate::ReasonCode::SESSION_GRANT_REPLAY_TERMINAL) {
             return Ok(None);
         }
         self.decode_extensions()
@@ -779,6 +806,9 @@ impl Problem {
     fn decode_extensions<T: serde::de::DeserializeOwned>(&self) -> serde_json::Result<T> {
         let mut extensions = self.extensions.clone();
         extensions.remove("retry_after_ms");
+        if self.code() == "duplicate_conflict" {
+            extensions.remove("reason_code");
+        }
         serde_json::from_value(Value::Object(extensions.into_iter().collect()))
     }
 }

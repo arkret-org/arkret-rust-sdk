@@ -76,6 +76,9 @@ fn kat_case(name: &str, identity: &ArkretMlsIdentity) -> Result<Value, Box<dyn s
     let entry = identity.key_package_upload_entry(&record)?;
     let entry_bytes = canonical::canonical_json_bytes(&entry)?;
     let endpoint = match &record.endpoint {
+        MlsEndpointIdentity::RealmDevice { device_id, .. } => {
+            json!({"kind":"realm_device","device_id":device_id,"actor_id":record.actor_id})
+        }
         MlsEndpointIdentity::HumanDevice { device_id, .. } => json!({
             "kind": "human_device",
             "device_id": device_id,

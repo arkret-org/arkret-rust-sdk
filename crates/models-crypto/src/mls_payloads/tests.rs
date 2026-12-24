@@ -14,30 +14,26 @@ fn cbor_fixture() -> Value {
 }
 
 #[test]
-fn history_scope_validator_rejects_sidecar_without_rejecting_sidecar_mls() {
-    let binding = MlsGovernanceBindingPayload::sidecar(
+fn private_realm_accepts_the_standard_transition() {
+    let binding = MlsGovernanceBindingPayload::realm(
         RealmId::new("ak:realm:AZEvldDJcWI9IRHqP2BMibDDfc59Ax_LwrbsrQmeD6Ml").unwrap(),
         Some(event(1)),
         1,
         2,
-        0,
-        Hash::new(format!("sha256:{}", "ab".repeat(32))).unwrap(),
-    )
+        0)
     .unwrap();
     binding.validate().unwrap();
-    assert!(binding.validate_realm_scope().is_err());
+    binding.validate_realm_scope().unwrap();
 }
 
 #[test]
-fn sidecar_participant_digest_is_closed_and_bound_by_cbor() {
-    let binding = MlsGovernanceBindingPayload::sidecar(
+fn sidecar_binding_is_closed_and_bound_by_cbor() {
+    let binding = MlsGovernanceBindingPayload::realm(
         RealmId::new("ak:realm:AZEvldDJcWI9IRHqP2BMibDDfc59Ax_LwrbsrQmeD6Ml").unwrap(),
         None,
         0,
         0,
-        0,
-        Hash::new(format!("sha256:{}", "cd".repeat(32))).unwrap(),
-    )
+        0)
     .unwrap();
     let encoded = binding.to_deterministic_cbor().unwrap();
     assert_eq!(
@@ -48,19 +44,7 @@ fn sidecar_participant_digest_is_closed_and_bound_by_cbor() {
     trailing.push(0);
     assert!(MlsGovernanceBindingPayload::from_deterministic_cbor(&trailing).is_err());
 
-    let mut missing_digest = serde_json::to_value(&binding).unwrap();
-    missing_digest
-        .as_object_mut()
-        .unwrap()
-        .remove("participant_authority_digest");
-    assert!(
-        serde_json::from_value::<MlsGovernanceBindingPayload>(missing_digest)
-            .unwrap()
-            .validate_for_scope(binding.effective_scope(), true)
-            .is_err()
-    );
-
-    let mut realm = MlsGovernanceBindingPayload::realm(
+    let realm = MlsGovernanceBindingPayload::realm(
         RealmId::new("ak:realm:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-").unwrap(),
         None,
         0,
@@ -68,9 +52,7 @@ fn sidecar_participant_digest_is_closed_and_bound_by_cbor() {
         0,
     )
     .unwrap();
-    realm.participant_authority_digest = binding.participant_authority_digest.clone();
-    assert!(realm.validate_realm_scope().is_err());
-    realm.participant_authority_digest = None;
+    assert!(realm.validate_for_scope(binding.effective_scope()).is_err());
 
     for scope_binding in [binding, realm] {
         for forbidden in [Value::Null, serde_json::json!([event(1)])] {
@@ -104,14 +86,13 @@ fn sidecar_binding_encodes_members_in_schema_map_key_order() {
         encoded,
         hex::decode(sample["encoded_map_hex"].as_str().unwrap()).unwrap()
     );
-    assert_eq!(encoded[0], 0xa6);
+    assert_eq!(encoded[0], 0xa5);
     let order = [
         "next_epoch",
         "previous_epoch",
         "effective_scope",
         "key_access_revision",
         "base_group_state_event_id",
-        "participant_authority_digest",
     ];
     let positions = order
         .iter()
@@ -131,20 +112,9 @@ fn sidecar_binding_encodes_members_in_schema_map_key_order() {
 fn deterministic_cbor_matches_formal_acceptance_and_rejection_kats() {
     let case = cbor_fixture();
     let accepted = case["accepted"].as_array().unwrap();
-    let private_scope: ScopeRef = serde_json::from_value(
-        accepted
-            .iter()
-            .find(|v| v["name"] == "sidecar_scope_commit")
-            .unwrap()["binding"]["effective_scope"]
-            .clone(),
-    )
-    .unwrap();
     let decode = |bytes: &[u8]| -> Result<MlsGovernanceBindingPayload> {
         let binding = MlsGovernanceBindingPayload::from_deterministic_cbor(bytes)?;
-        binding.validate_for_scope(
-            binding.effective_scope(),
-            binding.effective_scope() == &private_scope,
-        )?;
+        binding.validate_for_scope(binding.effective_scope())?;
         Ok(binding)
     };
     for sample in accepted {
@@ -183,7 +153,7 @@ fn binding_members_reject_null_or_absent_spellings() {
         .unwrap()
         .remove("base_group_state_event_id");
     assert!(serde_json::from_value::<MlsGovernanceBindingPayload>(absent_base).is_err());
-    for member in ["participant_authority_digest", "authority_stream_head"] {
+    for member in ["extra", "authority_stream_head"] {
         let mut null_member = value.clone();
         null_member[member] = Value::Null;
         assert!(serde_json::from_value::<MlsGovernanceBindingPayload>(null_member).is_err());

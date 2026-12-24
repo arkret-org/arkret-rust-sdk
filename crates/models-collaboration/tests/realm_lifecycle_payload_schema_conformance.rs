@@ -1,8 +1,6 @@
 use std::fs;
 
-use arkret_models_kernel::governance::realm_lifecycle::{
-    RealmDiscoverability, RealmDiscoveryPayload, RealmJoinRulePayload, RealmJoinRuleValue,
-};
+use arkret_models_kernel::governance::realm_lifecycle::RealmLifecycleSetPayload;
 use arkret_schema_conformance::schema_registry_from_spec_artifacts;
 use serde_json::{Value, json};
 
@@ -29,34 +27,18 @@ fn schema_accepts(fragment: &str, value: &Value) -> bool {
 }
 
 #[test]
-fn realm_join_rule_and_discovery_have_only_formal_author_fields() {
-    let join = serde_json::to_value(RealmJoinRulePayload::new(RealmJoinRuleValue::Invite)).unwrap();
-    let discovery =
-        serde_json::to_value(RealmDiscoveryPayload::new(RealmDiscoverability::Secret)).unwrap();
-    assert_eq!(join, json!({"value": "invite"}));
-    assert_eq!(discovery, json!({"value": {"discoverability": "secret"}}));
-
-    for (fragment, valid) in [
-        ("realm_join_rule_payload", join),
-        ("realm_discovery_payload", discovery),
-    ] {
-        assert!(schema_accepts(fragment, &valid));
-        for retired_field in ["state", "reason"] {
-            let mut invalid = valid.clone();
-            invalid[retired_field] = json!("author supplied");
-            assert!(!schema_accepts(fragment, &invalid));
-            match fragment {
-                "realm_join_rule_payload" => {
-                    assert!(serde_json::from_value::<RealmJoinRulePayload>(invalid).is_err());
-                }
-                _ => {
-                    assert!(serde_json::from_value::<RealmDiscoveryPayload>(invalid).is_err());
-                }
-            }
-        }
+fn lifecycle_requires_complete_state_and_commit() {
+    let valid = json!({"expected_commit_id":null,"archived":false,"frozen":true});
+    assert!(schema_accepts("realm_lifecycle_set_payload", &valid));
+    let state: RealmLifecycleSetPayload = serde_json::from_value(valid.clone()).unwrap();
+    assert_eq!(serde_json::to_value(state).unwrap(), valid);
+    for key in ["expected_commit_id", "archived", "frozen"] {
+        let mut bad = valid.clone();
+        bad.as_object_mut().unwrap().remove(key);
+        assert!(!schema_accepts("realm_lifecycle_set_payload", &bad));
+        assert!(serde_json::from_value::<RealmLifecycleSetPayload>(bad).is_err());
     }
 }
-
 #[test]
 fn member_count_hysteresis_counts_match_the_exact_formal_boundaries() {
     use arkret_models_kernel::governance::realm_lifecycle::MemberCountHysteresis;
@@ -85,4 +67,68 @@ fn member_count_hysteresis_counts_match_the_exact_formal_boundaries() {
         ratio_basis_points: None,
     };
     assert!(serde_json::to_value(invalid).is_err());
+}
+
+#[test]
+fn settings_require_a_complete_authorized_replacement_at_the_locked_revision() {
+    use arkret_models_collaboration::events_payloads::RealmSettingsUpdatePayload;
+    let mut wire = json!({"expected_commit_id":null,"settings":{
+        "join_rule":"invite","discoverability":{"discoverability":"invite_only"},
+        "history_access":"since_join","schema_refs":["ak.schema.realm.v1"],"default_strand_id":null,
+        "preview_policy":{"preview_kind":"none","audiences":["invited"],"fields":["title"]},
+        "asset_privacy_policy":{"download_mode":"provider_proxy","direct_download_allowed":false,"client_digest_check_required":true},
+        "read_receipt_policy":{"disclosure":"disabled"},
+        "search_policy":{"enabled_profile_refs":[],"allowed_service_ids":[],"data_classes":[]},
+        "plaintext_visible_services":[],"media_service":null,"policy_components":{"policy_revision":1,"federation_policy":"closed"}
+    }});
+    assert!(schema_accepts("realm_settings_update_payload", &wire));
+    let initial: RealmSettingsUpdatePayload = serde_json::from_value(wire.clone()).unwrap();
+    initial.validate_transition(None, false, |_| true).unwrap();
+    let revision = arkret_wire::StreamCommitId::from_digest([11; 32]);
+    let current = Some((&revision, &initial.settings));
+    assert!(
+        initial
+            .validate_transition(current, false, |_| true)
+            .is_err()
+    );
+    wire["expected_commit_id"] = json!(revision);
+    wire["settings"]["join_rule"] = json!("public");
+    wire["settings"]["read_receipt_policy"]["disclosure"] = json!("optional");
+    let next: RealmSettingsUpdatePayload = serde_json::from_value(wire.clone()).unwrap();
+    assert!(next.validate_transition(current, true, |_| true).is_err());
+    assert!(
+        next.validate_transition(current, false, |name| name == "join_rule")
+            .is_err()
+    );
+    next.validate_transition(current, false, |_| true).unwrap();
+    for (field, value, reason) in [
+        (
+            "join_rule",
+            json!("restricted"),
+            "join_rule_policy_mismatch",
+        ),
+        (
+            "policy_components",
+            json!({"policy_revision":3,"federation_policy":"restricted"}),
+            "policy_revision_gap",
+        ),
+        (
+            "policy_components",
+            json!({"policy_revision":1,"federation_policy":"restricted"}),
+            "policy_revision_rollback",
+        ),
+    ] {
+        let mut invalid = wire.clone();
+        invalid["settings"][field] = value;
+        let update: RealmSettingsUpdatePayload = serde_json::from_value(invalid).unwrap();
+        let error = update
+            .validate_transition(current, false, |_| true)
+            .unwrap_err();
+        assert!(error.to_string().contains(reason), "{error}");
+    }
+    wire["settings"]
+        .as_object_mut()
+        .unwrap()
+        .remove("default_strand_id");
+    assert!(serde_json::from_value::<RealmSettingsUpdatePayload>(wire).is_err());
 }

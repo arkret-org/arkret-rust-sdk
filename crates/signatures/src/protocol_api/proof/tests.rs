@@ -1,5 +1,4 @@
 use arkret_canonical::base64url_decode;
-use arkret_wire::proof_kind;
 use serde_json::json;
 
 use super::*;
@@ -217,7 +216,6 @@ fn event_proof_verifier_requires_the_explicit_realm_digest_suite() {
     .unwrap();
     let signer = Ed25519DetachedJwsSigner::from_seed([23u8; 32], verification_method.as_str());
     let mut proof = build_proof_envelope(
-        proof_kind::DETACHED_JWS,
         verification_method,
         digest.clone(),
         None,
@@ -225,7 +223,6 @@ fn event_proof_verifier_requires_the_explicit_realm_digest_suite() {
         "",
     );
     let binding = proof.canonical_binding_bytes(&digest, &actor).unwrap();
-    proof.jws = None;
     proof.signature = Some(signer.sign_raw_base64url(&binding));
     let public_key = PublicKeyMaterial::Ed25519Raw {
         bytes: signer.verifying_key().to_bytes().to_vec(),
@@ -242,7 +239,6 @@ fn event_proof_verifier_requires_the_explicit_realm_digest_suite() {
     let jws = signer.sign_detached_jws(&binding);
     let envelope = |carrier: &str| {
         build_proof_envelope(
-            proof_kind::DETACHED_JWS,
             proof.verification_method.clone(),
             digest.clone(),
             None,
@@ -261,7 +257,7 @@ fn event_proof_verifier_requires_the_explicit_realm_digest_suite() {
     let mut invalid = proof.clone();
     invalid.signature = Some(jws.rsplit('.').next().unwrap().to_owned());
     assert!(verify_ed25519_event_binding(&invalid, &digest, &actor, &public_key).is_err());
-    invalid.jws = Some(jws);
+    invalid.signature = Some(jws);
     assert!(verify_ed25519_event_binding(&invalid, &digest, &actor, &public_key).is_err());
     invalid.signature = None;
     assert!(verify_ed25519_event_binding(&invalid, &digest, &actor, &public_key).is_err());

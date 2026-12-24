@@ -16,7 +16,7 @@ fn native_webvh_deactivation_contract_cases() {
             "deactivated" => {
                 assert_eq!(
                     error.error_code(),
-                    Some(arkret_wire::ErrorCode::DidRevoked),
+                    Some(arkret_wire::ErrorCode::NotFound),
                     "{name}"
                 );
                 let before: Timestamp =
@@ -59,7 +59,7 @@ fn native_webvh_deactivation_contract_cases() {
                         .insert_verified(&did, document(), response(entries), None)
                         .unwrap_err()
                         .error_code(),
-                    Some(arkret_wire::ErrorCode::DidRevoked),
+                    Some(arkret_wire::ErrorCode::NotFound),
                     "{name}"
                 );
                 assert!(
@@ -70,7 +70,7 @@ fn native_webvh_deactivation_contract_cases() {
                 );
                 assert_eq!(
                     resolver.resolve_did(&did).unwrap_err().error_code(),
-                    Some(arkret_wire::ErrorCode::DidRevoked),
+                    Some(arkret_wire::ErrorCode::NotFound),
                     "{name}"
                 );
                 assert_eq!(
@@ -84,7 +84,7 @@ fn native_webvh_deactivation_contract_cases() {
                         verify_did_webvh_v1_history_at(&did, entries, at, false)
                             .unwrap_err()
                             .error_code(),
-                        Some(arkret_wire::ErrorCode::DidRevoked),
+                        Some(arkret_wire::ErrorCode::NotFound),
                         "{name}: {boundary}"
                     );
                 }
@@ -92,7 +92,7 @@ fn native_webvh_deactivation_contract_cases() {
             "invalid_under_arkret_active_key_profile" => {
                 assert_ne!(
                     error.error_code(),
-                    Some(arkret_wire::ErrorCode::DidRevoked),
+                    Some(arkret_wire::ErrorCode::NotFound),
                     "{name}"
                 );
                 assert!(
@@ -105,7 +105,7 @@ fn native_webvh_deactivation_contract_cases() {
             "terminal_not_final" => {
                 assert_ne!(
                     error.error_code(),
-                    Some(arkret_wire::ErrorCode::DidRevoked),
+                    Some(arkret_wire::ErrorCode::NotFound),
                     "{name}"
                 );
                 assert!(

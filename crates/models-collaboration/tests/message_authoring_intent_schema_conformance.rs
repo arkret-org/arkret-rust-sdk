@@ -224,10 +224,6 @@ fn sealed_slots_reject_mixed_original_roots_and_reused_key_domain() {
             _ => value["content"]["encrypted_content"]["encryption_context"][field].clone(),
         };
         value["content"]["encrypted_metadata"]["encryption_context"][field] = replacement.clone();
-        if field == "root_ref" {
-            value["content"]["encrypted_metadata"]["encryption_context"]["protection"]["root_refs"] =
-                json!([replacement]);
-        }
         let intent: MessageAuthoringIntent = serde_json::from_value(value).unwrap();
         assert!(
             intent
@@ -305,11 +301,7 @@ fn ciphertext_does_not_prove_an_unbound_exchange_or_allow_plain_audience_fields(
     intent
         .validate_with_authenticated_metadata(&event, &producer, Some(&metadata))
         .unwrap();
-    let mut payload = intent.payload();
+    let payload = intent.payload();
     assert!(payload.metadata.is_none());
-    payload.audience_revision = Some(0);
-    assert!(payload.to_value().is_err());
-    payload.participant_authority_digest =
-        Some(arkret_wire::Hash::new(arkret_canonical::sha256_digest(b"audience")).unwrap());
-    assert!(payload.to_value().is_err());
+    assert!(payload.to_value().is_ok());
 }

@@ -26,7 +26,7 @@ pub fn verify_account_status_record(
     public_key: &PublicKeyMaterial,
 ) -> Result<()> {
     record.validate_shape()?;
-    crate::verify_ed25519_detached_jws_payload_proof(
+    crate::verify_ed25519_payload_proof(
         &record.proof,
         &record.canonical_proof_binding_bytes()?,
         public_key,
@@ -51,7 +51,7 @@ pub fn verify_account_status_receipt(
     public_key: &PublicKeyMaterial,
 ) -> Result<()> {
     receipt.validate_shape()?;
-    crate::verify_ed25519_detached_jws_payload_proof(
+    crate::verify_ed25519_payload_proof(
         &receipt.proof,
         &receipt.canonical_proof_binding_bytes()?,
         public_key,

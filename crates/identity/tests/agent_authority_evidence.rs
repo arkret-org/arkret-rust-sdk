@@ -455,7 +455,7 @@ fn cold_full_agent_proof_and_exact_compact_cache() {
         verify_forwarded_agent_producer(&event, &compact, &station.service_id, now, None)
             .unwrap_err()
             .error_code(),
-        Some(ErrorCode::DependencyMissing)
+        Some(ErrorCode::StreamResyncRequired)
     );
     verify_forwarded_agent_producer(
         &event,

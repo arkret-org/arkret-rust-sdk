@@ -46,6 +46,10 @@ pub fn decode_mls_basic_credential_identity(bytes: &[u8]) -> arkret_wire::Result
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum MlsEndpointIdentity {
+    RealmDevice {
+        realm_actor_id: arkret_wire::RealmActorId,
+        device_id: DeviceId,
+    },
     HumanDevice {
         principal_id: DidCoreId,
         device_id: DeviceId,
@@ -97,16 +101,24 @@ impl MlsEndpointIdentity {
         })
     }
 
-    pub fn principal_id(&self) -> &DidCoreId {
+    pub fn matches_actor(&self, actor: &ActorId) -> bool {
         match self {
-            Self::HumanDevice { principal_id, .. } => principal_id,
-            Self::AgentRuntime { agent_id, .. } => agent_id,
+            Self::HumanDevice { principal_id, .. } => actor
+                .as_account_id()
+                .is_some_and(|account| &account.principal_id == principal_id),
+            Self::AgentRuntime { agent_id, .. } => actor
+                .as_account_id()
+                .is_some_and(|account| &account.principal_id == agent_id),
+            Self::RealmDevice { realm_actor_id, .. } => {
+                actor.as_realm_actor_id() == Some(realm_actor_id)
+            }
         }
     }
 
     pub fn validate(&self) -> arkret_wire::Result<()> {
         match self {
             Self::HumanDevice { .. } => Ok(()),
+            Self::RealmDevice { realm_actor_id, .. } => realm_actor_id.validate(),
             Self::AgentRuntime {
                 agent_id,
                 verification_method,

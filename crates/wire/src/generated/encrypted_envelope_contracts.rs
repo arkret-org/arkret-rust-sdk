@@ -5,7 +5,6 @@
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/encrypted-envelope.schema.json
 // Input: schemas/event-payload.schema.json
-// Input: schemas/key-backup.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `content-encryption.schema.json#/$defs/root_context`.
@@ -69,17 +68,6 @@ pub struct ContentKdfContext {
     pub encryption_algorithm: ContentEncryptionAlgorithm,
     pub producer: ContentEndpoint,
     pub content_key_salt: String,
-}
-
-/// Counterpart: `content-encryption.schema.json#/$defs/protection`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ContentProtection {
-    pub root_refs: Vec<arkret_wire::Hash>,
-    pub blob_refs: Vec<arkret_wire::BlobRef>,
-    #[serde(rename = "backup_ids")]
-    pub backup_refs: Vec<arkret_wire::BackupId>,
 }
 
 /// Counterpart: `encrypted-envelope.schema.json`.

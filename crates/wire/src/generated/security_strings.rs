@@ -8,8 +8,8 @@
 // Input: registry/mls-ciphersuite-registry.json
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
-// Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=4,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=86, aead_profiles=2
+// Entries: proof_contexts=31, exporter_labels=10, digest_suites=3, signature_algorithms=1,
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=76, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -264,19 +264,17 @@ pub enum DomainSeparationId {
     ContactComparisonReaderV1,
     ContactContactCurrentProofV1,
     ContactContactLineageV1,
-    ContactGlareConcurrencyAttestationV1,
-    ContactGlareUnconsumedSlotV1,
     ContactIntroductionApproverV1,
     ContactIntroductionCandidateV1,
-    ContactNoOutgoingSlotV1,
     ContactNormalResponseAcceptanceReceiptV1,
     ContactRejectAcceptanceReceiptV1,
     ContactRequestAcceptanceReceiptV1,
+    ContactRoundV1,
     ControllerAccountGateV1,
     DeviceAuthorizeAcceptedDevicePossessionProofV1,
     DeviceAuthorizePossessionProofV1,
-    DeviceAuthorizeRealmActorPossessionProofV1,
     DeviceAuthorizeRecoveryPossessionProofV1,
+    DeviceRevokeApprovalV1,
     EndpointAuthAccountGenerationCertV1,
     EndpointAuthCapabilityCandidatePopV1,
     EndpointAuthEndpointCapabilityCertV1,
@@ -307,7 +305,6 @@ pub enum DomainSeparationId {
     MediaSfuAnswerV1,
     MlsRecipientDurableReceiptV1,
     MlsClaimFinalityV1,
-    MlsJoinClaimTerminalReceiptV1,
     MlsJoinKeypackageGrantV1,
     MlsLeafAllocationV1,
     MlsRosterAuthorityManifestV1,
@@ -316,21 +313,14 @@ pub enum DomainSeparationId {
     PeerContactMirrorReceiptV1,
     ProjectHeadFreshnessSignatureV1,
     RealmOrganizationStatementV1,
-    RealmActorContentBackupAdmissionSignatureV1,
-    RealmActorContentBackupConfirmationSignatureV1,
-    RealmActorContentBackupOfferSignatureV1,
-    RealmActorControlAcceptanceSignatureV1,
-    RealmActorCreationSignatureV1,
     RealmActorManagerAcceptanceSignatureV1,
     RealmActorMaterialSignatureV1,
-    RealmActorRecoveryAcceptanceSignatureV1,
     RealmAuthorityCurrentAssertionSignatureV1,
     RealmAuthorityHandoffNewAcceptanceSignatureV1,
     RealmAuthorityHandoffOldSignatureV1,
     RealmOwnerTransferAcceptanceSignatureV1,
     RealmSnapshotSignatureV1,
     RecoveryPolicyApprovalSignatureV1,
-    SecurityRotationAaApprovalV1,
     StreamCommitSignatureV1,
 }
 
@@ -354,19 +344,17 @@ impl DomainSeparationId {
         Self::ContactComparisonReaderV1,
         Self::ContactContactCurrentProofV1,
         Self::ContactContactLineageV1,
-        Self::ContactGlareConcurrencyAttestationV1,
-        Self::ContactGlareUnconsumedSlotV1,
         Self::ContactIntroductionApproverV1,
         Self::ContactIntroductionCandidateV1,
-        Self::ContactNoOutgoingSlotV1,
         Self::ContactNormalResponseAcceptanceReceiptV1,
         Self::ContactRejectAcceptanceReceiptV1,
         Self::ContactRequestAcceptanceReceiptV1,
+        Self::ContactRoundV1,
         Self::ControllerAccountGateV1,
         Self::DeviceAuthorizeAcceptedDevicePossessionProofV1,
         Self::DeviceAuthorizePossessionProofV1,
-        Self::DeviceAuthorizeRealmActorPossessionProofV1,
         Self::DeviceAuthorizeRecoveryPossessionProofV1,
+        Self::DeviceRevokeApprovalV1,
         Self::EndpointAuthAccountGenerationCertV1,
         Self::EndpointAuthCapabilityCandidatePopV1,
         Self::EndpointAuthEndpointCapabilityCertV1,
@@ -397,7 +385,6 @@ impl DomainSeparationId {
         Self::MediaSfuAnswerV1,
         Self::MlsRecipientDurableReceiptV1,
         Self::MlsClaimFinalityV1,
-        Self::MlsJoinClaimTerminalReceiptV1,
         Self::MlsJoinKeypackageGrantV1,
         Self::MlsLeafAllocationV1,
         Self::MlsRosterAuthorityManifestV1,
@@ -406,21 +393,14 @@ impl DomainSeparationId {
         Self::PeerContactMirrorReceiptV1,
         Self::ProjectHeadFreshnessSignatureV1,
         Self::RealmOrganizationStatementV1,
-        Self::RealmActorContentBackupAdmissionSignatureV1,
-        Self::RealmActorContentBackupConfirmationSignatureV1,
-        Self::RealmActorContentBackupOfferSignatureV1,
-        Self::RealmActorControlAcceptanceSignatureV1,
-        Self::RealmActorCreationSignatureV1,
         Self::RealmActorManagerAcceptanceSignatureV1,
         Self::RealmActorMaterialSignatureV1,
-        Self::RealmActorRecoveryAcceptanceSignatureV1,
         Self::RealmAuthorityCurrentAssertionSignatureV1,
         Self::RealmAuthorityHandoffNewAcceptanceSignatureV1,
         Self::RealmAuthorityHandoffOldSignatureV1,
         Self::RealmOwnerTransferAcceptanceSignatureV1,
         Self::RealmSnapshotSignatureV1,
         Self::RecoveryPolicyApprovalSignatureV1,
-        Self::SecurityRotationAaApprovalV1,
         Self::StreamCommitSignatureV1,
     ];
 
@@ -449,30 +429,25 @@ impl DomainSeparationId {
     pub const CONTACT_CONTACT_CURRENT_PROOF_V1: &'static str =
         "ak.contact.contact_current_proof.v1";
     pub const CONTACT_CONTACT_LINEAGE_V1: &'static str = "ak.contact.contact_lineage.v1";
-    pub const CONTACT_GLARE_CONCURRENCY_ATTESTATION_V1: &'static str =
-        "ak.contact.glare_concurrency_attestation.v1";
-    pub const CONTACT_GLARE_UNCONSUMED_SLOT_V1: &'static str =
-        "ak.contact.glare_unconsumed_slot.v1";
     pub const CONTACT_INTRODUCTION_APPROVER_V1: &'static str =
         "ak.contact.introduction.approver.v1";
     pub const CONTACT_INTRODUCTION_CANDIDATE_V1: &'static str =
         "ak.contact.introduction.candidate.v1";
-    pub const CONTACT_NO_OUTGOING_SLOT_V1: &'static str = "ak.contact.no_outgoing_slot.v1";
     pub const CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1: &'static str =
         "ak.contact.normal_response_acceptance_receipt.v1";
     pub const CONTACT_REJECT_ACCEPTANCE_RECEIPT_V1: &'static str =
         "ak.contact.reject_acceptance_receipt.v1";
     pub const CONTACT_REQUEST_ACCEPTANCE_RECEIPT_V1: &'static str =
         "ak.contact.request_acceptance_receipt.v1";
+    pub const CONTACT_ROUND_V1: &'static str = "ak.contact.round.v1";
     pub const CONTROLLER_ACCOUNT_GATE_V1: &'static str = "ak.controller_account_gate.v1";
     pub const DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1: &'static str =
         "ak.device_authorize_accepted_device_possession_proof.v1";
     pub const DEVICE_AUTHORIZE_POSSESSION_PROOF_V1: &'static str =
         "ak.device_authorize_possession_proof.v1";
-    pub const DEVICE_AUTHORIZE_REALM_ACTOR_POSSESSION_PROOF_V1: &'static str =
-        "ak.device_authorize_realm_actor_possession_proof.v1";
     pub const DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1: &'static str =
         "ak.device_authorize_recovery_possession_proof.v1";
+    pub const DEVICE_REVOKE_APPROVAL_V1: &'static str = "ak.device_revoke_approval.v1";
     pub const ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1: &'static str =
         "ak.endpoint_auth.account_generation_cert.v1";
     pub const ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1: &'static str =
@@ -522,8 +497,6 @@ impl DomainSeparationId {
     pub const MLS_RECIPIENT_DURABLE_RECEIPT_V1: &'static str =
         "ak.mls.recipient_durable_receipt.v1";
     pub const MLS_CLAIM_FINALITY_V1: &'static str = "ak.mls_claim_finality.v1";
-    pub const MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1: &'static str =
-        "ak.mls_join_claim_terminal_receipt.v1";
     pub const MLS_JOIN_KEYPACKAGE_GRANT_V1: &'static str = "ak.mls_join_keypackage_grant.v1";
     pub const MLS_LEAF_ALLOCATION_V1: &'static str = "ak.mls_leaf_allocation.v1";
     pub const MLS_ROSTER_AUTHORITY_MANIFEST_V1: &'static str =
@@ -535,22 +508,10 @@ impl DomainSeparationId {
     pub const PROJECT_HEAD_FRESHNESS_SIGNATURE_V1: &'static str =
         "ak.project_head_freshness_signature.v1";
     pub const REALM_ORGANIZATION_STATEMENT_V1: &'static str = "ak.realm.organization.statement.v1";
-    pub const REALM_ACTOR_CONTENT_BACKUP_ADMISSION_SIGNATURE_V1: &'static str =
-        "ak.realm_actor_content_backup_admission_signature.v1";
-    pub const REALM_ACTOR_CONTENT_BACKUP_CONFIRMATION_SIGNATURE_V1: &'static str =
-        "ak.realm_actor_content_backup_confirmation_signature.v1";
-    pub const REALM_ACTOR_CONTENT_BACKUP_OFFER_SIGNATURE_V1: &'static str =
-        "ak.realm_actor_content_backup_offer_signature.v1";
-    pub const REALM_ACTOR_CONTROL_ACCEPTANCE_SIGNATURE_V1: &'static str =
-        "ak.realm_actor_control_acceptance_signature.v1";
-    pub const REALM_ACTOR_CREATION_SIGNATURE_V1: &'static str =
-        "ak.realm_actor_creation_signature.v1";
     pub const REALM_ACTOR_MANAGER_ACCEPTANCE_SIGNATURE_V1: &'static str =
         "ak.realm_actor_manager_acceptance_signature.v1";
     pub const REALM_ACTOR_MATERIAL_SIGNATURE_V1: &'static str =
         "ak.realm_actor_material_signature.v1";
-    pub const REALM_ACTOR_RECOVERY_ACCEPTANCE_SIGNATURE_V1: &'static str =
-        "ak.realm_actor_recovery_acceptance_signature.v1";
     pub const REALM_AUTHORITY_CURRENT_ASSERTION_SIGNATURE_V1: &'static str =
         "ak.realm_authority_current_assertion_signature.v1";
     pub const REALM_AUTHORITY_HANDOFF_NEW_ACCEPTANCE_SIGNATURE_V1: &'static str =
@@ -562,8 +523,6 @@ impl DomainSeparationId {
     pub const REALM_SNAPSHOT_SIGNATURE_V1: &'static str = "ak.realm_snapshot_signature.v1";
     pub const RECOVERY_POLICY_APPROVAL_SIGNATURE_V1: &'static str =
         "ak.recovery_policy_approval.signature.v1";
-    pub const SECURITY_ROTATION_AA_APPROVAL_V1: &'static str =
-        "ak.security_rotation_aa_approval.v1";
     pub const STREAM_COMMIT_SIGNATURE_V1: &'static str = "ak.stream_commit_signature.v1";
 
     pub const fn as_str(self) -> &'static str {
@@ -592,29 +551,23 @@ impl DomainSeparationId {
             Self::ContactComparisonReaderV1 => Self::CONTACT_COMPARISON_READER_V1,
             Self::ContactContactCurrentProofV1 => Self::CONTACT_CONTACT_CURRENT_PROOF_V1,
             Self::ContactContactLineageV1 => Self::CONTACT_CONTACT_LINEAGE_V1,
-            Self::ContactGlareConcurrencyAttestationV1 => {
-                Self::CONTACT_GLARE_CONCURRENCY_ATTESTATION_V1
-            }
-            Self::ContactGlareUnconsumedSlotV1 => Self::CONTACT_GLARE_UNCONSUMED_SLOT_V1,
             Self::ContactIntroductionApproverV1 => Self::CONTACT_INTRODUCTION_APPROVER_V1,
             Self::ContactIntroductionCandidateV1 => Self::CONTACT_INTRODUCTION_CANDIDATE_V1,
-            Self::ContactNoOutgoingSlotV1 => Self::CONTACT_NO_OUTGOING_SLOT_V1,
             Self::ContactNormalResponseAcceptanceReceiptV1 => {
                 Self::CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1
             }
             Self::ContactRejectAcceptanceReceiptV1 => Self::CONTACT_REJECT_ACCEPTANCE_RECEIPT_V1,
             Self::ContactRequestAcceptanceReceiptV1 => Self::CONTACT_REQUEST_ACCEPTANCE_RECEIPT_V1,
+            Self::ContactRoundV1 => Self::CONTACT_ROUND_V1,
             Self::ControllerAccountGateV1 => Self::CONTROLLER_ACCOUNT_GATE_V1,
             Self::DeviceAuthorizeAcceptedDevicePossessionProofV1 => {
                 Self::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1
             }
             Self::DeviceAuthorizePossessionProofV1 => Self::DEVICE_AUTHORIZE_POSSESSION_PROOF_V1,
-            Self::DeviceAuthorizeRealmActorPossessionProofV1 => {
-                Self::DEVICE_AUTHORIZE_REALM_ACTOR_POSSESSION_PROOF_V1
-            }
             Self::DeviceAuthorizeRecoveryPossessionProofV1 => {
                 Self::DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1
             }
+            Self::DeviceRevokeApprovalV1 => Self::DEVICE_REVOKE_APPROVAL_V1,
             Self::EndpointAuthAccountGenerationCertV1 => {
                 Self::ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1
             }
@@ -661,7 +614,6 @@ impl DomainSeparationId {
             Self::MediaSfuAnswerV1 => Self::MEDIA_SFU_ANSWER_V1,
             Self::MlsRecipientDurableReceiptV1 => Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1,
             Self::MlsClaimFinalityV1 => Self::MLS_CLAIM_FINALITY_V1,
-            Self::MlsJoinClaimTerminalReceiptV1 => Self::MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1,
             Self::MlsJoinKeypackageGrantV1 => Self::MLS_JOIN_KEYPACKAGE_GRANT_V1,
             Self::MlsLeafAllocationV1 => Self::MLS_LEAF_ALLOCATION_V1,
             Self::MlsRosterAuthorityManifestV1 => Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1,
@@ -670,26 +622,10 @@ impl DomainSeparationId {
             Self::PeerContactMirrorReceiptV1 => Self::PEER_CONTACT_MIRROR_RECEIPT_V1,
             Self::ProjectHeadFreshnessSignatureV1 => Self::PROJECT_HEAD_FRESHNESS_SIGNATURE_V1,
             Self::RealmOrganizationStatementV1 => Self::REALM_ORGANIZATION_STATEMENT_V1,
-            Self::RealmActorContentBackupAdmissionSignatureV1 => {
-                Self::REALM_ACTOR_CONTENT_BACKUP_ADMISSION_SIGNATURE_V1
-            }
-            Self::RealmActorContentBackupConfirmationSignatureV1 => {
-                Self::REALM_ACTOR_CONTENT_BACKUP_CONFIRMATION_SIGNATURE_V1
-            }
-            Self::RealmActorContentBackupOfferSignatureV1 => {
-                Self::REALM_ACTOR_CONTENT_BACKUP_OFFER_SIGNATURE_V1
-            }
-            Self::RealmActorControlAcceptanceSignatureV1 => {
-                Self::REALM_ACTOR_CONTROL_ACCEPTANCE_SIGNATURE_V1
-            }
-            Self::RealmActorCreationSignatureV1 => Self::REALM_ACTOR_CREATION_SIGNATURE_V1,
             Self::RealmActorManagerAcceptanceSignatureV1 => {
                 Self::REALM_ACTOR_MANAGER_ACCEPTANCE_SIGNATURE_V1
             }
             Self::RealmActorMaterialSignatureV1 => Self::REALM_ACTOR_MATERIAL_SIGNATURE_V1,
-            Self::RealmActorRecoveryAcceptanceSignatureV1 => {
-                Self::REALM_ACTOR_RECOVERY_ACCEPTANCE_SIGNATURE_V1
-            }
             Self::RealmAuthorityCurrentAssertionSignatureV1 => {
                 Self::REALM_AUTHORITY_CURRENT_ASSERTION_SIGNATURE_V1
             }
@@ -704,7 +640,6 @@ impl DomainSeparationId {
             }
             Self::RealmSnapshotSignatureV1 => Self::REALM_SNAPSHOT_SIGNATURE_V1,
             Self::RecoveryPolicyApprovalSignatureV1 => Self::RECOVERY_POLICY_APPROVAL_SIGNATURE_V1,
-            Self::SecurityRotationAaApprovalV1 => Self::SECURITY_ROTATION_AA_APPROVAL_V1,
             Self::StreamCommitSignatureV1 => Self::STREAM_COMMIT_SIGNATURE_V1,
         }
     }
@@ -739,13 +674,8 @@ impl DomainSeparationId {
             Self::CONTACT_COMPARISON_READER_V1 => Some(Self::ContactComparisonReaderV1),
             Self::CONTACT_CONTACT_CURRENT_PROOF_V1 => Some(Self::ContactContactCurrentProofV1),
             Self::CONTACT_CONTACT_LINEAGE_V1 => Some(Self::ContactContactLineageV1),
-            Self::CONTACT_GLARE_CONCURRENCY_ATTESTATION_V1 => {
-                Some(Self::ContactGlareConcurrencyAttestationV1)
-            }
-            Self::CONTACT_GLARE_UNCONSUMED_SLOT_V1 => Some(Self::ContactGlareUnconsumedSlotV1),
             Self::CONTACT_INTRODUCTION_APPROVER_V1 => Some(Self::ContactIntroductionApproverV1),
             Self::CONTACT_INTRODUCTION_CANDIDATE_V1 => Some(Self::ContactIntroductionCandidateV1),
-            Self::CONTACT_NO_OUTGOING_SLOT_V1 => Some(Self::ContactNoOutgoingSlotV1),
             Self::CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1 => {
                 Some(Self::ContactNormalResponseAcceptanceReceiptV1)
             }
@@ -755,6 +685,7 @@ impl DomainSeparationId {
             Self::CONTACT_REQUEST_ACCEPTANCE_RECEIPT_V1 => {
                 Some(Self::ContactRequestAcceptanceReceiptV1)
             }
+            Self::CONTACT_ROUND_V1 => Some(Self::ContactRoundV1),
             Self::CONTROLLER_ACCOUNT_GATE_V1 => Some(Self::ControllerAccountGateV1),
             Self::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1 => {
                 Some(Self::DeviceAuthorizeAcceptedDevicePossessionProofV1)
@@ -762,12 +693,10 @@ impl DomainSeparationId {
             Self::DEVICE_AUTHORIZE_POSSESSION_PROOF_V1 => {
                 Some(Self::DeviceAuthorizePossessionProofV1)
             }
-            Self::DEVICE_AUTHORIZE_REALM_ACTOR_POSSESSION_PROOF_V1 => {
-                Some(Self::DeviceAuthorizeRealmActorPossessionProofV1)
-            }
             Self::DEVICE_AUTHORIZE_RECOVERY_POSSESSION_PROOF_V1 => {
                 Some(Self::DeviceAuthorizeRecoveryPossessionProofV1)
             }
+            Self::DEVICE_REVOKE_APPROVAL_V1 => Some(Self::DeviceRevokeApprovalV1),
             Self::ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1 => {
                 Some(Self::EndpointAuthAccountGenerationCertV1)
             }
@@ -826,7 +755,6 @@ impl DomainSeparationId {
             Self::MEDIA_SFU_ANSWER_V1 => Some(Self::MediaSfuAnswerV1),
             Self::MLS_RECIPIENT_DURABLE_RECEIPT_V1 => Some(Self::MlsRecipientDurableReceiptV1),
             Self::MLS_CLAIM_FINALITY_V1 => Some(Self::MlsClaimFinalityV1),
-            Self::MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1 => Some(Self::MlsJoinClaimTerminalReceiptV1),
             Self::MLS_JOIN_KEYPACKAGE_GRANT_V1 => Some(Self::MlsJoinKeypackageGrantV1),
             Self::MLS_LEAF_ALLOCATION_V1 => Some(Self::MlsLeafAllocationV1),
             Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1 => Some(Self::MlsRosterAuthorityManifestV1),
@@ -837,26 +765,10 @@ impl DomainSeparationId {
                 Some(Self::ProjectHeadFreshnessSignatureV1)
             }
             Self::REALM_ORGANIZATION_STATEMENT_V1 => Some(Self::RealmOrganizationStatementV1),
-            Self::REALM_ACTOR_CONTENT_BACKUP_ADMISSION_SIGNATURE_V1 => {
-                Some(Self::RealmActorContentBackupAdmissionSignatureV1)
-            }
-            Self::REALM_ACTOR_CONTENT_BACKUP_CONFIRMATION_SIGNATURE_V1 => {
-                Some(Self::RealmActorContentBackupConfirmationSignatureV1)
-            }
-            Self::REALM_ACTOR_CONTENT_BACKUP_OFFER_SIGNATURE_V1 => {
-                Some(Self::RealmActorContentBackupOfferSignatureV1)
-            }
-            Self::REALM_ACTOR_CONTROL_ACCEPTANCE_SIGNATURE_V1 => {
-                Some(Self::RealmActorControlAcceptanceSignatureV1)
-            }
-            Self::REALM_ACTOR_CREATION_SIGNATURE_V1 => Some(Self::RealmActorCreationSignatureV1),
             Self::REALM_ACTOR_MANAGER_ACCEPTANCE_SIGNATURE_V1 => {
                 Some(Self::RealmActorManagerAcceptanceSignatureV1)
             }
             Self::REALM_ACTOR_MATERIAL_SIGNATURE_V1 => Some(Self::RealmActorMaterialSignatureV1),
-            Self::REALM_ACTOR_RECOVERY_ACCEPTANCE_SIGNATURE_V1 => {
-                Some(Self::RealmActorRecoveryAcceptanceSignatureV1)
-            }
             Self::REALM_AUTHORITY_CURRENT_ASSERTION_SIGNATURE_V1 => {
                 Some(Self::RealmAuthorityCurrentAssertionSignatureV1)
             }
@@ -873,7 +785,6 @@ impl DomainSeparationId {
             Self::RECOVERY_POLICY_APPROVAL_SIGNATURE_V1 => {
                 Some(Self::RecoveryPolicyApprovalSignatureV1)
             }
-            Self::SECURITY_ROTATION_AA_APPROVAL_V1 => Some(Self::SecurityRotationAaApprovalV1),
             Self::STREAM_COMMIT_SIGNATURE_V1 => Some(Self::StreamCommitSignatureV1),
             _ => None,
         }
@@ -957,49 +868,34 @@ impl HpkeSuiteId {
 #[repr(usize)]
 pub enum HpkeSurfaceId {
     FileTransferKeyEnvelope,
-    KeyBackupRealmActorRecovery,
     KeyBackupRecoveryPublicKey,
     MlsHistoryGrant,
-    RealmActorContentBackupSealedHandover,
 }
 
 impl HpkeSurfaceId {
     pub const ALL: &'static [Self] = &[
         Self::FileTransferKeyEnvelope,
-        Self::KeyBackupRealmActorRecovery,
         Self::KeyBackupRecoveryPublicKey,
         Self::MlsHistoryGrant,
-        Self::RealmActorContentBackupSealedHandover,
     ];
 
     pub const FILE_TRANSFER_KEY_ENVELOPE: &'static str = "file_transfer_key_envelope";
-    pub const KEY_BACKUP_REALM_ACTOR_RECOVERY: &'static str = "key_backup_realm_actor_recovery";
     pub const KEY_BACKUP_RECOVERY_PUBLIC_KEY: &'static str = "key_backup_recovery_public_key";
     pub const MLS_HISTORY_GRANT: &'static str = "mls_history_grant";
-    pub const REALM_ACTOR_CONTENT_BACKUP_SEALED_HANDOVER: &'static str =
-        "realm_actor_content_backup_sealed_handover";
 
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::FileTransferKeyEnvelope => Self::FILE_TRANSFER_KEY_ENVELOPE,
-            Self::KeyBackupRealmActorRecovery => Self::KEY_BACKUP_REALM_ACTOR_RECOVERY,
             Self::KeyBackupRecoveryPublicKey => Self::KEY_BACKUP_RECOVERY_PUBLIC_KEY,
             Self::MlsHistoryGrant => Self::MLS_HISTORY_GRANT,
-            Self::RealmActorContentBackupSealedHandover => {
-                Self::REALM_ACTOR_CONTENT_BACKUP_SEALED_HANDOVER
-            }
         }
     }
 
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
             Self::FILE_TRANSFER_KEY_ENVELOPE => Some(Self::FileTransferKeyEnvelope),
-            Self::KEY_BACKUP_REALM_ACTOR_RECOVERY => Some(Self::KeyBackupRealmActorRecovery),
             Self::KEY_BACKUP_RECOVERY_PUBLIC_KEY => Some(Self::KeyBackupRecoveryPublicKey),
             Self::MLS_HISTORY_GRANT => Some(Self::MlsHistoryGrant),
-            Self::REALM_ACTOR_CONTENT_BACKUP_SEALED_HANDOVER => {
-                Some(Self::RealmActorContentBackupSealedHandover)
-            }
             _ => None,
         }
     }
@@ -1033,18 +929,6 @@ pub const HPKE_SURFACES: &[HpkeSurfaceDescriptor] = &[
         vector_id: "ak.vector.hpke.x25519_chacha20poly1305_base.v1",
     },
     HpkeSurfaceDescriptor {
-        id: HpkeSurfaceId::KeyBackupRealmActorRecovery,
-        schema_ref: "schemas/key-backup.schema.json",
-        selector_field: Some("encryption.hpke_suite"),
-        selector_required: true,
-        default_hpke_suite: HpkeSuiteId::X25519AeadChacha20poly1305V1,
-        allowed_hpke_suites: &[HpkeSuiteId::X25519AeadChacha20poly1305V1],
-        hpke_info: "RFC8785_JCS({backup_id,series_id,series_sequence,actor_id,backup_kind,backup_version,created_at})",
-        hpke_aad: "RFC8785_JCS(base) per key-management.md section 7.2 including complete authorization_binding",
-        info_equals_aad: false,
-        vector_id: "ak.vector.realm_actor.content_backup.v1",
-    },
-    HpkeSurfaceDescriptor {
         id: HpkeSurfaceId::KeyBackupRecoveryPublicKey,
         schema_ref: "schemas/key-backup.schema.json",
         selector_field: Some("encryption.hpke_suite"),
@@ -1070,18 +954,6 @@ pub const HPKE_SURFACES: &[HpkeSurfaceDescriptor] = &[
         hpke_aad: "RFC8785_JCS({recipient,recipient_hpke_key_base64url,recipient_key_event_id,history_cut,expires_at,selector})",
         info_equals_aad: true,
         vector_id: "ak.vector.crypto.content_history.v1",
-    },
-    HpkeSurfaceDescriptor {
-        id: HpkeSurfaceId::RealmActorContentBackupSealedHandover,
-        schema_ref: "schemas/keys-operations.schema.json#/$defs/realm_actor_content_backup_sealed_handover",
-        selector_field: Some("hpke_suite"),
-        selector_required: true,
-        default_hpke_suite: HpkeSuiteId::X25519AeadChacha20poly1305V1,
-        allowed_hpke_suites: &[HpkeSuiteId::X25519AeadChacha20poly1305V1],
-        hpke_info: "UTF8(\"ak.realm_actor_content_backup_handover.v1\\n\") || RFC8785_JCS({realm_actor_id,manager_ref,new_service_id,offer_digest,inventory_digest})",
-        hpke_aad: "RFC8785_JCS(complete signed offer)",
-        info_equals_aad: false,
-        vector_id: "ak.vector.realm_actor.content_backup.v1",
     },
 ];
 
@@ -1346,7 +1218,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         object_family: "handle_claim",
         consumer_operation: None,
         binding_fields: &[
-            "kind",
             "verification_method",
             "payload_digest",
             "created_at",
@@ -1362,7 +1233,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         object_family: "handle_claim_revocation",
         consumer_operation: None,
         binding_fields: &[
-            "kind",
             "verification_method",
             "payload_digest",
             "created_at",
@@ -1378,7 +1248,6 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         object_family: "handle_claim_status",
         consumer_operation: None,
         binding_fields: &[
-            "kind",
             "verification_method",
             "payload_digest",
             "created_at",
@@ -1877,32 +1746,12 @@ pub const DIGEST_SUITES: &[AlgorithmSuiteDescriptor] = &[
     },
 ];
 
-pub const SIGNATURE_ALGORITHMS: &[AlgorithmSuiteDescriptor] = &[
-    AlgorithmSuiteDescriptor {
-        canonical_id: "ECDSA-P256-SHA256",
-        status: "active",
-        role: "v1_optional_interop",
-        profile_gate: Some("ak.profile.signature.ecdsa_p256.v1"),
-    },
-    AlgorithmSuiteDescriptor {
-        canonical_id: "Ed25519",
-        status: "active",
-        role: "v1_default_must",
-        profile_gate: None,
-    },
-    AlgorithmSuiteDescriptor {
-        canonical_id: "Ed25519+ML-DSA-65",
-        status: "reserved",
-        role: "reserved_hybrid_signature_policy",
-        profile_gate: Some("ak.profile.signature.pqc.v1"),
-    },
-    AlgorithmSuiteDescriptor {
-        canonical_id: "ML-DSA-65",
-        status: "reserved",
-        role: "reserved_pqc_signature",
-        profile_gate: Some("ak.profile.signature.pqc.v1"),
-    },
-];
+pub const SIGNATURE_ALGORITHMS: &[AlgorithmSuiteDescriptor] = &[AlgorithmSuiteDescriptor {
+    canonical_id: "Ed25519",
+    status: "active",
+    role: "v1_default_must",
+    profile_gate: None,
+}];
 
 pub const HPKE_SUITES: &[AlgorithmSuiteDescriptor] = &[
     AlgorithmSuiteDescriptor {

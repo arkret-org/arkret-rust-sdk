@@ -25,7 +25,6 @@ pub mod detached_object;
 pub mod endpoint_auth;
 pub use endpoint_auth::reconfirmation;
 #[cfg(feature = "content-backup")]
-pub mod realm_actor_content_backup;
 #[cfg(feature = "content-backup")]
 pub mod recovery;
 pub mod recovery_policy_approval;

@@ -444,7 +444,7 @@ impl ServiceRegistrationReceipt {
             audience: &'a Option<arkret_wire::Audience>,
         }
         let expected_digest = self.expected_payload_digest()?;
-        Ok(canonical::canonical_json_bytes(&Transcript {
+        Ok(arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::SERVICE_REGISTRATION_RECEIPT_PROOF_V1, &Transcript {
             context: arkret_wire::ProofContextId::SERVICE_REGISTRATION_RECEIPT_PROOF_V1,
             payload_digest: self
                 .proof

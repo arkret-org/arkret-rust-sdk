@@ -31,7 +31,7 @@ impl CaptureBlobArtifact {
         if !matches!(producer, CaptureProducer::MediaService { service_id } if service_id == source)
         {
             return Err(WireError::ProtocolCode {
-                code: ErrorCode::MediaPermissionDenied,
+                code: ErrorCode::CapabilityDenied,
                 message: "capture producer differs from signed service".into(),
             });
         }
@@ -48,7 +48,7 @@ impl CaptureBlobArtifact {
 
 fn mismatch() -> WireError {
     WireError::ProtocolCode {
-        code: ErrorCode::BlobDigestMismatch,
+        code: ErrorCode::SchemaViolation,
         message: "capture bytes differ from frozen artifact".into(),
     }
 }

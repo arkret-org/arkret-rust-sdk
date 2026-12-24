@@ -12,7 +12,6 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum DeviceSummaryStatus {
     Active,
-    RevocationPending,
     Revoked,
     Expired,
     GenerationFenced,
@@ -98,20 +97,13 @@ pub fn validate_device_summary_evidence(
         ));
     }
     match status {
-        DeviceSummaryStatus::RevocationPending | DeviceSummaryStatus::Revoked => {
+        DeviceSummaryStatus::Revoked => {
             let states = revocation_states.ok_or_else(|| {
                 WireError::Protocol("revocation status requires revocation_states".to_owned())
             })?;
             if states.is_empty() || states.len() > 128 {
                 return Err(WireError::Protocol(
                     "revocation_states must contain 1..=128 records".to_owned(),
-                ));
-            }
-            if status == DeviceSummaryStatus::RevocationPending
-                && states.iter().any(|state| !state.is_pending())
-            {
-                return Err(WireError::Protocol(
-                    "revocation_pending requires only pending records".to_owned(),
                 ));
             }
             if status == DeviceSummaryStatus::Revoked
@@ -126,7 +118,7 @@ pub fn validate_device_summary_evidence(
                 state.validate()?;
                 let key = (
                     state.acceptance_sequence(),
-                    state.proposal_event_id().as_str(),
+                    state.revoke_event_id().as_str(),
                 );
                 if previous.is_some_and(|previous| previous >= key) {
                     return Err(WireError::Protocol(

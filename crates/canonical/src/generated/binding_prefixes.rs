@@ -7,9 +7,9 @@ impl DomainPrefix {
     pub const AK_RECOVERY_POLICY_APPROVAL_SIGNATURE_V1: &'static [u8] =
         b"ak.recovery_policy_approval.signature.v1\n";
     pub const AK_ACCOUNTABILITY_SCOPE_SET_V1: &'static [u8] = b"ak.accountability_scope_set.v1\n";
-    pub const AK_CONTACT_GLARE_UNCONSUMED_SLOT_V1: &'static [u8] =
-        b"ak.contact.glare_unconsumed_slot.v1\n";
-    pub const AK_CONTACT_NO_OUTGOING_SLOT_V1: &'static [u8] = b"ak.contact.no_outgoing_slot.v1\n";
+    pub const AK_AGENT_REQUESTED_SCOPE_DISCLOSURE_PROOF_V1: &'static [u8] =
+        b"ak.agent_requested_scope_disclosure_proof.v1\n";
+    pub const AK_CONTACT_ROUND_V1: &'static [u8] = b"ak.contact.round.v1\n";
     pub const AK_MLS_WELCOME_DELIVERY_SIGNATURE_V1: &'static [u8] =
         b"ak.mls_welcome_delivery_signature.v1\n";
     pub const AK_REALM_AUTHORITY_CURRENT_ASSERTION_SIGNATURE_V1: &'static [u8] =
@@ -26,22 +26,10 @@ impl DomainPrefix {
     pub const AK_CONSENT_CURRENT_READ_V1: &'static [u8] = b"ak.consent.current_read.v1\n";
     pub const AK_APPLET_CONFIGURATION_OUTCOME_V1: &'static [u8] =
         b"ak.applet.configuration_outcome.v1\n";
-    pub const AK_REALM_ACTOR_CREATION_SIGNATURE_V1: &'static [u8] =
-        b"ak.realm_actor_creation_signature.v1\n";
-    pub const AK_REALM_ACTOR_CONTROL_ACCEPTANCE_SIGNATURE_V1: &'static [u8] =
-        b"ak.realm_actor_control_acceptance_signature.v1\n";
     pub const AK_REALM_ACTOR_MANAGER_ACCEPTANCE_SIGNATURE_V1: &'static [u8] =
         b"ak.realm_actor_manager_acceptance_signature.v1\n";
     pub const AK_REALM_ACTOR_MATERIAL_SIGNATURE_V1: &'static [u8] =
         b"ak.realm_actor_material_signature.v1\n";
-    pub const AK_REALM_ACTOR_RECOVERY_ACCEPTANCE_SIGNATURE_V1: &'static [u8] =
-        b"ak.realm_actor_recovery_acceptance_signature.v1\n";
-    pub const AK_REALM_ACTOR_CONTENT_BACKUP_ADMISSION_SIGNATURE_V1: &'static [u8] =
-        b"ak.realm_actor_content_backup_admission_signature.v1\n";
-    pub const AK_REALM_ACTOR_CONTENT_BACKUP_OFFER_SIGNATURE_V1: &'static [u8] =
-        b"ak.realm_actor_content_backup_offer_signature.v1\n";
-    pub const AK_REALM_ACTOR_CONTENT_BACKUP_CONFIRMATION_SIGNATURE_V1: &'static [u8] =
-        b"ak.realm_actor_content_backup_confirmation_signature.v1\n";
     pub const AK_REALM_OWNER_TRANSFER_ACCEPTANCE_SIGNATURE_V1: &'static [u8] =
         b"ak.realm_owner_transfer_acceptance_signature.v1\n";
     pub const AK_MLS_LEAF_ALLOCATION_V1: &'static [u8] = b"ak.mls_leaf_allocation.v1\n";
@@ -67,8 +55,6 @@ impl DomainPrefix {
         b"ak.identity.inline_recovery_proof.v1\n";
     pub const AK_ENDPOINT_LIVENESS_ATTESTATION_V1: &'static [u8] =
         b"ak.endpoint_liveness_attestation.v1\n";
-    pub const AK_MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1: &'static [u8] =
-        b"ak.mls_join_claim_terminal_receipt.v1\n";
     pub const AK_KEY_BACKUP_SIGNATURE_V1: &'static [u8] = b"ak.key_backup_signature.v1\n";
     pub const AK_KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1: &'static [u8] =
         b"ak.key_backup_active_series_signature.v1\n";
@@ -78,7 +64,7 @@ impl DomainPrefix {
         b"ak.agent_session_grant_request_signature.v1\n";
     pub const AK_COMPLETION_ATTESTATION_SIGNATURE_V1: &'static [u8] =
         b"ak.completion_attestation_signature.v1\n";
-    pub const AK_MEDIA_PARTICIPANT_BINDING_V1: &'static [u8] = b"ak.media.participant_binding.v1\0";
-    pub const AK_MEDIA_BACKEND_TOKEN_V1: &'static [u8] = b"ak.media.backend_token.v1\0";
-    pub const AK_MEDIA_SFU_ANSWER_V1: &'static [u8] = b"ak.media.sfu_answer.v1\0";
+    pub const AK_MEDIA_PARTICIPANT_BINDING_V1: &'static [u8] = b"ak.media.participant_binding.v1\n";
+    pub const AK_MEDIA_BACKEND_TOKEN_V1: &'static [u8] = b"ak.media.backend_token.v1\n";
+    pub const AK_MEDIA_SFU_ANSWER_V1: &'static [u8] = b"ak.media.sfu_answer.v1\n";
 }

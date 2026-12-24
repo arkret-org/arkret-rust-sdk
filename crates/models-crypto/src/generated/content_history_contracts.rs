@@ -306,27 +306,6 @@ pub struct ContentRecoverySourceAttestation {
     pub signature: crate::artifacts_keys::KeyOperationSignature,
 }
 
-/// Counterpart: `content-encryption.schema.json#/$defs/backup_source_attestation`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ContentBackupSourceAttestation {
-    #[serde(rename = "event_id")]
-    pub event_ref: arkret_wire::EventId,
-    pub producer_verification_method: arkret_wire::DidUrl,
-    pub producer_signature: String,
-    pub producer: arkret_wire::ContentEndpoint,
-    pub effective_scope: arkret_wire::ScopeRef,
-    pub destination_service_id: arkret_wire::DidCoreId,
-    pub protections_digest: arkret_wire::Hash,
-    pub verification_method: arkret_wire::DidUrl,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub attested_at: arkret_canonical::Timestamp,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub expires_at: arkret_canonical::Timestamp,
-    pub signature: crate::artifacts_keys::KeyOperationSignature,
-}
-
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_scope_cleanup_request_body`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

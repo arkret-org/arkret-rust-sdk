@@ -1,14 +1,13 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: http_signature_scenarios=5, freshness_profile=ak.http_signature.freshness.v1
+// Entries: http_signature_scenarios=4, freshness_profile=ak.http_signature.freshness.v1
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum HttpSignatureScenario {
     ServiceToServiceV1,
     ClientSessionPopV1,
     AppletManagedDeviceV1,
-    RealmActorDirectV1,
     PushGatewayDeliveryV1,
 }
 
@@ -91,17 +90,6 @@ const APPLET_MANAGED_DEVICE_V1_CONDITIONAL_COMPONENTS:
         condition: "the operation or selected branch requires Idempotency-Key or the request carries it",
     },
 ];
-const REALM_ACTOR_DIRECT_V1_CONDITIONAL_COMPONENTS:
-    &[HttpSignatureConditionalComponentDescriptor] = &[
-    HttpSignatureConditionalComponentDescriptor {
-        component: "content-digest",
-        condition: "the request carries a body",
-    },
-    HttpSignatureConditionalComponentDescriptor {
-        component: "idempotency-key",
-        condition: "the operation or selected branch requires Idempotency-Key or the request carries it",
-    },
-];
 const PUSH_GATEWAY_DELIVERY_V1_CONDITIONAL_COMPONENTS:
     &[HttpSignatureConditionalComponentDescriptor] = &[
     HttpSignatureConditionalComponentDescriptor {
@@ -174,7 +162,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.peer.mimi.strand.command.notify.v1",
             "ak.peer.mimi.strand.command.update.v1",
             "ak.peer.mls.claim_finality.read.resolve.v1",
-            "ak.peer.mls.join_finality.read.resolve.v1",
             "ak.peer.mls.group_state_material.read.resolve.v1",
             "ak.peer.mls.first_leaf.command.reconcile.v1",
             "ak.peer.mls.recovery_scope.command.reconcile.v1",
@@ -202,9 +189,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.self.committed_event.stream.subscribe.v1",
             "ak.self.current_state.read.exact.v1",
             "ak.self.events.command.submit.v1",
-            "ak.self.keys.backup.command.unlock.v1",
-            "ak.self.keys.backup.read.list.v1",
-            "ak.self.keys.backup.unlock_challenge.command.issue.v1",
             "ak.self.keys.keypackages.command.claim.v1",
             "ak.self.keys.keypackages.command.consume.v1",
             "ak.self.realm_actor.material.read.resolve.v1",
@@ -248,10 +232,6 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.self.device_messages.command.ack.v1",
             "ak.self.device_messages.read.list.v1",
             "ak.self.events.command.submit.v1",
-            "ak.self.keys.backup.unlock_challenge.command.issue.v1",
-            "ak.self.keys.backup.command.unlock.v1",
-            "ak.self.keys.backup.read.list.v1",
-            "ak.self.keys.backup.resource.replace.v1",
             "ak.self.keys.keypackages.command.claim.v1",
             "ak.self.keys.keypackages.command.consume.v1",
             "ak.self.keys.keypackages.command.revoke.v1",
@@ -261,28 +241,9 @@ pub const HTTP_SIGNATURE_SCENARIOS: &[HttpSignatureScenarioDescriptor] = &[
             "ak.self.mls.group_state_material.read.resolve.v1",
             "ak.self.mls.removal_target.read.resolve.v1",
             "ak.self.mls.roster_authority.read.resolve.v1",
-            "ak.self.realm_actor.material.read.resolve.v1",
             "ak.self.realm_state_snapshot.resource.get.v1",
             "ak.self.realm_state_snapshot.head.read.resolve.v1",
             "ak.self.signer_keys.read.resolve.v1",
-        ],
-    },
-    HttpSignatureScenarioDescriptor {
-        scenario: HttpSignatureScenario::RealmActorDirectV1,
-        scenario_id: "ak.http_signature.scenario.realm_actor_direct.v1",
-        extends: None,
-        additional_covered_components: &["arkret-realm-actor-control", "destination-service-id"],
-        conditional_covered_components: REALM_ACTOR_DIRECT_V1_CONDITIONAL_COMPONENTS,
-        required_headers: &[
-            "Signature",
-            "Signature-Input",
-            "Arkret-Realm-Actor-Control",
-            "Destination-Service-ID",
-        ],
-        freshness_profile_id: "ak.http_signature.freshness.v1",
-        operations: &[
-            "ak.self.events.command.submit.v1",
-            "ak.self.realm_actor.material.read.resolve.v1",
         ],
     },
     HttpSignatureScenarioDescriptor {

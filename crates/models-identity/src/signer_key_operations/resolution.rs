@@ -33,7 +33,6 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
                     accepted_at: Some(*accepted_at),
-                    compensation_basis_digest: None,
                 }
             }
 
@@ -53,7 +52,6 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
                     accepted_at: None,
-                    compensation_basis_digest: None,
                 }
             }
             Self::CurrentDeviceResolved { selector, key, .. } => {
@@ -77,7 +75,6 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Device(key)),
                     accepted_at: None,
-                    compensation_basis_digest: None,
                 }
             }
             Self::CurrentResolved { selector, key, .. } => {
@@ -101,7 +98,6 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Committed(key)),
                     accepted_at: None,
-                    compensation_basis_digest: None,
                 }
             }
             Self::HistoricalResolved {
@@ -136,7 +132,6 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Committed(key)),
                     accepted_at: Some(*accepted_at),
-                    compensation_basis_digest: None,
                 }
             }
             Self::HistoricalServiceResolved {
@@ -164,7 +159,6 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::Service(key)),
                     accepted_at: Some(*accepted_at),
-                    compensation_basis_digest: None,
                 }
             }
             Self::HistoricalCallServiceResolved {
@@ -192,36 +186,6 @@ impl Serialize for SignerKeyResolution {
                     status: SignerKeyQueryStatus::Resolved,
                     key: Some(QueryKeyWireRef::CallService(key)),
                     accepted_at: Some(*accepted_at),
-                    compensation_basis_digest: None,
-                }
-            }
-            Self::CompensationStationResolved {
-                selector,
-                key,
-                accepted_at,
-                compensation_basis_digest,
-            } => {
-                if !matches!(
-                    selector,
-                    SignerKeyQuerySelector::HistoricalEvent {
-                        sender: HistoricalSignerKeyQuerySender::Service { .. }
-                    }
-                ) {
-                    return Err(serde::ser::Error::custom(
-                        "compensation executor selector differs",
-                    ));
-                }
-                SignerKeyQueryResultWireRef {
-                    authorization_event_id: None,
-                    authorized_device_generation: None,
-                    applet_admission: None,
-                    ghost_binding: None,
-                    endpoint_bundle_id: self.endpoint_bundle_id(),
-                    selector,
-                    status: SignerKeyQueryStatus::Resolved,
-                    key: Some(QueryKeyWireRef::Device(key)),
-                    accepted_at: Some(*accepted_at),
-                    compensation_basis_digest: Some(compensation_basis_digest),
                 }
             }
             Self::Unavailable { selector } => SignerKeyQueryResultWireRef {
@@ -234,7 +198,6 @@ impl Serialize for SignerKeyResolution {
                 status: SignerKeyQueryStatus::Unavailable,
                 key: None,
                 accepted_at: None,
-                compensation_basis_digest: None,
             },
         };
         wire.serialize(serializer)
@@ -275,30 +238,6 @@ impl<'de> Deserialize<'de> for SignerKeyResolution {
             return Err(serde::de::Error::custom(
                 "unexpected endpoint authorization bundle ID",
             ));
-        }
-        if let WireField::Present(compensation_basis_digest) = wire.compensation_basis_digest {
-            let WireField::Present(CanonicalAcceptedAt(accepted_at)) = wire.accepted_at else {
-                return Err(serde::de::Error::custom(
-                    "compensation result needs its historical time",
-                ));
-            };
-            return match (wire.status, wire.key, &wire.selector) {
-                (
-                    SignerKeyQueryStatus::Resolved,
-                    WireField::Present(QueryKeyWire::Device(key)),
-                    SignerKeyQuerySelector::HistoricalEvent {
-                        sender: HistoricalSignerKeyQuerySender::Service { .. },
-                    },
-                ) => Ok(Self::CompensationStationResolved {
-                    selector: wire.selector,
-                    key,
-                    accepted_at,
-                    compensation_basis_digest,
-                }),
-                _ => Err(serde::de::Error::custom(
-                    "invalid historical compensation selector or result",
-                )),
-            };
         }
         match (wire.status, wire.key, wire.accepted_at) {
             (

@@ -22,7 +22,8 @@ pub struct RealmOwnerTransferPatch {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmOwnerTransferUnsignedPayload {
-    pub expected_state_digest: Hash,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
     pub patch: RealmOwnerTransferPatch,
 }
 

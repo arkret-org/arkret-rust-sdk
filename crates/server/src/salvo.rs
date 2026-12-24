@@ -20,7 +20,11 @@ pub fn render_problem(res: &mut Response, status: StatusCode, envelope: Problem)
             .entry(header::RETRY_AFTER)
             .or_insert_with(|| HeaderValue::from(seconds));
     }
-    let problem = response.body;
+    let mut problem = response.body;
+    problem.extensions.insert(
+        "recovery_class".into(),
+        serde_json::json!(problem.recovery_class),
+    );
     let status = StatusCode::from_u16(problem.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
     let mut output = salvo_core::http::Problem::new(status)
         .kind(problem.problem_type)

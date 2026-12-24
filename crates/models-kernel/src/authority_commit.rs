@@ -5,8 +5,7 @@
 //! `arkret-wire`; this module adds the registered aggregate and replication
 //! branches without inventing a generic federation envelope.
 
-mod compensation;
-pub use compensation::*;
+
 mod organization_genesis;
 use arkret_canonical::Timestamp;
 use arkret_models_identity::{
@@ -97,7 +96,6 @@ arkret_canonical::string_marker!(
 );
 
 pub use arkret_wire::{
-    MlsJoinClaimTerminalOutcome, MlsJoinClaimTerminalReceipt, MlsJoinTimeoutCompensation,
     ProtocolSignature,
 };
 
@@ -336,120 +334,6 @@ pub use arkret_wire::{MLS_GROUP_STATE_MATERIAL_MAX_BLOB_BYTES, MlsGroupStateMate
 
 include!("generated/authority_commit_contracts.rs");
 
-impl RealmRecoveryServiceHistoricalSignerFact {
-    pub fn digest(&self) -> Result<Hash> {
-        self.actor_id.validate()?;
-        validate_realm_signer_fact_key(&self.target_actor_id, &self.public_key_base64url)?;
-        if !matches!(self.actor_id, ActorId::Service { .. }) {
-            return Err(WireError::Protocol(
-                "recovery signer must be a Service".into(),
-            ));
-        }
-        Ok(Hash::new(arkret_canonical::canonical_sha256(self)?)?)
-    }
-
-    pub fn validate_event_binding(
-        &self,
-        event: &Event,
-        suite: arkret_canonical::DigestSuite,
-    ) -> Result<()> {
-        self.digest()?;
-        event.verify_producer_proof_self_consistency(suite)?;
-        let control_stream = StreamRef::RealmControl {
-            realm_id: event.require_realm_id()?,
-        };
-        let invalid = || {
-            WireError::Protocol(
-                "recovery Service fact differs from its original Event or authority sources".into(),
-            )
-        };
-        if self.event_id != event.event_id
-            || self.actor_id != event.actor_id
-            || event.executed_by.is_some()
-            || event.authorization_ref.is_some()
-            || event.applet_id.as_ref() != Some(&self.applet_id)
-            || self
-                .target_actor_id
-                .as_realm_actor_id()
-                .is_none_or(|a| Some(&a.realm_id) != event.scope_ref.realm_id())
-            || event.scope_ref
-                != (arkret_wire::ScopeRef::RealmControl {
-                    realm_id: event.require_realm_id()?,
-                })
-            || event
-                .producer_proof
-                .as_ref()
-                .map(|p| &p.verification_method)
-                != Some(&self.verification_method)
-            || self.manager_ref.stream_ref != control_stream
-            || self.recovery_ref.stream_ref != control_stream
-            || event
-                .payload
-                .get(if event.kind == EventKind::KeyBackupActiveSeries {
-                    "actor_id"
-                } else {
-                    "target_actor_id"
-                })
-                != Some(&serde_json::to_value(&self.target_actor_id)?)
-        {
-            return Err(invalid());
-        }
-        match event.kind {
-            EventKind::KeyBackupActiveSeries => {
-                let record: crate::events_payloads::key_backup::KeyBackupActiveSeries =
-                    serde_json::from_value(serde_json::to_value(&event.payload)?)?;
-                crate::events_payloads::key_backup::validate_key_backup_active_series_record(
-                    &record,
-                )
-                .map_err(|_| invalid())?;
-                if record.actor_id.as_realm_actor_id().is_none()
-                    || record.manager_ref.as_ref() != Some(&self.manager_ref)
-                    || record.recovery_ref.as_ref() != Some(&self.recovery_ref)
-                {
-                    return Err(invalid());
-                }
-            }
-            EventKind::RealmActorRecoveryBegin => {
-                if event.payload.get("manager_ref")
-                    != Some(&serde_json::to_value(&self.manager_ref)?)
-                    || event.payload.get("recovery_ref")
-                        != Some(&serde_json::to_value(&self.recovery_ref)?)
-                {
-                    return Err(invalid());
-                }
-            }
-            EventKind::RealmActorControlReset => {
-                if event.payload.get("recovery_begin_ref")
-                    != Some(&serde_json::to_value(&self.recovery_ref)?)
-                {
-                    return Err(invalid());
-                }
-            }
-            _ => return Err(invalid()),
-        }
-        Ok(())
-    }
-
-    pub fn validate_commit_binding(
-        &self,
-        full: &arkret_wire::CommittedEventFullView,
-        suite: arkret_canonical::DigestSuite,
-    ) -> Result<()> {
-        full.validate_shape()?;
-        self.validate_event_binding(&full.event, suite)?;
-        if full.commit.producer_signer_fact_digest.as_ref() != Some(&self.digest()?)
-            || full.commit.committed_at != self.accepted_at
-            || self.manager_ref.stream_position >= full.commit.stream_position
-            || self.recovery_ref.stream_position >= full.commit.stream_position
-        {
-            return Err(WireError::Protocol(
-                "recovery Service fact is not bound to an original later Commit".into(),
-            ));
-        }
-        Ok(())
-    }
-}
-
 fn validate_realm_signer_fact_key(
     actor: &ActorId,
     public_key: &arkret_wire::Base64UrlString,
@@ -520,7 +404,8 @@ impl RealmDeviceHistoricalSignerFact {
             .child_grant_commit_ref
             .as_ref()
             .unwrap_or(&a.parent_grant_commit_ref);
-        if a.registration_commit_ref.stream_ref != public
+        if self.actor_id.as_realm_actor_id().is_none_or(|bot| *bot!=arkret_wire::RealmActorId::from_creation(realm_id.clone(),&a.actor_create_commit_ref.event_id))
+            || a.registration_commit_ref.stream_ref != public
             || a.parent_grant_commit_ref.stream_ref != public
             || terminal.stream_ref != public
             || a.child_grant_commit_ref.as_ref().is_some_and(|child| {
@@ -573,6 +458,10 @@ impl RealmDeviceHistoricalSignerFact {
     ) -> Result<()> {
         self.digest()?;
         self.validate_managed_binding(event)?;
+        let key:[u8;32]=arkret_canonical::base64url_decode(self.public_key_base64url.as_str())?.try_into().map_err(|_|WireError::Protocol("invalid Bot public key".into()))?;
+        if self.applet_admission.is_none() || self.verification_method.as_str()!=format!("did:key:{}#{}",arkret_canonical::ed25519_pubkey_to_did_key_multibase(&key),self.device_id) {
+            return Err(WireError::Protocol("historical Bot endpoint is not bound to admission".into()));
+        }
         event.verify_producer_proof_self_consistency(suite)?;
         if self.event_id != event.event_id
             || &self.actor_id != event.actual_signer()
@@ -842,8 +731,8 @@ mod committed;
 pub use committed::*;
 mod forwarding;
 pub use forwarding::*;
-mod compensation_evidence;
-pub use compensation_evidence::*;
+mod admission_outcomes;
+pub use admission_outcomes::*;
 mod history;
 pub use history::*;
 

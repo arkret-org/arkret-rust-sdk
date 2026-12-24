@@ -294,17 +294,8 @@ impl PeerRealmJoinBootstrapRequestBody {
                 ));
             }
         }
-        if let Some(stream) = &self.history_stream_ref
-            && (stream.realm_id() != Some(&self.realm_id)
-                || !matches!(stream, StreamRef::Realm { .. }))
-        {
-            return Err(WireError::Protocol(
-                "invalid project history selector".into(),
-            ));
-        }
         if let Some(intent) = &self.content_intent
-            && (self.history_stream_ref.is_some()
-                || !matches!(intent.effective_scope, arkret_wire::ScopeRef::Realm { .. })
+            && (!matches!(intent.effective_scope, arkret_wire::ScopeRef::Realm { .. })
                 || intent.effective_scope.realm_id() != Some(&self.realm_id)
                 || self.member_account_id.station_id != intent.controller_account_id.station_id
                 || self.member_account_id == intent.controller_account_id)
@@ -316,36 +307,7 @@ impl PeerRealmJoinBootstrapRequestBody {
         Ok(())
     }
 
-    /// Bind the complete history original to the fresh request. Signature,
-    /// serving tenure and current disclosure are checked by the receiving Station.
-    pub fn validate_history_snapshot(&self, snapshot: &RealmStateSnapshot) -> Result<()> {
-        snapshot.validate_purpose()?;
-        let Some(basis) = &snapshot.history_basis else {
-            return Err(WireError::Protocol(
-                "expected a stream history snapshot".into(),
-            ));
-        };
-        if self.content_intent.is_some()
-            || &snapshot.realm_id != &self.realm_id
-            || basis.account_id != self.member_account_id
-            || Some(&basis.stream_ref) != self.history_stream_ref.as_ref()
-        {
-            return Err(WireError::Protocol(
-                "history snapshot differs from requested coverage".into(),
-            ));
-        }
-        self.validate_selectors()?;
-        let actor = arkret_wire::ActorId::account(self.member_account_id.clone());
-        if snapshot
-            .active_realm_member_revision(&actor)
-            .is_none_or(|r| r.commit_id != self.membership_commit_id)
-        {
-            return Err(WireError::Protocol(
-                "history does not cover the requested project membership generation".into(),
-            ));
-        }
-        Ok(())
-    }
+
 }
 
 /// Local assembled result. Persist all pages. Peer transport uses PeerBootstrapFirst

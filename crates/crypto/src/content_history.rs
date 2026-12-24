@@ -20,7 +20,7 @@ use crate::{Error, Result};
 mod backup_draft;
 #[cfg(feature = "backup")]
 pub use backup_draft::{
-    ContentRootBackupAuthor, ContentRootBackupDraft, RealmActorContentRootBackupDraft,
+    ContentRootBackupAuthor, ContentRootBackupDraft,
 };
 
 pub const CONTENT_ROOT_LABEL: &str = "ak.epoch-content-root-v1";

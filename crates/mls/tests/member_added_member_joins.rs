@@ -254,7 +254,7 @@ fn fresh_external_candidate_survives_restart_and_requires_exact_acceptance() {
             .decode_for_event(&view.event)
             .unwrap_err()
             .error_code(),
-        Some(arkret_wire::ErrorCode::DigestMismatch)
+        Some(arkret_wire::ErrorCode::SchemaViolation)
     );
     let mut wrong = view.clone();
     wrong.event.actor_id = actor("bob");
@@ -821,7 +821,7 @@ fn delayed_welcome_projects_and_recovers_only_the_package_in_its_winning_add() {
         .unwrap();
     let winning = accepted(&alice, &genesis, &add, binding, 1);
     claim.actor_id = bob.clone();
-    claim.principal_id = bob.signing_principal_id().unwrap().clone();
+    claim.principal_id = bob.signing_principal_id().cloned();
     claim.device_id = Some(device(2));
     claim.agent_id = None;
     claim.agent_verification_method = None;

@@ -98,7 +98,7 @@ impl From<WireError> for ProtocolRejection {
         let code = error.error_code().unwrap_or_else(|| match &error {
             WireError::BodyWireBytesExceeded { .. }
             | WireError::BodyCanonicalBytesExceeded { .. } => ErrorCode::PayloadTooLarge,
-            WireError::Json(_) => ErrorCode::JsonInvalid,
+            WireError::Json(_) => ErrorCode::InvalidRequest,
             WireError::Protocol(_)
             | WireError::Canonical(_)
             | WireError::Identifier(_)
@@ -150,9 +150,9 @@ mod tests {
 
     #[test]
     fn status_is_derived_from_registry_and_context() {
-        let protected = ProtocolRejection::new(ErrorCode::AccountDeactivated, "inactive")
+        let protected = ProtocolRejection::new(ErrorCode::AccountStateBlocked, "inactive")
             .with_status_context(ErrorStatusContext::ProtectedResource);
-        let issuance = ProtocolRejection::new(ErrorCode::AccountDeactivated, "inactive")
+        let issuance = ProtocolRejection::new(ErrorCode::AccountStateBlocked, "inactive")
             .with_status_context(ErrorStatusContext::SessionIssuanceOrRefresh);
         assert_eq!(protected.http_status(), 401);
         assert_eq!(issuance.http_status(), 403);
@@ -160,7 +160,7 @@ mod tests {
 
     #[test]
     fn envelope_preserves_typed_code_and_details() {
-        let envelope = ProtocolRejection::new(ErrorCode::ParamInvalid, "bad selector")
+        let envelope = ProtocolRejection::new(ErrorCode::InvalidRequest, "bad selector")
             .with_detail("reason_code", "selector_invalid".into())
             .with_retry_after_ms(250)
             .into_problem("ak:request:test");

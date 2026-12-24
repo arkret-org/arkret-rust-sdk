@@ -446,15 +446,3 @@ pub struct AgentInceptionInput<'a> {
     pub next_root_public_key_multibase: &'a str,
 }
 
-/// Independent Applet-managed Principal history and operational controller key.
-pub struct RealmActorInceptionInput<'a> {
-    pub principal_endpoint: &'a Url,
-    pub local_id: &'a str,
-    pub version_created_at: Timestamp,
-    pub root_seed: &'a [u8; SECRET_KEY_LENGTH],
-    pub next_root_public_key_multibase: &'a str,
-    pub controller_public_key: &'a [u8; 32],
-    /// Independently generated archive X25519 public key. Its private half is
-    /// retained by the manager archive vault, never the daily controller.
-    pub content_backup_public_key: &'a [u8; 32],
-}

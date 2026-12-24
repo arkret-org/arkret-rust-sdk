@@ -5,7 +5,7 @@ use arkret_canonical::serde_helpers::deserialize_non_null_optional;
 use crate::internal_prelude::*;
 use crate::objects::read_receipts::{ReadReceiptDisclosure, ReadReceiptVisibility};
 
-// `realm_archive_payload` uses `models::operation_payloads::RealmArchivePayload`.
+
 
 impl ReadReceiptPolicyPayload {
     /// Resolve defaults for this scope only after its current/absence proof succeeds.
@@ -27,15 +27,15 @@ impl ReadReceiptPolicyPayload {
     }
 }
 
-impl CurrentScopeReadReceiptPolicy {
+impl CurrentRealmSettings {
     /// Enforce the selector/source binding after current proof verification.
     pub fn validate(&self) -> Result<()> {
-        if self.selector != CurrentSelector::ScopeReadReceiptPolicy {
+        if self.selector != CurrentSelector::RealmSettings {
             return Err(WireError::Protocol(
                 "receipt policy requires its Realm stream".to_owned(),
             ));
         }
-        self.value.validate()
+        self.value.read_receipt_policy.validate()
     }
 }
 
@@ -47,26 +47,12 @@ mod tests {
 
     #[test]
     fn current_binds_the_exact_scope_and_resolves_only_its_own_defaults() {
-        let wire = json!({
-            "selector":{"kind":"scope_read_receipt_policy"},
+        let incomplete = json!({
+            "selector":{"kind":"realm_settings"},
             "revision":{"commit_id":"ak:stream_commit:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5","stream_position":1},
-            "value":{"visibility":"private"}
+            "value":{"read_receipt_policy":{"visibility":"private"}}
         });
-        let current: CurrentScopeReadReceiptPolicy = serde_json::from_value(wire.clone()).unwrap();
-        current.validate().unwrap();
-        assert_eq!(serde_json::to_value(&current).unwrap(), wire);
-        assert_eq!(
-            current.value.resolved().disclosure,
-            ReadReceiptDisclosure::Optional
-        );
-        assert_eq!(
-            current.value.resolved().visibility,
-            ReadReceiptVisibility::Private
-        );
-        let mut empty = wire;
-        empty["value"] = json!({});
-        let current: CurrentScopeReadReceiptPolicy = serde_json::from_value(empty).unwrap();
-        assert!(current.validate().is_err());
+        assert!(serde_json::from_value::<CurrentRealmSettings>(incomplete).is_err());
     }
 
     #[test]

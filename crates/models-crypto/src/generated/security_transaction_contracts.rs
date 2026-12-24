@@ -46,25 +46,7 @@ pub struct RecoveryTransactionCompletion {
 /// Counterpart: `security-transaction.schema.json`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
 #[serde(untagged)]
 pub enum SecurityTransaction {
     Recovery(RecoveryTransactionCompletion),
-    SecurityRotation(SecurityRotationTransaction),
-}
-
-/// Counterpart: `security-transaction.schema.json#/$defs/security_transaction_create_request_body`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Keep schema-mapped wire variants inline; transport and runtime containers own allocation policy."
-)]
-#[serde(untagged)]
-pub enum SecurityTransactionCreateRequestBody {
-    Recovery(RecoveryTransactionCreateRequestBody),
-    SecurityRotation(SecurityRotationTransactionCreateRequestBody),
 }

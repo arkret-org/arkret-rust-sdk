@@ -1,4 +1,4 @@
-//! Operation identifiers, signatures, and membership-compensation evidence.
+//! Operation identifiers and signatures.
 
 use std::fmt;
 

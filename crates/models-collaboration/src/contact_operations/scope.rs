@@ -22,12 +22,6 @@ pub struct ContactRoundBasis {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub normal_response_receipt: Option<NormalResponseAcceptanceReceipt>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub glare_concurrency_attestations: Option<[GlareConcurrencyAttestation; 2]>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -107,12 +101,6 @@ pub struct ContactRoundEvidenceBundle {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub normal_response_receipt: Option<NormalResponseAcceptanceReceipt>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub glare_concurrency_attestations: Option<[GlareConcurrencyAttestation; 2]>,
     pub current_proofs: Vec<ContactCurrentProof>,
     pub initial_identity: ContactInitialIdentity,
     pub scope_grants: Vec<ContactOperationEvidence>,
@@ -196,48 +184,12 @@ pub fn validate_contact_evidence_directions(
         ));
     }
 
-    if let Some(attestations) = &bundle.glare_concurrency_attestations {
-        let mut subjects = std::collections::BTreeSet::new();
-        for attestation in attestations {
-            let opposite = if attestation.subject_id == pair[0] {
-                &pair[1]
-            } else if attestation.subject_id == pair[1] {
-                &pair[0]
-            } else {
-                return Err(arkret_wire::WireError::Protocol(
-                    "Contact glare subject is outside the exact pair".to_owned(),
-                ));
-            };
-            let Some(subject_account) = attestation.subject_id.as_account_id() else {
-                return Err(arkret_wire::WireError::Protocol(
-                    "Contact glare subject has no account Station authority".to_owned(),
-                ));
-            };
-            if &attestation.peer_id != opposite
-                || attestation.issuer_id != subject_account.station_id
-                || !subjects.insert(attestation.subject_id.clone())
-            {
-                return Err(arkret_wire::WireError::Protocol(
-                    "Contact glare attestations do not cover opposite directions".to_owned(),
-                ));
-            }
-        }
-        if subjects != pair.into_iter().collect() {
-            return Err(arkret_wire::WireError::Protocol(
-                "Contact glare attestations do not cover the exact pair".to_owned(),
-            ));
-        }
-    }
     Ok(())
 }
 
 pub(super) fn contact_round_participants(round: &ContactRound) -> [ActorId; 2] {
     match round {
         ContactRound::Normal {
-            sorted_pair_member_ids,
-            ..
-        }
-        | ContactRound::Glare {
             sorted_pair_member_ids,
             ..
         } => sorted_pair_member_ids.clone(),
@@ -397,52 +349,6 @@ pub enum PeerContactSubmitRequestBody {
         #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
         contact_address: PeerContactAddress,
     },
-    GlareFinalize {
-        contact_round_id: Hash,
-        contact_round: ContactRound,
-        request_receipts: [RequestAcceptanceReceipt; 2],
-        remote_mirror_receipt: PeerContactMirrorReceipt,
-        glare_concurrency_attestation: GlareConcurrencyAttestation,
-        #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
-        contact_address: PeerContactAddress,
-    },
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct GlareConcurrencyAttestation {
-    pub trust_domain_id: arkret_wire::TrustDomainId,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub initial_contact_round_id: Option<Hash>,
-    pub contact_round_id: Hash,
-    pub revision: u64,
-    #[serde(rename = "request_event_id")]
-    pub request_event_ref: EventId,
-    #[serde(rename = "subject_actor_id")]
-    pub subject_id: ActorId,
-    pub issuer_id: DidCoreId,
-    #[serde(rename = "peer_actor_id")]
-    pub peer_id: ActorId,
-    pub request_receipt_digests: [Hash; 2],
-    pub unconsumed_slot_checkpoint: Hash,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub observed_at: Timestamp,
-    #[serde(deserialize_with = "deserialize_contact_signature")]
-    pub signature: DetachedObjectSignature,
-}
-
-impl GlareConcurrencyAttestation {
-    pub fn canonical_signing_bytes(&self) -> arkret_canonical::Result<Vec<u8>> {
-        canonical_signing_bytes_without_signature(
-            self,
-            "ak.contact.glare_concurrency_attestation.v1",
-        )
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

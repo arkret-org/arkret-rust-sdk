@@ -541,14 +541,14 @@ mod tests {
     fn catalog_reports_registered_payload_validators() {
         let catalog = event_payload_validator_catalog_from_configured_spec_artifacts().unwrap();
 
-        assert!(catalog.has_payload_validator(EventKind::RealmHistoryAccess.as_str()));
+        assert!(catalog.has_payload_validator(EventKind::RealmSettingsUpdate.as_str()));
         assert!(!catalog.has_payload_validator("ak.unknown.test"));
     }
 
     #[test]
     fn search_policy_resolves_against_the_document_and_never_a_sibling_fragment() {
         let event = json!({
-            "event_kind": "ak.realm.search_policy",
+            "event_kind": "ak.test.search_policy",
             "payload_schema_ref": "schemas/search-service.schema.json#/$defs/search_policy",
         });
         let mut registry = json!({"schemas": [

@@ -781,7 +781,11 @@ fn generate_operation_errors(artifacts_dir: &Path) -> Result<GeneratedOutput> {
             .find(|v| v["code"] == code)
             .context("missing error code entry")?;
         let status_ctx = row["status_context"].as_str().unwrap_or("default");
-        let status = if status_ctx != "default" {
+        let reason_rows = errors.array("reason_codes")?;
+        let reason_entry = reason_rows.iter().find(|v| v["code"] == row["reason_code"]);
+        let status = if let Some(reason) = reason_entry.filter(|r| r.get("response_status").is_some()) {
+            reason.get("http_status_by_context").and_then(|v| v.get(status_ctx)).and_then(Value::as_u64).or_else(|| reason["response_status"].as_u64())
+        } else if status_ctx != "default" {
             code_entry["http_status_by_context"][status_ctx]
                 .as_u64()
                 .or_else(|| code_entry["http_status"].as_u64())
@@ -804,10 +808,7 @@ fn generate_operation_errors(artifacts_dir: &Path) -> Result<GeneratedOutput> {
                 .map(|v| v.as_str().context("invalid input"))
                 .collect()
         };
-        let action = row["client_recovery_action"]
-            .as_str()
-            .or_else(|| row["recovery_action"].as_str())
-            .context("missing client_recovery_action")?;
+        let action = row["recovery_class"].as_str().context("missing recovery_class")?;
         let automatic = budget == 1;
         let req_inputs = required("request_inputs")?;
         let resp_required = required("response_required")?;
@@ -1797,8 +1798,9 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     let registered = sorted_rows(artifact.array("codes")?, "code")?;
     validate_unique(&registered, "code", &[])?;
     let rows = active_error_rows(&registered, "error code")?;
+    let reason_rows = artifact.array("reason_codes")?;
     let contexts = rows
-        .iter()
+        .iter().copied().chain(reason_rows.iter().copied())
         .filter_map(|row| row.get("http_status_by_context").and_then(Value::as_object))
         .flat_map(|map| map.keys().cloned())
         .collect::<BTreeSet<_>>()
@@ -1877,7 +1879,7 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
         )?;
     }
     output.push_str("            _ => None,\n        }\n    }\n\n    /// Whether `value` is a top-level error code registered in\n    /// `registry/error-code-registry.json` `codes[]`. A `reason_codes[]`\n    /// member is not a top-level code: it belongs on\n    /// `error.details.reason_code`, never on the wire `error.code`.\n    pub fn is_registered(value: &str) -> bool { Self::from_wire(value).is_some() }\n\n    pub fn descriptor(self) -> &'static ErrorCodeDescriptor { &ERROR_CODE_DESCRIPTORS[self as usize] }\n    pub fn http_status(self) -> u16 { self.descriptor().http_status }\n    pub fn type_uri(self) -> &'static str { self.descriptor().type_uri }\n    pub fn title(self) -> &'static str { self.descriptor().title }\n    pub fn http_status_in(self, context: ErrorStatusContext) -> u16 {\n        let descriptor = self.descriptor();\n        descriptor.http_status_by_context.iter().find(|(entry, _)| *entry == context).map_or(descriptor.http_status, |(_, status)| *status)\n    }\n}\n\nimpl std::fmt::Display for ErrorCode {\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str(self.as_str()) }\n}\n\npub const ERROR_CODE_DESCRIPTORS: &[ErrorCodeDescriptor] = &[\n");
-    for row in rows {
+    for row in &rows {
         let by_context = row
             .get("http_status_by_context")
             .and_then(Value::as_object)
@@ -1921,6 +1923,18 @@ fn generate_error_codes(artifacts_dir: &Path) -> Result<GeneratedOutput> {
     output.push_str(
         "];\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn enum_descriptor_and_wire_tables_are_bijective() {\n        assert_eq!(ErrorCode::ALL.len(), ERROR_CODE_DESCRIPTORS.len());\n        for (index, code) in ErrorCode::ALL.iter().copied().enumerate() {\n            let descriptor = &ERROR_CODE_DESCRIPTORS[index];\n            assert_eq!(descriptor.code, code);\n            assert_eq!(code.descriptor(), descriptor);\n            assert_eq!(ErrorCode::from_wire(code.as_str()), Some(code));\n            assert!(ErrorCode::is_registered(code.as_str()));\n        }\n        assert_eq!(ErrorCode::from_wire(\"reserved_or_unknown\"), None);\n        assert!(!ErrorCode::is_registered(\"reserved_or_unknown\"));\n    }\n}\n",
     );
+    output.push_str("\npub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::RecoveryClass)> {\n    match selector {\n");
+    for row in rows.iter().copied().chain(reason_rows.iter().copied()) {
+        let Some(class) = row.get("default_recovery_class").and_then(Value::as_str) else { continue };
+        let selector = string(row, "code")?;
+        let base = row.get("problem_code").and_then(Value::as_str).unwrap_or(selector);
+        let status = row.get("response_status").or_else(|| row.get("http_status")).and_then(Value::as_u64)
+            .or_else(|| rows.iter().find(|r| r["code"] == base).and_then(|r| r["http_status"].as_u64()))
+            .context("missing projected HTTP status")?;
+        writeln!(output, "        {selector:?} => Some((ErrorCode::{}, {status}, crate::RecoveryClass::{})),",
+            variant(base, &[]), variant(class, &[]))?;
+    }
+    output.push_str("        _ => None,\n    }\n}\n");
     Ok(GeneratedOutput {
         relative_path: "crates/wire/src/error_codes/generated/error_code.rs".into(),
         contents: output,
@@ -3175,7 +3189,7 @@ fn generate_applet_managed_device_rules(artifacts_dir: &Path) -> Result<Generate
         &[&artifact.source, &contracts.source],
         &format!("managed_device_operations={}", rules.len()),
     );
-    output.push_str("use super::{CapabilityActionId, ServiceOperationId};\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ManagedDeviceControl {\n    OwnExactPreviouslyDeliveredItemsAck,\n    OwnExactKeypackageRevoke,\n    OwnExactKeypackageDisposal,\n    OwnScopeBoundKeypackageUpload,\n    OwnExactDurableWelcomeReceiptConsume,\n    OwnExactDeviceAuthorizationOrNativeBackupCurrentMaterialRead,\n    NativeRootBackup,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ManagedDeviceScopeRule {\n    AllActions(&'static [CapabilityActionId]),\n    AllActionsAndControl { actions: &'static [CapabilityActionId], control: ManagedDeviceControl },\n    SubmittedBusinessActions,\n    DeviceControl(ManagedDeviceControl),\n}\n\n/// Transport inventory only; every business gate remains mandatory.\npub const fn applet_managed_device_scope_rule(operation: ServiceOperationId) -> Option<ManagedDeviceScopeRule> {\n    Some(match operation {\n");
+    output.push_str("use super::{CapabilityActionId, ServiceOperationId};\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ManagedDeviceControl {\n    OwnExactPreviouslyDeliveredItemsAck,\n    OwnExactKeypackageRevoke,\n    OwnExactKeypackageDisposal,\n    OwnScopeBoundKeypackageUpload,\n    OwnExactDurableWelcomeReceiptConsume,\n}\n\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ManagedDeviceScopeRule {\n    AllActions(&'static [CapabilityActionId]),\n    SubmittedBusinessActions,\n    DeviceControl(ManagedDeviceControl),\n}\n\n/// Transport inventory only; every business gate remains mandatory.\npub const fn applet_managed_device_scope_rule(operation: ServiceOperationId) -> Option<ManagedDeviceScopeRule> {\n    Some(match operation {\n");
     for rule in rules {
         if !registered_operations.contains(rule.operation_id.as_str())
             || rule
@@ -3187,22 +3201,8 @@ fn generate_applet_managed_device_rules(artifacts_dir: &Path) -> Result<Generate
         }
         let value = match rule.mode.as_str() {
             "all_actions" if !rule.actions.is_empty() => {
-                let native_control = rule.control_rule.as_deref();
-                if let Some(control) = native_control {
-                    if control
-                        != "exact_self_native_root_scope_and_current_epoch_for_PUT_same_scope_predecessor_ciphertext_for_reads_no_archive_private_key_or_manager_role"
-                        || !matches!(
-                            rule.operation_id.as_str(),
-                            "ak.self.keys.backup.resource.replace.v1"
-                                | "ak.self.keys.backup.read.list.v1"
-                                | "ak.self.keys.backup.unlock_challenge.command.issue.v1"
-                                | "ak.self.keys.backup.command.unlock.v1"
-                        )
-                        || rule.actions != [rule.operation_id.clone()]
-                        || rule.binding.as_deref().is_none_or(str::is_empty)
-                    {
-                        bail!("unknown or widened native backup Device authority rule");
-                    }
+                if rule.control_rule.is_some() {
+                    bail!("business actions must not carry a control exception");
                 }
                 let actions = rule
                     .actions
@@ -3210,13 +3210,7 @@ fn generate_applet_managed_device_rules(artifacts_dir: &Path) -> Result<Generate
                     .map(|a| format!("CapabilityActionId::{}", variant(a, &["ak."])))
                     .collect::<Vec<_>>()
                     .join(", ");
-                if native_control.is_some() {
-                    format!(
-                        "ManagedDeviceScopeRule::AllActionsAndControl {{ actions: &[{actions}], control: ManagedDeviceControl::NativeRootBackup }}"
-                    )
-                } else {
-                    format!("ManagedDeviceScopeRule::AllActions(&[{actions}])")
-                }
+                format!("ManagedDeviceScopeRule::AllActions(&[{actions}])")
             }
             "submitted_business_actions"
                 if rule.actions.is_empty() && rule.control_rule.is_none() =>
@@ -3232,7 +3226,6 @@ fn generate_applet_managed_device_rules(artifacts_dir: &Path) -> Result<Generate
                         | "own_exact_keypackage_disposal"
                         | "own_scope_bound_keypackage_upload"
                         | "own_exact_durable_welcome_receipt_consume"
-                        | "own_exact_device_authorization_or_native_backup_current_material_read"
                 ) {
                     bail!("unknown managed Device control exception");
                 }

@@ -346,7 +346,7 @@ pub struct KeyPackageClaimRecord {
     pub claim_id: String,
     pub keypackage_ref: String,
     pub actor_id: ActorId,
-    pub principal_id: DidCoreId,
+    pub principal_id: Option<DidCoreId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_id: Option<DeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -433,7 +433,7 @@ struct KeyPackageClaimRecordWire {
 
 impl From<KeyPackageClaimRecord> for KeyPackageClaimRecordWire {
     fn from(record: KeyPackageClaimRecord) -> Self {
-        let principal_id = record.actor_id.as_account_id().map(|_| record.principal_id);
+        let principal_id = record.principal_id;
         Self {
             principal_id,
             claim_attestation: record.claim_attestation,
@@ -461,8 +461,8 @@ impl<'de> Deserialize<'de> for KeyPackageClaimRecord {
     {
         let wire = KeyPackageClaimRecordWire::deserialize(deserializer)?;
         let principal_id = match (&wire.actor_id, wire.principal_id) {
-            (ActorId::Account { .. }, Some(id)) => id,
-            (ActorId::Realm { realm_actor_id }, None) => realm_actor_id.principal_id.clone(),
+            (ActorId::Account { .. }, Some(id)) => Some(id),
+            (ActorId::Realm { .. }, None) => None,
             _ => {
                 return Err(serde::de::Error::custom(
                     "claim principal_id is required exclusively for Account actors",
@@ -500,10 +500,10 @@ impl KeyPackageClaimRecord {
         self.actor_id
             .validate()
             .map_err(|_| "KeyPackage claim actor_id is invalid")?;
-        if matches!(self.actor_id, ActorId::Service { .. }) {
+        if !matches!(self.actor_id, ActorId::Realm { .. } | ActorId::Account { .. }) {
             return Err("KeyPackage claim actor_id must be an Account or Realm ActorId");
         }
-        if self.actor_id.signing_principal_id() != Some(&self.principal_id) {
+        if self.actor_id.signing_principal_id() != self.principal_id.as_ref() {
             return Err("KeyPackage claim actor_id principal differs from principal_id");
         }
         let capabilities = self.capabilities.iter().collect::<BTreeSet<_>>();
@@ -531,7 +531,7 @@ impl KeyPackageClaimRecord {
             (Some(_), Some(_), None, None, None) => Ok(()),
             (None, None, Some(agent), Some(_), Some(_))
                 if self.actor_id.as_account_id().is_some()
-                    && agent.as_core_id() == self.principal_id.as_core_id() =>
+                    && self.principal_id.as_ref().is_some_and(|id| agent.as_core_id() == id.as_core_id()) =>
             {
                 Ok(())
             }
@@ -671,7 +671,7 @@ mod realm_claim_record_tests {
                     arkret_canonical::DigestSuite::Sha256,
                     [81; 32],
                 )),
-                DidCoreId::new("ak:did_core:webvh:zRealmClaimRecipient").unwrap(),
+                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
             )
             .unwrap(),
         );
@@ -701,7 +701,7 @@ mod realm_claim_record_tests {
             keypackage_ref:
                 "sha256:1111111111111111111111111111111111111111111111111111111111111111".into(),
             actor_id: actor.clone(),
-            principal_id: actor.signing_principal_id().unwrap().clone(),
+            principal_id: None,
             device_id: Some(device),
             agent_id: None,
             agent_verification_method: None,
@@ -717,13 +717,13 @@ mod realm_claim_record_tests {
         let decoded: KeyPackageClaimRecord = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(serde_json::to_value(decoded).unwrap(), value);
         let mut invalid = record.clone();
-        invalid.actor_id = ActorId::service(record.principal_id.clone());
+        invalid.actor_id = ActorId::service(DidCoreId::new("ak:did_core:webvh:zService").unwrap());
         assert!(invalid.validate_shape().is_err());
         invalid = record.clone();
-        invalid.principal_id = DidCoreId::new("ak:did_core:webvh:zOther").unwrap();
+        invalid.principal_id = Some(DidCoreId::new("ak:did_core:webvh:zOther").unwrap());
         assert!(invalid.validate_shape().is_err());
         invalid = record;
-        invalid.agent_id = Some(invalid.principal_id.clone());
+        invalid.agent_id = Some(DidCoreId::new("ak:did_core:webvh:zAgent").unwrap());
         invalid.agent_verification_method =
             Some(DidUrl::new("did:webvh:zRealmClaimRecipient:host.example#agent").unwrap());
         invalid.agent_key_authorize_event_id = invalid.device_authorize_event_id.take();

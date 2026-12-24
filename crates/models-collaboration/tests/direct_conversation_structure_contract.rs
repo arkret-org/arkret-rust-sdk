@@ -70,7 +70,7 @@ fn participant_topic_gate_rejects_lists_boards_nested_topics_and_missing_cas() {
             space_id: topic_id.clone(),
             rank: "a0".into(),
         }),
-        Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
+        arkret_wire::StreamCommitId::from_digest([1; 32]),
     )
     .unwrap();
     let mut event = arkret_wire::test_support::raw_event(
@@ -114,7 +114,7 @@ fn participant_topic_gate_rejects_lists_boards_nested_topics_and_missing_cas() {
     assert!(direct_conversation_structure_admits(
         &event, &main, &strands, &spaces
     ));
-    event.payload.remove("expected_state_digest");
+    event.payload.remove("expected_commit_id");
     assert!(!direct_conversation_structure_admits(
         &event, &main, &strands, &spaces
     ));

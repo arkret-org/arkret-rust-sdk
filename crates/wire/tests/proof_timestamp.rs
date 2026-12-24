@@ -11,7 +11,6 @@ fn proof_with_submillisecond_created_at() -> ProducerEventProof {
         audience: None,
         proof_purpose: None,
         signature: Some("A".repeat(86)),
-        jws: None,
     }
 }
 

@@ -13,7 +13,7 @@
 //! [`ProofFidelity`] is carried alongside every Event this crate builds so the
 //! difference is visible at the call site instead of being a property of which
 //! constructor someone happened to import. The placeholder JWS itself has one
-//! definition, `arkret_wire::test_support::structural_only_detached_jws`, which
+//! definition, `arkret_wire::test_support::structural_only_signature`, which
 //! this signer reaches through the `PayloadSigner` boundary.
 
 use arkret_canonical::canonical;

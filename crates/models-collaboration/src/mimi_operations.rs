@@ -326,7 +326,6 @@ fn mimi_payload_digest(unsigned_body: &Value) -> Result<Hash> {
 // receiving Station computes the digest over the unsigned request itself.
 fn consent_metadata(proof: &PayloadProof, digest: Hash) -> Result<UnsignedPayloadProof> {
     if proof.payload_digest.is_some()
-        || proof.jws.is_some()
         || proof.proof_purpose.is_some()
         || !proof
             .signature
@@ -364,10 +363,7 @@ fn mimi_proof_binding_bytes(
         payload_digest,
         proof,
     )?;
-    let mut transcript = context.as_bytes().to_vec();
-    transcript.push(b'\n');
-    transcript.extend(binding);
-    Ok(transcript)
+    Ok(binding)
 }
 
 #[cfg(test)]
@@ -392,9 +388,9 @@ fn deserialize_mimi_resolutions<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> std::result::Result<Vec<arkret_models_identity::AuthenticatedServiceResolution>, D::Error> {
     let rows = Vec::deserialize(deserializer)?;
-    if !(1..=2).contains(&rows.len()) {
+    if rows.len() != 1 {
         return Err(serde::de::Error::custom(
-            "MIMI service_resolutions requires one or two entries",
+            "MIMI service_resolutions requires one entry",
         ));
     }
     Ok(rows)
@@ -507,36 +503,21 @@ impl MimiSubmitMessageRequestBody {
                     .as_ref()
                     .ok()
                     != Some(source)
-        }) || self
-            .content_backup_source
-            .as_ref()
-            .is_some_and(|s| &s.attestation.destination_service_id != governor)
-            || self.producer_device_evidence.is_some() == self.service_resolutions.is_empty()
+        }) || self.producer_device_evidence.is_some() == self.service_resolutions.is_empty()
         {
             return Err(invalid(
                 "MIMI forwarding evidence differs from the authenticated Station pair",
             ));
         }
-        let sources = self.content_backup_source.as_slice();
         arkret_models_kernel::authority_commit::validate_resolution_order(
-            sources,
             self.producer_device_evidence.as_ref(),
             &self.service_resolutions,
         )?;
-        if remote {
-            arkret_models_kernel::content_history::validate_backup_source_candidates(
-                &[event],
-                Some(sources),
-                &self.service_resolutions,
-            )?;
-        }
-        let is_device = self.producer_agent_evidence.is_none();
         let slot = event
             .payload
             .get("encrypted_content")
             .or_else(|| event.payload.get("encrypted_payload"));
-        if self.content_backup_source.is_some() != (remote && is_device && slot.is_some())
-            || (event.payload.contains_key("encrypted_metadata") && slot.is_none())
+        if event.payload.contains_key("encrypted_metadata") && slot.is_none()
         {
             return Err(invalid(
                 "MIMI encrypted slot carriers differ from the original",
@@ -605,7 +586,7 @@ pub fn mimi_content_mapping_receipt_signature_bytes(receipt: &Value) -> Result<V
     }
     receipt["context"] =
         Value::String(ProofContextId::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1.into());
-    Ok(canonical::canonical_json_bytes(&receipt)?)
+    arkret_wire::native_signing_bytes(ProofContextId::MIMI_CONTENT_MAPPING_RECEIPT_PROOF_V1, &receipt)
 }
 
 /// Hash the exact decoded request as received or prepared by the origin Station.

@@ -250,7 +250,6 @@ fn organization_genesis(
         session_anchor_at: None,
         event_submission: submission,
         mls_group_state_material: None,
-        content_backup_sources: None,
         producer_device_evidence: None,
         service_resolutions: vec![],
         producer_agent_evidence: None,

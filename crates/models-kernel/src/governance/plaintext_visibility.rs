@@ -51,19 +51,3 @@ impl PlaintextVisibleService {
         }
     }
 }
-
-impl PlaintextVisibleServicesPayload {
-    pub fn new(services: Vec<PlaintextVisibleService>) -> Self {
-        Self { services }
-    }
-
-    pub fn to_value(&self) -> Result<Value> {
-        serde_json::to_value(self).map_err(|err| {
-            WireError::Protocol(format!(
-                "plaintext visible services payload serialize: {err}"
-            ))
-        })
-    }
-}
-
-include!("generated/plaintext_visibility_contracts.rs");

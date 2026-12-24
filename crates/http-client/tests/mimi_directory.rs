@@ -85,7 +85,7 @@ fn full_binding_accepts_and_derives_only_registered_root_relative_urls() {
     assert!(url.path().ends_with("/notify"));
     assert!(verified.endpoint("unregistered").is_none());
     let binding: serde_json::Value =
-        serde_json::from_slice(&directory().proof_binding_bytes().unwrap()).unwrap();
+        serde_json::from_slice(directory().proof_binding_bytes().unwrap().strip_prefix(b"ak.mimi_provider_directory_proof.v1\n").unwrap()).unwrap();
     assert_eq!(binding["context"], "ak.mimi_provider_directory_proof.v1");
     assert_eq!(binding.as_object().unwrap().len(), 9);
     assert!(binding.get("proof").is_none());
@@ -129,25 +129,18 @@ fn projection_digest_and_all_security_metadata_substitutions_fail() {
 #[test]
 fn projection_only_and_adjacent_context_signatures_are_not_directory_proofs() {
     let mut value = directory();
-    let jws = arkret_signatures::sign_ed25519_detached_jws(
-        &key(),
-        &value.unsigned_projection_bytes().unwrap(),
-    )
-    .unwrap();
-    value.proof.signature =
-        arkret_wire::Base64UrlString::new(jws.split_once("..").unwrap().1).unwrap();
+    value.proof.signature = arkret_wire::Base64UrlString::new(
+        arkret_signatures::sign_native_ed25519(&key(), &value.unsigned_projection_bytes().unwrap())
+    ).unwrap();
     assert!(!accepts(value));
     let mut value = directory();
     let mut binding: serde_json::Value =
-        serde_json::from_slice(&value.proof_binding_bytes().unwrap()).unwrap();
+        serde_json::from_slice(value.proof_binding_bytes().unwrap().strip_prefix(b"ak.mimi_provider_directory_proof.v1\n").unwrap()).unwrap();
     binding["context"] = json!(arkret_wire::ProofContextId::EVENT_PROOF_V1);
-    let jws = arkret_signatures::sign_ed25519_detached_jws(
-        &key(),
-        &arkret_canonical::canonical_json_bytes(&binding).unwrap(),
-    )
-    .unwrap();
-    value.proof.signature =
-        arkret_wire::Base64UrlString::new(jws.split_once("..").unwrap().1).unwrap();
+    let message = arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::EVENT_PROOF_V1, &binding).unwrap();
+    value.proof.signature = arkret_wire::Base64UrlString::new(
+        arkret_signatures::sign_native_ed25519(&key(), &message)
+    ).unwrap();
     assert!(!accepts(value));
 }
 

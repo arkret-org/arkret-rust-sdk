@@ -257,7 +257,7 @@ pub fn agent_runtime_key_claim_proof_transcript(
         public_key_digest: public_key_digest.as_str(),
         signature_algorithm: "Ed25519",
     };
-    canonical::canonical_json_bytes(&transcript).map_err(Error::from)
+    arkret_wire::native_signing_bytes(ProofContextId::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1, &transcript).map_err(Error::from)
 }
 
 /// Build and sign a target-bound [`AgentRuntimeKeyClaim`] (`0940`).
@@ -305,7 +305,7 @@ pub fn build_agent_runtime_key_claim(
 }
 
 /// Validate and cryptographically verify an [`AgentRuntimeKeyClaim`] against
-/// `now` (`created_at <= now + 60s`, `0 < expires_at - created_at <= 900s`,
+/// `now` (`created_at <= now + 30s`, `0 < expires_at - created_at <= 300s`,
 /// `now < expires_at`). Returns the decoded 32-byte raw Ed25519 public key
 /// and its SHA-256 digest.
 pub fn verify_agent_runtime_key_claim(
@@ -448,7 +448,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            String::from_utf8(transcript).unwrap(),
+            String::from_utf8(transcript).unwrap().strip_prefix("ak.agent_runtime_key_claim_proof.v1\n").unwrap(),
             acceptance_case["canonical_transcript_json"]
                 .as_str()
                 .unwrap()

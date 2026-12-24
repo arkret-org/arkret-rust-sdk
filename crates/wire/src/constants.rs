@@ -13,7 +13,7 @@ pub fn protocol_version_bootstrap_error(value: &str) -> Option<crate::ErrorCode>
         return None;
     }
     if is_canonical_protocol_version(value) {
-        Some(crate::ErrorCode::UnsupportedProtocolVersion)
+        Some(crate::ErrorCode::Unsupported)
     } else {
         Some(crate::ErrorCode::SchemaViolation)
     }
@@ -116,7 +116,7 @@ mod protocol_version_tests {
         assert_eq!(protocol_version_bootstrap_error("1.0"), None);
         assert_eq!(
             protocol_version_bootstrap_error("2.0"),
-            Some(crate::ErrorCode::UnsupportedProtocolVersion)
+            Some(crate::ErrorCode::Unsupported)
         );
         for malformed in ["1", "1.0.0", "01.0", "1.00", "", "v1"] {
             assert_eq!(

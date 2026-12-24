@@ -217,7 +217,6 @@ impl CarrierFixture {
             audience: None,
             proof_purpose: None,
             signature: None,
-            jws: None,
         };
         let binding = proof
             .canonical_binding_bytes(&digest, &event.actor_id)
@@ -561,7 +560,7 @@ fn carrier_history_structure_accepts_producer_events_and_rejects_unrelated_kinds
         .as_mut()
         .expect("producer proof");
     proof.signature = None;
-    proof.jws = Some("not-a-detached-jws".to_owned());
+    proof.signature = Some("not-a-detached-jws".to_owned());
     assert!(
         verify_contact_event_producer(
             &invalid_proof,
@@ -916,9 +915,7 @@ fn source_signature_and_original_holder_signature_are_independent() {
         unreachable!()
     };
     let proof = signed_event.producer_proof.as_mut().unwrap();
-    if let Some(jws) = proof.jws.as_mut() {
-        jws.push('A');
-    } else if let Some(sig) = proof.signature.as_mut() {
+    if let Some(sig) = proof.signature.as_mut() {
         sig.push('A');
     }
     assert!(fixture.verify(&material).is_err());
@@ -1145,9 +1142,7 @@ fn same_version_refresh_compares_the_immutable_original_instead_of_proof_bytes()
         unreachable!()
     };
     let proof = signed_event.producer_proof.as_mut().unwrap();
-    if let Some(jws) = proof.jws.as_mut() {
-        jws.push('A');
-    } else if let Some(sig) = proof.signature.as_mut() {
+    if let Some(sig) = proof.signature.as_mut() {
         sig.push('A');
     }
     assert!(state.install_authenticated_current(conflict).is_err());
@@ -1253,7 +1248,6 @@ fn historical_first_close_requires_the_full_signed_control_result() {
         &request_digest,
         PeerContactControlKind::CurrentRefresh,
         None,
-        None,
         Some(&material),
     )
     .unwrap();
@@ -1304,57 +1298,6 @@ fn historical_first_close_requires_the_full_signed_control_result() {
         )
         .is_err()
     );
-}
-
-#[test]
-fn glare_slot_attestation_signs_protocol_timestamp_and_exact_bounded_choice() {
-    use arkret_models_collaboration::contact_operations::GlareConcurrencyAttestation;
-    let f = Ceremony::new();
-    let op = &f.wire.round.current_operations[0];
-    let proof = GlareConcurrencyAttestation::sign_with(
-        domain(),
-        None,
-        f.wire.round.contact_round_id.clone(),
-        op.revision(),
-        op.event().event_id.clone(),
-        op.holder().contact_actor_id(),
-        f.a.service_id.clone(),
-        op.peer().contact_actor_id(),
-        [event_id(81).event_digest(), event_id(82).event_digest()],
-        f.at,
-        |bytes| Ok(f.a.sign_contact(bytes, f.at).unwrap()),
-    )
-    .unwrap();
-    proof.validate_slot_commitment().unwrap();
-    assert_eq!(
-        serde_json::to_value(&proof).unwrap()["observed_at"],
-        "2026-09-12T01:00:00.000Z"
-    );
-    verify_source_signature_at(
-        &f.a.service_id,
-        &proof.signature,
-        &proof.canonical_signing_bytes().unwrap(),
-        f.at,
-        &f,
-    )
-    .unwrap();
-    let mut changed = proof.clone();
-    changed.revision += 1;
-    assert!(changed.validate_slot_commitment().is_err());
-    changed.unconsumed_slot_checkpoint = changed.slot_commitment().unwrap();
-    assert!(
-        verify_source_signature_at(
-            &f.a.service_id,
-            &changed.signature,
-            &changed.canonical_signing_bytes().unwrap(),
-            f.at,
-            &f
-        )
-        .is_err()
-    );
-    changed = proof;
-    changed.observed_at += SignedDuration::from_millis(1);
-    assert!(changed.validate_slot_commitment().is_err());
 }
 
 #[test]

@@ -88,44 +88,17 @@ fn possession_transcripts_bind_canonical_milliseconds_after_wire_roundtrip() {
         DidCoreId::new("ak:did_core:webvh:z6mkfixture").unwrap(),
         DidCoreId::new("ak:did_core:web:home.example").unwrap(),
     );
-    for managed in [false, true] {
+    {
         for expiry in ["2026-12-17T00:00:00.000Z", "2026-12-17T00:00:00.123Z"] {
             let mut value = registration_payload_value();
             value["expires_at"] = json!(expiry);
-            let scopes = arkret_schema_conformance::spec_json_artifact(
-                "fixtures/applet-device-scope-fixture.json",
-            )
-            .unwrap();
-            let realm: arkret_wire::RealmId =
-                serde_json::from_value(scopes["cases"][0]["scope"]["realm_id"].clone()).unwrap();
-            let actor = arkret_wire::ActorId::realm(
-                arkret_wire::RealmActorId::new(realm, account.principal_id.clone()).unwrap(),
-            );
-            if managed {
-                value
-                    .as_object_mut()
-                    .unwrap()
-                    .remove("account_generation_certificate");
-                value["authorization_binding_kind"] = json!("realm_managed_delegation");
-                value["applet_id"] = json!("ak:applet:01964137-0000-7000-8000-000000000002");
-                value["scopes"] = json!([scopes["cases"][0]["scopes"][0]]);
-                value["expected_control_commit_id"] =
-                    json!(arkret_wire::StreamCommitId::from_digest([42; 32]));
-                value["expected_device_commit_id"] = Value::Null;
-            }
             let mut payload: DeviceAuthorizePayload = serde_json::from_value(value).unwrap();
             // Typed producers may start with a finer instant. Both the
             // payload and its proof must freeze the same millisecond.
             if expiry.ends_with(".123Z") {
                 payload.expires_at = Some("2026-12-17T00:00:00.123456789Z".parse().unwrap());
             }
-            let input = if managed {
-                payload
-                    .realm_device_possession_signature_input(&actor)
-                    .unwrap()
-            } else {
-                payload.device_possession_signature_input(&account).unwrap()
-            };
+            let input = payload.device_possession_signature_input(&account).unwrap();
             let body: Value =
                 serde_json::from_slice(input.splitn(2, |byte| *byte == b'\n').nth(1).unwrap())
                     .unwrap();
@@ -134,11 +107,7 @@ fn possession_transcripts_bind_canonical_milliseconds_after_wire_roundtrip() {
             let artifacts = arkret_schema_conformance::default_spec_artifacts_dir().unwrap();
             let mut registry =
                 arkret_schema_conformance::schema_registry_from_spec_artifacts(&artifacts).unwrap();
-            let fragment = if managed {
-                "device_authorize_realm_actor_possession_transcript"
-            } else {
-                "device_authorize_possession_transcript"
-            };
+            let fragment = "device_authorize_possession_transcript";
             let schema: Value = serde_json::from_slice(
                 &std::fs::read(artifacts.join("schemas/event-payload.schema.json")).unwrap(),
             )
@@ -156,14 +125,7 @@ fn possession_transcripts_bind_canonical_milliseconds_after_wire_roundtrip() {
             let wire = serde_json::to_value(&payload).unwrap();
             assert_eq!(wire["expires_at"], expiry);
             let mut received: DeviceAuthorizePayload = serde_json::from_value(wire).unwrap();
-            if managed {
-                assert_eq!(
-                    received
-                        .realm_device_possession_signature_input(&actor)
-                        .unwrap(),
-                    input
-                );
-            } else {
+            {
                 assert_eq!(
                     received
                         .device_possession_signature_input(&account)
@@ -173,14 +135,7 @@ fn possession_transcripts_bind_canonical_milliseconds_after_wire_roundtrip() {
             }
             received.expires_at =
                 Some(received.expires_at.unwrap() + jiff::SignedDuration::from_millis(1));
-            if managed {
-                assert_ne!(
-                    received
-                        .realm_device_possession_signature_input(&actor)
-                        .unwrap(),
-                    input
-                );
-            } else {
+            {
                 assert_ne!(
                     received
                         .device_possession_signature_input(&account)

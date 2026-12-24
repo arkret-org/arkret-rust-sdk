@@ -41,10 +41,6 @@ impl Scenario {
     pub fn before_expiry(self, cut: Timestamp, expires: Timestamp) -> bool {
         match self.rule().expiry {
             "strict" => cut < expires,
-            "grace" => cut
-                .as_millisecond()
-                .checked_sub(expires.as_millisecond())
-                .is_some_and(|late| self.rule().accepts_past_expiry_offset_ms(late)),
             _ => false,
         }
     }

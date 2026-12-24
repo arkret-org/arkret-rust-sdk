@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::events::kinds::{EventProductClass, event_product_class, event_wire_scope};
 
 /// Count of active standard `ak.*` Event kinds.
-pub const EVENT_KIND_COUNT: usize = 133;
+pub const EVENT_KIND_COUNT: usize = 111;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EventRegistryCategory {
@@ -144,42 +144,23 @@ pub mod event_kind_str {
     pub const REACTION_ADD: &'static str = "ak.reaction.add";
     pub const REACTION_REMOVE: &'static str = "ak.reaction.remove";
     pub const READ_CURSOR_ADVANCE: &'static str = "ak.read_cursor.advance";
-    pub const REALM_ACTOR_CONTROL_RESET: &'static str = "ak.realm.actor.control.reset";
-    pub const REALM_ACTOR_CONTROL_UPDATE: &'static str = "ak.realm.actor.control.update";
     pub const REALM_ACTOR_CREATE: &'static str = "ak.realm.actor.create";
-    pub const REALM_ACTOR_DEVICES_RESET: &'static str = "ak.realm.actor.devices.reset";
-    pub const REALM_ACTOR_MANAGER_CHANGE: &'static str = "ak.realm.actor.manager.change";
-    pub const REALM_ACTOR_RECOVERY_BEGIN: &'static str = "ak.realm.actor.recovery.begin";
-    pub const REALM_ACTOR_RECOVERY_SET: &'static str = "ak.realm.actor.recovery.set";
     pub const REALM_ACTOR_STATUS_SET: &'static str = "ak.realm.actor.status.set";
+    pub const REALM_ACTOR_UPDATE: &'static str = "ak.realm.actor.update";
     pub const REALM_ALIAS: &'static str = "ak.realm.alias";
-    pub const REALM_ARCHIVE: &'static str = "ak.realm.archive";
-    pub const REALM_ASSET_PRIVACY_POLICY: &'static str = "ak.realm.asset_privacy_policy";
     pub const REALM_AUTHORITY_RESET: &'static str = "ak.realm.authority.reset";
     pub const REALM_CREATE: &'static str = "ak.realm.create";
-    pub const REALM_DEFAULT_STRAND_SET: &'static str = "ak.realm.default_strand.set";
-    pub const REALM_DISCOVERY: &'static str = "ak.realm.discovery";
-    pub const REALM_FREEZE: &'static str = "ak.realm.freeze";
     pub const REALM_GHOST_CREATE: &'static str = "ak.realm.ghost.create";
     pub const REALM_GHOST_PROFILE_UPDATE: &'static str = "ak.realm.ghost.profile.update";
     pub const REALM_GHOST_STATUS_SET: &'static str = "ak.realm.ghost.status.set";
     pub const REALM_GOVERNANCE_STATION_CHANGE: &'static str = "ak.realm.governance_station.change";
-    pub const REALM_HISTORY_ACCESS: &'static str = "ak.realm.history_access";
-    pub const REALM_JOIN_RULE: &'static str = "ak.realm.join_rule";
+    pub const REALM_LIFECYCLE_SET: &'static str = "ak.realm.lifecycle.set";
     pub const REALM_LINK: &'static str = "ak.realm.link";
-    pub const REALM_MEDIA_SERVICE: &'static str = "ak.realm.media_service";
     pub const REALM_ORGANIZATION: &'static str = "ak.realm.organization";
     pub const REALM_OWNER_TRANSFER: &'static str = "ak.realm.owner.transfer";
-    pub const REALM_PLAINTEXT_VISIBLE_SERVICES: &'static str =
-        "ak.realm.plaintext_visible_services";
-    pub const REALM_POLICY_BUNDLE: &'static str = "ak.realm.policy_bundle";
-    pub const REALM_PREVIEW_POLICY: &'static str = "ak.realm.preview_policy";
     pub const REALM_PROFILE: &'static str = "ak.realm.profile";
-    pub const REALM_RESTORE: &'static str = "ak.realm.restore";
-    pub const REALM_SCHEMA: &'static str = "ak.realm.schema";
-    pub const REALM_SEARCH_POLICY: &'static str = "ak.realm.search_policy";
+    pub const REALM_SETTINGS_UPDATE: &'static str = "ak.realm.settings.update";
     pub const REALM_TOMBSTONE: &'static str = "ak.realm.tombstone";
-    pub const REALM_UNFREEZE: &'static str = "ak.realm.unfreeze";
     pub const REALM_INVITE_LINK_ACCEPT: &'static str = "ak.realm_invite_link.accept";
     pub const REALM_INVITE_LINK_CREATE: &'static str = "ak.realm_invite_link.create";
     pub const REALM_INVITE_LINK_REVOKE: &'static str = "ak.realm_invite_link.revoke";
@@ -190,13 +171,9 @@ pub mod event_kind_str {
     pub const RELATION_UPDATE: &'static str = "ak.relation.update";
     pub const RSVP_SET: &'static str = "ak.rsvp.set";
     pub const SCHEMA_DEFINE: &'static str = "ak.schema.define";
-    pub const SCOPE_READ_RECEIPT_POLICY: &'static str = "ak.scope.read_receipt_policy";
-    pub const SIDECAR_AUDIENCE_CONFIRM: &'static str = "ak.sidecar.audience.confirm";
     pub const SIDECAR_CONTEXT_ATTACH: &'static str = "ak.sidecar.context.attach";
-    pub const SIDECAR_ENDPOINT_CONFIRM: &'static str = "ak.sidecar.endpoint.confirm";
     pub const SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.sidecar.exchange.control";
     pub const SIDECAR_PERMISSION_SET: &'static str = "ak.sidecar.permission.set";
-    pub const SIDECAR_SOLO_BEGIN: &'static str = "ak.sidecar.solo.begin";
     pub const SPACE_ARCHIVE: &'static str = "ak.space.archive";
     pub const SPACE_CREATE: &'static str = "ak.space.create";
     pub const SPACE_PARENT: &'static str = "ak.space.parent";
@@ -349,38 +326,18 @@ pub enum EventKind {
     ReactionRemove,
     /// `ak.read_cursor.advance`
     ReadCursorAdvance,
-    /// `ak.realm.actor.control.reset`
-    RealmActorControlReset,
-    /// `ak.realm.actor.control.update`
-    RealmActorControlUpdate,
     /// `ak.realm.actor.create`
     RealmActorCreate,
-    /// `ak.realm.actor.devices.reset`
-    RealmActorDevicesReset,
-    /// `ak.realm.actor.manager.change`
-    RealmActorManagerChange,
-    /// `ak.realm.actor.recovery.begin`
-    RealmActorRecoveryBegin,
-    /// `ak.realm.actor.recovery.set`
-    RealmActorRecoverySet,
     /// `ak.realm.actor.status.set`
     RealmActorStatusSet,
+    /// `ak.realm.actor.update`
+    RealmActorUpdate,
     /// `ak.realm.alias`
     RealmAlias,
-    /// `ak.realm.archive`
-    RealmArchive,
-    /// `ak.realm.asset_privacy_policy`
-    RealmAssetPrivacyPolicy,
     /// `ak.realm.authority.reset`
     RealmAuthorityReset,
     /// `ak.realm.create`
     RealmCreate,
-    /// `ak.realm.default_strand.set`
-    RealmDefaultStrandSet,
-    /// `ak.realm.discovery`
-    RealmDiscovery,
-    /// `ak.realm.freeze`
-    RealmFreeze,
     /// `ak.realm.ghost.create`
     RealmGhostCreate,
     /// `ak.realm.ghost.profile.update`
@@ -389,36 +346,20 @@ pub enum EventKind {
     RealmGhostStatusSet,
     /// `ak.realm.governance_station.change`
     RealmGovernanceStationChange,
-    /// `ak.realm.history_access`
-    RealmHistoryAccess,
-    /// `ak.realm.join_rule`
-    RealmJoinRule,
+    /// `ak.realm.lifecycle.set`
+    RealmLifecycleSet,
     /// `ak.realm.link`
     RealmLink,
-    /// `ak.realm.media_service`
-    RealmMediaService,
     /// `ak.realm.organization`
     RealmOrganization,
     /// `ak.realm.owner.transfer`
     RealmOwnerTransfer,
-    /// `ak.realm.plaintext_visible_services`
-    RealmPlaintextVisibleServices,
-    /// `ak.realm.policy_bundle`
-    RealmPolicyBundle,
-    /// `ak.realm.preview_policy`
-    RealmPreviewPolicy,
     /// `ak.realm.profile`
     RealmProfile,
-    /// `ak.realm.restore`
-    RealmRestore,
-    /// `ak.realm.schema`
-    RealmSchema,
-    /// `ak.realm.search_policy`
-    RealmSearchPolicy,
+    /// `ak.realm.settings.update`
+    RealmSettingsUpdate,
     /// `ak.realm.tombstone`
     RealmTombstone,
-    /// `ak.realm.unfreeze`
-    RealmUnfreeze,
     /// `ak.realm_invite_link.accept`
     RealmInviteLinkAccept,
     /// `ak.realm_invite_link.create`
@@ -439,20 +380,12 @@ pub enum EventKind {
     RsvpSet,
     /// `ak.schema.define`
     SchemaDefine,
-    /// `ak.scope.read_receipt_policy`
-    ScopeReadReceiptPolicy,
-    /// `ak.sidecar.audience.confirm`
-    SidecarAudienceConfirm,
     /// `ak.sidecar.context.attach`
     SidecarContextAttach,
-    /// `ak.sidecar.endpoint.confirm`
-    SidecarEndpointConfirm,
     /// `ak.sidecar.exchange.control`
     SidecarExchangeControl,
     /// `ak.sidecar.permission.set`
     SidecarPermissionSet,
-    /// `ak.sidecar.solo.begin`
-    SidecarSoloBegin,
     /// `ak.space.archive`
     SpaceArchive,
     /// `ak.space.create`
@@ -555,41 +488,23 @@ impl EventKind {
         Self::ReactionAdd,
         Self::ReactionRemove,
         Self::ReadCursorAdvance,
-        Self::RealmActorControlReset,
-        Self::RealmActorControlUpdate,
         Self::RealmActorCreate,
-        Self::RealmActorDevicesReset,
-        Self::RealmActorManagerChange,
-        Self::RealmActorRecoveryBegin,
-        Self::RealmActorRecoverySet,
         Self::RealmActorStatusSet,
+        Self::RealmActorUpdate,
         Self::RealmAlias,
-        Self::RealmArchive,
-        Self::RealmAssetPrivacyPolicy,
         Self::RealmAuthorityReset,
         Self::RealmCreate,
-        Self::RealmDefaultStrandSet,
-        Self::RealmDiscovery,
-        Self::RealmFreeze,
         Self::RealmGhostCreate,
         Self::RealmGhostProfileUpdate,
         Self::RealmGhostStatusSet,
         Self::RealmGovernanceStationChange,
-        Self::RealmHistoryAccess,
-        Self::RealmJoinRule,
+        Self::RealmLifecycleSet,
         Self::RealmLink,
-        Self::RealmMediaService,
         Self::RealmOrganization,
         Self::RealmOwnerTransfer,
-        Self::RealmPlaintextVisibleServices,
-        Self::RealmPolicyBundle,
-        Self::RealmPreviewPolicy,
         Self::RealmProfile,
-        Self::RealmRestore,
-        Self::RealmSchema,
-        Self::RealmSearchPolicy,
+        Self::RealmSettingsUpdate,
         Self::RealmTombstone,
-        Self::RealmUnfreeze,
         Self::RealmInviteLinkAccept,
         Self::RealmInviteLinkCreate,
         Self::RealmInviteLinkRevoke,
@@ -600,13 +515,9 @@ impl EventKind {
         Self::RelationUpdate,
         Self::RsvpSet,
         Self::SchemaDefine,
-        Self::ScopeReadReceiptPolicy,
-        Self::SidecarAudienceConfirm,
         Self::SidecarContextAttach,
-        Self::SidecarEndpointConfirm,
         Self::SidecarExchangeControl,
         Self::SidecarPermissionSet,
-        Self::SidecarSoloBegin,
         Self::SpaceArchive,
         Self::SpaceCreate,
         Self::SpaceParent,
@@ -692,41 +603,23 @@ impl EventKind {
             Self::ReactionAdd => event_kind_str::REACTION_ADD,
             Self::ReactionRemove => event_kind_str::REACTION_REMOVE,
             Self::ReadCursorAdvance => event_kind_str::READ_CURSOR_ADVANCE,
-            Self::RealmActorControlReset => event_kind_str::REALM_ACTOR_CONTROL_RESET,
-            Self::RealmActorControlUpdate => event_kind_str::REALM_ACTOR_CONTROL_UPDATE,
             Self::RealmActorCreate => event_kind_str::REALM_ACTOR_CREATE,
-            Self::RealmActorDevicesReset => event_kind_str::REALM_ACTOR_DEVICES_RESET,
-            Self::RealmActorManagerChange => event_kind_str::REALM_ACTOR_MANAGER_CHANGE,
-            Self::RealmActorRecoveryBegin => event_kind_str::REALM_ACTOR_RECOVERY_BEGIN,
-            Self::RealmActorRecoverySet => event_kind_str::REALM_ACTOR_RECOVERY_SET,
             Self::RealmActorStatusSet => event_kind_str::REALM_ACTOR_STATUS_SET,
+            Self::RealmActorUpdate => event_kind_str::REALM_ACTOR_UPDATE,
             Self::RealmAlias => event_kind_str::REALM_ALIAS,
-            Self::RealmArchive => event_kind_str::REALM_ARCHIVE,
-            Self::RealmAssetPrivacyPolicy => event_kind_str::REALM_ASSET_PRIVACY_POLICY,
             Self::RealmAuthorityReset => event_kind_str::REALM_AUTHORITY_RESET,
             Self::RealmCreate => event_kind_str::REALM_CREATE,
-            Self::RealmDefaultStrandSet => event_kind_str::REALM_DEFAULT_STRAND_SET,
-            Self::RealmDiscovery => event_kind_str::REALM_DISCOVERY,
-            Self::RealmFreeze => event_kind_str::REALM_FREEZE,
             Self::RealmGhostCreate => event_kind_str::REALM_GHOST_CREATE,
             Self::RealmGhostProfileUpdate => event_kind_str::REALM_GHOST_PROFILE_UPDATE,
             Self::RealmGhostStatusSet => event_kind_str::REALM_GHOST_STATUS_SET,
             Self::RealmGovernanceStationChange => event_kind_str::REALM_GOVERNANCE_STATION_CHANGE,
-            Self::RealmHistoryAccess => event_kind_str::REALM_HISTORY_ACCESS,
-            Self::RealmJoinRule => event_kind_str::REALM_JOIN_RULE,
+            Self::RealmLifecycleSet => event_kind_str::REALM_LIFECYCLE_SET,
             Self::RealmLink => event_kind_str::REALM_LINK,
-            Self::RealmMediaService => event_kind_str::REALM_MEDIA_SERVICE,
             Self::RealmOrganization => event_kind_str::REALM_ORGANIZATION,
             Self::RealmOwnerTransfer => event_kind_str::REALM_OWNER_TRANSFER,
-            Self::RealmPlaintextVisibleServices => event_kind_str::REALM_PLAINTEXT_VISIBLE_SERVICES,
-            Self::RealmPolicyBundle => event_kind_str::REALM_POLICY_BUNDLE,
-            Self::RealmPreviewPolicy => event_kind_str::REALM_PREVIEW_POLICY,
             Self::RealmProfile => event_kind_str::REALM_PROFILE,
-            Self::RealmRestore => event_kind_str::REALM_RESTORE,
-            Self::RealmSchema => event_kind_str::REALM_SCHEMA,
-            Self::RealmSearchPolicy => event_kind_str::REALM_SEARCH_POLICY,
+            Self::RealmSettingsUpdate => event_kind_str::REALM_SETTINGS_UPDATE,
             Self::RealmTombstone => event_kind_str::REALM_TOMBSTONE,
-            Self::RealmUnfreeze => event_kind_str::REALM_UNFREEZE,
             Self::RealmInviteLinkAccept => event_kind_str::REALM_INVITE_LINK_ACCEPT,
             Self::RealmInviteLinkCreate => event_kind_str::REALM_INVITE_LINK_CREATE,
             Self::RealmInviteLinkRevoke => event_kind_str::REALM_INVITE_LINK_REVOKE,
@@ -737,13 +630,9 @@ impl EventKind {
             Self::RelationUpdate => event_kind_str::RELATION_UPDATE,
             Self::RsvpSet => event_kind_str::RSVP_SET,
             Self::SchemaDefine => event_kind_str::SCHEMA_DEFINE,
-            Self::ScopeReadReceiptPolicy => event_kind_str::SCOPE_READ_RECEIPT_POLICY,
-            Self::SidecarAudienceConfirm => event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
             Self::SidecarContextAttach => event_kind_str::SIDECAR_CONTEXT_ATTACH,
-            Self::SidecarEndpointConfirm => event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
             Self::SidecarExchangeControl => event_kind_str::SIDECAR_EXCHANGE_CONTROL,
             Self::SidecarPermissionSet => event_kind_str::SIDECAR_PERMISSION_SET,
-            Self::SidecarSoloBegin => event_kind_str::SIDECAR_SOLO_BEGIN,
             Self::SpaceArchive => event_kind_str::SPACE_ARCHIVE,
             Self::SpaceCreate => event_kind_str::SPACE_CREATE,
             Self::SpaceParent => event_kind_str::SPACE_PARENT,
@@ -831,41 +720,23 @@ impl EventKind {
             event_kind_str::REACTION_ADD => Self::ReactionAdd,
             event_kind_str::REACTION_REMOVE => Self::ReactionRemove,
             event_kind_str::READ_CURSOR_ADVANCE => Self::ReadCursorAdvance,
-            event_kind_str::REALM_ACTOR_CONTROL_RESET => Self::RealmActorControlReset,
-            event_kind_str::REALM_ACTOR_CONTROL_UPDATE => Self::RealmActorControlUpdate,
             event_kind_str::REALM_ACTOR_CREATE => Self::RealmActorCreate,
-            event_kind_str::REALM_ACTOR_DEVICES_RESET => Self::RealmActorDevicesReset,
-            event_kind_str::REALM_ACTOR_MANAGER_CHANGE => Self::RealmActorManagerChange,
-            event_kind_str::REALM_ACTOR_RECOVERY_BEGIN => Self::RealmActorRecoveryBegin,
-            event_kind_str::REALM_ACTOR_RECOVERY_SET => Self::RealmActorRecoverySet,
             event_kind_str::REALM_ACTOR_STATUS_SET => Self::RealmActorStatusSet,
+            event_kind_str::REALM_ACTOR_UPDATE => Self::RealmActorUpdate,
             event_kind_str::REALM_ALIAS => Self::RealmAlias,
-            event_kind_str::REALM_ARCHIVE => Self::RealmArchive,
-            event_kind_str::REALM_ASSET_PRIVACY_POLICY => Self::RealmAssetPrivacyPolicy,
             event_kind_str::REALM_AUTHORITY_RESET => Self::RealmAuthorityReset,
             event_kind_str::REALM_CREATE => Self::RealmCreate,
-            event_kind_str::REALM_DEFAULT_STRAND_SET => Self::RealmDefaultStrandSet,
-            event_kind_str::REALM_DISCOVERY => Self::RealmDiscovery,
-            event_kind_str::REALM_FREEZE => Self::RealmFreeze,
             event_kind_str::REALM_GHOST_CREATE => Self::RealmGhostCreate,
             event_kind_str::REALM_GHOST_PROFILE_UPDATE => Self::RealmGhostProfileUpdate,
             event_kind_str::REALM_GHOST_STATUS_SET => Self::RealmGhostStatusSet,
             event_kind_str::REALM_GOVERNANCE_STATION_CHANGE => Self::RealmGovernanceStationChange,
-            event_kind_str::REALM_HISTORY_ACCESS => Self::RealmHistoryAccess,
-            event_kind_str::REALM_JOIN_RULE => Self::RealmJoinRule,
+            event_kind_str::REALM_LIFECYCLE_SET => Self::RealmLifecycleSet,
             event_kind_str::REALM_LINK => Self::RealmLink,
-            event_kind_str::REALM_MEDIA_SERVICE => Self::RealmMediaService,
             event_kind_str::REALM_ORGANIZATION => Self::RealmOrganization,
             event_kind_str::REALM_OWNER_TRANSFER => Self::RealmOwnerTransfer,
-            event_kind_str::REALM_PLAINTEXT_VISIBLE_SERVICES => Self::RealmPlaintextVisibleServices,
-            event_kind_str::REALM_POLICY_BUNDLE => Self::RealmPolicyBundle,
-            event_kind_str::REALM_PREVIEW_POLICY => Self::RealmPreviewPolicy,
             event_kind_str::REALM_PROFILE => Self::RealmProfile,
-            event_kind_str::REALM_RESTORE => Self::RealmRestore,
-            event_kind_str::REALM_SCHEMA => Self::RealmSchema,
-            event_kind_str::REALM_SEARCH_POLICY => Self::RealmSearchPolicy,
+            event_kind_str::REALM_SETTINGS_UPDATE => Self::RealmSettingsUpdate,
             event_kind_str::REALM_TOMBSTONE => Self::RealmTombstone,
-            event_kind_str::REALM_UNFREEZE => Self::RealmUnfreeze,
             event_kind_str::REALM_INVITE_LINK_ACCEPT => Self::RealmInviteLinkAccept,
             event_kind_str::REALM_INVITE_LINK_CREATE => Self::RealmInviteLinkCreate,
             event_kind_str::REALM_INVITE_LINK_REVOKE => Self::RealmInviteLinkRevoke,
@@ -876,13 +747,9 @@ impl EventKind {
             event_kind_str::RELATION_UPDATE => Self::RelationUpdate,
             event_kind_str::RSVP_SET => Self::RsvpSet,
             event_kind_str::SCHEMA_DEFINE => Self::SchemaDefine,
-            event_kind_str::SCOPE_READ_RECEIPT_POLICY => Self::ScopeReadReceiptPolicy,
-            event_kind_str::SIDECAR_AUDIENCE_CONFIRM => Self::SidecarAudienceConfirm,
             event_kind_str::SIDECAR_CONTEXT_ATTACH => Self::SidecarContextAttach,
-            event_kind_str::SIDECAR_ENDPOINT_CONFIRM => Self::SidecarEndpointConfirm,
             event_kind_str::SIDECAR_EXCHANGE_CONTROL => Self::SidecarExchangeControl,
             event_kind_str::SIDECAR_PERMISSION_SET => Self::SidecarPermissionSet,
-            event_kind_str::SIDECAR_SOLO_BEGIN => Self::SidecarSoloBegin,
             event_kind_str::SPACE_ARCHIVE => Self::SpaceArchive,
             event_kind_str::SPACE_CREATE => Self::SpaceCreate,
             event_kind_str::SPACE_PARENT => Self::SpaceParent,
@@ -944,10 +811,9 @@ impl EventKind {
             Self::PolicySet => true,
             Self::RealmAuthorityReset => true,
             Self::RealmGovernanceStationChange => true,
-            Self::RealmMediaService => true,
             Self::RealmOwnerTransfer => true,
-            Self::RealmPlaintextVisibleServices => true,
-            Self::RealmPolicyBundle => true,
+            Self::RealmSettingsUpdate => true,
+            Self::RealmLifecycleSet => true,
             _ => false,
         }
     }
@@ -1449,46 +1315,10 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::READ_CURSOR_ADVANCE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmActorControlReset;
-    impl RealmActorControlReset {
-        pub const KIND: EventKind = EventKind::RealmActorControlReset;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_ACTOR_CONTROL_RESET;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmActorControlUpdate;
-    impl RealmActorControlUpdate {
-        pub const KIND: EventKind = EventKind::RealmActorControlUpdate;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_ACTOR_CONTROL_UPDATE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmActorCreate;
     impl RealmActorCreate {
         pub const KIND: EventKind = EventKind::RealmActorCreate;
         pub const KIND_STR: &'static str = event_kind_str::REALM_ACTOR_CREATE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmActorDevicesReset;
-    impl RealmActorDevicesReset {
-        pub const KIND: EventKind = EventKind::RealmActorDevicesReset;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_ACTOR_DEVICES_RESET;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmActorManagerChange;
-    impl RealmActorManagerChange {
-        pub const KIND: EventKind = EventKind::RealmActorManagerChange;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_ACTOR_MANAGER_CHANGE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmActorRecoveryBegin;
-    impl RealmActorRecoveryBegin {
-        pub const KIND: EventKind = EventKind::RealmActorRecoveryBegin;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_ACTOR_RECOVERY_BEGIN;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmActorRecoverySet;
-    impl RealmActorRecoverySet {
-        pub const KIND: EventKind = EventKind::RealmActorRecoverySet;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_ACTOR_RECOVERY_SET;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmActorStatusSet;
@@ -1497,22 +1327,16 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::REALM_ACTOR_STATUS_SET;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct RealmActorUpdate;
+    impl RealmActorUpdate {
+        pub const KIND: EventKind = EventKind::RealmActorUpdate;
+        pub const KIND_STR: &'static str = event_kind_str::REALM_ACTOR_UPDATE;
+    }
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmAlias;
     impl RealmAlias {
         pub const KIND: EventKind = EventKind::RealmAlias;
         pub const KIND_STR: &'static str = event_kind_str::REALM_ALIAS;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmArchive;
-    impl RealmArchive {
-        pub const KIND: EventKind = EventKind::RealmArchive;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_ARCHIVE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmAssetPrivacyPolicy;
-    impl RealmAssetPrivacyPolicy {
-        pub const KIND: EventKind = EventKind::RealmAssetPrivacyPolicy;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_ASSET_PRIVACY_POLICY;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmAuthorityReset;
@@ -1525,24 +1349,6 @@ pub mod event_spec {
     impl RealmCreate {
         pub const KIND: EventKind = EventKind::RealmCreate;
         pub const KIND_STR: &'static str = event_kind_str::REALM_CREATE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmDefaultStrandSet;
-    impl RealmDefaultStrandSet {
-        pub const KIND: EventKind = EventKind::RealmDefaultStrandSet;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_DEFAULT_STRAND_SET;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmDiscovery;
-    impl RealmDiscovery {
-        pub const KIND: EventKind = EventKind::RealmDiscovery;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_DISCOVERY;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmFreeze;
-    impl RealmFreeze {
-        pub const KIND: EventKind = EventKind::RealmFreeze;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_FREEZE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmGhostCreate;
@@ -1569,28 +1375,16 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::REALM_GOVERNANCE_STATION_CHANGE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmHistoryAccess;
-    impl RealmHistoryAccess {
-        pub const KIND: EventKind = EventKind::RealmHistoryAccess;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_HISTORY_ACCESS;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmJoinRule;
-    impl RealmJoinRule {
-        pub const KIND: EventKind = EventKind::RealmJoinRule;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_JOIN_RULE;
+    pub struct RealmLifecycleSet;
+    impl RealmLifecycleSet {
+        pub const KIND: EventKind = EventKind::RealmLifecycleSet;
+        pub const KIND_STR: &'static str = event_kind_str::REALM_LIFECYCLE_SET;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmLink;
     impl RealmLink {
         pub const KIND: EventKind = EventKind::RealmLink;
         pub const KIND_STR: &'static str = event_kind_str::REALM_LINK;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmMediaService;
-    impl RealmMediaService {
-        pub const KIND: EventKind = EventKind::RealmMediaService;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_MEDIA_SERVICE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmOrganization;
@@ -1605,58 +1399,22 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::REALM_OWNER_TRANSFER;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmPlaintextVisibleServices;
-    impl RealmPlaintextVisibleServices {
-        pub const KIND: EventKind = EventKind::RealmPlaintextVisibleServices;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_PLAINTEXT_VISIBLE_SERVICES;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmPolicyBundle;
-    impl RealmPolicyBundle {
-        pub const KIND: EventKind = EventKind::RealmPolicyBundle;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_POLICY_BUNDLE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmPreviewPolicy;
-    impl RealmPreviewPolicy {
-        pub const KIND: EventKind = EventKind::RealmPreviewPolicy;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_PREVIEW_POLICY;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmProfile;
     impl RealmProfile {
         pub const KIND: EventKind = EventKind::RealmProfile;
         pub const KIND_STR: &'static str = event_kind_str::REALM_PROFILE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmRestore;
-    impl RealmRestore {
-        pub const KIND: EventKind = EventKind::RealmRestore;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_RESTORE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmSchema;
-    impl RealmSchema {
-        pub const KIND: EventKind = EventKind::RealmSchema;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_SCHEMA;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmSearchPolicy;
-    impl RealmSearchPolicy {
-        pub const KIND: EventKind = EventKind::RealmSearchPolicy;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_SEARCH_POLICY;
+    pub struct RealmSettingsUpdate;
+    impl RealmSettingsUpdate {
+        pub const KIND: EventKind = EventKind::RealmSettingsUpdate;
+        pub const KIND_STR: &'static str = event_kind_str::REALM_SETTINGS_UPDATE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmTombstone;
     impl RealmTombstone {
         pub const KIND: EventKind = EventKind::RealmTombstone;
         pub const KIND_STR: &'static str = event_kind_str::REALM_TOMBSTONE;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct RealmUnfreeze;
-    impl RealmUnfreeze {
-        pub const KIND: EventKind = EventKind::RealmUnfreeze;
-        pub const KIND_STR: &'static str = event_kind_str::REALM_UNFREEZE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct RealmInviteLinkAccept;
@@ -1719,28 +1477,10 @@ pub mod event_spec {
         pub const KIND_STR: &'static str = event_kind_str::SCHEMA_DEFINE;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct ScopeReadReceiptPolicy;
-    impl ScopeReadReceiptPolicy {
-        pub const KIND: EventKind = EventKind::ScopeReadReceiptPolicy;
-        pub const KIND_STR: &'static str = event_kind_str::SCOPE_READ_RECEIPT_POLICY;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct SidecarAudienceConfirm;
-    impl SidecarAudienceConfirm {
-        pub const KIND: EventKind = EventKind::SidecarAudienceConfirm;
-        pub const KIND_STR: &'static str = event_kind_str::SIDECAR_AUDIENCE_CONFIRM;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct SidecarContextAttach;
     impl SidecarContextAttach {
         pub const KIND: EventKind = EventKind::SidecarContextAttach;
         pub const KIND_STR: &'static str = event_kind_str::SIDECAR_CONTEXT_ATTACH;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct SidecarEndpointConfirm;
-    impl SidecarEndpointConfirm {
-        pub const KIND: EventKind = EventKind::SidecarEndpointConfirm;
-        pub const KIND_STR: &'static str = event_kind_str::SIDECAR_ENDPOINT_CONFIRM;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct SidecarExchangeControl;
@@ -1753,12 +1493,6 @@ pub mod event_spec {
     impl SidecarPermissionSet {
         pub const KIND: EventKind = EventKind::SidecarPermissionSet;
         pub const KIND_STR: &'static str = event_kind_str::SIDECAR_PERMISSION_SET;
-    }
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-    pub struct SidecarSoloBegin;
-    impl SidecarSoloBegin {
-        pub const KIND: EventKind = EventKind::SidecarSoloBegin;
-        pub const KIND_STR: &'static str = event_kind_str::SIDECAR_SOLO_BEGIN;
     }
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct SpaceArchive;
@@ -1924,41 +1658,23 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::ReactionAdd,
     EventKind::ReactionRemove,
     EventKind::ReadCursorAdvance,
-    EventKind::RealmActorControlReset,
-    EventKind::RealmActorControlUpdate,
     EventKind::RealmActorCreate,
-    EventKind::RealmActorDevicesReset,
-    EventKind::RealmActorManagerChange,
-    EventKind::RealmActorRecoveryBegin,
-    EventKind::RealmActorRecoverySet,
     EventKind::RealmActorStatusSet,
+    EventKind::RealmActorUpdate,
     EventKind::RealmAlias,
-    EventKind::RealmArchive,
-    EventKind::RealmAssetPrivacyPolicy,
     EventKind::RealmAuthorityReset,
     EventKind::RealmCreate,
-    EventKind::RealmDefaultStrandSet,
-    EventKind::RealmDiscovery,
-    EventKind::RealmFreeze,
     EventKind::RealmGhostCreate,
     EventKind::RealmGhostProfileUpdate,
     EventKind::RealmGhostStatusSet,
     EventKind::RealmGovernanceStationChange,
-    EventKind::RealmHistoryAccess,
-    EventKind::RealmJoinRule,
+    EventKind::RealmLifecycleSet,
     EventKind::RealmLink,
-    EventKind::RealmMediaService,
     EventKind::RealmOrganization,
     EventKind::RealmOwnerTransfer,
-    EventKind::RealmPlaintextVisibleServices,
-    EventKind::RealmPolicyBundle,
-    EventKind::RealmPreviewPolicy,
     EventKind::RealmProfile,
-    EventKind::RealmRestore,
-    EventKind::RealmSchema,
-    EventKind::RealmSearchPolicy,
+    EventKind::RealmSettingsUpdate,
     EventKind::RealmTombstone,
-    EventKind::RealmUnfreeze,
     EventKind::RealmInviteLinkAccept,
     EventKind::RealmInviteLinkCreate,
     EventKind::RealmInviteLinkRevoke,
@@ -1969,13 +1685,9 @@ pub const REGISTERED_EVENT_KINDS: &[EventKind] = &[
     EventKind::RelationUpdate,
     EventKind::RsvpSet,
     EventKind::SchemaDefine,
-    EventKind::ScopeReadReceiptPolicy,
-    EventKind::SidecarAudienceConfirm,
     EventKind::SidecarContextAttach,
-    EventKind::SidecarEndpointConfirm,
     EventKind::SidecarExchangeControl,
     EventKind::SidecarPermissionSet,
-    EventKind::SidecarSoloBegin,
     EventKind::SpaceArchive,
     EventKind::SpaceCreate,
     EventKind::SpaceParent,
@@ -2060,41 +1772,23 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::REACTION_ADD,
     event_kind_str::REACTION_REMOVE,
     event_kind_str::READ_CURSOR_ADVANCE,
-    event_kind_str::REALM_ACTOR_CONTROL_RESET,
-    event_kind_str::REALM_ACTOR_CONTROL_UPDATE,
     event_kind_str::REALM_ACTOR_CREATE,
-    event_kind_str::REALM_ACTOR_DEVICES_RESET,
-    event_kind_str::REALM_ACTOR_MANAGER_CHANGE,
-    event_kind_str::REALM_ACTOR_RECOVERY_BEGIN,
-    event_kind_str::REALM_ACTOR_RECOVERY_SET,
     event_kind_str::REALM_ACTOR_STATUS_SET,
+    event_kind_str::REALM_ACTOR_UPDATE,
     event_kind_str::REALM_ALIAS,
-    event_kind_str::REALM_ARCHIVE,
-    event_kind_str::REALM_ASSET_PRIVACY_POLICY,
     event_kind_str::REALM_AUTHORITY_RESET,
     event_kind_str::REALM_CREATE,
-    event_kind_str::REALM_DEFAULT_STRAND_SET,
-    event_kind_str::REALM_DISCOVERY,
-    event_kind_str::REALM_FREEZE,
     event_kind_str::REALM_GHOST_CREATE,
     event_kind_str::REALM_GHOST_PROFILE_UPDATE,
     event_kind_str::REALM_GHOST_STATUS_SET,
     event_kind_str::REALM_GOVERNANCE_STATION_CHANGE,
-    event_kind_str::REALM_HISTORY_ACCESS,
-    event_kind_str::REALM_JOIN_RULE,
+    event_kind_str::REALM_LIFECYCLE_SET,
     event_kind_str::REALM_LINK,
-    event_kind_str::REALM_MEDIA_SERVICE,
     event_kind_str::REALM_ORGANIZATION,
     event_kind_str::REALM_OWNER_TRANSFER,
-    event_kind_str::REALM_PLAINTEXT_VISIBLE_SERVICES,
-    event_kind_str::REALM_POLICY_BUNDLE,
-    event_kind_str::REALM_PREVIEW_POLICY,
     event_kind_str::REALM_PROFILE,
-    event_kind_str::REALM_RESTORE,
-    event_kind_str::REALM_SCHEMA,
-    event_kind_str::REALM_SEARCH_POLICY,
+    event_kind_str::REALM_SETTINGS_UPDATE,
     event_kind_str::REALM_TOMBSTONE,
-    event_kind_str::REALM_UNFREEZE,
     event_kind_str::REALM_INVITE_LINK_ACCEPT,
     event_kind_str::REALM_INVITE_LINK_CREATE,
     event_kind_str::REALM_INVITE_LINK_REVOKE,
@@ -2105,13 +1799,9 @@ pub const REGISTERED_EVENT_KIND_WIRE_VALUES: &[&str] = &[
     event_kind_str::RELATION_UPDATE,
     event_kind_str::RSVP_SET,
     event_kind_str::SCHEMA_DEFINE,
-    event_kind_str::SCOPE_READ_RECEIPT_POLICY,
-    event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
     event_kind_str::SIDECAR_CONTEXT_ATTACH,
-    event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
     event_kind_str::SIDECAR_EXCHANGE_CONTROL,
     event_kind_str::SIDECAR_PERMISSION_SET,
-    event_kind_str::SIDECAR_SOLO_BEGIN,
     event_kind_str::SPACE_ARCHIVE,
     event_kind_str::SPACE_CREATE,
     event_kind_str::SPACE_PARENT,
@@ -2151,14 +1841,14 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         kind: event_kind_str::ACTOR_PROFILE_CREATE,
         category: EventRegistryCategory::Profile,
         wire_scope: EventWireScope::DurableEvent,
-        admission: Some("conditional"),
+        admission: Some("self_authored_proof"),
         payload_schema_ref: Some(
             "schemas/event-payload.schema.json#/$defs/actor_profile_create_payload",
         ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["actor_profile", "actor_profile", "realm_actor_profile"],
+            state_families: &["actor_profile"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -2183,14 +1873,14 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         kind: event_kind_str::ACTOR_PROFILE_UPDATE,
         category: EventRegistryCategory::Profile,
         wire_scope: EventWireScope::DurableEvent,
-        admission: Some("conditional"),
+        admission: Some("self_authored_proof"),
         payload_schema_ref: Some(
             "schemas/event-payload.schema.json#/$defs/actor_profile_update_payload",
         ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["actor_profile", "actor_profile", "realm_actor_profile"],
+            state_families: &["actor_profile"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -2638,18 +2328,14 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         kind: event_kind_str::DEVICE_AUTHORIZE,
         category: EventRegistryCategory::Device,
         wire_scope: EventWireScope::DurableEvent,
-        admission: Some("conditional"),
+        admission: Some("self_authored_proof"),
         payload_schema_ref: Some(
             "schemas/event-payload.schema.json#/$defs/device_authorize_payload",
         ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &[
-                "device_authorization",
-                "device_generation",
-                "realm_actor_device_authorization",
-            ],
+            state_families: &["device_authorization", "device_generation"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -2690,17 +2376,14 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         kind: event_kind_str::DEVICE_REVOKE,
         category: EventRegistryCategory::Device,
         wire_scope: EventWireScope::DurableEvent,
-        admission: Some("conditional"),
+        admission: Some("self_authored_proof"),
         payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/device_revoke_payload"),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &[
-                "device_revocation_proposals",
-                "realm_actor_device_revocation_proposals",
-            ],
+            ownership: EventEffectOwnership::DurableFactNoCurrentProjection,
+            state_families: &[],
             service_contract_id: None,
-            defined_in: None,
+            defined_in: Some("zh/crypto-media/device-lifecycle.md"),
         }),
     },
     EventKindDescriptor {
@@ -2804,10 +2487,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &[
-                "key_backup_active_series",
-                "realm_actor_key_backup_active_series",
-            ],
+            state_families: &["key_backup_active_series"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -3157,38 +2837,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
-        kind: event_kind_str::REALM_ACTOR_CONTROL_RESET,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("realm_actor_recovery"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_actor_control_reset_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_actor_recovery", "realm_actor_control"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_ACTOR_CONTROL_UPDATE,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("realm_actor_control"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_actor_control_update_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_actor_control"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
         kind: event_kind_str::REALM_ACTOR_CREATE,
         category: EventRegistryCategory::Realm,
         wire_scope: EventWireScope::DurableEvent,
@@ -3199,88 +2847,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &[
-                "realm_actor_identity",
-                "realm_actor_control",
-                "realm_actor_manager",
-                "realm_actor_device_generation",
-                "realm_actor_status",
-                "realm_actor_status",
-                "realm_actor_recovery",
-            ],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_ACTOR_DEVICES_RESET,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("realm_actor_control"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_actor_devices_reset_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_actor_device_generation"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_ACTOR_MANAGER_CHANGE,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("realm_actor_control"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_actor_manager_change_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &[
-                "realm_actor_manager",
-                "realm_actor_device_generation",
-                "realm_actor_control",
-                "realm_actor_recovery",
-            ],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_ACTOR_RECOVERY_BEGIN,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("realm_actor_recovery"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_actor_recovery_begin_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &[
-                "realm_actor_recovery",
-                "realm_actor_status",
-                "realm_actor_device_generation",
-            ],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_ACTOR_RECOVERY_SET,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("capability_gated"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_actor_recovery_set_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_actor_recovery"],
+            state_families: &["realm_actor_state"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -3296,7 +2863,23 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_actor_status", "realm_actor_recovery"],
+            state_families: &["realm_actor_state"],
+            service_contract_id: None,
+            defined_in: None,
+        }),
+    },
+    EventKindDescriptor {
+        kind: event_kind_str::REALM_ACTOR_UPDATE,
+        category: EventRegistryCategory::Realm,
+        wire_scope: EventWireScope::DurableEvent,
+        admission: Some("realm_actor_control"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/realm_actor_update_payload",
+        ),
+        reducer_input: true,
+        effect: Some(EventEffectDescriptor {
+            ownership: EventEffectOwnership::TypedStateWriter,
+            state_families: &["realm_actor_state"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -3311,36 +2894,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
             state_families: &["realm_alias"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_ARCHIVE,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/realm_archive_payload"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_archive"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_ASSET_PRIVACY_POLICY,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_asset_privacy_policy_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_asset_privacy_policy"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -3375,57 +2928,8 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
                 "realm_authority_root",
                 "identity_resolution",
                 "agent_status",
-                "realm_history_access",
-                "realm_history_access",
-                "realm_history_access",
                 "sidecar",
             ],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_DEFAULT_STRAND_SET,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_set_default_strand_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_set_default_strand"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_DISCOVERY,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_discovery_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_discovery"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_FREEZE,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/realm_freeze_payload"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_freeze"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -3495,31 +2999,17 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
-        kind: event_kind_str::REALM_HISTORY_ACCESS,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/history_access_payload"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_history_access"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_JOIN_RULE,
+        kind: event_kind_str::REALM_LIFECYCLE_SET,
         category: EventRegistryCategory::Realm,
         wire_scope: EventWireScope::DurableEvent,
         admission: None,
         payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_join_rule_payload",
+            "schemas/event-payload.schema.json#/$defs/realm_lifecycle_set_payload",
         ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_join_rule"],
+            state_families: &["realm_lifecycle"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -3534,22 +3024,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
             state_families: &["realm_link"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_MEDIA_SERVICE,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_media_service_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_media_service"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -3587,52 +3061,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
-        kind: event_kind_str::REALM_PLAINTEXT_VISIBLE_SERVICES,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/plaintext_visible_services_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_plaintext_visible_services"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_POLICY_BUNDLE,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/realm_policy_bundle_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_policy_bundle"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_PREVIEW_POLICY,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/preview_policy_payload"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_preview_policy"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
         kind: event_kind_str::REALM_PROFILE,
         category: EventRegistryCategory::Realm,
         wire_scope: EventWireScope::DurableEvent,
@@ -3647,43 +3075,17 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
-        kind: event_kind_str::REALM_RESTORE,
+        kind: event_kind_str::REALM_SETTINGS_UPDATE,
         category: EventRegistryCategory::Realm,
         wire_scope: EventWireScope::DurableEvent,
         admission: None,
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/realm_archive_payload"),
+        payload_schema_ref: Some(
+            "schemas/event-payload.schema.json#/$defs/realm_settings_update_payload",
+        ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_archive"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_SCHEMA,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/realm_schema_payload"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_schema"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_SEARCH_POLICY,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some("schemas/search-service.schema.json#/$defs/search_policy"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_search_policy"],
+            state_families: &["realm_settings"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -3700,20 +3102,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         effect: Some(EventEffectDescriptor {
             ownership: EventEffectOwnership::TypedStateWriter,
             state_families: &["realm_tombstone"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::REALM_UNFREEZE,
-        category: EventRegistryCategory::Realm,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some("schemas/event-payload.schema.json#/$defs/realm_freeze_payload"),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["realm_freeze"],
             service_contract_id: None,
             defined_in: None,
         }),
@@ -3776,7 +3164,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             ownership: EventEffectOwnership::TypedStateWriter,
             state_families: &[
                 "object_redaction",
-                "realm_set_default_strand",
+                "realm_settings",
                 "strand",
                 "calendar_schedule_source",
                 "relation",
@@ -3880,38 +3268,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         }),
     },
     EventKindDescriptor {
-        kind: event_kind_str::SCOPE_READ_RECEIPT_POLICY,
-        category: EventRegistryCategory::Read,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: None,
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/read_receipt_policy_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::TypedStateWriter,
-            state_families: &["scope_read_receipt_policy"],
-            service_contract_id: None,
-            defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
-        category: EventRegistryCategory::Sidecar,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("sidecar_account_self_authored_proof"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/sidecar_audience_confirm_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::DurableFactNoCurrentProjection,
-            state_families: &[],
-            service_contract_id: None,
-            defined_in: Some("zh/models/sidecar.md"),
-        }),
-    },
-    EventKindDescriptor {
         kind: event_kind_str::SIDECAR_CONTEXT_ATTACH,
         category: EventRegistryCategory::Sidecar,
         wire_scope: EventWireScope::DurableEvent,
@@ -3925,22 +3281,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
             state_families: &["sidecar_context"],
             service_contract_id: None,
             defined_in: None,
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
-        category: EventRegistryCategory::Sidecar,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("sidecar_active_endpoint_proof"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/sidecar_endpoint_confirm_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::DurableFactNoCurrentProjection,
-            state_families: &[],
-            service_contract_id: None,
-            defined_in: Some("zh/models/sidecar.md"),
         }),
     },
     EventKindDescriptor {
@@ -3966,22 +3306,6 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         admission: Some("sidecar_account_self_authored_proof"),
         payload_schema_ref: Some(
             "schemas/event-payload.schema.json#/$defs/sidecar_permission_set_payload",
-        ),
-        reducer_input: true,
-        effect: Some(EventEffectDescriptor {
-            ownership: EventEffectOwnership::DurableFactNoCurrentProjection,
-            state_families: &[],
-            service_contract_id: None,
-            defined_in: Some("zh/models/sidecar.md"),
-        }),
-    },
-    EventKindDescriptor {
-        kind: event_kind_str::SIDECAR_SOLO_BEGIN,
-        category: EventRegistryCategory::Sidecar,
-        wire_scope: EventWireScope::DurableEvent,
-        admission: Some("sidecar_account_self_authored_proof"),
-        payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/sidecar_solo_begin_payload",
         ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {

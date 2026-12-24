@@ -15,9 +15,10 @@
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmOwnerTransferPayload {
-    pub expected_state_digest: Hash,
     pub patch: RealmOwnerTransferPatch,
     pub successor_acceptance: DetachedObjectSignature,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/birth_anchor_assertion`.
@@ -46,18 +47,6 @@ pub struct RealmCreatePayload {
         deserialize_with = "deserialize_non_null_optional"
     )]
     pub birth_anchor_assertion: Option<BirthAnchorAssertion>,
-}
-
-/// Counterpart: `event-payload.schema.json#/$defs/realm_freeze_payload`.
-/// Counterpart for
-/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_freeze_payload`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmFreezePayload {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub reason: Option<String>,
 }
 
 /// Counterpart: `event-payload.schema.json#/$defs/realm_organization_payload`.
@@ -112,7 +101,8 @@ pub struct RealmOrganizationPayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmAuthorityResetPayload {
-    pub expected_state_digest: Hash,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
 }
 
 /// Counterpart:

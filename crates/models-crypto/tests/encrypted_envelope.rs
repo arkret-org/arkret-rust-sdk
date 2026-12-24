@@ -92,7 +92,6 @@ fn envelope(epoch: u64, reaction: bool) -> EncryptedEnvelope {
             content_key_salt: wire["content_key_salt"].as_str().unwrap().to_owned(),
             root_ref: serde_json::from_value(wire["root_ref"].clone()).unwrap(),
             key_commitment: serde_json::from_value(wire["key_commitment"].clone()).unwrap(),
-            protection: serde_json::from_value(wire["protection"].clone()).unwrap(),
             routing_context: reaction.then(|| EncryptedEnvelopeRoutingContext {
                 target_ref: MessageId::from_event_id(&event()),
                 routing_tag: "A".repeat(43),
@@ -166,9 +165,8 @@ fn encrypted_envelope_round_trip_matches_closed_schema_and_authenticated_header(
 }
 
 #[test]
-fn human_content_requires_its_backup_dependency_when_binding_the_verified_producer() {
-    let mut wire = serde_json::to_value(envelope(4, false)).unwrap();
-    wire["encryption_context"]["protection"]["backup_ids"] = json!([]);
+fn human_content_binds_the_verified_producer_without_remote_storage() {
+    let wire = serde_json::to_value(envelope(4, false)).unwrap();
     assert!(schema_accepts(&wire));
     let decoded: EncryptedEnvelope = serde_json::from_value(wire).unwrap();
     decoded.validate().unwrap();
@@ -185,7 +183,7 @@ fn human_content_requires_its_backup_dependency_when_binding_the_verified_produc
                 None,
                 support::material(&decoded, &scope, event_kind_str::MESSAGE_CREATE),
             )
-            .is_err()
+            .is_ok()
     );
 }
 

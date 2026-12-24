@@ -95,7 +95,7 @@ fn realm_consume_replay_keeps_original_claim_station_and_first_consume_key() {
     let request = &mut receipt.recipient_durable_receipt;
     let actor = RealmActorId::new(
         request.effective_scope.require_realm_id().unwrap().clone(),
-        DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap(),
+        arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
     )
     .unwrap();
     let method = DidUrl::new("did:webvh:zRealmActorFixture:applet.example#runtime").unwrap();

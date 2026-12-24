@@ -327,7 +327,7 @@ mod tests {
     #[test]
     fn private_handoff_commitment_binds_salt_and_complete_frozen_cut() {
         let request = request();
-        let manifest = arkret_models_kernel::authority_commit::ManagementPrivateHandoffManifest {
+        let manifest = arkret_models_kernel::authority_commit::PrivateHandoffManifest {
             realm_id: request.realm_id,
             governance_generation: 2,
             final_stream_heads_digest: arkret_wire::Hash::new(arkret_canonical::sha256_digest(

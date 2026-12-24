@@ -252,7 +252,7 @@ pub struct PushRegisterDeviceIntent {
 impl PushRegisterDeviceIntent {
     /// Stable channel shared by the registering device and Station.
     pub fn push_route_id(&self, gateway_id: &DidCoreId) -> WireResult<String> {
-        let bytes = canonical::canonical_json_bytes(&serde_json::json!({
+        let bytes = arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1, &serde_json::json!({
             "destination_gateway_id": gateway_id,
             "platform": self.platform,
             "app_id": self.app_id,
@@ -637,7 +637,7 @@ impl PushRegistrationInstallationReceipt {
     }
 
     pub fn proof_binding_bytes(&self) -> WireResult<Vec<u8>> {
-        canonical::canonical_json_bytes(&serde_json::json!({
+        arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1, &serde_json::json!({
             "context": arkret_wire::ProofContextId::PUSH_REGISTRATION_INSTALLATION_RECEIPT_PROOF_V1,
             "payload_digest": self.proof.payload_digest,
             "registration_id": self.registration_id,

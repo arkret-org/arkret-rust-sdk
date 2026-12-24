@@ -8,8 +8,8 @@ use crate::error::{Result, WireError};
 use crate::{AccountId, Base64UrlString, BlobRef, RealmId};
 
 /// Maximum permitted validity window (`expires_at - created_at`) for an
-/// `ak.agent_runtime_key_claim_proof.v1` PoP (`900s`).
-pub const AGENT_RUNTIME_KEY_CLAIM_MAX_LIFETIME: SignedDuration = SignedDuration::from_secs(900);
+/// `ak.agent_runtime_key_claim_proof.v1` PoP (`300s`).
+pub const AGENT_RUNTIME_KEY_CLAIM_MAX_LIFETIME: SignedDuration = SignedDuration::from_secs(300);
 
 /// Closed three-member raw public key carried by [`AgentRuntimeKeyClaim`].
 ///
@@ -96,7 +96,7 @@ impl AgentRuntimeKeyClaimProof {
         {
             return Err(WireError::ProtocolCode {
                 code: crate::ErrorCode::SchemaViolation,
-                message: "agent runtime key claim proof validity must satisfy 0 < expires_at - created_at <= 900s".into(),
+                message: "agent runtime key claim proof validity must satisfy 0 < expires_at - created_at <= 300s".into(),
             });
         }
         if self.signature.as_str().len() != 86 {

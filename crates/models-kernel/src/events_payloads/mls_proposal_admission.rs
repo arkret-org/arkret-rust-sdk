@@ -58,19 +58,19 @@ impl MlsProposalSenderClass {
                 canonical_id: "external",
                 rfc9420_sender_type: "external",
                 supported: false,
-                rejection_error: Some(ErrorCode::UnsupportedFeature),
+                rejection_error: Some(ErrorCode::Unsupported),
             },
             Self::NewMemberProposal => &MlsProposalSenderClassDescriptor {
                 canonical_id: "new_member_proposal",
                 rfc9420_sender_type: "new_member_proposal",
                 supported: false,
-                rejection_error: Some(ErrorCode::UnsupportedFeature),
+                rejection_error: Some(ErrorCode::Unsupported),
             },
             Self::NewMemberCommit => &MlsProposalSenderClassDescriptor {
                 canonical_id: "new_member_commit",
                 rfc9420_sender_type: "new_member_commit",
                 supported: false,
-                rejection_error: Some(ErrorCode::UnsupportedFeature),
+                rejection_error: Some(ErrorCode::Unsupported),
             },
         }
     }
@@ -262,7 +262,7 @@ pub fn admit_inline_mls_proposal(
     // Step 5: decoded Proposal type.
     if !decoded_proposal_type.is_supported() {
         return Err(MlsProposalRejection {
-            error_code: ErrorCode::UnsupportedFeature,
+            error_code: ErrorCode::Unsupported,
             reason: match decoded_proposal_type {
                 MlsDecodedProposalType::ExternalInit => {
                     "v1 has no external join, so ExternalInit has no admissible form"

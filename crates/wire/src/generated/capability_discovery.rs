@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=37 features=10
+// Entries: operation_bundles=37 features=9
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -241,15 +241,15 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
+                operation_id: ServiceOperationId::GateAccountDeviceRevokeApprovalCommandIssueV1,
+                binding_kind: BindingKind::HttpJson,
+            },
+            OperationBindingPair {
                 operation_id: ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::GateAccountSecurityRotationApprovalCommandIssueV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -606,10 +606,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
-                operation_id: ServiceOperationId::PeerMlsJoinFinalityReadResolveV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
                 operation_id: ServiceOperationId::PeerMlsRecoveryScopeCommandReconcileV1,
                 binding_kind: BindingKind::HttpJson,
             },
@@ -871,10 +867,6 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
             },
             OperationBindingPair {
                 operation_id: ServiceOperationId::SelfRealmStreamReadListV1,
-                binding_kind: BindingKind::HttpJson,
-            },
-            OperationBindingPair {
-                operation_id: ServiceOperationId::SelfSecurityTransactionCommandContinueV1,
                 binding_kind: BindingKind::HttpJson,
             },
             OperationBindingPair {
@@ -1144,20 +1136,6 @@ pub const FEATURES: &[FeatureDescriptor] = &[
         conflicts: &[],
     },
     FeatureDescriptor {
-        feature_id: "ak.feature.detached_jws.v1",
-        status: FeatureStatus::Active,
-        defined_in: "zh/conformance/encoding.md",
-        service_kinds: &[],
-        required_operation_pairs: &[],
-        required_profiles: &[],
-        required_limits: &[],
-        semantic_guarantees: &[concat!(
-            "Detached JWS inputs and verification results follow the canonical Arkret ",
-            "detached-signature transcript.",
-        )],
-        conflicts: &[],
-    },
-    FeatureDescriptor {
         feature_id: "ak.feature.direct_conversation_realm_role.v1",
         status: FeatureStatus::Active,
         defined_in: "zh/identity/contact-and-direct-conversation.md",
@@ -1287,7 +1265,6 @@ pub fn feature_descriptor(feature_id: &str) -> Option<&'static FeatureDescriptor
 impl FeatureDescriptor {
     pub const BLOB_RESUMABLE_UPLOAD_TUS_V1: &'static str =
         "ak.feature.blob.resumable_upload.tus.v1";
-    pub const DETACHED_JWS_V1: &'static str = "ak.feature.detached_jws.v1";
     pub const DIRECT_CONVERSATION_REALM_ROLE_V1: &'static str =
         "ak.feature.direct_conversation_realm_role.v1";
     pub const IDENTITY_WEBVH_NATIVE_LOG_V1: &'static str =

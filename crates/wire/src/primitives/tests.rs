@@ -31,7 +31,7 @@ fn realm_actor_is_bound_to_realm_and_has_no_fixed_station_route() {
         "kind": "realm",
         "realm_actor_id": {
             "realm_id": "ak:realm:Ac1aCK8aQdnkYImvdH3DFjq4jDCP198pXYWCGzGuVyj5",
-            "principal_id": "ak:did_core:webvh:zRealmActorFixture"
+            "bot_id": "ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
         }
     });
     let actor: ActorId = serde_json::from_value(input.clone()).unwrap();
@@ -39,13 +39,10 @@ fn realm_actor_is_bound_to_realm_and_has_no_fixed_station_route() {
     assert_eq!(serde_json::to_value(&actor).unwrap(), input);
     assert!(actor.fixed_route_service_id().is_none());
     assert!(actor.as_account_id().is_none());
-    assert_eq!(
-        actor.signing_principal_id(),
-        Some(&actor.as_realm_actor_id().unwrap().principal_id)
-    );
+    assert!(actor.signing_principal_id().is_none());
     let other = RealmActorId::new(
         RealmId::new("ak:realm:AUD2WOhX-Xh47vBHtRJPMRfXRQXGiOWQqOrJGJnE8CaI").unwrap(),
-        actor.as_realm_actor_id().unwrap().principal_id.clone(),
+        actor.as_realm_actor_id().unwrap().bot_id.clone(),
     )
     .unwrap();
     assert_ne!(

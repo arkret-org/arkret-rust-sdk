@@ -99,7 +99,6 @@ fn with_caller_proof(mut event: Event, verification_method: &DidUrl) -> Event {
         audience: None,
         proof_purpose: None,
         signature: Some(signature),
-        jws: None,
     });
     event
 }

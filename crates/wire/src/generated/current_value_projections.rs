@@ -75,21 +75,20 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
             ),
         ],
         allowed: &[
-            "effective_scope",
             "active_series_id",
+            "expected_commit_id",
             "series_pointer_revision",
             "previous_series_ids",
             "source_commit_ref",
-            "manager_ref",
-            "recovery_ref",
-            "recipient_ref",
             "issued_at",
             "signature_proof",
         ],
         required: &[
             "active_series_id",
+            "expected_commit_id",
             "series_pointer_revision",
             "previous_series_ids",
+            "source_commit_ref",
             "issued_at",
             "signature_proof",
         ],
@@ -185,7 +184,6 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
             "initial_encryption_backup_policy",
             "initial_discoverability",
             "source_realm_id",
-            "encryption_mode",
         ],
         required: &[
             "purpose",
@@ -407,7 +405,6 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
         allowed: &[
             "source_realm_id",
             "controller_account_id",
-            "encryption_mode",
             "state",
             "state_changed_at",
             "created_at",
@@ -416,7 +413,6 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
         required: &[
             "source_realm_id",
             "controller_account_id",
-            "encryption_mode",
             "state",
             "created_at",
         ],

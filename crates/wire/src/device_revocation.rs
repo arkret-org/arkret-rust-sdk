@@ -76,7 +76,7 @@ pub enum DeviceRevocationStateSchema {
     V1,
 }
 
-/// Closed canonical action-class list blocked by `revocation_pending` on every
+/// Closed canonical action-class list blocked by device revocation on every
 /// deployment. This same closed type is the action class for current-device
 /// admission decisions. Session issuance and refresh share
 /// `session_grant_issue_or_refresh`; the accepted-device possession proof
@@ -100,19 +100,6 @@ pub const DEVICE_REVOCATION_DENIED_ACTIONS: [DeviceRevocationDeniedAction; 5] = 
     DeviceRevocationDeniedAction::EventWrite,
 ];
 
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum DeviceRevocationPendingStatus {
-    #[serde(rename = "revocation_pending")]
-    RevocationPending,
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum DeviceRevocationRejectedStatus {
-    #[serde(rename = "revocation_rejected")]
-    RevocationRejected,
-}
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -120,57 +107,6 @@ pub enum DeviceRevokedStatus {
     #[serde(rename = "revoked")]
     Revoked,
 }
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-// Field declaration order is byte-for-byte the `properties` order of
-// `device-revocation-state.schema.json#/$defs/device_revocation_fields` followed by
-// `device-revocation-state.schema.json#/$defs/device_revocation_pending_state`.
-pub struct AccountDeviceRevocationPendingState {
-    pub schema: DeviceRevocationStateSchema,
-    pub account_id: AccountId,
-    /// Reducer-derived accepted `ak.device.authorize` Event targeted by this
-    /// proposal.
-    pub target_device_authorize_event_id: EventId,
-    #[serde(rename = "target_device_generation")]
-    pub target_device_generation_ref: u64,
-    /// The complete accepted revoke Event identifier and the sole wire source
-    /// of that Event digest. Consumers recover the digest from this identifier
-    /// rather than from a sibling field.
-    pub proposal_event_id: EventId,
-    /// Durable atomic-commit time assigned by the authority transaction, never
-    /// producer supplied.
-    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub accepted_at: Timestamp,
-    pub acceptance_sequence: u64,
-    pub device_id: DeviceId,
-    pub status: DeviceRevocationPendingStatus,
-    pub denied_actions: [DeviceRevocationDeniedAction; 5],
-}
-
-/// A rejected revocation clears only the pending gate for this exact proposal
-/// and remains as audit history. The gate never consults it.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-// Field declaration order is byte-for-byte the `properties` order of
-// `device-revocation-state.schema.json#/$defs/device_revocation_fields` followed by
-// `device-revocation-state.schema.json#/$defs/device_revocation_rejected_state`.
-pub struct AccountDeviceRevocationRejectedState {
-    pub schema: DeviceRevocationStateSchema,
-    pub account_id: AccountId,
-    pub target_device_authorize_event_id: EventId,
-    #[serde(rename = "target_device_generation")]
-    pub target_device_generation_ref: u64,
-    pub proposal_event_id: EventId,
-    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub accepted_at: Timestamp,
-    pub acceptance_sequence: u64,
-    pub device_id: DeviceId,
-    pub status: DeviceRevocationRejectedStatus,
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -183,7 +119,7 @@ pub struct AccountDeviceRevokedState {
     pub target_device_authorize_event_id: EventId,
     #[serde(rename = "target_device_generation")]
     pub target_device_generation_ref: u64,
-    pub proposal_event_id: EventId,
+    pub revoke_event_id: EventId,
     #[serde(with = "crate::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
     pub acceptance_sequence: u64,
@@ -193,25 +129,19 @@ pub struct AccountDeviceRevokedState {
     pub committed_at: Timestamp,
 }
 
-/// Every durable Account-device record shape for one exact device generation, including the
-/// rejected audit history the gate excludes.
+/// Irreversible device revocation for one exact generation.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum AccountDeviceRevocationRecord {
-    Pending(AccountDeviceRevocationPendingState),
-    Rejected(AccountDeviceRevocationRejectedState),
     Revoked(AccountDeviceRevokedState),
 }
 
-/// Gate-relevant durable state. Pending and revoked records stay visible
-/// together so committing one transaction cannot hide another surviving
-/// pending transaction.
+/// Gate projection of the terminal revocation.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum AccountDeviceRevocationGateRecord {
-    Pending(AccountDeviceRevocationPendingState),
     Revoked(AccountDeviceRevokedState),
 }
 
@@ -227,33 +157,6 @@ fn validate_account_device_record_common(
         ));
     }
     Ok(())
-}
-
-impl AccountDeviceRevocationPendingState {
-    pub fn validate(&self) -> Result<()> {
-        validate_account_device_record_common(
-            &self.account_id,
-            self.target_device_generation_ref,
-            self.acceptance_sequence,
-        )?;
-        if self.denied_actions != DEVICE_REVOCATION_DENIED_ACTIONS {
-            return Err(WireError::Protocol(
-                "device revocation denied_actions must equal the canonical four-action list"
-                    .to_owned(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-impl AccountDeviceRevocationRejectedState {
-    pub fn validate(&self) -> Result<()> {
-        validate_account_device_record_common(
-            &self.account_id,
-            self.target_device_generation_ref,
-            self.acceptance_sequence,
-        )
-    }
 }
 
 impl AccountDeviceRevokedState {
@@ -275,34 +178,25 @@ impl AccountDeviceRevokedState {
 impl AccountDeviceRevocationRecord {
     pub fn validate(&self) -> Result<()> {
         match self {
-            Self::Pending(state) => state.validate(),
-            Self::Rejected(state) => state.validate(),
             Self::Revoked(state) => state.validate(),
         }
     }
 
     pub fn acceptance_sequence(&self) -> u64 {
         match self {
-            Self::Pending(state) => state.acceptance_sequence,
-            Self::Rejected(state) => state.acceptance_sequence,
             Self::Revoked(state) => state.acceptance_sequence,
         }
     }
 
-    pub fn proposal_event_id(&self) -> &EventId {
+    pub fn revoke_event_id(&self) -> &EventId {
         match self {
-            Self::Pending(state) => &state.proposal_event_id,
-            Self::Rejected(state) => &state.proposal_event_id,
-            Self::Revoked(state) => &state.proposal_event_id,
+            Self::Revoked(state) => &state.revoke_event_id,
         }
     }
 
-    /// The gate projection of this record. A rejected record is audit history
-    /// and contributes nothing to the gate.
+    /// Project the accepted revocation to the device gate.
     pub fn gate_record(&self) -> Option<AccountDeviceRevocationGateRecord> {
         match self {
-            Self::Pending(state) => Some(AccountDeviceRevocationGateRecord::Pending(state.clone())),
-            Self::Rejected(_) => None,
             Self::Revoked(state) => Some(AccountDeviceRevocationGateRecord::Revoked(state.clone())),
         }
     }
@@ -311,27 +205,20 @@ impl AccountDeviceRevocationRecord {
 impl AccountDeviceRevocationGateRecord {
     pub fn validate(&self) -> Result<()> {
         match self {
-            Self::Pending(state) => state.validate(),
             Self::Revoked(state) => state.validate(),
         }
     }
 
     pub fn acceptance_sequence(&self) -> u64 {
         match self {
-            Self::Pending(state) => state.acceptance_sequence,
             Self::Revoked(state) => state.acceptance_sequence,
         }
     }
 
-    pub fn proposal_event_id(&self) -> &EventId {
+    pub fn revoke_event_id(&self) -> &EventId {
         match self {
-            Self::Pending(state) => &state.proposal_event_id,
-            Self::Revoked(state) => &state.proposal_event_id,
+            Self::Revoked(state) => &state.revoke_event_id,
         }
-    }
-
-    pub fn is_pending(&self) -> bool {
-        matches!(self, Self::Pending(_))
     }
 
     pub fn is_revoked(&self) -> bool {
@@ -450,7 +337,6 @@ impl AccountDeviceRevocationAdmissionInput {
 #[serde(rename_all = "snake_case")]
 pub enum AccountDeviceRevocationAdmissionDecision {
     Allow,
-    RevocationPending,
     Revoked,
     AuthorityMismatch,
     GenerationMismatch,
@@ -463,13 +349,19 @@ impl AccountDeviceRevocationAdmissionDecision {
     /// `AuthorityMismatch` is the "no complete current accepted device
     /// authorization" outcome — unknown, foreign, never authorized, or outside
     /// its authorization window — and surfaces as `device_unauthorized`.
+    pub const fn reason_code(self) -> Option<&'static str> {
+        match self {
+            Self::Allow => None,
+            Self::Revoked => Some(crate::ReasonCode::DEVICE_REVOKED),
+            Self::AuthorityMismatch => Some(crate::ReasonCode::DEVICE_UNAUTHORIZED),
+            Self::GenerationMismatch => Some(crate::ReasonCode::DEVICE_GENERATION_FENCED),
+        }
+    }
+
     pub const fn error_code(self) -> Option<ErrorCode> {
         match self {
             Self::Allow => None,
-            Self::RevocationPending => Some(ErrorCode::DeviceRevocationPending),
-            Self::Revoked => Some(ErrorCode::DeviceRevoked),
-            Self::AuthorityMismatch => Some(ErrorCode::DeviceUnauthorized),
-            Self::GenerationMismatch => Some(ErrorCode::DeviceGenerationFenced),
+            Self::Revoked | Self::AuthorityMismatch | Self::GenerationMismatch => Some(ErrorCode::EndpointRevokedOrFenced),
         }
     }
 }
@@ -700,11 +592,6 @@ impl AccountDeviceRevocationAdmissionAssessment {
             AccountDeviceRevocationAdmissionDecision::AuthorityMismatch => {
                 SessionGrantAdmission::DeviceSetupRequired
             }
-            AccountDeviceRevocationAdmissionDecision::RevocationPending => {
-                SessionGrantAdmission::Blocked {
-                    reason: SessionGrantAdmissionBlockReason::RevocationPending,
-                }
-            }
             AccountDeviceRevocationAdmissionDecision::Revoked => SessionGrantAdmission::Blocked {
                 reason: SessionGrantAdmissionBlockReason::Revoked,
             },
@@ -737,7 +624,6 @@ pub enum SessionGrantAdmission<'a> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SessionGrantAdmissionBlockReason {
-    RevocationPending,
     Revoked,
     GenerationMismatch,
 }

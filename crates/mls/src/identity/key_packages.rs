@@ -63,12 +63,21 @@ impl ArkretMlsIdentity {
         let (principal_id, device_id, agent_verification_method, agent_key_authorize_event_id) =
             match (&self.profile, &self.endpoint) {
                 (
-                    ArkretMlsIdentityProfile::HumanDevice | ArkretMlsIdentityProfile::RealmDevice,
+                    ArkretMlsIdentityProfile::HumanDevice,
                     MlsEndpointIdentity::HumanDevice {
                         principal_id,
                         device_id,
                     },
-                ) => (principal_id.clone(), Some(device_id.clone()), None, None),
+                ) => (
+                    Some(principal_id.clone()),
+                    Some(device_id.clone()),
+                    None,
+                    None,
+                ),
+                (
+                    ArkretMlsIdentityProfile::RealmDevice,
+                    MlsEndpointIdentity::RealmDevice { device_id, .. },
+                ) => (None, Some(device_id.clone()), None, None),
                 (
                     ArkretMlsIdentityProfile::Agent {
                         verification_method: method,
@@ -76,7 +85,7 @@ impl ArkretMlsIdentity {
                     },
                     MlsEndpointIdentity::AgentRuntime { agent_id, .. },
                 ) if method.as_str() == verification_method => (
-                    agent_id.clone(),
+                    Some(agent_id.clone()),
                     None,
                     Some(method.clone()),
                     Some(agent_key_authorize_event_id.clone()),
@@ -87,7 +96,9 @@ impl ArkretMlsIdentity {
                     ));
                 }
             };
-        if self.actor_id.signing_principal_id() != Some(&principal_id) {
+        if self.actor_id.signing_principal_id() != principal_id.as_ref()
+            || !self.endpoint.matches_actor(&self.actor_id)
+        {
             return Err(Error::Protocol("upload signer differs from actor".into()));
         }
         let body = KeyPackagesUploadRequestBody {
@@ -130,8 +141,8 @@ impl ArkretMlsIdentity {
     ) -> Result<DidUrl> {
         let verification_method = match (&self.endpoint, &receipt.recipient) {
             (
-                MlsEndpointIdentity::HumanDevice {
-                    principal_id,
+                MlsEndpointIdentity::RealmDevice {
+                    realm_actor_id,
                     device_id,
                 },
                 RecipientMlsDurableSigner::RealmDevice {
@@ -140,8 +151,7 @@ impl ArkretMlsIdentity {
                     device_verification_method,
                 },
             ) if &self.actor_id == recipient_actor_id
-                && recipient_actor_id.as_realm_actor_id().is_some()
-                && recipient_actor_id.signing_principal_id() == Some(principal_id)
+                && recipient_actor_id.as_realm_actor_id() == Some(realm_actor_id)
                 && recipient_device_id == device_id =>
             {
                 device_verification_method

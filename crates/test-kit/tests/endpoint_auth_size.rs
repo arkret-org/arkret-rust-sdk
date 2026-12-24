@@ -300,7 +300,7 @@ fn rotated_history_response_limit_is_enforced_without_truncation() {
         assert!(matches!(
             response.validate_for_request(&request),
             Err(WireError::ProtocolCode {
-                code: ErrorCode::LimitExceeded,
+                code: ErrorCode::PayloadTooLarge,
                 ..
             })
         ));

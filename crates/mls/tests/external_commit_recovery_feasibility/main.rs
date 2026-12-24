@@ -360,10 +360,7 @@ fn external_join_with_endpoint(
         },
     )
     .unwrap_err();
-    assert_eq!(
-        rejection.error_code,
-        arkret_wire::ErrorCode::UnsupportedFeature
-    );
+    assert_eq!(rejection.error_code, arkret_wire::ErrorCode::Unsupported);
     Ok((fresh, group, bytes))
 }
 

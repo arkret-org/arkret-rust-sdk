@@ -563,7 +563,7 @@ mod removal_target_tests {
             "effective_scope":{"kind":"realm","realm_id":realm},
             "genesis_event_id":event(2),
             "current_mls_commit_event_id":event(3),
-            "caller_actor_id":{"kind":"realm","realm_actor_id":{"realm_id":realm,"principal_id":"ak:did_core:webvh:z6mkfixturegateway"}},
+        "caller_actor_id": arkret_wire::ActorId::realm(arkret_wire::RealmActorId::from_creation(realm.clone(), &event(4))),
             "endpoint":{"kind":"device","device_id":"ak:device:01904100-0000-7000-8000-000000000001"},
             "authorization_event_id":event(4)
         });

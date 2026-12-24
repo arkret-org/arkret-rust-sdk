@@ -87,7 +87,7 @@ mod tests {
     fn explicit_operation_never_becomes_an_automatic_retry() {
         let rule = crate::generated::operation_errors::RECOVERY_RULES
             .iter()
-            .find(|r| r.action == "require_caller_explicit_push_route_operation")
+            .find(|r| r.reason == Some("push_route_inline_registration_required") && !r.automatic)
             .unwrap();
         let problem = Problem::from_code(rule.code, "explicit registration required")
             .with_extension("reason_code", rule.reason.unwrap().into());

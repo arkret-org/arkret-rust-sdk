@@ -21,7 +21,6 @@ pub mod agent_authority_evidence;
 pub mod contact_authorization;
 #[cfg(feature = "extension-contact")]
 pub mod contact_producer_identity;
-pub mod content_backup_source;
 pub mod content_scope_cleanup;
 mod error;
 pub mod keypackage_claim_receipt;
@@ -133,15 +132,3 @@ pub use verifier::{
     verify_jws_with_document_relationship, verify_native_with_document_relationship,
 };
 
-#[cfg(feature = "extension-realm-actor")]
-pub mod realm_actor_recovery;
-#[cfg(feature = "extension-realm-actor")]
-pub use realm_actor_recovery::*;
-#[cfg(feature = "extension-realm-actor")]
-pub mod realm_actor_content_backup;
-#[cfg(feature = "extension-realm-actor")]
-pub use realm_actor_content_backup::*;
-#[cfg(feature = "native-backup")]
-pub mod realm_actor_backup_handover;
-#[cfg(feature = "native-backup")]
-pub use realm_actor_backup_handover::*;

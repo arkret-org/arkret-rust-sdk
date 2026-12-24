@@ -77,7 +77,7 @@ impl AgentSignerStateView {
                     && status_ref.stream_position != self.revision.stream_position))
         {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "Agent status Event is not covered by the answered current revision",
             ));
         }
@@ -94,7 +94,7 @@ impl AgentSignerStateView {
         self.validate()?;
         if self.status != AgentLifecycleState::Active {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "Agent is not active at the returned current revision",
             ));
         }
@@ -133,7 +133,7 @@ pub(crate) fn validate_self_signer_bytes<T: Serialize>(
             )
         } else {
             self_signer_error(
-                ErrorCode::LimitExceeded,
+                ErrorCode::PayloadTooLarge,
                 "signer-key result exceeds its canonical byte limit",
             )
         });
@@ -171,12 +171,12 @@ mod tests {
             (
                 SELF_SIGNER_RESULT_MAX_BYTES,
                 false,
-                ErrorCode::LimitExceeded,
+                ErrorCode::PayloadTooLarge,
             ),
             (
                 SELF_SIGNER_OUTCOME_MAX_BYTES,
                 false,
-                ErrorCode::LimitExceeded,
+                ErrorCode::PayloadTooLarge,
             ),
         ] {
             // Account for the two JCS quotes and a multi-byte character.
@@ -245,7 +245,7 @@ mod tests {
             other => panic!("expected a coded rejection, got {other:?}"),
         };
         assert_eq!(code(true), ErrorCode::PayloadTooLarge);
-        assert_eq!(code(false), ErrorCode::LimitExceeded);
+        assert_eq!(code(false), ErrorCode::PayloadTooLarge);
         assert!(validate_self_signer_bytes(&"x", 3, true).is_ok());
     }
 

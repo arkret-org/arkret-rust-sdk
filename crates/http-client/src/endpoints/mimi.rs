@@ -360,8 +360,7 @@ impl Client {
         }
         if let Some(receipt) = &outcome.content_mapping_receipt {
             let original_digest = arkret_canonical::canonical_sha256(request)?;
-            if receipt.proof.jws.is_some()
-                || receipt.proof.signature.is_none()
+            if receipt.proof.signature.is_none()
                 || receipt.mimi_room_uri.as_str() != room.as_str()
                 || receipt.original_envelope_digest.as_str() != original_digest
                 || receipt.arkret_event_id != request.event_submission.event.event_id
@@ -394,7 +393,7 @@ impl Client {
             .map_err(|error| Error::Protocol(error.to_string()))?;
             let key = arkret_identity::public_key_material_from_document(&document, method)
                 .map_err(|error| Error::Protocol(error.to_string()))?;
-            arkret_signatures::verify_ed25519_detached_jws_payload_proof(
+            arkret_signatures::verify_ed25519_payload_proof(
                 &receipt.proof,
                 &receipt.signature_bytes()?,
                 &key,

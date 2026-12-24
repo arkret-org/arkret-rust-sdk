@@ -60,8 +60,6 @@ impl Client {
             (ActorId::service(source.clone()), destination.clone())
         } else if let Some((metadata, destination)) = &self.managed_device_signature_identity {
             (metadata.actor_id.clone(), destination.clone())
-        } else if let Some((metadata, destination)) = &self.realm_actor_control_signature_identity {
-            (metadata.actor_id.clone(), destination.clone())
         } else {
             self.retry_identity.clone()?
         };

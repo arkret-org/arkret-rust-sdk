@@ -339,7 +339,6 @@ fn sign_delivery_body(mut value: Value) -> Value {
         audience: None,
         proof_purpose: None,
         signature: None,
-        jws: None,
     };
     let binding = proof
         .canonical_binding_bytes(&event_digest, &authored.event().actor_id)
@@ -512,12 +511,11 @@ fn independently_signed_locators_project_to_distinct_private_commitments() {
                 .is_err()
         );
         assert!(serde_json::from_value::<IntroductionEvidence>(case["delivery"].clone()).is_err());
-        locator.proofs[0].proof.jws = Some("unexpected.second.encoding".into());
+        locator.proofs[0].proof.signature = Some("unexpected.second.encoding".into());
         assert!(locator.delivery_reference().is_err());
         let signature = locator.proofs[0].proof.signature.take().unwrap();
-        locator.proofs[0].proof.jws = Some(format!("eyJhbGciOiJFZDI1NTE5In0..{signature}"));
+        locator.proofs[0].proof.signature = Some(format!("eyJhbGciOiJFZDI1NTE5In0..{signature}"));
         assert!(locator.delivery_reference().is_err());
-        locator.proofs[0].proof.jws = None;
         locator.proofs[0].proof.signature = Some("AA".into());
         assert!(locator.delivery_reference().is_err());
         locator.proofs[0].proof.signature = Some(signature);

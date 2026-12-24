@@ -126,7 +126,7 @@ pub fn verify_owner_transfer_successor_evidence(
     let projection = &recovered.projection;
     if projection.device_status != arkret_models_crypto::DeviceStatus::Active {
         return Err(rejected(
-            ErrorCode::DeviceRevoked,
+            ErrorCode::EndpointRevokedOrFenced,
             "successor Device is not active",
         ));
     }
@@ -149,7 +149,7 @@ pub fn verify_owner_transfer_successor_evidence(
             .is_some_and(|expiry| acceptance.created_at >= expiry)
     {
         return Err(rejected(
-            ErrorCode::DeviceUnauthorized,
+            ErrorCode::EndpointRevokedOrFenced,
             "owner-transfer source does not cover the exact acceptance instant and original signature",
         ));
     }
@@ -185,7 +185,7 @@ fn signature_invalid(message: impl Into<String>) -> IdentityError {
 }
 
 fn device_unauthorized(message: impl Into<String>) -> IdentityError {
-    rejected(ErrorCode::DeviceUnauthorized, message)
+    rejected(ErrorCode::EndpointRevokedOrFenced, message)
 }
 
 fn method_controller(method: &str) -> Option<Did> {
@@ -270,7 +270,7 @@ pub fn verify_forwarded_account_device_producer(
         .find(|row| row.endpoint_bundle_id == attestation.endpoint_bundle_id)
         .ok_or_else(|| {
             rejected(
-                ErrorCode::DependencyMissing,
+                ErrorCode::StreamResyncRequired,
                 "missing EndpointAuthBundleEntry for signed endpoint_bundle_id",
             )
         })?;
@@ -554,36 +554,13 @@ pub fn verify_historical_producer_event_signature(
         F::AccountDevice(fact) => {
             verify_historical_account_device_event_signature(event, fact, suite)
         }
-        F::MembershipCompensation(f) => {
-            f.validate_event_binding(event, suite)?;
-            let station = &f.executor_signer_fact;
-            let raw = arkret_canonical::base64url_decode(station.public_key_base64url.as_str())
-                .map_err(|e| signature_invalid(e.to_string()))?;
-            arkret_signatures::verify_ed25519_event_proof_with_digest_suite(
-                event
-                    .producer_proof
-                    .as_ref()
-                    .ok_or_else(|| signature_invalid("compensation lacks executor proof"))?,
-                &EventProofBuilder::new()
-                    .envelope_bytes(event)
-                    .map_err(|e| signature_invalid(e.to_string()))?,
-                &event.actor_id,
-                &PublicKeyMaterial::Ed25519Raw { bytes: raw },
-                suite,
-            )
-            .map_err(|e| signature_invalid(e.to_string()))
-        }
         F::RealmDevice(_)
         | F::RealmControl(_)
-        | F::RealmRecoveryService(_)
         | F::AgentRuntime(_) => {
             fact.validate_event_binding(event, suite)?;
             let (method, key) = match fact {
                 F::RealmDevice(f) => (&f.verification_method, f.public_key_base64url.as_str()),
                 F::RealmControl(f) => (&f.verification_method, f.public_key_base64url.as_str()),
-                F::RealmRecoveryService(f) => {
-                    (&f.verification_method, f.public_key_base64url.as_str())
-                }
                 F::AgentRuntime(f) => (&f.verification_method, f.public_key_base64url.as_str()),
                 _ => unreachable!(),
             };

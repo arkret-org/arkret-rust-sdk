@@ -76,7 +76,6 @@ fn original() -> (PeerAuthoritySubmitRequestBody, ProducerVerificationContext) {
             mls_submission: submission.for_origin_forward(None),
             mls_group_state_material: MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3]),
             mls_add_claim_sources: None,
-            content_backup_sources: None,
             producer_device_evidence: None,
             service_resolutions: vec![],
             producer_agent_evidence: None,
@@ -117,9 +116,7 @@ fn pure_probe_keeps_verified_producer_and_immutable_original_boundaries() {
         .producer_proof
         .as_mut()
         .unwrap();
-    if let Some(jws) = proof.jws.as_mut() {
-        jws.push('A');
-    } else if let Some(sig) = proof.signature.as_mut() {
+    if let Some(sig) = proof.signature.as_mut() {
         sig.push('A');
     }
     assert!(verified.rebind(changed).is_err());

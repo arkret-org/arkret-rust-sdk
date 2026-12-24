@@ -131,11 +131,6 @@
       "rationale": "SDK author input request omits the schema, Realm and timestamps derived by the reducer from the accepted create Event; the resulting profile has a separate normative wire type."
     },
     {
-      "rust_type": "crates/identity/src/realm_actor_backup_handover.rs::PrivateHandoverCheckpoint",
-      "classification": "sdk_local_contract",
-      "rationale": "Private checkpoint serialized in the handover implementation and loaded at the exact checkpoint decoder before restoring secret local recovery state."
-    },
-    {
       "rust_type": "crates/mls/src/group/external_recovery.rs::FrozenRecoveryCandidate",
       "classification": "sdk_local_contract",
       "rationale": "Private encrypted journal payload constructed by freezing a prepared external commit and read by its restore method; contains private state and is not the submitted Event."
@@ -570,13 +565,6 @@
       "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
     },
     {
-      "rust_type": "crates/models-crypto/src/security_transaction.rs::SecurityRotationTransactionCreateRequestBody",
-      "schema_owners": [
-        "security-transaction.schema.json#/$defs/security_rotation_create_request_body"
-      ],
-      "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
       "rust_type": "crates/models-identity/src/device_push_route.rs::DevicePushRouteActivePayload",
       "schema_owners": [
         "event-payload.schema.json#/$defs/device_push_route_active_shape"
@@ -645,13 +633,6 @@
         "signal-relay.schema.json"
       ],
       "rationale": "Reviewed the corresponding normative schema name, source module and complete serialized property names; the exact closed shape is rechecked by the audit rather than inferred from the type name alone."
-    },
-    {
-      "rust_type": "crates/wire/src/device_revocation.rs::AccountDeviceRevocationPendingState",
-      "schema_owners": [
-        "device-revocation-state.schema.json#/$defs/account_device_revocation_pending_state"
-      ],
-      "rationale": "The account-only state intersects the closed generic device state with a constraint requiring account_id and forbidding actor_id; the audit checks the exact remaining serialized members."
     },
     {
       "rust_type": "crates/wire/src/device_revocation.rs::AccountDeviceRevocationRejectedState",
@@ -1253,7 +1234,7 @@
     {
       "rust_type": "crates/models-collaboration/src/contact_operations/current_state/private_state.rs::ContactPrivateState",
       "classification": "sdk_local_contract",
-      "rationale": "Explicitly documented private durable Contact projection, holding local observations, glare attestations and direction history outside the public wire result."
+      "rationale": "Private durable Contact projection for local observations and direction history."
     },
     {
       "rust_type": "crates/models-collaboration/src/contact_operations/current_state/private_state.rs::ContactDirectionCurrent",
@@ -1503,13 +1484,6 @@
       "rationale": "Exact explicit track-scope wire form. Deserializer accepts only strand track_name XOR track_scope=all; validated typed selectors reject wrong object kinds."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmSnapshotHistoryBasisWire",
-      "schema_owners": [
-        "realm-state-snapshot.schema.json#/$defs/history_basis"
-      ],
-      "rationale": "D5-3 removes duplicated anchor coordinates; private decoder accepts exactly account_id, stream_ref and dependencies, reconstructs anchor from unique signed head."
-    },
-    {
       "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshotWire",
       "schema_owners": [
         "realm-state-snapshot.schema.json"
@@ -1678,10 +1652,9 @@
     {
       "rust_type": "crates/models-collaboration/src/contact_operations/mirror.rs::PeerContactControlDeferredResponseBody",
       "schema_owners": [
-        "contact-operations.schema.json#/$defs/peer_contact_submit_response_body/oneOf/4",
-        "contact-operations.schema.json#/$defs/peer_contact_submit_response_body/oneOf/5"
+        "contact-operations.schema.json#/$defs/peer_contact_submit_response_body/oneOf/2"
       ],
-      "rationale": "Canonical deferred control response now carries operation_kind=control_deferred; both allowed request_kind branches have the same exact member set."
+      "rationale": "Deferred control receipt for a current refresh."
     },
     {
       "rust_type": "crates/models-collaboration/src/contact_operations/mirror.rs::PeerContactControlSubmitResponseBody",
@@ -1689,11 +1662,9 @@
         "contact-operations.schema.json#/$defs/peer_contact_submit_response_body"
       ],
       "enum_branch_indices": [
-        1,
-        2,
-        3
+        1
       ],
-      "rationale": "Current-refresh and glare-finalize branches use registered operation_kind and have the same fields for duplicate glare outcome."
+      "rationale": "Current refresh is the sole control operation."
     },
     {
       "rust_type": "crates/models-applet/src/applet_installation_authority.rs::AppletInstallationAuthority",
@@ -1779,11 +1750,6 @@
       "rust_type": "crates/models-crypto/src/key_backup_operations.rs::KeyBackupUnlockAuthority",
       "classification": "composed_wire_contract",
       "rationale": "Factored Account-specific authority branch flattened into AccountKeyBackupUnlockProof, which separately carries complete canonical operation proof fields."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/contact_operations/lineage.rs::OutgoingSlotAbsenceTranscript",
-      "classification": "normative_preimage",
-      "rationale": "Normative exact outgoing_slot_absence_transcript in identity/contact-and-direct-conversation.md §2.2 includes the nine specified fields and state absent; canonical bytes verify sorted identity and version/predecessor binding."
     },
     {
       "rust_type": "crates/models-kernel/src/principal_operations.rs::PcrGenesisAdmissionInput",
@@ -1955,11 +1921,6 @@
       "rust_type": "crates/models-kernel/src/governance/holder_quarantine.rs::HolderQuarantineSurface",
       "classification": "composed_wire_contract",
       "rationale": "Factored holder-local quarantine entry surface fields distinguish invite_delivery and consent_request; enclosing entry carries shared identity/time fields and custom decoder validates exclusive branch."
-    },
-    {
-      "rust_type": "crates/models-kernel/src/authority_commit/compensation.rs::MembershipCompensationOpening",
-      "classification": "sdk_local_contract",
-      "rationale": "Governor-private stored opening of the signed compensation commitment, verifies nonce, exact original join and original admission receipt before digest. No independently registered wire operation carries the opening."
     },
     {
       "rust_type": "crates/models-applet/src/applet/realm_actor_material.rs::RealmActorRequestStatus",

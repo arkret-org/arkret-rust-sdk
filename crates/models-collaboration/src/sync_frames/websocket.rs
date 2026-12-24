@@ -283,7 +283,7 @@ impl WebSocketFrameIngress {
                 })
             };
             let Some(selector) = object.get("operation_id") else {
-                return refusal(arkret_wire::ErrorCode::OperationSelectorRequired);
+                return refusal(arkret_wire::ErrorCode::InvalidRequest);
             };
             let selector = selector
                 .as_str()
@@ -311,7 +311,7 @@ impl WebSocketFrameIngress {
                 return Err(protocol("operation selector is not canonical"));
             }
             if WebSocketOperationId::from_wire(selector).is_none() {
-                return refusal(arkret_wire::ErrorCode::UnsupportedOperationVersion);
+                return refusal(arkret_wire::ErrorCode::Unsupported);
             }
         }
         let frame: WebSocketClientFrame = serde_json::from_value(value)

@@ -1,10 +1,5 @@
 {
   "operations": {
-    "ak.peer.mls.join_finality.read.resolve.v1": {
-      "api": ["crates/http-client/src/endpoints/mls.rs::Client::peer_mls_join_finality"],
-      "handler": [],
-      "test": ["crates/models-crypto/tests/first_join_claim.rs::original_issuer_query_binds_all_three_join_outcomes"]
-    },
     "ak.self.mls.first_leaf.command.reconcile.v1": {
       "api": ["crates/http-client/src/endpoints/mls.rs::Client::self_mls_first_leaf"],
       "handler": [],

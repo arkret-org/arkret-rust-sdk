@@ -111,7 +111,7 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
                 .require_realm_id()
                 .unwrap()
                 .clone(),
-            DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap(),
+            arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
         )
         .unwrap(),
     );
@@ -184,7 +184,7 @@ fn realm_consume_uses_accepting_governor_without_rewriting_original_claim_issuer
     );
     receipt.recipient_durable_receipt.recipient = RecipientMlsDurableSigner::Device {
         recipient_account_id: arkret_wire::AccountId::new(
-            actor.signing_principal_id().unwrap().clone(),
+            DidCoreId::new("ak:did_core:web:other-user.example").unwrap(),
             old,
         ),
         recipient_device_id: DeviceId::new("ak:device:01904100-0000-7000-8000-000000000001")
@@ -1267,106 +1267,6 @@ fn roster_webvh_closure_survives_canonical_wire_round_trip() {
             &resolution.service_id,
             &pages[0].manifest.authority_head_commit_event_ref,
             &resolution,
-        )
-        .is_err()
-    );
-}
-
-fn source_signed_by_real_service_history() -> (
-    arkret_models_kernel::content_history::ContentBackupSource,
-    arkret_models_identity::AuthenticatedServiceResolution,
-    serde_json::Value,
-) {
-    use arkret_models_crypto::{ContentBackupSourceAttestation, ContentBackupSourceDraft};
-    use ed25519_dalek::Signer as _;
-    let (_, _, resolution) = signed_two_page_roster();
-    let fixture = arkret_schema_conformance::spec_json_artifact(
-        "fixtures/content-backup-source-fixture.json",
-    )
-    .unwrap()["cases"][0]
-        .clone();
-    let attestation: ContentBackupSourceAttestation =
-        serde_json::from_value(fixture["attestation"].clone()).unwrap();
-    let mut draft = ContentBackupSourceDraft::from(&attestation);
-    let mut account = draft.producer.actor_id.as_account_id().unwrap().clone();
-    account.station_id = resolution.service_id.clone();
-    draft.producer.actor_id = ActorId::account(account);
-    let signer = ed25519_dalek::SigningKey::from_bytes(&[41; 32]);
-    let method = format!("{}#station-key", resolution.normalized_did_document.id);
-    draft.verification_method = DidUrl::new(method.clone()).unwrap();
-    let bytes = draft.signing_payload_bytes().unwrap();
-    let signature = KeyOperationSignature {
-        kid: NonEmptyString::new(method).unwrap(),
-        signature_algorithm: Some(NonEmptyString::new("Ed25519").unwrap()),
-        signature: Base64UrlString::new(arkret_canonical::base64url_encode(
-            signer.sign(&bytes).to_bytes(),
-        ))
-        .unwrap(),
-    };
-    (
-        arkret_models_kernel::content_history::ContentBackupSource {
-            attestation: draft.into_attestation(signature).unwrap(),
-            service_resolution_index: 0,
-        },
-        resolution,
-        fixture,
-    )
-}
-
-#[test]
-fn valid_service_signature_cannot_replace_original_endpoint_binding() {
-    let (source, resolution, fixture) = source_signed_by_real_service_history();
-    let resolutions = [resolution];
-    assert!(
-        arkret_identity::content_backup_source::verify_content_backup_source_signature(
-            &source,
-            &[]
-        )
-        .is_err()
-    );
-    arkret_identity::content_backup_source::verify_content_backup_source_signature(
-        &source,
-        &resolutions,
-    )
-    .unwrap();
-    let event: arkret_wire::Event = serde_json::from_value(fixture["event"].clone()).unwrap();
-    let producer = serde_json::from_value(fixture["producer"].clone()).unwrap();
-    let original: arkret_models_crypto::ContentBackupSourceAttestation =
-        serde_json::from_value(fixture["attestation"].clone()).unwrap();
-    // The different Station signs validly, but it cannot claim this original
-    // producer merely by attaching its own authenticated Service history.
-    assert!(
-        source
-            .validate_submission_binding(
-                &event,
-                &producer,
-                &original.destination_service_id,
-                &original.protections_digest,
-                &resolutions,
-            )
-            .is_err()
-    );
-    let mut changed = source;
-    changed.attestation.protections_digest =
-        Hash::new(format!("sha256:{}", "0".repeat(64))).unwrap();
-    assert!(
-        arkret_identity::content_backup_source::verify_content_backup_source_signature(
-            &changed,
-            &resolutions
-        )
-        .is_err()
-    );
-}
-
-#[test]
-fn backup_source_signature_rejects_non_station_issuer_kind() {
-    let (source, mut resolution, _) = source_signed_by_real_service_history();
-    resolution.service_kind = "account_authority".into();
-    let resolutions = [resolution];
-    assert!(
-        arkret_identity::content_backup_source::verify_content_backup_source_signature(
-            &source,
-            &resolutions
         )
         .is_err()
     );

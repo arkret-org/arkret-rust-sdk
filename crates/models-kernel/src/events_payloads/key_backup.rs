@@ -35,14 +35,10 @@ struct UnsignedKeyBackupActiveSeriesAuthData {
 pub struct KeyBackupActiveSeries {
     pub schema: String,
     pub actor_id: ActorId,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub effective_scope: Option<ScopeRef>,
     pub backup_kind: BackupKind,
     pub active_series_id: BackupSeriesId,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub expected_commit_id: Option<StreamCommitId>,
     #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
     pub series_pointer_revision: u64,
     pub previous_series_ids: Vec<BackupSeriesId>,
@@ -52,24 +48,6 @@ pub struct KeyBackupActiveSeries {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub source_commit_ref: Option<KeyBackupSourceCommitRef>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub manager_ref: Option<CommittedEventRef>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub recovery_ref: Option<CommittedEventRef>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub recipient_ref: Option<CommittedEventRef>,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
     pub signature_proof: KeyBackupActiveSeriesSignatureProof,
@@ -108,6 +86,7 @@ pub struct UnsignedKeyBackupActiveSeries {
     actor_id: ActorId,
     backup_kind: BackupKind,
     active_series_id: BackupSeriesId,
+    expected_commit_id: Option<StreamCommitId>,
     #[serde(with = "arkret_canonical::serde_helpers::positive_uint64_decimal")]
     series_pointer_revision: u64,
     previous_series_ids: Vec<BackupSeriesId>,
@@ -125,6 +104,7 @@ impl UnsignedKeyBackupActiveSeries {
         actor_id: ActorId,
         backup_kind: BackupKind,
         active_series_id: BackupSeriesId,
+        expected_commit_id: Option<StreamCommitId>,
         series_pointer_revision: u64,
         previous_series_ids: Vec<BackupSeriesId>,
         stream_commit_id: StreamCommitId,
@@ -165,6 +145,7 @@ impl UnsignedKeyBackupActiveSeries {
             actor_id,
             backup_kind,
             active_series_id,
+            expected_commit_id,
             series_pointer_revision,
             previous_series_ids,
             source_commit_ref: KeyBackupSourceCommitRef {
@@ -192,15 +173,12 @@ impl UnsignedKeyBackupActiveSeries {
         Ok(KeyBackupActiveSeries {
             schema: self.schema,
             actor_id: self.actor_id,
-            effective_scope: None,
             backup_kind: self.backup_kind,
             active_series_id: self.active_series_id,
+            expected_commit_id: self.expected_commit_id,
             series_pointer_revision: self.series_pointer_revision,
             previous_series_ids: self.previous_series_ids,
             source_commit_ref: Some(self.source_commit_ref),
-            manager_ref: None,
-            recovery_ref: None,
-            recipient_ref: None,
             issued_at: self.issued_at,
             signature_proof: KeyBackupActiveSeriesSignatureProof {
                 verification_method: self.signature_proof.verification_method,
@@ -240,7 +218,6 @@ pub struct KeyBackupActiveSeriesHead {
     pub series_pointer_revision: u64,
     pub previous_series_ids: Vec<BackupSeriesId>,
     pub record_digest: String,
-    pub effective_scope: Option<ScopeRef>,
 }
 
 /// Current authority-projected generation and accepted device authorization used
@@ -262,14 +239,14 @@ impl ControllerBackupTrustAnchor {
                 .clone()
                 .ok_or_else(|| {
                     WireError::Protocol(
-                        "native Service series has no Controller Device trust anchor".into(),
+                        "missing Controller Device trust anchor".into(),
                     )
                 })?,
             generation_ref: record
                 .source_commit_ref
                 .as_ref()
                 .ok_or_else(|| {
-                    WireError::Protocol("native Service series has no PCR generation".into())
+                    WireError::Protocol("missing PCR generation".into())
                 })?
                 .device_generation_ref,
         })
@@ -345,12 +322,13 @@ impl KeyBackupActiveSeriesTransitionError {
 
 pub fn validate_key_backup_active_series_transition(
     current: Option<&KeyBackupActiveSeriesHead>,
+    current_commit_id: Option<&StreamCommitId>,
     record: &KeyBackupActiveSeries,
 ) -> std::result::Result<KeyBackupActiveSeriesHead, KeyBackupActiveSeriesTransitionError> {
     validate_key_backup_active_series_record(record)?;
     let next = key_backup_active_series_head(record)?;
     let Some(current) = current else {
-        return if record.series_pointer_revision == 1 {
+        return if current_commit_id.is_none() && record.expected_commit_id.is_none() && record.series_pointer_revision == 1 {
             Ok(next)
         } else {
             Err(KeyBackupActiveSeriesTransitionError::PointerVersionGap)
@@ -358,7 +336,6 @@ pub fn validate_key_backup_active_series_transition(
     };
     if current.actor_id != record.actor_id
         || current.backup_kind != record.backup_kind
-        || current.effective_scope != record.effective_scope
     {
         return Err(KeyBackupActiveSeriesTransitionError::ActorOrClassMismatch);
     }
@@ -369,7 +346,11 @@ pub fn validate_key_backup_active_series_transition(
             Err(KeyBackupActiveSeriesTransitionError::PointerVersionFork)
         };
     }
-    let expected = current.series_pointer_revision.saturating_add(1);
+    if current_commit_id.is_none() || record.expected_commit_id.as_ref() != current_commit_id {
+        return Err(KeyBackupActiveSeriesTransitionError::PointerVersionFork);
+    }
+    let expected = current.series_pointer_revision.checked_add(1)
+        .ok_or(KeyBackupActiveSeriesTransitionError::PointerVersionGap)?;
     if record.series_pointer_revision < expected {
         return Err(KeyBackupActiveSeriesTransitionError::PointerVersionRollback);
     }
@@ -383,37 +364,11 @@ pub fn validate_key_backup_active_series_transition(
 pub fn validate_key_backup_active_series_record(
     record: &KeyBackupActiveSeries,
 ) -> std::result::Result<(), KeyBackupActiveSeriesTransitionError> {
-    match &record.actor_id {
-        ActorId::Realm { realm_actor_id } => {
-            let scope = record
-                .effective_scope
-                .as_ref()
-                .ok_or(KeyBackupActiveSeriesTransitionError::SchemaMismatch)?;
-            arkret_models_crypto::validate_realm_actor_backup_scope(realm_actor_id, scope)
-                .map_err(|_| KeyBackupActiveSeriesTransitionError::ActorOrClassMismatch)?;
-            if record.source_commit_ref.is_some()
-                || record.signature_proof.device_authorize_event_id.is_some()
-                || record.manager_ref.is_none()
-                || record.recovery_ref.is_none()
-                || record.recipient_ref.is_none()
-            {
-                return Err(KeyBackupActiveSeriesTransitionError::SchemaMismatch);
-            }
-        }
-        _ => {
-            if record
-                .source_commit_ref
-                .as_ref()
-                .is_none_or(|source| source.device_generation_ref == 0)
-                || record.signature_proof.device_authorize_event_id.is_none()
-                || record.effective_scope.is_some()
-                || record.manager_ref.is_some()
-                || record.recovery_ref.is_some()
-                || record.recipient_ref.is_some()
-            {
-                return Err(KeyBackupActiveSeriesTransitionError::SchemaMismatch);
-            }
-        }
+    if record.actor_id.as_account_id().is_none()
+        || record.source_commit_ref.as_ref().is_none_or(|source| source.device_generation_ref == 0)
+        || record.signature_proof.device_authorize_event_id.is_none()
+    {
+        return Err(KeyBackupActiveSeriesTransitionError::SchemaMismatch);
     }
     if record.series_pointer_revision == 0
         || record.signature_proof.signature_algorithm != KeyBackupSignatureAlgorithm::Ed25519
@@ -452,100 +407,7 @@ pub fn key_backup_active_series_head(
         series_pointer_revision: record.series_pointer_revision,
         previous_series_ids: record.previous_series_ids.clone(),
         record_digest,
-        effective_scope: record.effective_scope.clone(),
     })
-}
-
-/// Local unsigned manager-Service series selection. This is not a Device
-/// authorization or an accepted current projection.
-#[derive(Clone, Debug)]
-pub struct UnsignedRealmActorKeyBackupActiveSeries {
-    actor_id: RealmActorId,
-    effective_scope: ScopeRef,
-    active_series_id: BackupSeriesId,
-    series_pointer_revision: u64,
-    previous_series_ids: Vec<BackupSeriesId>,
-    manager_ref: CommittedEventRef,
-    recovery_ref: CommittedEventRef,
-    recipient_ref: CommittedEventRef,
-    issued_at: Timestamp,
-    verification_method: DidUrl,
-}
-
-impl UnsignedRealmActorKeyBackupActiveSeries {
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        actor_id: RealmActorId,
-        effective_scope: ScopeRef,
-        active_series_id: BackupSeriesId,
-        series_pointer_revision: u64,
-        previous_series_ids: Vec<BackupSeriesId>,
-        manager_ref: CommittedEventRef,
-        recovery_ref: CommittedEventRef,
-        recipient_ref: CommittedEventRef,
-        issued_at: Timestamp,
-        verification_method: DidUrl,
-    ) -> Result<Self> {
-        arkret_models_crypto::validate_realm_actor_backup_scope(&actor_id, &effective_scope)?;
-        if series_pointer_revision == 0
-            || previous_series_ids.contains(&active_series_id)
-            || previous_series_ids
-                .iter()
-                .collect::<std::collections::BTreeSet<_>>()
-                .len()
-                != previous_series_ids.len()
-        {
-            return Err(WireError::Protocol(
-                "invalid native active series selection".into(),
-            ));
-        }
-        Ok(Self {
-            actor_id,
-            effective_scope,
-            active_series_id,
-            series_pointer_revision,
-            previous_series_ids,
-            manager_ref,
-            recovery_ref,
-            recipient_ref,
-            issued_at,
-            verification_method,
-        })
-    }
-
-    fn unsigned(&self) -> Value {
-        serde_json::json!({
-            "schema": SchemaId::KEY_BACKUP_ACTIVE_SERIES_V1,
-            "actor_id": ActorId::Realm { realm_actor_id: self.actor_id.clone() },
-            "effective_scope": self.effective_scope,
-            "backup_kind": BackupKind::SecretStorage,
-            "active_series_id": self.active_series_id,
-            "series_pointer_revision": self.series_pointer_revision.to_string(),
-            "previous_series_ids": self.previous_series_ids,
-            "manager_ref": self.manager_ref, "recovery_ref": self.recovery_ref,
-            "recipient_ref": self.recipient_ref,
-            "issued_at": arkret_canonical::format_timestamp_canonical(self.issued_at),
-            "signature_proof": {"verification_method": self.verification_method, "signature_algorithm": "Ed25519"}
-        })
-    }
-
-    pub fn signing_payload_bytes(&self) -> Result<Vec<u8>> {
-        Ok(arkret_canonical::canonical::signature_transcript(arkret_canonical::generated::binding_prefixes::DomainPrefix::AK_KEY_BACKUP_ACTIVE_SERIES_SIGNATURE_V1, &self.unsigned())?)
-    }
-
-    pub fn attach_signature(self, signature: Base64UrlString) -> Result<KeyBackupActiveSeries> {
-        if arkret_canonical::base64url_decode(signature.as_str())?.len() != 64 {
-            return Err(WireError::Protocol(
-                "native series requires an actual Ed25519 signature".into(),
-            ));
-        }
-        let mut value = self.unsigned();
-        value["signature_proof"]["signature"] = serde_json::to_value(signature)?;
-        let record: KeyBackupActiveSeries = serde_json::from_value(value)?;
-        validate_key_backup_active_series_record(&record)
-            .map_err(|e| WireError::Protocol(e.to_string()))?;
-        Ok(record)
-    }
 }
 
 #[cfg(test)]
@@ -565,6 +427,7 @@ mod tests {
             )),
             BackupKind::SecretStorage,
             BackupSeriesId::new("ak:backup_series:01997c77-7ac0-7000-8000-000000000001").unwrap(),
+            None,
             1,
             Vec::new(),
             StreamCommitId::from_digest([7; 32]),

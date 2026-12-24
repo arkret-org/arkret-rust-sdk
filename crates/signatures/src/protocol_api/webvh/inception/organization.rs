@@ -117,61 +117,6 @@ pub fn prepare_agent_inception(
     )
 }
 
-/// Prepare an Applet-managed Principal with its own operational controller
-/// method. The method key is separate from both native history update keys;
-/// neither an Agent delegation nor a Device is created by this inception.
-pub fn prepare_realm_actor_inception(
-    input: &RealmActorInceptionInput<'_>,
-) -> Result<PreparedPrincipalInception, WebvhInceptionError> {
-    let controller_key = encode_ed25519_pubkey_multibase(input.controller_public_key);
-    arkret_models_crypto::validate_native_archive_recipient_public_key(&base64url_encode(
-        input.content_backup_public_key,
-    ))
-    .map_err(|error| WebvhInceptionError::InvalidProof(error.to_string()))?;
-    let mut archive_multikey = vec![0xec, 0x01];
-    archive_multikey.extend_from_slice(input.content_backup_public_key);
-    let archive_multikey = arkret_canonical::encode_multibase_base58btc(archive_multikey);
-    prepare_identity_inception(
-        input.principal_endpoint,
-        input.principal_endpoint,
-        input.local_id,
-        &[],
-        input.version_created_at,
-        input.root_seed,
-        input.next_root_public_key_multibase,
-        None,
-        true,
-        |did, _endpoint| {
-            let method = format!("{did}#managed-controller");
-            let archive_method = format!("{did}#content-backup");
-            Ok(json!({
-                "@context": ["https://www.w3.org/ns/did/v1"],
-                "id": did,
-                "verificationMethod": [{"id": method, "type": "Multikey", "controller": did,
-                    "publicKeyMultibase": controller_key},
-                    {"id":archive_method,"type":"Multikey","controller":did,"publicKeyMultibase":archive_multikey}],
-                "keyAgreement": [archive_method],
-                "authentication": [method],
-                "assertionMethod": [method],
-                "alsoKnownAs": [],
-            }))
-        },
-        |did, document, roots| {
-            let encoded = serde_json::to_string(document)
-                .map_err(|error| WebvhInceptionError::Canonical(error.to_string()))?;
-            if roots.iter().any(|root| encoded.contains(*root))
-                || document.get("id").and_then(Value::as_str) != Some(did)
-            {
-                return Err(WebvhInceptionError::InvalidProof(
-                    "managed Principal controller must be independent from history update keys"
-                        .into(),
-                ));
-            }
-            Ok(())
-        },
-    )
-}
-
 /// Prepare a principal inception whose initial effective state permits a later
 /// method-native same-SCID relocation.
 pub fn prepare_portable_principal_inception(

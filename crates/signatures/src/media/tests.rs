@@ -255,7 +255,7 @@ fn media_token_outcome_roundtrips_and_verifies() {
     let signing_input =
         participant_binding_signing_input(&ParticipantBindingContext::from_outcome(&outcome))
             .unwrap();
-    assert!(signing_input.starts_with(b"ak.media.participant_binding.v1\x00"));
+    assert!(signing_input.starts_with(b"ak.media.participant_binding.v1\n"));
 }
 
 #[test]

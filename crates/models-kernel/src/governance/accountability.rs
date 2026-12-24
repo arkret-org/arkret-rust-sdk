@@ -184,7 +184,7 @@ impl AccountabilityGrantPayload {
         if let Some(audience) = &self.proof.audience {
             binding.insert("audience".to_owned(), serde_json::to_value(audience)?);
         }
-        Ok(canonical::canonical_json_bytes(&Value::Object(binding))?)
+        arkret_wire::native_signing_bytes(ProofContextId::ACCOUNTABILITY_GRANT_PROOF_V1, &Value::Object(binding))
     }
 
     /// Admission-time shape checks that need no accepted state: the closed

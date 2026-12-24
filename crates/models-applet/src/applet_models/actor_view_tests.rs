@@ -154,7 +154,7 @@ fn applet_actor_view_preserves_exact_realm_identity() {
             [seed; 32],
         ));
         let actor =
-            ActorId::realm(arkret_wire::RealmActorId::new(realm, principal.clone()).unwrap());
+            ActorId::realm(arkret_wire::RealmActorId::new(realm, arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap()).unwrap());
         let value = json!({"exists":true,"actor_id":actor});
         registry.validate_value(&schema, &value).unwrap();
         let decoded: AppletActorView = serde_json::from_value(value.clone()).unwrap();

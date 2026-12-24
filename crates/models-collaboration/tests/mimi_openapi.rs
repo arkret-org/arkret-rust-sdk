@@ -16,7 +16,6 @@ fn mimi_request_registers_live_dto_and_resolvable_nested_references() {
     for field in [
         "event_submission",
         "mls_group_id",
-        "content_backup_source",
         "producer_device_evidence",
         "producer_agent_evidence",
         "endpoint_auth_bundles",

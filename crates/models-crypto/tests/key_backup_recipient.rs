@@ -72,7 +72,7 @@ fn recovery_backup_encryption_uses_only_policy_representable_suites() {
             .validate_recovery_recipient(&policy, now)
             .unwrap_err(),
     ] {
-        assert_eq!(error.error_code(), Some(ErrorCode::UnsupportedHpkeSuite));
+        assert_eq!(error.error_code(), Some(ErrorCode::Unsupported));
     }
 }
 
@@ -93,7 +93,7 @@ fn recipient_is_bound_to_the_complete_subject_and_exact_policy() {
                 .validate_recovery_recipient(&wrong, now)
                 .unwrap_err()
                 .error_code(),
-            Some(ErrorCode::RecoveryPolicyMismatch),
+            Some(ErrorCode::FailedPrecondition),
             "{field}"
         );
     }
@@ -176,9 +176,9 @@ fn signing_keys_expired_revoked_and_ambiguous_agreements_cannot_receive_new_root
             continue;
         }
         let expected = if case == "suite" {
-            ErrorCode::UnsupportedHpkeSuite
+            ErrorCode::Unsupported
         } else {
-            ErrorCode::RecoveryPolicyMismatch
+            ErrorCode::FailedPrecondition
         };
         assert_eq!(
             backup

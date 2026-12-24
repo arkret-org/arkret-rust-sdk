@@ -901,7 +901,6 @@ fn did_resolver_verifies_event_proof_from_did_document_key() {
         audience: None,
         proof_purpose: None,
         signature: None,
-        jws: None,
     };
     // The Event binding uses the envelope actor.
     let binding_bytes = proof
@@ -961,7 +960,6 @@ fn did_resolver_binds_event_proof_to_executed_by_when_present() {
         audience: None,
         proof_purpose: None,
         signature: None,
-        jws: None,
     };
     // Binding object actor_id is the Event envelope `actor_id` (here
     // `controller`), even though the controller binding uses `executed_by`.

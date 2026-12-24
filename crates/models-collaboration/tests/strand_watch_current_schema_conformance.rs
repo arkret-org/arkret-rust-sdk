@@ -41,60 +41,29 @@ fn schema_accepts_in(document: &str, fragment: &str, value: &Value) -> bool {
 }
 
 #[test]
-fn watch_write_preserves_missing_null_and_complete_preimages() {
-    let base = json!({"strand_id": STRAND, "level": "all"});
-    for expected in [
-        None,
-        Some(Value::Null),
-        Some(json!({"level":"all"})),
-        Some(json!({"level":"all", "level_public":false})),
-        Some(json!({"level":"all", "level_public":true})),
-    ] {
-        let mut wire = base.clone();
-        if let Some(value) = expected.clone() {
-            wire["expected_value"] = value;
-        }
+fn watch_write_requires_commit_even_when_never_written() {
+    let mut wire = json!({"strand_id":STRAND,"level":"all"});
+    assert!(serde_json::from_value::<StrandWatchSetPayload>(wire.clone()).is_err());
+    for expected in [Value::Null, json!(COMMIT)] {
+        wire["expected_commit_id"] = expected;
         assert!(schema_accepts_in(
             "event-payload.schema.json",
             "#/$defs/strand_watch_set_payload",
             &wire
         ));
         let payload: StrandWatchSetPayload = serde_json::from_value(wire.clone()).unwrap();
-        match expected {
-            None => assert!(payload.expected_value.is_none()),
-            Some(Value::Null) => {
-                assert_eq!(payload.expected_value, Some(StrandWatchValue::Cleared(())))
-            }
-            Some(_) => assert!(matches!(
-                payload.expected_value,
-                Some(StrandWatchValue::Set(_))
-            )),
-        }
         assert_eq!(payload.to_value().unwrap(), wire);
     }
 }
-
 #[test]
-fn watch_write_can_reset_a_written_null_without_asserting_never_written() {
-    let wire = json!({"strand_id": STRAND, "level": "participating"});
-    let payload: StrandWatchSetPayload = serde_json::from_value(wire).unwrap();
-    let guarded = payload.with_expected_value(StrandWatchValue::Cleared(()));
-    assert_eq!(guarded.to_value().unwrap()["expected_value"], Value::Null);
-    assert_eq!(
-        serde_json::from_value::<StrandWatchSetPayload>(guarded.to_value().unwrap()).unwrap(),
-        guarded
-    );
-}
-
-#[test]
-fn watch_write_rejects_malformed_complete_preimages() {
+fn watch_write_rejects_malformed_commit() {
     for expected in [
         json!({}),
         json!({"level":null}),
         json!({"level":"all", "extra":true}),
         json!({"level":"invalid"}),
     ] {
-        let wire = json!({"strand_id": STRAND, "level":"all", "expected_value":expected});
+        let wire = json!({"strand_id": STRAND, "level":"all", "expected_commit_id":expected});
         assert!(!schema_accepts_in(
             "event-payload.schema.json",
             "#/$defs/strand_watch_set_payload",
@@ -106,7 +75,7 @@ fn watch_write_rejects_malformed_complete_preimages() {
 
 #[test]
 fn watch_write_requires_explicit_level_to_clear() {
-    let mut wire = json!({"strand_id":STRAND});
+    let mut wire = json!({"strand_id":STRAND,"expected_commit_id":COMMIT});
     assert!(!schema_accepts_in(
         "event-payload.schema.json",
         "#/$defs/strand_watch_set_payload",

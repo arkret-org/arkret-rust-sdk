@@ -428,7 +428,7 @@ mod tests {
     #[test]
     fn proof_skew_is_independent_of_atomic_challenge_expiry() {
         let mut record = challenge();
-        for (skew, accepted) in [(-31, false), (-30, true), (30, true), (31, false)] {
+        for (skew, accepted) in [(-31, false), (-30, true), (30, true), (31, true), (299, true), (300, false)] {
             let mut request = verification(EXPECTED_JWS, &record);
             request.now = Timestamp::from_parts(1_785_283_200 + skew, 999_000_000).unwrap();
             assert_eq!(verify_websocket_auth_proof(&request).is_ok(), accepted);

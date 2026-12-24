@@ -164,31 +164,19 @@ pub fn is_raw_ed25519_signature(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
-pub fn native_signature_carrier(signature: Option<&str>, jws: Option<&str>) -> Result<String> {
-    match (signature, jws) {
-        (Some(sig), None) => {
-            if !is_raw_ed25519_signature(sig) {
-                return Err(WireError::Protocol(
-                    "proof signature must be 86-char unpadded base64url Ed25519 bytes".to_owned(),
-                ));
-            }
-            Ok(sig.to_owned())
-        }
-        (None, Some(detached)) => {
-            if !is_es256_event_jws(detached) {
-                return Err(WireError::Protocol(
-                    "proof JWS is not compact detached JWS".to_owned(),
-                ));
-            }
-            Ok(detached.to_owned())
-        }
-        (Some(_), Some(_)) => Err(WireError::Protocol(
-            "proof must not carry both signature and jws".to_owned(),
-        )),
-        (None, None) => Err(WireError::Protocol(
-            "proof requires either signature or jws".to_owned(),
-        )),
+pub fn native_signature_carrier(signature: Option<&str>) -> Result<String> {
+    signature.filter(|value| is_raw_ed25519_signature(value)).map(str::to_owned)
+        .ok_or_else(|| WireError::Protocol("expected a 64-byte Ed25519 signature".into()))
+}
+
+pub fn native_signing_bytes<T: serde::Serialize + ?Sized>(context: &str, binding: &T) -> Result<Vec<u8>> {
+    if context.is_empty() || !context.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'.' | b'_' | b'-')) {
+        return Err(WireError::Protocol("invalid signing domain".into()));
     }
+    let mut bytes = context.as_bytes().to_vec();
+    bytes.push(b'\n');
+    bytes.extend(canonical::canonical_json_bytes(binding)?);
+    Ok(bytes)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -215,9 +203,6 @@ pub struct ProducerEventProof {
     pub proof_purpose: Option<PayloadProofPurpose>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub jws: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub signature: Option<String>,
 }
 
@@ -234,14 +219,13 @@ pub enum PayloadProofPurpose {
     GovernanceAuthorization,
 }
 
-/// Fully typed proof metadata before a detached JWS exists.
+/// Fully typed proof metadata before a signature exists.
 ///
 /// Signing code must use this type instead of manufacturing an invalid
-/// [`PayloadProof`] with an empty `jws`. [`UnsignedPayloadProof::finalize`]
+/// [`PayloadProof`] without a signature. [`UnsignedPayloadProof::finalize`]
 /// is the only transition to the wire type and validates the completed proof.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UnsignedPayloadProof {
-    pub kind: String,
     pub verification_method: DidUrl,
     pub payload_digest: Hash,
     pub created_at: Timestamp,
@@ -252,12 +236,6 @@ pub struct UnsignedPayloadProof {
 
 impl UnsignedPayloadProof {
     pub fn validate_production(&self) -> Result<()> {
-        if self.kind != proof_kind::DETACHED_JWS {
-            return Err(WireError::Protocol(format!(
-                "unsupported production proof kind: {}",
-                self.kind
-            )));
-        }
         if self
             .domain
             .as_deref()
@@ -273,26 +251,8 @@ impl UnsignedPayloadProof {
         Ok(())
     }
 
-    pub fn finalize(self, jws_or_signature: impl Into<String>) -> Result<PayloadProof> {
-        self.validate_production()?;
-        let value = jws_or_signature.into();
-        let (signature, jws) = if is_raw_ed25519_signature(&value) {
-            (Some(value), None)
-        } else {
-            (None, Some(value))
-        };
-        let proof = PayloadProof {
-            verification_method: self.verification_method,
-            payload_digest: Some(self.payload_digest),
-            created_at: self.created_at,
-            domain: self.domain,
-            audience: self.audience,
-            proof_purpose: self.proof_purpose,
-            signature,
-            jws,
-        };
-        proof.validate_production()?;
-        Ok(proof)
+    pub fn finalize(self, signature: impl Into<String>) -> Result<PayloadProof> {
+        self.finalize_signature(signature)
     }
 
     pub fn finalize_signature(self, signature: impl Into<String>) -> Result<PayloadProof> {
@@ -305,7 +265,6 @@ impl UnsignedPayloadProof {
             audience: self.audience,
             proof_purpose: self.proof_purpose,
             signature: Some(signature.into()),
-            jws: None,
         };
         proof.validate_production()?;
         Ok(proof)
@@ -363,13 +322,13 @@ pub fn service_operation_proof_binding_prefix(
     Ok(binding)
 }
 
-/// Complete canonical detached-JWS binding bytes for one registered
+/// Complete canonical domain-separated signing bytes for one registered
 /// service-operation proof context (`conformance/encoding.md` §6 (b)-(d)).
 ///
 /// The `context` constant is written by the verifier from the registry row, is
 /// carried as a binding-object member, and never appears as a JWS header
 /// parameter or a wire field of the signed object. The returned bytes are the
-/// detached JWS payload segment; there is no additional domain-tag prefix.
+/// domain-prefixed Ed25519 signing input.
 pub fn service_operation_proof_binding_bytes(
     context: &str,
     operation_id: &str,
@@ -409,7 +368,7 @@ pub fn service_operation_proof_binding_bytes(
     )?;
     binding.insert("domain".to_owned(), Value::String(domain.clone()));
     binding.insert("audience".to_owned(), serde_json::to_value(audience)?);
-    canonical::canonical_json_bytes(&Value::Object(binding)).map_err(Into::into)
+    native_signing_bytes(context, &Value::Object(binding))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -429,18 +388,15 @@ pub struct PayloadProof {
     pub proof_purpose: Option<PayloadProofPurpose>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signature: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub jws: Option<String>,
 }
 
 impl PayloadProof {
     pub fn native_signature_carrier(&self) -> Result<String> {
-        native_signature_carrier(self.signature.as_deref(), self.jws.as_deref())
+        native_signature_carrier(self.signature.as_deref())
     }
 
     pub fn unsigned_with_digest(&self, payload_digest: Hash) -> UnsignedPayloadProof {
         UnsignedPayloadProof {
-            kind: proof_kind::DETACHED_JWS.to_owned(),
             verification_method: self.verification_method.clone(),
             payload_digest,
             created_at: self.created_at,
@@ -506,16 +462,6 @@ pub const PRODUCTION_ALGORITHMS: &[&str] = &["Ed25519"];
 /// accept/reject result, not the HLC soft-fail layer.
 pub(super) const PROOF_CREATED_AT_HARD_SKEW_MINUTES: i64 = 5;
 
-/// ES256 Event carrier shape only. Verification still requires a P-256 verifier.
-pub const ES256_DETACHED_JWS_HEADER: &str =
-    "eyJhbGciOiJFUzI1NiIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19";
-
-pub fn is_es256_event_jws(value: &str) -> bool {
-    value.split_once("..").is_some_and(|(header, signature)| {
-        header == ES256_DETACHED_JWS_HEADER && is_raw_ed25519_signature(signature)
-    })
-}
-
 impl ProducerEventProof {
     /// Deserialize an inbound Proof after canonical JSON ingress checks
     /// (NFC strings, duplicate keys, number profile).
@@ -525,8 +471,8 @@ impl ProducerEventProof {
 
     /// Ed25519 Event proofs carry the unwrapped signature over the JCS binding.
     pub fn ed25519_signature(&self) -> Result<&str> {
-        match (self.signature.as_deref(), self.jws.as_ref()) {
-            (Some(value), None) if is_raw_ed25519_signature(value) => Ok(value),
+        match self.signature.as_deref() {
+            Some(value) if is_raw_ed25519_signature(value) => Ok(value),
             _ => Err(WireError::Protocol(
                 "Ed25519 Event proof requires a single raw 64-byte signature".into(),
             )),
@@ -570,9 +516,7 @@ impl ProducerEventProof {
         actor_id: &ActorId,
         context: &str,
     ) -> Result<Vec<u8>> {
-        Ok(canonical::canonical_json_bytes(
-            &self.binding_object_with_context(event_digest, actor_id, context)?,
-        )?)
+        native_signing_bytes(context, &self.binding_object_with_context(event_digest, actor_id, context)?)
     }
 
     /// The proof binding object as a [`serde_json::Value`] (key order is
@@ -623,17 +567,7 @@ impl ProducerEventProof {
 
     /// Validate proof structural requirements.
     pub fn validate(&self) -> Result<()> {
-        match self.jws.as_deref() {
-            None => {
-                self.ed25519_signature()?;
-            }
-            Some(value) if self.signature.is_none() && is_es256_event_jws(value) => {}
-            _ => {
-                return Err(WireError::Protocol(
-                    "invalid Event proof signature carrier".into(),
-                ));
-            }
-        }
+        self.ed25519_signature()?;
         self.validate_metadata()
     }
 
@@ -718,26 +652,6 @@ impl ProducerEventProof {
         }
         Ok(())
     }
-}
-
-/// Return whether `value` has the protocol's compact detached-JWS carrier
-/// shape: exactly `protected..signature`, with unpadded base64url segments.
-///
-/// This is deliberately only the wire-shape gate. Cryptographic consumers
-/// must still decode the protected header, require the active `Ed25519`
-/// algorithm, and verify the signature over the registered transcript.
-pub fn is_compact_detached_jws(value: &str) -> bool {
-    let mut segments = value.split('.');
-    let protected = segments.next().unwrap_or_default();
-    let payload = segments.next().unwrap_or_default();
-    let signature = segments.next().unwrap_or_default();
-    !protected.is_empty()
-        && payload.is_empty()
-        && !signature.is_empty()
-        && segments.next().is_none()
-        && value
-            .bytes()
-            .all(|byte| byte == b'.' || byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

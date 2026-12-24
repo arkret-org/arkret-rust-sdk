@@ -12,47 +12,9 @@ use arkret_wire::{Event, EventKind, Result, WireError};
 
 pub trait EventContentEnvelopesExt {
     fn event_content_envelopes(&self) -> Result<Vec<EventContentEnvelope>>;
-    fn event_content_protections_digest(&self) -> Result<arkret_wire::Hash>;
-    fn validate_content_backup_source_binding(
-        &self,
-        source: &arkret_models_crypto::ContentBackupSourceAttestation,
-        actual_producer: &arkret_models_crypto::ContentEndpoint,
-        destination: &arkret_wire::DidCoreId,
-    ) -> Result<()>;
 }
 
 impl EventContentEnvelopesExt for Event {
-    fn event_content_protections_digest(&self) -> Result<arkret_wire::Hash> {
-        let mut slots = self.event_content_envelopes()?;
-        if slots.is_empty() {
-            return Err(invalid(
-                "backup source requires registered encrypted content",
-            ));
-        }
-        slots.sort_by(|a, b| a.content_path.as_bytes().cmp(b.content_path.as_bytes()));
-        let rows: Result<Vec<_>> = slots.into_iter().map(|slot| {
-            let context = serde_json::to_value(slot.envelope.encryption_context)?;
-            Ok(serde_json::json!({"content_path":slot.content_path,"protection":context["protection"]}))
-        }).collect();
-        Ok(arkret_wire::Hash::new(arkret_canonical::canonical_sha256(
-            &rows?,
-        )?)?)
-    }
-
-    fn validate_content_backup_source_binding(
-        &self,
-        source: &arkret_models_crypto::ContentBackupSourceAttestation,
-        actual_producer: &arkret_models_crypto::ContentEndpoint,
-        destination: &arkret_wire::DidCoreId,
-    ) -> Result<()> {
-        source.validate_original_binding(
-            self,
-            actual_producer,
-            destination,
-            &self.event_content_protections_digest()?,
-        )
-    }
-
     fn event_content_envelopes(&self) -> Result<Vec<EventContentEnvelope>> {
         if !matches!(
             self.kind,
@@ -149,76 +111,6 @@ pub fn content_block_plaintext(
     } else {
         Ok(None)
     }
-}
-
-/// Complete cross-Station byte binding before native acceptance. The caller
-/// independently qualifies every actual producer and verifies each source's
-/// Service history/signature and retained storage. Local root checks are not
-/// replaced by this cross-Station operation.
-pub fn validate_cross_station_content_backup_sources(
-    events: &[&Event],
-    sources: Option<&[arkret_models_kernel::content_history::ContentBackupSource]>,
-    resolutions: &[arkret_models_identity::AuthenticatedServiceResolution],
-    actual_producers: &[arkret_models_crypto::ContentEndpoint],
-    destination: &arkret_wire::DidCoreId,
-    now: arkret_canonical::Timestamp,
-) -> Result<()> {
-    if events.is_empty() || events.len() != actual_producers.len() || events.len() > 2 {
-        return Err(invalid(
-            "backup sources require exact original producer coordinates",
-        ));
-    }
-    let mut required = Vec::new();
-    for (event, producer) in events.iter().zip(actual_producers) {
-        let slots = event.event_content_envelopes()?;
-        if !slots.is_empty() {
-            producer.validate()?;
-            if &producer.actor_id != event.executed_by.as_ref().unwrap_or(&event.actor_id) {
-                return Err(invalid(
-                    "cross-Station content producer differs from the original signer",
-                ));
-            }
-            event.scope_ref.require_realm_id()?;
-            for slot in &slots {
-                let arkret_models_crypto::EncryptedEnvelopeEncryptionContext::EpochContent {
-                    protection,
-                    ..
-                } = &slot.envelope.encryption_context;
-                protection.validate_for_producer(producer, &event.scope_ref)?;
-            }
-            let account = producer.actor_id.as_account_id().ok_or_else(|| {
-                invalid("cross-Station backup source requires an Account producer")
-            })?;
-            if &account.station_id == destination {
-                return Err(invalid(
-                    "same-Station content requires native local root dependency checks",
-                ));
-            }
-            if matches!(producer.endpoint, arkret_wire::EndpointId::Device { .. }) {
-                required.push((*event, producer));
-            }
-        }
-    }
-    match (required.is_empty(), sources) {
-        (true, None | Some([])) => return Ok(()),
-        (false, Some(sources)) if sources.len() == required.len() => {
-            for (source, (event, producer)) in sources.iter().zip(required) {
-                source.attestation.validate_at(now)?;
-                source.validate_submission_binding(
-                    event,
-                    producer,
-                    destination,
-                    &event.event_content_protections_digest()?,
-                    resolutions,
-                )?;
-            }
-            return Ok(());
-        }
-        _ => {}
-    }
-    Err(invalid(
-        "missing, extra, duplicate or unordered original backup sources",
-    ))
 }
 
 #[cfg(feature = "extension")]

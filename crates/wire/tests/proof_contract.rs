@@ -19,37 +19,6 @@ fn zero_digest() -> Hash {
     Hash::new("sha256:0000000000000000000000000000000000000000000000000000000000000000").unwrap()
 }
 
-fn event_jws(header: &[u8]) -> String {
-    format!(
-        "{}..{}",
-        arkret_canonical::base64url_encode(header),
-        "A".repeat(86)
-    )
-}
-
-#[test]
-fn event_proof_requires_es256_unencoded_payload_header_for_jws() {
-    let mut proof = valid_proof();
-    proof.validate().unwrap();
-    assert!(proof.ed25519_signature().is_err());
-    for invalid in [
-        r#"{"alg":"ES256"}"#,
-        r#"{"alg":"ES256","b64":true,"crit":["b64"]}"#,
-        r#"{"alg":"ES256","b64":false,"crit":["b64","unknown"]}"#,
-        r#"{"alg":"ES256","alg":"Ed25519","b64":false,"crit":["b64"]}"#,
-        r#"{"kid":"key","alg":"Ed25519","b64":false,"crit":["b64"]}"#,
-        r#"{"alg":"EdDSA","b64":false,"crit":["b64"]}"#,
-        r#"{"alg":"none","b64":false,"crit":["b64"]}"#,
-        "not-json",
-    ] {
-        proof.jws = Some(event_jws(invalid.as_bytes()));
-        assert!(proof.validate().is_err(), "{invalid}");
-    }
-    let mut truncated = valid_proof();
-    truncated.jws.as_mut().unwrap().pop();
-    assert!(truncated.validate().is_err());
-}
-
 fn valid_proof() -> ProducerEventProof {
     ProducerEventProof {
         verification_method: DidUrl::new("did:webvh:z6mkfixture:alice.example#key-1").unwrap(),
@@ -57,61 +26,28 @@ fn valid_proof() -> ProducerEventProof {
         domain: None,
         audience: None,
         proof_purpose: None,
-        signature: None,
-        jws: Some(event_jws(br#"{"alg":"ES256","b64":false,"crit":["b64"]}"#)),
+        signature: Some("A".repeat(86)),
     }
 }
 
 #[test]
-fn payload_proof_uses_compact_jws_syntax() {
-    let event = valid_proof();
-    let mut proof = arkret_wire::PayloadProof {
-        verification_method: event.verification_method,
-        payload_digest: None,
-        created_at: event.created_at,
-        domain: None,
-        audience: None,
-        proof_purpose: None,
-        signature: None,
-        jws: None,
-    };
-    for (jws, accepted) in [
-        ("test-detached-jws", false),
-        ("", false),
-        ("header.signature", false),
-        ("header..signature.extra", false),
-        ("header..signature=", false),
-        ("header..signature", false),
-        ("header.payload.signature", false),
-    ] {
-        proof.jws = Some(jws.to_owned());
-        assert_eq!(proof.validate().is_ok(), accepted, "{jws}");
-        assert_eq!(proof.validate_production().is_ok(), accepted, "{jws}");
+fn proof_rejects_invalid_or_conflicting_carriers() {
+    let mut serialized = serde_json::to_value(valid_proof()).unwrap();
+    serialized["jws"] = json!("unregistered");
+    assert!(serde_json::from_value::<ProducerEventProof>(serialized).is_err());
+    for signature in [None, Some(String::new()), Some("A".repeat(85)), Some("a".repeat(86))] {
+        let mut proof = valid_proof();
+        proof.signature = signature;
+        assert!(proof.validate().is_err());
     }
 }
 
 #[test]
-fn event_proof_rejects_an_ed25519_jws_carrier() {
-    let mut proof = valid_proof();
-    proof.jws = Some(format!("eyJhbGciOiJFZDI1NTE5In0..{}", "A".repeat(86)));
-    assert!(proof.validate().is_err());
-    assert!(proof.ed25519_signature().is_err());
-}
-
-#[test]
-fn proof_validate_rejects_empty_or_ambiguous_carriers() {
-    let mut proof = valid_proof();
-    proof.jws = Some("".to_owned());
-    assert!(proof.validate().is_err());
-
-    let mut proof = valid_proof();
-    proof.jws = None;
-    proof.signature = None;
-    assert!(proof.validate().is_err());
-
-    let mut proof = valid_proof();
-    proof.signature = Some("A".repeat(86));
-    assert!(proof.validate().is_err());
+fn event_binding_has_exactly_one_domain_prefix() {
+    let proof = valid_proof();
+    let bytes = proof.canonical_binding_bytes(&zero_digest(), &actor()).unwrap();
+    let unsigned = bytes.strip_prefix(b"ak.event_proof.v1\n").unwrap();
+    assert_eq!(unsigned, arkret_canonical::canonical_json_bytes(&proof.binding_object(&zero_digest(), &actor())).unwrap());
 }
 
 #[test]
@@ -119,7 +55,6 @@ fn proof_validate_accepts_valid_proof() {
     assert!(valid_proof().validate().is_ok());
 
     let mut bare_sig_proof = valid_proof();
-    bare_sig_proof.jws = None;
     bare_sig_proof.signature = Some("A".repeat(86));
     assert!(bare_sig_proof.validate().is_ok());
 }
@@ -244,7 +179,6 @@ fn event_validate_proof_bindings_accepts_valid_proof() {
             )
             .unwrap(),
         )),
-        jws: None,
     };
 
     let mut signed_event = event;
@@ -285,7 +219,6 @@ fn event_validate_proof_bindings_with_context_requires_cross_domain_binding() {
             )
             .unwrap(),
         )),
-        jws: None,
     };
     let mut signed_event = event;
     signed_event.producer_proof = Some(proof);

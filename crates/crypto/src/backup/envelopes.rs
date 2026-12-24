@@ -90,10 +90,7 @@ pub(super) fn vault_binding_from_envelope(envelope: &KeyBackup) -> Result<VaultB
 /// the closed `x_*` extension map may add members.
 pub fn key_backup_aead_aad(envelope: &KeyBackup) -> Result<Vec<u8>> {
     let binding = vault_binding_from_envelope(envelope)?;
-    match &envelope.authorization_binding {
-        Some(auth) => native_key_backup_aead_aad(&binding, auth),
-        None => recovery_key_backup_aad(&binding, &envelope.contents),
-    }
+    recovery_key_backup_aad(&binding, &envelope.contents)
 }
 
 pub(crate) fn recovery_key_backup_aad(
@@ -113,24 +110,6 @@ pub(crate) fn recovery_key_backup_aad(
         .insert(
             "capture_segment".into(),
             serde_json::to_value(item).map_err(|e| KeyBackupError::Canonical(e.to_string()))?,
-        );
-    canonical_json_bytes(&aad).map_err(|e| KeyBackupError::Canonical(e.to_string()))
-}
-
-/// Native AAD adds the exact public accepted binding to the unchanged v1 base.
-pub fn native_key_backup_aead_aad(
-    binding: &VaultBinding,
-    auth: &arkret_models_crypto::RealmActorBackupAuthorizationBinding,
-) -> Result<Vec<u8>> {
-    auth.validate()
-        .map_err(|e| KeyBackupError::Canonical(e.to_string()))?;
-    let mut aad: Value = serde_json::from_slice(&binding.aad()?)
-        .map_err(|e| KeyBackupError::Canonical(e.to_string()))?;
-    aad.as_object_mut()
-        .ok_or_else(|| KeyBackupError::Canonical("invalid native backup AAD".into()))?
-        .insert(
-            "authorization_binding".into(),
-            serde_json::to_value(auth).map_err(|e| KeyBackupError::Canonical(e.to_string()))?,
         );
     canonical_json_bytes(&aad).map_err(|e| KeyBackupError::Canonical(e.to_string()))
 }
@@ -576,7 +555,6 @@ pub(super) fn build_key_backup_envelope_in_series(
         supersedes_digest,
         source_commit_ref,
         recovery_policy_ref: None,
-        authorization_binding: None,
         extra: XExtensionMap::default(),
     };
 

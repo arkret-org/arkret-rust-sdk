@@ -58,6 +58,18 @@ impl ArkretMlsGroup {
         }
         let recipient_matches = match (&identity.endpoint, &delivery.recipient_endpoint) {
             (
+                MlsEndpointIdentity::RealmDevice {
+                    realm_actor_id,
+                    device_id,
+                },
+                EndpointId::Device {
+                    device_id: delivered_device,
+                },
+            ) => {
+                device_id == delivered_device
+                    && delivery.recipient_actor_id.as_realm_actor_id() == Some(realm_actor_id)
+            }
+            (
                 MlsEndpointIdentity::HumanDevice {
                     principal_id,
                     device_id,

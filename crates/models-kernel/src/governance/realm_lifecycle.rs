@@ -1,8 +1,8 @@
-use arkret_wire::{DidCoreId, HistoryAccess, ObjectRef, RealmId, Result, SchemaId, WireError};
+use arkret_wire::{DidCoreId, ObjectRef, RealmId, Result, SchemaId, WireError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Closed v1 value set for `ak.realm.join_rule`.
+/// Closed v1 value set for `realm_settings.join_rule`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -15,18 +15,7 @@ pub enum RealmJoinRuleValue {
     Closed,
 }
 
-impl RealmJoinRulePayload {
-    pub fn new(value: RealmJoinRuleValue) -> Self {
-        Self { value }
-    }
-
-    pub fn to_value(&self) -> Result<Value> {
-        serde_json::to_value(self)
-            .map_err(|err| WireError::Protocol(format!("realm join-rule payload serialize: {err}")))
-    }
-}
-
-/// Closed v1 discoverability set for `ak.realm.discovery`.
+/// Closed v1 discoverability set for `realm_settings.discoverability`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -179,25 +168,6 @@ pub struct RealmDiscoveryValue {
     pub anti_enumeration: Option<RealmAntiEnumerationPolicy>,
 }
 
-impl RealmDiscoveryPayload {
-    pub fn new(discoverability: RealmDiscoverability) -> Self {
-        Self {
-            value: RealmDiscoveryValue {
-                discoverability,
-                directory_visibility: None,
-                allowed_discoverers: Vec::new(),
-                directory_ids: Vec::new(),
-                anti_enumeration: None,
-            },
-        }
-    }
-
-    pub fn to_value(&self) -> Result<Value> {
-        serde_json::to_value(self)
-            .map_err(|err| WireError::Protocol(format!("realm discovery payload serialize: {err}")))
-    }
-}
-
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -316,7 +286,7 @@ pub struct RealmAssetPrivacyPolicyPayload {
     pub value: RealmAssetPrivacyPolicyValue,
 }
 
-fn serialize_policy_write<S: serde::Serializer>(
+pub fn serialize_policy_write<S: serde::Serializer>(
     value: &RealmAssetPrivacyPolicyValue,
     serializer: S,
 ) -> std::result::Result<S::Ok, S::Error> {
@@ -325,7 +295,7 @@ fn serialize_policy_write<S: serde::Serializer>(
     raw.serialize(serializer)
 }
 
-fn deserialize_policy_write<'de, D: serde::Deserializer<'de>>(
+pub fn deserialize_policy_write<'de, D: serde::Deserializer<'de>>(
     d: D,
 ) -> std::result::Result<RealmAssetPrivacyPolicyValue, D::Error> {
     let raw = Value::deserialize(d)?;
@@ -365,39 +335,6 @@ where
         ));
     }
     Ok(refs)
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmSchemaPayload {
-    #[serde(deserialize_with = "deserialize_realm_schema_refs")]
-    pub schema_refs: Vec<SchemaId>,
-}
-
-impl Default for RealmArchivePayload {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl RealmArchivePayload {
-    pub fn new() -> Self {
-        Self { reason: None }
-    }
-
-    pub fn with_reason(mut self, reason: impl Into<String>) -> Self {
-        let reason = reason.into();
-        if !reason.trim().is_empty() {
-            self.reason = Some(reason);
-        }
-        self
-    }
-
-    pub fn to_value(&self) -> Result<Value> {
-        serde_json::to_value(self)
-            .map_err(|err| WireError::Protocol(format!("realm archive payload serialize: {err}")))
-    }
 }
 
 impl RealmTombstonePayload {
@@ -468,81 +405,7 @@ mod object_lifecycle_tests {
 }
 
 /// Scope-local history-access state-machine transition.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct HistoryAccessPayload {
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
-    pub from: Option<HistoryAccess>,
-    pub to: HistoryAccess,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub reason: Option<String>,
-}
-
-impl HistoryAccessPayload {
-    pub fn initialize(to: HistoryAccess) -> Self {
-        Self {
-            from: None,
-            to,
-            reason: None,
-        }
-    }
-
-    pub fn tighten() -> Self {
-        Self {
-            from: Some(HistoryAccess::AllHistoryForCurrentMembers),
-            to: HistoryAccess::SinceJoin,
-            reason: None,
-        }
-    }
-
-    pub fn with_reason(mut self, reason: impl Into<String>) -> Self {
-        self.reason = Some(reason.into());
-        self
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        match (&self.from, &self.to) {
-            (None, _) => Ok(()),
-            (Some(from), to) if from == to => Ok(()),
-            (
-                Some(HistoryAccess::AllHistoryForCurrentMembers),
-                HistoryAccess::SinceJoin,
-            ) => Ok(()),
-            _ => Err(WireError::Protocol(
-                "history_access permits only initialization or all_history_for_current_members to since_join"
-                    .to_owned(),
-            )),
-        }
-    }
-
-    pub fn to_value(&self) -> Result<Value> {
-        self.validate()?;
-        serde_json::to_value(self)
-            .map_err(|err| WireError::Protocol(format!("history access payload serialize: {err}")))
-    }
-}
-
 include!("generated/realm_lifecycle_contracts.rs");
-
-#[cfg(test)]
-mod history_presence_contract_tests {
-    use serde_json::json;
-
-    use super::*;
-
-    #[test]
-    fn history_origin_null_is_present_and_missing_origin_is_rejected() {
-        let wire = json!({"from":null,"to":"since_join"});
-        let parsed: HistoryAccessPayload = serde_json::from_value(wire.clone()).unwrap();
-        assert!(parsed.from.is_none());
-        assert_eq!(serde_json::to_value(parsed).unwrap(), wire);
-        assert!(
-            serde_json::from_value::<HistoryAccessPayload>(json!({"to":"since_join"})).is_err()
-        );
-    }
-}
 
 #[cfg(test)]
 mod asset_mode_tests {

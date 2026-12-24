@@ -456,9 +456,9 @@ impl Client {
                 }
             )
         }) {
-            snapshot.validate_purpose()?;
+            snapshot.validate_coverage()?;
         } else {
-            snapshot.require_full_recovery()?;
+            snapshot.validate_coverage()?;
         }
         if Some(&snapshot.realm_id) != stream_ref.realm_id()
             || !snapshot
@@ -506,7 +506,7 @@ impl Client {
         }
         let snapshot = self.collect_snapshot(first).await?;
         snapshot
-            .validate_purpose()
+            .validate_coverage()
             .map_err(|e| Error::Protocol(e.to_string()))?;
         if Some(&snapshot.realm_id) != stream_ref.realm_id()
             || !snapshot

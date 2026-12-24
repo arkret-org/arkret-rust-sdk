@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=196
+// Entries: registered=194
 
 use serde::{Deserialize, Serialize};
 
@@ -32,6 +32,7 @@ pub enum ServiceOperationId {
     GateAccountDevicePairingCommandApproveV1,
     GateAccountDevicePairingCommandClaimCodeV1,
     GateAccountDevicePairingCommandCreateV1,
+    GateAccountDeviceRevokeApprovalCommandIssueV1,
     GateAccountErasureRequestCommandCreateV1,
     GateAccountErasureRequestCommandRecoverV1,
     GateAccountErasureRequestResourceGetV1,
@@ -39,7 +40,6 @@ pub enum ServiceOperationId {
     GateAccountReadOnboardingV1,
     GateAccountRecoveryCompletionGrantCommandIssueV1,
     GateAccountRecoveryPolicyApprovalCommandIssueV1,
-    GateAccountSecurityRotationApprovalCommandIssueV1,
     GateAccountSessionGrantCommandIssueV1,
     GateAccountSessionGrantCommandRefreshV1,
     GateAccountSessionGrantCommandRevokeV1,
@@ -83,7 +83,6 @@ pub enum ServiceOperationId {
     PeerMlsClaimFinalityReadResolveV1,
     PeerMlsFirstLeafCommandReconcileV1,
     PeerMlsGroupStateMaterialReadResolveV1,
-    PeerMlsJoinFinalityReadResolveV1,
     PeerMlsRecoveryScopeCommandReconcileV1,
     PeerMlsRemovalTargetReadResolveV1,
     PeerMlsRosterAuthorityReadResolveV1,
@@ -192,7 +191,6 @@ pub enum ServiceOperationId {
     SelfRecoverySessionCommandCreateV1,
     SelfRecoverySessionProofCommandSubmitV1,
     SelfRecoverySessionResourceGetV1,
-    SelfSecurityTransactionCommandContinueV1,
     SelfSecurityTransactionCommandCreateV1,
     SelfSecurityTransactionResourceGetV1,
     SelfSidecarCommandEnsureV1,
@@ -231,6 +229,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_APPROVE_V1,
     ServiceOperationId::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CLAIM_CODE_V1,
     ServiceOperationId::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CREATE_V1,
+    ServiceOperationId::GATE_ACCOUNT_DEVICE_REVOKE_APPROVAL_COMMAND_ISSUE_V1,
     ServiceOperationId::GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_CREATE_V1,
     ServiceOperationId::GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_RECOVER_V1,
     ServiceOperationId::GATE_ACCOUNT_ERASURE_REQUEST_RESOURCE_GET_V1,
@@ -238,7 +237,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::GATE_ACCOUNT_READ_ONBOARDING_V1,
     ServiceOperationId::GATE_ACCOUNT_RECOVERY_COMPLETION_GRANT_COMMAND_ISSUE_V1,
     ServiceOperationId::GATE_ACCOUNT_RECOVERY_POLICY_APPROVAL_COMMAND_ISSUE_V1,
-    ServiceOperationId::GATE_ACCOUNT_SECURITY_ROTATION_APPROVAL_COMMAND_ISSUE_V1,
     ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1,
     ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_REFRESH_V1,
     ServiceOperationId::GATE_ACCOUNT_SESSION_GRANT_COMMAND_REVOKE_V1,
@@ -282,7 +280,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::PEER_MLS_CLAIM_FINALITY_READ_RESOLVE_V1,
     ServiceOperationId::PEER_MLS_FIRST_LEAF_COMMAND_RECONCILE_V1,
     ServiceOperationId::PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1,
-    ServiceOperationId::PEER_MLS_JOIN_FINALITY_READ_RESOLVE_V1,
     ServiceOperationId::PEER_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1,
     ServiceOperationId::PEER_MLS_REMOVAL_TARGET_READ_RESOLVE_V1,
     ServiceOperationId::PEER_MLS_ROSTER_AUTHORITY_READ_RESOLVE_V1,
@@ -391,7 +388,6 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_RECOVERY_SESSION_COMMAND_CREATE_V1,
     ServiceOperationId::SELF_RECOVERY_SESSION_PROOF_COMMAND_SUBMIT_V1,
     ServiceOperationId::SELF_RECOVERY_SESSION_RESOURCE_GET_V1,
-    ServiceOperationId::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_COMMAND_CREATE_V1,
     ServiceOperationId::SELF_SECURITY_TRANSACTION_RESOURCE_GET_V1,
     ServiceOperationId::SELF_SIDECAR_COMMAND_ENSURE_V1,
@@ -468,6 +464,7 @@ impl ServiceOperationId {
         Self::GateAccountDevicePairingCommandApproveV1,
         Self::GateAccountDevicePairingCommandClaimCodeV1,
         Self::GateAccountDevicePairingCommandCreateV1,
+        Self::GateAccountDeviceRevokeApprovalCommandIssueV1,
         Self::GateAccountErasureRequestCommandCreateV1,
         Self::GateAccountErasureRequestCommandRecoverV1,
         Self::GateAccountErasureRequestResourceGetV1,
@@ -475,7 +472,6 @@ impl ServiceOperationId {
         Self::GateAccountReadOnboardingV1,
         Self::GateAccountRecoveryCompletionGrantCommandIssueV1,
         Self::GateAccountRecoveryPolicyApprovalCommandIssueV1,
-        Self::GateAccountSecurityRotationApprovalCommandIssueV1,
         Self::GateAccountSessionGrantCommandIssueV1,
         Self::GateAccountSessionGrantCommandRefreshV1,
         Self::GateAccountSessionGrantCommandRevokeV1,
@@ -519,7 +515,6 @@ impl ServiceOperationId {
         Self::PeerMlsClaimFinalityReadResolveV1,
         Self::PeerMlsFirstLeafCommandReconcileV1,
         Self::PeerMlsGroupStateMaterialReadResolveV1,
-        Self::PeerMlsJoinFinalityReadResolveV1,
         Self::PeerMlsRecoveryScopeCommandReconcileV1,
         Self::PeerMlsRemovalTargetReadResolveV1,
         Self::PeerMlsRosterAuthorityReadResolveV1,
@@ -628,7 +623,6 @@ impl ServiceOperationId {
         Self::SelfRecoverySessionCommandCreateV1,
         Self::SelfRecoverySessionProofCommandSubmitV1,
         Self::SelfRecoverySessionResourceGetV1,
-        Self::SelfSecurityTransactionCommandContinueV1,
         Self::SelfSecurityTransactionCommandCreateV1,
         Self::SelfSecurityTransactionResourceGetV1,
         Self::SelfSidecarCommandEnsureV1,
@@ -685,6 +679,8 @@ impl ServiceOperationId {
         "ak.gate.account.device_pairing.command.claim_code.v1";
     pub const GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CREATE_V1: &'static str =
         "ak.gate.account.device_pairing.command.create.v1";
+    pub const GATE_ACCOUNT_DEVICE_REVOKE_APPROVAL_COMMAND_ISSUE_V1: &'static str =
+        "ak.gate.account.device_revoke_approval.command.issue.v1";
     pub const GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_CREATE_V1: &'static str =
         "ak.gate.account.erasure_request.command.create.v1";
     pub const GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_RECOVER_V1: &'static str =
@@ -698,8 +694,6 @@ impl ServiceOperationId {
         "ak.gate.account.recovery_completion_grant.command.issue.v1";
     pub const GATE_ACCOUNT_RECOVERY_POLICY_APPROVAL_COMMAND_ISSUE_V1: &'static str =
         "ak.gate.account.recovery_policy_approval.command.issue.v1";
-    pub const GATE_ACCOUNT_SECURITY_ROTATION_APPROVAL_COMMAND_ISSUE_V1: &'static str =
-        "ak.gate.account.security_rotation_approval.command.issue.v1";
     pub const GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1: &'static str =
         "ak.gate.account.session_grant.command.issue.v1";
     pub const GATE_ACCOUNT_SESSION_GRANT_COMMAND_REFRESH_V1: &'static str =
@@ -779,8 +773,6 @@ impl ServiceOperationId {
         "ak.peer.mls.first_leaf.command.reconcile.v1";
     pub const PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1: &'static str =
         "ak.peer.mls.group_state_material.read.resolve.v1";
-    pub const PEER_MLS_JOIN_FINALITY_READ_RESOLVE_V1: &'static str =
-        "ak.peer.mls.join_finality.read.resolve.v1";
     pub const PEER_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1: &'static str =
         "ak.peer.mls.recovery_scope.command.reconcile.v1";
     pub const PEER_MLS_REMOVAL_TARGET_READ_RESOLVE_V1: &'static str =
@@ -967,8 +959,6 @@ impl ServiceOperationId {
         "ak.self.recovery_session.proof.command.submit.v1";
     pub const SELF_RECOVERY_SESSION_RESOURCE_GET_V1: &'static str =
         "ak.self.recovery_session.resource.get.v1";
-    pub const SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1: &'static str =
-        "ak.self.security_transaction.command.continue.v1";
     pub const SELF_SECURITY_TRANSACTION_COMMAND_CREATE_V1: &'static str =
         "ak.self.security_transaction.command.create.v1";
     pub const SELF_SECURITY_TRANSACTION_RESOURCE_GET_V1: &'static str =
@@ -1032,6 +1022,9 @@ impl ServiceOperationId {
             Self::GateAccountDevicePairingCommandCreateV1 => {
                 Self::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CREATE_V1
             }
+            Self::GateAccountDeviceRevokeApprovalCommandIssueV1 => {
+                Self::GATE_ACCOUNT_DEVICE_REVOKE_APPROVAL_COMMAND_ISSUE_V1
+            }
             Self::GateAccountErasureRequestCommandCreateV1 => {
                 Self::GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_CREATE_V1
             }
@@ -1050,9 +1043,6 @@ impl ServiceOperationId {
             }
             Self::GateAccountRecoveryPolicyApprovalCommandIssueV1 => {
                 Self::GATE_ACCOUNT_RECOVERY_POLICY_APPROVAL_COMMAND_ISSUE_V1
-            }
-            Self::GateAccountSecurityRotationApprovalCommandIssueV1 => {
-                Self::GATE_ACCOUNT_SECURITY_ROTATION_APPROVAL_COMMAND_ISSUE_V1
             }
             Self::GateAccountSessionGrantCommandIssueV1 => {
                 Self::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1
@@ -1133,7 +1123,6 @@ impl ServiceOperationId {
             Self::PeerMlsGroupStateMaterialReadResolveV1 => {
                 Self::PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1
             }
-            Self::PeerMlsJoinFinalityReadResolveV1 => Self::PEER_MLS_JOIN_FINALITY_READ_RESOLVE_V1,
             Self::PeerMlsRecoveryScopeCommandReconcileV1 => {
                 Self::PEER_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1
             }
@@ -1336,9 +1325,6 @@ impl ServiceOperationId {
                 Self::SELF_RECOVERY_SESSION_PROOF_COMMAND_SUBMIT_V1
             }
             Self::SelfRecoverySessionResourceGetV1 => Self::SELF_RECOVERY_SESSION_RESOURCE_GET_V1,
-            Self::SelfSecurityTransactionCommandContinueV1 => {
-                Self::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1
-            }
             Self::SelfSecurityTransactionCommandCreateV1 => {
                 Self::SELF_SECURITY_TRANSACTION_COMMAND_CREATE_V1
             }
@@ -1409,6 +1395,9 @@ impl ServiceOperationId {
             Self::GATE_ACCOUNT_DEVICE_PAIRING_COMMAND_CREATE_V1 => {
                 Some(Self::GateAccountDevicePairingCommandCreateV1)
             }
+            Self::GATE_ACCOUNT_DEVICE_REVOKE_APPROVAL_COMMAND_ISSUE_V1 => {
+                Some(Self::GateAccountDeviceRevokeApprovalCommandIssueV1)
+            }
             Self::GATE_ACCOUNT_ERASURE_REQUEST_COMMAND_CREATE_V1 => {
                 Some(Self::GateAccountErasureRequestCommandCreateV1)
             }
@@ -1427,9 +1416,6 @@ impl ServiceOperationId {
             }
             Self::GATE_ACCOUNT_RECOVERY_POLICY_APPROVAL_COMMAND_ISSUE_V1 => {
                 Some(Self::GateAccountRecoveryPolicyApprovalCommandIssueV1)
-            }
-            Self::GATE_ACCOUNT_SECURITY_ROTATION_APPROVAL_COMMAND_ISSUE_V1 => {
-                Some(Self::GateAccountSecurityRotationApprovalCommandIssueV1)
             }
             Self::GATE_ACCOUNT_SESSION_GRANT_COMMAND_ISSUE_V1 => {
                 Some(Self::GateAccountSessionGrantCommandIssueV1)
@@ -1523,9 +1509,6 @@ impl ServiceOperationId {
             }
             Self::PEER_MLS_GROUP_STATE_MATERIAL_READ_RESOLVE_V1 => {
                 Some(Self::PeerMlsGroupStateMaterialReadResolveV1)
-            }
-            Self::PEER_MLS_JOIN_FINALITY_READ_RESOLVE_V1 => {
-                Some(Self::PeerMlsJoinFinalityReadResolveV1)
             }
             Self::PEER_MLS_RECOVERY_SCOPE_COMMAND_RECONCILE_V1 => {
                 Some(Self::PeerMlsRecoveryScopeCommandReconcileV1)
@@ -1756,9 +1739,6 @@ impl ServiceOperationId {
             }
             Self::SELF_RECOVERY_SESSION_RESOURCE_GET_V1 => {
                 Some(Self::SelfRecoverySessionResourceGetV1)
-            }
-            Self::SELF_SECURITY_TRANSACTION_COMMAND_CONTINUE_V1 => {
-                Some(Self::SelfSecurityTransactionCommandContinueV1)
             }
             Self::SELF_SECURITY_TRANSACTION_COMMAND_CREATE_V1 => {
                 Some(Self::SelfSecurityTransactionCommandCreateV1)
@@ -2314,6 +2294,27 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         }),
     },
     ServiceOperationDescriptor {
+        id: ServiceOperationId::GateAccountDeviceRevokeApprovalCommandIssueV1,
+        http_method: "POST",
+        http_path: "/_arkret/gate/account/device-revoke-approvals",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "schema_resource",
+        idempotency_mechanism: Some("none"),
+        retry_safe: Some(false),
+        request_schema_ref: Some(
+            "schemas/security-transaction.schema.json#/$defs/device_revoke_approval_request_body",
+        ),
+        response_schema_ref: Some(
+            "schemas/security-transaction.schema.json#/$defs/device_revoke_approval",
+        ),
+        durable_effect: Some(DurableEffectDescriptor {
+            kind: DurableEffectKind::None,
+            target: None,
+            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
+        }),
+    },
+    ServiceOperationDescriptor {
         id: ServiceOperationId::GateAccountErasureRequestCommandCreateV1,
         http_method: "POST",
         http_path: "/_arkret/gate/account/erasure-requests",
@@ -2451,27 +2452,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         response_schema_ref: Some(
             "schemas/recovery-policy.schema.json#/$defs/recovery_policy_approval",
-        ),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-        }),
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::GateAccountSecurityRotationApprovalCommandIssueV1,
-        http_method: "POST",
-        http_path: "/_arkret/gate/account/security-rotation-approvals",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("none"),
-        retry_safe: Some(false),
-        request_schema_ref: Some(
-            "schemas/security-transaction.schema.json#/$defs/security_rotation_approval_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/security-transaction.schema.json#/$defs/security_rotation_aa_approval",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
@@ -3319,23 +3299,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         ),
         response_schema_ref: Some(
             "schemas/service-operation-dtos.schema.json#/$defs/MlsGroupStateMaterialResponseBody",
-        ),
-        durable_effect: None,
-    },
-    ServiceOperationDescriptor {
-        id: ServiceOperationId::PeerMlsJoinFinalityReadResolveV1,
-        http_method: "POST",
-        http_path: "/_arkret/peer/mls/join-finality/resolve",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: None,
-        retry_safe: None,
-        request_schema_ref: Some(
-            "schemas/keypackage-operations.schema.json#/$defs/mls_join_finality_request_body",
-        ),
-        response_schema_ref: Some(
-            "schemas/keypackage-operations.schema.json#/$defs/mls_join_finality_response_body",
         ),
         durable_effect: None,
     },
@@ -4727,14 +4690,14 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
     ServiceOperationDescriptor {
         id: ServiceOperationId::SelfKeysBackupCommandEraseV1,
         http_method: "POST",
-        http_path: "/_arkret/self/keys/backups/{backup_id}/erase",
+        http_path: "/_arkret/self/keys/backups/erase",
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "empty_response",
         idempotency_mechanism: Some("canonical_hash"),
         retry_safe: Some(true),
         request_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_backups_delete_request_body",
+            "schemas/keys-operations.schema.json#/$defs/keys_backups_erase_request_body",
         ),
         response_schema_ref: None,
         durable_effect: Some(DurableEffectDescriptor {
@@ -4832,7 +4795,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
             "schemas/keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/keys-operations.schema.json#/$defs/keys_backups_issue_unlock_challenge_response_body",
+            "schemas/keys-operations.schema.json#/$defs/keys_backups_unlock_challenge",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
@@ -5333,25 +5296,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         durable_effect: None,
     },
     ServiceOperationDescriptor {
-        id: ServiceOperationId::SelfSecurityTransactionCommandContinueV1,
-        http_method: "POST",
-        http_path: "/_arkret/self/security-transactions/{transaction_id}/continue",
-        body_class: Some("non_streaming_json"),
-        max_canonical_body_bytes: None,
-        success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("canonical_hash"),
-        retry_safe: Some(true),
-        request_schema_ref: Some(
-            "schemas/security-transaction.schema.json#/$defs/security_transaction_continue_request_body",
-        ),
-        response_schema_ref: Some("schemas/security-transaction.schema.json"),
-        durable_effect: Some(DurableEffectDescriptor {
-            kind: DurableEffectKind::None,
-            target: None,
-            rationale: Some("service_local_material_identity_log_queue_or_external_effect_only"),
-        }),
-    },
-    ServiceOperationDescriptor {
         id: ServiceOperationId::SelfSecurityTransactionCommandCreateV1,
         http_method: "POST",
         http_path: "/_arkret/self/security-transactions",
@@ -5361,10 +5305,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         idempotency_mechanism: Some("protocol_sequence"),
         retry_safe: Some(true),
         request_schema_ref: Some(
-            "schemas/security-transaction.schema.json#/$defs/security_transaction_create_request_body",
+            "schemas/security-transaction.schema.json#/$defs/recovery_create_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/security-transaction.schema.json#/$defs/security_transaction_create_response_body",
+            "schemas/security-transaction.schema.json#/$defs/recovery_create_response_body",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::None,
@@ -5407,7 +5351,6 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
                 "ak.strand.create",
                 "ak.sidecar.context.attach",
                 "ak.mls.genesis",
-                "ak.sidecar.audience.confirm",
                 "ak.sidecar.permission.set",
             ])),
             rationale: None,

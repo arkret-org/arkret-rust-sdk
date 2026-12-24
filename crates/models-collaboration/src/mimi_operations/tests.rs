@@ -34,7 +34,6 @@ fn fixture_proof() -> PayloadProof {
         )),
         proof_purpose: None,
         signature: Some(arkret_canonical::base64url_encode([7; 64])),
-        jws: None,
     }
 }
 
@@ -424,9 +423,8 @@ fn consent_rejects_extra_digest_and_alternate_signature_encodings() {
     assert!(request.proof_binding_bytes(&proof).is_err());
     proof.payload_digest = None;
     let signature = proof.signature.take().unwrap();
-    proof.jws = Some(format!("eyJhbGciOiJFZERTQSJ9..{signature}"));
+    proof.signature = Some(format!("eyJhbGciOiJFZERTQSJ9..{signature}"));
     assert!(request.proof_binding_bytes(&proof).is_err());
-    proof.jws = None;
     proof.signature = Some(arkret_canonical::base64url_encode([0; 63]));
     assert!(request.proof_binding_bytes(&proof).is_err());
 }

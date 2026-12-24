@@ -27,7 +27,7 @@ pub struct SpacePatchPayload {
     pub patch: Patch,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub expected_state_digest: Option<Hash>,
+    pub expected_commit_id: Option<StreamCommitId>,
 }
 
 #[derive(Deserialize)]
@@ -36,7 +36,7 @@ struct SpacePatchPayloadWire {
     space_id: SpaceId,
     patch: Patch,
     #[serde(default, deserialize_with = "deserialize_non_null_optional")]
-    expected_state_digest: Option<Hash>,
+    expected_commit_id: Option<StreamCommitId>,
 }
 
 impl TryFrom<SpacePatchPayloadWire> for SpacePatchPayload {
@@ -45,7 +45,7 @@ impl TryFrom<SpacePatchPayloadWire> for SpacePatchPayload {
         let payload = Self {
             space_id: value.space_id,
             patch: value.patch,
-            expected_state_digest: value.expected_state_digest,
+            expected_commit_id: value.expected_commit_id,
         };
         payload.validate()?;
         Ok(payload)

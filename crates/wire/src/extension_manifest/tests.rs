@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::*;
 use crate::DidUrl;
-use crate::test_support::structural_only_detached_jws;
+use crate::test_support::structural_only_signature;
 
 struct TestProofVerifier {
     calls: AtomicUsize,
@@ -15,7 +15,7 @@ impl ExtensionManifestProofVerifier for TestProofVerifier {
         publisher_id: &DidCoreId,
         verification_method: &str,
         signing_bytes: &[u8],
-        detached_jws: &str,
+        signature: &str,
     ) -> Result<()> {
         self.calls.fetch_add(1, Ordering::Relaxed);
         assert_eq!(publisher_id.as_str(), "ak:did_core:web:publisher.example");
@@ -23,12 +23,12 @@ impl ExtensionManifestProofVerifier for TestProofVerifier {
             verification_method,
             "did:web:publisher.example#manifest-signing"
         );
-        let value: Value = crate::canonical::from_canonical_json_slice(signing_bytes)?;
+        let value: Value = crate::canonical::from_canonical_json_slice(signing_bytes.strip_prefix(format!("{}\n", ProofContextId::EXTENSION_MANIFEST_PROOF_V1).as_bytes()).unwrap())?;
         assert_eq!(
             value["context"],
             Value::String(ProofContextId::EXTENSION_MANIFEST_PROOF_V1.to_owned())
         );
-        // The manifest carries a placeholder proof: its JWS is derived from
+        // The manifest carries a placeholder proof: its signature is derived from
         // the very digest these signing bytes commit to, so this equality
         // also proves the loader handed over the proof that belongs to this
         // manifest rather than a neighbour's.
@@ -38,7 +38,7 @@ impl ExtensionManifestProofVerifier for TestProofVerifier {
                 .expect("signing bytes carry payload_digest")
                 .to_owned(),
         )?;
-        assert_eq!(detached_jws, structural_only_detached_jws(&payload_digest));
+        assert_eq!(signature, structural_only_signature(&payload_digest));
         if self.reject {
             return Err(WireError::Protocol(
                 "publisher signature verification failed".to_owned(),
@@ -125,7 +125,6 @@ fn manifest(
             audience: None,
             proof_purpose: None,
             signature: None,
-            jws: None,
         }],
     };
     reseal(&mut manifest);
@@ -141,7 +140,7 @@ fn reseal(manifest: &mut ExtensionManifest) {
     manifest.manifest_digest = manifest
         .expected_manifest_digest()
         .expect("manifest digest");
-    manifest.proofs[0].jws = Some(structural_only_detached_jws(&manifest.manifest_digest));
+    manifest.proofs[0].signature = Some(structural_only_signature(&manifest.manifest_digest));
 }
 
 fn add_manifest_content(catalog: &mut ExtensionManifestCatalog, manifest: &ExtensionManifest) {

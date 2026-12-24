@@ -131,24 +131,6 @@ pub(super) fn verify_basis_originals(
             resolver,
         )?;
     }
-    if let Some(attestations) = &basis.glare_concurrency_attestations {
-        for attestation in attestations {
-            if !arkret_wire::ProtocolTimeToleranceScenario::GlareConcurrency
-                .accepts_at(attestation.observed_at, observed_at)
-                || !arkret_wire::ProtocolTimeToleranceScenario::GlareSignature
-                    .accepts_at(attestation.signature.created_at, observed_at)
-            {
-                return Err(invalid("glare observation is in the future"));
-            }
-            verify_source_signature_at(
-                &attestation.issuer_id,
-                &attestation.signature,
-                &attestation.canonical_signing_bytes().map_err(invalid)?,
-                attestation.observed_at,
-                resolver,
-            )?;
-        }
-    }
     Ok(())
 }
 
@@ -539,7 +521,6 @@ pub fn verify_contact_current_refresh_response(
     let expected_digest = peer_contact_control_result_digest(
         &request_digest,
         PeerContactControlKind::CurrentRefresh,
-        None,
         None,
         Some(material),
     )

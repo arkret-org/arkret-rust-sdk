@@ -38,7 +38,7 @@ impl RealmOwnerTransferPayload {
             scope_ref: scope_ref.clone(),
             actor_id: actor_id.clone(),
             payload_without_successor_acceptance: RealmOwnerTransferUnsignedPayload {
-                expected_state_digest: self.expected_state_digest.clone(),
+                expected_commit_id: self.expected_commit_id.clone(),
                 patch: self.patch.clone(),
             },
         };
@@ -457,12 +457,6 @@ pub struct RealmGenesis {
         deserialize_with = "deserialize_non_null_optional"
     )]
     pub source_realm_id: Option<RealmId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_non_null_optional"
-    )]
-    pub encryption_mode: Option<crate::sidecar_types::SidecarEncryptionMode>,
 }
 
 impl RealmGenesis {
@@ -474,7 +468,6 @@ impl RealmGenesis {
         security_class: SecurityClass,
         owner: &AccountId,
         source_realm_id: RealmId,
-        mode: crate::sidecar_types::SidecarEncryptionMode,
     ) -> Result<Self> {
         let value = Self {
             schema: SchemaId::REALM_GENESIS_V1.to_owned(),
@@ -490,7 +483,6 @@ impl RealmGenesis {
             initial_encryption_backup_strategy: EncryptionBackupStrategy::EpochContentRoots,
             initial_discoverability: Discoverability::InviteOnly,
             source_realm_id: Some(source_realm_id),
-            encryption_mode: Some(mode),
         };
         value.validate()?;
         Ok(value)
@@ -523,7 +515,6 @@ impl RealmGenesis {
             initial_encryption_backup_strategy: EncryptionBackupStrategy::EpochContentRoots,
             initial_discoverability,
             source_realm_id: None,
-            encryption_mode: None,
         };
         value.validate()?;
         Ok(value)
@@ -532,7 +523,6 @@ impl RealmGenesis {
     pub fn validate(&self) -> Result<()> {
         let private = self.purpose == RealmPurpose::Sidecar;
         if private != self.source_realm_id.is_some()
-            || private != self.encryption_mode.is_some()
             || (private
                 && (self.initial_join_rule != JoinRule::Closed
                     || self.initial_history_access != HistoryAccess::SinceJoin

@@ -71,7 +71,7 @@ pub(super) fn webvh_is_terminal(entry: &DidWebvhLogEntry) -> bool {
 
 pub(super) fn webvh_revoked() -> IdentityError {
     arkret_wire::WireError::ProtocolCode {
-        code: arkret_wire::ErrorCode::DidRevoked,
+        code: arkret_wire::ErrorCode::NotFound,
         message: "did:webvh is deactivated".into(),
     }
     .into()
@@ -205,7 +205,7 @@ pub(super) fn verify_controller_history(
         {
             if !effective_portable {
                 return Err(arkret_wire::WireError::ProtocolCode {
-                    code: arkret_wire::ErrorCode::DidMethodSuccessorInvalid,
+                    code: arkret_wire::ErrorCode::FailedPrecondition,
                     message:
                         "did:webvh rename requires portable=true in its predecessor effective state"
                             .to_owned(),
@@ -223,7 +223,7 @@ pub(super) fn verify_controller_history(
                 });
             if !links_predecessor {
                 return Err(arkret_wire::WireError::ProtocolCode {
-                    code: arkret_wire::ErrorCode::DidMethodSuccessorInvalid,
+                    code: arkret_wire::ErrorCode::FailedPrecondition,
                     message:
                         "did:webvh renamed state must include its direct predecessor in alsoKnownAs"
                             .to_owned(),

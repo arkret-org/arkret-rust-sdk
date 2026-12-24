@@ -214,7 +214,7 @@ impl AgentAuthorityStateEvidence {
     pub fn restore(&mut self, verified_state: Option<&AgentAuthorityState>) -> Result<()> {
         if self.state.is_none() {
             let verified = verified_state.ok_or_else(|| WireError::ProtocolCode {
-                code: arkret_wire::ErrorCode::DependencyMissing,
+                code: arkret_wire::ErrorCode::StreamResyncRequired,
                 message: "compact Agent state has no verified exact digest cache".into(),
             })?;
             let mut restored = self.clone();
@@ -402,7 +402,7 @@ impl AgentAuthorityState {
             .ok_or_else(|| invalid("Agent key current_state omits authorizations"))?;
         let event = &self.key_authorization_event;
         // agent.key.authorize state_writes[1] is the registered add;
-        // state_writes[0] is the optional supersedes loop, not its length.
+        // state_writes[0] is the locked active-key removal, not its length.
         let expected_tag = format!("{}:1", event.event_id);
         if value.as_object().is_none_or(|v| v.len() != 1)
             || !entries.iter().any(|entry| {

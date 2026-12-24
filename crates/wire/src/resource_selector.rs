@@ -335,7 +335,7 @@ mod tests {
         let actor = ActorId::realm(
             crate::RealmActorId::new(
                 realm.clone(),
-                "ak:did_core:webvh:z6mkghost:ghost.example".parse().unwrap(),
+                crate::BotId::from_event_id(&crate::EventId::from_digest(crate::canonical::DigestSuite::Sha256, [17;32])),
             )
             .unwrap(),
         );

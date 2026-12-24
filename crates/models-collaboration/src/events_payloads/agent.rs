@@ -186,9 +186,6 @@ impl AgentKeyAuthorizePayload {
         for constraint in &self.agent_key_scope.constraints {
             constraint.validate_identifiers()?;
         }
-        for previous in &self.supersedes {
-            validate_agent_key_identifier(previous.key_id.as_str())?;
-        }
         Ok(())
     }
 }
@@ -309,17 +306,6 @@ impl<'de> Deserialize<'de> for AgentKeyScopeResource {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum AgentKeyRuntimeAttestationKind {
     SelfAsserted,
-}
-
-/// One active authorization dot atomically replaced by a controller-signed
-/// runtime re-pairing authorization.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgentKeySupersession {
-    #[serde(deserialize_with = "arkret_wire::deserialize_agent_key_identifier")]
-    pub key_id: NonEmptyString,
-    #[serde(rename = "authorized_event_id")]
-    pub authorized_event_ref: EventId,
 }
 
 /// Why an Event does not carry a valid `ak.agent.key.authorize` payload.

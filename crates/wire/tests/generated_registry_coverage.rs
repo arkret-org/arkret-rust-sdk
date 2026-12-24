@@ -74,9 +74,9 @@ fn account_subscription_declares_registered_cursor_recovery_errors() {
 
     let errors = ServiceOperationId::SelfAccountStreamSubscribeV1.operation_specific_errors();
     for code in [
-        ErrorCode::CursorExpired,
-        ErrorCode::CursorIntegrityInvalid,
-        ErrorCode::RevisionStale,
+        ErrorCode::StreamResyncRequired,
+        ErrorCode::StreamResyncRequired,
+        ErrorCode::TemporarilyUnavailable,
     ] {
         assert!(errors.contains(&OperationSpecificError::Code(code)));
     }

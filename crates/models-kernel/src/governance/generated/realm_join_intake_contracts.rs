@@ -5,7 +5,6 @@
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/realm-join-intake.schema.json
-// Input: schemas/stream-commit.schema.json
 // Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -21,9 +20,6 @@ pub struct PeerRealmJoinBootstrapRequestBody {
     pub realm_id: RealmId,
     pub member_account_id: AccountId,
     pub membership_commit_id: StreamCommitId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub history_stream_ref: Option<StreamRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub content_intent: Option<OwnedAgentContentIntent>,

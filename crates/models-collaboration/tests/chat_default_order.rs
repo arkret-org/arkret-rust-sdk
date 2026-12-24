@@ -2,7 +2,7 @@
 use arkret_models_collaboration::events_payloads::StrandPatchPayload;
 use arkret_models_collaboration::objects::strand::{Strand, StrandMetadata, StrandTopic};
 use arkret_wire::{
-    AccountId, ActorId, DidCoreId, EventId, Hash, ObjectState, RealmId, SpaceId, StrandId,
+    AccountId, ActorId, DidCoreId, EventId, ObjectState, RealmId, SpaceId, StrandId, StreamCommitId,
 };
 use serde_json::{Value, json};
 
@@ -18,12 +18,6 @@ fn chat() -> Strand {
         )),
     )
 }
-fn digest(value: &Value) -> Hash {
-    Hash::new(arkret_canonical::sha256_digest(
-        arkret_canonical::canonical_json_bytes(value).unwrap(),
-    ))
-    .unwrap()
-}
 #[test]
 fn chat_default_rank_cas_preserves_topic_and_narrative() {
     let mut chat = chat();
@@ -38,10 +32,12 @@ fn chat_default_rank_cas_preserves_topic_and_narrative() {
     let update = StrandPatchPayload::for_chat_rank(
         chat.id.clone().unwrap(),
         Some("Z".into()),
-        digest(&value),
+        StreamCommitId::from_digest([1; 32]),
     )
     .unwrap();
-    update.validate_chat_rank_update(&value).unwrap();
+    update
+        .validate_chat_rank_update(&value, &StreamCommitId::from_digest([1; 32]))
+        .unwrap();
     let post = update
         .patch
         .apply_for_typed_target(&value, chat.id.as_ref().unwrap().as_str())
@@ -50,12 +46,27 @@ fn chat_default_rank_cas_preserves_topic_and_narrative() {
     assert_eq!(post["topic"], value["topic"]);
     assert_eq!(post["tracks"], value["tracks"]);
     assert_eq!(post["metadata"], value["metadata"]);
-    let clear = StrandPatchPayload::for_chat_rank(chat.id.unwrap(), None, digest(&post)).unwrap();
-    clear.validate_chat_rank_update(&post).unwrap();
-    assert!(clear.validate_chat_rank_update(&value).is_err());
+    let clear = StrandPatchPayload::for_chat_rank(
+        chat.id.unwrap(),
+        None,
+        StreamCommitId::from_digest([2; 32]),
+    )
+    .unwrap();
+    clear
+        .validate_chat_rank_update(&post, &StreamCommitId::from_digest([2; 32]))
+        .unwrap();
+    assert!(
+        clear
+            .validate_chat_rank_update(&value, &StreamCommitId::from_digest([1; 32]))
+            .is_err()
+    );
     let mut stale = post;
     stale["metadata"]["summary"] = json!("Changed concurrently");
-    assert!(clear.validate_chat_rank_update(&stale).is_err());
+    assert!(
+        clear
+            .validate_chat_rank_update(&stale, &StreamCommitId::from_digest([3; 32]))
+            .is_err()
+    );
 }
 #[test]
 fn chat_default_rank_rejects_card_archived_null_and_metadata_mirrors() {
@@ -64,13 +75,16 @@ fn chat_default_rank_rejects_card_archived_null_and_metadata_mirrors() {
     let update = StrandPatchPayload::for_chat_rank(
         chat.id.clone().unwrap(),
         Some("A".into()),
-        digest(&value),
+        StreamCommitId::from_digest([1; 32]),
     )
     .unwrap();
     chat.state = Some(ObjectState::Archived);
     assert!(
         update
-            .validate_chat_rank_update(&serde_json::to_value(&chat).unwrap())
+            .validate_chat_rank_update(
+                &serde_json::to_value(&chat).unwrap(),
+                &StreamCommitId::from_digest([1; 32])
+            )
             .is_err()
     );
     chat.state = Some(ObjectState::Active);
@@ -80,10 +94,14 @@ fn chat_default_rank_rejects_card_archived_null_and_metadata_mirrors() {
     let update = StrandPatchPayload::for_chat_rank(
         chat.id.clone().unwrap(),
         Some("A".into()),
-        digest(&value),
+        StreamCommitId::from_digest([1; 32]),
     )
     .unwrap();
-    assert!(update.validate_chat_rank_update(&value).is_err());
+    assert!(
+        update
+            .validate_chat_rank_update(&value, &StreamCommitId::from_digest([1; 32]))
+            .is_err()
+    );
     for rank in [Value::Null, json!(""), json!("a-1"), json!("a".repeat(129))] {
         let mut malformed = value.clone();
         malformed["chat_rank"] = rank;
@@ -97,9 +115,15 @@ fn chat_default_rank_rejects_card_archived_null_and_metadata_mirrors() {
     }
     chat.chat_rank = Some("A".into());
     let value = serde_json::to_value(&chat).unwrap();
-    let cleanup =
-        StrandPatchPayload::for_chat_rank(chat.id.clone().unwrap(), None, digest(&value)).unwrap();
-    cleanup.validate_chat_rank_update(&value).unwrap();
+    let cleanup = StrandPatchPayload::for_chat_rank(
+        chat.id.clone().unwrap(),
+        None,
+        StreamCommitId::from_digest([1; 32]),
+    )
+    .unwrap();
+    cleanup
+        .validate_chat_rank_update(&value, &StreamCommitId::from_digest([1; 32]))
+        .unwrap();
 }
 #[test]
 fn chat_missing_rank_uses_uppercase_ascii_id_fallback() {

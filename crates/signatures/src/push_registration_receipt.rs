@@ -24,7 +24,7 @@ pub fn verify_push_registration_installation_receipt(
 ) -> Result<(), WireError> {
     receipt.validate_for_handoff(request, source_station_id, destination_gateway_id)?;
     let binding = receipt.proof_binding_bytes()?;
-    crate::verify_ed25519_detached_jws_payload_proof(
+    crate::verify_ed25519_payload_proof(
         &receipt.proof,
         &binding,
         &PublicKeyMaterial::Ed25519Raw {
@@ -88,7 +88,6 @@ mod tests {
                 audience: Some(Audience::Single(source_station_id.as_str().to_owned())),
                 proof_purpose: None,
                 signature: Some("A".repeat(86)),
-                jws: None,
             },
         };
         receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());

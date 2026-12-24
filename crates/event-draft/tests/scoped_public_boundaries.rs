@@ -3,7 +3,7 @@
 use arkret_event_draft::{EventContentDraft, EventSpec, TypedEventDraft};
 use arkret_models_collaboration::events_payloads::agent::{
     AgentActionApprovePayload, AgentActionRejectPayload, AgentActionRequestPayload,
-    AgentKeyAuthorizePayload, AgentKeyRevokePayload, AgentKeySupersession,
+    AgentKeyAuthorizePayload, AgentKeyRevokePayload,
 };
 use arkret_models_kernel::events_payloads::realm::RealmOrganizationPayload;
 use arkret_wire::{
@@ -118,19 +118,8 @@ fn agent_key_selectors_cannot_bypass_serde_via_typed_authoring() {
     let authorize:AgentKeyAuthorizePayload=serde_json::from_value(json!({"agent_id":"ak:did_core:web:agent.example","key_id":"valid","verification_method":"did:web:agent.example#key","public_key":{"kty":"OKP","verification_method":"did:web:agent.example#key","algorithm":"Ed25519","key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"accountable_principal_id":"ak:did_core:web:controller.example","agent_key_scope":{"actions":["ak.message.create"],"resources":[{"kind":"realm","realm_id":scope().realm_id()}]},"audience":["ak:did_core:web:station.example"],"issued_at":"2026-11-12T00:00:00.000Z","expected_control_commit_id":arkret_wire::StreamCommitId::from_digest([42;32])})).unwrap();
     // NonEmptyString itself cannot represent empty; other invalid profiles can.
     check::<event_spec::AgentKeyAuthorize>(
-        authorize.clone(),
-        |p, s| p.key_id = NonEmptyString::new(if s.is_empty() { "ak:invalid" } else { s }).unwrap(),
-        true,
-    );
-    check::<event_spec::AgentKeyAuthorize>(
         authorize,
-        |p, s| {
-            p.supersedes = vec![AgentKeySupersession {
-                key_id: NonEmptyString::new(if s.is_empty() { "ak:invalid" } else { s }).unwrap(),
-                authorized_event_ref: event(),
-            }]
-            .into()
-        },
+        |p, s| p.key_id = NonEmptyString::new(if s.is_empty() { "ak:invalid" } else { s }).unwrap(),
         true,
     );
     let revoke:AgentKeyRevokePayload=serde_json::from_value(json!({"agent_id":"ak:did_core:web:agent.example","key_id":"valid","revoked_by":"ak:did_core:web:controller.example","revoked_at":"2026-11-12T00:00:00.000Z"})).unwrap();
@@ -173,12 +162,6 @@ where
 #[test]
 fn media_configuration_and_roster_markers_apply_their_existing_validators() {
     use arkret_models_collaboration::events_payloads::call::{CallRosterDelta, CallStatePayload};
-    use arkret_models_kernel::events_payloads::realm::RealmMediaServicePayload;
-    let service:RealmMediaServicePayload=serde_json::from_value(json!({"value":{"service_id":"ak:did_core:web:media.example","modes":["sfu"],"foci":[{"focus_id":"valid","focus_kind":"livekit","token_endpoint":"https://media.example/token","connect_url":"wss://media.example/rtc"}]}})).unwrap();
-    scoped::<event_spec::RealmMediaService>(service, |p, s| {
-        p.value.foci[0].focus_id =
-            NonEmptyString::new(if s.is_empty() { "ak:invalid" } else { s }).unwrap()
-    });
     let call_id = arkret_wire::CallId::from_event_id(&event());
     let payload:CallStatePayload=serde_json::from_value(json!({"call_id":call_id,"roster_delta":{"operation":"join","participant":{"actor_id":actor(),"endpoint":{"kind":"device","device_id":"ak:device:01904100-0000-7000-8000-000000000008"},"focus_id":"valid","participant_id":"ak:rtc_participant:01904100-0000-7000-8000-000000000009","participant_binding":{"expires_at":"2026-11-13T00:00:00.000Z","issuer_kid":"did:web:media.example#key","signature":"placeholder"},"media":{"audio_enabled":true,"video_enabled":true,"screen_share_enabled":false}}}})).unwrap();
     for literal in [

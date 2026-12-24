@@ -160,7 +160,7 @@ impl CursorAuthority {
         )
         .map_err(|error| match error {
             arkret_wire::WireError::ProtocolCode {
-                code: arkret_wire::ErrorCode::CursorExpired,
+                code: arkret_wire::ErrorCode::StreamResyncRequired,
                 ..
             } => CursorAuthorityError::Expired,
             other => CursorAuthorityError::ParamInvalid(other.to_string()),
@@ -206,7 +206,7 @@ impl CursorAuthority {
             ));
         }
         cursor.validate_at(now_ms).map_err(|error| {
-            if error.error_code() == Some(arkret_wire::ErrorCode::CursorExpired) {
+            if error.error_code() == Some(arkret_wire::ErrorCode::StreamResyncRequired) {
                 CursorAuthorityError::Expired
             } else {
                 CursorAuthorityError::ParamInvalid(error.to_string())

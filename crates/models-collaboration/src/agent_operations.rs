@@ -387,53 +387,31 @@ impl AgentPage {
 impl SidecarView {
     pub fn validate(&self) -> Result<()> {
         self.sidecar.validate_shape()?;
-        let authority = &self.participant_authority;
-        let digest = authority.digest()?;
         let scope = arkret_wire::ScopeRef::Realm {
-            realm_id: authority.realm_id.clone(),
+            realm_id: self.sidecar.id.clone(),
         };
-        if self.audience_state.realm_id != authority.realm_id
-            || self.audience_state.participant_authority_digest != digest
-            || self.audience_state.encryption_mode != self.sidecar.encryption_mode
-        {
-            return Err(WireError::Protocol(
-                "Sidecar audience does not match its authority".into(),
-            ));
-        }
-        if let Some(candidate) = &self.project_resume_candidate {
-            candidate.validate_against(
-                &self.audience_state,
-                authority,
-                self.mls_context
-                    .as_ref()
-                    .ok_or_else(|| WireError::Protocol("resume candidate requires MLS".into()))?,
-            )?;
-        }
-        if authority.realm_id != RealmId::from_event_id(&self.sidecar.id.event_id())
-            || authority.source_realm_id != self.sidecar.source_realm_id
-            || authority.controller_account_id != self.sidecar.controller_account_id
-        {
-            return Err(WireError::Protocol(
-                "Sidecar authority must bind this owner and project".into(),
-            ));
-        }
-        if let Some(mls) = &self.mls_context
-            && (mls.participant_authority_digest != digest
-                || mls.mls_group_id != scope.canonical_mls_group_id()?)
-        {
-            return Err(WireError::Protocol(
-                "Sidecar MLS context differs from the current authority".into(),
-            ));
+        if self.mls_context.mls_group_id != scope.canonical_mls_group_id()? {
+            return Err(WireError::Protocol("Sidecar MLS scope mismatch".into()));
         }
         let mut seen = std::collections::BTreeSet::new();
+        let mut previous=None;
+        for permission in self.current_permissions.iter().flatten(){
+            let coordinates=(arkret_canonical::canonical_json_bytes(&permission.agent_account_id)?,permission.admission_generation);
+            let media=&permission.allowed_call_media;
+            if permission.agent_account_id.station_id!=self.sidecar.controller_account_id.station_id || permission.agent_account_id==self.sidecar.controller_account_id || previous.as_ref().is_some_and(|key|key>=&coordinates)
+                || (permission.permission_commit_id.is_none() && (permission.reply_allowed || permission.call_initiate_allowed || permission.recording_allowed || permission.transcription_allowed || media.audio || media.video || media.screen)) {
+                return Err(WireError::Protocol("Invalid private permission projection".into()));
+            }
+            previous=Some(coordinates);
+        }
         for active in &self.effective_endpoints {
-            if !authority.agents().iter().any(|agent| {
-                agent.agent_account_id == active.agent_account_id
-                    && agent.admission_generation == active.admission_generation
-            }) || !seen.insert(arkret_canonical::canonical_json_bytes(&(
-                &active.agent_account_id,
-                &active.endpoint,
-            ))?) {
+            if active.agent_account_id.station_id != self.sidecar.controller_account_id.station_id
+                || active.agent_account_id == self.sidecar.controller_account_id
+                || !seen.insert(arkret_canonical::canonical_json_bytes(&(
+                    &active.agent_account_id,
+                    &active.endpoint,
+                ))?)
+            {
                 return Err(WireError::Protocol(
                     "Sidecar effective endpoint is duplicated or outside its admission".into(),
                 ));

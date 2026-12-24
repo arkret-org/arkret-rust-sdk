@@ -209,7 +209,6 @@ fn dev_proof_kind_vectors_match_wire_validation() {
 
     for v in suite.vectors {
         let proof = build_proof_envelope(
-            v.kind.clone(),
             DidUrl::new("did:web:test.example#key-1").unwrap(),
             dummy_hash.clone(),
             None,

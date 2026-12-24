@@ -64,162 +64,6 @@ fn header<'a>(headers: &'a [(String, String)], name: &str) -> &'a str {
 }
 
 #[tokio::test]
-async fn realm_control_retry_refreshes_only_transport_nonce_and_rejects_business_operations() {
-    use arkret_models_applet::{RealmActorControlHttpMetadata, RealmActorMaterialRequestBody};
-    use arkret_wire::{
-        CommittedEventRef, CurrentSelector, RealmActorId, RealmId, StreamCommitId, StreamRef,
-    };
-    let key = SigningKey::from_bytes(&[91; 32]);
-    let method = "did:webvh:zcontrol:applet.example#managed-controller";
-    let public = key.verifying_key();
-    let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [92; 32]);
-    let realm = RealmId::from_event_id(&event);
-    let actor = ActorId::realm(
-        RealmActorId::new(
-            realm.clone(),
-            DidCoreId::new("ak:did_core:webvh:zcontrol").unwrap(),
-        )
-        .unwrap(),
-    );
-    let station = DidCoreId::new("ak:did_core:webvh:zgovernor").unwrap();
-    let metadata = RealmActorControlHttpMetadata {
-        actor_id: actor.clone(),
-        control_ref: CommittedEventRef {
-            event_id: event,
-            commit_id: StreamCommitId::from_digest([93; 32]),
-            stream_ref: StreamRef::RealmControl { realm_id: realm },
-            stream_position: 7,
-        },
-    };
-    let body = RealmActorMaterialRequestBody::Current {
-        actor_id: actor.clone(),
-        request_nonce: arkret_canonical::base64url_encode([95; 32]),
-        selectors: vec![CurrentSelector::RealmActorControl { actor_id: actor }],
-    };
-    let expected_body = arkret_canonical::canonical_json_bytes(&body).unwrap();
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
-    let expected = metadata.clone();
-    let receiver = tokio::spawn(async move {
-        let path = "/_arkret/self/realm-actors/material/resolve";
-        let target = format!("http://{address}{path}");
-        let policy = SignatureVerificationPolicy::for_scenario(
-            HttpSignatureScenario::RealmActorDirectV1,
-            &["content-digest", "idempotency-key"],
-        )
-        .unwrap();
-        let mut nonces = BTreeSet::new();
-        for attempt in 0..2 {
-            let (mut socket, _) = listener.accept().await.unwrap();
-            let (line, headers, body) = read_request(&mut socket).await;
-            assert_eq!(line, format!("POST {path} HTTP/1.1"));
-            assert_eq!(body, expected_body);
-            assert_eq!(header(&headers, "idempotency-key"), "exact-control-query");
-            assert!(!headers.iter().any(|(name, _)| matches!(
-                name.as_str(),
-                "authorization" | "dpop" | "source-service-id" | "arkret-managed-device"
-            )));
-            let verified = verify_signed_canonical_json_message(
-                "POST",
-                &target,
-                &address.to_string(),
-                path,
-                headers.iter().map(|(name, value)| (name, value)),
-                false,
-                &body,
-                &public,
-                &policy,
-                arkret_canonical::Timestamp::now().as_second(),
-            )
-            .unwrap();
-            assert_eq!(verified.signature_input.key_id, method);
-            let presented = RealmActorControlHttpMetadata::from_header_value(header(
-                &headers,
-                RealmActorControlHttpMetadata::HEADER,
-            ))
-            .unwrap();
-            assert_eq!(presented.actor_id, expected.actor_id);
-            assert_eq!(presented.control_ref, expected.control_ref);
-            assert!(nonces.insert(verified.signature_input.nonce.clone()));
-            let mut changed = headers.clone();
-            changed
-                .iter_mut()
-                .find(|(name, _)| name == "destination-service-id")
-                .unwrap()
-                .1 = "ak:did_core:webvh:zanother".into();
-            assert!(
-                verify_signed_canonical_json_message(
-                    "POST",
-                    &target,
-                    &address.to_string(),
-                    path,
-                    changed.iter().map(|(name, value)| (name, value)),
-                    false,
-                    &body,
-                    &public,
-                    &policy,
-                    arkret_canonical::Timestamp::now().as_second()
-                )
-                .is_err()
-            );
-            let status = if attempt == 0 {
-                "503 Service Unavailable"
-            } else {
-                "200 OK"
-            };
-            socket.write_all(format!("HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: 4\r\nConnection: close\r\n\r\nnull").as_bytes()).await.unwrap();
-        }
-    });
-    let client = Client::builder(format!("http://{address}").parse().unwrap())
-        .allow_insecure_localhost()
-        .timeout(Duration::from_secs(5))
-        .retry(
-            RetryConfig {
-                base_delay: Duration::from_millis(1),
-                ..RetryConfig::standard(1)
-            }
-            .with_jitter(false),
-        )
-        .build()
-        .unwrap()
-        .with_realm_actor_control_http_signer(
-            metadata,
-            station,
-            HttpMessageSigner::new(method, key),
-        )
-        .unwrap();
-    for (method, path) in [
-        (
-            reqwest::Method::POST,
-            "/_arkret/self/keys/keypackages/claim",
-        ),
-        (
-            reqwest::Method::POST,
-            "/_arkret/self/keys/keypackages/upload",
-        ),
-        (reqwest::Method::GET, "/_arkret/self/device-messages"),
-    ] {
-        assert!(
-            arkret_wire::ServiceOperationId::from_http_request(method.as_str(), path).is_some()
-        );
-        assert!(
-            client.request(method, path).is_err(),
-            "control key must not authenticate {path}"
-        );
-    }
-    let result: Value = client
-        .send_operation_with_options(
-            Operation::SelfRealmActorMaterialReadResolveV1,
-            &body,
-            &ClientRequestOptions::new().idempotency_key("exact-control-query"),
-        )
-        .await
-        .unwrap();
-    assert!(result.is_null());
-    receiver.await.unwrap();
-}
-
-#[tokio::test]
 async fn managed_device_attempts_refresh_nonce_without_changing_original_event_or_idempotency() {
     for retries in [0, 1] {
         let device_key = SigningKey::from_bytes(&[81; 32]);
@@ -244,7 +88,7 @@ async fn managed_device_attempts_refresh_nonce_without_changing_original_event_o
             actor_id: ActorId::realm(
                 arkret_wire::RealmActorId::new(
                     scope.require_realm_id().unwrap().clone(),
-                    account.principal_id.clone(),
+                    arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
                 )
                 .unwrap(),
             ),
@@ -479,7 +323,7 @@ async fn managed_device_claim_retries_original_body_with_fresh_transport_nonce()
         actor_id: ActorId::realm(
             arkret_wire::RealmActorId::new(
                 scope.require_realm_id().unwrap().clone(),
-                account.principal_id.clone(),
+                arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
             )
             .unwrap(),
         ),

@@ -89,7 +89,7 @@ pub use proof::{
     EventVerifier, PublicKeyMaterial, SignedPayload, SignerError, VerifierError,
     build_proof_envelope, ed25519_detached_jws_from_signature, ed25519_detached_jws_signing_input,
     sign_ed25519_detached_jws, verify_detached_ed25519_signature,
-    verify_ed25519_detached_jws_payload_proof, verify_ed25519_event_binding,
+    verify_ed25519_payload_proof, verify_ed25519_event_binding,
     verify_ed25519_event_proof, verify_ed25519_event_proof_with_digest_suite,
     verify_ed25519_raw_transcript_signature, verify_ed25519_signal_proof,
     verify_event_producer_proof,
@@ -100,7 +100,7 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "collaboration")]
 pub use crate::device_authorization::{
-    verify_device_authorize_possession, verify_realm_device_authorize_possession,
+    verify_device_authorize_possession,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -316,7 +316,6 @@ mod tests {
             signature: Some(arkret_wire::test_support::structural_only_event_signature(
                 &payload_digest,
             )),
-            jws: None,
         };
         let placeholder_signature = proof.signature.clone();
         let mut context =
@@ -369,7 +368,6 @@ mod tests {
             signature: Some(arkret_wire::test_support::structural_only_event_signature(
                 &payload_digest,
             )),
-            jws: None,
         };
         let context =
             ProofVerificationContext::new(ActorId::service(actor("alice")), payload_digest)

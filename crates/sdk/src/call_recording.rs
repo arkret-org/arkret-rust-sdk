@@ -43,7 +43,7 @@ impl BoundRecordingSource {
         state_producer: &VerifiedProducerEvent,
         state_commit: &VerifiedStreamCommit,
     ) -> Result<Self, WireError> {
-        current.value().map_err(protocol)?.require_full_recovery()?;
+        current.value().map_err(protocol)?.validate_coverage()?;
         let genesis = joined_original(genesis_producer, genesis_commit)?;
         let state = joined_original(state_producer, state_commit)?;
         Self::from_originals(group, current, material, &genesis, &state)

@@ -62,7 +62,6 @@ impl IdentityReceiptExt for IdentityReceipt {
             created_at,
         };
         let proof = UnsignedPayloadProof {
-            kind: "detached_jws".to_owned(),
             verification_method: verification_method.clone(),
             payload_digest: Hash::new(arkret_canonical::canonical::canonical_sha256(&fields)?)?,
             created_at,

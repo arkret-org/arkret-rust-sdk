@@ -420,13 +420,14 @@ impl ArkretMlsGroup {
                 ));
             }
             binding.actor_id.validate()?;
-            if Some(binding.endpoint.principal_id()) != binding.actor_id.signing_principal_id() {
+            if !binding.endpoint.matches_actor(&binding.actor_id) {
                 return Err(Error::Protocol(
                     "verified MLS binding principal differs from endpoint actor".to_owned(),
                 ));
             }
             match &binding.endpoint {
-                MlsEndpointIdentity::HumanDevice { .. } => {
+                MlsEndpointIdentity::HumanDevice { .. }
+                | MlsEndpointIdentity::RealmDevice { .. } => {
                     if binding.device_authorize_event_id.is_none() {
                         return Err(Error::Protocol(
                             "ordinary MLS leaf binding omits device authorization Event".to_owned(),
@@ -502,23 +503,19 @@ impl ArkretMlsGroup {
             let actor_id = arkret_models_crypto::decode_mls_basic_credential_identity(&identity)?;
             let position = remaining
                 .iter()
-                .position(|endpoint| match endpoint {
-                    MlsEndpointIdentity::HumanDevice { principal_id, .. } => {
-                        actor_id.signing_principal_id() == Some(principal_id)
-                    }
-                    MlsEndpointIdentity::AgentRuntime { agent_id, .. } => {
-                        actor_id.signing_principal_id() == Some(agent_id)
-                    }
-                })
+                .position(|endpoint| endpoint.matches_actor(&actor_id))
                 .ok_or_else(|| {
                     Error::Protocol("test MLS endpoint does not match a leaf".to_owned())
                 })?;
             let endpoint = remaining.remove(position);
-            let device_authorize_event_id =
-                matches!(endpoint, MlsEndpointIdentity::HumanDevice { .. }).then(|| {
-                    EventId::new("ak:event:ASeIBHNVQyeIcU4aBIt2t2BF_ikuVMH0kNru_HgO_gG1".to_owned())
-                        .expect("fixed test Event id is valid")
-                });
+            let device_authorize_event_id = matches!(
+                endpoint,
+                MlsEndpointIdentity::HumanDevice { .. } | MlsEndpointIdentity::RealmDevice { .. }
+            )
+            .then(|| {
+                EventId::new("ak:event:ASeIBHNVQyeIcU4aBIt2t2BF_ikuVMH0kNru_HgO_gG1".to_owned())
+                    .expect("fixed test Event id is valid")
+            });
             bindings.push(MlsVerifiedLeafBinding {
                 leaf_index: leaf.leaf_index,
                 actor_id,
@@ -796,7 +793,8 @@ impl ArkretMlsGroup {
             ));
         }
         let (endpoint, authorization_event_ref) = match &binding.endpoint {
-            MlsEndpointIdentity::HumanDevice { device_id, .. } => (
+            MlsEndpointIdentity::HumanDevice { device_id, .. }
+            | MlsEndpointIdentity::RealmDevice { device_id, .. } => (
                 EndpointId::Device {
                     device_id: device_id.clone(),
                 },

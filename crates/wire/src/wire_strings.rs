@@ -333,16 +333,11 @@ validated_wire_string!(
 
 pub const OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF: &str = "ak.authority.owned_agent_birth_anchor.v1";
 
-/// Authority marker on the public membership reduction. The marker alone
-/// grants no right to submit a compensation.
-pub const MLS_JOIN_TIMEOUT_COMPENSATION_AUTHORITY_REF: &str =
-    "ak.authority.mls_join_timeout_compensation.v1";
 
 fn is_authorization_ref(value: &str) -> bool {
     value == crate::AuthoritySourceId::DIRECT_CONVERSATION_BOOTSTRAP_PARTICIPANT_V1
         || value == crate::AuthoritySourceId::DIRECT_CONVERSATION_PARTICIPANT_V1
         || value == crate::AuthoritySourceId::DIRECT_CONVERSATION_REPAIR_V1
-        || value == crate::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1
         || value == OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF
         || GrantId::new(value).is_ok()
         || EventId::new(value).is_ok()
@@ -353,7 +348,7 @@ validated_wire_string!(
     /// Closed Event Envelope authorization source reference.
     ///
     /// The schema admits a grant, an accepted authorization Event, a DID
-    /// delegation URL, membership-compensation delegation, or a registered
+    /// delegation URL, or a registered
     /// authority-source constant.
     AuthorizationRef,
     is_authorization_ref,

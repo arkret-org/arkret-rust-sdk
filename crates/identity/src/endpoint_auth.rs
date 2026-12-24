@@ -385,8 +385,8 @@ mod tests {
     #[test]
     fn signed_foundation_distinguishes_clock_skew_from_scheduling() {
         let cut = Timestamp::UNIX_EPOCH;
-        let edge = Timestamp::from_millisecond(60_000).unwrap();
-        let beyond = Timestamp::from_millisecond(60_001).unwrap();
+        let edge = Timestamp::from_millisecond(30_000).unwrap();
+        let beyond = Timestamp::from_millisecond(30_001).unwrap();
         assert!(founding_policy_starts_at_issue(edge, edge, cut));
         assert!(!founding_policy_starts_at_issue(beyond, beyond, cut));
         assert!(!founding_policy_starts_at_issue(cut, edge, cut));
@@ -426,7 +426,7 @@ mod tests {
             not_before: original.issued_at,
             expires_at: None,
         };
-        let cut = original.issued_at - jiff::SignedDuration::from_secs(60);
+        let cut = original.issued_at - jiff::SignedDuration::from_secs(30);
         let tick = jiff::SignedDuration::from_millis(1);
         let account = original.account_id.clone();
         assert!(verified_policy_starts_at_issue(

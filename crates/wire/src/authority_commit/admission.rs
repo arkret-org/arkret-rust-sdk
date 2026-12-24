@@ -117,7 +117,7 @@ impl MlsGroupStateMaterial {
                 })?;
             if !reference.matches_bytes(bytes) {
                 return Err(WireError::ProtocolCode {
-                    code: crate::ErrorCode::DigestMismatch,
+                    code: crate::ErrorCode::SchemaViolation,
                     message: "MLS publication differs from original signed Blob ref".into(),
                 });
             }
@@ -287,14 +287,67 @@ pub struct AgentActionRequestPage {
     pub has_more: bool,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeviceRevokeApprovalRequestBody {
+    pub account_id: crate::AccountId,
+    pub authorizing_device_id: crate::DeviceId,
+    pub device_generation: u64,
+    pub revoke_event_id: crate::EventId,
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeviceRevokeApproval {
+    pub issuer_id: crate::DidCoreId,
+    pub station_id: crate::DidCoreId,
+    pub account_id: crate::AccountId,
+    pub authorizing_device_id: crate::DeviceId,
+    pub device_generation: u64,
+    pub revoke_event_id: crate::EventId,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub issued_at: arkret_canonical::Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: arkret_canonical::Timestamp,
+    pub verification_method: crate::DidUrl,
+    pub signature: crate::Base64UrlString,
+}
+
+impl DeviceRevokeApproval {
+    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
+        let unsigned = arkret_canonical::canonical::unsigned_value(self, &["signature"])?;
+        let mut bytes = b"ak.device_revoke_approval.v1\n".to_vec();
+        bytes.extend(arkret_canonical::canonical_json_bytes(&unsigned)?);
+        Ok(bytes)
+    }
+
+    pub fn validate_structural(&self) -> Result<()> {
+        self.account_id.validate()?;
+        let lifetime = self.expires_at.as_millisecond().checked_sub(self.issued_at.as_millisecond());
+        if !(1..=9_007_199_254_740_991).contains(&self.device_generation)
+            || self.station_id != self.account_id.station_id
+            || !matches!(lifetime, Some(1..=300_000))
+            || self.signature.as_str().len() != 86
+        {
+            return Err(WireError::Protocol("invalid device revoke approval".into()));
+        }
+        Ok(())
+    }
+}
+
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[cfg_attr(
     feature = "openapi",
     salvo(schema(name = "arkret_wire.authority_commit.EventAdmissionSubmission"))
 )]
 pub struct EventAdmissionSubmission {
+    #[serde(default, skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
+    pub device_revoke_approval: Option<Box<DeviceRevokeApproval>>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
     pub event: Event,
     #[serde(
@@ -351,16 +404,7 @@ where
 }
 
 impl EventAdmissionSubmission {
-    /// Public first admission never carries the later private escrow.
     pub fn validate_initial_admission(&self) -> Result<()> {
-        if self.event.authorization_ref.as_ref().is_some_and(|source| {
-            source.as_str() == crate::AuthoritySourceId::MLS_JOIN_TIMEOUT_COMPENSATION_V1
-        }) {
-            return Err(WireError::ProtocolCode {
-                code: crate::ErrorCode::SchemaViolation,
-                message: "timeout compensation is internal to the executing governor".into(),
-            });
-        }
         self.validate()
     }
 
@@ -368,6 +412,7 @@ impl EventAdmissionSubmission {
     pub fn new(event: Event) -> Self {
         Self {
             event,
+            device_revoke_approval: None,
             approval_signatures: None,
             mls_join_keypackage_grant: None,
             mls_group_state_material: None,
@@ -398,6 +443,19 @@ impl EventAdmissionSubmission {
 
     pub fn validate(&self) -> Result<()> {
         self.event.validate_for_submit_structural()?;
+        let requires_revoke = self.event.kind == crate::EventKind::DeviceRevoke
+            && self.event.actor_id.as_account_id().is_some();
+        if self.device_revoke_approval.is_some() != requires_revoke {
+            return Err(WireError::Protocol("device revoke approval scope mismatch".into()));
+        }
+        if let Some(approval) = &self.device_revoke_approval {
+            approval.validate_structural()?;
+            if self.event.event_id != approval.revoke_event_id
+                || self.event.actor_id.as_account_id() != Some(&approval.account_id)
+            {
+                return Err(WireError::Protocol("device revoke approval target mismatch".into()));
+            }
+        }
         if self.recovery_policy_approval.is_some()
             && (!crate::recovery_policy_approval::is_recovery_policy_event(&self.event)
                 || self.approval_signatures.is_some())

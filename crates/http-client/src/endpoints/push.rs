@@ -200,8 +200,7 @@ mod tests {
                 domain: None,
                 audience: Some(Audience::Single(source.as_str().to_owned())),
                 proof_purpose: None,
-                signature: None,
-                jws: Some("fixture..signature".to_owned()),
+                signature: Some("A".repeat(86)),
             },
         };
         receipt.proof.payload_digest = Some(receipt.expected_payload_digest().unwrap());
@@ -267,7 +266,6 @@ mod tests {
             signature: Some(arkret_wire::test_support::structural_only_event_signature(
                 &digest,
             )),
-            jws: None,
         });
         let request = intent.with_event(event);
         let bare = Client::builder(base.clone())

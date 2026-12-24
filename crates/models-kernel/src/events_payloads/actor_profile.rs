@@ -64,24 +64,20 @@ impl ActorProfileUpdatePayload {
         Ok(())
     }
 
-    /// The digest an optional `expected_state_digest` compares: SHA-256 over
-    /// the RFC 8785 bytes of the registered compact current-state value.
-    pub fn state_digest(current: &ActorProfile) -> Result<Hash> {
-        let actor_profile_id = current.id.clone().ok_or_else(|| {
-            WireError::Protocol("current Actor Profile has no registered id".into())
-        })?;
-        let realm_id = current
-            .realm_id
-            .as_ref()
-            .ok_or_else(|| WireError::Protocol("current Actor Profile has no Realm".into()))?;
-        arkret_wire::CurrentSelector::ActorProfile { actor_profile_id }
-            .state_digest(realm_id, &serde_json::to_value(current)?)
-    }
-
     /// The update result: apply the patch to the frozen current value, keep
     /// the create-locked members, and derive `updated_by`/`updated_at` from
     /// this Event's actor and time.
     pub fn apply(&self, event: &Event, current: &ActorProfile) -> Result<ActorProfile> {
+        self.apply_at(event, current, None)
+    }
+
+    /// Guarded updates require an independently verified current revision.
+    pub fn apply_at(
+        &self,
+        event: &Event,
+        current: &ActorProfile,
+        revision: Option<&StreamCommitId>,
+    ) -> Result<ActorProfile> {
         if event.kind != EventKind::ActorProfileUpdate {
             return Err(WireError::Protocol(
                 "actor profile update projection needs an ak.actor_profile.update Event".to_owned(),
@@ -94,11 +90,11 @@ impl ActorProfileUpdatePayload {
             ));
         }
         self.validate_paths()?;
-        if let Some(expected) = &self.expected_state_digest
-            && *expected != Self::state_digest(current)?
+        if let Some(expected) = &self.expected_commit_id
+            && (expected.is_none() || expected.as_ref() != revision)
         {
             return Err(WireError::Protocol(
-                "expected_state_digest does not match the current Actor Profile".to_owned(),
+                "expected_commit_id does not match the current Actor Profile".to_owned(),
             ));
         }
         let prestate = serde_json::to_value(current)?;
@@ -234,7 +230,7 @@ mod tests {
         let payload: ActorProfileUpdatePayload = serde_json::from_value(json!({
             "actor_profile_id": current.id,
             "patch": {"display_name": "Alice C.", "profile_fields.biography": {"$op": "unset"}},
-            "expected_state_digest": ActorProfileUpdatePayload::state_digest(&current).unwrap()
+            "expected_commit_id": "ak:stream_commit:AQTZUQWhSCmw_2KxNPC2Qc-ZVOfu1a07t3-z34n69CW6"
         }))
         .unwrap();
         let update = event(
@@ -242,7 +238,13 @@ mod tests {
             serde_json::to_value(&payload).unwrap(),
             "2026-04-26T00:01:00.000Z",
         );
-        let next = payload.apply(&update, &current).unwrap();
+        let next = payload
+            .apply_at(
+                &update,
+                &current,
+                payload.expected_commit_id.as_ref().unwrap().as_ref(),
+            )
+            .unwrap();
         assert_eq!(next.display_name, "Alice C.");
         assert!(next.profile_fields.is_empty());
         assert_eq!(next.updated_by.as_ref(), Some(&update.actor_id));
@@ -275,7 +277,7 @@ mod tests {
         let stale: ActorProfileUpdatePayload = serde_json::from_value(json!({
             "actor_profile_id": current.id,
             "patch": {"display_name": "Alice C."},
-            "expected_state_digest": format!("sha256:{}", "0".repeat(64))
+            "expected_commit_id": "ak:stream_commit:ASUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUl"
         }))
         .unwrap();
         let update = event(

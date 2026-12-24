@@ -3,7 +3,7 @@ use arkret_schema_conformance::spec_json_artifact;
 use arkret_signatures::{
     PublicKeyMaterial, verify_ed25519_raw_transcript_signature, verify_event_producer_proof,
 };
-use arkret_wire::{Event, MlsJoinClaimTerminalReceipt};
+use arkret_wire::{Event};
 use serde_json::{Value, json};
 
 fn public_key(row: &Value) -> [u8; 32] {
@@ -86,36 +86,11 @@ fn published_root_events_verify_with_the_registered_source_payloads() {
     }
 }
 
-#[test]
-fn terminal_signatures_cover_the_registered_domains_and_complete_carriers() {
-    let suite = spec_json_artifact("fixtures/crypto-signature-fixture.json").unwrap();
-    let terminal = &suite["transcript_kats"]["ak.mls_join_claim_terminal_receipt.v1"];
-    let receipt: MlsJoinClaimTerminalReceipt =
-        serde_json::from_value(terminal["carrier"].clone()).unwrap();
-    for (row, bytes, signature) in [(
-        terminal,
-        receipt.signing_bytes().unwrap(),
-        receipt.signature.as_str(),
-    )] {
-        assert_eq!(
-            arkret_canonical::sha256_digest(&bytes),
-            format!("sha256:{}", row["input_sha256"].as_str().unwrap())
-        );
-        let key = PublicKeyMaterial::Ed25519Raw {
-            bytes: public_key(row).to_vec(),
-        };
-        verify_ed25519_raw_transcript_signature(&bytes, signature, &key).unwrap();
-        let (_, json) = bytes.split_at(bytes.iter().position(|b| *b == b'\n').unwrap() + 1);
-        assert!(verify_ed25519_raw_transcript_signature(json, signature, &key).is_err());
-        let wrong_domain = [b"ak.event_proof.v1\n".as_slice(), json].concat();
-        assert!(verify_ed25519_raw_transcript_signature(&wrong_domain, signature, &key).is_err());
-    }
-}
 
 /// Use the published single-use grant shape, with an independent author
 /// and fresh signatures. Published fixture keys are forbidden on submission.
 #[test]
-fn signed_membership_grant_precedes_claim_and_requires_signed_timeout_authorization() {
+fn signed_membership_grant_precedes_claim_and_limits_allocation() {
     use arkret_canonical::{DigestSuite, canonical_sha256};
     use arkret_identity::mls_join_delegation::verify_membership_grant_author;
     use arkret_signatures::keypackages::sign_keypackage_signing_input;

@@ -324,7 +324,7 @@ impl PrincipalLocator {
         if let Some(audience) = &proof.audience {
             binding["audience"] = serde_json::to_value(audience)?;
         }
-        Ok(arkret_canonical::canonical_json_bytes(&binding)?)
+        arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::PRINCIPAL_LOCATOR_PROOF_V1, &binding)
     }
 
     /// Private delivery reference, including every proof. The caller must
@@ -373,7 +373,6 @@ impl PrincipalLocator {
                 || proof.payload_digest.as_ref() != Some(&digest)
                 || proof.created_at < self.issued_at
                 || proof.created_at >= self.expires_at
-                || proof.jws.is_some()
                 || !proof
                     .signature
                     .as_deref()

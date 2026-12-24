@@ -537,18 +537,19 @@ impl ContactCurrentProof {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ContactRoundRequestRef {
-    #[serde(rename = "request_event_id")]
-    pub request_event_ref: EventId,
-    pub request_acceptance_receipt_digest: Hash,
-}
-
-/// Compare complete EventId wire strings, never decoded digests or receipt hashes.
-pub fn compare_contact_request_event_refs(left: &EventId, right: &EventId) -> std::cmp::Ordering {
-    left.as_str().as_bytes().cmp(right.as_str().as_bytes())
+/// Compare full ActorId JCS octets only after verifying both requests and their sources.
+pub fn contact_outgoing_has_priority(
+    holder: &ActorId,
+    peer: &ActorId,
+) -> arkret_wire::Result<bool> {
+    let holder = arkret_canonical::canonical_json_bytes(holder)?;
+    let peer = arkret_canonical::canonical_json_bytes(peer)?;
+    if holder == peer {
+        return Err(arkret_wire::WireError::Protocol(
+            "Contact pair must be distinct".into(),
+        ));
+    }
+    Ok(holder < peer)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -560,10 +561,6 @@ pub enum ContactRound {
         #[serde(rename = "request_event_id")]
         request_event_ref: EventId,
         request_acceptance_receipt_digest: Hash,
-    },
-    Glare {
-        sorted_pair_member_ids: [ActorId; 2],
-        requests: [ContactRoundRequestRef; 2],
     },
 }
 
@@ -583,10 +580,6 @@ impl ContactRound {
             Self::Normal {
                 sorted_pair_member_ids,
                 ..
-            }
-            | Self::Glare {
-                sorted_pair_member_ids,
-                ..
             } => sorted_pair_member_ids,
         };
         let first = arkret_canonical::canonical_json_bytes(&participants[0])?;
@@ -594,18 +587,6 @@ impl ContactRound {
         if first >= second {
             return Err(arkret_wire::WireError::Protocol(
                 "Contact round participants must be distinct and strictly JCS-byte ordered"
-                    .to_owned(),
-            ));
-        }
-        if let Self::Glare { requests, .. } = self
-            && !compare_contact_request_event_refs(
-                &requests[0].request_event_ref,
-                &requests[1].request_event_ref,
-            )
-            .is_lt()
-        {
-            return Err(arkret_wire::WireError::Protocol(
-                "Contact glare request refs must be distinct and strictly wire-byte ordered"
                     .to_owned(),
             ));
         }
@@ -629,53 +610,6 @@ impl ContactRound {
             sorted_pair_member_ids: pair,
             request_event_ref: receipt.core.request_event_ref.clone(),
             request_acceptance_receipt_digest: receipt.computed_receipt_digest()?,
-        };
-        round.validate_canonical_order()?;
-        Ok(round)
-    }
-
-    /// Construct a local core from exact receipts. Signature/current-proof validation is separate.
-    /// Receiving verifiers must validate their received core before comparing it to this result.
-    pub fn glare_from_request_receipts(
-        receipts: &[RequestAcceptanceReceipt; 2],
-    ) -> arkret_wire::Result<Self> {
-        let mut participants = [
-            receipts[0].core.holder.contact_actor_id(),
-            receipts[1].core.holder.contact_actor_id(),
-        ];
-        if receipts[0].core.peer.contact_actor_id() != participants[1]
-            || receipts[1].core.peer.contact_actor_id() != participants[0]
-            || participants[0] == participants[1]
-        {
-            return Err(arkret_wire::WireError::Protocol(
-                "Contact glare receipts must cover the exact reverse pair".to_owned(),
-            ));
-        }
-        if arkret_canonical::canonical_json_bytes(&participants[0])?
-            > arkret_canonical::canonical_json_bytes(&participants[1])?
-        {
-            participants.swap(0, 1);
-        }
-        let mut requests = [
-            ContactRoundRequestRef {
-                request_event_ref: receipts[0].core.request_event_ref.clone(),
-                request_acceptance_receipt_digest: Hash::new(arkret_canonical::canonical_sha256(
-                    &receipts[0],
-                )?)?,
-            },
-            ContactRoundRequestRef {
-                request_event_ref: receipts[1].core.request_event_ref.clone(),
-                request_acceptance_receipt_digest: Hash::new(arkret_canonical::canonical_sha256(
-                    &receipts[1],
-                )?)?,
-            },
-        ];
-        requests.sort_by(|left, right| {
-            compare_contact_request_event_refs(&left.request_event_ref, &right.request_event_ref)
-        });
-        let round = Self::Glare {
-            sorted_pair_member_ids: participants,
-            requests,
         };
         round.validate_canonical_order()?;
         Ok(round)
@@ -706,7 +640,6 @@ pub struct NormalResponseAcceptanceReceipt {
     #[serde(rename = "response_event_id")]
     pub response_event_ref: EventId,
     pub producer_signer: ContactProducerSigner,
-    pub outgoing_slot_absence_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
     pub issuer_id: DidCoreId,
@@ -736,7 +669,6 @@ struct UnsignedNormalResponseAcceptanceReceipt {
     #[serde(rename = "response_event_id")]
     response_event_ref: EventId,
     producer_signer: ContactProducerSigner,
-    outgoing_slot_absence_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     accepted_at: Timestamp,
     issuer_id: DidCoreId,
@@ -753,7 +685,6 @@ impl NormalResponseAcceptanceReceipt {
         request_receipt: RequestAcceptanceReceipt,
         response_event_ref: EventId,
         producer_signer: ContactProducerSigner,
-        outgoing_slot_absence_digest: Hash,
         accepted_at: Timestamp,
         issuer_id: DidCoreId,
         sign: impl FnOnce(&[u8]) -> arkret_wire::Result<DetachedObjectSignature>,
@@ -767,7 +698,6 @@ impl NormalResponseAcceptanceReceipt {
             request_receipt,
             response_event_ref,
             producer_signer,
-            outgoing_slot_absence_digest,
             accepted_at,
             issuer_id,
         };
@@ -785,7 +715,6 @@ impl NormalResponseAcceptanceReceipt {
             request_receipt: unsigned.request_receipt,
             response_event_ref: unsigned.response_event_ref,
             producer_signer: unsigned.producer_signer,
-            outgoing_slot_absence_digest: unsigned.outgoing_slot_absence_digest,
             accepted_at: unsigned.accepted_at,
             issuer_id: unsigned.issuer_id,
             signature,
@@ -803,7 +732,6 @@ impl NormalResponseAcceptanceReceipt {
                 request_receipt: self.request_receipt.clone(),
                 response_event_ref: self.response_event_ref.clone(),
                 producer_signer: self.producer_signer.clone(),
-                outgoing_slot_absence_digest: self.outgoing_slot_absence_digest.clone(),
                 accepted_at: self.accepted_at,
                 issuer_id: self.issuer_id.clone(),
             },

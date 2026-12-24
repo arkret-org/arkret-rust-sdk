@@ -128,68 +128,6 @@ impl ResolvedContentContext {
     }
 }
 
-impl ContentProtection {
-    /// Verify the producer's backup obligation after authenticating the Event and its effective
-    /// scope. When `is_sidecar` is `None` (no accepted Realm genesis purpose is bound in this
-    /// context), non-agent producers must still carry `backup_refs`, while `AgentRuntime`
-    /// producers in a `Realm` scope defer the Sidecar vs ordinary/Direct distinction to the
-    /// verified admission caller.
-    pub fn validate_for_content(&self, content: &ContentContext) -> Result<()> {
-        self.validate_for_producer_with_scope_kind(
-            &content.producer,
-            &content.root_context.effective_scope,
-            None,
-        )
-    }
-
-    pub fn validate_for_producer(
-        &self,
-        producer: &ContentEndpoint,
-        scope: &ScopeRef,
-    ) -> Result<()> {
-        self.validate_for_producer_with_scope_kind(producer, scope, Some(false))
-    }
-
-    pub fn validate_for_producer_with_scope_kind(
-        &self,
-        producer: &ContentEndpoint,
-        scope: &ScopeRef,
-        is_sidecar: Option<bool>,
-    ) -> Result<()> {
-        self.validate()?;
-        scope.validate_chat()?;
-        let agent = matches!(producer.endpoint, crate::EndpointId::AgentRuntime { .. });
-        if (!agent && self.backup_refs.is_empty())
-            || (agent
-                && is_sidecar == Some(false)
-                && scope.as_realm_scope().is_some()
-                && !self.backup_refs.is_empty())
-        {
-            return protocol(
-                "backup dependencies disagree with the verified content producer and scope",
-            );
-        }
-        Ok(())
-    }
-
-    pub fn validate(&self) -> Result<()> {
-        if self.root_refs.is_empty()
-            || self.root_refs.len() > 256
-            || self.blob_refs.len() > 256
-            || self.backup_refs.len() > 256
-            || !unique(&self.root_refs)
-            || !unique(&self.blob_refs)
-            || !unique(&self.backup_refs)
-        {
-            return protocol("content protection dependencies must be bounded and unique");
-        }
-        for root in &self.root_refs {
-            sha256_ref(root)?;
-        }
-        Ok(())
-    }
-}
-
 /// Required, pre-frozen inputs resolved from original accepted authority.
 /// This local staging carrier is never accepted as independent source evidence.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
@@ -198,7 +136,6 @@ impl ContentProtection {
 pub struct EventContentMaterial {
     pub content_context: ContentContext,
     pub outer_event: Value,
-    pub protection: ContentProtection,
     pub key_commitment: Hash,
 }
 
@@ -217,7 +154,6 @@ impl EventContentMaterial {
             content_key_salt,
             root_ref,
             key_commitment,
-            protection,
             ..
         } = &envelope.encryption_context;
         if root_context.effective_scope != event.scope_ref
@@ -240,7 +176,6 @@ impl EventContentMaterial {
             }
             .resolve(root_context)?,
             outer_event: Self::outer_event_for(event)?,
-            protection: protection.clone(),
             key_commitment: key_commitment.clone(),
         })
     }
@@ -345,9 +280,6 @@ impl EventContentPreEncryptionHeader {
 
     pub fn validate(&self) -> Result<()> {
         self.material.content_context.validate()?;
-        self.material
-            .protection
-            .validate_for_content(&self.material.content_context)?;
         let content = &self.material.content_context;
         let root = &content.root_context;
         let outer = self.material.outer_event.as_object().ok_or_else(|| {
@@ -357,11 +289,6 @@ impl EventContentPreEncryptionHeader {
             || root.epoch != self.epoch
             || root.group_state_ref != self.group_state_ref
             || content.encryption_scheme != self.scheme
-            || !self
-                .material
-                .protection
-                .root_refs
-                .contains(&content.root_ref)
             || outer.get("executed_by").or_else(|| outer.get("actor_id"))
                 != Some(&serde_json::to_value(&content.producer.actor_id)?)
             || outer.get("scope_ref") != Some(&serde_json::to_value(&self.effective_scope)?)
@@ -440,7 +367,6 @@ pub enum EncryptedEnvelopeEncryptionContext {
         content_key_salt: String,
         root_ref: Hash,
         key_commitment: Hash,
-        protection: ContentProtection,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -499,18 +425,11 @@ impl EncryptedEnvelope {
             content_key_salt,
             root_ref,
             key_commitment,
-            protection,
             ..
         } = &self.encryption_context;
         bytes32(content_key_salt)?;
         sha256_ref(root_ref)?;
         sha256_ref(key_commitment)?;
-        protection.validate()?;
-        if !protection.root_refs.contains(root_ref) {
-            return Err(WireError::Protocol(
-                "envelope root is absent from protection".to_owned(),
-            ));
-        }
         if self.version != "1.0" {
             return Err(WireError::Protocol(
                 "encrypted envelope version must equal 1.0".to_owned(),
@@ -694,7 +613,6 @@ impl EncryptedPayload {
             content_key_salt: header.material.content_context.content_key_salt.clone(),
             root_ref: header.material.content_context.root_ref.clone(),
             key_commitment: header.material.key_commitment.clone(),
-            protection: header.material.protection.clone(),
             routing_context,
         };
         let envelope = EncryptedEnvelope {

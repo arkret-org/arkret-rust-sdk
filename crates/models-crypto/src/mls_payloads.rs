@@ -37,12 +37,6 @@ pub struct MlsGovernanceBindingPayload {
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     key_access_revision: u64,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    participant_authority_digest: Option<Hash>,
 }
 
 fn deserialize_present_nullable<'de, D, T>(
@@ -53,13 +47,6 @@ where
     T: Deserialize<'de>,
 {
     Option::<T>::deserialize(deserializer)
-}
-
-/// The Sidecar-only authority coordinates inside a signed MLS binding.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SidecarMlsBinding {
-    pub realm_id: RealmId,
-    pub participant_authority_digest: Hash,
 }
 
 impl MlsGovernanceBindingPayload {
@@ -79,26 +66,6 @@ impl MlsGovernanceBindingPayload {
         )
     }
 
-    pub fn sidecar(
-        realm_id: RealmId,
-        base_group_state_ref: Option<EventId>,
-        previous_epoch: u64,
-        next_epoch: u64,
-        key_access_revision: u64,
-        participant_authority_digest: Hash,
-    ) -> Result<Self> {
-        let value = Self {
-            effective_scope: ScopeRef::Realm { realm_id },
-            base_group_state_ref,
-            previous_epoch,
-            next_epoch,
-            key_access_revision,
-            participant_authority_digest: Some(participant_authority_digest),
-        };
-        value.validate()?;
-        Ok(value)
-    }
-
     pub fn new(
         effective_scope: ScopeRef,
         base_group_state_ref: Option<EventId>,
@@ -112,7 +79,6 @@ impl MlsGovernanceBindingPayload {
             previous_epoch,
             next_epoch,
             key_access_revision,
-            participant_authority_digest: None,
         };
         value.validate()?;
         Ok(value)
@@ -120,11 +86,6 @@ impl MlsGovernanceBindingPayload {
 
     pub fn validate(&self) -> Result<()> {
         self.effective_scope.effective_scope_key()?;
-        if self.participant_authority_digest.is_some()
-            && !matches!(self.effective_scope, ScopeRef::Realm { .. })
-        {
-            return schema_violation("Sidecar MLS requires the private Realm scope");
-        }
         if self.next_epoch == 0 {
             if self.previous_epoch != 0 || self.base_group_state_ref.is_some() {
                 return protocol("MLS genesis binding must be epoch zero without a base state");
@@ -137,15 +98,11 @@ impl MlsGovernanceBindingPayload {
         Ok(())
     }
 
-    /// The purpose is established by accepted genesis, never inferred from
-    /// the presence of a digest in the untrusted binding itself.
-    pub fn validate_for_scope(&self, scope: &ScopeRef, private: bool) -> Result<()> {
+    /// Realm purpose is verified independently from the accepted genesis.
+    pub fn validate_for_scope(&self, scope: &ScopeRef) -> Result<()> {
         self.validate()?;
-        if self.effective_scope != *scope || self.participant_authority_digest.is_some() != private
-        {
-            return schema_violation(
-                "MLS binding disagrees with its accepted scope or Realm purpose",
-            );
+        if self.effective_scope != *scope {
+            return schema_violation("MLS binding disagrees with its accepted scope");
         }
         Ok(())
     }
@@ -154,7 +111,7 @@ impl MlsGovernanceBindingPayload {
         if !matches!(self.effective_scope, ScopeRef::Realm { .. }) {
             return protocol("MLS history scope must be Realm");
         }
-        self.validate_for_scope(&self.effective_scope, false)
+        self.validate_for_scope(&self.effective_scope)
     }
 
     pub fn effective_scope(&self) -> &ScopeRef {
@@ -172,23 +129,6 @@ impl MlsGovernanceBindingPayload {
     pub const fn key_access_revision(&self) -> u64 {
         self.key_access_revision
     }
-    pub fn participant_authority_digest(&self) -> Option<&Hash> {
-        self.participant_authority_digest.as_ref()
-    }
-    pub fn sidecar_realm_id(&self) -> Option<&RealmId> {
-        self.participant_authority_digest.as_ref()?;
-        match &self.effective_scope {
-            ScopeRef::Realm { realm_id } => Some(realm_id),
-            _ => None,
-        }
-    }
-    pub fn sidecar_binding(&self) -> Option<SidecarMlsBinding> {
-        Some(SidecarMlsBinding {
-            realm_id: self.sidecar_realm_id()?.clone(),
-            participant_authority_digest: self.participant_authority_digest.clone()?,
-        })
-    }
-
     pub fn mls_group_id(&self) -> Result<MlsGroupId> {
         self.effective_scope.canonical_mls_group_id()
     }

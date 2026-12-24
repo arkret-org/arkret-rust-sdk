@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=145
+// Entries: registered=143
 
 use serde::{Deserialize, Serialize};
 
@@ -43,7 +43,6 @@ pub enum CapabilityActionId {
     InviteCreate,
     InviteRevoke,
     KeyBackupActiveSeries,
-    MemberCompensateLeave,
     MemberLeaveOwn,
     MemberRejoinOwn,
     MessageCreate,
@@ -81,7 +80,7 @@ pub enum CapabilityActionId {
     ReadCursorAdvance,
     RealmActorAudit,
     RealmActorManage,
-    RealmActorManagerChange,
+    RealmActorUpdate,
     RealmAdmin,
     RealmAlias,
     RealmArchive,
@@ -131,7 +130,6 @@ pub enum CapabilityActionId {
     SelfKeysBackupUnlockChallengeCommandIssueV1,
     SelfRealmStateSnapshotHeadReadResolveV1,
     SelfRealmStateSnapshotResourceGetV1,
-    SidecarEndpointConfirm,
     SidecarEnsure,
     SidecarExchangeControl,
     SidecarWrite,
@@ -192,7 +190,6 @@ impl CapabilityActionId {
         Self::InviteCreate,
         Self::InviteRevoke,
         Self::KeyBackupActiveSeries,
-        Self::MemberCompensateLeave,
         Self::MemberLeaveOwn,
         Self::MemberRejoinOwn,
         Self::MessageCreate,
@@ -230,7 +227,7 @@ impl CapabilityActionId {
         Self::ReadCursorAdvance,
         Self::RealmActorAudit,
         Self::RealmActorManage,
-        Self::RealmActorManagerChange,
+        Self::RealmActorUpdate,
         Self::RealmAdmin,
         Self::RealmAlias,
         Self::RealmArchive,
@@ -280,7 +277,6 @@ impl CapabilityActionId {
         Self::SelfKeysBackupUnlockChallengeCommandIssueV1,
         Self::SelfRealmStateSnapshotHeadReadResolveV1,
         Self::SelfRealmStateSnapshotResourceGetV1,
-        Self::SidecarEndpointConfirm,
         Self::SidecarEnsure,
         Self::SidecarExchangeControl,
         Self::SidecarWrite,
@@ -339,7 +335,6 @@ impl CapabilityActionId {
     pub const INVITE_CREATE: &'static str = "ak.invite.create";
     pub const INVITE_REVOKE: &'static str = "ak.invite.revoke";
     pub const KEY_BACKUP_ACTIVE_SERIES: &'static str = "ak.key_backup.active_series";
-    pub const MEMBER_COMPENSATE_LEAVE: &'static str = "ak.member.compensate.leave";
     pub const MEMBER_LEAVE_OWN: &'static str = "ak.member.leave.own";
     pub const MEMBER_REJOIN_OWN: &'static str = "ak.member.rejoin.own";
     pub const MESSAGE_CREATE: &'static str = "ak.message.create";
@@ -377,7 +372,7 @@ impl CapabilityActionId {
     pub const READ_CURSOR_ADVANCE: &'static str = "ak.read_cursor.advance";
     pub const REALM_ACTOR_AUDIT: &'static str = "ak.realm.actor.audit";
     pub const REALM_ACTOR_MANAGE: &'static str = "ak.realm.actor.manage";
-    pub const REALM_ACTOR_MANAGER_CHANGE: &'static str = "ak.realm.actor.manager.change";
+    pub const REALM_ACTOR_UPDATE: &'static str = "ak.realm.actor.update";
     pub const REALM_ADMIN: &'static str = "ak.realm.admin";
     pub const REALM_ALIAS: &'static str = "ak.realm.alias";
     pub const REALM_ARCHIVE: &'static str = "ak.realm.archive";
@@ -437,7 +432,6 @@ impl CapabilityActionId {
         "ak.self.realm_state_snapshot.head.read.resolve.v1";
     pub const SELF_REALM_STATE_SNAPSHOT_RESOURCE_GET_V1: &'static str =
         "ak.self.realm_state_snapshot.resource.get.v1";
-    pub const SIDECAR_ENDPOINT_CONFIRM: &'static str = "ak.sidecar.endpoint.confirm";
     pub const SIDECAR_ENSURE: &'static str = "ak.sidecar.ensure";
     pub const SIDECAR_EXCHANGE_CONTROL: &'static str = "ak.sidecar.exchange.control";
     pub const SIDECAR_WRITE: &'static str = "ak.sidecar.write";
@@ -497,7 +491,6 @@ impl CapabilityActionId {
             Self::InviteCreate => Self::INVITE_CREATE,
             Self::InviteRevoke => Self::INVITE_REVOKE,
             Self::KeyBackupActiveSeries => Self::KEY_BACKUP_ACTIVE_SERIES,
-            Self::MemberCompensateLeave => Self::MEMBER_COMPENSATE_LEAVE,
             Self::MemberLeaveOwn => Self::MEMBER_LEAVE_OWN,
             Self::MemberRejoinOwn => Self::MEMBER_REJOIN_OWN,
             Self::MessageCreate => Self::MESSAGE_CREATE,
@@ -535,7 +528,7 @@ impl CapabilityActionId {
             Self::ReadCursorAdvance => Self::READ_CURSOR_ADVANCE,
             Self::RealmActorAudit => Self::REALM_ACTOR_AUDIT,
             Self::RealmActorManage => Self::REALM_ACTOR_MANAGE,
-            Self::RealmActorManagerChange => Self::REALM_ACTOR_MANAGER_CHANGE,
+            Self::RealmActorUpdate => Self::REALM_ACTOR_UPDATE,
             Self::RealmAdmin => Self::REALM_ADMIN,
             Self::RealmAlias => Self::REALM_ALIAS,
             Self::RealmArchive => Self::REALM_ARCHIVE,
@@ -593,7 +586,6 @@ impl CapabilityActionId {
             Self::SelfRealmStateSnapshotResourceGetV1 => {
                 Self::SELF_REALM_STATE_SNAPSHOT_RESOURCE_GET_V1
             }
-            Self::SidecarEndpointConfirm => Self::SIDECAR_ENDPOINT_CONFIRM,
             Self::SidecarEnsure => Self::SIDECAR_ENSURE,
             Self::SidecarExchangeControl => Self::SIDECAR_EXCHANGE_CONTROL,
             Self::SidecarWrite => Self::SIDECAR_WRITE,
@@ -655,7 +647,6 @@ impl CapabilityActionId {
             Self::INVITE_CREATE => Some(Self::InviteCreate),
             Self::INVITE_REVOKE => Some(Self::InviteRevoke),
             Self::KEY_BACKUP_ACTIVE_SERIES => Some(Self::KeyBackupActiveSeries),
-            Self::MEMBER_COMPENSATE_LEAVE => Some(Self::MemberCompensateLeave),
             Self::MEMBER_LEAVE_OWN => Some(Self::MemberLeaveOwn),
             Self::MEMBER_REJOIN_OWN => Some(Self::MemberRejoinOwn),
             Self::MESSAGE_CREATE => Some(Self::MessageCreate),
@@ -693,7 +684,7 @@ impl CapabilityActionId {
             Self::READ_CURSOR_ADVANCE => Some(Self::ReadCursorAdvance),
             Self::REALM_ACTOR_AUDIT => Some(Self::RealmActorAudit),
             Self::REALM_ACTOR_MANAGE => Some(Self::RealmActorManage),
-            Self::REALM_ACTOR_MANAGER_CHANGE => Some(Self::RealmActorManagerChange),
+            Self::REALM_ACTOR_UPDATE => Some(Self::RealmActorUpdate),
             Self::REALM_ADMIN => Some(Self::RealmAdmin),
             Self::REALM_ALIAS => Some(Self::RealmAlias),
             Self::REALM_ARCHIVE => Some(Self::RealmArchive),
@@ -753,7 +744,6 @@ impl CapabilityActionId {
             Self::SELF_REALM_STATE_SNAPSHOT_RESOURCE_GET_V1 => {
                 Some(Self::SelfRealmStateSnapshotResourceGetV1)
             }
-            Self::SIDECAR_ENDPOINT_CONFIRM => Some(Self::SidecarEndpointConfirm),
             Self::SIDECAR_ENSURE => Some(Self::SidecarEnsure),
             Self::SIDECAR_EXCHANGE_CONTROL => Some(Self::SidecarExchangeControl),
             Self::SIDECAR_WRITE => Some(Self::SidecarWrite),

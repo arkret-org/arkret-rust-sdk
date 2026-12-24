@@ -212,23 +212,10 @@ fn ordinary_realm_bootstrap_current_selectors_match_closed_result_shapes() {
         (CurrentSelector::RealmGenesis, "realm_genesis"),
         (CurrentSelector::RealmAuthorityRoot, "realm_authority_root"),
         (CurrentSelector::RealmProfile, "realm_profile"),
-        (CurrentSelector::RealmPolicyBundle, "realm_policy_bundle"),
-        (CurrentSelector::RealmJoinRule, "realm_join_rule"),
-        (CurrentSelector::RealmHistoryAccess, "realm_history_access"),
-        (CurrentSelector::RealmPreviewPolicy, "realm_preview_policy"),
-        (
-            CurrentSelector::RealmAssetPrivacyPolicy,
-            "realm_asset_privacy_policy",
-        ),
+        (CurrentSelector::RealmSettings, "realm_settings"),
         (CurrentSelector::RealmTombstone, "realm_tombstone"),
-        (CurrentSelector::RealmArchive, "realm_archive"),
-        (CurrentSelector::RealmFreeze, "realm_freeze"),
-        (CurrentSelector::RealmDiscovery, "realm_discovery"),
+        (CurrentSelector::RealmLifecycle, "realm_lifecycle"),
         (CurrentSelector::RealmAlias, "realm_alias"),
-        (
-            CurrentSelector::RealmPlaintextVisibleServices,
-            "realm_plaintext_visible_services",
-        ),
     ] {
         let wire = json!({"kind": kind});
         assert_eq!(serde_json::to_value(&selector).unwrap(), wire);
@@ -244,9 +231,9 @@ fn ordinary_realm_bootstrap_current_selectors_match_closed_result_shapes() {
 }
 
 #[test]
-fn realm_set_default_strand_selector_is_exact_singleton() {
-    let selector = CurrentSelector::RealmSetDefaultStrand;
-    let wire = json!({"kind":"realm_set_default_strand"});
+fn realm_settings_selector_is_exact_singleton() {
+    let selector = CurrentSelector::RealmSettings;
+    let wire = json!({"kind":"realm_settings"});
     assert_eq!(serde_json::to_value(&selector).unwrap(), wire);
     assert_eq!(
         serde_json::from_value::<CurrentSelector>(wire).unwrap(),
@@ -254,7 +241,7 @@ fn realm_set_default_strand_selector_is_exact_singleton() {
     );
     assert!(
         serde_json::from_value::<CurrentSelector>(
-            json!({"kind":"realm_set_default_strand","strand_id":"ak:strand:forged"})
+            json!({"kind":"realm_settings","strand_id":"ak:strand:forged"})
         )
         .is_err()
     );
@@ -438,12 +425,6 @@ fn device_current_selectors_round_trip_exact_closed_shapes() {
         (
             CurrentSelector::DeviceGeneration,
             json!({"kind":"device_generation"}),
-        ),
-        (
-            CurrentSelector::DeviceRevocationProposals {
-                device_id: device_id.clone(),
-            },
-            json!({"kind":"device_revocation_proposals","device_id":device_id}),
         ),
     ] {
         assert_eq!(serde_json::to_value(&selector).unwrap(), wire);
@@ -809,7 +790,7 @@ fn remaining_registered_current_selectors_round_trip_and_enforce_constraints() {
     let realm_actor = ActorId::Realm {
         realm_actor_id: crate::RealmActorId::new(
             realm.clone(),
-            DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap(),
+            crate::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
         )
         .unwrap(),
     };
@@ -819,7 +800,7 @@ fn remaining_registered_current_selectors_round_trip_and_enforce_constraints() {
             CurrentSelector::IdentityResolution,
             json!({"kind":"identity_resolution"}),
         ),
-        (CurrentSelector::RealmSchema, json!({"kind":"realm_schema"})),
+        (CurrentSelector::RealmSettings, json!({"kind":"realm_settings"})),
         (
             CurrentSelector::RealmLink {
                 target_realm_id: target_realm.clone(),
@@ -860,8 +841,8 @@ fn remaining_registered_current_selectors_round_trip_and_enforce_constraints() {
             json!({"kind":"actor_profile_realm_override","actor_profile_id":actor_profile_id}),
         ),
         (
-            CurrentSelector::RealmSearchPolicy,
-            json!({"kind":"realm_search_policy"}),
+            CurrentSelector::RealmLifecycle,
+            json!({"kind":"realm_lifecycle"}),
         ),
     ] {
         assert_eq!(serde_json::to_value(&selector).unwrap(), wire);
@@ -873,8 +854,8 @@ fn remaining_registered_current_selectors_round_trip_and_enforce_constraints() {
 
     for invalid in [
         json!({"kind":"identity_resolution","extra":true}),
-        json!({"kind":"realm_schema","extra":true}),
-        json!({"kind":"realm_search_policy","extra":true}),
+        json!({"kind":"realm_settings","extra":true}),
+        json!({"kind":"realm_lifecycle","extra":true}),
         json!({"kind":"realm_link","target_realm_id":target_realm}),
         json!({"kind":"realm_link","target_realm_id":target_realm,"link_kind":"unknown"}),
         json!({"kind":"agent_selector_claim","controller_principal_id":controller_id,"agent_slug":"bad:slug"}),
@@ -1588,38 +1569,26 @@ fn list_wip_approval_context_is_closed_and_revision_bound() {
 }
 
 #[test]
-fn read_receipt_policy_is_a_realm_singleton() {
-    let wire = json!({"kind":"scope_read_receipt_policy"});
+fn realm_settings_are_a_realm_singleton() {
+    let wire = json!({"kind":"realm_settings"});
     let selector = serde_json::from_value::<CurrentSelector>(wire.clone()).unwrap();
     assert_eq!(serde_json::to_value(selector).unwrap(), wire);
-    let legacy = json!({"kind":"scope_read_receipt_policy","scope_ref":{"kind":"realm","realm_id":realm(1)}});
+    let legacy = json!({"kind":"realm_settings","scope_ref":{"kind":"realm","realm_id":realm(1)}});
     assert!(serde_json::from_value::<CurrentSelector>(legacy).is_err());
 }
 
 #[test]
-fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
+fn snapshot_requires_unique_heads_and_matching_floors() {
     let event = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [91; 32]);
     let realm_id = RealmId::from_event_id(&event);
     let stream_ref = StreamRef::Realm {
         realm_id: realm_id.clone(),
     };
     let commit_id = StreamCommitId::from_digest([92; 32]);
-    let account = AccountId::new(
-        DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
-        DidCoreId::new("ak:did_core:web:station.example").unwrap(),
-    );
     let mut snapshot = RealmStateSnapshot {
         snapshot_id: RealmSnapshotId::from_digest([93; 32]),
         realm_id,
         governance_generation: 0,
-        purpose: RealmSnapshotPurpose::StreamHistory,
-        history_basis: Some(RealmSnapshotHistoryBasis {
-            account_id: account,
-            stream_ref: stream_ref.clone(),
-            anchor_position: 5,
-            anchor_commit_ref: commit_id.clone(),
-            accepted_dependency_refs: vec![],
-        }),
         visible_stream_heads: vec![CommitStreamHead {
             stream_ref: stream_ref.clone(),
             stream_position: 5,
@@ -1636,68 +1605,11 @@ fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
         created_at: Timestamp::from_parts(1_800_000_000, 0).unwrap(),
         signature: signature(DetachedSignatureContext::RealmSnapshot),
     };
-    snapshot.validate_purpose().unwrap();
-    assert!(snapshot.require_full_recovery().is_err());
-    let wire = serde_json::to_value(&snapshot).unwrap();
-    assert!(wire["history_basis"].get("anchor_position").is_none());
-    assert!(wire["history_basis"].get("anchor_commit_id").is_none());
-    assert!(wire.get("current_state_entries").is_none());
-    assert_eq!(wire["total_entry_count"], "0");
-    let mut manifest: SnapshotManifest = serde_json::from_value(wire.clone()).unwrap();
-    let core = crate::canonical::unsigned_value(&manifest, &["snapshot_id", "signature"]).unwrap();
-    manifest.snapshot_id = RealmSnapshotId::from_digest(arkret_canonical::sha256_bytes(
-        crate::canonical::canonical_json_bytes(&core).unwrap(),
-    ));
-    let page = SnapshotPage {
-        snapshot_id: manifest.snapshot_id.clone(),
-        page_index: 0,
-        entries: vec![],
-        next_cursor: None,
-    };
-    let first = SnapshotFirst {
-        manifest: manifest.clone(),
-        page: None,
-        next_cursor: Some("ak:cursor:YWJj".into()),
-    };
-    assert!(first.clone().start().unwrap().finish().is_err());
-    let mut state = first.clone().start().unwrap();
-    assert_eq!(
-        state.continuation().unwrap().unwrap().0,
-        &manifest.snapshot_id
-    );
-    let mut wrong = page.clone();
-    wrong.snapshot_id = RealmSnapshotId::from_digest([99; 32]);
-    assert!(state.push(wrong).is_err());
-    state.push(page.clone()).unwrap();
-    assert!(state.push(page.clone()).is_err());
-    let completed = state.finish().unwrap();
-    assert_eq!(completed.snapshot_id, manifest.snapshot_id);
-    let mut altered = first.clone();
-    altered.manifest.total_entry_count = 1;
-    assert!(altered.start().is_err());
-    let mut mixed = first;
-    mixed.page = Some(page);
-    assert!(mixed.start().is_err());
-    assert_eq!(snapshot_weight(0, 16, true).unwrap(), 150_857_264);
-    assert!(snapshot_weight(0, 17, false).is_err());
-    assert!(snapshot_weight(u64::MAX, 1, false).is_err());
-    let decoded: RealmStateSnapshot = serde_json::from_value(wire.clone()).unwrap();
-    assert_eq!(decoded, snapshot);
-    let mut redundant = wire;
-    redundant["history_basis"]["anchor_position"] = serde_json::json!(5);
-    assert!(serde_json::from_value::<RealmStateSnapshot>(redundant).is_err());
-    let original = snapshot.clone();
-    snapshot.history_basis.as_mut().unwrap().anchor_position += 1;
-    assert!(snapshot.validate_purpose().is_err());
-    snapshot = original.clone();
-    snapshot.purpose = RealmSnapshotPurpose::FullRecovery;
-    assert!(snapshot.validate_purpose().is_err());
-    snapshot.history_basis = None;
-    snapshot.require_full_recovery().unwrap();
-    let mut null_basis = serde_json::to_value(snapshot).unwrap();
-    null_basis["history_basis"] = Value::Null;
-    assert!(serde_json::from_value::<RealmStateSnapshot>(null_basis).is_err());
-    snapshot = original;
+    snapshot.validate_coverage().unwrap();
+    snapshot.validate_coverage().unwrap();
+    let mut wire = serde_json::to_value(&snapshot).unwrap();
+    wire["unknown_coverage"] = Value::Null;
+    assert!(serde_json::from_value::<RealmStateSnapshot>(wire).is_err());
     snapshot.visible_stream_heads.push(CommitStreamHead {
         stream_ref: StreamRef::Realm {
             realm_id: RealmId::from_event_id(&event),
@@ -1705,7 +1617,7 @@ fn snapshot_history_purpose_binds_coverage_and_never_replaces_current() {
         stream_position: 0,
         commit_id: StreamCommitId::from_digest([94; 32]),
     });
-    assert!(snapshot.validate_purpose().is_err());
+    assert!(snapshot.validate_coverage().is_err());
 }
 
 #[test]

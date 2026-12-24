@@ -185,23 +185,6 @@ pub struct AccountSubscribeFrame {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub sidecar_windows: Option<Vec<SidecarSyncEntry>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub sidecar_admissions: Option<Vec<SidecarAdmission>>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SidecarAdmission {
-    pub realm_id: RealmId,
-    pub source_realm_id: RealmId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub admission_generation: u64,
-    #[serde(rename = "audience_event_id")]
-    pub audience_event_ref: EventId,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -209,22 +192,12 @@ pub struct SidecarAdmission {
 pub struct SidecarSyncEntry {
     pub window: RealmStreamWindow,
     pub committed_events: Vec<CommittedEventView>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub audience_state: Option<crate::sidecar::SidecarAudienceState>,
 }
 impl SidecarSyncEntry {
     pub fn validate(&self) -> Result<()> {
         self.window.validate()?;
         if !matches!(self.window.stream_ref, StreamRef::Realm { .. })
             || self.committed_events.len() > 100
-            || self
-                .audience_state
-                .as_ref()
-                .is_some_and(|state| self.window.stream_ref.realm_id() != Some(&state.realm_id))
         {
             return Err(protocol_error("invalid Sidecar window"));
         }
@@ -322,18 +295,7 @@ impl AccountSubscribeFrame {
                 entry.validate()?;
             }
         }
-        if let Some(entries) = &self.sidecar_admissions
-            && (entries.is_empty()
-                || entries.len() > 64
-                || entries
-                    .iter()
-                    .enumerate()
-                    .any(|(index, item)| entries[..index].contains(item)))
-        {
-            return Err(protocol_error("invalid sidecar_admissions"));
-        }
         let has_data = self.sidecar_windows.is_some()
-            || self.sidecar_admissions.is_some()
             || self.realms_page.is_some()
             || self.to_device.is_some()
             || self.device_lists.is_some()

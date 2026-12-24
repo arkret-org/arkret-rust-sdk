@@ -206,8 +206,8 @@ mod tests {
     #[test]
     fn clock_jump_and_poisoned_floor_do_not_advance() {
         let guard = HlcClockGuard::new(1000);
-        assert!(guard.check(1000, 301000).is_ok());
-        assert!(guard.check(1000, 301001).is_err());
+        assert!(guard.check(1000, 31000).is_ok());
+        assert!(guard.check(1000, 31001).is_err());
         assert!(guard.check(501000, 501000).is_err());
     }
 
@@ -260,7 +260,7 @@ mod tests {
                     .unwrap(),
             ),
             &[1; 32],
-            HlcGenerator::current_time_ms() + 60_000,
+            HlcGenerator::current_time_ms() + 20_000,
         )
         .unwrap();
         hlc_gen.issued = true;
@@ -278,7 +278,7 @@ mod tests {
                     .unwrap(),
             ),
             &[1; 32],
-            HlcGenerator::current_time_ms() + 60_000,
+            HlcGenerator::current_time_ms() + 20_000,
         )
         .unwrap();
         hlc_gen.issued = true;

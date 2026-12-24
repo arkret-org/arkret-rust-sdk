@@ -784,7 +784,7 @@ impl KeysBackupsDeleteChallenge {
             "created_at".to_owned(),
             serde_json::Value::String(arkret_canonical::format_timestamp_canonical(created_at)),
         );
-        let bytes = arkret_canonical::canonical_json_bytes(&serde_json::Value::Object(binding))?;
+        let bytes = arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::KEY_BACKUP_DELETE_PROOF_V1, &serde_json::Value::Object(binding))?;
         Ok((payload_digest, bytes))
     }
 
@@ -820,24 +820,49 @@ impl KeysBackupsDeleteChallenge {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct KeysBackupsDeleteRequestBody {
-    pub request_id: RequestId,
-    pub challenge_token: Base64UrlString,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub reason: Option<AuditReasonText>,
-    pub proof: crate::HighRiskAuthorityProof,
+#[serde(untagged, deny_unknown_fields)]
+pub enum KeysBackupsEraseRequestBody {
+    Package {
+        request_id: RequestId,
+        backup_id: BackupId,
+        challenge_token: Base64UrlString,
+        #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+        reason: Option<AuditReasonText>,
+        proof: crate::HighRiskAuthorityProof,
+    },
+    SupersededSeries {
+        request_id: RequestId,
+        superseded_series_id: BackupSeriesId,
+        #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+        reason: Option<AuditReasonText>,
+    },
 }
 
-impl KeysBackupsDeleteRequestBody {
+impl KeysBackupsEraseRequestBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
-        if !(22..=128).contains(&self.challenge_token.as_str().len()) {
-            return Err(arkret_wire::WireError::Protocol(
-                "backup delete challenge_token must contain 22 to 128 base64url characters".into(),
-            ));
+        if let Self::Package { challenge_token, proof, .. } = self {
+            if !(22..=128).contains(&challenge_token.as_str().len()) {
+                return Err(arkret_wire::WireError::Protocol(
+                    "backup erase challenge_token must contain 22 to 128 base64url characters".into(),
+                ));
+            }
+            proof.validate_shape()?;
         }
-        self.proof.validate_shape()
+        Ok(())
+    }
+}
+
+#[test]
+fn erase_selector_is_exclusive() {
+    let series = serde_json::json!({
+        "request_id":"ak:request:01964137-0000-7000-8000-000000000001",
+        "superseded_series_id":"ak:backup_series:0196419b-0000-7000-8000-000000000002"
+    });
+    serde_json::from_value::<KeysBackupsEraseRequestBody>(series.clone()).unwrap().validate().unwrap();
+    for key in ["challenge_token", "proof", "backup_id", "reason"] {
+        let mut mixed = series.clone();
+        mixed[key] = serde_json::Value::Null;
+        assert!(serde_json::from_value::<KeysBackupsEraseRequestBody>(mixed).is_err());
     }
 }
 

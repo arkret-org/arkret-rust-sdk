@@ -121,11 +121,7 @@ impl Client {
             snapshot: assembly.finish()?,
         };
         outcome.validate_genesis_producer_fact()?;
-        if request.history_stream_ref.is_some() {
-            request.validate_history_snapshot(&outcome.snapshot)?;
-        } else {
-            outcome.snapshot.require_full_recovery()?;
-        }
+        outcome.snapshot.validate_coverage()?;
         Ok(outcome)
     }
 }

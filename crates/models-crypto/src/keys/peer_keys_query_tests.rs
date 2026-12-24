@@ -85,7 +85,7 @@ fn realm_peer_request_is_closed_and_only_for_same_realm_mls() {
     request.requester_actor_id = Some(arkret_wire::ActorId::realm(
         arkret_wire::RealmActorId::new(
             realm.clone(),
-            DidCoreId::new("ak:did_core:webvh:zRealmRequesterFixture").unwrap(),
+            arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap(),
         )
         .unwrap(),
     ));

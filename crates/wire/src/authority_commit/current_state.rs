@@ -296,50 +296,9 @@ pub enum CurrentSelector {
     RealmGhostStatus {
         realm_ghost_id: crate::RealmGhostId,
     },
-    RealmActorIdentity {
+    RealmActorState {
         #[serde(deserialize_with = "deserialize_realm_actor_selector")]
         actor_id: ActorId,
-    },
-    RealmActorControl {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-    },
-    RealmActorManager {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-    },
-    RealmActorStatus {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-        gate: RealmActorStatusGate,
-    },
-    RealmActorDeviceGeneration {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-    },
-    RealmActorDeviceAuthorization {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-        device_id: DeviceId,
-    },
-    RealmActorDeviceRevocationProposals {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-        device_id: DeviceId,
-    },
-    RealmActorProfile {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-    },
-    RealmActorRecovery {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-    },
-    RealmActorKeyBackupActiveSeries {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-        effective_scope: ScopeRef,
-        backup_kind: RealmActorBackupKind,
     },
     Sidecar {
         realm_id: RealmId,
@@ -363,19 +322,10 @@ pub enum CurrentSelector {
     },
     RealmAuthorityRoot,
     RealmProfile,
-    RealmPolicyBundle,
-    RealmJoinRule,
-    RealmHistoryAccess,
-    RealmPreviewPolicy,
-    RealmAssetPrivacyPolicy,
-    ScopeReadReceiptPolicy,
+    RealmSettings,
     RealmTombstone,
-    RealmArchive,
-    RealmFreeze,
-    RealmDiscovery,
+    RealmLifecycle,
     RealmAlias,
-    RealmPlaintextVisibleServices,
-    RealmSetDefaultStrand,
     Policy {
         policy_id: PolicyId,
     },
@@ -393,9 +343,6 @@ pub enum CurrentSelector {
         device_id: DeviceId,
     },
     DeviceGeneration,
-    DeviceRevocationProposals {
-        device_id: DeviceId,
-    },
     MemberState {
         actor_id: ActorId,
     },
@@ -499,7 +446,6 @@ pub enum CurrentSelector {
         call_id: CallId,
         recording_id: CallRecordingId,
     },
-    RealmMediaService,
     /// The moderated target of `ak.moderation.decision` and its lift
     /// (`current-state.schema.json#/$defs/current_moderation_state`).
     ModerationState {
@@ -563,9 +509,6 @@ pub enum CurrentSelector {
     /// Singleton Realm identity-resolution projection
     /// (`current-state.schema.json#/$defs/current_identity_resolution`).
     IdentityResolution,
-    /// Singleton Realm schema projection
-    /// (`current-state.schema.json#/$defs/current_realm_schema`).
-    RealmSchema,
     /// Cross-Realm governance or discovery link
     /// (`current-state.schema.json#/$defs/current_realm_link`).
     RealmLink {
@@ -600,9 +543,6 @@ pub enum CurrentSelector {
     ActorProfileRealmOverride {
         actor_profile_id: ActorProfileId,
     },
-    /// Singleton Realm search policy projection
-    /// (`current-state.schema.json#/$defs/current_realm_search_policy`).
-    RealmSearchPolicy,
 }
 }
 
@@ -612,50 +552,9 @@ enum FlatCurrentSelector {
     RealmGhostStatus {
         realm_ghost_id: crate::RealmGhostId,
     },
-    RealmActorIdentity {
+    RealmActorState {
         #[serde(deserialize_with = "deserialize_realm_actor_selector")]
         actor_id: ActorId,
-    },
-    RealmActorControl {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-    },
-    RealmActorManager {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-    },
-    RealmActorStatus {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-        gate: RealmActorStatusGate,
-    },
-    RealmActorDeviceGeneration {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-    },
-    RealmActorDeviceAuthorization {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-        device_id: DeviceId,
-    },
-    RealmActorDeviceRevocationProposals {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-        device_id: DeviceId,
-    },
-    RealmActorProfile {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-    },
-    RealmActorRecovery {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-    },
-    RealmActorKeyBackupActiveSeries {
-        #[serde(deserialize_with = "deserialize_realm_actor_selector")]
-        actor_id: ActorId,
-        effective_scope: ScopeRef,
-        backup_kind: RealmActorBackupKind,
     },
     Sidecar {
         realm_id: RealmId,
@@ -679,23 +578,11 @@ enum FlatCurrentSelector {
     },
     RealmAuthorityRoot,
     RealmProfile,
-    RealmPolicyBundle,
-    RealmJoinRule,
-    RealmHistoryAccess,
-    RealmPreviewPolicy,
-    RealmAssetPrivacyPolicy,
-    ScopeReadReceiptPolicy {},
+    RealmSettings,
     RealmTombstone,
-    RealmArchive,
-    RealmFreeze,
-    RealmDiscovery,
+    RealmLifecycle,
     RealmAlias,
-    RealmPlaintextVisibleServices,
-    RealmSetDefaultStrand,
     DeviceAuthorization {
-        device_id: DeviceId,
-    },
-    DeviceRevocationProposals {
         device_id: DeviceId,
     },
     MemberState {
@@ -793,7 +680,6 @@ enum FlatCurrentSelector {
         call_id: CallId,
         recording_id: CallRecordingId,
     },
-    RealmMediaService,
     /// The moderated target of `ak.moderation.decision` and its lift
     /// (`current-state.schema.json#/$defs/current_moderation_state`).
     ModerationState {
@@ -855,7 +741,6 @@ enum FlatCurrentSelector {
         accountability_scope: AccountabilityScopeSet,
     },
     IdentityResolution,
-    RealmSchema,
     RealmLink {
         target_realm_id: RealmId,
         link_kind: RealmLinkKind,
@@ -878,7 +763,6 @@ enum FlatCurrentSelector {
     ActorProfileRealmOverride {
         actor_profile_id: ActorProfileId,
     },
-    RealmSearchPolicy,
 }
 
 include!("../generated/current_value_projections.rs");

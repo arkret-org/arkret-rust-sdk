@@ -112,7 +112,6 @@ impl UnsignedAccountStatusRecord {
 
     pub fn proof_metadata(&self, verification_method: DidUrl) -> Result<UnsignedPayloadProof> {
         Ok(UnsignedPayloadProof {
-            kind: arkret_wire::proof_kind::DETACHED_JWS.to_owned(),
             verification_method,
             payload_digest: self.payload_digest()?,
             created_at: self.issued_at,
@@ -134,7 +133,7 @@ impl UnsignedAccountStatusRecord {
                 "account status record proof metadata does not match its unsigned core".into(),
             ));
         }
-        canonical::canonical_json_bytes(&json!({
+        arkret_wire::native_signing_bytes(ACCOUNT_STATUS_RECORD_CONTEXT, &json!({
             "context": ACCOUNT_STATUS_RECORD_CONTEXT,
             "payload_digest": proof.payload_digest,
             "verification_method": proof.verification_method,
@@ -311,7 +310,6 @@ impl UnsignedAccountStatusReceipt {
 
     pub fn proof_metadata(&self) -> Result<UnsignedPayloadProof> {
         Ok(UnsignedPayloadProof {
-            kind: arkret_wire::proof_kind::DETACHED_JWS.to_owned(),
             verification_method: self.verification_method.clone(),
             payload_digest: self.payload_digest()?,
             created_at: self.accepted_at,
@@ -334,7 +332,7 @@ impl UnsignedAccountStatusReceipt {
                 "account status receipt proof metadata does not match its unsigned core".into(),
             ));
         }
-        canonical::canonical_json_bytes(&json!({
+        arkret_wire::native_signing_bytes(ACCOUNT_STATUS_RECEIPT_CONTEXT, &json!({
             "context": ACCOUNT_STATUS_RECEIPT_CONTEXT,
             "payload_digest": proof.payload_digest,
             "verification_method": proof.verification_method,
@@ -378,7 +376,6 @@ impl AccountStatusReceipt {
         let expected_digest = self.payload_digest()?;
         if self.proof.payload_digest.as_ref() != Some(&expected_digest)
             || self.proof.signature.is_none()
-            || self.proof.jws.is_some()
             || self.proof.created_at != self.accepted_at
             || self.proof.domain.is_some()
             || self.proof.audience.is_some()

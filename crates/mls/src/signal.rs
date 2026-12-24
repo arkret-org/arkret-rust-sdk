@@ -424,6 +424,9 @@ impl ArkretMlsGroup {
             return false;
         }
         match &self.identity.endpoint {
+            MlsEndpointIdentity::RealmDevice { device_id, .. } => {
+                binding.sender_device_id == Some(device_id)
+            }
             MlsEndpointIdentity::HumanDevice {
                 principal_id,
                 device_id,
@@ -449,7 +452,8 @@ impl ArkretMlsGroup {
             &leaf.actor_id == binding.sender_actor_id
                 && match (&leaf.endpoint, endpoint, binding.sender_device_id) {
                     (
-                        MlsEndpointIdentity::HumanDevice { device_id, .. },
+                        MlsEndpointIdentity::HumanDevice { device_id, .. }
+                        | MlsEndpointIdentity::RealmDevice { device_id, .. },
                         EndpointId::Device {
                             device_id: expected,
                         },

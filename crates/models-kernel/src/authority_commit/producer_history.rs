@@ -174,10 +174,8 @@ pub enum HistoricalProducerSignerFact {
     CallService(CallServiceHistoricalSignerFact),
     RealmDevice(RealmDeviceHistoricalSignerFact),
     RealmControl(RealmControlHistoricalSignerFact),
-    RealmRecoveryService(RealmRecoveryServiceHistoricalSignerFact),
     AgentRuntime(AgentRuntimeHistoricalSignerFact),
     OrganizationGenesis(OrganizationGenesisSignerFact),
-    MembershipCompensation(MembershipCompensationSignerFact),
 }
 
 impl From<AccountDeviceHistoricalSignerFact> for HistoricalProducerSignerFact {
@@ -206,10 +204,8 @@ impl HistoricalProducerSignerFact {
             Self::CallService(f) => &f.event_id,
             Self::RealmDevice(f) => &f.event_id,
             Self::RealmControl(f) => &f.event_id,
-            Self::RealmRecoveryService(f) => &f.event_id,
             Self::AgentRuntime(f) => &f.event_ref,
             Self::OrganizationGenesis(f) => &f.event_id,
-            Self::MembershipCompensation(f) => f.event_id(),
         }
     }
     pub fn as_account_device(&self) -> Option<&AccountDeviceHistoricalSignerFact> {
@@ -226,10 +222,8 @@ impl HistoricalProducerSignerFact {
             | Self::CallService(_)
             | Self::RealmDevice(_)
             | Self::RealmControl(_)
-            | Self::RealmRecoveryService(_)
             | Self::AgentRuntime(_)
-            | Self::OrganizationGenesis(_)
-            | Self::MembershipCompensation(_) => None,
+            | Self::OrganizationGenesis(_) => None,
         }
     }
     pub fn digest(&self) -> Result<Hash> {
@@ -239,10 +233,8 @@ impl HistoricalProducerSignerFact {
             Self::CallService(f) => f.digest(),
             Self::RealmDevice(f) => f.digest(),
             Self::RealmControl(f) => f.digest(),
-            Self::RealmRecoveryService(f) => f.digest(),
             Self::AgentRuntime(f) => f.digest(),
             Self::OrganizationGenesis(f) => f.digest(),
-            Self::MembershipCompensation(f) => f.digest(),
         }
     }
     pub fn validate_event_binding(
@@ -256,10 +248,8 @@ impl HistoricalProducerSignerFact {
             Self::CallService(f) => f.validate_event_binding(event, suite),
             Self::RealmDevice(f) => f.validate_event_binding(event, suite),
             Self::RealmControl(f) => f.validate_event_binding(event, suite),
-            Self::RealmRecoveryService(f) => f.validate_event_binding(event, suite),
             Self::AgentRuntime(f) => f.validate_event_binding(event, suite),
             Self::OrganizationGenesis(f) => f.validate_event_binding(event, suite),
-            Self::MembershipCompensation(f) => f.validate_event_binding(event, suite),
         }
     }
     pub fn validate_commit_binding(
@@ -267,23 +257,14 @@ impl HistoricalProducerSignerFact {
         full: &arkret_wire::CommittedEventFullView,
         suite: arkret_canonical::DigestSuite,
     ) -> Result<()> {
-        if uses_compensation_delegation(&full.event)
-            != matches!(self, Self::MembershipCompensation(_))
-        {
-            return Err(WireError::Protocol(
-                "source compensation requires its original wrapped fact".into(),
-            ));
-        }
         match self {
             Self::AccountDevice(f) => f.validate_commit_binding(full, suite),
             Self::Service(f) => f.validate_commit_binding(full, suite),
             Self::CallService(f) => f.validate_commit_binding(full, suite),
             Self::RealmDevice(f) => f.validate_commit_binding(full, suite),
             Self::RealmControl(f) => f.validate_commit_binding(full, suite),
-            Self::RealmRecoveryService(f) => f.validate_commit_binding(full, suite),
             Self::AgentRuntime(f) => f.validate_commit_binding(full, suite),
             Self::OrganizationGenesis(f) => f.validate_commit_binding(full, suite),
-            Self::MembershipCompensation(f) => f.validate_commit_binding(full, suite),
         }
     }
 }

@@ -30,6 +30,7 @@ mod protocol_clock;
 impl ProtocolTimeToleranceScenarioDescriptor {
     /// Registry-selected tolerance magnitude for this scenario.
     pub fn tolerance_ms(self) -> i64 {
+        if self.direction == ProtocolTimeToleranceDirection::NotAfterCut { return 0; }
         protocol_time_tolerance(self.tolerance_id)
             .expect("generated scenario references a generated tolerance")
             .value_ms
@@ -49,6 +50,7 @@ impl ProtocolTimeToleranceScenarioDescriptor {
         let limit = self.tolerance_ms();
         match self.direction {
             ProtocolTimeToleranceDirection::NotApplicable => false,
+            ProtocolTimeToleranceDirection::NotAfterCut => delta <= 0,
             ProtocolTimeToleranceDirection::FutureOnly => {
                 delta <= limit
                     && self
@@ -56,8 +58,7 @@ impl ProtocolTimeToleranceScenarioDescriptor {
                         .is_none_or(|min| delta > min || (self.min_inclusive && delta == min))
             }
             ProtocolTimeToleranceDirection::PastOnly => (-limit..=0).contains(&delta),
-            ProtocolTimeToleranceDirection::SymmetricTimestamp
-            | ProtocolTimeToleranceDirection::SymmetricNotBeforeAndExpiry => {
+            ProtocolTimeToleranceDirection::SymmetricTimestamp => {
                 (-limit..=limit).contains(&delta)
             }
         }
@@ -67,8 +68,6 @@ impl ProtocolTimeToleranceScenarioDescriptor {
     /// accepted. A future-only scenario has no past-expiry grace.
     pub fn accepts_past_expiry_offset_ms(self, offset_ms: i64) -> bool {
         offset_ms < 0
-            || (self.direction == ProtocolTimeToleranceDirection::SymmetricNotBeforeAndExpiry
-                && offset_ms <= self.tolerance_ms())
     }
 }
 
@@ -710,6 +709,7 @@ declare_event_token_id_kinds! {
     ActorProfileId, "ak:actor_profile:";
     CallId, "ak:call:";
     EventId, "ak:event:";
+    BotId, "ak:bot:";
     GhostId, "ak:ghost:";
     GrantId, "ak:grant:";
     InviteId, "ak:invite:";

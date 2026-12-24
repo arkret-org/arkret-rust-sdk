@@ -17,10 +17,6 @@ impl RealmOwnerTransferAcceptanceIntent {
         if !matches!(&self.scope_ref, ScopeRef::Realm { .. })
             || self.actor_id.as_account_id().is_none()
             || payload.patch.controller_actor_id.as_account_id().is_none()
-            || !payload
-                .expected_state_digest
-                .as_str()
-                .starts_with("sha256:")
         {
             return Err(WireError::Protocol(
                 "owner transfer requires exact Realm scope and native Account identities".into(),

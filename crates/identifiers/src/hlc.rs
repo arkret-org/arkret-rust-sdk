@@ -8,10 +8,8 @@
 
 use std::time::Duration;
 
-/// Soft future-drift threshold generated from the protocol time-tolerance registry.
-pub use crate::generated::protocol_time_tolerances::EXPECTED_FUTURE_SKEW_MS;
 /// Hard future-drift cap generated from the protocol time-tolerance registry.
-pub use crate::generated::protocol_time_tolerances::HARD_FUTURE_SKEW_MS;
+pub use crate::generated::protocol_time_tolerances::AUTHORIZATION_START_MS;
 use crate::{Hlc, IdentifierError, Result};
 
 /// Physical time maximum value (48-bit: 0xffffffffffff ms ≈ 8,925 years)
@@ -36,8 +34,6 @@ pub struct HlcComponents {
 pub enum HlcFutureDrift {
     /// HLC is within the expected future skew threshold or not in the future.
     Accept,
-    /// HLC is above the expected threshold but below the hard cap.
-    SoftFail,
 }
 
 /// Validate HLC format according to Arkret v1 spec.
@@ -110,16 +106,9 @@ pub fn validate_physical_drift(physical_ms: u64, current_time_ms: u64) -> Result
         .accepts_future_offset_ms(future_drift_ms)
     {
         return Err(IdentifierError::Protocol(format!(
-            "hlc_hard_future_skew: HLC physical time is {future_drift_ms} ms ahead (hard cap {HARD_FUTURE_SKEW_MS} ms)"
+            "hlc_hard_future_skew: HLC physical time is {future_drift_ms} ms ahead (hard cap {AUTHORIZATION_START_MS} ms)"
         )));
     }
-    if !Clock::HlcWarning
-        .rule()
-        .accepts_future_offset_ms(future_drift_ms)
-    {
-        return Ok(HlcFutureDrift::SoftFail);
-    }
-
     Ok(HlcFutureDrift::Accept)
 }
 
@@ -209,28 +198,20 @@ mod tests {
     }
 
     #[test]
-    fn future_drift_has_soft_fail_tier_before_hard_reject() {
+    fn future_drift_rejects_one_ms_past_limit() {
         let current = 0x01970e589d21;
         let within_expected = format!(
             "{:012x}-0001-a13f9c2e",
-            current + EXPECTED_FUTURE_SKEW_MS as u64
-        );
-        let soft_fail = format!(
-            "{:012x}-0001-a13f9c2e",
-            current + EXPECTED_FUTURE_SKEW_MS as u64 + 1
+            current + AUTHORIZATION_START_MS as u64
         );
         let hard_reject = format!(
             "{:012x}-0001-a13f9c2e",
-            current + HARD_FUTURE_SKEW_MS as u64 + 1
+            current + AUTHORIZATION_START_MS as u64 + 1
         );
 
         assert_eq!(
             validate_hlc_future_drift(&within_expected, current).unwrap(),
             HlcFutureDrift::Accept
-        );
-        assert_eq!(
-            validate_hlc_future_drift(&soft_fail, current).unwrap(),
-            HlcFutureDrift::SoftFail
         );
         assert!(validate_hlc_future_drift(&hard_reject, current).is_err());
     }
@@ -243,16 +224,10 @@ mod tests {
         };
 
         assert_eq!(
-            protocol_time_tolerance("ak.time_tolerance.hard_future_skew.v1")
+            protocol_time_tolerance("ak.time_tolerance.authorization_start.v1")
                 .unwrap()
                 .value_ms,
-            HARD_FUTURE_SKEW_MS
-        );
-        assert_eq!(
-            protocol_time_tolerance("ak.time_tolerance.expected_future_skew.v1")
-                .unwrap()
-                .value_ms,
-            EXPECTED_FUTURE_SKEW_MS
+            AUTHORIZATION_START_MS
         );
         assert_eq!(
             protocol_time_tolerance_scenario("ak.time_tolerance.approval_approved_at.v1")
@@ -264,20 +239,20 @@ mod tests {
             protocol_time_tolerance_scenario("ak.time_tolerance.temporal_constraint.v1")
                 .unwrap()
                 .direction,
-            ProtocolTimeToleranceDirection::SymmetricNotBeforeAndExpiry
+            ProtocolTimeToleranceDirection::FutureOnly
         );
 
         let approval =
             *protocol_time_tolerance_scenario("ak.time_tolerance.approval_approved_at.v1").unwrap();
-        assert!(approval.accepts_future_offset_ms(300_000));
-        assert!(!approval.accepts_future_offset_ms(300_001));
+        assert!(approval.accepts_future_offset_ms(30_000));
+        assert!(!approval.accepts_future_offset_ms(30_001));
         assert!(!approval.accepts_past_expiry_offset_ms(1));
 
         let presign =
             *protocol_time_tolerance_scenario("ak.time_tolerance.blob_presign_ttl.v1").unwrap();
         assert!(presign.accepts_future_offset_ms(30_000));
         assert!(!presign.accepts_future_offset_ms(30_001));
-        assert!(presign.accepts_past_expiry_offset_ms(30_000));
+        assert!(!presign.accepts_past_expiry_offset_ms(0));
         assert!(!presign.accepts_past_expiry_offset_ms(30_001));
     }
 
@@ -289,15 +264,15 @@ mod tests {
         let candidate = *rule(S::CandidateIssue);
         let exchange = *rule(S::Reconfirmation);
         let policy = *rule(S::PolicyRepublication);
-        for delta in [-60_001, -60_000, -59_999, -1, 0, 1, 59_999, 60_000, 60_001] {
-            assert_eq!(candidate.accepts_signed_offset_ms(delta), delta <= 60_000);
+        for delta in [-30_001, -30_000, -29_999, -1, 0, 1, 29_999, 30_000, 30_001] {
+            assert_eq!(candidate.accepts_signed_offset_ms(delta), delta <= 30_000);
             assert_eq!(
                 exchange.accepts_signed_offset_ms(delta),
-                (-60_000..=60_000).contains(&delta)
+                (-299_999..=30_000).contains(&delta)
             );
             assert_eq!(
                 policy.accepts_signed_offset_ms(delta),
-                (-60_000..=60_000).contains(&delta)
+                (-299_999..=30_000).contains(&delta)
             );
         }
         assert!(policy.accepts_future_offset_ms(1));

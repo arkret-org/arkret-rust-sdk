@@ -35,7 +35,6 @@ fn payload_proof(created_at: Timestamp, verification_method: &DidUrl) -> Payload
             "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
                 .to_owned(),
         ),
-        jws: None,
     }
 }
 

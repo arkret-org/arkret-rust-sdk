@@ -2,7 +2,7 @@
 
 use arkret_identity::VerifiedSubmission;
 use arkret_models_crypto::{
-    RecoveryTransactionCompletion, SecurityTransaction, SecurityTransactionContinueRequestBody,
+    RecoveryTransactionCompletion, SecurityTransaction,
     SecurityTransactionCreateRequestBody, SecurityTransactionCreateResponseBody,
 };
 use arkret_models_identity::{
@@ -15,20 +15,23 @@ use crate::{Client, Error, Result, reject_path_segment};
 
 impl Client {
     /// Request a short-lived approval from the authenticated Account Authority gate.
-    pub async fn issue_security_rotation_approval(
+    pub async fn issue_device_revoke_approval(
         &self,
-        request: &arkret_models_crypto::SecurityRotationApprovalRequestBody,
-    ) -> Result<arkret_models_crypto::SecurityRotationAaApproval> {
-        request
-            .validate(arkret_canonical::Timestamp::now())
-            .map_err(Error::Protocol)?;
-        let approval = self
+        request: &arkret_models_crypto::DeviceRevokeApprovalRequestBody,
+    ) -> Result<arkret_models_crypto::DeviceRevokeApproval> {
+        request.account_id.validate()?;
+        let approval: arkret_models_crypto::DeviceRevokeApproval = self
             .send_operation(
-                Operation::GateAccountSecurityRotationApprovalCommandIssueV1,
+                Operation::GateAccountDeviceRevokeApprovalCommandIssueV1,
                 request,
             )
             .await?;
-        request.validate_response(&approval)?;
+        approval.validate_structural()?;
+        if approval.account_id != request.account_id || approval.revoke_event_id != request.revoke_event_id
+            || approval.device_generation != request.device_generation
+            || approval.authorizing_device_id != request.authorizing_device_id {
+            return Err(Error::Protocol("device revoke approval binding mismatch".into()));
+        }
         Ok(approval)
     }
 
@@ -55,15 +58,6 @@ impl Client {
                 accepted.validate_for_request(sent)?;
                 SecurityTransaction::Recovery(accepted)
             }
-            (
-                SecurityTransactionCreateRequestBody::SecurityRotation(_),
-                SecurityTransactionCreateResponseBody::SecurityRotation(accepted),
-            ) => SecurityTransaction::SecurityRotation(accepted.into_transaction_for(request)?),
-            _ => {
-                return Err(Error::Protocol(
-                    "security transaction create response changed kind".into(),
-                ));
-            }
         };
         outcome.validate_structural()?;
         let request_transaction_id = request.transaction_id();
@@ -89,33 +83,6 @@ impl Client {
         if outcome.transaction_id() != transaction_id {
             return Err(Error::Protocol(
                 "security transaction resource response changed transaction_id".to_owned(),
-            ));
-        }
-        Ok(outcome)
-    }
-
-    pub async fn continue_security_transaction(
-        &self,
-        transaction_id: &TransactionId,
-        request: &SecurityTransactionContinueRequestBody,
-    ) -> Result<SecurityTransaction> {
-        reject_path_segment(transaction_id.as_str())?;
-        let approval = &request.aa_rotation_approval;
-        approval.validate_structural()?;
-        if &approval.transaction_id!=transaction_id || approval.purpose!=arkret_models_crypto::SecurityRotationAaApprovalPurpose::SecurityRotationContinueIrreversiblePrefix {
-            return Err(Error::Protocol("continuation requires approval for the requested transaction".into()));
-        }
-        let path = bind(
-            Operation::SelfSecurityTransactionCommandContinueV1,
-            transaction_id.as_str(),
-        )?;
-        let outcome: SecurityTransaction = self.send_operation(path, request).await?;
-        outcome.validate_structural()?;
-        if !matches!(&outcome, SecurityTransaction::SecurityRotation(resource) if resource.prepared_plan_digest == approval.prepared_plan_digest && resource.account_id==approval.account_id && resource.authorizing_device_id==approval.authorizing_device_id)
-            || outcome.transaction_id() != transaction_id
-        {
-            return Err(Error::Protocol(
-                "security transaction continue response changed transaction_id".to_owned(),
             ));
         }
         Ok(outcome)

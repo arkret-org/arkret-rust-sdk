@@ -2,7 +2,7 @@
 
 use arkret_models_applet::{KeysBackupsUnlockResponseBody, SidecarDepositBackupUnlockResponseBody};
 use arkret_models_crypto::{
-    KeyBackup, KeyBackupsListQuery, KeysBackupsDeleteChallenge, KeysBackupsDeleteRequestBody,
+    KeyBackup, KeyBackupsListQuery, KeysBackupsDeleteChallenge, KeysBackupsEraseRequestBody,
     KeysBackupsIssueDeleteChallengeRequestBody, KeysBackupsIssueUnlockChallengeRequestBody,
     KeysBackupsPage, KeysBackupsReplaceResponseBody, KeysBackupsUnlockChallenge,
     KeysBackupsUnlockRequestBody,
@@ -108,11 +108,10 @@ impl KeyBackupClient {
             .await
     }
 
-    pub async fn delete_key_backup(
+    pub async fn erase_key_backup(
         &self,
-        backup_id: &BackupId,
-        request: &KeysBackupsDeleteRequestBody,
+        request: &KeysBackupsEraseRequestBody,
     ) -> Result<()> {
-        self.client.delete_key_backup(backup_id, request).await
+        self.client.erase_key_backup(request).await
     }
 }

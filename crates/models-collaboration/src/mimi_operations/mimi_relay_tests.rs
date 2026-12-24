@@ -21,7 +21,7 @@ fn mapping_receipt_signs_flat_complete_object_without_proof() {
     let mut expected = receipt.clone();
     expected.as_object_mut().unwrap().remove("proof");
     expected["context"] = json!("ak.mimi_content_mapping_receipt_proof.v1");
-    assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), expected);
+    assert_eq!(serde_json::from_slice::<Value>(bytes.strip_prefix(b"ak.mimi_content_mapping_receipt_proof.v1\n").unwrap()).unwrap(), expected);
     assert!(mimi_content_mapping_receipt_signature_bytes(&expected).is_err());
     let mut changed = receipt;
     changed.as_object_mut().unwrap().remove("x_provider");
@@ -158,7 +158,7 @@ fn only_original_submission_is_required_for_a_local_device() {
     );
     let mut minimal = submit_body_value();
     let object = minimal.as_object_mut().unwrap();
-    for member in ["mls_group_id", "content_backup_source"] {
+    for member in ["mls_group_id"] {
         object.remove(member);
     }
     let body: MimiSubmitMessageRequestBody = serde_json::from_value(minimal.clone()).unwrap();

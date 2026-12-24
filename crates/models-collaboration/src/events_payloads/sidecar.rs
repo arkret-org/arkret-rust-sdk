@@ -37,15 +37,6 @@ impl SidecarContextAttachPayload {
 
 include!("generated/sidecar_contracts.rs");
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct SidecarSoloBeginPayload {
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    pub expected_audience_revision: u64,
-}
-
 impl SidecarExchangeControlPayload {
     pub fn strand_context(&self) -> SidecarContextRef {
         SidecarContextRef::Strand {
@@ -54,59 +45,7 @@ impl SidecarExchangeControlPayload {
     }
 
     pub fn validate(&self) -> Result<()> {
-        if self.plaintext_control.is_some() == self.encrypted_payload.is_some()
-            || self.plaintext_control.is_some() != self.audience_revision.is_some()
-            || self.plaintext_control.is_some() != self.participant_authority_digest.is_some()
-        {
-            return Err(WireError::Protocol(
-                "a Sidecar exchange carries exactly one control representation".into(),
-            ));
-        }
-        if let Some(control) = &self.plaintext_control {
-            control.validate_shape()?;
-        }
-        Ok(())
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct SidecarAudienceConfirmPayload {
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    pub expected_audience_revision: u64,
-    pub participant_authority: crate::sidecar::SidecarParticipantAuthorityPreimage,
-    pub encryption_mode: arkret_models_kernel::sidecar_types::SidecarEncryptionMode,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    #[serde(rename = "genesis_event_id")]
-    pub genesis_event_ref: Option<EventId>,
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<String>)))]
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
-    )]
-    pub epoch: Option<u64>,
-}
-
-impl SidecarAudienceConfirmPayload {
-    pub fn validate(&self) -> Result<()> {
-        let solo = self.participant_authority.mode == crate::sidecar::SidecarAudienceMode::Solo;
-        let mls = self.encryption_mode
-            == arkret_models_kernel::sidecar_types::SidecarEncryptionMode::MlsRequired;
-        if solo != self.epoch.is_some() || (solo && !mls) || mls != self.genesis_event_ref.is_some()
-        {
-            return Err(WireError::Protocol(
-                "invalid Sidecar audience MLS evidence".into(),
-            ));
-        }
-        self.participant_authority.digest()?;
-        Ok(())
+        self.encrypted_payload.validate()
     }
 }
 
@@ -138,30 +77,5 @@ impl SidecarPermissionSetPayload {
             ));
         }
         self.agent_account_id.validate()
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[serde(deny_unknown_fields)]
-pub struct SidecarEndpointConfirmPayload {
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    pub admission_generation: u64,
-    pub endpoint: arkret_wire::EndpointId,
-    #[serde(rename = "authorization_event_id")]
-    pub authorization_event_ref: EventId,
-    #[serde(rename = "audience_event_id")]
-    pub audience_event_ref: EventId,
-}
-
-impl SidecarEndpointConfirmPayload {
-    pub fn validate(&self) -> Result<()> {
-        if !matches!(self.endpoint, arkret_wire::EndpointId::AgentRuntime { .. }) {
-            return Err(WireError::Protocol(
-                "Sidecar confirmation requires the signed runtime endpoint".into(),
-            ));
-        }
-        Ok(())
     }
 }

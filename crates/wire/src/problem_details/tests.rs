@@ -20,7 +20,7 @@ fn human_approval_details_are_closed_and_round_trip_through_the_problem() {
         serde_json::to_value(&envelope).unwrap(),
         json!({
             "type": "https://arkret.org/problems/claim_required",
-            "title": "Claim required",
+            "title": "Claim required", "recovery_class": "await_external_gate",
             "status": 403,
             "detail": "controller approval required",
             "reason_code": "human_approval_required",
@@ -80,7 +80,7 @@ fn a_problem_built_from_a_registered_code_takes_the_registry_status() {
         serde_json::to_value(envelope).unwrap(),
         json!({
             "type": "https://arkret.org/problems/capability_denied",
-            "title": "Capability denied",
+            "title": "Capability denied", "recovery_class": "fail_terminal_no_retry",
             "status": 403,
             "detail": "session grant is revoked",
             "instance": "ak:request:test"
@@ -138,7 +138,7 @@ fn account_stale_continuation_is_typed_exact_and_not_a_new_cut() {
 fn a_problem_decodes_the_rfc_9457_wire() {
     let decoded = serde_json::from_value::<Problem>(json!({
         "type": "https://arkret.org/problems/not_found",
-        "title": "Not found",
+        "title": "Not found", "recovery_class": "fail_terminal_no_retry",
         "status": 404,
         "detail": "not found",
         "instance": "ak:request:test",
@@ -154,7 +154,7 @@ fn a_problem_decodes_the_rfc_9457_wire() {
 fn problem_rejects_invalid_core_fields_in_both_directions() {
     let original = json!({
         "type": "https://arkret.org/problems/not_found",
-        "title": "Not found", "status": 404, "detail": "not found",
+        "title": "Not found", "recovery_class": "fail_terminal_no_retry", "status": 404, "detail": "not found",
     });
     for (member, invalid) in [
         ("type", json!("not_found")),
@@ -181,12 +181,11 @@ fn problem_rejects_invalid_core_fields_in_both_directions() {
 }
 
 #[test]
-fn unknown_error_code_is_preserved() {
+fn unknown_error_code_fails_closed() {
     let problem = Problem::from_code("vendor_remote_error", "remote failure");
 
-    // Not in the registry: no typed view, and the fallback status.
-    assert_eq!(problem.error_code(), None);
-    assert_eq!(problem.code(), "vendor_remote_error");
+    assert_eq!(problem.error_code(), Some(crate::ErrorCode::InternalError));
+    assert_eq!(problem.code(), "internal_error");
     assert_eq!(problem.status, 500);
 }
 
@@ -197,7 +196,7 @@ fn session_grant_id() -> crate::SessionGrantId {
 #[test]
 fn session_grant_replay_details_are_code_gated_and_closed() {
     let expired = Problem::from_code(
-        crate::error_codes::ErrorCode::SESSION_GRANT_REPLAY_EXPIRED,
+        crate::ReasonCode::SESSION_GRANT_REPLAY_EXPIRED,
         "recorded grant expired",
     )
     .with_extension("session_grant_id", json!(session_grant_id()))
@@ -214,7 +213,7 @@ fn session_grant_replay_details_are_code_gated_and_closed() {
     );
 
     let terminal = Problem::from_code(
-        crate::error_codes::ErrorCode::SESSION_GRANT_REPLAY_TERMINAL,
+        crate::ReasonCode::SESSION_GRANT_REPLAY_TERMINAL,
         "recorded grant is terminal",
     )
     .with_extension("session_grant_id", json!(session_grant_id()))
@@ -242,7 +241,7 @@ fn session_grant_replay_details_are_code_gated_and_closed() {
 #[test]
 fn replay_indeterminate_never_fabricates_terminal_details() {
     let envelope = Problem::from_code(
-        crate::error_codes::ErrorCode::SESSION_GRANT_REPLAY_INDETERMINATE,
+        crate::ReasonCode::SESSION_GRANT_REPLAY_INDETERMINATE,
         "replay record no longer decidable",
     )
     .with_extension("session_grant_id", json!(session_grant_id()))

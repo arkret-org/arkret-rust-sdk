@@ -53,7 +53,7 @@ pub use arkret_identity::contact_authorization;
 #[cfg(feature = "extension-realm-actor")]
 pub use arkret_identity::managed_actor_authoring;
 pub use arkret_identity::mls_join_delegation::{
-    verify_membership_grant_author, verify_mls_join_claim_terminal_receipt,
+    verify_membership_grant_author,
 };
 #[cfg(all(feature = "extension-call", feature = "client"))]
 pub mod call_recording;
@@ -95,7 +95,7 @@ pub use arkret_event_draft::{
     ProjectionContext, RsvpAuthoring, RsvpResponseBranch, StrandCreateObject, TypedEventDraft,
     ValidatedExtensionPayload, accountability_grant_intent, apply_rank_rebalance, bootstrap,
     event_draft_kind_conformance_vectors, local_operation_spec, prepare_rank_rebalance,
-    rank_between, rank_exhausted, validate_cross_station_content_backup_sources,
+    rank_between, rank_exhausted,
     validate_event_for_submit, validate_event_payload,
 };
 #[cfg(feature = "client")]
@@ -116,7 +116,6 @@ pub use arkret_identifiers::{
     project_did_to_core_id,
 };
 pub use arkret_identity as identity;
-pub use arkret_identity::content_backup_source::verify_content_backup_source_signature;
 pub use arkret_identity::keypackage_claim_receipt::{
     verified_keypackage_consume_signing_key, verify_keypackage_claim_attestation,
     verify_keypackage_claim_outcome, verify_mls_claim_finality,
@@ -207,6 +206,7 @@ pub use arkret_models_collaboration::events_payloads::preview::*;
 pub use arkret_models_collaboration::events_payloads::profile::*;
 pub use arkret_models_collaboration::events_payloads::reaction::*;
 pub use arkret_models_collaboration::events_payloads::read_receipt::*;
+pub use arkret_models_collaboration::events_payloads::realm_settings::*;
 pub use arkret_models_collaboration::events_payloads::redaction::*;
 pub use arkret_models_collaboration::events_payloads::relation::*;
 pub use arkret_models_collaboration::events_payloads::sidecar::*;
@@ -272,9 +272,8 @@ pub use arkret_models_crypto::mls_records::{
 pub use arkret_models_crypto::protected_payload::{
     MlsEncryptedPayload, MlsPayloadType, PlainPayload, ProtectedPayload,
 };
-pub use arkret_models_crypto::realm_actor_content_backup::{
-    ContentBackupRecipientHpkeSuite, KeyBackupUnlockProof, KeysBackupsUnlockRequestBody,
-    RealmActorContentBackupRecipient,
+pub use arkret_models_crypto::account_content_backup::{
+    KeyBackupUnlockProof, KeysBackupsUnlockRequestBody,
 };
 pub use arkret_models_crypto::recovery_policy::*;
 pub use arkret_models_crypto::recovery_session::*;
@@ -410,7 +409,6 @@ pub use arkret_models_kernel::principal_operations::*;
 pub use arkret_models_kernel::session_grant_bodies::*;
 pub use arkret_models_kernel::session_grants as session_grant;
 pub use arkret_models_kernel::session_grants::*;
-pub use arkret_models_kernel::sidecar_types::SidecarEncryptionMode;
 pub use arkret_policy::authz::*;
 pub use arkret_policy::profile_claim::{
     ClaimedProfile, ProfileClaim, ProfileClaimError, ProfileClaimKind, ProfileValidator,
@@ -572,7 +570,7 @@ pub use arkret_crypto::{
     AeadNonceReplayTracker, compose_aead_nonce, verify_aead_sender_nonce,
 };
 pub use arkret_identifiers::hlc::{
-    EXPECTED_FUTURE_SKEW_MS, HARD_FUTURE_SKEW_MS, HlcComponents, HlcFutureDrift, compare_hlc,
+    AUTHORIZATION_START_MS, HlcComponents, HlcFutureDrift, compare_hlc,
     parse_hlc, time_until_hlc, validate_hlc_format, validate_hlc_future_drift,
 };
 pub use arkret_models_collaboration::{

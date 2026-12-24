@@ -57,7 +57,7 @@ impl HistoricalTargetRef {
     pub fn for_stream(reference: &CommittedEventRef, stream: &StreamRef) -> Result<Self> {
         if &reference.stream_ref != stream {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "historical signer Event belongs to another stream",
             ));
         }
@@ -435,13 +435,13 @@ impl ResolvedSignerKey {
             && self.authorization_ref.stream_position != self.revision_anchor.stream_position
         {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "resolved signing key authorization and its revision name one commit at two stream positions",
             ));
         }
         if self.authorization_ref.stream_position > self.revision_anchor.stream_position {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "resolved signing key is not covered by its authority-stream revision",
             ));
         }
@@ -514,13 +514,13 @@ impl ResolvedSignerKey {
             || key.verification_method != *selector.verification_method()
         {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "signing key does not match the exact selector",
             ));
         }
         if authorization_ref.event_id != key.authorization_ref {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "committed authorization reference names another Event than the signing key",
             ));
         }

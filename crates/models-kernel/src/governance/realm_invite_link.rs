@@ -210,7 +210,7 @@ pub fn realm_invite_link_views(
     use std::collections::{BTreeMap, BTreeSet};
 
     use arkret_wire::{CurrentSelector as S, CurrentState};
-    snapshot.require_full_recovery()?;
+    snapshot.validate_coverage()?;
     let mut definitions = BTreeMap::new();
     let mut lifecycle = BTreeMap::new();
     let mut uses = BTreeMap::<arkret_wire::RealmInviteLinkId, BTreeSet<Vec<u8>>>::new();

@@ -961,31 +961,6 @@ static AK_PROFILE_MEDIA_SERVICE_BINDING_V1_CONDITIONAL: &[ConditionalOperationRe
     },
 ];
 
-static AK_PROFILE_MEMBERSHIP_JOIN_COMPENSATION_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::PeerEventsCommandSubmitV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandRevokeV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::SelfKeysKeypackagesCommandConsumeV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-];
-static AK_PROFILE_MEMBERSHIP_JOIN_COMPENSATION_V1_CONDITIONAL:
-    &[ConditionalOperationRequirement] = &[];
-
 static AK_PROFILE_MIMI_INTEROP_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Provide,
@@ -1338,9 +1313,6 @@ static AK_PROFILE_SIGNAL_PEER_RELAY_V1_OPERATIONS: &[ProfileOperationRequirement
 ];
 static AK_PROFILE_SIGNAL_PEER_RELAY_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
 
-static AK_PROFILE_SIGNATURE_ECDSA_P256_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
-static AK_PROFILE_SIGNATURE_ECDSA_P256_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
-
 static AK_PROFILE_SIGNATURE_PQC_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
 static AK_PROFILE_SIGNATURE_PQC_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
 
@@ -1549,11 +1521,6 @@ static AK_PROFILE_STATION_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Provide,
         operation_id: ServiceOperationId::PeerMlsClaimFinalityReadResolveV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::PeerMlsJoinFinalityReadResolveV1,
         binding_kind: BindingKind::HttpJson,
     },
     ProfileOperationRequirement {
@@ -1888,11 +1855,6 @@ static AK_PROFILE_STATION_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
     },
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Provide,
-        operation_id: ServiceOperationId::SelfSecurityTransactionCommandContinueV1,
-        binding_kind: BindingKind::HttpJson,
-    },
-    ProfileOperationRequirement {
-        direction: ProfileOperationDirection::Provide,
         operation_id: ServiceOperationId::SelfSecurityTransactionCommandCreateV1,
         binding_kind: BindingKind::HttpJson,
     },
@@ -1956,6 +1918,15 @@ static AK_PROFILE_STATION_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &
         bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
         requirement: ProfileOperationRequirement {
             direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::GateAccountDeviceRevokeApprovalCommandIssueV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
+    ConditionalOperationRequirement {
+        condition: "account_authority",
+        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
             operation_id: ServiceOperationId::GateAccountRecoveryCompletionGrantCommandIssueV1,
             binding_kind: BindingKind::HttpJson,
         },
@@ -1966,15 +1937,6 @@ static AK_PROFILE_STATION_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &
         requirement: ProfileOperationRequirement {
             direction: ProfileOperationDirection::Provide,
             operation_id: ServiceOperationId::GateAccountRecoveryPolicyApprovalCommandIssueV1,
-            binding_kind: BindingKind::HttpJson,
-        },
-    },
-    ConditionalOperationRequirement {
-        condition: "account_authority",
-        bundle_id: Some("ak.operation_bundle.station.account_authority_support_current.v1"),
-        requirement: ProfileOperationRequirement {
-            direction: ProfileOperationDirection::Provide,
-            operation_id: ServiceOperationId::GateAccountSecurityRotationApprovalCommandIssueV1,
             binding_kind: BindingKind::HttpJson,
         },
     },
@@ -3053,10 +3015,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.event.v1", "ak.schema.event_payload.v1"],
                 rejected_event_kinds: &[],
-                required_fixtures: &[
-                    "privacy-security-fixture.json",
-                    "realm-actor-content-backup-fixture.json",
-                ],
+                required_fixtures: &["privacy-security-fixture.json"],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],
@@ -3193,10 +3152,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 ],
                 operation_requirements: AK_PROFILE_BLOB_NODE_V1_OPERATIONS,
                 conditional_operations: AK_PROFILE_BLOB_NODE_V1_CONDITIONAL,
-                required_event_kinds: &[
-                    event_kind_str::REALM_ASSET_PRIVACY_POLICY,
-                    event_kind_str::REALM_MEDIA_SERVICE,
-                ],
+                required_event_kinds: &[event_kind_str::REALM_SETTINGS_UPDATE],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.blob.v1", "ak.schema.media_metadata.v1"],
                 rejected_event_kinds: &[],
@@ -3473,7 +3429,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "current-cas-failure-read-boundary-fixture.json",
                     "cursor-negative-fixture.json",
                     "detached-object-signature-kat-fixture.json",
-                    "expected-state-digest-kat-fixture.json",
                     "governance-result-consumption-roles-fixture.json",
                     "producer-allocated-identity-collision-fixture.json",
                     "producer-allocated-identity-fixture.json",
@@ -3668,7 +3623,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "arkret-private-kdf-fixture.json",
                     "blob-content-key-fixture.json",
                     "blob-stream-aead-fixture.json",
-                    "content-backup-source-fixture.json",
                     "content-history-fixture.json",
                     "governance-result-consumption-roles-fixture.json",
                     "key-backup-hardening-fixture.json",
@@ -4130,7 +4084,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     AK_PROFILE_MEDIA_SERVICE_BINDING_ARKRET_NATIVE_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CALL_STATE,
-                    event_kind_str::REALM_MEDIA_SERVICE,
+                    event_kind_str::REALM_SETTINGS_UPDATE,
                 ],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.event.v1"],
@@ -4156,7 +4110,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 conditional_operations: AK_PROFILE_MEDIA_SERVICE_BINDING_LIVEKIT_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CALL_STATE,
-                    event_kind_str::REALM_MEDIA_SERVICE,
+                    event_kind_str::REALM_SETTINGS_UPDATE,
                 ],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.event.v1"],
@@ -4182,7 +4136,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 conditional_operations: AK_PROFILE_MEDIA_SERVICE_BINDING_V1_CONDITIONAL,
                 required_event_kinds: &[
                     event_kind_str::CALL_STATE,
-                    event_kind_str::REALM_MEDIA_SERVICE,
+                    event_kind_str::REALM_SETTINGS_UPDATE,
                 ],
                 realm_event_kind_allowlist: None,
                 required_schemas: &["ak.schema.event.v1"],
@@ -4192,32 +4146,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "media-binding-fixture.json",
                     "privacy-security-fixture.json",
                 ],
-                required_capability_actions: &[],
-                required_features: &[],
-                required_constraint_kinds: &[],
-                non_event_grant_authority_rules: &[],
-                event_grant_authority_rules: &[],
-            },
-        );
-        map.insert(
-            "ak.profile.membership_join_compensation.v1",
-            ProfileRequirements {
-                profile_id: "ak.profile.membership_join_compensation.v1",
-                inherits: &[],
-                enforcement_phases: &[
-                    ProfileEnforcementPhase::Conformance,
-                    ProfileEnforcementPhase::StartupClaimGuard,
-                ],
-                operation_requirements: AK_PROFILE_MEMBERSHIP_JOIN_COMPENSATION_V1_OPERATIONS,
-                conditional_operations: AK_PROFILE_MEMBERSHIP_JOIN_COMPENSATION_V1_CONDITIONAL,
-                required_event_kinds: &[event_kind_str::MEMBER_STATE, event_kind_str::MLS_COMMIT],
-                realm_event_kind_allowlist: None,
-                required_schemas: &[
-                    "ak.schema.principal_operations.v1",
-                    "ak.schema.service_operation_dtos.v1",
-                ],
-                rejected_event_kinds: &[],
-                required_fixtures: &["peer-event-submit-semantic-union-fixture.json"],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],
@@ -4695,12 +4623,9 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_event_kinds: &[
                     event_kind_str::MESSAGE_CREATE,
                     event_kind_str::REALM_CREATE,
-                    event_kind_str::SIDECAR_AUDIENCE_CONFIRM,
                     event_kind_str::SIDECAR_CONTEXT_ATTACH,
-                    event_kind_str::SIDECAR_ENDPOINT_CONFIRM,
                     event_kind_str::SIDECAR_EXCHANGE_CONTROL,
                     event_kind_str::SIDECAR_PERMISSION_SET,
-                    event_kind_str::SIDECAR_SOLO_BEGIN,
                     event_kind_str::STRAND_ARCHIVE,
                     event_kind_str::STRAND_CREATE,
                     event_kind_str::STRAND_RESTORE,
@@ -4775,29 +4700,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "signal-federation-fixture.json",
                     "signal-sequence-high-water-fixture.json",
                 ],
-                required_capability_actions: &[],
-                required_features: &[],
-                required_constraint_kinds: &[],
-                non_event_grant_authority_rules: &[],
-                event_grant_authority_rules: &[],
-            },
-        );
-        map.insert(
-            "ak.profile.signature.ecdsa_p256.v1",
-            ProfileRequirements {
-                profile_id: "ak.profile.signature.ecdsa_p256.v1",
-                inherits: &[],
-                enforcement_phases: &[
-                    ProfileEnforcementPhase::Build,
-                    ProfileEnforcementPhase::Conformance,
-                ],
-                operation_requirements: AK_PROFILE_SIGNATURE_ECDSA_P256_V1_OPERATIONS,
-                conditional_operations: AK_PROFILE_SIGNATURE_ECDSA_P256_V1_CONDITIONAL,
-                required_event_kinds: &[],
-                realm_event_kind_allowlist: None,
-                required_schemas: &[],
-                rejected_event_kinds: &[],
-                required_fixtures: &[],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],
@@ -4902,7 +4804,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 required_event_kinds: &[
                     event_kind_str::CAPABILITY_GRANT,
                     event_kind_str::CAPABILITY_REVOKE,
-                    event_kind_str::REALM_POLICY_BUNDLE,
+                    event_kind_str::REALM_SETTINGS_UPDATE,
                 ],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -4935,12 +4837,9 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     event_kind_str::INVITE_CREATE,
                     event_kind_str::MEMBER_STATE,
                     event_kind_str::REALM_CREATE,
-                    event_kind_str::REALM_DISCOVERY,
-                    event_kind_str::REALM_HISTORY_ACCESS,
-                    event_kind_str::REALM_JOIN_RULE,
                     event_kind_str::REALM_ORGANIZATION,
-                    event_kind_str::REALM_POLICY_BUNDLE,
                     event_kind_str::REALM_PROFILE,
+                    event_kind_str::REALM_SETTINGS_UPDATE,
                 ],
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
@@ -5028,7 +4927,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "capability-relinquish-authoring-fixture.json",
                     "client-sync-fixture.json",
                     "contact-current-state-fixture.json",
-                    "content-backup-source-fixture.json",
                     "content-history-fixture.json",
                     "current-signer-contact-endpoint-fixture.json",
                     "governance-result-consumption-roles-fixture.json",
@@ -5048,7 +4946,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                     "private-client-state-fixture.json",
                     "push-notify-outcome-fixture.json",
                     "read-receipt-scope-policy-fixture.json",
-                    "realm-actor-content-backup-fixture.json",
                     "realm-actor-signature-kat-fixture.json",
                     "realm-invite-link-proof-kat-fixture.json",
                     "realm-join-candidate-locator-fixture.json",

@@ -347,7 +347,6 @@ impl Client {
     ) -> Self {
         self.auth = None;
         self.own_station_context = None;
-        self.realm_actor_control_signature_identity = None;
         self.mimi_provider_identity = None;
         self.http_message_signer = Some(signer);
         self.service_signature_identity = Some((source, destination));
@@ -365,32 +364,12 @@ impl Client {
         metadata.validate()?;
         self.auth = None;
         self.own_station_context = None;
-        self.realm_actor_control_signature_identity = None;
         self.mimi_provider_identity = None;
         self.http_message_signer = Some(signer);
         self.service_signature_identity = None;
         self.managed_device_signature_identity = Some((metadata, destination));
         Ok(self)
     }
-    /// Configure only the registered Realm control HTTP scenario. This key
-    /// cannot authenticate business content, Device inventory or login.
-    pub fn with_realm_actor_control_http_signer(
-        mut self,
-        metadata: arkret_models_applet::RealmActorControlHttpMetadata,
-        destination: DidCoreId,
-        signer: crate::HttpMessageSigner,
-    ) -> Result<Self> {
-        metadata.validate()?;
-        self.auth = None;
-        self.own_station_context = None;
-        self.http_message_signer = Some(signer);
-        self.service_signature_identity = None;
-        self.managed_device_signature_identity = None;
-        self.mimi_provider_identity = None;
-        self.realm_actor_control_signature_identity = Some((metadata, destination));
-        Ok(self)
-    }
-
     pub async fn applet_ping(&self) -> Result<AppletPingResponseBody> {
         self.get_operation(Operation::EdgeAppletReadPingV1).await
     }

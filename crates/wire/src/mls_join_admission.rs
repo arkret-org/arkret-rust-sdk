@@ -218,8 +218,7 @@ pub struct MlsClaimFinalityProof {
 
 impl MlsClaimFinalityProof {
     pub fn is_timely_at(&self, now: Timestamp) -> bool {
-        arkret_identifiers::ProtocolTimeToleranceScenario::MlsFinality
-            .accepts_at(self.checked_at, now)
+        self.checked_at <= now
             && (self.commit_event_ref.is_some()
                 || self.checked_at >= self.claim_attestation.expires_at)
     }
@@ -387,7 +386,6 @@ pub struct MlsJoinKeypackageGrant {
     pub expires_at: Timestamp,
     #[serde(deserialize_with = "deserialize_claim_max_count")]
     pub post_join_claim_max_count: u8,
-    pub timeout_authorization: MlsTimeoutAuthorization,
     pub signature: KeyOperationSignature,
 }
 
@@ -496,154 +494,6 @@ impl MlsJoinKeypackageGrant {
 }
 
 use uuid::Uuid;
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum MlsTimeoutAuthorization {
-    LeaveIfNoAdmittedAddAndNoActiveLeaf,
-}
-
-/// Governor-private execution evidence. Authority comes from the signed grant.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MlsJoinTimeoutCompensation {
-    pub join_commit_id: StreamCommitId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    pub governance_generation: u64,
-    pub group_state_event_id: EventId,
-    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub checked_at: Timestamp,
-    pub admitted_add_count: u8,
-    pub active_leaf_count: u8,
-}
-
-impl MlsJoinTimeoutCompensation {
-    pub fn validate_shape(&self) -> Result<()> {
-        if self.admitted_add_count != 0 || self.active_leaf_count != 0 {
-            return Err(WireError::Protocol(
-                "timeout requires zero admitted Adds and zero active leaves".into(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum MlsJoinClaimTerminalOutcome {
-    AdmittedAdd,
-    CompensatedTimeoutRemove,
-    Superseded,
-}
-
-/// G-signed verifiable join-claim terminal outcome (`ak.mls_join_claim_terminal_receipt.v1`).
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MlsJoinClaimTerminalReceipt {
-    pub realm_id: RealmId,
-    pub join_commit_id: StreamCommitId,
-    pub keypackage_ref: Hash,
-    pub claim_id: KeypackageClaimId,
-    pub terminal_outcome: MlsJoinClaimTerminalOutcome,
-    pub winning_terminal_commit_id: StreamCommitId,
-    pub governor_service_id: DidCoreId,
-    pub verification_method: DidUrl,
-    #[serde(with = "crate::serde_helpers::canonical_timestamp")]
-    pub created_at: Timestamp,
-    #[serde(with = "arkret_canonical::serde_helpers::signature_64")]
-    pub signature: Base64UrlString,
-}
-
-impl MlsJoinClaimTerminalReceipt {
-    pub fn is_timely_at(&self, now: Timestamp) -> bool {
-        arkret_identifiers::ProtocolTimeToleranceScenario::MlsTerminal
-            .accepts_at(self.created_at, now)
-    }
-
-    pub fn validate_shape(&self) -> Result<()> {
-        let controller = self
-            .verification_method
-            .as_str()
-            .rsplit_once('#')
-            .and_then(|(did, fragment)| (!fragment.is_empty()).then_some(did))
-            .and_then(|did| crate::Did::new(did.to_owned()).ok())
-            .and_then(|did| crate::project_did_to_core_id(&did).ok());
-        if controller.as_ref() != Some(&self.governor_service_id)
-            || !self.keypackage_ref.as_str().starts_with("sha256:")
-            || !arkret_canonical::serde_helpers::signature_64::valid(self.signature.as_str())
-        {
-            return Err(WireError::Protocol(
-                "invalid MlsJoinClaimTerminalReceipt shape or governor method binding".into(),
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        self.validate_shape()?;
-        signing_bytes(self, DomainPrefix::AK_MLS_JOIN_CLAIM_TERMINAL_RECEIPT_V1)
-    }
-}
-
-/// The claim requester queries its own accepted membership and attested claim.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MlsJoinFinalityRequestBody {
-    pub join_commit_id: StreamCommitId,
-    pub claim_attestation: KeyPackageClaimAttestation,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum MlsJoinFinalityResponseBody {
-    Terminal {
-        terminal_receipt: Box<MlsJoinClaimTerminalReceipt>,
-    },
-    Pending {
-        pending: ClaimFinalityPending,
-    },
-}
-
-impl MlsJoinFinalityRequestBody {
-    pub fn validate(&self) -> Result<()> {
-        self.claim_attestation.validate_shape()?;
-        if self.claim_attestation.target_membership_commit_id.as_ref() != Some(&self.join_commit_id)
-        {
-            return Err(WireError::Protocol(
-                "join finality requires the original claim and membership".into(),
-            ));
-        }
-        Ok(())
-    }
-}
-
-impl MlsJoinFinalityResponseBody {
-    /// Structural binding only. The caller authenticates the governor before disposal.
-    pub fn validate_for_request(&self, request: &MlsJoinFinalityRequestBody) -> Result<()> {
-        request.validate()?;
-        if let Self::Terminal {
-            terminal_receipt: receipt,
-        } = self
-        {
-            receipt.validate_shape()?;
-            let claim = &request.claim_attestation;
-            if receipt.join_commit_id != request.join_commit_id
-                || receipt.claim_id != claim.claim_id
-                || receipt.keypackage_ref.as_str() != claim.keypackage_ref.as_str()
-                || Some(&receipt.realm_id) != claim.intended_scope.as_realm_scope()
-            {
-                return Err(WireError::Protocol(
-                    "terminal receipt does not cover the requested claim".into(),
-                ));
-            }
-        }
-        Ok(())
-    }
-}
 
 /// Private registration by the target or lookup by an authorized committer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

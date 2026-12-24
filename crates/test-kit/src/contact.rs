@@ -143,7 +143,6 @@ pub struct ContactCeremonyFixture {
     pub terminal_acknowledgement: ContactCurrentProof,
     pub response_lineage: ContactLineage,
     pub round: ContactRoundEvidenceBundle,
-    pub outgoing_slot_absence: OutgoingSlotAbsenceTranscript,
 }
 
 impl ContactCeremonyFixture {
@@ -231,17 +230,6 @@ impl ContactCeremonyFixture {
             },
             at,
         )?;
-        let absence = OutgoingSlotAbsenceTranscript {
-            sorted_pair_member_ids: pair,
-            request_slot_owner: responder.peer().contact_actor_id(),
-            contact_round_id: round_id.clone(),
-            trust_domain_id: domain.clone(),
-            predecessor_event_ref: None,
-            revision: 1,
-            request_event_ref: request.event_id.clone(),
-            observed_at: at,
-            outgoing_request_state: OutgoingRequestState::Absent,
-        };
         let response_receipt = NormalResponseAcceptanceReceipt::sign_with(
             domain.clone(),
             None,
@@ -251,7 +239,6 @@ impl ContactCeremonyFixture {
             receipt.clone(),
             accepted.event_id.clone(),
             responder.producer()?,
-            absence.digest()?,
             at,
             responder.authority.service_id.clone(),
             |bytes| responder.authority.sign_contact(bytes, at),
@@ -444,7 +431,6 @@ impl ContactCeremonyFixture {
             contact_round: core.clone(),
             request_receipts: vec![receipt.clone()],
             normal_response_receipt: Some(response_receipt.clone()),
-            glare_concurrency_attestations: None,
         };
         Ok(Self {
             terminal_acknowledgement,
@@ -461,7 +447,6 @@ impl ContactCeremonyFixture {
                 contact_round: core,
                 request_receipts: vec![receipt.clone()],
                 normal_response_receipt: Some(response_receipt.clone()),
-                glare_concurrency_attestations: None,
                 current_proofs: vec![initial_request, initial_response.clone()],
             },
             request: PeerContactSubmitRequestBody::Request {
@@ -495,7 +480,6 @@ impl ContactCeremonyFixture {
                 contact_address: requester.address(),
             },
             response_lineage,
-            outgoing_slot_absence: absence,
         })
     }
 }

@@ -22,7 +22,6 @@ pub mod objects;
 pub mod principal_operations;
 pub mod session_grant_bodies;
 pub mod session_grants;
-pub mod sidecar_types;
 
 pub use events_payloads::{
     RealmOrganizationAuthorization, RealmOrganizationControlScope, RealmOrganizationIssuerRole,

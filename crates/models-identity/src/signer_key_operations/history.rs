@@ -14,7 +14,7 @@ impl ServiceHistoricalSigningKey {
             || self.authorization_ref.stream_ref.realm_id() != Some(realm)
         {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "Service installation references differ from its scope",
             ));
         }
@@ -35,7 +35,7 @@ impl ServiceHistoricalSigningKey {
         ) || self.effective_scope.realm_id() != Some(realm)
         {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "Service key requires an exact Service historical selector",
             ));
         }
@@ -65,7 +65,7 @@ impl CallServiceHistoricalSigningKey {
         match stream {
             StreamRef::Realm { realm_id } => self.validate_for_realm(realm_id),
             _ => Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "Call authority differs from its parent stream",
             )),
         }
@@ -79,7 +79,7 @@ impl CallServiceHistoricalSigningKey {
             .is_some_and(|value| value.stream_ref.realm_id() != Some(realm))
         {
             return Err(self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "Call media assignment belongs to another Realm",
             ));
         }
@@ -115,12 +115,6 @@ pub(super) enum QueryKeyWireRef<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub enum SignerKeyResolution {
-    CompensationStationResolved {
-        selector: SignerKeyQuerySelector,
-        key: CurrentDeviceSigningKey,
-        accepted_at: Timestamp,
-        compensation_basis_digest: arkret_wire::Hash,
-    },
     HistoricalRealmDeviceResolved {
         authorization_event_id: arkret_wire::EventId,
         authorized_device_generation: u64,
@@ -176,7 +170,7 @@ impl SignerKeyResolution {
         use arkret_wire::EndpointSubject;
         let mismatch = || {
             self_signer_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "signer result does not match the endpoint original for its slot",
             )
         };
@@ -256,7 +250,6 @@ impl SignerKeyResolution {
             | Self::HistoricalResolved { selector, .. }
             | Self::HistoricalServiceResolved { selector, .. }
             | Self::HistoricalCallServiceResolved { selector, .. }
-            | Self::CompensationStationResolved { selector, .. }
             | Self::Unavailable { selector } => selector,
         }
     }
@@ -269,7 +262,6 @@ impl SignerKeyResolution {
             | Self::CurrentDeviceResolved { .. }
             | Self::HistoricalServiceResolved { .. }
             | Self::HistoricalCallServiceResolved { .. }
-            | Self::CompensationStationResolved { .. }
             | Self::Unavailable { .. } => None,
         }
     }
@@ -287,8 +279,7 @@ impl SignerKeyResolution {
         match self {
             Self::HistoricalResolved { accepted_at, .. }
             | Self::HistoricalServiceResolved { accepted_at, .. }
-            | Self::HistoricalCallServiceResolved { accepted_at, .. }
-            | Self::CompensationStationResolved { accepted_at, .. } => Some(*accepted_at),
+            | Self::HistoricalCallServiceResolved { accepted_at, .. } => Some(*accepted_at),
             Self::HistoricalRealmDeviceResolved { .. }
             | Self::CurrentRealmDeviceResolved { .. }
             | Self::CurrentDeviceResolved { .. }
@@ -422,21 +413,6 @@ impl SignerKeyResolution {
             Self::HistoricalServiceResolved { selector, key, .. } => {
                 key.validate_for_selector(selector, stream.require_realm_id()?)
             }
-            Self::CompensationStationResolved { selector, key, .. } => {
-                if !matches!(
-                    selector,
-                    SignerKeyQuerySelector::HistoricalEvent {
-                        sender: HistoricalSignerKeyQuerySender::Service { .. }
-                    }
-                ) {
-                    return Err(self_signer_error(
-                        ErrorCode::StateMismatch,
-                        "compensation requires its historical Station selector",
-                    ));
-                }
-                stream.require_realm_id()?;
-                key.validate()
-            }
             Self::Unavailable { .. } => Ok(()),
         }
     }
@@ -483,8 +459,6 @@ pub(super) struct SignerKeyQueryResultWire {
     pub(super) key: WireField<QueryKeyWire>,
     #[serde(default)]
     pub(super) accepted_at: WireField<CanonicalAcceptedAt>,
-    #[serde(default)]
-    pub(super) compensation_basis_digest: WireField<arkret_wire::Hash>,
 }
 
 /// Distinguish an absent member from an explicit JSON `null`. Every optional
@@ -535,6 +509,4 @@ pub(super) struct SignerKeyQueryResultWireRef<'a> {
         serialize_with = "arkret_canonical::serde_helpers::serialize_optional_canonical_timestamp"
     )]
     pub(super) accepted_at: Option<Timestamp>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) compensation_basis_digest: Option<&'a arkret_wire::Hash>,
 }

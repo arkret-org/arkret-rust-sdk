@@ -319,6 +319,10 @@ impl MlsEnvelopeOperationExt for MlsWelcomeEnvelope {
         realm_id: RealmId,
     ) -> Result<LocalOperationDraft<Self::Spec>> {
         let endpoint = match &self.recipient {
+            arkret_models_crypto::MlsEndpointIdentity::RealmDevice {
+                realm_actor_id,
+                device_id,
+            } => format!("realm_device:{realm_actor_id}:{device_id}"),
             arkret_models_crypto::MlsEndpointIdentity::HumanDevice {
                 principal_id,
                 device_id,

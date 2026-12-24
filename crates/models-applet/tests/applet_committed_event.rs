@@ -211,12 +211,11 @@ fn realm_device_delivery_retains_the_exact_original_fact_and_acceptance_cut() {
 
     let mut pair = original_device_pair();
     let did = Did::new("did:webvh:zRealmActorFixture:realm.example").unwrap();
-    let principal = arkret_wire::project_did_to_core_id(&did).unwrap();
     let device = DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000007").unwrap();
     let method = DidUrl::new(format!("{did}#{device}")).unwrap();
     let key = ed25519_dalek::SigningKey::from_bytes(&[0x72; 32]);
     pair.event.actor_id = ActorId::realm(
-        RealmActorId::new(pair.event.require_realm_id().unwrap(), principal).unwrap(),
+        RealmActorId::from_creation(pair.event.require_realm_id().unwrap(), &pair.event.event_id),
     );
     pair.event.producer_proof = None;
     let mut authored = AuthoredEvent::finalize_with_digest_suite(

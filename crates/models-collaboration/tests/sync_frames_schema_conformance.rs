@@ -728,7 +728,7 @@ fn account_frame_field_order_matches_the_schema() {
         .filter(|key| {
             !matches!(
                 key.as_str(),
-                "reconnect_after_ms" | "sidecar_windows" | "sidecar_admissions"
+                "reconnect_after_ms" | "sidecar_windows"
             )
         })
         .collect::<Vec<_>>();

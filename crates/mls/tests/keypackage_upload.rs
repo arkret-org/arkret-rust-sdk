@@ -32,11 +32,12 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
             .clone(),
     )
     .unwrap();
-    let principal = DidCoreId::new("ak:did_core:webvh:zRealmActorFixture").unwrap();
+    let bot =
+        arkret_wire::BotId::new("ak:bot:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB").unwrap();
     let actor = ActorId::realm(
         arkret_wire::RealmActorId::new(
             receipt.effective_scope.require_realm_id().unwrap().clone(),
-            principal.clone(),
+            bot.clone(),
         )
         .unwrap(),
     );
@@ -49,7 +50,10 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
     )
     .unwrap();
     let saved = identity.export_private_state().unwrap();
-    let endpoint = MlsEndpointIdentity::human_device(principal, device.clone());
+    let endpoint = MlsEndpointIdentity::RealmDevice {
+        realm_actor_id: actor.as_realm_actor_id().unwrap().clone(),
+        device_id: device.clone(),
+    };
     let restored =
         ArkretMlsIdentity::restore_from_private_state(actor.clone(), endpoint.clone(), &saved)
             .unwrap();
@@ -62,7 +66,7 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
     assert!(
         matches!(leaf.credential, arkret_mls::AuthorLeafCredential::Basic { identity } if identity == mls_basic_credential_identity(&actor).unwrap())
     );
-    let method = DidUrl::new("did:webvh:zRealmActorFixture:applet.example#runtime").unwrap();
+    let method = DidUrl::new("did:webvh:zAppletServiceFixture:applet.example#runtime").unwrap();
     receipt.recipient = RecipientMlsDurableSigner::RealmDevice {
         recipient_actor_id: actor.clone(),
         recipient_device_id: device,
@@ -117,7 +121,7 @@ fn realm_device_restores_full_identity_and_signs_closed_durable_receipts() {
                 arkret_canonical::DigestSuite::Sha256,
                 [102; 32],
             )),
-            actor.signing_principal_id().unwrap().clone(),
+            bot,
         )
         .unwrap(),
     );
@@ -394,7 +398,7 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
         claim_id: claim_id.to_string(),
         keypackage_ref: record.keypackage_ref.to_string(),
         actor_id: record.actor_id.clone(),
-        principal_id,
+        principal_id: Some(principal_id),
         device_id: Some(device_id),
         agent_id: None,
         agent_verification_method: None,
@@ -417,7 +421,7 @@ fn claim_projection_preserves_full_actor_active_suite_and_claimed_state() {
     );
     let original = claim.clone();
     claim.actor_id = ActorId::account(AccountId::new(
-        claim.principal_id.clone(),
+        claim.principal_id.clone().unwrap(),
         DidCoreId::new("ak:did_core:web:other-station.example").unwrap(),
     ));
     assert!(arkret_mls::mls_key_package_record_from_claim(&claim).is_err());

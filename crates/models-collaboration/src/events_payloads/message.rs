@@ -34,16 +34,6 @@ pub use arkret_wire::MessageCreationContext;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MessageRevisePayloadWire {
-    #[serde(
-        default,
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    participant_authority_digest: Option<Hash>,
-    #[serde(
-        default,
-        with = "arkret_canonical::serde_helpers::optional_uint64_decimal"
-    )]
-    audience_revision: Option<u64>,
     message_id: MessageId,
     creation_context: MessageCreationContext,
     #[serde(default)]
@@ -85,21 +75,12 @@ impl<'de> Deserialize<'de> for MessageRevisePayload {
                 "message_revise_payload requires exactly one content carrier",
             ));
         }
-        if wire.audience_revision.is_some() != wire.participant_authority_digest.is_some()
-            || (wire.encrypted_content.is_some() && wire.audience_revision.is_some())
-        {
-            return Err(serde::de::Error::custom(
-                "invalid plaintext audience evidence",
-            ));
-        }
         if wire.metadata.is_some() && wire.encrypted_metadata.is_some() {
             return Err(serde::de::Error::custom(
                 "message_revise_payload cannot contain both metadata forms",
             ));
         }
         Ok(Self {
-            participant_authority_digest: wire.participant_authority_digest,
-            audience_revision: wire.audience_revision,
             message_id: wire.message_id,
             creation_context: wire.creation_context,
             track_name: wire.track_name,

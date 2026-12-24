@@ -6,74 +6,40 @@ use arkret_wire::{Result, SchemaId, ScopeRef, WireError};
 mod contracts;
 pub use contracts::*;
 
-impl RealmActorManagerChangePayload {
-    pub fn acceptance_transcript(
-        &self,
-        actor_id: arkret_wire::ActorId,
-        applet_id: arkret_wire::AppletId,
-    ) -> RealmActorManagerAcceptanceTranscript {
-        RealmActorManagerAcceptanceTranscript {
-            actor_id,
-            applet_id,
-            expected_manager_commit_id: self.expected_manager_commit_id.clone(),
-            expected_control_commit_id: self.expected_control_commit_id.clone(),
-            expected_device_generation_commit_id: self.expected_device_generation_commit_id.clone(),
-            expected_generation: self.expected_generation,
-            new_generation: self.new_generation,
-            new_service_id: self.new_service_id.clone(),
-            new_registration_ref: self.new_registration_ref.clone(),
-            management_authorization_ref: self.management_authorization_ref.clone(),
-            next_content_backup_recipient: self.next_content_backup_recipient.clone(),
-            content_backup_inventory_digest: self.content_backup_inventory_digest.clone(),
-            content_backup_handover_digest: self.content_backup_handover_digest.clone(),
-            next_resolution: self.next_resolution.clone(),
-            method_history_evidence: self.method_history_evidence.clone(),
+/// Creation has no predecessor. The required member must contain JSON null.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum NoBotPredecessor {}
+
+use arkret_wire::{ActorId, BotId, CurrentRevision, CurrentSelector, CurrentState, EventKind, StreamRef};
+use serde::{Serialize, Deserialize};
+
+fn check_keys(keys: &[RealmActorEndpointKey]) -> Result<()> {
+    let mut seen = std::collections::BTreeSet::new();
+    if keys.is_empty() {
+        return Err(WireError::Protocol("Bot requires an endpoint".into()));
+    }
+    for key in keys {
+        let sig = arkret_canonical::base64url_decode(&key.possession_signature)?;
+        if !seen.insert(&key.device_id)
+            || !key.device_public_key_did.starts_with("did:key:z6Mk")
+            || !key.hpke_key.starts_with("z6LS")
+            || key.hpke_key.len() != 48
+            || !key.hpke_key.bytes().all(|b| b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".contains(&b))
+            || sig.len() != 64
+            || arkret_canonical::base64url_encode(&sig) != key.possession_signature
+        {
+            return Err(WireError::Protocol("invalid Bot endpoint".into()));
         }
     }
+    Ok(())
 }
 
-impl RealmActorControlHttpMetadata {
-    pub const HEADER: &'static str = "Arkret-Realm-Actor-Control";
-
+impl RealmActorProfile {
     pub fn validate(&self) -> Result<()> {
-        self.actor_id.validate()?;
-        let actor = self
-            .actor_id
-            .as_realm_actor_id()
-            .ok_or_else(|| WireError::Protocol("control metadata requires a Realm actor".into()))?;
-        if self.control_ref.stream_ref.scope_ref()
-            != (ScopeRef::RealmControl {
-                realm_id: actor.realm_id.clone(),
-            })
-        {
-            return Err(WireError::Protocol(
-                "invalid Realm control reference".into(),
-            ));
+        if !(1..=128).contains(&self.display_name.chars().count()) {
+            return Err(WireError::Protocol("invalid Bot display name".into()));
         }
         Ok(())
-    }
-
-    pub fn to_header_value(&self) -> Result<String> {
-        self.validate()?;
-        Ok(arkret_canonical::base64url_encode(
-            arkret_canonical::canonical_json_bytes(self)?,
-        ))
-    }
-
-    pub fn from_header_value(value: &str) -> Result<Self> {
-        if value.len() > 8192 {
-            return Err(WireError::Protocol(
-                "Realm control metadata is too large".into(),
-            ));
-        }
-        let bytes = arkret_canonical::base64url_decode(value)?;
-        let metadata: Self = serde_json::from_slice(&bytes)?;
-        if metadata.to_header_value()? != value {
-            return Err(WireError::Protocol(
-                "Realm control metadata is not canonical".into(),
-            ));
-        }
-        Ok(metadata)
     }
 }
 
@@ -81,77 +47,90 @@ impl RealmActorCreatePayload {
     pub const SCHEMA: &'static str = SchemaId::REALM_ACTOR_CREATE_V1;
 
     pub fn validate(&self) -> Result<()> {
-        self.actor_id.validate()?;
-        let actor = self.actor_id.as_realm_actor_id().ok_or_else(|| {
-            WireError::Protocol("Realm actor creation requires a full Realm ActorId".into())
-        })?;
-        self.method_history_evidence.validate_shape()?;
-        self.recovery.content_backup_recipient.validate()?;
-        let boundary = self.method_history_evidence.boundary();
-        let signature = &self.control_signature;
-        if self.schema != Self::SCHEMA
-            || actor.principal_id == self.service_id
-            || self.creation_scope.realm_id() != Some(&actor.realm_id)
-            || !matches!(&self.creation_scope, ScopeRef::Realm { .. })
-            || !self.recovery.enabled
-            || arkret_wire::project_did_to_core_id(&self.initial_resolution.did)?
-                != actor.principal_id
-            || boundary.to_method_history_head != self.initial_resolution.method_history_head
-            || boundary.to_version_id != self.initial_resolution.version_id
-            || signature.verification_method != self.control_method_kid
-            || signature.created_at >= self.expires_at
-            || self.expires_at.duration_since(signature.created_at)
-                > jiff::SignedDuration::from_hours(24)
-        {
-            return Err(WireError::Protocol(
-                "Realm actor creation bindings are inconsistent".into(),
-            ));
+        if self.schema != Self::SCHEMA || self.creation_scope.realm_id().is_none() {
+            return Err(WireError::Protocol("invalid Bot creation".into()));
         }
-        Ok(())
-    }
-
-    pub fn creation_transcript(&self) -> RealmActorCreationTranscript {
-        RealmActorCreationTranscript {
-            schema: self.schema.clone(),
-            actor_id: self.actor_id.clone(),
-            applet_id: self.applet_id.clone(),
-            service_id: self.service_id.clone(),
-            actor_role: match self.actor_role {
-                RealmActorCreatePayloadActorRole::Bot => RealmActorCreationTranscriptActorRole::Bot,
-            },
-            request_id: self.request_id.clone(),
-            creation_scope: self.creation_scope.clone(),
-            registration_ref: self.registration_ref.clone(),
-            creation_authorization_ref: self.creation_authorization_ref.clone(),
-            initial_resolution: self.initial_resolution.clone(),
-            method_history_evidence: self.method_history_evidence.clone(),
-            control_method_kid: self.control_method_kid.clone(),
-            expires_at: self.expires_at,
-            recovery: RealmActorCreationTranscriptRecovery {
-                kind: RealmActorCreationTranscriptRecoveryKind::ManagerNative,
-                enabled: self.recovery.enabled,
-                content_backup_recipient: self.recovery.content_backup_recipient.clone(),
-            },
-        }
+        self.profile.validate()?;
+        check_keys(&self.active_endpoint_keys)
     }
 }
 
-/// Derive only the creation writers from the actual accepting Commit.
-/// Authentication, permission and uniqueness belong to the accepting transaction.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum RealmActorUpdatePayload {
+    Local {
+        expected_commit_id: arkret_wire::StreamCommitId,
+        bot_id: BotId,
+        #[serde(default, skip_serializing_if="Option::is_none", deserialize_with="arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+        profile: Option<RealmActorProfile>,
+        #[serde(default, skip_serializing_if="Option::is_none", deserialize_with="arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+        active_endpoint_keys: Option<Vec<RealmActorEndpointKey>>,
+    },
+    Transfer {
+        expected_commit_id: arkret_wire::StreamCommitId,
+        bot_id: BotId,
+        new_service_id: arkret_wire::DidCoreId,
+        new_registration_event_id: arkret_wire::EventId,
+        #[serde(with="arkret_canonical::serde_helpers::uint64_decimal")]
+        next_control_generation: u64,
+        active_endpoint_keys: Vec<RealmActorEndpointKey>,
+        management_authorization_grant_id: arkret_wire::GrantId,
+        new_service_acceptance_signature: arkret_wire::DetachedObjectSignature,
+    }
+}
+
+impl RealmActorUpdatePayload {
+    pub fn validate(&self) -> Result<()> {
+        match self {
+            Self::Local {profile,active_endpoint_keys,..} => {
+                if profile.is_none() && active_endpoint_keys.is_none() {
+                    return Err(WireError::Protocol("empty Bot update".into()));
+                }
+                if let Some(value) = profile {value.validate()?;}
+                if let Some(keys) = active_endpoint_keys {check_keys(keys)?;}
+                Ok(())
+            }
+            Self::Transfer {active_endpoint_keys,..} => check_keys(active_endpoint_keys),
+        }
+    }
+
+    pub fn acceptance_transcript(&self) -> Option<RealmActorManagerAcceptanceTranscript> {
+        let Self::Transfer {expected_commit_id, bot_id, new_service_id, new_registration_event_id, next_control_generation, active_endpoint_keys, ..} = self else {return None;};
+        Some(RealmActorManagerAcceptanceTranscript {
+            expected_commit_id: expected_commit_id.clone(),
+            bot_id: bot_id.to_string(),
+            new_service_id: new_service_id.clone(),
+            new_registration_ref: new_registration_event_id.clone(),
+            next_control_generation: *next_control_generation,
+            active_endpoint_keys: active_endpoint_keys.clone(),
+        })
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RealmActorStateValue {
+    pub applet_id: arkret_wire::AppletId,
+    pub service_id: arkret_wire::DidCoreId,
+    pub registration_ref: arkret_wire::EventId,
+    #[serde(with="arkret_canonical::serde_helpers::uint64_decimal")]
+    pub control_generation: u64,
+    pub owner_status: RealmActorStatusSetPayloadState,
+    pub governance_status: RealmActorStatusSetPayloadState,
+    pub active_endpoint_keys: Vec<RealmActorEndpointKey>,
+    pub profile: RealmActorProfile,
+}
+
 pub fn realm_actor_creation_current_rows(
     event: &arkret_wire::Event,
     commit: &arkret_wire::StreamCommit,
 ) -> Result<Vec<arkret_wire::CurrentState>> {
-    use arkret_wire::{
-        ActorId, CurrentRevision, CurrentSelector, CurrentState, EventKind, RealmActorStatusGate,
-        StreamRef,
-    };
     let invalid = || WireError::Protocol("Realm actor creation and accepting Commit differ".into());
     let candidate: RealmActorCreatePayload =
         serde_json::from_value(serde_json::to_value(&event.payload)?)?;
     candidate.validate()?;
-    let actor = &candidate.actor_id;
-    let owner = actor.as_realm_actor_id().ok_or_else(invalid)?;
+    let realm_id = candidate.creation_scope.realm_id().ok_or_else(invalid)?.clone();
+    let owner = arkret_wire::RealmActorId::from_creation(realm_id, &event.event_id);
     let stream = StreamRef::RealmControl {
         realm_id: owner.realm_id.clone(),
     };
@@ -171,137 +150,19 @@ pub fn realm_actor_creation_current_rows(
     {
         return Err(invalid());
     }
-    let accepted = arkret_wire::CommittedEventRef {
-        event_id: event.event_id.clone(),
-        commit_id: commit.commit_id.clone(),
-        stream_ref: stream,
-        stream_position: commit.stream_position,
+    let state = RealmActorStateValue {
+        applet_id: candidate.applet_id,
+        service_id: candidate.service_id,
+        registration_ref: candidate.registration_ref,
+        control_generation: 0,
+        owner_status: RealmActorStatusSetPayloadState::Active,
+        governance_status: RealmActorStatusSetPayloadState::Active,
+        active_endpoint_keys: candidate.active_endpoint_keys,
+        profile: candidate.profile,
     };
-    let resolution = arkret_models_identity::PrincipalResolutionProjection {
-        did: candidate.initial_resolution.did.clone(),
-        method_history_head: candidate.initial_resolution.method_history_head.clone(),
-        version_id: candidate.initial_resolution.version_id.clone(),
-        resolution_event_ref: event.event_id.to_string(),
-        updated_at: event.created_at,
-    };
-    let rows = vec![
-        (
-            CurrentSelector::RealmActorIdentity {
-                actor_id: actor.clone(),
-            },
-            serde_json::json!({"applet_id":candidate.applet_id,"actor_role":candidate.actor_role,"creation_service_id":candidate.service_id,"creation_ref":accepted}),
-        ),
-        (
-            CurrentSelector::RealmActorControl {
-                actor_id: actor.clone(),
-            },
-            serde_json::json!({"resolution":resolution,"control_method_kid":candidate.control_method_kid}),
-        ),
-        (
-            CurrentSelector::RealmActorManager {
-                actor_id: actor.clone(),
-            },
-            serde_json::json!({"service_id":candidate.service_id,"registration_ref":candidate.registration_ref,"binding_ref":accepted}),
-        ),
-        (
-            CurrentSelector::RealmActorStatus {
-                actor_id: actor.clone(),
-                gate: RealmActorStatusGate::Owner,
-            },
-            serde_json::json!("active"),
-        ),
-        (
-            CurrentSelector::RealmActorStatus {
-                actor_id: actor.clone(),
-                gate: RealmActorStatusGate::Governance,
-            },
-            serde_json::json!("active"),
-        ),
-        (
-            CurrentSelector::RealmActorDeviceGeneration {
-                actor_id: actor.clone(),
-            },
-            serde_json::json!({"current_device_generation":1}),
-        ),
-        (
-            CurrentSelector::RealmActorRecovery {
-                actor_id: actor.clone(),
-            },
-            serde_json::json!({"kind":"manager_native","enabled":candidate.recovery.enabled,"pending":null, "content_backup_recipient":candidate.recovery.content_backup_recipient,"content_backup_recipient_ref":accepted}),
-        ),
-    ];
-    Ok(rows
-        .into_iter()
-        .map(|(selector, value)| CurrentState::Value {
-            selector,
-            revision: CurrentRevision {
-                commit_id: commit.commit_id.clone(),
-                stream_position: commit.stream_position,
-            },
-            value,
-        })
-        .collect())
+    Ok(vec![CurrentState::Value {
+        selector: CurrentSelector::RealmActorState {actor_id: ActorId::realm(owner)},
+        revision: CurrentRevision {commit_id: commit.commit_id.clone(),stream_position:commit.stream_position},
+        value: serde_json::to_value(state)?,
+    }])
 }
-
-impl RealmActorDeviceAuthorizationValue {
-    /// Derive the exact current value from its original accepted authorization.
-    /// The accepting transaction supplies the Commit separately.
-    pub fn from_event(event: &arkret_wire::Event) -> Result<Self> {
-        use arkret_models_kernel::events_payloads::device_identity::{
-            DeviceAuthorizationScopes, DeviceAuthorizePayload,
-        };
-        let actor = event
-            .actor_id
-            .as_realm_actor_id()
-            .ok_or_else(|| WireError::Protocol("Realm Device requires complete owner".into()))?;
-        let payload: DeviceAuthorizePayload =
-            serde_json::from_value(serde_json::to_value(&event.payload)?)?;
-        payload.realm_device_possession_signature_input(&event.actor_id)?;
-        if event.kind != arkret_wire::EventKind::DeviceAuthorize
-            || event.executed_by.is_some()
-            || event.authorization_ref.is_some()
-            || event.applet_id != payload.applet_id
-            || event.scope_ref.realm_id() != Some(&actor.realm_id)
-            || event.scope_ref
-                != (ScopeRef::RealmControl {
-                    realm_id: actor.realm_id.clone(),
-                })
-        {
-            return Err(WireError::Protocol(
-                "Realm Device original envelope differs".into(),
-            ));
-        }
-        let Some(DeviceAuthorizationScopes::AppletManaged(scopes)) = payload.scopes else {
-            return Err(WireError::Protocol("Realm Device scopes absent".into()));
-        };
-        Ok(Self {
-            device_public_key_did: payload.device_public_key_did.clone(),
-            hpke_key: payload.hpke_key.to_string(),
-            algorithms: payload
-                .algorithms
-                .into_iter()
-                .map(|v| v.to_string())
-                .collect(),
-            device_key_algorithm: payload.device_key_algorithm.to_string(),
-            authorized_by: actor.principal_id.clone(),
-            authorization_binding_kind: payload.authorization_binding_kind,
-            authorized_device_generation: payload.authorized_device_generation,
-            not_before: payload.not_before,
-            expires_at: payload
-                .expires_at
-                .ok_or_else(|| WireError::Protocol("Realm Device finite expiry absent".into()))?,
-            scopes,
-            applet_id: payload
-                .applet_id
-                .ok_or_else(|| WireError::Protocol("Realm Device Applet absent".into()))?,
-            device_signature: payload.device_signature,
-            device_authorize_event_id: event.event_id.clone(),
-        })
-    }
-}
-
-arkret_wire::wire_enum_subset!(
-    managed_binding,
-    arkret_models_kernel::events_payloads::device_identity::DeviceAuthorizationBindingKind,
-    RealmManagedDelegation
-);

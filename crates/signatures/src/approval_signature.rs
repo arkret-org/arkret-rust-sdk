@@ -296,8 +296,7 @@ mod tests {
             domain: None,
             audience: None,
             proof_purpose: None,
-            signature: None,
-            jws: Some("producer-proof".to_owned()),
+            signature: Some("A".repeat(86)),
         });
         let method = DidUrl::new("did:web:manager.example#key-1").unwrap();
         let signer = Ed25519DetachedJwsSigner::from_seed([23; 32], method.as_str());
@@ -370,7 +369,7 @@ mod tests {
             .producer_proof
             .as_mut()
             .unwrap()
-            .jws
+            .signature
             .as_mut()
             .unwrap()
             .push('X');

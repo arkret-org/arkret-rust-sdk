@@ -37,7 +37,6 @@ impl PeerAuthorityForwardEventRequestBody {
                 .get("object")
                 .is_some_and(|object| object.get("founding_device_descriptor").is_none())
             && self.mls_group_state_material.is_none()
-            && self.content_backup_sources.is_none()
             && self.successor_device_evidence.is_none()
             && self.producer_agent_evidence.is_none()
             && producer
@@ -46,7 +45,6 @@ impl PeerAuthorityForwardEventRequestBody {
     pub fn new_agent(
         event_submission: EventAdmissionSubmission,
         mls_group_state_material: Option<MlsGroupStateMaterial>,
-        content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
         producer_agent_evidence: AgentProducerEvidence,
         service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
@@ -57,7 +55,6 @@ impl PeerAuthorityForwardEventRequestBody {
             session_anchor_at: None,
             event_submission,
             mls_group_state_material,
-            content_backup_sources,
             producer_device_evidence: None,
             producer_agent_evidence: Some(producer_agent_evidence),
             successor_device_evidence: None,
@@ -72,7 +69,6 @@ impl PeerAuthorityForwardEventRequestBody {
     pub fn new(
         event_submission: EventAdmissionSubmission,
         mls_group_state_material: Option<MlsGroupStateMaterial>,
-        content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
         producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
         service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
@@ -83,7 +79,6 @@ impl PeerAuthorityForwardEventRequestBody {
             session_anchor_at: None,
             event_submission,
             mls_group_state_material,
-            content_backup_sources,
             producer_device_evidence,
             producer_agent_evidence: None,
             successor_device_evidence: None,
@@ -105,7 +100,6 @@ impl PeerAuthorityForwardEventRequestBody {
             session_anchor_at: None,
             event_submission,
             mls_group_state_material: None,
-            content_backup_sources: None,
             producer_device_evidence: Some(producer_device_evidence),
             producer_agent_evidence: None,
             successor_device_evidence: Some(successor_device_evidence),
@@ -162,13 +156,7 @@ impl PeerAuthorityForwardEventRequestBody {
             }
             _ => {}
         }
-        crate::content_history::validate_backup_source_candidates(
-            &[&self.event_submission.event],
-            self.content_backup_sources.as_deref(),
-            &self.service_resolutions,
-        )?;
         validate_resolution_order(
-            self.content_backup_sources.as_deref().unwrap_or_default(),
             self.producer_device_evidence.as_ref(),
             &self.service_resolutions,
         )?;
@@ -255,12 +243,6 @@ pub struct PeerAuthorityForwardMlsRequestBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
     #[serde(
         default,
@@ -312,12 +294,6 @@ pub struct PeerAuthorityForwardMlsHttpBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     pub producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
     #[serde(
         default,
@@ -348,7 +324,6 @@ impl PeerAuthorityForwardMlsRequestBody {
             mls_submission: self.mls_submission.http_body(),
             mls_group_state_material: self.mls_group_state_material.clone(),
             mls_add_claim_sources: self.mls_add_claim_sources.clone(),
-            content_backup_sources: self.content_backup_sources.clone(),
             producer_device_evidence: self.producer_device_evidence.clone(),
             service_resolutions: self.service_resolutions.clone(),
             producer_agent_evidence: self.producer_agent_evidence.clone(),
@@ -368,7 +343,6 @@ impl PeerAuthorityForwardMlsHttpBody {
             mls_submission: self.mls_submission.into_submission(key)?,
             mls_group_state_material: self.mls_group_state_material,
             mls_add_claim_sources: self.mls_add_claim_sources,
-            content_backup_sources: self.content_backup_sources,
             producer_device_evidence: self.producer_device_evidence,
             service_resolutions: self.service_resolutions,
             producer_agent_evidence: self.producer_agent_evidence,
@@ -380,7 +354,6 @@ impl PeerAuthorityForwardMlsRequestBody {
     pub fn new_agent(
         mls_submission: crate::content_history::PeerMlsCommitSubmission,
         mls_group_state_material: MlsGroupStateMaterial,
-        content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
         producer_agent_evidence: AgentProducerEvidence,
         service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
@@ -392,7 +365,6 @@ impl PeerAuthorityForwardMlsRequestBody {
             mls_submission,
             mls_group_state_material,
             mls_add_claim_sources: None,
-            content_backup_sources,
             producer_device_evidence: None,
             producer_agent_evidence: Some(producer_agent_evidence),
         };
@@ -404,7 +376,6 @@ impl PeerAuthorityForwardMlsRequestBody {
     pub fn new(
         mls_submission: crate::content_history::PeerMlsCommitSubmission,
         mls_group_state_material: MlsGroupStateMaterial,
-        content_backup_sources: Option<Vec<crate::content_history::ContentBackupSource>>,
         producer_device_evidence: Option<ForwardAccountDeviceSignerEvidence>,
         service_resolutions: Vec<arkret_models_identity::AuthenticatedServiceResolution>,
     ) -> Result<Self> {
@@ -416,7 +387,6 @@ impl PeerAuthorityForwardMlsRequestBody {
             mls_submission,
             mls_group_state_material,
             mls_add_claim_sources: None,
-            content_backup_sources,
             producer_device_evidence,
             producer_agent_evidence: None,
         };
@@ -458,13 +428,7 @@ impl PeerAuthorityForwardMlsRequestBody {
                 }
             }
         }
-        crate::content_history::validate_backup_source_candidates(
-            &[&self.mls_submission.commit_event],
-            self.content_backup_sources.as_deref(),
-            &self.service_resolutions,
-        )?;
         validate_resolution_order(
-            self.content_backup_sources.as_deref().unwrap_or_default(),
             self.producer_device_evidence.as_ref(),
             &self.service_resolutions,
         )?;
@@ -555,9 +519,9 @@ impl OrdinaryRealmBootstrapAcceptanceOutcome {
 
     /// Check the original chain even when restored from an outbound terminal record.
     pub fn validate_commits(commits: &[StreamCommit]) -> Result<()> {
-        if !(7..=12).contains(&commits.len()) {
+        if !(4..=7).contains(&commits.len()) {
             return Err(WireError::Protocol(
-                "ordinary Realm bootstrap outcome requires 7..=12 StreamCommits".to_owned(),
+                "ordinary Realm bootstrap outcome requires 4..=7 StreamCommits".to_owned(),
             ));
         }
         let first = &commits[0];

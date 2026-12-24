@@ -288,9 +288,6 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
                     .iter()
                     .map(|slot| &slot.event_submission.event)
                     .collect(),
-                PeerRegisteredAtomicUnit::MembershipCompensation(value) => {
-                    vec![&value.committed_event.event_submission.event]
-                }
             },
         }
     }
@@ -312,9 +309,6 @@ impl PublicationRequest for PeerAuthoritySubmitRequestBody {
                     .iter()
                     .map(|slot| &slot.source_commit)
                     .collect(),
-                PeerRegisteredAtomicUnit::MembershipCompensation(value) => {
-                    vec![&value.committed_event.source_commit]
-                }
             },
         }
     }
@@ -339,16 +333,6 @@ request!(
             .recovery_unit
             .events
             .iter()
-            .map(|slot| &slot.event)
-            .collect(),
-        Self::SecurityRotation(value) => std::iter::once(&value.prepared_plan.revoke_unit.request)
-            .chain(
-                value
-                    .prepared_plan
-                    .backup_rotations
-                    .iter()
-                    .map(|rotation| &rotation.active_series_unit.request),
-            )
             .map(|slot| &slot.event)
             .collect(),
     },

@@ -72,13 +72,6 @@ pub struct SidecarEnsureHttpBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub audience_confirm_event: Option<Event>,
-    #[cfg_attr(feature="openapi",salvo(schema(value_type=serde_json::Value)))]
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
     pub permission_set_events: Option<Vec<Event>>,
     #[serde(
         default,
@@ -119,9 +112,8 @@ impl SidecarEnsureJournalEntry {
         b.create_event
             .iter()
             .chain(&b.main_strand_event)
-            .chain(&b.context_attach_event)
             .chain(b.mls_genesis_submission.iter().map(|s| &s.event))
-            .chain(&b.audience_confirm_event)
+            .chain(&b.context_attach_event)
             .chain(b.permission_set_events.iter().flatten())
             .collect()
     }
@@ -130,14 +122,15 @@ impl SidecarEnsureJournalEntry {
             &self.body.realm_id,
             &self.body.create_event,
             &self.body.main_strand_event,
+            &self.body.mls_genesis_submission,
         ) {
-            (Some(id), None, None) => Ok(id.clone()),
-            (None, Some(create), Some(main)) => {
+            (Some(id), None, None, None) => Ok(id.clone()),
+            (None, Some(create), Some(main), Some(_)) => {
                 validate_founding_unit(create, main)?;
                 Ok(RealmId::from_event_id(&create.event_id))
             }
             _ => Err(WireError::Protocol(
-                "Sidecar requires one existing Realm or both founding events".into(),
+                "Sidecar requires one existing Realm or three founding events".into(),
             )),
         }
     }
@@ -179,9 +172,7 @@ impl SidecarEnsureJournalEntry {
             || b.mls_genesis_submission
                 .as_ref()
                 .is_some_and(|s| s.event.kind != EventKind::MlsGenesis)
-            || b.audience_confirm_event
-                .as_ref()
-                .is_some_and(|e| e.kind != EventKind::SidecarAudienceConfirm)
+            || b.create_event.is_some() != b.mls_genesis_submission.is_some()
             || events.iter().enumerate().any(|(i, e)| {
                 e.actor_id != events[0].actor_id
                     || e.actor_id.as_account_id().is_none()

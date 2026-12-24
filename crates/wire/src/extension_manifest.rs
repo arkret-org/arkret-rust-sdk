@@ -196,7 +196,7 @@ pub trait ExtensionManifestProofVerifier {
         publisher_id: &DidCoreId,
         verification_method: &str,
         signing_bytes: &[u8],
-        detached_jws: &str,
+        signature: &str,
     ) -> Result<()>;
 }
 
@@ -372,7 +372,7 @@ impl ExtensionManifest {
         if let Some(audience) = &proof.audience {
             object.insert("audience".to_owned(), serde_json::to_value(audience)?);
         }
-        crate::canonical::canonical_json_bytes(&Value::Object(object)).map_err(Into::into)
+        crate::native_signing_bytes(ProofContextId::EXTENSION_MANIFEST_PROOF_V1, &Value::Object(object))
     }
 
     pub fn validate_structural(&self) -> Result<()> {
@@ -534,7 +534,7 @@ impl ExtensionManifest {
 // transcript and detached-JWS verifier, independent of Event signing.
 fn manifest_jws(proof: &ProducerEventProof) -> Result<String> {
     proof.validate_metadata()?;
-    crate::primitives::native_signature_carrier(proof.signature.as_deref(), proof.jws.as_deref())
+    crate::primitives::native_signature_carrier(proof.signature.as_deref())
 }
 
 fn require_content<'a>(

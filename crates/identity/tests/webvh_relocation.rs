@@ -168,7 +168,7 @@ fn predecessor_effective_portability_is_shared_and_survives_restart() {
         verify_did_webvh_v1_log(&target, &illegal_enable)
             .unwrap_err()
             .error_code(),
-        Some(arkret_wire::ErrorCode::DidMethodSuccessorInvalid)
+        Some(arkret_wire::ErrorCode::FailedPrecondition)
     );
     assert!(
         validate_webvh_history_at(&target, &illegal_enable, at("2026-06-02T00:00:01Z")).is_err()
@@ -237,7 +237,7 @@ fn predecessor_effective_portability_is_shared_and_survives_restart() {
         verify_did_webvh_v1_log(&disabled_target, &illegal_disabled)
             .unwrap_err()
             .error_code(),
-        Some(arkret_wire::ErrorCode::DidMethodSuccessorInvalid)
+        Some(arkret_wire::ErrorCode::FailedPrecondition)
     );
     assert!(
         validate_webvh_history_at(

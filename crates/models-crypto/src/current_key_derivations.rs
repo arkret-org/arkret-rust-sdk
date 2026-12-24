@@ -22,20 +22,10 @@ pub fn derive_key_backup_active_series_current_key(
     actor_id: &ActorId,
     backup_kind: BackupKind,
 ) -> Result<String> {
+    if actor_id.as_account_id().is_none() {
+        return Err(arkret_wire::WireError::Protocol("backup locator requires an Account".into()));
+    }
     derive(KEY_BACKUP_ACTIVE_SERIES_DOMAIN, &(actor_id, backup_kind))
-}
-
-/// The locator binds the Realm actor, its validated Realm scope, and the backup kind.
-pub fn derive_realm_actor_key_backup_active_series_current_key(
-    actor_id: &arkret_wire::RealmActorId,
-    effective_scope: &arkret_wire::ScopeRef,
-    backup_kind: BackupKind,
-) -> Result<String> {
-    crate::validate_realm_actor_backup_scope(actor_id, effective_scope)?;
-    derive(
-        "ak.current_key.realm_actor_key_backup_active_series.v1",
-        &(actor_id, effective_scope, backup_kind),
-    )
 }
 
 #[cfg(test)]

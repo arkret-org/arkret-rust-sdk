@@ -64,15 +64,15 @@ fn server_ingress_checks_selectors_before_parameters() {
     for (frame, code) in [
         (
             serde_json::json!({"kind":"open","channel_id":"events-1","parameters":null}),
-            arkret_wire::ErrorCode::OperationSelectorRequired,
+            arkret_wire::ErrorCode::InvalidRequest,
         ),
         (
             serde_json::json!({"kind":"open","channel_id":"events-1","operation_id":"ak.self.committed_event.stream.unregistered.v1","parameters":null}),
-            arkret_wire::ErrorCode::UnsupportedOperationVersion,
+            arkret_wire::ErrorCode::Unsupported,
         ),
         (
             serde_json::json!({"kind":"open","channel_id":"events-1","operation_id":"ak.self.signal.command.send.v1","parameters":{"invalid":true}}),
-            arkret_wire::ErrorCode::UnsupportedOperationVersion,
+            arkret_wire::ErrorCode::Unsupported,
         ),
     ] {
         let WebSocketClientIngress::SelectorRefused { channel_id, error } = ingress

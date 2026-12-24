@@ -1,6 +1,6 @@
 use arkret_models_crypto::{
     RecoveryReceipt, RecoveryTransactionCreateRequestBody, SecurityTransaction,
-    SecurityTransactionContinueRequestBody,
+
 };
 use serde_json::{Value, json};
 
@@ -64,8 +64,6 @@ fn swapped_slots_or_old_outer_receipt_members_are_rejected() {
 fn recovery_has_no_continue_path() {
     let transaction: SecurityTransaction =
         serde_json::from_value(kat()["expected_outcome"].clone()).unwrap();
-    let old = json!({"request_digest":format!("sha256:{}","a".repeat(64)),"prepared_plan_digest":format!("sha256:{}","b".repeat(64)),"expected_accepted_step_count":0});
-    assert!(serde_json::from_value::<SecurityTransactionContinueRequestBody>(old).is_err());
     assert!(matches!(transaction, SecurityTransaction::Recovery(_)));
 }
 

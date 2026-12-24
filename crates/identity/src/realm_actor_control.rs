@@ -1,27 +1,11 @@
-//! Verify independent Realm actor native identity and control possession.
+//! Service-endorsed Bot endpoint possession and successor acceptance.
 use arkret_canonical::Timestamp;
-use arkret_models_applet::RealmActorCreatePayload;
-use arkret_wire::{DetachedSignatureContext, ErrorCode};
-
+use arkret_models_applet::{RealmActorCreatePayload, RealmActorUpdatePayload};
+use arkret_wire::{DetachedSignatureContext, ScopeRef, EventKind};
 use crate::{DidVerificationRelationship, Result};
-fn rejected(code: ErrorCode, message: &str) -> crate::IdentityError {
-    arkret_wire::WireError::Protocol(format!("{}: {message}", code.as_str())).into()
-}
-pub fn verify_realm_actor_initial_resolution(
-    payload: &RealmActorCreatePayload,
-    accepted_at: Timestamp,
-) -> Result<crate::W3cDidDocument> {
-    if !in_creation_window(
-        payload.control_signature.created_at,
-        accepted_at,
-        payload.expires_at,
-    ) {
-        return Err(rejected(
-            ErrorCode::SignatureInvalid,
-            "Realm actor creation proof has expired",
-        ));
-    }
-    verify_realm_actor_creation_identity(payload, accepted_at)
+
+fn invalid(message: &str) -> crate::IdentityError {
+    crate::IdentityError::Protocol(message.into())
 }
 
 fn in_creation_window(issued: Timestamp, accepted: Timestamp, expires: Timestamp) -> bool {
@@ -30,483 +14,91 @@ fn in_creation_window(issued: Timestamp, accepted: Timestamp, expires: Timestamp
         && expires.as_millisecond() - issued.as_millisecond() <= 86_400_000
 }
 
-/// Verify a historical original at its accepted cut. Every first admission
-/// must use [verify_realm_actor_initial_resolution], including offline approvals.
-pub fn verify_realm_actor_creation_identity(
-    payload: &RealmActorCreatePayload,
-    accepted_at: Timestamp,
-) -> Result<crate::W3cDidDocument> {
+
+/// Strip the signatures which would otherwise make the possession input cyclic.
+pub fn realm_actor_endpoint_possession_input(
+    scope: &ScopeRef,
+    kind: EventKind,
+    device: &arkret_wire::DeviceId,
+    payload: &serde_json::Value,
+) -> Result<Vec<u8>> {
+    if !matches!(scope, ScopeRef::RealmControl {..}) || !matches!(kind, EventKind::RealmActorCreate | EventKind::RealmActorUpdate) {
+        return Err(invalid("endpoint proof requires a Bot creation or update"));
+    }
+    let mut body = payload.clone();
+    let fields = body.as_object_mut().ok_or_else(|| invalid("invalid endpoint payload"))?;
+    fields.remove("new_service_acceptance_signature");
+    let endpoints = fields.get_mut("active_endpoint_keys").and_then(|keys|keys.as_array_mut()).ok_or_else(||invalid("missing endpoints"))?;
+    for key in endpoints {
+        key.as_object_mut().ok_or_else(||invalid("invalid endpoint"))?.remove("possession_signature");
+    }
+    let mut bytes = b"ak.realm_actor_endpoint_possession.v1\n".to_vec();
+    bytes.extend(arkret_canonical::canonical_json_bytes(&serde_json::json!({
+        "scope_ref":scope,"kind":kind,"device_id":device,"payload":body
+    }))?);
+    Ok(bytes)
+}
+
+fn verify_keys(scope: &ScopeRef, kind: EventKind, keys: &[arkret_models_applet::RealmActorEndpointKey], payload: serde_json::Value) -> Result<()> {
+    let mut signing = std::collections::BTreeSet::new();
+    let mut hpke = std::collections::BTreeSet::new();
+    for endpoint in keys {
+        let key = arkret_signatures::proof::PublicKeyMaterial::Ed25519Multibase {
+            value: endpoint.device_public_key_did.strip_prefix("did:key:").ok_or_else(||invalid("invalid endpoint key"))?.into(),
+        };
+        let input = realm_actor_endpoint_possession_input(scope, kind.clone(), &endpoint.device_id, &payload)?;
+        if !signing.insert(&endpoint.device_public_key_did)
+            || !hpke.insert(&endpoint.hpke_key)
+            || !arkret_signatures::verify_detached_ed25519_signature(&key, &input, &endpoint.possession_signature) {
+            return Err(invalid("duplicate key or invalid endpoint possession"));
+        }
+    }
+    Ok(())
+}
+
+pub fn verify_realm_actor_creation_identity(payload:&RealmActorCreatePayload, issued:Timestamp, accepted:Timestamp)->Result<()> {
     payload.validate()?;
-    let did = &payload.initial_resolution.did;
-    let (receipt, entries, witnesses) = payload.method_history_evidence.webvh_material();
-    crate::verify_realm_actor_native_history(
-        &payload.actor_id,
-        &payload.initial_resolution,
-        entries,
-        &payload.control_method_kid,
-        accepted_at,
-    )?;
-    let verified = crate::verify_did_webvh_v1_chain_and_witness_records(did, entries, witnesses)
-        .map_err(|error| {
-            rejected(
-                ErrorCode::SignatureInvalid,
-                &format!("managed Principal native history does not verify: {error}",),
-            )
-        })?;
-    let terminal = verified.log.raw_entries.last().ok_or_else(|| {
-        rejected(
-            ErrorCode::SignatureInvalid,
-            "managed Principal native history has no terminal entry",
-        )
-    })?;
-    if verified.log.head_version_id != payload.initial_resolution.version_id
-        || arkret_canonical::canonical_sha256(terminal)?
-            != payload.initial_resolution.method_history_head
-    {
-        return Err(rejected(
-            ErrorCode::SignatureInvalid,
-            "managed Principal native terminal differs from its original resolution",
-        ));
+    if !in_creation_window(issued,accepted,payload.expires_at) {
+        return Err(invalid("creation outside acceptance window"));
     }
-    let effective = arkret_signatures::webvh::validate_webvh_history_at(did, entries, accepted_at)
-        .map_err(|error| {
-            rejected(
-                ErrorCode::SignatureInvalid,
-                &format!("managed Principal original effective history does not verify: {error}",),
-            )
-        })?;
-    // Managed Principals carry an independent operational controller. Human
-    // identity-anchor document restrictions do not apply, but no history root
-    // may appear in any of their operational DID documents.
-    let roots = entries
-        .iter()
-        .filter_map(|entry| {
-            entry
-                .pointer("/parameters/updateKeys")
-                .and_then(serde_json::Value::as_array)
-        })
-        .flatten()
-        .filter_map(serde_json::Value::as_str)
-        .collect::<Vec<_>>();
-    for entry in entries {
-        let state = entry.get("state").ok_or_else(|| {
-            rejected(
-                ErrorCode::SignatureInvalid,
-                "managed Principal history omits its document",
-            )
-        })?;
-        let document: crate::W3cDidDocument = serde_json::from_value(state.clone())?;
-        document.validate()?;
-        let encoded = serde_json::to_string(state)?;
-        if roots.iter().any(|root| encoded.contains(root)) {
-            return Err(rejected(
-                ErrorCode::SignatureInvalid,
-                "managed Principal operational document exposes a history root",
-            ));
-        }
-    }
-    if effective.version_id != payload.initial_resolution.version_id {
-        return Err(rejected(
-            ErrorCode::SignatureInvalid,
-            "managed Principal initial resolution was not effective at its original acceptance",
-        ));
-    }
-    let document: crate::W3cDidDocument = serde_json::from_value(verified.log.head_state)?;
-    if arkret_models_identity::normalized_did_document_digest(&document)? != receipt.document_digest
-    {
-        return Err(rejected(
-            ErrorCode::SignatureInvalid,
-            "managed Principal method receipt names a different original document",
-        ));
-    }
-    let first = verified.log.entries.first().ok_or_else(|| {
-        rejected(
-            ErrorCode::SignatureInvalid,
-            "managed Principal native history has no inception",
-        )
-    })?;
-    let complete = arkret_models_identity::ResolutionMethodEvidenceBoundary {
-        from_method_history_head: arkret_canonical::canonical_sha256(&entries[0])?,
-        from_version_id: first.version_id.clone(),
-        to_method_history_head: payload.initial_resolution.method_history_head.clone(),
-        to_version_id: payload.initial_resolution.version_id.clone(),
-    };
-    crate::service_resolution_evidence::verify_webvh_history(
-        did,
-        &document,
-        &complete,
-        receipt,
-        entries,
-        witnesses,
-        (
-            &payload.initial_resolution.method_history_head,
-            &payload.initial_resolution.version_id,
-        ),
-    )
-    .map_err(|error| {
-        rejected(
-            ErrorCode::SignatureInvalid,
-            &format!("managed Principal original method receipt does not verify: {error}",),
-        )
-    })?;
-    if verified.log.active_update_keys.len() != 1
-        || entries
-            .iter()
-            .rev()
-            .find_map(|entry| {
-                entry
-                    .pointer("/parameters/nextKeyHashes")
-                    .and_then(serde_json::Value::as_array)
-            })
-            .is_none_or(|keys| keys.len() != 1)
-    {
-        return Err(rejected(
-            ErrorCode::SignatureInvalid,
-            "Realm actor requires one active and one committed next native update key",
-        ));
-    }
-    crate::validate_verification_method_relationship(
-        &document,
-        &payload.control_method_kid,
-        &document.id,
-        DidVerificationRelationship::AssertionMethod,
-    )
-    .map_err(|error| rejected(ErrorCode::SignatureInvalid, &error.to_string()))?;
-    let key = crate::public_key_material_from_document(&document, &payload.control_method_kid)
-        .map_err(|error| rejected(ErrorCode::SignatureInvalid, &error.to_string()))?;
-    let control_bytes = key
-        .ed25519_bytes()
-        .map_err(|error| rejected(ErrorCode::SignatureInvalid, &error.to_string()))?;
-    let control_multibase = arkret_canonical::ed25519_pubkey_to_did_key_multibase(&control_bytes);
-    let commitment = arkret_signatures::webvh::webvh_next_key_hash_value(&control_multibase);
-    if roots.iter().any(|root| *root == control_multibase)
-        || entries
-            .iter()
-            .filter_map(|entry| {
-                entry
-                    .pointer("/parameters/nextKeyHashes")
-                    .and_then(serde_json::Value::as_array)
-            })
-            .flatten()
-            .any(|value| value.as_str() == Some(commitment.as_str()))
-    {
-        return Err(rejected(
-            ErrorCode::SignatureInvalid,
-            "Realm actor control key must be distinct from native update keys and commitments",
-        ));
-    }
-    arkret_signatures::detached_object::verify_detached_object_signature(
-        &payload.control_signature,
-        &payload.creation_transcript(),
-        DetachedSignatureContext::RealmActorCreation,
-        &key,
-    )
-    .map_err(|error| rejected(ErrorCode::SignatureInvalid, &error.to_string()))?;
-    if !arkret_wire::ProtocolTimeToleranceScenario::ActorControl
-        .accepts_at(payload.control_signature.created_at, accepted_at)
-    {
-        return Err(rejected(
-            ErrorCode::SignatureInvalid,
-            "Realm actor creation proof is outside its validity interval",
-        ));
-    }
-    crate::validate_realm_actor_content_backup_recipient_for_actor(
-        &payload.actor_id,
-        &payload.recovery.content_backup_recipient,
-        &document,
-    )?;
-    Ok(document)
+    let realm_id = payload.creation_scope.realm_id().ok_or_else(||invalid("missing Realm"))?.clone();
+    verify_keys(&ScopeRef::RealmControl {realm_id}, EventKind::RealmActorCreate, &payload.active_endpoint_keys, serde_json::to_value(payload)?)
 }
 
-/// Verify normal control rotation without granting Realm authority. The caller
-/// still checks the old-method Event signature, current CAS and live native head.
-pub fn verify_realm_actor_control_successor(
-    actor: &arkret_wire::ActorId,
-    current: &arkret_models_identity::PrincipalResolutionProjection,
-    current_method: &arkret_wire::DidUrl,
-    payload: &arkret_models_applet::RealmActorControlUpdatePayload,
-    accepted_at: Timestamp,
-) -> Result<crate::W3cDidDocument> {
-    let invalid = |message: &str| rejected(ErrorCode::SignatureInvalid, message);
-    payload.method_history_evidence.validate_shape()?;
-    let (receipt, entries, witnesses) = payload.method_history_evidence.webvh_material();
-    let document = crate::verify_realm_actor_native_history(
-        actor,
-        &payload.next_resolution,
-        entries,
-        &payload.next_control_method_kid,
-        accepted_at,
-    )?;
-    let anchor = entries
-        .iter()
-        .find(|entry| {
-            entry.get("versionId").and_then(serde_json::Value::as_str)
-                == Some(current.version_id.as_str())
-        })
-        .ok_or_else(|| invalid("control successor omits the accepted native anchor"))?;
-    if Some(&arkret_wire::project_did_to_core_id(&current.did)?) != actor.signing_principal_id()
-        || arkret_canonical::canonical_sha256(anchor)? != current.method_history_head
-        || payload.next_method_signature.verification_method != payload.next_control_method_kid
-        || !arkret_wire::ProtocolTimeToleranceScenario::ActorNextMethod
-            .accepts_at(payload.next_method_signature.created_at, accepted_at)
-    {
-        return Err(invalid(
-            "control successor anchor or possession signature differs",
-        ));
-    }
-    let previous: crate::W3cDidDocument = serde_json::from_value(anchor["state"].clone())?;
-    if previous.id != current.did {
-        return Err(invalid("accepted native anchor DID differs"));
-    }
-    let old_key = crate::public_key_material_from_document(&previous, current_method)
-        .map_err(|error| invalid(&error.to_string()))?;
-    crate::validate_verification_method_relationship(
-        &document,
-        current_method,
-        &document.id,
-        DidVerificationRelationship::AssertionMethod,
-    )
-    .map_err(|error| invalid(&error.to_string()))?;
-    let retained_key = crate::public_key_material_from_document(&document, current_method)
-        .map_err(|error| invalid(&error.to_string()))?;
-    if old_key
-        .ed25519_bytes()
-        .map_err(|error| invalid(&error.to_string()))?
-        != retained_key
-            .ed25519_bytes()
-            .map_err(|error| invalid(&error.to_string()))?
-    {
-        return Err(invalid(
-            "normal rotation must retain the old valid control method until acceptance",
-        ));
-    }
-    crate::service_resolution_evidence::verify_webvh_history(
-        &payload.next_resolution.did,
-        &document,
-        payload.method_history_evidence.boundary(),
-        receipt,
-        entries,
-        witnesses,
-        (
-            &payload.next_resolution.method_history_head,
-            &payload.next_resolution.version_id,
-        ),
-    )?;
-    let transcript = arkret_models_applet::RealmActorControlAcceptanceTranscript {
-        actor_id: actor.clone(),
-        expected_commit_id: payload.expected_commit_id.clone(),
-        next_resolution: payload.next_resolution.clone(),
-        method_history_evidence: payload.method_history_evidence.clone(),
-        next_control_method_kid: payload.next_control_method_kid.clone(),
+pub fn verify_realm_actor_update_keys(scope:&ScopeRef, payload:&RealmActorUpdatePayload)->Result<()> {
+    payload.validate()?;
+    let keys = match payload {
+        RealmActorUpdatePayload::Local {active_endpoint_keys: None,..} => return Ok(()),
+        RealmActorUpdatePayload::Local {active_endpoint_keys: Some(keys),..}
+        | RealmActorUpdatePayload::Transfer {active_endpoint_keys: keys,..} => keys,
     };
-    let next_key =
-        crate::public_key_material_from_document(&document, &payload.next_control_method_kid)
-            .map_err(|error| invalid(&error.to_string()))?;
-    arkret_signatures::detached_object::verify_detached_object_signature(
-        &payload.next_method_signature,
-        &transcript,
-        DetachedSignatureContext::RealmActorControlAcceptance,
-        &next_key,
-    )
-    .map_err(|error| invalid(&error.to_string()))?;
-    Ok(document)
+    verify_keys(scope,EventKind::RealmActorUpdate,keys,serde_json::to_value(payload)?)
 }
 
-/// Verify the native-key handover and the receiving Service's acceptance.
-/// Locked manager/control revisions, registration and governance permission
-/// remain obligations of the accepting Realm transaction.
-#[allow(clippy::too_many_arguments)]
+/// The caller must independently verify installation, grant and the registration at admission.
 pub fn verify_realm_actor_manager_successor(
-    actor: &arkret_wire::ActorId,
-    applet: &arkret_wire::AppletId,
-    binding_control: &arkret_models_applet::RealmActorControlValue,
-    current_control: &arkret_models_applet::RealmActorControlValue,
-    previous_control_method: &arkret_wire::DidUrl,
-    payload: &arkret_models_applet::RealmActorManagerChangePayload,
-    service_document: &crate::W3cDidDocument,
-    accepted_at: Timestamp,
-) -> Result<crate::W3cDidDocument> {
-    let invalid = |message: &str| rejected(ErrorCode::SignatureInvalid, message);
-    payload.method_history_evidence.validate_shape()?;
-    let (receipt, entries, witnesses) = payload.method_history_evidence.webvh_material();
-    let current = &current_control.resolution;
-    let document = crate::verify_realm_actor_native_history(
-        actor,
-        &payload.next_resolution,
-        entries,
-        &current_control.control_method_kid,
-        accepted_at,
-    )?;
-    let anchor_index = entries
-        .iter()
-        .position(|entry| entry["versionId"].as_str() == Some(current.version_id.as_str()))
-        .ok_or_else(|| invalid("manager handover omits the accepted control anchor"))?;
-    let anchor = &entries[anchor_index];
-    let binding_anchor = entries
-        .iter()
-        .take(anchor_index)
-        .find(|entry| {
-            entry["versionId"].as_str() == Some(binding_control.resolution.version_id.as_str())
-        })
-        .ok_or_else(|| invalid("new control must follow the previous manager binding"))?;
-    let boundary = payload.method_history_evidence.boundary();
-    if current.did != payload.next_resolution.did
-        || current.did != binding_control.resolution.did
-        || arkret_canonical::canonical_sha256(anchor)? != current.method_history_head
-        || arkret_canonical::canonical_sha256(binding_anchor)?
-            != binding_control.resolution.method_history_head
-        || entries.len() < anchor_index + 3
-        || payload.expected_generation == 0
-        || payload.expected_generation.checked_add(1) != Some(payload.new_generation)
-        || !arkret_wire::ProtocolTimeToleranceScenario::ActorNewService
-            .accepts_at(payload.new_service_signature.created_at, accepted_at)
-        || arkret_wire::project_did_to_core_id(&service_document.id)? != payload.new_service_id
-        || Some(&payload.new_service_id) == actor.signing_principal_id()
-    {
-        return Err(invalid(
-            "manager handover anchor, generations or Service differ",
-        ));
+    actor:&arkret_wire::RealmActorId,
+    current:&arkret_models_applet::RealmActorStateValue,
+    current_commit:&arkret_wire::StreamCommitId,
+    payload:&RealmActorUpdatePayload,
+    service_document:&crate::W3cDidDocument,
+) ->Result<()> {
+    use arkret_models_applet::RealmActorStatusSetPayloadState as Status;
+    let RealmActorUpdatePayload::Transfer {bot_id, expected_commit_id, new_service_id, next_control_generation, new_service_acceptance_signature:signature,..} = payload else {return Err(invalid("missing service change"));};
+    if bot_id != &actor.bot_id || expected_commit_id != current_commit
+        || current.owner_status != Status::Paused || current.governance_status == Status::Retired
+        || new_service_id == &current.service_id
+        || current.control_generation.checked_add(1) != Some(*next_control_generation)
+        || arkret_wire::project_did_to_core_id(&service_document.id).ok().as_ref() != Some(new_service_id) {
+        return Err(invalid("service transfer does not match the current Bot state"));
     }
-    let binding_document: crate::W3cDidDocument =
-        serde_json::from_value(binding_anchor["state"].clone())?;
-    let current_document: crate::W3cDidDocument = serde_json::from_value(anchor["state"].clone())?;
-    let key_bytes = |doc: &crate::W3cDidDocument, method: &arkret_wire::DidUrl| {
-        crate::public_key_material_from_document(doc, method)
-            .map_err(|error| invalid(&error.to_string()))
-            .and_then(|key| key.ed25519_bytes().map_err(crate::IdentityError::from))
-    };
-    let former_key = key_bytes(&binding_document, &binding_control.control_method_kid)?;
-    let current_key = key_bytes(&current_document, &current_control.control_method_kid)?;
-    let previous_key = key_bytes(&current_document, previous_control_method)?;
-    if former_key == current_key
-        || previous_key == current_key
-        || key_bytes(&document, &current_control.control_method_kid)? != current_key
-    {
-        return Err(invalid(
-            "manager handover must retain the independently accepted new control key",
-        ));
-    }
-    for method in document.verification_methods.keys() {
-        let method = arkret_wire::DidUrl::new(method.clone()).map_err(invalid)?;
-        if key_bytes(&document, &method).is_ok_and(|key| key == former_key || key == previous_key) {
-            return Err(invalid("manager handover retains a former control key"));
-        }
-    }
-    // The prefix commitment is consumed by a transition signed with the old
-    // holder's precommitted key; a subsequent transition consumes the receiving
-    // holder's newly committed key. Merely changing the document is insufficient.
-    let log = crate::verify_did_webvh_v1_chain(&payload.next_resolution.did, entries)?;
-    let mut active = Vec::<String>::new();
-    let mut next = Vec::<String>::new();
-    let mut prefix_keys = std::collections::BTreeSet::new();
-    let mut prefix_commitments = std::collections::BTreeSet::new();
-    let mut rotations = 0;
-    for (index, entry) in log.entries.iter().enumerate() {
-        let previous = active.clone();
-        if let Some(value) = entry.parameters.get("updateKeys") {
-            active = serde_json::from_value(value.clone())?;
-        }
-        if let Some(value) = entry.parameters.get("nextKeyHashes") {
-            next = serde_json::from_value(value.clone())?;
-        }
-        if index <= anchor_index {
-            prefix_keys.extend(active.iter().cloned());
-            prefix_commitments.extend(next.iter().cloned());
-        } else if active != previous {
-            rotations += 1;
-        }
-    }
-    if rotations < 2
-        || active.iter().any(|key| {
-            prefix_keys.contains(key)
-                || prefix_commitments
-                    .contains(&arkret_signatures::webvh::webvh_next_key_hash_value(key))
-        })
-        || next
-            .iter()
-            .any(|commitment| prefix_commitments.contains(commitment))
-    {
-        return Err(invalid(
-            "manager handover has not transferred active and next native update authority",
-        ));
-    }
-    crate::service_resolution_evidence::verify_webvh_history(
-        &payload.next_resolution.did,
-        &document,
-        boundary,
-        receipt,
-        entries,
-        witnesses,
-        (
-            &payload.next_resolution.method_history_head,
-            &payload.next_resolution.version_id,
-        ),
-    )?;
-    crate::validate_verification_method_relationship(
-        service_document,
-        &payload.new_service_signature.verification_method,
-        &service_document.id,
-        DidVerificationRelationship::AssertionMethod,
-    )
-    .map_err(|error| invalid(&error.to_string()))?;
-    let key = crate::public_key_material_from_document(
-        service_document,
-        &payload.new_service_signature.verification_method,
-    )
-    .map_err(|error| invalid(&error.to_string()))?;
-    arkret_signatures::detached_object::verify_detached_object_signature(
-        &payload.new_service_signature,
-        &payload.acceptance_transcript(actor.clone(), applet.clone()),
-        DetachedSignatureContext::RealmActorManagerAcceptance,
-        &key,
-    )
-    .map_err(|error| invalid(&error.to_string()))?;
-    crate::validate_realm_actor_content_backup_recipient_for_actor(
-        actor,
-        &payload.next_content_backup_recipient,
-        &document,
-    )?;
-    Ok(document)
-}
-
-/// Bind a public archive recipient to an independently authenticated original DID document.
-/// This checks no current manager, authorization, inventory or private-key custody.
-pub fn validate_realm_actor_content_backup_recipient(
-    document: &crate::W3cDidDocument,
-    recipient: &arkret_models_crypto::RealmActorContentBackupRecipient,
-) -> Result<()> {
-    crate::realm_actor_content_backup::validate_recipient_document(recipient, document)
-}
-
-/// Read only the named X25519 agreement from an independently authenticated original.
-pub fn realm_actor_content_backup_recipient_from_document(
-    document: &crate::W3cDidDocument,
-    key_agreement_ref: &arkret_wire::DidUrl,
-) -> Result<arkret_models_crypto::RealmActorContentBackupRecipient> {
-    let encoded = document
-        .verification_methods
-        .get(key_agreement_ref.as_str())
-        .ok_or_else(|| {
-            rejected(
-                ErrorCode::SignatureInvalid,
-                "archive agreement method is absent",
-            )
-        })?;
-    let bytes = arkret_canonical::decode_multibase_base58btc(encoded)
-        .map_err(|error| rejected(ErrorCode::SignatureInvalid, &error.to_string()))?;
-    if bytes.len() != 34 || bytes[..2] != [0xec, 0x01] {
-        return Err(rejected(
-            ErrorCode::SignatureInvalid,
-            "archive agreement must be canonical X25519 Multikey",
-        ));
-    }
-    let recipient = arkret_models_crypto::RealmActorContentBackupRecipient {
-        key_agreement_ref: key_agreement_ref.clone(),
-        hpke_suite: arkret_models_crypto::ContentBackupRecipientHpkeSuite::AkHpkeX25519AeadChacha20poly1305V1,
-        public_key_base64url: arkret_canonical::base64url_encode(&bytes[2..]),
-    };
-    validate_realm_actor_content_backup_recipient(document, &recipient)?;
-    Ok(recipient)
+    verify_realm_actor_update_keys(&ScopeRef::RealmControl {realm_id:actor.realm_id.clone()},payload)?;
+    crate::validate_verification_method_relationship(service_document,&signature.verification_method,&service_document.id,DidVerificationRelationship::AssertionMethod)
+        .map_err(|error|invalid(&error.to_string()))?;
+    let key = crate::public_key_material_from_document(service_document,&signature.verification_method).map_err(|error|invalid(&error.to_string()))?;
+    arkret_signatures::detached_object::verify_detached_object_signature(signature,&payload.acceptance_transcript().ok_or_else(||invalid("missing transcript"))?,DetachedSignatureContext::RealmActorManagerAcceptance,&key)
+        .map_err(|error|invalid(&error.to_string()))?;
+    Ok(())
 }
 
 #[test]

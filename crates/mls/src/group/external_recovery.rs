@@ -337,7 +337,8 @@ fn validate_replacement_identity(
     identity.profile.validate_endpoint(&identity.endpoint)?;
     let endpoint_matches = match (&identity.endpoint, &recovery.replacement.endpoint) {
         (
-            MlsEndpointIdentity::HumanDevice { device_id, .. },
+            MlsEndpointIdentity::HumanDevice { device_id, .. }
+            | MlsEndpointIdentity::RealmDevice { device_id, .. },
             EndpointId::Device { device_id: target },
         ) => device_id == target,
         (

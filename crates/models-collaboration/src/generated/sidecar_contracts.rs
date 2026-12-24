@@ -72,21 +72,6 @@ pub struct SidecarSourceTrackRef {
     pub track_name: String,
 }
 
-/// Counterpart:
-/// `agent-operations.schema.json#/$defs/sidecar_participant_authority_preimage/properties/
-/// desired_agents/items`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SidecarParticipantAuthorityAgent {
-    pub agent_account_id: AccountId,
-    #[serde(rename = "agent_join_event_id")]
-    pub agent_join_event_ref: EventId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    pub admission_generation: u64,
-}
-
 /// Counterpart: `agent-operations.schema.json#/$defs/sidecar_mls_context`.
 /// MLS coordinates of one Sidecar scope. The MLS scope is plaintext before its
 /// own accepted `ak.mls.genesis` and irreversibly activates to standard
@@ -95,7 +80,6 @@ pub struct SidecarParticipantAuthorityAgent {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SidecarMlsContext {
-    pub participant_authority_digest: Hash,
     pub mls_group_id: arkret_wire::MlsGroupId,
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
@@ -266,7 +250,8 @@ pub struct SidecarCurrentPermission {
     #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
     pub admission_generation: u64,
-    pub permission_commit_id: arkret_wire::StreamCommitId,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub permission_commit_id: Option<arkret_wire::StreamCommitId>,
     pub reply_allowed: bool,
     pub call_initiate_allowed: bool,
     pub allowed_call_media: crate::call_invitation::CallInvitationMedia,

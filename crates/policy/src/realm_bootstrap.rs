@@ -83,8 +83,6 @@ pub fn sidecar_main_strand_payload(
         arkret_models_collaboration::events_payloads::StrandCreatePayload {
             initial_placement: None,
             object,
-            participant_authority_digest: None,
-            audience_revision: None,
         },
     )
 }
@@ -146,12 +144,7 @@ pub fn build_realm_owner_transfer_intent(
     created_at: Timestamp,
     payload: RealmOwnerTransferPayload,
 ) -> Result<EventIntent> {
-    if scope_ref.realm_id().is_none()
-        || !payload
-            .expected_state_digest
-            .as_str()
-            .starts_with("sha256:")
-    {
+    if scope_ref.realm_id().is_none() {
         return Err(WireError::Protocol(
             "schema_violation: invalid Realm owner transfer payload".to_owned(),
         ));
@@ -200,7 +193,6 @@ mod tests {
     #[cfg(feature = "extension-agent")]
     #[test]
     fn private_genesis_fixes_home_and_derives_the_main_discussion() {
-        use arkret_models_kernel::sidecar_types::SidecarEncryptionMode;
         let home = DidCoreId::new("ak:did_core:web:station.example").unwrap();
         let owner = AccountId::new(
             DidCoreId::new("ak:did_core:web:alice.example").unwrap(),
@@ -211,17 +203,13 @@ mod tests {
             [7; 32],
         ));
         let at = "2026-09-27T00:00:00.000Z".parse().unwrap();
-        for mode in [
-            SidecarEncryptionMode::MlsRequired,
-            SidecarEncryptionMode::PlaintextAllowed,
-        ] {
+        {
             let genesis = RealmGenesis::sidecar(
                 GenesisSalt::new("A".repeat(43)).unwrap(),
                 TrustDomainId::new("ak:trust_domain:example").unwrap(),
                 SecurityClass::Standard,
                 &owner,
                 source.clone(),
-                mode,
             )
             .unwrap();
             let mut invalid = genesis.clone();

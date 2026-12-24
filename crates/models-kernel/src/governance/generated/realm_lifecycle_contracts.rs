@@ -5,36 +5,15 @@
 // Input: schemas/event-payload.schema.json
 // Bindings: tools/closed-model-bindings.json
 
-/// Counterpart: `event-payload.schema.json#/$defs/realm_join_rule_payload`.
-/// Strong payload for `ak.realm.join_rule`, whose wire schema is
-/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_join_rule_payload`.
+/// Counterpart: `event-payload.schema.json#/$defs/realm_lifecycle_set_payload`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct RealmJoinRulePayload {
-    pub value: RealmJoinRuleValue,
-}
-
-/// Counterpart: `event-payload.schema.json#/$defs/realm_discovery_payload`.
-/// Strong payload for `ak.realm.discovery`, whose wire schema is
-/// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_discovery_payload`.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmDiscoveryPayload {
-    pub value: RealmDiscoveryValue,
-}
-
-/// Counterpart: `event-payload.schema.json#/$defs/realm_archive_payload`.
-/// Strong type for `ak.realm.archive` payloads
-/// (`event-payload.schema.json#/$defs/realm_archive_payload`).
-///
-/// Shared closed payload for explicit archive/restore operations.
-/// The registered Event kind determines the state change.
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RealmArchivePayload {
+pub struct RealmLifecycleSetPayload {
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_required_nullable")]
+    pub expected_commit_id: Option<arkret_wire::StreamCommitId>,
+    pub archived: bool,
+    pub frozen: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,

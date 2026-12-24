@@ -86,7 +86,6 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
             session_anchor_at: None,
             event_submission: submission.clone(),
             mls_group_state_material: None,
-            content_backup_sources: None,
             producer_device_evidence: None,
             service_resolutions: vec![],
             producer_agent_evidence: None,
@@ -111,7 +110,6 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
                 complete(&submission).for_origin_forward(None),
                 MlsGroupStateMaterial::from_bytes(&[0, 1], &[2, 3]),
                 None,
-                None,
                 vec![],
             )
             .unwrap()
@@ -134,7 +132,7 @@ fn every_actor_uses_complete_mls_and_original_history_remains_decodable() {
                 .validate()
                 .unwrap();
             let public = submission.mls_group_state_material.take();
-            PeerAuthorityForwardEventRequestBody::new(submission, public, None, None, vec![])
+            PeerAuthorityForwardEventRequestBody::new(submission, public, None, vec![])
                 .unwrap()
                 .validate()
                 .unwrap();

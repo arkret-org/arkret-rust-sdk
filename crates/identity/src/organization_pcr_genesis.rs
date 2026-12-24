@@ -407,6 +407,7 @@ pub fn verify_organization_genesis_signer_fact(
         mls_join_keypackage_grant: None,
         mls_group_state_material: None,
         recovery_policy_approval: None,
+        device_revoke_approval: None,
         agent_runtime_key_claim: None,
         request_attestation: None,
     };

@@ -195,7 +195,7 @@ pub fn verify_event_producer_proof(
 /// Verify a non-Event detached payload proof over an object-family canonical
 /// binding transcript. The owning model constructs `binding_bytes` with its
 /// registered proof context and rejects a mismatched payload digest first.
-pub fn verify_ed25519_detached_jws_payload_proof(
+pub fn verify_ed25519_payload_proof(
     proof: &PayloadProof,
     binding_bytes: &[u8],
     public_key: &PublicKeyMaterial,
@@ -570,7 +570,6 @@ pub fn ed25519_detached_jws_from_signature(
 /// Use [crate::sign_event] when creating an Ed25519 Event.
 #[allow(clippy::too_many_arguments)]
 pub fn build_proof_envelope(
-    _kind: impl Into<String>,
     verification_method: DidUrl,
     _payload_digest: Hash,
     domain: Option<String>,
@@ -578,11 +577,7 @@ pub fn build_proof_envelope(
     carrier: impl Into<String>,
 ) -> ProducerEventProof {
     let value = carrier.into();
-    let (signature, jws) = if arkret_wire::is_raw_ed25519_signature(&value) {
-        (Some(value), None)
-    } else {
-        (None, Some(value))
-    };
+    let signature = Some(value);
     ProducerEventProof {
         verification_method,
         created_at: arkret_canonical::Timestamp::now(),
@@ -590,7 +585,6 @@ pub fn build_proof_envelope(
         audience,
         proof_purpose: None,
         signature,
-        jws,
     }
 }
 

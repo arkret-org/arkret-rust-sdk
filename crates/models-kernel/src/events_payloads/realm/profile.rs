@@ -44,32 +44,6 @@ impl RealmProfile {
 // `ak.realm.archive` and `ak.realm.tombstone` are the only Realm terminal/archive lifecycle
 // payloads in v1.
 
-impl Default for RealmFreezePayload {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl RealmFreezePayload {
-    pub fn new() -> Self {
-        Self { reason: None }
-    }
-
-    pub fn with_reason(mut self, reason: impl Into<String>) -> Self {
-        let reason = reason.into();
-        if !reason.trim().is_empty() {
-            self.reason = Some(reason);
-        }
-        self
-    }
-
-    pub fn to_value(&self) -> Result<Value> {
-        serde_json::to_value(self)
-            .map_err(|err| WireError::Protocol(format!("realm freeze payload serialize: {err}")))
-    }
-}
-
-/// `status` discriminator for [`RealmOrganizationPayload`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[serde(rename_all = "snake_case")]
@@ -338,7 +312,7 @@ impl MediaServiceFocus {
 }
 
 /// Closed media service descriptor carried under
-/// [`RealmMediaServicePayload::value`].
+/// [`RealmMediaServiceValue`].
 ///
 /// The descriptor is the trust root for media token issuance, so it is closed
 /// on purpose: issuer configuration (signing key ids, audiences, TTLs, backend
@@ -432,24 +406,8 @@ impl RealmMediaServiceValue {
     }
 }
 
-/// `ak.realm.media_service` payload.
+/// `realm_settings.media_service` payload.
 ///
-/// The descriptor lives under `payload.value` and is never flattened onto
-/// `payload`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-// Field declaration order is byte-for-byte the `properties` order of
-// `event-payload.schema.json#/$defs/realm_media_service_payload`.
-pub struct RealmMediaServicePayload {
-    pub value: RealmMediaServiceValue,
-}
-
-impl RealmMediaServicePayload {
-    pub fn validate(&self) -> Result<()> {
-        self.value.validate()
-    }
-}
-
 pub(super) fn media_schema_violation<T>(message: &str) -> Result<T> {
     Err(WireError::Protocol(format!("schema_violation: {message}")))
 }

@@ -30,7 +30,7 @@ fn binding_bytes(value: &impl Serialize, request: bool) -> Result<()> {
             if request {
                 ErrorCode::PayloadTooLarge
             } else {
-                ErrorCode::LimitExceeded
+                ErrorCode::PayloadTooLarge
             },
             "service binding result exceeds its canonical byte budget",
         ));
@@ -164,13 +164,13 @@ impl MediaServiceBindingResponseBody {
         self.validate()?;
         if self.request_id != request.request_id || self.scope_ref != request.scope_ref {
             return Err(binding_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 "media service result differs from the exact request",
             ));
         }
         if &self.route.service_id != accepted_service_id {
             return Err(binding_error(
-                ErrorCode::StateMismatch,
+                ErrorCode::CasConflict,
                 &format!(
                     "{}: media service route is not the currently accepted assignment",
                     ReasonCode::MEDIA_SERVICE_BINDING_UNCOVERED

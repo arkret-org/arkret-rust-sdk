@@ -67,24 +67,12 @@ fn operation_descriptors_consume_every_formal_rule_and_reject_other_operations()
                 assert_eq!(rule["mode"], "all_actions");
                 assert_eq!(serde_json::to_value(actions).unwrap(), rule["actions"]);
             }
-            ManagedDeviceScopeRule::AllActionsAndControl { actions, control } => {
-                assert_eq!(rule["mode"], "all_actions");
-                assert_eq!(serde_json::to_value(actions).unwrap(), rule["actions"]);
-                assert_eq!(control, ManagedDeviceControl::NativeRootBackup);
-                assert_eq!(actions.len(), 1);
-                assert_eq!(actions[0].as_str(), operation.as_str());
-                assert_eq!(
-                    rule["control_rule"],
-                    "exact_self_native_root_scope_and_current_epoch_for_PUT_same_scope_predecessor_ciphertext_for_reads_no_archive_private_key_or_manager_role"
-                );
-            }
             ManagedDeviceScopeRule::SubmittedBusinessActions => {
                 assert_eq!(rule["mode"], "submitted_business_actions")
             }
             ManagedDeviceScopeRule::DeviceControl(control) => {
                 assert_eq!(rule["mode"], "device_control");
                 let expected = match control {
-                    ManagedDeviceControl::NativeRootBackup => panic!("native backup is an action-plus-control gate, never action-free Device control"),
                     ManagedDeviceControl::OwnExactPreviouslyDeliveredItemsAck => {
                         "own_exact_previously_delivered_items_ack"
                     }
@@ -98,9 +86,6 @@ fn operation_descriptors_consume_every_formal_rule_and_reject_other_operations()
                     ManagedDeviceControl::OwnExactDurableWelcomeReceiptConsume => {
                         "own_exact_durable_welcome_receipt_consume"
                     }
-                    ManagedDeviceControl::OwnExactDeviceAuthorizationOrNativeBackupCurrentMaterialRead => {
-                        "own_exact_device_authorization_or_native_backup_current_material_read"
-                    }
                 };
                 assert_eq!(rule["control_rule"], expected);
             }
@@ -111,57 +96,3 @@ fn operation_descriptors_consume_every_formal_rule_and_reject_other_operations()
     );
 }
 
-#[test]
-fn managed_authorize_and_possession_bind_the_complete_paired_list() {
-    let scope =
-        json!({"kind":"realm","realm_id":"ak:realm:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB"});
-    let mut value = json!({
-        "device_id":"ak:device:01964137-0000-7000-8000-000000000001",
-        "device_public_key_did":"did:key:z6Mkdevice",
-        "hpke_key":"z6LShpke", "algorithms":["Ed25519"], "device_key_algorithm":"Ed25519",
-        "authorized_by":"ak:did_core:webvh:z6mkcontroller",
-        "authorization_binding_kind":"realm_managed_delegation", "authorized_device_generation":1,
-        "expected_control_commit_id":arkret_wire::StreamCommitId::from_digest([42;32]),
-        "expected_device_commit_id":null,
-        "scopes":[{"effective_scope":scope,"actions":["ak.event.read"]}],
-        "not_before":"2026-10-16T00:00:00.000Z", "expires_at":"2026-10-17T00:00:00.000Z",
-        "device_signature":"AA", "applet_id":"ak:applet:01964137-0000-7000-8000-000000000002"
-    });
-    let payload: DeviceAuthorizePayload = serde_json::from_value(value.clone()).unwrap();
-    for old in ["expected_control_revision", "expected_device_revision"] {
-        let mut alias = value.clone();
-        alias[old] = Value::Null;
-        assert!(serde_json::from_value::<DeviceAuthorizePayload>(alias).is_err());
-    }
-    let actor = arkret_wire::ActorId::realm(
-        arkret_wire::RealmActorId::new(
-            arkret_wire::RealmId::new(scope["realm_id"].as_str().unwrap()).unwrap(),
-            DidCoreId::new("ak:did_core:webvh:z6mkcontroller").unwrap(),
-        )
-        .unwrap(),
-    );
-    let input = payload
-        .realm_device_possession_signature_input(&actor)
-        .unwrap();
-    let body: Value =
-        serde_json::from_slice(input.splitn(2, |b| *b == b'\n').nth(1).unwrap()).unwrap();
-    assert_eq!(body["scopes"], value["scopes"]);
-    assert_eq!(body["actor_id"], json!(actor));
-    assert_eq!(
-        body["expected_control_commit_id"],
-        value["expected_control_commit_id"]
-    );
-    assert!(body.get("account_id").is_none());
-    value["scopes"][0]["actions"] = json!(["ak.event.read", "ak.message.create"]);
-    let extended: DeviceAuthorizePayload = serde_json::from_value(value.clone()).unwrap();
-    assert_ne!(
-        input,
-        extended
-            .realm_device_possession_signature_input(&actor)
-            .unwrap()
-    );
-    value["scopes"] = json!(["ak.event.read"]);
-    assert!(serde_json::from_value::<DeviceAuthorizePayload>(value.clone()).is_err());
-    value["scopes"] = Value::Null;
-    assert!(serde_json::from_value::<DeviceAuthorizePayload>(value).is_err());
-}

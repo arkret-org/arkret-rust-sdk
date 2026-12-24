@@ -3,7 +3,7 @@ use arkret_identity::mls_join_delegation::verify_membership_grant_author;
 use arkret_wire::EventAdmissionSubmission;
 
 /// Submit the original membership Event with its single-use grant.
-/// The initial submission precedes the claim and carries no compensation.
+/// The initial submission precedes the claim.
 pub async fn submit_membership_with_grant(
     client: &crate::Client,
     submission: &arkret_identity::VerifiedSubmission<EventAdmissionSubmission>,

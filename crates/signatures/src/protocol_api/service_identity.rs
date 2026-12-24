@@ -61,7 +61,7 @@ pub fn verify_registration_receipt_proof(
     let public_key = crate::proof::PublicKeyMaterial::Ed25519Raw {
         bytes: public_key.to_vec(),
     };
-    crate::verify_ed25519_detached_jws_payload_proof(
+    crate::verify_ed25519_payload_proof(
         &receipt.proof,
         &receipt.proof_binding_bytes()?,
         &public_key,
@@ -109,8 +109,7 @@ mod tests {
                 domain: None,
                 audience: None,
                 proof_purpose: None,
-                signature: None,
-                jws: Some("placeholder".to_owned()),
+                signature: Some("A".repeat(86)),
             },
         };
         receipt.registration_receipt_id = receipt.expected_registration_receipt_id().unwrap();

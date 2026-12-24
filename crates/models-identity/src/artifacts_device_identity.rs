@@ -97,7 +97,7 @@ pub fn identity_receipt_proof_binding_bytes(
     if let Some(audience) = &proof.audience {
         object.insert("audience".to_owned(), serde_json::to_value(audience)?);
     }
-    canonical::canonical_json_value_bytes(&Value::Object(object)).map_err(Into::into)
+    arkret_wire::native_signing_bytes(IDENTITY_RECEIPT_PROOF_BINDING_CONTEXT, &Value::Object(object))
 }
 
 impl IdentityReceipt {

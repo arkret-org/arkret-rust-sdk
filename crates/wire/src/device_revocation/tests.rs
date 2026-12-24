@@ -145,10 +145,6 @@ fn every_denied_admission_decision_maps_to_its_device_error_code() {
     for (decision, code) in [
         (AccountDeviceRevocationAdmissionDecision::Allow, None),
         (
-            AccountDeviceRevocationAdmissionDecision::RevocationPending,
-            Some("device_revocation_pending"),
-        ),
-        (
             AccountDeviceRevocationAdmissionDecision::Revoked,
             Some("device_revoked"),
         ),
@@ -162,7 +158,7 @@ fn every_denied_admission_decision_maps_to_its_device_error_code() {
         ),
     ] {
         assert_eq!(
-            decision.error_code().map(|code| code.as_str()),
+            decision.reason_code(),
             code,
             "{decision:?}"
         );
@@ -469,7 +465,6 @@ fn blocked_or_stale_receipts_admit_nothing() {
     );
 
     for decision in [
-        AccountDeviceRevocationAdmissionDecision::RevocationPending,
         AccountDeviceRevocationAdmissionDecision::Revoked,
         AccountDeviceRevocationAdmissionDecision::GenerationMismatch,
     ] {
@@ -504,21 +499,6 @@ fn authority_mismatch_requires_device_setup_and_never_issues_a_grant() {
     );
 }
 
-fn pending_state() -> AccountDeviceRevocationPendingState {
-    AccountDeviceRevocationPendingState {
-        schema: DeviceRevocationStateSchema::V1,
-        account_id: account_id(),
-        device_id: device_id(),
-        target_device_authorize_event_id: authorize_event(),
-        target_device_generation_ref: 7,
-        proposal_event_id: EventId::from_event_digest(&hash('f')).unwrap(),
-        accepted_at: at(0),
-        acceptance_sequence: 1,
-        status: DeviceRevocationPendingStatus::RevocationPending,
-        denied_actions: DEVICE_REVOCATION_DENIED_ACTIONS,
-    }
-}
-
 fn revoked_state() -> AccountDeviceRevokedState {
     AccountDeviceRevokedState {
         schema: DeviceRevocationStateSchema::V1,
@@ -526,7 +506,7 @@ fn revoked_state() -> AccountDeviceRevokedState {
         device_id: device_id(),
         target_device_authorize_event_id: authorize_event(),
         target_device_generation_ref: 7,
-        proposal_event_id: EventId::from_event_digest(&hash('f')).unwrap(),
+        revoke_event_id: EventId::from_event_digest(&hash('f')).unwrap(),
         accepted_at: at(0),
         acceptance_sequence: 1,
         status: DeviceRevokedStatus::Revoked,
@@ -534,103 +514,26 @@ fn revoked_state() -> AccountDeviceRevokedState {
     }
 }
 
-fn rejected_state() -> AccountDeviceRevocationRejectedState {
-    AccountDeviceRevocationRejectedState {
-        schema: DeviceRevocationStateSchema::V1,
-        account_id: account_id(),
-        device_id: device_id(),
-        target_device_authorize_event_id: authorize_event(),
-        target_device_generation_ref: 7,
-        proposal_event_id: EventId::from_event_digest(&hash('f')).unwrap(),
-        accepted_at: at(0),
-        acceptance_sequence: 1,
-        status: DeviceRevocationRejectedStatus::RevocationRejected,
-    }
-}
-
 #[test]
-fn durable_records_match_their_schema_shape() {
-    let common = [
-        "schema",
-        "account_id",
-        "device_id",
-        "target_device_authorize_event_id",
-        "target_device_generation",
-        "proposal_event_id",
-        "accepted_at",
-        "acceptance_sequence",
-    ];
-    let mut pending_required = common.to_vec();
-    pending_required.extend(["status", "denied_actions"]);
-    assert_schema_shape(&pending_state(), &pending_required);
-
-    let mut rejected_required = common.to_vec();
-    rejected_required.push("status");
-    assert_schema_shape(&rejected_state(), &rejected_required);
-
-    let mut revoked_required = common.to_vec();
-    revoked_required.extend(["status", "committed_at"]);
-    assert_schema_shape(&revoked_state(), &revoked_required);
-}
-
-#[test]
-fn record_status_selects_the_branch_and_the_gate_excludes_rejections() {
-    for (record, is_gate_relevant) in [
-        (
-            AccountDeviceRevocationRecord::Pending(pending_state()),
-            true,
-        ),
-        (
-            AccountDeviceRevocationRecord::Rejected(rejected_state()),
-            false,
-        ),
-        (
-            AccountDeviceRevocationRecord::Revoked(revoked_state()),
-            true,
-        ),
-    ] {
-        record.validate().unwrap();
-        let encoded = serde_json::to_value(&record).unwrap();
-        assert_eq!(
-            serde_json::from_value::<AccountDeviceRevocationRecord>(encoded).unwrap(),
-            record,
-            "the status const must select the same branch on the way back"
-        );
-        assert_eq!(record.gate_record().is_some(), is_gate_relevant);
-    }
-
-    let gate = AccountDeviceRevocationGateRecord::Pending(pending_state());
-    gate.validate().unwrap();
-    assert!(gate.is_pending());
-    assert!(!gate.is_revoked());
-    assert!(
-        serde_json::from_value::<AccountDeviceRevocationGateRecord>(
-            serde_json::to_value(rejected_state()).unwrap()
-        )
-        .is_err(),
-        "a rejected record is not a gate record"
-    );
+fn gate_accepts_only_committed_revocations() {
+    let state = revoked_state();
+    state.validate().unwrap();
+    let mut value = serde_json::to_value(state).unwrap();
+    let record: AccountDeviceRevocationRecord = serde_json::from_value(value.clone()).unwrap();
+    assert!(record.gate_record().unwrap().is_revoked());
+    value["status"] = serde_json::json!("unknown");
+    assert!(serde_json::from_value::<AccountDeviceRevocationRecord>(value).is_err());
 }
 
 #[test]
 fn durable_records_reject_inconsistent_selectors() {
-    let mut zero_generation = pending_state();
+    let mut zero_generation = revoked_state();
     zero_generation.target_device_generation_ref = 0;
     assert!(zero_generation.validate().is_err());
 
-    let mut zero_seq = pending_state();
+    let mut zero_seq = revoked_state();
     zero_seq.acceptance_sequence = 0;
     assert!(zero_seq.validate().is_err());
-
-    let mut reordered = pending_state();
-    reordered.denied_actions = [
-        DeviceRevocationDeniedAction::EventWrite,
-        DeviceRevocationDeniedAction::KeypackageClaim,
-        DeviceRevocationDeniedAction::ToDeviceWrite,
-        DeviceRevocationDeniedAction::DevicePairingCodeClaim,
-        DeviceRevocationDeniedAction::SessionGrantIssueOrRefresh,
-    ];
-    assert!(reordered.validate().is_err());
 
     let mut early_commit = revoked_state();
     early_commit.committed_at = at(-1);

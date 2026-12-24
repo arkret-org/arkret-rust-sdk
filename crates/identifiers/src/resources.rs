@@ -7,6 +7,12 @@ impl MessageId {
     }
 }
 
+impl BotId {
+    pub fn event_id(&self) -> EventId {
+        EventId(encode_event_token(EventId::KIND_PREFIX, self.token_bytes()))
+    }
+}
+
 impl GhostId {
     /// Retype the Ghost token as its immutable creation Event identity.
     pub fn event_id(&self) -> EventId {
