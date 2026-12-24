@@ -179,14 +179,6 @@ where
         .strftime("%Y-%m-%dT%H:%M:%SZ")
         .to_string();
     let document_skeleton = document_builder(&placeholder_did, service_endpoint.as_str())?;
-    document_validator(
-        &placeholder_did,
-        &document_skeleton,
-        &[
-            root_public_key_multibase.as_str(),
-            next_root_public_key_multibase,
-        ],
-    )?;
     let witness = witness_policy
         .map(|policy| {
             policy
@@ -206,6 +198,17 @@ where
     let scid = sha256_multihash_base58btc(&canonical_bytes(&entry_skeleton)?);
     let mut log_entry = finalize_webvh_scid_substitution(&entry_skeleton, &scid)
         .map_err(|error| WebvhInceptionError::InvalidProof(error.to_string()))?;
+    // The preliminary {SCID} is not a DID URL. Validate the substituted
+    // document before signing or accepting the inception proof.
+    let did = format_webvh_did(&method_authority, &scid, &local_id);
+    document_validator(
+        &did,
+        &log_entry["state"],
+        &[
+            root_public_key_multibase.as_str(),
+            next_root_public_key_multibase,
+        ],
+    )?;
     let version_hash =
         sha256_multihash_base58btc(&canonical_bytes(&strip_for_hash(&log_entry, &scid))?);
     let version_id = format!("1-{version_hash}");
@@ -213,7 +216,6 @@ where
         map.insert("versionId".to_owned(), Value::String(version_id.clone()));
     }
 
-    let did = format_webvh_did(&method_authority, &scid, &local_id);
     let root_verification_method = did_key_verification_method(&root_public_key_multibase);
     let proof = build_proof(&log_entry, &root_signing, &root_public_key_multibase)?;
     if let Value::Object(map) = &mut log_entry {

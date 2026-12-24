@@ -228,9 +228,9 @@ mod tests {
 
     #[test]
     fn agent_key_selector_has_shared_total_bounds_and_absolute_vocabulary() {
-        let unicode = format!("did:web:{}#k", "é".repeat(246));
-        assert_eq!(unicode.chars().count(), 256);
-        for value in ["runtime-key".to_owned(), "a".repeat(256), unicode] {
+        let absolute = format!("did:web:{}#k", "a".repeat(246));
+        assert_eq!(absolute.chars().count(), 256);
+        for value in ["runtime-key".to_owned(), "a".repeat(256), absolute] {
             let id = AgentKeyId::new(value.clone()).unwrap();
             assert_eq!(serde_json::to_value(&id).unwrap(), json!(value));
             assert!(serde_json::from_value::<AgentKeyId>(json!(value)).is_ok());
@@ -251,7 +251,8 @@ mod tests {
             "did:web:example#key\n".to_owned(),
             "did:web:example?query#key".to_owned(),
             "did:web:example#\u{1f980}".to_owned(),
-            format!("did:web:{}#k", "é".repeat(247)),
+            format!("did:web:{}#k", "a".repeat(247)),
+            "did:web:é#k".to_owned(),
         ] {
             assert!(AgentKeyId::new(value.clone()).is_err(), "{value:?}");
             assert!(serde_json::from_value::<AgentKeyId>(json!(value)).is_err());

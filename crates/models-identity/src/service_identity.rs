@@ -89,7 +89,7 @@ impl<'de> Deserialize<'de> for ServiceRegistrationKey {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ServiceDidVerificationMethod {
-    pub id: String,
+    pub id: DidUrl,
     #[serde(rename = "type")]
     pub method_type: String,
     pub controller: Did,
@@ -100,7 +100,7 @@ pub struct ServiceDidVerificationMethod {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ServiceDidEndpoint {
-    pub id: String,
+    pub id: DidUrl,
     #[serde(rename = "type")]
     pub endpoint_type: String,
     #[serde(rename = "service_kind")]
@@ -122,8 +122,8 @@ pub struct ServiceDidDocument {
     )]
     pub also_known_as: arkret_canonical::OptionalField<Vec<String>>,
     pub verification_method: Vec<ServiceDidVerificationMethod>,
-    pub authentication: Vec<String>,
-    pub assertion_method: Vec<String>,
+    pub authentication: Vec<DidUrl>,
+    pub assertion_method: Vec<DidUrl>,
     pub service: Vec<ServiceDidEndpoint>,
 }
 
@@ -444,20 +444,23 @@ impl ServiceRegistrationReceipt {
             audience: &'a Option<arkret_wire::Audience>,
         }
         let expected_digest = self.expected_payload_digest()?;
-        Ok(arkret_wire::native_signing_bytes(arkret_wire::ProofContextId::SERVICE_REGISTRATION_RECEIPT_PROOF_V1, &Transcript {
-            context: arkret_wire::ProofContextId::SERVICE_REGISTRATION_RECEIPT_PROOF_V1,
-            payload_digest: self
-                .proof
-                .payload_digest
-                .as_ref()
-                .unwrap_or(&expected_digest),
-            provider_id: &self.provider_id,
-            registration_receipt_id: &self.registration_receipt_id,
-            verification_method: &self.proof.verification_method,
-            created_at: self.proof.created_at,
-            domain: &self.proof.domain,
-            audience: &self.proof.audience,
-        })?)
+        Ok(arkret_wire::native_signing_bytes(
+            arkret_wire::ProofContextId::SERVICE_REGISTRATION_RECEIPT_PROOF_V1,
+            &Transcript {
+                context: arkret_wire::ProofContextId::SERVICE_REGISTRATION_RECEIPT_PROOF_V1,
+                payload_digest: self
+                    .proof
+                    .payload_digest
+                    .as_ref()
+                    .unwrap_or(&expected_digest),
+                provider_id: &self.provider_id,
+                registration_receipt_id: &self.registration_receipt_id,
+                verification_method: &self.proof.verification_method,
+                created_at: self.proof.created_at,
+                domain: &self.proof.domain,
+                audience: &self.proof.audience,
+            },
+        )?)
     }
 
     /// Validate all proof bindings that can be checked without resolving the

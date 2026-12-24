@@ -1,6 +1,30 @@
 {
   "mappings": [
     {
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorEndpointKey",
+      "schema": "realm-actor.schema.json#/$defs/endpoint_key"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/generated/realm_actor_contracts.rs::RealmActorProfile",
+      "schema": "realm-actor.schema.json#/$defs/profile"
+    },
+    {
+      "rust_type": "crates/models-applet/src/applet/realm_actor.rs::RealmActorStateValue",
+      "schema": "current-state.schema.json#/$defs/realm_actor_state_value"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/agent_operations.rs::AgentRuntimeEnrollmentPackage",
+      "schema": "agent-operations.schema.json#/$defs/agent_runtime_enrollment_package"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettings",
+      "schema": "event-payload.schema.json#/$defs/realm_settings"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/realm_settings.rs::RealmSettingsUpdatePayload",
+      "schema": "event-payload.schema.json#/$defs/realm_settings_update_payload"
+    },
+    {
       "rust_type": "crates/models-collaboration/src/events_payloads/reaction.rs::ReactionAddEncryptedPayloadPlaintext",
       "schema": "event-payload.schema.json#/$defs/reaction_add_encrypted_payload_plaintext"
     },
@@ -4159,7 +4183,7 @@
       "schema": "current-state.schema.json#/$defs/current_agent_action_request_decision"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestItem",
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestView",
       "schema": "agent-operations.schema.json#/$defs/agent_action_request_page/properties/requests/items"
     },
     {

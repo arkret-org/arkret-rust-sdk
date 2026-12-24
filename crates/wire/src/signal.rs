@@ -300,22 +300,8 @@ pub struct SignalProof {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub audience: Option<Audience>,
-    #[serde(
-        serialize_with = "serialize_signal_signature",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
+    #[serde(with = "crate::primitives::required_signature")]
     pub signature: Option<String>,
-}
-
-fn serialize_signal_signature<S: serde::Serializer>(
-    signature: &Option<String>,
-    serializer: S,
-) -> std::result::Result<S::Ok, S::Error> {
-    serializer.serialize_str(
-        signature
-            .as_deref()
-            .ok_or_else(|| serde::ser::Error::custom("unsigned Signal proof"))?,
-    )
 }
 
 /// Encrypted-only broadcast Signal envelope.
@@ -394,27 +380,27 @@ impl SignalEnvelope {
     /// Because `proof` is the only removal, the digest commits to the
     /// ciphertext and the complete server-visible header.
     pub fn envelope_digest(&self) -> Result<Hash> {
-        // Signing precedes construction of the required wire signature.
+        // The proof may still be unsigned. Serialize only the committed fields.
         #[derive(Serialize)]
-        struct DigestInput<'a> {
+        struct Preimage<'a> {
             scope_ref: &'a ScopeRef,
             sender_actor_id: &'a ActorId,
             #[serde(skip_serializing_if = "Option::is_none")]
             sender_device_id: Option<&'a DeviceId>,
             authority_commit_id: &'a StreamCommitId,
-            signal_class: SignalClass,
+            signal_class: &'a SignalClass,
             #[serde(with = "crate::serde_helpers::canonical_timestamp")]
             sent_at: Timestamp,
             #[serde(with = "crate::serde_helpers::canonical_timestamp")]
             expires_at: Timestamp,
             encrypted_payload: &'a SignalEncryptedPayload,
         }
-        let json = DigestInput {
+        let json = Preimage {
             scope_ref: &self.scope_ref,
             sender_actor_id: &self.sender_actor_id,
             sender_device_id: self.sender_device_id.as_ref(),
             authority_commit_id: &self.authority_commit_id,
-            signal_class: self.signal_class,
+            signal_class: &self.signal_class,
             sent_at: self.sent_at,
             expires_at: self.expires_at,
             encrypted_payload: &self.encrypted_payload,
@@ -753,6 +739,23 @@ mod tests {
         wire["parent_realm_authority_commit_id"] =
             serde_json::json!(StreamCommitId::from_digest([0x41; 32]));
         assert!(serde_json::from_value::<SignalEnvelope>(wire).is_err());
+    }
+
+    #[test]
+    fn unsigned_signal_has_the_same_binding_but_cannot_cross_the_wire() {
+        let mut signal = envelope(SignalClass::Session, 30);
+        let binding = signal.proof_binding_bytes().unwrap();
+        let expected = canonical::unsigned_value(&signal, &["proof"]).unwrap();
+        assert_eq!(
+            signal.envelope_digest().unwrap().as_str(),
+            canonical::canonical_sha256(&expected).unwrap()
+        );
+        let mut wire = serde_json::to_value(&signal).unwrap();
+        wire["proof"].as_object_mut().unwrap().remove("signature");
+        assert!(serde_json::from_value::<SignalEnvelope>(wire).is_err());
+        signal.proof.signature = None;
+        assert_eq!(signal.proof_binding_bytes().unwrap(), binding);
+        assert!(serde_json::to_value(&signal).is_err());
     }
 
     #[test]

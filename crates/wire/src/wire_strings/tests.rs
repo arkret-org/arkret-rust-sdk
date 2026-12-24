@@ -208,9 +208,7 @@ const DID_URL_ACCEPTED: &[&str] = &[
     "did:webvh:z6mkfixture:alice.example#ak_device_signing_v1",
     "did:webvh:example.test:orgs:org1#k1",
     "did:key2:abc#k",
-    // The spec identifier class `[^\s#?]+` allows `/`; staying no stricter
-    // than the schema is deliberate.
-    "did:webvh:example.test/tenant1#k1",
+    "did:webvh:example.test%3A443:tenant1#k1",
 ];
 
 /// DID URL samples that MUST be rejected.
@@ -218,7 +216,11 @@ const DID_URL_REJECTED: &[&str] = &[
     // Bare DIDs carry no verification-method fragment.
     "did:webvh:z6mkfixture:alice.example",
     "did:key:z6MkrJVnaZkeFzdQyMZu1cgjg7k1pZZ6pvBQ7XJPt4swbTQ2",
-    // Query markers are outside the identifier class `[^\s#?]+`.
+    "did:webvh:example.test/tenant1#k1",
+    "did:web:example.test\\path#k1",
+    "did:web:example.test\"#k1",
+    "did:web:é#k1",
+    "did:webvh:{SCID}:example.test#k1",
     "did:web:example.com?service=files",
     "did:web:example.com?service=files#key-1",
     // Empty fragment / empty identifier.
@@ -240,8 +242,7 @@ const DID_URL_REJECTED: &[&str] = &[
     "did:web:example.com#key 1",
     // A second `#` lands in the fragment and fails the fragment charset.
     "did:web:example.com#a#b",
-    // Fragment charset is `[A-Za-z0-9._:-]`, stricter than the `[^\s]+` /
-    // `[^\s#]+` spelled by some sibling schemas (registered spec gap).
+    // Fragments use only ASCII alphanumerics and . _ : -.
     "did:web:example.com#key/1",
     "did:web:example.com#key%201",
 ];
@@ -357,4 +358,14 @@ fn did_url_compares_against_string_types_in_both_directions() {
     assert!(*other != did_url);
     assert!(other != did_url);
     assert!(String::from(other) != did_url);
+}
+
+#[test]
+fn did_reference_lengths_follow_common_ids() {
+    let url = format!("did:web:{}#k", "a".repeat(512 - "did:web:#k".len()));
+    assert!(DidUrl::new(&url).is_ok());
+    assert!(DidUrl::new(format!("{url}x")).is_err());
+    let key = format!("did:key:z{}", "a".repeat(2048 - "did:key:z".len()));
+    assert!(DidKey::new(&key).is_ok());
+    assert!(DidKey::new(format!("{key}x")).is_err());
 }

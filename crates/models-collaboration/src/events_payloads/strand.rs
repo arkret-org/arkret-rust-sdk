@@ -91,13 +91,17 @@ impl StrandPatchPayload {
         current_value: &Value,
         current_commit_id: &StreamCommitId,
     ) -> Result<()> {
-        if self.expected_commit_id.as_ref().is_some_and(|id|id!=current_commit_id) {
+        if self
+            .expected_commit_id
+            .as_ref()
+            .is_some_and(|id| id != current_commit_id)
+        {
             return Err(WireError::Protocol("cas_conflict".into()));
         }
         self.validate_chat_rank_target(current_value)
     }
 
-    pub(crate) fn validate_chat_rank_target(&self, current_value:&Value) -> Result<()> {
+    pub(crate) fn validate_chat_rank_target(&self, current_value: &Value) -> Result<()> {
         self.validate()?;
         let Some((_, op)) = self
             .patch

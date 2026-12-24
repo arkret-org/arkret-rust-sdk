@@ -7,6 +7,26 @@ from identity_type_audit import SchemaResolver, scan_source_file, validate
 
 
 class IdentityTypeAuditTests(unittest.TestCase):
+    def test_wire_names_follow_serde_for_did_url_arrays(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            schema = {"type": "array", "items": {"$ref": "#/$defs/did_url"}}
+            (root / "example.schema.json").write_text(json.dumps({
+                "$defs": {"document": {"properties": {
+                    "assertionMethod": schema, "explicit": schema,
+                }}}
+            }), encoding="utf-8")
+            source = root / "document.rs"
+            source.write_text(
+                '#[serde(rename_all = "camelCase")]\n'
+                'pub struct Document { pub assertion_method: Vec<String>,'
+                ' #[serde(rename = "explicit")] pub other_methods: Vec<String> }',
+                encoding="utf-8",
+            )
+            fields = scan_source_file(source, root)
+            self.assertEqual([field.field_name for field in fields], ["assertionMethod", "explicit"])
+            self.assertEqual(len(validate(fields, SchemaResolver(root))), 2)
+
     def test_complete_identity_objects_are_not_scalar_role_aliases(self) -> None:
         for definition, valid, invalid in (
             ("account_id", "AccountId", "DidCoreId"),

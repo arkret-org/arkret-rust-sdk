@@ -32,8 +32,7 @@ pub fn verify_registration_receipt_proof(
     receipt.validate_provider_did(&provider_document.id)?;
     if !provider_document
         .assertion_method
-        .iter()
-        .any(|method| method == receipt.proof.verification_method.as_str())
+        .contains(&receipt.proof.verification_method)
     {
         return Err(Error::Protocol(
             "receipt proof verificationMethod is not an authorized Provider assertion method"
@@ -43,7 +42,7 @@ pub fn verify_registration_receipt_proof(
     let method = provider_document
         .verification_method
         .iter()
-        .find(|method| method.id == receipt.proof.verification_method.as_str())
+        .find(|method| method.id == receipt.proof.verification_method)
         .ok_or_else(|| {
             Error::Protocol(
                 "receipt proof verificationMethod is missing from the Provider DID Document"
@@ -140,13 +139,13 @@ mod tests {
             id: provider_did.clone(),
             also_known_as: Vec::new().into(),
             verification_method: vec![ServiceDidVerificationMethod {
-                id: receipt.proof.verification_method.as_str().to_owned(),
+                id: receipt.proof.verification_method.clone(),
                 method_type: "Multikey".to_owned(),
                 controller: provider_did,
                 public_key_multibase,
             }],
-            authentication: vec![receipt.proof.verification_method.as_str().to_owned()],
-            assertion_method: vec![receipt.proof.verification_method.as_str().to_owned()],
+            authentication: vec![receipt.proof.verification_method.clone()],
+            assertion_method: vec![receipt.proof.verification_method.clone()],
             service: Vec::new(),
         };
         (receipt, provider_document)

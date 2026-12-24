@@ -219,7 +219,7 @@ fn registration_key_rejects_non_identity_service_kind() {
 fn service_document_rejects_endpoints_outside_registration_context() {
     let mut operation = inception();
     operation.state.service.push(ServiceDidEndpoint {
-        id: format!("{}#directory", operation.state.id),
+        id: DidUrl::new(format!("{}#directory", operation.state.id)).unwrap(),
         endpoint_type: "ArkretService".to_owned(),
         service_kind: ServiceKind::DirectoryService,
         service_endpoint: CanonicalServiceUrl::new("https://directory.example/").unwrap(),

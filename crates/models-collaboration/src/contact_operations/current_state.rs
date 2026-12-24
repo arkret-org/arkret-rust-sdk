@@ -49,10 +49,7 @@ impl ContactRoundBasis {
                 let [request] = self.request_receipts.as_slice() else {
                     return Err(invalid("normal round requires one request"));
                 };
-                let response = self
-                    .normal_response_receipt
-                    .as_ref()
-                    .ok_or_else(|| invalid("normal response confirmation missing"))?;
+                let response = &self.normal_response_receipt;
                 if &request.core.request_event_ref != request_event_ref
                     || &request.computed_receipt_digest()? != request_acceptance_receipt_digest
                     || response.request_receipt != *request
@@ -93,9 +90,8 @@ fn validate_round_events(basis: &ContactRoundBasis, events: &[Event]) -> arkret_
         .iter()
         .map(|r| r.core.request_event_ref.clone())
         .collect();
-    if let Some(response) = &basis.normal_response_receipt {
-        expected.insert(response.response_event_ref.clone());
-    }
+    let response = &basis.normal_response_receipt;
+    expected.insert(response.response_event_ref.clone());
     let actual: BTreeSet<EventId> = events.iter().map(|event| event.event_id.clone()).collect();
     if actual != expected || actual.len() != events.len() {
         return Err(invalid(
@@ -588,7 +584,7 @@ fn validate_operation_round(
         } => basis.request_receipts.contains(request_receipt),
         ContactOperationEvidence::Response {
             response_receipt, ..
-        } => basis.normal_response_receipt.as_ref() == Some(response_receipt),
+        } => &basis.normal_response_receipt == response_receipt,
         ContactOperationEvidence::Reject { .. } => false,
         ContactOperationEvidence::ScopeUpdate { lineage, .. }
         | ContactOperationEvidence::Tombstone { lineage, .. } => {
@@ -603,11 +599,9 @@ fn validate_operation_round(
                 .find(|r| r.core.holder == *operation.holder())
                 .map(|r| r.core.revision)
                 .or_else(|| {
-                    basis
-                        .normal_response_receipt
-                        .as_ref()
-                        .filter(|r| r.request_receipt.core.peer == *operation.holder())
-                        .map(|r| r.revision)
+                    let response = &basis.normal_response_receipt;
+                    (response.request_receipt.core.peer == *operation.holder())
+                        .then_some(response.revision)
                 });
             lineage.contact_round_id.as_ref() == Some(&basis.contact_round_id)
                 && lineage.initial_contact_round_id.as_ref() == Some(root)

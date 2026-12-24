@@ -305,7 +305,7 @@ pub enum AgentActionRequestDecision {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct AgentActionRequestItem {
+pub struct AgentActionRequestView {
     pub attestation: HomeRequestAttestation,
     #[serde(
         default,
@@ -320,7 +320,7 @@ pub struct AgentActionRequestItem {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AgentActionRequestPage {
-    pub requests: Vec<AgentActionRequestItem>,
+    pub requests: Vec<AgentActionRequestView>,
     pub subscribe_after_cursor: String,
     #[serde(
         default,

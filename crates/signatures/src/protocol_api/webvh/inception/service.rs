@@ -311,14 +311,6 @@ pub fn prepare_supplied_principal_inception(
         input.also_known_as,
         service_endpoint.as_str(),
     )?;
-    validate_principal_did_document_profile(
-        &placeholder_did,
-        &document_skeleton,
-        &[
-            input.root_public_key_multibase,
-            input.next_root_public_key_multibase,
-        ],
-    )?;
     let next_root_key_hash = webvh_next_key_hash(input.next_root_public_key_multibase)?;
     let root_public_key_multibase = input.root_public_key_multibase.to_owned();
     let entry_skeleton = build_webvh_inception_skeleton(&WebvhInceptionSkeletonInput {
@@ -332,6 +324,17 @@ pub fn prepare_supplied_principal_inception(
     let scid = sha256_multihash_base58btc(&canonical_bytes(&entry_skeleton)?);
     let mut log_entry = finalize_webvh_scid_substitution(&entry_skeleton, &scid)
         .map_err(|error| WebvhInceptionError::InvalidProof(error.to_string()))?;
+    // The preliminary {SCID} is not a DID URL. Validate the substituted
+    // document before signing or accepting the inception proof.
+    let did = format_webvh_did(&method_authority, &scid, &local_id);
+    validate_principal_did_document_profile(
+        &did,
+        &log_entry["state"],
+        &[
+            input.root_public_key_multibase,
+            input.next_root_public_key_multibase,
+        ],
+    )?;
     let version_hash =
         sha256_multihash_base58btc(&canonical_bytes(&strip_for_hash(&log_entry, &scid))?);
     let version_id = format!("1-{version_hash}");
@@ -340,7 +343,6 @@ pub fn prepare_supplied_principal_inception(
         map.insert("proof".to_owned(), Value::Array(vec![input.proof.clone()]));
     }
     verify_constructed_webvh_proof(&log_entry).map_err(WebvhInceptionError::InvalidProof)?;
-    let did = format_webvh_did(&method_authority, &scid, &local_id);
     let root_verification_method = did_key_verification_method(input.root_public_key_multibase);
     let submit_body = did_submit_body(&did, 1, None, log_entry.clone())?;
     let document_url = identity_document_url(input.principal_endpoint, &did)?;
@@ -429,14 +431,16 @@ pub(super) fn station_document_service(
     did: &str,
     service_endpoint: &str,
 ) -> Result<Value, WebvhInceptionError> {
-    let service = ServiceDidEndpoint {
-        id: format!("{did}#coland"),
-        endpoint_type: "ArkretService".to_owned(),
-        service_kind: ServiceKind::Station,
-        service_endpoint: CanonicalServiceUrl::new(service_endpoint)
-            .map_err(|error| WebvhInceptionError::InvalidProof(error.to_string()))?,
-    };
-    serde_json::to_value(service).map_err(|error| WebvhInceptionError::Canonical(error.to_string()))
+    let endpoint = CanonicalServiceUrl::new(service_endpoint)
+        .map_err(|error| WebvhInceptionError::InvalidProof(error.to_string()))?;
+    // Keep the skeleton untyped until SCID substitution. The document
+    // validator decodes the resulting service as ServiceDidEndpoint.
+    Ok(json!({
+        "id": format!("{did}#coland"),
+        "type": "ArkretService",
+        "service_kind": ServiceKind::Station,
+        "serviceEndpoint": endpoint,
+    }))
 }
 
 pub(super) fn validate_station_document_service(

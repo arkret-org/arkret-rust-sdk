@@ -5,7 +5,7 @@
         "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentPausePayload",
         "crates/models-collaboration/src/events_payloads/generated/agent_contracts.rs::AgentResumePayload"
       ],
-      "reason": "Pause and resume have distinct transition constants and predecessor statuses."
+      "reason": "Pause and resume apply opposite transitions and require distinct predecessor statuses."
     },
     {
       "owners": [

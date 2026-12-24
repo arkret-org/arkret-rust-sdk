@@ -169,3 +169,27 @@ fn self_and_peer_material_use_only_the_registered_kind_and_preserve_request_dige
         assert!(serde_json::from_value::<RealmActorMaterialResponseBody>(stale).is_err());
     }
 }
+
+#[test]
+fn endpoint_signing_key_is_a_bare_device_key_did() {
+    let fixture = spec_json_artifact("fixtures/event-acceptance-fixture.json").unwrap();
+    let event = fixture["event_cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["input"]["kind"] == "ak.realm.actor.create")
+        .unwrap();
+    let mut endpoint = event["input"]["payload"]["active_endpoint_keys"][0].clone();
+    let _: arkret_models_applet::RealmActorEndpointKey = round_trip(&endpoint);
+    for invalid in [
+        "did:web:station.example",
+        "did:key:z6Mkabc#key",
+        "did:key:z0",
+    ] {
+        endpoint["device_public_key_did"] = json!(invalid);
+        assert!(
+            serde_json::from_value::<arkret_models_applet::RealmActorEndpointKey>(endpoint.clone())
+                .is_err()
+        );
+    }
+}

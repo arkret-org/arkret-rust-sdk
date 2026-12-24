@@ -114,23 +114,22 @@ pub(super) fn verify_basis_originals(
             resolver,
         )?;
     }
-    if let Some(receipt) = &basis.normal_response_receipt {
-        let event = events
-            .iter()
-            .find(|e| e.event_id == receipt.response_event_ref)
-            .ok_or_else(|| {
-                ContactAuthorizationError::MissingMaterial("original round accept missing".into())
-            })?;
-        verify_original_operation(
-            &ContactOperationEvidence::Response {
-                signed_event: event.clone(),
-                response_receipt: receipt.clone(),
-            },
-            suite,
-            observed_at,
-            resolver,
-        )?;
-    }
+    let receipt = &basis.normal_response_receipt;
+    let event = events
+        .iter()
+        .find(|e| e.event_id == receipt.response_event_ref)
+        .ok_or_else(|| {
+            ContactAuthorizationError::MissingMaterial("original round accept missing".into())
+        })?;
+    verify_original_operation(
+        &ContactOperationEvidence::Response {
+            signed_event: event.clone(),
+            response_receipt: receipt.clone(),
+        },
+        suite,
+        observed_at,
+        resolver,
+    )?;
     Ok(())
 }
 
