@@ -485,9 +485,45 @@ impl<'de> Deserialize<'de> for RecordingStartMetadata {
 }
 
 impl CallRecordingStartPayload {
+    /// Construct a signed Start candidate only after both caller decisions.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        call_id: CallId,
+        recording_id: CallRecordingId,
+        capture_producer: CaptureProducer,
+        capture_kind: RecordingCaptureKind,
+        mode: RecordingMode,
+        key_ref: Option<EncryptedAttachmentKeyRef>,
+        visible_notice: bool,
+        consent_confirmed: bool,
+    ) -> std::result::Result<Self, &'static str> {
+        if !visible_notice || !consent_confirmed {
+            return Err(ErrorCode::SCHEMA_VIOLATION);
+        }
+        let payload = Self {
+            call_id,
+            recording_id,
+            capture_producer,
+            capture_kind,
+            mode,
+            visible_notice: VisibleCaptureNotice,
+            capture_metadata: RecordingStartMetadata {
+                key_ref,
+                retention: CallRecordingRetention {
+                    retention_expires_at: None,
+                    deletion_trigger: None,
+                    audit_lock: None,
+                    consent_confirmed: Some(consent_confirmed),
+                },
+            },
+        };
+        payload.validate()?;
+        Ok(payload)
+    }
+
     pub fn validate(&self) -> std::result::Result<(), &'static str> {
         if self.capture_metadata.retention.consent_confirmed != Some(true) {
-            return Err(ReasonCode::RECORDING_CONSENT_REQUIRED);
+            return Err(ErrorCode::SCHEMA_VIOLATION);
         }
         if self.capture_metadata.key_ref.is_none() {
             return Err(ErrorCode::SCHEMA_VIOLATION);

@@ -566,6 +566,16 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
         )),
+        "recording_state_transition_invalid" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::ResyncStateAndRebase,
+        )),
+        "scope_ref_mismatch" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
         "witness_disagreement" => Some((
             ErrorCode::FailedPrecondition,
             409,

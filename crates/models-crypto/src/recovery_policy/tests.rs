@@ -184,6 +184,7 @@ fn summary_value() -> serde_json::Value {
         "acceptance_basis_commit_id": StreamCommitId::from_digest([3; 32]),
         "trust_domain": fixtures::TRUST_DOMAIN,
         "issued_at": "2026-08-01T00:00:00.000Z",
+        "policy": fixtures::policy(),
         "methods": [fixtures::recovery_unlock_method()]
     })
 }
@@ -202,6 +203,38 @@ fn policy_summary_round_trips_and_is_closed() {
         .unwrap()
         .insert("cas_revision".to_owned(), json!(4));
     assert!(serde_json::from_value::<RecoveryPolicySummary>(unknown).is_err());
+
+    for field in [
+        "policy_id",
+        "account_id",
+        "policy_revision",
+        "trust_domain",
+        "supersedes_id",
+        "issued_at",
+        "expires_at",
+        "methods",
+    ] {
+        let mut mismatch = value.clone();
+        mismatch[field] = match field {
+            "policy_id" | "supersedes_id" => {
+                json!("ak:policy:0198ff00-0000-7000-8000-000000000002")
+            }
+            "account_id" => {
+                let mut account = fixtures::account_id();
+                account["station_id"] = json!("ak:did_core:web:other.example");
+                account
+            }
+            "policy_revision" => json!(2),
+            "trust_domain" => json!("ak:trust_domain:other.example"),
+            "issued_at" | "expires_at" => json!("2026-09-01T00:00:00.000Z"),
+            _ => json!([]),
+        };
+        let parsed: RecoveryPolicySummary = serde_json::from_value(mismatch).unwrap();
+        assert!(parsed.validate_shape().is_err(), "{field} mismatch");
+    }
+    let mut absent = value.clone();
+    absent.as_object_mut().unwrap().remove("policy");
+    assert!(serde_json::from_value::<RecoveryPolicySummary>(absent).is_err());
 
     let mut missing = value;
     missing.as_object_mut().unwrap().remove("methods");

@@ -60,7 +60,7 @@ pub struct RecoveryPolicy {
 
 impl RecoveryPolicy {
     /// Locate the generation that introduced this policy. Generation changes
-    /// may carry the existing policy forward unchanged, without a new signature.
+    /// must carry the existing policy forward unchanged, without a new signature.
     pub fn publishing_generation<'a>(
         &self,
         bundle: &'a arkret_wire::EndpointAuthBundle,
@@ -79,13 +79,17 @@ impl RecoveryPolicy {
         {
             return Err(invalid());
         }
+        if self.policy_revision == 1 {
+            return bundle
+                .generation_entries
+                .first()
+                .filter(|entry| entry.certificate.initial_recovery_policy == core)
+                .ok_or_else(invalid);
+        }
         bundle
             .generation_entries
             .iter()
-            .find(|g| {
-                g.certificate.initial_recovery_policy == core
-                    || g.policy_updates.iter().any(|u| u.policy == core)
-            })
+            .find(|g| g.policy_updates.iter().any(|u| u.policy == core))
             .ok_or_else(invalid)
     }
 
@@ -213,14 +217,20 @@ impl RecoveryPolicySummary {
                 "recovery policy summary ref must match policy_id and policy_revision".to_owned(),
             ));
         }
-        if let Some(policy) = &self.policy {
-            policy.validate_shape()?;
-            if policy.policy_id != self.policy_id || policy.policy_revision != self.policy_revision
-            {
-                return Err(WireError::Protocol(
-                    "disclosed recovery policy must match the summary identity".to_owned(),
-                ));
-            }
+        let policy = &self.policy;
+        policy.validate_shape()?;
+        if self.policy_id != policy.policy_id
+            || self.account_id != policy.account_id
+            || self.policy_revision != policy.policy_revision
+            || self.trust_domain != policy.trust_domain
+            || self.supersedes_id != policy.supersedes_id
+            || self.issued_at != policy.issued_at
+            || self.expires_at != policy.expires_at
+            || self.methods != policy.methods
+        {
+            return Err(WireError::Protocol(
+                "recovery policy summary differs from its signed original".to_owned(),
+            ));
         }
         Ok(())
     }
@@ -277,6 +287,8 @@ impl RecoveryPolicyStatusView {
             || WireError::Protocol("inconsistent recovery policy discovery snapshot".to_owned());
         let Some(summary) = &self.active_policy else {
             if self.recovery_policy_ref.is_some()
+                || self.evaluated_at.is_some()
+                || self.authority_stream_head.is_some()
                 || self.current_device_generation.is_some()
                 || self.current_endpoint_auth_bundle.is_some()
                 || self.policy_signer_capability_path.is_some()
@@ -296,7 +308,7 @@ impl RecoveryPolicyStatusView {
             .policy_signer_capability_path
             .as_deref()
             .ok_or_else(invalid)?;
-        let policy = summary.policy.as_ref().ok_or_else(invalid)?;
+        let policy = &summary.policy;
         let publishing = policy.publishing_generation(bundle)?;
         let anchor = &publishing.certificate;
         anchor.validate_path(path)?;
@@ -311,15 +323,11 @@ impl RecoveryPolicyStatusView {
             Some(arkret_wire::EndpointSubject::HumanDevice { device_id, .. }) => {
                 device_id.as_str() == signer
             }
-            None => {
-                signer == anchor.anchor_device_id.as_str()
-                    || (anchor.device_generation > 1
-                        && !signer.starts_with("ak:device:")
-                        && anchor.initial_recovery_policy == policy.endpoint_projection()?)
-            }
+            None => signer == anchor.anchor_device_id.as_str(),
             _ => false,
         };
         if !signer_matches
+            || (policy.revokes_recovery() && self.publication_authority_context.is_some())
             || bundle.account_id != summary.account_id
             || bundle
                 .generation_entries

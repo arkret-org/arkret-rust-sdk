@@ -1183,6 +1183,46 @@ fn optional_wire_members_reject_explicit_null_and_retired_continuity_fields() {
     assert!(serde_json::from_value::<ContactCurrentProof>(value).is_err());
 }
 #[test]
+fn contact_route_peer_checks_kind_proof_and_retry_before_consumption() {
+    use arkret_models_collaboration::contact_operations::*;
+    let f = Ceremony::new();
+    let request = &f.wire.scope_update;
+    let operation = contact_carrier_operation(request).unwrap();
+    let digest = Hash::new(arkret_canonical::canonical_sha256(request).unwrap()).unwrap();
+    let receipt = PeerContactMirrorReceipt::sign_with(
+        digest,
+        operation.event().event_id.clone(),
+        PeerContactAdmissionAttemptOutcome::Accepted,
+        f.a.service_id.clone(),
+        f.at,
+        f.b.service_id.clone(),
+        |bytes| f.b.sign_contact(bytes, f.at),
+    )
+    .unwrap();
+    let mut event = PeerContactEventSubmitResponseBody {
+        operation_kind: ContactOperationKind::ScopeUpdate,
+        status: PeerContactAdmissionAttemptOutcome::Accepted,
+        mirror_receipt: receipt,
+        current_proof: Some(f.material(1).current_proof),
+        retry_after_ms: None,
+    };
+    let checked = |e: &PeerContactEventSubmitResponseBody| {
+        PeerContactSubmitResponseBody::Event(e.clone()).validate_for_request(request)
+    };
+    assert!(checked(&event).is_ok());
+    event.operation_kind = ContactOperationKind::Tombstone;
+    assert!(checked(&event).is_err());
+    event.operation_kind = ContactOperationKind::Reject;
+    assert!(PeerContactSubmitResponseBody::Event(event.clone()).validate().is_err());
+    event.operation_kind = ContactOperationKind::ScopeUpdate;
+    event.retry_after_ms = Some(0);
+    assert!(checked(&event).is_err());
+    event.retry_after_ms = None;
+    event.current_proof = None;
+    assert!(checked(&event).is_err());
+}
+
+#[test]
 fn historical_first_close_requires_the_full_signed_control_result() {
     use arkret_models_collaboration::contact_operations::*;
     let fixture = Ceremony::new();
@@ -1272,6 +1312,8 @@ fn historical_first_close_requires_the_full_signed_control_result() {
             material,
         },
     );
+    result.validate_for_request(&request).unwrap();
+    assert!(result.validate_for_request(&fixture.wire.scope_update).is_err());
     verify_contact_current_refresh_response(
         &request,
         &result,

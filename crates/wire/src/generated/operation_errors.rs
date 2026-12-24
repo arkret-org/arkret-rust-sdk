@@ -415,6 +415,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::AgentRequestTerminalClosed),
         OperationSpecificError::Reason(ReasonCode::MlsJoinGrantRequired),
         OperationSpecificError::Reason(ReasonCode::MlsJoinGrantNotApplicable),
+        OperationSpecificError::Reason(ReasonCode::RecordingStateTransitionInvalid),
+        OperationSpecificError::Reason(ReasonCode::ScopeRefMismatch),
     ],
     // ak.peer.invites.command.submit.v1
     &[
@@ -1036,6 +1038,8 @@ pub const OPERATION_SPECIFIC_ERRORS: &[&[OperationSpecificError]] = &[
         OperationSpecificError::Reason(ReasonCode::AgentRequestTerminalClosed),
         OperationSpecificError::Reason(ReasonCode::MlsJoinGrantRequired),
         OperationSpecificError::Reason(ReasonCode::MlsJoinGrantNotApplicable),
+        OperationSpecificError::Reason(ReasonCode::RecordingStateTransitionInvalid),
+        OperationSpecificError::Reason(ReasonCode::ScopeRefMismatch),
     ],
     // ak.self.identity.resolution_audit.read.list.v1
     &[

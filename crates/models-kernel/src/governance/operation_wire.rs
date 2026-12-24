@@ -248,8 +248,8 @@ impl ManagementReviewRequirement {
             || !(1_000..=86_400_000).contains(&self.max_age_ms)
             || self.approver_actor_ids.iter().any(|actor| {
                 actor
-                    .signing_principal_id()
-                    .is_none_or(|id| !principals.insert(id))
+                    .as_account_id()
+                    .is_none_or(|account| !principals.insert(&account.principal_id))
             })
         {
             return Err(WireError::Protocol(
@@ -951,7 +951,23 @@ mod approval_capacity_tests {
             "kind":"account","account_id":{"principal_id":format!("ak:did_core:web:p{i}.example"),"station_id":format!("ak:did_core:web:s{j}.example")}
         })).unwrap()
         };
+        let service = ActorId::service("ak:did_core:web:p0.example".parse().unwrap());
         let mut req = ManagementReviewRequirement {
+            approver_actor_ids: vec![service.clone()],
+            min_approver_count: 1,
+            max_age_ms: 1000,
+        };
+        assert!(req.validate().is_err());
+        req.approver_actor_ids.push(actor(1, 0));
+        assert!(req.validate().is_err());
+        assert!(
+            ManagementReviewRequirement::selected_approver(
+                [&req],
+                service.signing_principal_id().unwrap()
+            )
+            .is_err()
+        );
+        req = ManagementReviewRequirement {
             approver_actor_ids: (0..8).map(|i| actor(i, 0)).collect(),
             min_approver_count: 8,
             max_age_ms: 1000,

@@ -6,9 +6,10 @@ use arkret_models_collaboration::consent_operations::{
     ConsentRequestRequestBody, ConsentRequestResponseBody,
 };
 use arkret_models_collaboration::contact_operations::{
-    ContactAcceptRequestBody, ContactOperationRequestBody, ContactOperationResponseBody,
-    ContactPage, ContactPrestateRequestBody, ContactPrestateResponseBody, ContactRejectRequestBody,
-    ContactScopeUpdateRequestBody, ContactTombstoneRequestBody,
+    ContactAcceptRequestBody, ContactOperationRequestBody, ContactPage, ContactPrestateRequestBody,
+    ContactPrestateResponseBody, ContactRejectRequestBody, ContactRejectResponseBody,
+    ContactRequestResponseBody, ContactRespondResponseBody, ContactScopeUpdateRequestBody,
+    ContactScopeUpdateResponseBody, ContactTombstoneRequestBody, ContactTombstoneResponseBody,
 };
 use arkret_models_collaboration::direct_conversation::{
     DirectConversationResolveRequestBody, DirectConversationResolveResponseBody,
@@ -269,12 +270,12 @@ impl Client {
         Ok(response)
     }
 
-    async fn send_contact_command<T: serde::Serialize>(
+    async fn send_contact_command<T: serde::Serialize, R: serde::de::DeserializeOwned>(
         &self,
         operation: Operation,
         request: &T,
         event_id: &arkret_wire::EventId,
-    ) -> Result<ContactOperationResponseBody> {
+    ) -> Result<R> {
         let options = ClientRequestOptions::new().idempotency_key(event_id.as_str());
         let builder = self.apply_request_options(self.operation_request(operation)?, &options)?;
         let builder = self.canonical_json_body(builder, request)?;
@@ -288,7 +289,7 @@ impl Client {
     pub async fn contacts_reject(
         &self,
         request: &VerifiedSubmission<ContactRejectRequestBody>,
-    ) -> Result<ContactOperationResponseBody> {
+    ) -> Result<ContactRejectResponseBody> {
         self.send_contact_command(
             Operation::SelfContactCommandRejectV1,
             request,
@@ -300,7 +301,7 @@ impl Client {
     pub async fn contacts_scope_update(
         &self,
         request: &VerifiedSubmission<ContactScopeUpdateRequestBody>,
-    ) -> Result<ContactOperationResponseBody> {
+    ) -> Result<ContactScopeUpdateResponseBody> {
         self.send_contact_command(
             Operation::SelfContactScopeCommandUpdateV1,
             request,
@@ -760,7 +761,7 @@ impl Client {
     pub async fn contacts_request(
         &self,
         request: &VerifiedSubmission<ContactOperationRequestBody>,
-    ) -> Result<ContactOperationResponseBody> {
+    ) -> Result<ContactRequestResponseBody> {
         self.send_contact_command(
             Operation::SelfContactCommandRequestV1,
             request,
@@ -772,7 +773,7 @@ impl Client {
     pub async fn contacts_respond(
         &self,
         request: &VerifiedSubmission<ContactAcceptRequestBody>,
-    ) -> Result<ContactOperationResponseBody> {
+    ) -> Result<ContactRespondResponseBody> {
         self.send_contact_command(
             Operation::SelfContactCommandRespondV1,
             request,
@@ -788,7 +789,7 @@ impl Client {
     pub async fn contacts_tombstone(
         &self,
         request: &VerifiedSubmission<ContactTombstoneRequestBody>,
-    ) -> Result<ContactOperationResponseBody> {
+    ) -> Result<ContactTombstoneResponseBody> {
         self.send_contact_command(
             Operation::SelfContactCommandTombstoneV1,
             request,

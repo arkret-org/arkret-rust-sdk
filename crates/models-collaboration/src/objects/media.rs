@@ -60,6 +60,23 @@ pub struct MediaIceConfigurationResponseBody {
 }
 
 impl MediaIceConfigurationResponseBody {
+    pub fn validate_for_request(
+        &self,
+        request: &MediaIceConfigurationRequestBody,
+        now: Timestamp,
+    ) -> arkret_wire::Result<()> {
+        if self.actor_id != request.actor_id
+            || self.endpoint != request.endpoint
+            || self.scope_ref != request.scope_ref
+            || self.call_id != request.call_id
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "ICE response binding mismatch".into(),
+            ));
+        }
+        self.validate_time_at(now)
+    }
+
     pub fn validate_time_at(&self, now: Timestamp) -> arkret_wire::Result<()> {
         if !arkret_wire::ProtocolTimeToleranceScenario::IceConfig.accepts_window(
             self.issued_at,

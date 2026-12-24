@@ -63,7 +63,7 @@ impl Client {
         let outcome: MediaIceConfigurationResponseBody = self
             .send_operation(Operation::SelfCallIceConfigurationReadResolveV1, request)
             .await?;
-        outcome.validate_time_at(arkret_canonical::Timestamp::now())?;
+        outcome.validate_for_request(request, arkret_canonical::Timestamp::now())?;
         Ok(outcome)
     }
 

@@ -171,6 +171,31 @@ mod tests {
     }
 
     #[test]
+    fn simultaneous_calls_cannot_exchange_ice_credentials() {
+        use arkret_models_collaboration::objects::media::{
+            MediaIceConfigurationRequestBody, MediaIceMode,
+        };
+        let mut response = ice_outcome();
+        let request = MediaIceConfigurationRequestBody {
+            actor_id: response.actor_id.clone(),
+            endpoint: response.endpoint.clone(),
+            scope_ref: response.scope_ref.clone(),
+            call_id: response.call_id.clone(),
+            mode: MediaIceMode::Turn,
+        };
+        response
+            .validate_for_request(&request, response.issued_at)
+            .unwrap();
+        response.call_id =
+            CallId::new("ak:call:AV2POYJXMfLYPg5u4jsNfpIyQjrEWx4_pWcsA9U7yXJQ").unwrap();
+        assert!(
+            response
+                .validate_for_request(&request, response.issued_at)
+                .is_err()
+        );
+    }
+
+    #[test]
     fn ice_config_verifies_parses_and_classifies_servers() {
         let outcome = ice_outcome();
         let config = verify_ice_config_outcome(&outcome).unwrap();

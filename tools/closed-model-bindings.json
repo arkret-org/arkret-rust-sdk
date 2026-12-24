@@ -6351,10 +6351,8 @@
               "policy": {
                 "name": "policy",
                 "visibility": "pub",
-                "type": "Option<RecoveryPolicy>",
-                "attributes": [
-                  "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
-                ]
+                "type": "RecoveryPolicy",
+                "attributes": []
               },
               "methods": {
                 "name": "methods",

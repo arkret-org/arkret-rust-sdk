@@ -87,7 +87,7 @@ impl<'a> WebvhEndpointVerifier<'a> {
         view.validate_shape()?;
         let fail = || invalid("unbound recovery policy signer");
         let summary = view.active_policy.as_ref().ok_or_else(fail)?;
-        let policy = summary.policy.as_ref().ok_or_else(fail)?;
+        let policy = &summary.policy;
         let path = view
             .policy_signer_capability_path
             .as_deref()
@@ -108,35 +108,15 @@ impl<'a> WebvhEndpointVerifier<'a> {
             .ok_or_else(fail)?;
         let generation = policy.publishing_generation(bundle)?;
         let anchor = &generation.certificate;
-        let key = if !path.is_empty() || fragment == anchor.anchor_device_id.as_str() {
-            arkret_signatures::endpoint_auth::verify_endpoint_capability_path(
-                anchor,
-                path,
-                policy.issued_at,
-                self,
-            )?
-        } else {
-            // A DID document can contain non-control methods. Require the
-            // selected method to also be an active WebVH update key at issue.
-            let entries = self.log.entries.iter().take_while(|e| {
-                arkret_wire::ProtocolTimeToleranceScenario::DidRotation
-                    .accepts_at(e.version_created_at, policy.issued_at)
-            });
-            let entry = entries.last().ok_or_else(fail)?;
-            let document: crate::W3cDidDocument =
-                serde_json::from_value(entry.state.clone()).map_err(|_| fail())?;
-            if &document.id != principal {
-                return Err(fail());
-            }
-            let key =
-                crate::public_key_material_from_document(&document, method).map_err(|_| fail())?;
-            let raw = key.ed25519_bytes().map_err(|_| fail())?;
-            let value = arkret_canonical::ed25519_pubkey_to_did_key_multibase(&raw);
-            let kid =
-                arkret_wire::DidUrl::new(format!("did:key:{value}#{value}")).map_err(|_| fail())?;
-            endpoint_update_key_at(&self.log, &kid, policy.issued_at).map_err(|_| fail())?;
-            key
-        };
+        if path.is_empty() && fragment != anchor.anchor_device_id.as_str() {
+            return Err(fail());
+        }
+        let key = arkret_signatures::endpoint_auth::verify_endpoint_capability_path(
+            anchor,
+            path,
+            policy.issued_at,
+            self,
+        )?;
         let bytes = arkret_models_crypto::recovery_policy_signature_transcript_bytes(policy)?;
         if !arkret_signatures::verify_detached_ed25519_signature(
             &key,

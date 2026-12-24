@@ -323,13 +323,7 @@ impl EndpointAuthBundle {
                         || cert.initial_recovery_policy.policy_revision != 1)
                 || prev.is_some_and(|old| old.issued_at > cert.issued_at)
                 || policy.is_some_and(|old| {
-                    old.not_before > cert.issued_at
-                        || old.not_before > cert.initial_recovery_policy.not_before
-                })
-                || policy.is_some_and(|old| {
-                    old != &cert.initial_recovery_policy
-                        && old.policy_revision.checked_add(1)
-                            != Some(cert.initial_recovery_policy.policy_revision)
+                    old.not_before > cert.issued_at || old != &cert.initial_recovery_policy
                 })
             {
                 return Err(invalid(

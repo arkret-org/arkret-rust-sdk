@@ -490,6 +490,19 @@ mod tests {
             min_approver_count: 1,
             max_age_ms: 300_000,
         });
+        // The Service is a valid requester but cannot approve, even on an unused default.
+        assert_eq!(
+            evaluate_applet_management(Some(std::slice::from_ref(&review)), &context),
+            Err(AppletManagementError::InvalidPolicy)
+        );
+        review
+            .default_review_requirement
+            .as_mut()
+            .unwrap()
+            .approver_actor_ids = vec![ActorId::account(arkret_wire::AccountId::new(
+            "ak:did_core:web:admin.example".parse().unwrap(),
+            "ak:did_core:web:station.example".parse().unwrap(),
+        ))];
         review.rules[0].applet_operations = Some(vec![AppletPolicyOperation::MapGhost]);
         assert_eq!(
             evaluate_applet_management(Some(&[review]), &context),

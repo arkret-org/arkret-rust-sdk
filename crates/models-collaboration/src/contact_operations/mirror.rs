@@ -170,22 +170,71 @@ pub enum PeerContactSubmitResponseBody {
 
 impl PeerContactSubmitResponseBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
+        use PeerContactAdmissionAttemptOutcome::Deferred;
         let valid = match self {
-            Self::Event(outcome) => outcome.status == outcome.mirror_receipt.outcome,
-            Self::Control(_) => true,
+            Self::Event(outcome) => {
+                let deferred = outcome.status == Deferred;
+                let valid_proof = match outcome.operation_kind {
+                    _ if deferred => outcome.current_proof.is_none(),
+                    ContactOperationKind::Reject => outcome.current_proof.is_none(),
+                    ContactOperationKind::ScopeUpdate | ContactOperationKind::Tombstone => {
+                        outcome.current_proof.is_some()
+                    }
+                    ContactOperationKind::Request | ContactOperationKind::Response => true,
+                };
+                outcome.status == outcome.mirror_receipt.outcome
+                    && (deferred || outcome.retry_after_ms.is_none())
+                    && valid_proof
+            }
+            Self::Control(PeerContactControlSubmitResponseBody::CurrentRefresh {
+                status,
+                control_receipt,
+                ..
+            }) => {
+                *status != Deferred
+                    && *status == control_receipt.outcome
+                    && control_receipt.control_material_digest.is_some()
+            }
             Self::ControlDeferred(outcome) => {
-                outcome.status == PeerContactAdmissionAttemptOutcome::Deferred
-                    && outcome.control_receipt.outcome
-                        == PeerContactAdmissionAttemptOutcome::Deferred
+                outcome.status == Deferred
+                    && outcome.control_receipt.outcome == Deferred
+                    && outcome.control_receipt.control_material_digest.is_none()
             }
         };
         if valid {
             Ok(())
         } else {
             Err(arkret_wire::WireError::Protocol(
-                "peer Contact status does not match mirror receipt outcome".to_owned(),
+                "peer Contact receipt, proof or retry hint contradicts outcome".to_owned(),
             ))
         }
+    }
+
+    /// Bind the response discriminator to the submitted carrier before consuming evidence.
+    pub fn validate_for_request(
+        &self,
+        request: &PeerContactSubmitRequestBody,
+    ) -> arkret_wire::Result<()> {
+        use PeerContactSubmitRequestBody as Request;
+        self.validate()?;
+        let expected = match request {
+            Request::Request { .. } => Some(ContactOperationKind::Request),
+            Request::Response { .. } => Some(ContactOperationKind::Response),
+            Request::Reject { .. } => Some(ContactOperationKind::Reject),
+            Request::ScopeUpdate { .. } => Some(ContactOperationKind::ScopeUpdate),
+            Request::Tombstone { .. } => Some(ContactOperationKind::Tombstone),
+            Request::CurrentRefresh { .. } => None,
+        };
+        let actual = match self {
+            Self::Event(outcome) => Some(outcome.operation_kind),
+            Self::Control(_) | Self::ControlDeferred(_) => None,
+        };
+        if expected != actual {
+            return Err(arkret_wire::WireError::Protocol(
+                "peer Contact outcome changes submitted operation".to_owned(),
+            ));
+        }
+        Ok(())
     }
 }
 

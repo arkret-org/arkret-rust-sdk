@@ -1384,7 +1384,9 @@ pub enum ReasonCode {
     /// terminal `ready` / `failed`, `stopped â†’ failed`, or attempting to enter a
     /// capturing state without a new `ak.call.recording.start`). The reducer MUST
     /// `failed_precondition`. The same code covers both orthogonal capture dimensions. See
-    /// zh/crypto-media/call-state.md §4.2.
+    /// zh/crypto-media/call-state.md §4.2. Duplicate Start on the same call and recording id or
+    /// a stale from state also fails with zero writes. Refresh the capture state and allocate a
+    /// fresh recording_id for a new segment.
     RecordingStateTransitionInvalid,
     /// Recovery evidence does not bind the current transaction, recovery session, principal,
     /// Account PCR, replacement device or prepared-plan digest. An Account Authority PCR
@@ -1519,7 +1521,9 @@ pub enum ReasonCode {
     RsvpOccurrenceNotCanonical,
     /// The signed Event `scope_ref` does not equal the security scope deterministically resolved
     /// from the target or referenced accepted object state. Receiver MUST reject the Event and
-    /// MUST NOT rewrite or reducer-stamp the signed scope. See zh/models/event-and-patch.md.
+    /// MUST NOT rewrite or reducer-stamp the signed scope. See zh/models/event-and-patch.md. No
+    /// writes. Terminal no_retry for this signed EventId, including forwarding. Resolve the real
+    /// scope and sign a new Event.
     ScopeRefMismatch,
     /// Sub-reason for failed_precondition when a core key backup reuses an existing secret_id
     /// for a different key_ref or key material. See zh/identity/key-management.md §7.2.

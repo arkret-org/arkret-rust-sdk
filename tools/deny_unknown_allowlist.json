@@ -1626,16 +1626,6 @@
       "rationale": "Local validating recovery input for original resolution Event, Commit chain, method history and attester route; structural validation explicitly requires separate runtime signature checks."
     },
     {
-      "rust_type": "crates/models-collaboration/src/contact_operations/scope.rs::ContactAcceptedResponseBody",
-      "classification": "composed_wire_contract",
-      "rationale": "Factored inner operation_kind branch flattened under ContactOperationResponseBody::Accepted status discriminator; the wrapped response is the registered wire union."
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/contact_operations/scope.rs::ContactFailedResponseBody",
-      "classification": "composed_wire_contract",
-      "rationale": "Factored failed branch flattened under ContactOperationResponseBody::Failed, which supplies status=failed; operation_kind and reason_code are the remaining fields."
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/productivity/pins.rs::Wire",
       "classification": "sdk_local_contract",
       "rationale": "Private PinCurrentValue deserializer wraps entries and revalidates canonical ordered unique pin identities before constructing the public local value."

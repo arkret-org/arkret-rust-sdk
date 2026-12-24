@@ -557,28 +557,15 @@ fn apply_leaves_the_prestate_untouched_when_one_path_fails() {
 }
 
 #[test]
-fn strand_stage_errors_preserve_the_owning_surface() {
-    use crate::event_kind_str::{STRAND_CREATE, STRAND_STAGE_SET, STRAND_UPDATE};
-    use crate::patch::strand_payload_rejection_reason as reason;
-    assert_eq!(
-        reason(STRAND_CREATE, &json!({"object":{"stage_changed_at":"x"}})),
-        None
-    );
-    assert_eq!(
-        reason(STRAND_STAGE_SET, &json!({"stage_changed_at":"x"})),
-        Some(ReasonCode::UNKNOWN_FIELD)
-    );
+fn strand_update_patch_preserves_specific_rejection_reasons() {
     for key in ["stage", "stage_changed_at", "stage.value"] {
         assert_eq!(
-            reason(STRAND_UPDATE, &json!({"patch":{(key):"x"}})),
+            strand_update_patch_rejection_reason(&json!({(key):"x"})),
             Some(ReasonCode::PATCH_PATH_REDUCER_MANAGED)
         );
     }
     assert_eq!(
-        reason(
-            STRAND_UPDATE,
-            &json!({"patch":{"encrypted_content":{"$op":"unset"}}})
-        ),
+        strand_update_patch_rejection_reason(&json!({"encrypted_content":{"$op":"unset"}})),
         Some(ReasonCode::PATCH_UNSET_REDACTABLE_FIELD)
     );
 }

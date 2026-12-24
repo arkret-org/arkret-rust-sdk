@@ -223,10 +223,80 @@ pub enum ContactOperationKind {
     Tombstone,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(tag = "operation_kind", rename_all = "snake_case", deny_unknown_fields)]
+/// `contact-operations.schema.json#/$defs/contact_request_response_body`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum ContactAcceptedResponseBody {
+pub enum ContactRequestResponseBody {
+    Accepted {
+        acceptance_receipt_digest: Hash,
+    },
+    Failed {
+        reason_code: ContactOperationRejectReason,
+    },
+}
+
+/// `contact-operations.schema.json#/$defs/contact_respond_response_body`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum ContactRespondResponseBody {
+    Accepted {
+        acceptance_receipt_digest: Hash,
+        head_event_id: EventId,
+        revision: u64,
+    },
+    Failed {
+        reason_code: ContactOperationRejectReason,
+    },
+}
+
+/// `contact-operations.schema.json#/$defs/contact_reject_response_body`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum ContactRejectResponseBody {
+    Accepted {
+        acceptance_receipt_digest: Hash,
+    },
+    Failed {
+        reason_code: ContactOperationRejectReason,
+    },
+}
+
+/// `contact-operations.schema.json#/$defs/contact_scope_update_response_body`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum ContactScopeUpdateResponseBody {
+    Accepted {
+        head_event_id: EventId,
+        revision: u64,
+    },
+    Failed {
+        reason_code: ContactOperationRejectReason,
+    },
+}
+
+/// `contact-operations.schema.json#/$defs/contact_tombstone_response_body`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub enum ContactTombstoneResponseBody {
+    Accepted {
+        head_event_id: EventId,
+        revision: u64,
+    },
+    Failed {
+        reason_code: ContactOperationRejectReason,
+    },
+}
+
+/// Locally tagged projection used by a command dispatcher after route-specific decoding.
+/// It can be emitted to an idempotency store, but cannot be decoded without its route.
+#[derive(Clone, Debug, Serialize)]
+#[serde(untagged)]
+pub enum ContactAcceptedProjection {
     Request {
         acceptance_receipt_digest: Hash,
     },
@@ -248,27 +318,71 @@ pub enum ContactAcceptedResponseBody {
     },
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct ContactFailedResponseBody {
-    pub operation_kind: ContactOperationKind,
-    pub reason_code: ContactOperationRejectReason,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
-#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub enum ContactOperationResponseBody {
+pub enum ContactCommandResult {
     Accepted {
         #[serde(flatten)]
-        outcome: ContactAcceptedResponseBody,
+        outcome: ContactAcceptedProjection,
     },
     Failed {
-        #[serde(flatten)]
-        outcome: ContactFailedResponseBody,
+        reason_code: ContactOperationRejectReason,
     },
 }
+
+macro_rules! contact_route {
+    ($body:ident, $variant:ident, $($field:ident),+) => {
+        impl From<$body> for ContactCommandResult {
+            fn from(value: $body) -> Self {
+                match value {
+                    $body::Accepted { $($field),+ } => Self::Accepted {
+                        outcome: ContactAcceptedProjection::$variant { $($field),+ },
+                    },
+                    $body::Failed { reason_code } => Self::Failed { reason_code },
+                }
+            }
+        }
+
+        impl TryFrom<ContactCommandResult> for $body {
+            type Error = arkret_wire::WireError;
+            fn try_from(value: ContactCommandResult) -> arkret_wire::Result<Self> {
+                match value {
+                    ContactCommandResult::Accepted {
+                        outcome: ContactAcceptedProjection::$variant { $($field),+ },
+                    } => Ok(Self::Accepted { $($field),+ }),
+                    ContactCommandResult::Failed { reason_code } => Ok(Self::Failed { reason_code }),
+                    _ => Err(arkret_wire::WireError::Protocol("Contact response differs from its route".into())),
+                }
+            }
+        }
+    };
+}
+
+contact_route!(
+    ContactRequestResponseBody,
+    Request,
+    acceptance_receipt_digest
+);
+contact_route!(
+    ContactRespondResponseBody,
+    Response,
+    acceptance_receipt_digest,
+    head_event_id,
+    revision
+);
+contact_route!(ContactRejectResponseBody, Reject, acceptance_receipt_digest);
+contact_route!(
+    ContactScopeUpdateResponseBody,
+    ScopeUpdate,
+    head_event_id,
+    revision
+);
+contact_route!(
+    ContactTombstoneResponseBody,
+    Tombstone,
+    head_event_id,
+    revision
+);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -412,4 +526,38 @@ impl PeerContactControlReceipt {
             signature,
         })
     }
+}
+
+#[cfg(test)]
+#[test]
+fn contact_route_decodes_only_its_own_closed_status_branches() {
+    use serde_json::json;
+    let digest = format!("sha256:{}", "ab".repeat(32));
+    let id = EventId::from_digest(arkret_canonical::DigestSuite::Sha256, [7; 32]);
+    let receipt = json!({"status":"accepted","acceptance_receipt_digest":digest});
+    let head = json!({"status":"accepted","head_event_id":id,"revision":1});
+    let both = json!({"status":"accepted","acceptance_receipt_digest":digest,"head_event_id":id,"revision":1});
+    let failed = json!({"status":"failed","reason_code":"contact_round_conflict"});
+    macro_rules! check {
+        ($route:ty, $accepted:expr, $mixed:expr) => {{
+            for row in [&$accepted, &failed] {
+                let response = serde_json::from_value::<$route>(row.clone()).unwrap();
+                let local: ContactCommandResult = response.clone().into();
+                assert_eq!(&serde_json::to_value(&local).unwrap(), row);
+                assert_eq!(<$route>::try_from(local).unwrap(), response);
+                let mut echo = row.clone();
+                echo["operation_kind"] = json!("request");
+                assert!(serde_json::from_value::<$route>(echo).is_err());
+            }
+            assert!(serde_json::from_value::<$route>($mixed.clone()).is_err());
+            let mut mixed = $accepted.clone();
+            mixed["reason_code"] = failed["reason_code"].clone();
+            assert!(serde_json::from_value::<$route>(mixed).is_err());
+        }};
+    }
+    check!(ContactRequestResponseBody, receipt, both);
+    check!(ContactRejectResponseBody, receipt, both);
+    check!(ContactRespondResponseBody, both, receipt);
+    check!(ContactScopeUpdateResponseBody, head, both);
+    check!(ContactTombstoneResponseBody, head, both);
 }
