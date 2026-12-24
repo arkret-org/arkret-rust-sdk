@@ -958,7 +958,7 @@ fn peer_keys_requester(
 }
 
 #[cfg(test)]
-mod device_generation_tests;
+pub(crate) mod device_generation_tests;
 
 #[cfg(test)]
 mod peer_keys_query_tests;

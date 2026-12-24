@@ -8,7 +8,7 @@ const PRINCIPAL_ID: &str = "ak:did_core:webvh:z6mkfixture";
 const STATION_ID: &str = "ak:did_core:webvh:z6mkfixtureps";
 const DEVICE_ID: &str = "ak:device:0196419b-0000-7000-8000-000000000001";
 
-fn bundle_entry(
+pub(crate) fn bundle_entry(
     account_id: &AccountId,
     device_id: &DeviceId,
     generation: u64,

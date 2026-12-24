@@ -59,6 +59,36 @@ pub struct RecoveryPolicy {
 }
 
 impl RecoveryPolicy {
+    /// Locate the generation that introduced this policy. Generation changes
+    /// may carry the existing policy forward unchanged, without a new signature.
+    pub fn publishing_generation<'a>(
+        &self,
+        bundle: &'a arkret_wire::EndpointAuthBundle,
+    ) -> Result<&'a arkret_wire::EndpointGenerationEntry> {
+        let invalid = || WireError::Protocol("policy is not the accepted chain tip".into());
+        bundle.validate_shape()?;
+        let core = self.endpoint_projection()?;
+        let last = bundle.generation_entries.last().ok_or_else(invalid)?;
+        if bundle.account_id != self.account_id
+            || !bundle.capability_certificates.is_empty()
+            || last
+                .policy_updates
+                .last()
+                .map_or(&last.certificate.initial_recovery_policy, |u| &u.policy)
+                != &core
+        {
+            return Err(invalid());
+        }
+        bundle
+            .generation_entries
+            .iter()
+            .find(|g| {
+                g.certificate.initial_recovery_policy == core
+                    || g.policy_updates.iter().any(|u| u.policy == core)
+            })
+            .ok_or_else(invalid)
+    }
+
     pub fn endpoint_projection(&self) -> Result<arkret_wire::EndpointRecoveryPolicyCore> {
         let policy = self;
         use arkret_wire::EndpointCustodyMode;
@@ -248,6 +278,8 @@ impl RecoveryPolicyStatusView {
         let Some(summary) = &self.active_policy else {
             if self.recovery_policy_ref.is_some()
                 || self.current_device_generation.is_some()
+                || self.current_endpoint_auth_bundle.is_some()
+                || self.policy_signer_capability_path.is_some()
                 || self.publication_authority_context.is_some()
                 || self.publication_authority_context_digest.is_some()
             {
@@ -256,6 +288,61 @@ impl RecoveryPolicyStatusView {
             return Ok(());
         };
         summary.validate_shape()?;
+        let bundle = self
+            .current_endpoint_auth_bundle
+            .as_ref()
+            .ok_or_else(invalid)?;
+        let path = self
+            .policy_signer_capability_path
+            .as_deref()
+            .ok_or_else(invalid)?;
+        let policy = summary.policy.as_ref().ok_or_else(invalid)?;
+        let publishing = policy.publishing_generation(bundle)?;
+        let anchor = &publishing.certificate;
+        anchor.validate_path(path)?;
+        let (_, signer) = policy
+            .signature_proof
+            .verification_method
+            .as_str()
+            .split_once('#')
+            .ok_or_else(invalid)?;
+        let leaf = path.last().map(|cert| &cert.endpoint_subject);
+        let signer_matches = match leaf {
+            Some(arkret_wire::EndpointSubject::HumanDevice { device_id, .. }) => {
+                device_id.as_str() == signer
+            }
+            None => {
+                signer == anchor.anchor_device_id.as_str()
+                    || (anchor.device_generation > 1
+                        && !signer.starts_with("ak:device:")
+                        && anchor.initial_recovery_policy == policy.endpoint_projection()?)
+            }
+            _ => false,
+        };
+        if !signer_matches
+            || bundle.account_id != summary.account_id
+            || bundle
+                .generation_entries
+                .last()
+                .map(|g| g.certificate.device_generation)
+                != self.current_device_generation
+            || path.iter().any(|cert| {
+                !matches!(
+                    cert.endpoint_subject,
+                    arkret_wire::EndpointSubject::HumanDevice { .. }
+                ) || policy.issued_at < cert.not_before
+                    || policy.issued_at >= cert.expires_at
+                    || summary.accepted_at.is_some_and(|cut| {
+                        !arkret_wire::ProtocolTimeToleranceScenario::EndpointCert.accepts_window(
+                            cert.not_before,
+                            cert.expires_at,
+                            cut,
+                        )
+                    })
+            })
+        {
+            return Err(invalid());
+        }
         if self.account_id.as_ref() != Some(&summary.account_id)
             || self.recovery_policy_ref.as_ref().is_none_or(|reference| {
                 reference.policy_id != summary.policy_id

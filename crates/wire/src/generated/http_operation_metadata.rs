@@ -2,7 +2,7 @@
 // Generator: tools/generate-http-operation-metadata.py
 // Input: registry/contract-registry.json
 // Input: openapi/arkret-service-api.openapi.yaml
-// Entries: operations=194, response_shapes=31, default_responses=2, idempotency_carriers=35
+// Entries: operations=194, response_shapes=32, default_responses=2, idempotency_carriers=35
 
 // Used by:
 // - ak.self.recovery_session.proof.command.submit.v1
@@ -638,7 +638,6 @@ const RESPONSES_200_B6FA66FCDFEC: &[HttpResponseDescriptor] = &[
 // - ak.peer.applet.configuration.command.submit.v1
 // - ak.peer.consent.command.proxy.v1
 // - ak.peer.consent.effect.command.publish.v1
-// - ak.peer.current_state.read.exact.v1
 // - ak.peer.mimi.consent.command.update.v1
 // - ak.peer.mls.first_leaf.command.reconcile.v1
 // - ak.peer.mls.group_state_material.read.resolve.v1
@@ -708,6 +707,38 @@ const RESPONSES_200_C1DE4475F324: &[HttpResponseDescriptor] = &[
 // - ak.root.identity.read.describe.v1
 const RESPONSES_200_C6EEB346248E: &[HttpResponseDescriptor] = &[
     ok_empty(200),
+    problem(500),
+    HttpResponseDescriptor {
+        status: 503,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &[],
+    },
+];
+
+// Used by:
+// - ak.peer.current_state.read.exact.v1
+const RESPONSES_200_CFBB60DE009F: &[HttpResponseDescriptor] = &[
+    HttpResponseDescriptor {
+        status: 200,
+        problem_body: false,
+        headers: &["Source-Service-ID"],
+        required_headers: &[],
+    },
+    problem(400),
+    problem(401),
+    problem(403),
+    problem(404),
+    problem(409),
+    problem(413),
+    problem(415),
+    problem(422),
+    HttpResponseDescriptor {
+        status: 429,
+        problem_body: true,
+        headers: &["Retry-After"],
+        required_headers: &["Retry-After"],
+    },
     problem(500),
     HttpResponseDescriptor {
         status: 503,
@@ -1030,7 +1061,7 @@ impl ServiceOperationId {
             Self::PeerConsentEffectCommandPublishV1 => RESPONSES_200_C1DE4475F324,
             Self::PeerConsentReadCurrentV1 => RESPONSES_200_FE702134D355,
             Self::PeerContactCommandSubmitV1 => RESPONSES_200_FE702134D355,
-            Self::PeerCurrentStateReadExactV1 => RESPONSES_200_C1DE4475F324,
+            Self::PeerCurrentStateReadExactV1 => RESPONSES_200_CFBB60DE009F,
             Self::PeerErasureReceiptCommandSubmitV1 => RESPONSES_200_FE702134D355,
             Self::PeerErasureReceiptResourceGetV1 => RESPONSES_200_79A3BE82E37E,
             Self::PeerEventsCommandSubmitV1 => RESPONSES_200_4D43AA2F6F0D,

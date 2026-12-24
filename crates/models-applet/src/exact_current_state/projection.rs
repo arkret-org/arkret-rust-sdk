@@ -506,6 +506,26 @@ pub enum ExactCurrentStateReadResponseBody {
     },
 }
 
+/// Check the authenticated station route and the optional, unsigned
+/// Source-Service-ID assertions before decoding an exact peer response.
+/// Supply every physical field value from this TLS exchange without joining.
+pub fn validate_peer_exact_source<'a>(
+    governor: &arkret_wire::DidCoreId,
+    authenticated_endpoint: &arkret_wire::DidCoreId,
+    fields: impl IntoIterator<Item = &'a [u8]>,
+) -> Result<()> {
+    let mut fields = fields.into_iter();
+    if authenticated_endpoint != governor
+        || fields
+            .next()
+            .is_some_and(|v| v.contains(&b',') || v != governor.as_str().as_bytes())
+        || fields.next().is_some()
+    {
+        return Err(WireError::Protocol("revision_unavailable".into()));
+    }
+    Ok(())
+}
+
 impl ExactCurrentStateReadResponseBody {
     /// Validate the current disclosure baseline for a historically verified scan item.
     /// The caller authenticates the peer against the pinned authority before decoding.
@@ -883,6 +903,39 @@ fn scan_redaction_binds_current_generation_and_original_assertion() {
             response
                 .validate_scan_redaction(&request, 1, &commit, &event)
                 .is_err()
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn exact_source_requires_authenticated_endpoint_before_optional_header() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../arkret/spec/v1/artifacts/fixtures/redaction-fixture.json"
+    ))
+    .unwrap();
+    let cases = fixture["exact_response_provenance_vectors"]
+        .as_array()
+        .unwrap();
+    assert_eq!(cases.len(), 10);
+    for case in cases {
+        let governor = serde_json::from_value(case["governor"].clone()).unwrap();
+        let endpoint = serde_json::from_value(case["authenticated_endpoint"].clone()).unwrap();
+        let mut fields: Vec<String> =
+            serde_json::from_value(case["response_source_fields"].clone()).unwrap();
+        if case["combine_with_comma"] == true {
+            fields = vec![fields.join(", ")];
+        }
+        assert_eq!(
+            validate_peer_exact_source(
+                &governor,
+                &endpoint,
+                fields.iter().map(|field| field.as_bytes())
+            )
+            .is_err(),
+            case["expected_stage"] == "channel",
+            "{}",
+            case["case_id"]
         );
     }
 }

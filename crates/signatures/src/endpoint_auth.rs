@@ -189,7 +189,9 @@ fn verify_authority(
     Ok(())
 }
 
-fn verify_path(
+/// Verify a capability path under an already authenticated generation at a
+/// historical cut. Callers must bind the terminal subject to the signed method.
+pub fn verify_endpoint_capability_path(
     anchor: &AccountGenerationCert,
     path: &[EndpointCapabilityCert],
     at: Timestamp,
@@ -286,7 +288,7 @@ fn verify_previous_authority(
             if !member_ids.contains(id) || !voters.insert(id) {
                 return Err(invalid("duplicate or ineligible device witness"));
             }
-            verify_path(anchor, path, at, verifier)?;
+            verify_endpoint_capability_path(anchor, path, at, verifier)?;
         }
         if voters.len() < *min_device_count as usize {
             return Err(invalid("insufficient distinct device witnesses"));
@@ -295,16 +297,24 @@ fn verify_previous_authority(
     Ok(())
 }
 
-/// Verify original Ed25519 signatures and proof-of-possession for one precise
-/// endpoint. The caller must also validate requested purpose, bind the returned
-/// key to the actual signed message and independently prove current liveness.
-pub fn verify_endpoint_auth_bundle(
+/// Authenticate only the empty-delegation recovery prefix. It proves no live
+/// signing authority for a potentially revoked generation anchor.
+pub fn verify_recovery_generation_history(
     entry: &EndpointAuthBundleEntry,
     account: &AccountId,
-    expected: &EndpointSubject,
-    at: Timestamp,
     verifier: &impl EndpointAuthorityVerifier,
-) -> Result<PublicKeyMaterial> {
+) -> Result<()> {
+    if !entry.bundle.capability_certificates.is_empty() {
+        return Err(invalid("recovery history includes endpoint delegations"));
+    }
+    verify_generation_chain(entry, account, verifier).map(|_| ())
+}
+
+fn verify_generation_chain<'a>(
+    entry: &'a EndpointAuthBundleEntry,
+    account: &AccountId,
+    verifier: &impl EndpointAuthorityVerifier,
+) -> Result<&'a AccountGenerationCert> {
     entry.validate_content_address()?;
     let bundle = &entry.bundle;
     if &bundle.account_id != account {
@@ -368,7 +378,7 @@ pub fn verify_endpoint_auth_bundle(
                 if id != &approval.approver_device_id {
                     return Err(invalid("wrong republication approver device"));
                 }
-                let key = verify_path(
+                let key = verify_endpoint_capability_path(
                     cert,
                     &approval.capability_path,
                     update.policy.not_before,
@@ -411,6 +421,21 @@ pub fn verify_endpoint_auth_bundle(
         previous_anchor = Some(cert);
     }
     let cert = previous_anchor.ok_or_else(|| invalid("empty authority path"))?;
+    Ok(cert)
+}
+
+/// Verify original Ed25519 signatures and proof-of-possession for one precise
+/// endpoint. The caller must also validate requested purpose, bind the returned
+/// key to the actual signed message and independently prove current liveness.
+pub fn verify_endpoint_auth_bundle(
+    entry: &EndpointAuthBundleEntry,
+    account: &AccountId,
+    expected: &EndpointSubject,
+    at: Timestamp,
+    verifier: &impl EndpointAuthorityVerifier,
+) -> Result<PublicKeyMaterial> {
+    let cert = verify_generation_chain(entry, account, verifier)?;
+    let bundle = &entry.bundle;
     let subject = match bundle.capability_certificates.last() {
         Some(leaf) => leaf.endpoint_subject.clone(),
         None => EndpointSubject::HumanDevice {
@@ -423,7 +448,7 @@ pub fn verify_endpoint_auth_bundle(
     if &subject != expected {
         return Err(invalid("endpoint subject or key mismatch"));
     }
-    verify_path(cert, &bundle.capability_certificates, at, verifier)
+    verify_endpoint_capability_path(cert, &bundle.capability_certificates, at, verifier)
 }
 
 /// Sign a single domain-specific projection through a caller-owned Ed25519 key.

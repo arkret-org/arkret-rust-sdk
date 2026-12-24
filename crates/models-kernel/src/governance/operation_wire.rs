@@ -221,6 +221,26 @@ pub struct ManagementReviewRequirement {
     pub max_age_ms: u64,
 }
 impl ManagementReviewRequirement {
+    /// Resolve a signing principal within the effective rules of one Policy.
+    /// Call separately for each signed Policy revision, even for the same DID.
+    pub fn selected_approver<'a>(
+        requirements: impl IntoIterator<Item = &'a Self>,
+        principal: &arkret_wire::DidCoreId,
+    ) -> Result<&'a ActorId> {
+        let mut selected = None;
+        for requirement in requirements {
+            requirement.validate()?;
+            for actor in &requirement.approver_actor_ids {
+                if actor.signing_principal_id() == Some(principal)
+                    && selected.replace(actor).is_some_and(|other| other != actor)
+                {
+                    return Err(WireError::Protocol("ambiguous management approver".into()));
+                }
+            }
+        }
+        selected.ok_or_else(|| WireError::Protocol("missing management approver".into()))
+    }
+
     pub fn validate(&self) -> Result<()> {
         let mut principals = std::collections::BTreeSet::new();
         if !(1..=8).contains(&self.approver_actor_ids.len())

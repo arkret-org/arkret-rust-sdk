@@ -334,8 +334,21 @@ fn publication_snapshot_matches_canonical_digests_and_drops_only_ineligible_rule
             .checked_recovery_digest(&StreamCommitId::from_digest([4; 32]))
             .is_err()
     );
+    let mut raw_policy = fixtures::policy();
+    let device =
+        arkret_wire::DeviceId::new("ak:device:0196419b-0000-7000-8000-000000000001").unwrap();
+    raw_policy["signature_proof"]["verification_method"] =
+        json!(format!("did:webvh:z6mkfixture:alice.example#{device}"));
+    let policy: RecoveryPolicy = serde_json::from_value(raw_policy.clone()).unwrap();
+    let mut bundle =
+        crate::keys::device_generation_tests::bundle_entry(&policy.account_id, &device, 1).bundle;
+    bundle.generation_entries[0]
+        .certificate
+        .initial_recovery_policy = policy.endpoint_projection().unwrap();
+    let mut active = summary_value();
+    active["policy"] = raw_policy;
     let mut status:RecoveryPolicyStatusView=serde_json::from_value(json!({
-        "account_id":fixtures::account_id(),"active_policy":summary_value(),"evaluated_at":"2026-10-01T00:00:00.000Z",
+        "account_id":fixtures::account_id(),"active_policy":active,"current_endpoint_auth_bundle":bundle,"policy_signer_capability_path":[],"evaluated_at":"2026-10-01T00:00:00.000Z",
         "recovery_policy_ref":{"policy_id":fixtures::POLICY_ID,"policy_revision":1},
         "current_device_generation":1,"authority_stream_head":{"stream_ref":{"kind":"realm","realm_id":realm},"stream_position":7,"commit_id":basis},
         "publication_authority_context":one,"publication_authority_context_digest":"sha256:1771dadf5e8cb3164a8491407957a186583f7be61060f27b0e6ca13e7a655782"
@@ -343,6 +356,27 @@ fn publication_snapshot_matches_canonical_digests_and_drops_only_ineligible_rule
     status
         .validate_for_pcr(&status.account_id.clone().unwrap(), &realm)
         .unwrap();
+    for field in [
+        "current_endpoint_auth_bundle",
+        "policy_signer_capability_path",
+    ] {
+        let mut missing = serde_json::to_value(&status).unwrap();
+        missing.as_object_mut().unwrap().remove(field);
+        assert!(
+            serde_json::from_value::<RecoveryPolicyStatusView>(missing)
+                .unwrap()
+                .validate_shape()
+                .is_err()
+        );
+        let mut no_policy = json!({"active_policy":null});
+        no_policy[field] = serde_json::to_value(&status).unwrap()[field].clone();
+        assert!(
+            serde_json::from_value::<RecoveryPolicyStatusView>(no_policy)
+                .unwrap()
+                .validate_shape()
+                .is_err()
+        );
+    }
     let pinned = RealmId::new("ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19").unwrap();
     // Both the returned head and signed context agree on the wrong Realm.
     assert!(

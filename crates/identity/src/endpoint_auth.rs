@@ -77,6 +77,77 @@ impl<'a> WebvhEndpointVerifier<'a> {
         })
     }
 
+    /// Verify the original signature after authenticating this generation chain.
+    /// Policy signers are independent of witnesses approving the policy update.
+    pub fn verify_recovery_policy_signer(
+        &self,
+        view: &arkret_models_crypto::RecoveryPolicyStatusView,
+        principal: &arkret_wire::Did,
+    ) -> Result<()> {
+        view.validate_shape()?;
+        let fail = || invalid("unbound recovery policy signer");
+        let summary = view.active_policy.as_ref().ok_or_else(fail)?;
+        let policy = summary.policy.as_ref().ok_or_else(fail)?;
+        let path = view
+            .policy_signer_capability_path
+            .as_deref()
+            .ok_or_else(fail)?;
+        let bundle = &self.entry.bundle;
+        if view.current_endpoint_auth_bundle.as_ref() != Some(bundle)
+            || self.log.head_state["id"].as_str() != Some(principal.as_str())
+            || policy.signature_proof.signature_algorithm
+                != arkret_models_crypto::RecoverySignatureAlgorithm::Ed25519
+        {
+            return Err(fail());
+        }
+        let method = &policy.signature_proof.verification_method;
+        let fragment = method
+            .as_str()
+            .strip_prefix(principal.as_str())
+            .and_then(|s| s.strip_prefix('#'))
+            .ok_or_else(fail)?;
+        let generation = policy.publishing_generation(bundle)?;
+        let anchor = &generation.certificate;
+        let key = if !path.is_empty() || fragment == anchor.anchor_device_id.as_str() {
+            arkret_signatures::endpoint_auth::verify_endpoint_capability_path(
+                anchor,
+                path,
+                policy.issued_at,
+                self,
+            )?
+        } else {
+            // A DID document can contain non-control methods. Require the
+            // selected method to also be an active WebVH update key at issue.
+            let entries = self.log.entries.iter().take_while(|e| {
+                arkret_wire::ProtocolTimeToleranceScenario::DidRotation
+                    .accepts_at(e.version_created_at, policy.issued_at)
+            });
+            let entry = entries.last().ok_or_else(fail)?;
+            let document: crate::W3cDidDocument =
+                serde_json::from_value(entry.state.clone()).map_err(|_| fail())?;
+            if &document.id != principal {
+                return Err(fail());
+            }
+            let key =
+                crate::public_key_material_from_document(&document, method).map_err(|_| fail())?;
+            let raw = key.ed25519_bytes().map_err(|_| fail())?;
+            let value = arkret_canonical::ed25519_pubkey_to_did_key_multibase(&raw);
+            let kid =
+                arkret_wire::DidUrl::new(format!("did:key:{value}#{value}")).map_err(|_| fail())?;
+            endpoint_update_key_at(&self.log, &kid, policy.issued_at).map_err(|_| fail())?;
+            key
+        };
+        let bytes = arkret_models_crypto::recovery_policy_signature_transcript_bytes(policy)?;
+        if !arkret_signatures::verify_detached_ed25519_signature(
+            &key,
+            &bytes,
+            policy.signature_proof.signature.as_str(),
+        ) {
+            return Err(invalid("invalid recovery policy original signature"));
+        }
+        Ok(())
+    }
+
     /// Supply original policies authenticated by this account's PCR admission.
     /// A public bundle alone contains no update issuance timestamp. Match the
     /// entire signed original to the certificate before allowing an early cut.

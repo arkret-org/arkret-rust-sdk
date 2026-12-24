@@ -224,16 +224,26 @@ fn resealed_invalid_originals_fail_at_their_own_boundary() {
 #[test]
 fn restored_size_limit_applies_to_exact_canonical_bytes_inclusively() {
     let (_, evidence, _) = producer(lifecycle_case("genesis_lifecycle_accept"));
-    let original = evidence.agent_authority_state_evidence;
+    let mut original = evidence.agent_authority_state_evidence;
     let max = arkret_models_identity::agent_authority_evidence::AGENT_AUTHORITY_EVIDENCE_MAX_CANONICAL_BYTES;
+    // Vary an opaque string inside the restored state while keeping both
+    // fixed-width digest bindings exact. Restoration only checks these bindings and size.
+    let set_external_id = |event: &mut arkret_wire::Event, bytes| {
+        event.external_ref = Some([("external_id".into(), json!("x".repeat(bytes)))].into());
+    };
+    set_external_id(
+        &mut original.state.as_mut().unwrap().key_authorization_event,
+        1,
+    );
     let len = arkret_canonical::canonical_json_bytes(&original)
         .unwrap()
         .len();
     for size in [max - 1, max, max + 1] {
         let mut ev = original.clone();
-        let method = ev.attestation.verification_method.as_str();
-        ev.attestation.verification_method =
-            DidUrl::new(format!("{method}{}", "x".repeat(size - len))).unwrap();
+        let state = ev.state.as_mut().unwrap();
+        set_external_id(&mut state.key_authorization_event, size - len + 1);
+        ev.state_digest = state.digest().unwrap();
+        ev.attestation.state_digest = ev.state_digest.clone();
         assert_eq!(
             arkret_canonical::canonical_json_bytes(&ev).unwrap().len(),
             size

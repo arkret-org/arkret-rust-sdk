@@ -495,6 +495,20 @@ impl EndpointAuthPins {
     /// Advance an already authenticated live history. No partial changes are
     /// applied on conflict or rollback. Revocations survive updates.
     pub fn advance(&mut self, entry: &EndpointAuthBundleEntry) -> Result<()> {
+        self.advance_checked(entry, true)
+    }
+
+    /// Pin independently verified generation and policy history for recovery.
+    /// A revoked anchor is still historical evidence. No endpoint becomes live,
+    /// and future live checks retain every recorded revocation.
+    pub fn advance_recovery_history(&mut self, entry: &EndpointAuthBundleEntry) -> Result<()> {
+        if !entry.bundle.capability_certificates.is_empty() {
+            return Err(invalid("recovery history must omit endpoint delegations"));
+        }
+        self.advance_checked(entry, false)
+    }
+
+    fn advance_checked(&mut self, entry: &EndpointAuthBundleEntry, live: bool) -> Result<()> {
         entry.validate_content_address()?;
         let bundle = &entry.bundle;
         if self
@@ -555,7 +569,7 @@ impl EndpointAuthPins {
             .last()
             .ok_or_else(|| invalid("empty generation chain"))?
             .certificate;
-        if self.is_revoked(&anchor.anchor_device_id)||bundle.capability_certificates.iter().any(|c|matches!(&c.endpoint_subject,EndpointSubject::HumanDevice{device_id,..} if self.is_revoked(device_id))) {
+        if live && (self.is_revoked(&anchor.anchor_device_id) || bundle.capability_certificates.iter().any(|c| matches!(&c.endpoint_subject, EndpointSubject::HumanDevice { device_id, .. } if self.is_revoked(device_id)))) {
             return Err(invalid("endpoint path includes revoked device"));
         }
         self.account_id = Some(bundle.account_id.clone());

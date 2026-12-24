@@ -503,7 +503,7 @@ impl Client {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    async fn execute_with_replay_policy(
+    pub(crate) async fn execute_with_replay_policy(
         &self,
         builder: PlannedRequest,
         protocol_replay_safe: bool,
@@ -614,7 +614,7 @@ impl Client {
     }
 
     #[cfg(target_arch = "wasm32")]
-    async fn execute_with_replay_policy(
+    pub(crate) async fn execute_with_replay_policy(
         &self,
         builder: PlannedRequest,
         _protocol_replay_safe: bool,

@@ -66,6 +66,90 @@ impl AuthorityRealmAuthorityHandoffRequestBody {
     }
 }
 
+/// Compare an unfiltered private inventory to the authenticated governance
+/// originals, supplied in stream order. This does not validate a member snapshot
+/// or establish chain/signer completeness: verify those before calling.
+pub fn validate_management_policy_cut(
+    realm: &RealmId,
+    originals: &[arkret_wire::CommittedEventFullView],
+    rows: &[arkret_wire::CurrentState],
+) -> Result<()> {
+    use crate::governance::operation_wire::{PolicySetStatePayload, PolicySetValue};
+    use arkret_wire::{CurrentSelector, CurrentState, PolicyKind, RealmStateSnapshot};
+    let invalid = || WireError::Protocol("incomplete management policy history".into());
+    let mut terminal = std::collections::BTreeMap::new();
+    let mut counts = [0usize; 2];
+    for full in originals
+        .iter()
+        .filter(|item| item.event.kind == EventKind::PolicySet)
+    {
+        let payload: PolicySetStatePayload =
+            serde_json::from_value(serde_json::to_value(&full.event.payload)?)?;
+        payload.validate()?;
+        let PolicySetValue::Governance(policy) = &payload.value else {
+            if terminal.contains_key(&payload.policy_id) {
+                return Err(invalid());
+            }
+            continue;
+        };
+        let family = match policy.policy_kind {
+            PolicyKind::Agent => 0,
+            PolicyKind::Applet => 1,
+            _ if terminal.contains_key(&payload.policy_id) => return Err(invalid()),
+            _ => continue,
+        };
+        if policy.realm_id.as_ref() != Some(realm)
+            || full.commit.stream_ref
+                != (StreamRef::Realm {
+                    realm_id: realm.clone(),
+                })
+            || full.commit.event_ref != full.event.event_id
+        {
+            return Err(invalid());
+        }
+        let value = serde_json::to_value(policy)?;
+        let previous = terminal.insert(payload.policy_id, (family, &full.commit, value));
+        match previous {
+            None if payload.expected_commit_id == Some(None) => {
+                counts[family] += 1;
+                if counts[family] > RealmStateSnapshot::MANAGEMENT_POLICY_SLOTS {
+                    return Err(invalid());
+                }
+            }
+            Some((prior, commit, _))
+                if prior == family
+                    && commit.stream_position < full.commit.stream_position
+                    && payload.expected_commit_id.as_ref().and_then(Option::as_ref)
+                        == Some(&commit.commit_id) => {}
+            _ => return Err(invalid()),
+        }
+    }
+    for row in rows {
+        let CurrentState::Value {
+            selector: CurrentSelector::Policy { policy_id },
+            revision,
+            value,
+        } = row
+        else {
+            continue;
+        };
+        if !matches!(value["policy_kind"].as_str(), Some("agent" | "applet")) {
+            continue;
+        }
+        let (_, commit, accepted) = terminal.remove(policy_id).ok_or_else(invalid)?;
+        if revision.commit_id != commit.commit_id
+            || revision.stream_position != commit.stream_position
+            || *value != accepted
+        {
+            return Err(invalid());
+        }
+    }
+    if !terminal.is_empty() {
+        return Err(invalid());
+    }
+    Ok(())
+}
+
 /// The canonical peer body excludes only the evidence that signs this digest.
 pub fn authority_forward_body_digest<T: Serialize>(body: &T) -> Result<Hash> {
     Ok(Hash::new(arkret_canonical::sha256_digest(

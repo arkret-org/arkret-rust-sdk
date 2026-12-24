@@ -744,6 +744,35 @@ mod tests {
     }
 
     #[test]
+    fn terminal_assertions_keep_signed_shape_and_reject_every_successor() {
+        for subject in [
+            json!({"message_id":message_id(b"terminal")}),
+            json!({"target_ref":dot(b"event").strip_suffix(":0").unwrap()}),
+        ] {
+            let mut explicit = subject.clone();
+            explicit["preserve"] = json!([]);
+            let mut nonempty = subject.clone();
+            nonempty["preserve"] = json!(["created_at"]);
+            for terminal in [&subject, &explicit] {
+                let mut value = ObjectRedactionCurrentValue::default();
+                let signed = json!({"tag_id":dot(b"first"),"value":terminal});
+                value
+                    .tighten(serde_json::from_value(signed.clone()).unwrap())
+                    .unwrap();
+                for next in [&subject, &explicit, &nonempty] {
+                    let entry =
+                        serde_json::from_value(json!({"tag_id":dot(b"again"),"value":next}))
+                            .unwrap();
+                    assert!(
+                        matches!(value.tighten(entry),Err(WireError::Protocol(code)) if code=="redaction_preserve_not_strict_subset")
+                    );
+                    assert_eq!(json!(value), json!({"assertions":[signed]}));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn preserve_intersection_can_shrink_all_the_way_to_empty() {
         let target = message_id(b"subject");
         let mut value = ObjectRedactionCurrentValue::default();

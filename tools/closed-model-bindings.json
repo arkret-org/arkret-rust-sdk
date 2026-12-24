@@ -6592,6 +6592,22 @@
                   "#[serde(default, skip_serializing_if = \"Option::is_none\")]"
                 ]
               },
+              "current_endpoint_auth_bundle": {
+                "name": "current_endpoint_auth_bundle",
+                "visibility": "pub",
+                "type": "Option<arkret_wire::EndpointAuthBundle>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
+              },
+              "policy_signer_capability_path": {
+                "name": "policy_signer_capability_path",
+                "visibility": "pub",
+                "type": "Option<Vec<arkret_wire::EndpointCapabilityCert>>",
+                "attributes": [
+                  "#[serde(default, skip_serializing_if = \"Option::is_none\", deserialize_with = \"arkret_canonical::serde_helpers::deserialize_non_null_optional\")]"
+                ]
+              },
               "publication_authority_context": {
                 "name": "publication_authority_context",
                 "visibility": "pub",
