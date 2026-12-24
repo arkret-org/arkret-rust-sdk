@@ -24,10 +24,9 @@
     {
       "owners": [
         "crates/models-collaboration/src/events_payloads/generated/mimi_contracts.rs::MimiRoomBindingPayloadBindingScope",
-        "crates/models-collaboration/src/generated/sidecar_contracts.rs::SidecarStrandContextRef",
-        "crates/models-collaboration/src/objects/interop.rs::RoomBindingPayloadBindingScope"
+        "crates/models-collaboration/src/generated/sidecar_contracts.rs::SidecarStrandContextRef"
       ],
-      "reason": "MIMI room bindings and their Event payloads use the same closed Realm and Strand target. Sidecar strand contexts have independent admission obligations."
+      "reason": "A MIMI provider binding target and a Sidecar strand context have independent context and admission obligations."
     },
     {
       "owners": [

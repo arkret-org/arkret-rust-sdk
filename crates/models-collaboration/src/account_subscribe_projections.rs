@@ -39,8 +39,16 @@ pub enum MemberRosterMembership {
 
 impl MemberRosterEntry {
     pub fn validate(&self) -> Result<()> {
+        if self.subject_account_id.is_some() != self.member_display_state_digest.is_some()
+            || self.member_display_state_digest.as_ref().is_some_and(|h| !h.as_str().starts_with("sha256:"))
+            || self.identity_event_ids.as_option().is_some_and(|ids| ids.len() != 1 || self.identity_events.is_some())
+            || self.identity_events.as_ref().is_some_and(|events| events.len() != 1)
+        {
+            return Err(WireError::Protocol("invalid roster disclosure or identity cardinality".into()));
+        }
         if self.subject_account_id.is_none() {
             for (member, present) in [
+                ("identity_event_ids", !self.identity_event_ids.is_absent()),
                 ("identity_events", self.identity_events.is_some()),
                 ("handle_claim_digests", self.handle_claim_digests.is_some()),
                 ("handle_claims", self.handle_claims.is_some()),
@@ -143,7 +151,7 @@ mod tests {
             "actor_id": { "kind": "account", "account_id": subject() },
             "membership": "join",
             "subject_account_id": subject(),
-            "identity_event_ids": [EVENT, OTHER_EVENT],
+            "identity_event_ids": [EVENT],
             "member_display_state_digest": DIGEST,
             "handle_claim_digests": [DIGEST, OTHER_DIGEST],
             "handle_claims_limited": true
@@ -161,7 +169,7 @@ mod tests {
     fn entry_round_trips_in_schema_property_order() {
         let entry: MemberRosterEntry = serde_json::from_value(entry_value()).unwrap();
         assert_eq!(entry.membership, MemberRosterMembership::Join);
-        assert_eq!(entry.identity_event_ids.len(), 2);
+        assert_eq!(entry.identity_event_ids.len(), 1);
         assert_eq!(entry.handle_claims_limited, Some(true));
         assert!(entry.handle_claims.is_none());
         entry.validate().unwrap();
@@ -189,6 +197,8 @@ mod tests {
     #[test]
     fn linkable_members_require_a_disclosed_subject() {
         for (member, value) in [
+            ("identity_event_ids", json!([EVENT])),
+            ("member_display_state_digest", json!(DIGEST)),
             ("identity_events", json!([])),
             ("handle_claim_digests", json!([DIGEST])),
             ("handle_claims", json!([])),
@@ -223,6 +233,11 @@ mod tests {
 
     #[test]
     fn repeated_digests_and_event_ids_are_refused() {
+        for invalid in [json!([]),json!([EVENT, OTHER_EVENT])] {
+            let mut wire = entry_value();
+            wire["identity_event_ids"] = invalid;
+            assert!(serde_json::from_value::<MemberRosterEntry>(wire).unwrap().validate().is_err());
+        }
         let mut repeated = entry_value();
         repeated
             .as_object_mut()

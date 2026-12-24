@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=405, reserved_not_emitted=5
+// Entries: reason_codes=406, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -1468,6 +1468,9 @@ pub enum ReasonCode {
     RecoverySessionChallengeMismatch,
     /// The recovery session is not in a pending state.
     RecoverySessionNotPending,
+    /// A redaction preserve path is outside the target caller_preservable_paths set. Reject with
+    /// schema_violation before writing.
+    RedactionPreserveInvalidPath,
     /// The reducer projection required by the registered contract cannot be derived uniquely
     /// from `kind`, signed envelope fields, schema-validated payload, and frozen pre-state.
     /// Receiver MUST reject the entire Event; projected writes are reducer output and never
@@ -2297,6 +2300,7 @@ impl ReasonCode {
     pub const RECOVERY_SESSION_CHALLENGE_MISMATCH: &'static str =
         "recovery_session_challenge_mismatch";
     pub const RECOVERY_SESSION_NOT_PENDING: &'static str = "recovery_session_not_pending";
+    pub const REDACTION_PRESERVE_INVALID_PATH: &'static str = "redaction_preserve_invalid_path";
     pub const REDUCER_PROJECTION_FAILED: &'static str = "reducer_projection_failed";
     pub const RELATION_KIND_CONTAINS_DERIVED: &'static str = "relation_kind_contains_derived";
     pub const RELATION_KIND_WATCHES_DERIVED: &'static str = "relation_kind_watches_derived";
@@ -2771,6 +2775,7 @@ impl ReasonCode {
             Self::RecoveryRequired => Self::RECOVERY_REQUIRED,
             Self::RecoverySessionChallengeMismatch => Self::RECOVERY_SESSION_CHALLENGE_MISMATCH,
             Self::RecoverySessionNotPending => Self::RECOVERY_SESSION_NOT_PENDING,
+            Self::RedactionPreserveInvalidPath => Self::REDACTION_PRESERVE_INVALID_PATH,
             Self::ReducerProjectionFailed => Self::REDUCER_PROJECTION_FAILED,
             Self::RelationKindContainsDerived => Self::RELATION_KIND_CONTAINS_DERIVED,
             Self::RelationKindWatchesDerived => Self::RELATION_KIND_WATCHES_DERIVED,
@@ -3250,6 +3255,7 @@ impl ReasonCode {
             Self::RECOVERY_REQUIRED => Self::RecoveryRequired,
             Self::RECOVERY_SESSION_CHALLENGE_MISMATCH => Self::RecoverySessionChallengeMismatch,
             Self::RECOVERY_SESSION_NOT_PENDING => Self::RecoverySessionNotPending,
+            Self::REDACTION_PRESERVE_INVALID_PATH => Self::RedactionPreserveInvalidPath,
             Self::REDUCER_PROJECTION_FAILED => Self::ReducerProjectionFailed,
             Self::RELATION_KIND_CONTAINS_DERIVED => Self::RelationKindContainsDerived,
             Self::RELATION_KIND_WATCHES_DERIVED => Self::RelationKindWatchesDerived,
@@ -4646,6 +4652,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::RECOVERY_SESSION_NOT_PENDING,
         applies_to: &["http"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::REDACTION_PRESERVE_INVALID_PATH,
+        applies_to: &["event_envelope"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::REDUCER_PROJECTION_FAILED,

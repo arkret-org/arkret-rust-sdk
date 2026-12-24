@@ -333,7 +333,6 @@ validated_wire_string!(
 
 pub const OWNED_AGENT_BIRTH_ANCHOR_AUTHORITY_REF: &str = "ak.authority.owned_agent_birth_anchor.v1";
 
-
 fn is_authorization_ref(value: &str) -> bool {
     value == crate::AuthoritySourceId::DIRECT_CONVERSATION_BOOTSTRAP_PARTICIPANT_V1
         || value == crate::AuthoritySourceId::DIRECT_CONVERSATION_PARTICIPANT_V1
@@ -459,14 +458,24 @@ validated_wire_string!(
     "mls group id must be 43 base64url characters (SHA-256 of the scope key)"
 );
 
-non_empty_wire_string!(
-    /// Non-empty identifier for the selected MIMI interoperability profile.
-    MimiInteropProfileId
+validated_wire_string!(
+    /// Native room bindings use the registered v1 interop profile.
+    MimiInteropProfileId,
+    |value: &str| value == "ak.profile.mimi_interop.v1",
+    "invalid native MIMI interop profile"
 );
 
-non_empty_wire_string!(
-    /// Non-empty identifier for a MIMI content profile.
-    ContentProfileId
+validated_wire_string!(
+    /// Native bindings accept only explicitly mapped content profiles.
+    ContentProfileId,
+    |value: &str| matches!(
+        value,
+        "application/mimi-content"
+            | "text/plain;charset=utf-8"
+            | "text/markdown;variant=GFM-MIMI"
+            | "application/vnd.arkret.content+json"
+    ),
+    "invalid native MIMI content profile"
 );
 
 /// Join-policy gate identifier, unique within one policy `gates[]`.

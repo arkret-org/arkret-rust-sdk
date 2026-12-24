@@ -354,11 +354,11 @@ fn active_set_reserves_emergency_capacity_and_resolves_exact_candidates() {
     let resolution=serde_json::from_value(json!({"target_ref":target,"issuer_id":issuer,"request_canonical_digest":digest(0),
         "expected_commit_id":StreamCommitId::from_digest([1;32]),"decision_event_ids":pending,"resolution":"quarantine"})).unwrap();
     state = state.apply(&id(516), &resolution, at).unwrap();
-    assert_eq!(state.active_decisions.len(), 258);
+    assert_eq!(state.active_decisions.len(), 130);
     let lift=serde_json::from_value(json!({"target_ref":target,"decision_event_id":id(516),"expected_commit_id":StreamCommitId::from_digest([2;32])})).unwrap();
     state = state.apply(&id(517), &lift, at).unwrap();
     assert_eq!(state.active_decision_at(&id(514), at), Some("hard_deny"));
-    assert_eq!(state.active_decisions.len(), 257);
+    assert_eq!(state.active_decisions.len(), 129);
     assert!(
         !serde_json::to_string(&state)
             .unwrap()
@@ -371,4 +371,81 @@ fn active_set_reserves_emergency_capacity_and_resolves_exact_candidates() {
         None
     );
     assert_eq!(bytes, serde_json::to_vec(&state).unwrap());
+}
+
+#[test]
+fn full_length_issuers_keep_resolution_and_lift_capacity() {
+    use arkret_models_applet::exact_current_state::{
+        ModerationAssertionValue, ModerationStateValue,
+    };
+    use arkret_wire::{CurrentRevision, EventId, StreamCommitId};
+    let bounds = &fixture()["projection_vectors"][3];
+    let count = bounds["pending_count"].as_u64().unwrap() as u32;
+    let total = count + bounds["emergency_count"].as_u64().unwrap() as u32;
+    let target = format!("did:web:{}", "a".repeat(504));
+    let at = arkret_canonical::Timestamp::from_utc_calendar(2026, 12, 24, 0, 0, 0).unwrap();
+    let revision = CurrentRevision {
+        commit_id: StreamCommitId::from_digest([42; 32]),
+        stream_position: 9007199254740991,
+    };
+    let id = |n: u32| {
+        EventId::from_digest(
+            arkret_canonical::DigestSuite::Sha256,
+            arkret_canonical::sha256_bytes(&n.to_be_bytes()),
+        )
+    };
+    let issuer = |n: u32| format!("ak:did_core:webvh:{n:0494}");
+    assert_eq!(issuer(0).len(), 512);
+    let decision = |n: u32| {
+        serde_json::from_value::<ModerationAssertionValue>(json!({
+        "target_ref":target,"issuer_id":issuer(n),"request_canonical_digest":format!("sha256:{n:064x}"),
+        "decision":if n<count {"require_review"} else {"hard_deny"},
+        "action":"deny_restricted_join","reason_code":"a".repeat(64),"expires_at":"2030-01-01T00:00:00.000Z"
+    })).unwrap()
+    };
+    let mut state = ModerationStateValue::default();
+    for n in 0..total {
+        state = state.apply(&id(n), &decision(n), at).unwrap();
+        if n + 1 == count {
+            assert!(state.row_bytes(&target, &revision).unwrap().1 <= 262_144);
+            assert!(
+                state
+                    .clone()
+                    .apply_at_commit(&id(total), &decision(0), at, &revision)
+                    .is_err()
+            );
+        }
+    }
+    assert!(
+        state
+            .clone()
+            .apply_at_commit(&id(total), &decision(total), at, &revision)
+            .is_err()
+    );
+    let pending = state
+        .active_decisions
+        .iter_mut()
+        .find(|d| d.decision_event_id == id(0))
+        .unwrap();
+    pending.issuer_id = "ak:did_core:web:a".parse().unwrap();
+    pending.action = None;
+    pending.reason_code = None;
+    pending.expires_at = None;
+    let (before, reserved) = state.row_bytes(&target, &revision).unwrap();
+    assert!(reserved <= 1_032_192 && reserved > before);
+    let resolve=serde_json::from_value(json!({
+        "target_ref":target,"issuer_id":issuer(total),"request_canonical_digest":format!("sha256:{:064x}",0),
+        "expected_commit_id":revision.commit_id,"decision_event_ids":[id(0)],"resolution":"hard_deny",
+        "action":"deny_restricted_join","reason_code":"a".repeat(64),"expires_at":"2030-01-01T00:00:00.000Z"
+    })).unwrap();
+    let state = state
+        .apply_at_commit(&id(total), &resolve, at, &revision)
+        .unwrap();
+    let (after, effective) = state.row_bytes(&target, &revision).unwrap();
+    assert!(after > before && effective <= reserved);
+    let lift=serde_json::from_value(json!({"target_ref":target,"decision_event_id":id(total),"expected_commit_id":revision.commit_id})).unwrap();
+    let next = state
+        .apply_at_commit(&id(total + 1), &lift, at, &revision)
+        .unwrap();
+    assert_eq!(next.active_decisions.len(), 1023);
 }

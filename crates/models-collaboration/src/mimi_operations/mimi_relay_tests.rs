@@ -27,6 +27,14 @@ fn room_binding_rejects_unknown_fields_at_every_level() {
         changed.pointer_mut(target).unwrap()["extension"] = json!(true);
         assert!(serde_json::from_value::<RoomBinding>(changed).is_err());
     }
+    for (field, invalid) in [
+        ("profile", "ak.profile.calendar_event.v1"),
+        ("content_profile", "text/plain"),
+    ] {
+        let mut changed = value.clone();
+        changed["payload"][field] = json!(invalid);
+        assert!(serde_json::from_value::<RoomBinding>(changed).is_err());
+    }
     let mut missing = value;
     missing["payload"].as_object_mut().unwrap().remove("status");
     assert!(serde_json::from_value::<RoomBinding>(missing).is_err());

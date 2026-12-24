@@ -2,12 +2,11 @@
 
 use arkret_canonical::Timestamp;
 use arkret_wire::{
-    AccountId, Base64UrlString, DeviceId, DidKey, EventAdmissionSubmission, EventId,
-    NonEmptyString, Result, WireError, canonical,
+    AccountId, Base64UrlString, DeviceId, DidKey, Ed25519Signature, EventAdmissionSubmission,
+    EventId, NonEmptyString, Result, WireError, canonical,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::events_payloads::SignatureMaterial;
 use crate::governance::agent_artifacts::PublicKey;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -170,7 +169,7 @@ pub struct DevicePairingTargetProof {
     pub client_nonce: DevicePairingNonce,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub issued_at: Timestamp,
-    pub device_signature: SignatureMaterial,
+    pub device_signature: Ed25519Signature,
 }
 
 #[derive(Clone, Debug)]
@@ -223,7 +222,7 @@ impl UnsignedDevicePairingTargetProof {
         )
     }
 
-    pub fn attach_signature(self, device_signature: SignatureMaterial) -> DevicePairingTargetProof {
+    pub fn attach_signature(self, device_signature: Ed25519Signature) -> DevicePairingTargetProof {
         DevicePairingTargetProof {
             account_id: self.account_id,
             device_id: self.device_id,

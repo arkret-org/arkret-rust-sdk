@@ -131,14 +131,10 @@ impl UnsignedKeyBackupActiveSeries {
             ));
         }
         if previous_series_ids.len() > 64
-            || previous_series_ids
-                .iter()
-                .collect::<std::collections::BTreeSet<_>>()
-                .len()
-                != previous_series_ids.len()
+            || previous_series_ids.windows(2).any(|w| w[0].as_str() >= w[1].as_str())
         {
             return Err(WireError::Protocol(
-                "at most 64 unique previous active-series ids are allowed".to_owned(),
+                "at most 64 strictly increasing previous active-series ids are allowed".to_owned(),
             ));
         }
         Ok(Self {
@@ -388,11 +384,7 @@ pub fn validate_key_backup_active_series_record(
     {
         return Err(KeyBackupActiveSeriesTransitionError::ActiveInPrevious);
     }
-    let previous = record
-        .previous_series_ids
-        .iter()
-        .collect::<std::collections::BTreeSet<_>>();
-    if previous.len() > 64 || previous.len() != record.previous_series_ids.len() {
+    if record.previous_series_ids.len() > 64 || record.previous_series_ids.windows(2).any(|w| w[0].as_str() >= w[1].as_str()) {
         return Err(KeyBackupActiveSeriesTransitionError::PreviousSeriesDuplicate);
     }
     Ok(())
@@ -447,6 +439,16 @@ mod tests {
         .unwrap()
         .attach_signature(Base64UrlString::new("AQ").unwrap())
         .unwrap()
+    }
+
+    #[test]
+    fn previous_series_must_be_strictly_sorted() {
+        let mut payload = record();
+        let id = |n: u64| BackupSeriesId::new(format!("ak:backup_series:01997c77-7ac0-7000-8000-{n:012}")).unwrap();
+        payload.previous_series_ids = vec![id(3),id(2)];
+        assert!(validate_key_backup_active_series_record(&payload).is_err());
+        payload.previous_series_ids = vec![id(2),id(2)];
+        assert!(validate_key_backup_active_series_record(&payload).is_err());
     }
 
     fn schema_registry() -> (ProtocolSchemaRegistry, String) {

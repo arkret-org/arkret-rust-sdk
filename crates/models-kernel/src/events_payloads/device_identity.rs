@@ -5,8 +5,9 @@ use std::collections::BTreeSet;
 use arkret_canonical::Timestamp;
 use arkret_models_crypto::RecoveryAuthorityKind;
 use arkret_wire::{
-    AccountId, CapabilityActionId, DeviceId, DidCoreId, DomainSeparationId, Event, EventKind, Hash,
-    NonEmptyString, PolicyId, RecoverySessionId, Result, ScopeRef, WireError, canonical,
+    AccountId, CapabilityActionId, DeviceId, DidCoreId, DomainSeparationId, Ed25519Signature,
+    Event, EventKind, Hash, NonEmptyString, PolicyId, RecoverySessionId, Result, ScopeRef,
+    WireError, canonical,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -247,7 +248,7 @@ pub struct DeviceAuthorizePayload {
     )]
     pub expires_at: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub device_signature: Option<SignatureMaterial>,
+    pub device_signature: Option<Ed25519Signature>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_session_id: Option<RecoverySessionId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -299,7 +300,7 @@ struct DeviceAuthorizePayloadWire {
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    device_signature: Option<SignatureMaterial>,
+    device_signature: Option<Ed25519Signature>,
     #[serde(
         default,
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
@@ -351,9 +352,6 @@ impl<'de> Deserialize<'de> for DeviceAuthorizePayload {
 
 impl DeviceAuthorizePayload {
     pub fn validate_wire_constraints(&self) -> std::result::Result<(), &'static str> {
-        if matches!(&self.device_signature, Some(SignatureMaterial::Variant1(_))) {
-            return Err("device_authorize_device_signature_invalid");
-        }
         if self.device_signature.is_some()
             != (self.authorization_binding_kind == DeviceAuthorizationBindingKind::AcceptedDevice)
         {

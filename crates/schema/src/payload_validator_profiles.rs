@@ -45,7 +45,60 @@ pub fn validate_schema_definition_payload(payload: &Value) -> Result<()> {
     {
         return Err(profile_violation("invalid schema definition $id"));
     }
-    definition::validate(document)
+    definition::validate(document)?;
+    preservable_on_redaction(document).map(|_| ())
+}
+
+/// Resolve top-level metadata only from the already bound Realm schema.
+/// No external reference or untrusted payload can extend this set.
+pub fn preservable_on_redaction(document: &Value) -> Result<Vec<String>> {
+    let mut paths = Vec::new();
+    for (name, field) in document
+        .get("properties")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+    {
+        let base = matches!(
+            name.as_str(),
+            "actor_id" | "created_at" | "created_by" | "updated_at" | "updated_by"
+        );
+        let explicit = match field.get("preservable_on_redaction") {
+            Some(Value::Bool(value)) => *value,
+            None => false,
+            _ => return Err(profile_violation("invalid preservable_on_redaction flag")),
+        };
+        let excluded = field.get("redactable").is_some_and(|v| v != false)
+            || name.starts_with("encrypted_")
+            || matches!(
+                name.as_str(),
+                "id" | "schema"
+                    | "realm_id"
+                    | "state"
+                    | "state_changed_at"
+                    | "content"
+                    | "payload"
+                    | "producer_proof"
+                    | "tracks"
+            )
+            || name.is_empty()
+            || name.len() > 64
+            || !name.as_bytes()[0].is_ascii_lowercase()
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+        if explicit && excluded {
+            return Err(profile_violation("redaction_preserve_invalid_path"));
+        }
+        if (base || explicit) && !excluded {
+            paths.push(name.clone());
+        }
+    }
+    if paths.len() > 64 {
+        return Err(profile_violation("too many preservable metadata fields"));
+    }
+    paths.sort();
+    Ok(paths)
 }
 
 #[cfg(test)]
@@ -53,6 +106,39 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn custom_redaction_metadata_is_closed_and_bounded() {
+        let mut fields = serde_json::Map::new();
+        for n in 0..64 {
+            fields.insert(
+                format!("field_{n}"),
+                json!({"preservable_on_redaction":true}),
+            );
+        }
+        assert_eq!(
+            preservable_on_redaction(&json!({"properties":fields}))
+                .unwrap()
+                .len(),
+            64
+        );
+        fields.insert("created_at".into(), json!({}));
+        assert!(preservable_on_redaction(&json!({"properties":fields})).is_err());
+        for field in ["content", "state", "encrypted_note", "a.b", "Bad"] {
+            assert!(
+                preservable_on_redaction(
+                    &json!({"properties":{(field):{"preservable_on_redaction":true}}})
+                )
+                .is_err()
+            );
+        }
+        assert!(
+            preservable_on_redaction(
+                &json!({"properties":{"note":{"redactable":true,"preservable_on_redaction":true}}})
+            )
+            .is_err()
+        );
+    }
 
     #[test]
     fn definition_profile_checks_meta_schema_without_resolving_instance_refs() {

@@ -25,9 +25,15 @@ use super::message::{ContentBlock, MessageRedactPayload};
 #[serde(deny_unknown_fields)]
 struct CrossObjectRedactionPayloadWire {
     target_ref: ObjectRef,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     reason: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     preserve: Option<Vec<String>>,
 }
 
@@ -39,6 +45,7 @@ impl CrossObjectRedactionPayload {
                 "cross_object_redaction_payload target_ref MUST NOT name a Message".to_owned(),
             ));
         }
+        ObjectRedactionAssertionValue::CrossObject(self.clone()).paths()?;
         Ok(())
     }
 }
@@ -70,6 +77,22 @@ pub enum ObjectRedactionAssertionValue {
     CrossObject(CrossObjectRedactionPayload),
 }
 
+/// Closed caller metadata from target_redaction_policies. No wildcard fallback.
+pub fn caller_preservable_paths(target: &str) -> &'static [&'static str] {
+    match target
+        .split(':')
+        .nth(1)
+        .filter(|_| target.starts_with("ak:"))
+    {
+        Some("event") => &["actor_id", "created_at"],
+        Some("message" | "strand" | "space" | "relation") => {
+            &["created_at", "created_by", "updated_at", "updated_by"]
+        }
+        Some("actor_profile") => &["actor_id", "created_at", "updated_at", "updated_by"],
+        _ => &[],
+    }
+}
+
 impl ObjectRedactionAssertionValue {
     fn paths(&self) -> Result<&[String]> {
         let (paths, reason) = match self {
@@ -77,16 +100,24 @@ impl ObjectRedactionAssertionValue {
             Self::CrossObject(p) => (p.preserve.as_deref(), p.reason.as_deref()),
         };
         let paths = paths.unwrap_or_default();
+        let allowed = caller_preservable_paths(self.target_ref());
         if paths.len() > 64
             || paths.windows(2).any(|p| p[0] >= p[1])
-            || paths
-                .iter()
-                .any(|p| p.is_empty() || p.chars().count() > 128)
-            || reason.is_some_and(|r| r.chars().count() > 1024)
+            || paths.iter().any(|p| !allowed.contains(&p.as_str()))
         {
             return Err(WireError::Protocol(
-                "invalid redaction paths or reason".into(),
+                "redaction_preserve_invalid_path".into(),
             ));
+        }
+        if reason.is_some_and(|r| {
+            r.is_empty()
+                || r.chars().count() > 1024
+                || r.chars().any(|c| {
+                    (c.is_control() && c != '\n')
+                        || matches!(c, '\u{202a}'..='\u{202e}' | '\u{feff}')
+                })
+        }) {
+            return Err(WireError::Protocol("invalid audit reason".into()));
         }
         Ok(paths)
     }
@@ -102,6 +133,14 @@ impl ObjectRedactionAssertionValue {
 
 impl ObjectRedactionCurrentValue {
     pub fn tighten(&mut self, entry: ObjectRedactionEntry) -> Result<()> {
+        if self.assertions.len() >= 65 {
+            return Err(WireError::Protocol(
+                "redaction assertion limit exceeded".into(),
+            ));
+        }
+        if !self.assertions.is_empty() {
+            self.validate_for_subject(entry.value.target_ref())?;
+        }
         let next = entry.value.paths()?;
         let mut prior = self.assertions.iter();
         if let Some(first) = prior.next() {
@@ -125,15 +164,26 @@ impl ObjectRedactionCurrentValue {
         Ok(())
     }
 
+    /// The intersection is independent of canonical dot order.
+    pub fn effective_preserve(&self, target_ref: &str) -> Result<Vec<String>> {
+        self.validate_for_subject(target_ref)?;
+        let mut effective = self.assertions[0].value.paths()?.to_vec();
+        for entry in &self.assertions[1..] {
+            let paths = entry.value.paths()?;
+            effective.retain(|path| paths.binary_search(path).is_ok());
+        }
+        Ok(effective)
+    }
+
     /// Every assertion redacts exactly `target_ref`, the set is non-empty and
     /// its dots are strictly ascending in canonical string order.
     pub fn validate_for_subject(&self, target_ref: &str) -> Result<()> {
         for row in &self.assertions {
             row.value.paths()?;
         }
-        if self.assertions.is_empty() {
+        if self.assertions.is_empty() || self.assertions.len() > 65 {
             return Err(WireError::Protocol(
-                "object_redaction value has no assertion".to_owned(),
+                "object_redaction assertion count outside 1..=65".to_owned(),
             ));
         }
         if self
@@ -211,6 +261,8 @@ pub fn redaction_tombstone_message_value(
 /// redaction tombstone. Reaction / reply / mention surfaces are dropped so the
 /// default view stops exposing them once the target is redacted.
 const REDACTION_DERIVED_FIELD_KEYS: &[&str] = &[
+    "metadata",
+    "encrypted_metadata",
     "attachments",
     "blob_refs",
     "encrypted_content",
@@ -260,14 +312,20 @@ mod tests {
         let mut value = ObjectRedactionCurrentValue { assertions: vec![] };
         let entry = |count: u8| {
             serde_json::from_value(json!({"tag_id":dot(&[count]),"value":{"message_id":target,
-            "preserve":(0..count).map(|n|format!("field_{n:02}")).collect::<Vec<_>>()}}))
+            "preserve":(0..count).map(|n|["created_at","created_by","updated_at","updated_by"][n as usize].to_owned()).collect::<Vec<_>>()}}))
             .unwrap()
         };
-        for n in (0..=64).rev() {
+        for n in (0..=4).rev() {
             value.tighten(entry(n)).unwrap();
         }
-        assert_eq!(value.assertions.len(), 65);
-        assert!(value.tighten(entry(65)).is_err());
+        assert_eq!(value.assertions.len(), 5);
+        assert!(
+            value
+                .effective_preserve(target.as_str())
+                .unwrap()
+                .is_empty()
+        );
+        assert!(value.tighten(entry(1)).is_err());
         let mut duplicate = entry(0);
         duplicate.tag_id = serde_json::from_value(json!(dot(b"duplicate"))).unwrap();
         assert!(value.tighten(duplicate).is_err());
@@ -307,7 +365,7 @@ mod tests {
         let event_target = dot(b"event target");
         let event_target = event_target.trim_end_matches(":0");
         let cross: ObjectRedactionCurrentValue = serde_json::from_value(json!({"assertions": [
-            {"tag_id": tags[0], "value": {"target_ref": event_target, "preserve": ["kind"]}},
+            {"tag_id": tags[0], "value": {"target_ref": event_target, "preserve": ["actor_id", "created_at"]}},
         ]}))
         .unwrap();
         cross.validate_for_subject(event_target).unwrap();

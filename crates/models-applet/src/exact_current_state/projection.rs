@@ -3,7 +3,7 @@ use super::*;
 impl ModerationStateValue {
     pub fn validate(&self) -> Result<()> {
         let rows = &self.active_decisions;
-        if rows.len() > 2048
+        if rows.len() > 1024
             || rows
                 .windows(2)
                 .any(|p| p[0].decision_event_id.as_str() >= p[1].decision_event_id.as_str())
@@ -32,6 +32,51 @@ impl ModerationStateValue {
             .map(|d| d.decision.as_str())
     }
 
+    /// Physical row length and effective length after reserving pending replacements.
+    pub fn row_bytes(&self, target: &str, revision: &CurrentRevision) -> Result<(usize, usize)> {
+        let row = serde_json::json!({
+            "selector":{"kind":"moderation_state","target_ref":target},
+            "revision":revision,"value":self
+        });
+        let size = |value: &serde_json::Value| {
+            arkret_canonical::canonical_json_bytes(value)
+                .map(|bytes| bytes.len())
+                .map_err(|e| WireError::Protocol(e.to_string()))
+        };
+        let physical = size(&row)?;
+        let mut effective = physical;
+        for entry in self
+            .active_decisions
+            .iter()
+            .filter(|e| e.decision == "require_review")
+        {
+            effective += 960usize.saturating_sub(size(&serde_json::json!(entry))?);
+        }
+        Ok((physical, effective))
+    }
+
+    /// Durable authority writes and replica replay must bind the exact new revision.
+    pub fn apply_at_commit(
+        self,
+        id: &EventId,
+        assertion: &ModerationAssertionValue,
+        at: arkret_canonical::Timestamp,
+        revision: &CurrentRevision,
+    ) -> Result<Self> {
+        let next = self.apply(id, assertion, at)?;
+        let (physical, effective) = next.row_bytes(assertion.target_ref(), revision)?;
+        let limit = match assertion {
+            ModerationAssertionValue::Decision(d) if d.decision == "hard_deny" => 1_032_192,
+            ModerationAssertionValue::Decision(_) => 262_144,
+            _ => usize::MAX,
+        };
+        if physical > 1_048_576 || effective > limit {
+            return Err(WireError::Protocol("state_entry_limit_exceeded".into()));
+        }
+        Ok(next)
+    }
+
+    /// In-memory semantic fold. Use apply_at_commit for durable admission.
     pub fn apply(
         mut self,
         id: &EventId,
@@ -61,7 +106,7 @@ impl ModerationStateValue {
                         "duplicate_conflict: permanent hard deny".into(),
                     ));
                 }
-                if rows.len() >= if d.decision == "hard_deny" { 2048 } else { 512 } {
+                if rows.len() >= if d.decision == "hard_deny" { 1024 } else { 256 } {
                     return Err(WireError::Protocol("state_entry_limit_exceeded".into()));
                 }
                 Some(ModerationDecisionEntry {

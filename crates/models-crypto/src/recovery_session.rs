@@ -391,7 +391,8 @@ mod tests {
         let cert = &certificates["transcript_kats"]["ak.endpoint_auth.generation_anchor_pop.v1"]["carrier"];
         let histories =
             spec_json_artifact("fixtures/agent-authority-evidence-fixture.json").unwrap();
-        let history = &histories["cases"][0]["evidence"]["state"]["authority_bundle"]["signer_histories"][0]["method_history_evidence"];
+        let history = &histories["cases"][0]["evidence"]["state"]["authority_bundle"]["signer_histories"]
+            [0]["method_history_evidence"];
         json!({
             "schema": "ak.schema.recovery_session.v1",
             "request_id": REQUEST_ID,
@@ -543,6 +544,76 @@ mod tests {
             .unwrap()
             .remove("requesting_device_signature");
         assert!(serde_json::from_value::<RecoverySessionCreateRequestBody>(missing).is_err());
+    }
+
+    #[test]
+    fn inline_recovery_keeps_domains_distinct_and_requires_unique_current_authority() {
+        let possession = json!({
+            "schema": "ak.identity.recovery_device_possession.v1", "request_id": REQUEST_ID,
+            "session_grant_ref": session_grant_ref(), "session_grant_cnf_jkt": "A".repeat(43),
+            "account_id": fixtures::account_id(), "requesting_device_id": DEVICE_ID,
+            "requesting_device_public_key_did": DEVICE_KEY, "trust_domain": fixtures::TRUST_DOMAIN,
+            "expected_recovery_policy_ref":{"policy_id":fixtures::POLICY_ID,"policy_revision":1}
+        });
+        let service = json!({"service_id":"ak:did_core:web:service.example",
+            "authorization_verification_method":"did:web:service.example#key",
+            "audience":"ak:did_core:web:station.example"});
+        for (kind, method, vm) in [
+            (
+                "did_root",
+                json!({"kind":"did_root"}),
+                "did:webvh:z6mkfixture:alice.example#root",
+            ),
+            (
+                "recovery_unlock",
+                fixtures::recovery_unlock_method(),
+                fixtures::RECOVERY_METHOD_URL,
+            ),
+            (
+                "trusted_recovery_service",
+                json!({"kind":"trusted_recovery_service","services":[service]}),
+                "did:web:service.example#key",
+            ),
+        ] {
+            let mut value = fixtures::policy();
+            value["methods"] = json!([method]);
+            let mut policy: crate::RecoveryPolicy = serde_json::from_value(value.clone()).unwrap();
+            let wire = json!({"possession":possession,"kind":kind,"client_nonce":"A".repeat(43),
+                "audience_id":"ak:did_core:web:station.example","device_generation":2,
+                "publication_authority_context_digest":digest(23),"verification_method":vm,
+                "created_at":"2026-11-01T00:00:00.000Z","expires_at":"2026-11-01T00:00:30.000Z"});
+            let tx: InlineRecoveryTranscript = serde_json::from_value(wire.clone()).unwrap();
+            assert!(tx.authorized_at_creation(&policy, tx.created_at));
+            let bytes = tx.signing_bytes().unwrap();
+            assert_eq!(
+                bytes
+                    .strip_prefix(b"ak.identity.inline_recovery_proof.v1\n")
+                    .unwrap(),
+                arkret_canonical::canonical_json_bytes(&wire).unwrap()
+            );
+            assert_eq!(
+                tx.proof_summary().unwrap().proof_digest.as_str(),
+                arkret_canonical::canonical_sha256(&wire).unwrap()
+            );
+            policy.cooldown_ms = Some(1);
+            assert!(!tx.authorized_at_creation(&policy, tx.created_at));
+            if kind == "trusted_recovery_service" {
+                let mut mismatch = service.clone();
+                mismatch["audience"] = json!("ak:did_core:web:other.example");
+                let mut wrong_id = service.clone();
+                wrong_id["service_id"] = json!("ak:did_core:web:other.example");
+                for entries in [
+                    json!([]),
+                    json!([service, service]),
+                    json!([mismatch]),
+                    json!([wrong_id]),
+                ] {
+                    value["methods"][0]["services"] = entries;
+                    let policy = serde_json::from_value(value.clone()).unwrap();
+                    assert!(!tx.authorized_at_creation(&policy, tx.created_at));
+                }
+            }
+        }
     }
 
     #[test]
@@ -765,7 +836,7 @@ pub struct InlineRecoveryProof {
     pub kind: RecoveryProofKind,
     pub client_nonce: Base64UrlString,
     pub audience_id: DidCoreId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
     pub device_generation: u64,
     pub publication_authority_context_digest: Hash,
     pub verification_method: DidUrl,
@@ -774,6 +845,151 @@ pub struct InlineRecoveryProof {
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub created_at: Timestamp,
     pub signature: Base64UrlString,
+}
+
+/// The create-time transcript deliberately contains no server-issued challenge.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InlineRecoveryTranscript {
+    pub possession: RecoveryDevicePossessionTranscript,
+    #[serde(with = "inline_recovery_kind")]
+    pub kind: RecoveryProofKind,
+    pub client_nonce: Base64UrlString,
+    pub audience_id: DidCoreId,
+    #[serde(with = "arkret_canonical::serde_helpers::json_safe_u64")]
+    pub device_generation: u64,
+    pub publication_authority_context_digest: Hash,
+    pub verification_method: DidUrl,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub expires_at: Timestamp,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: Timestamp,
+}
+
+impl InlineRecoveryProof {
+    pub fn transcript(
+        &self,
+        possession: RecoveryDevicePossessionTranscript,
+    ) -> InlineRecoveryTranscript {
+        InlineRecoveryTranscript {
+            possession,
+            kind: self.kind,
+            client_nonce: self.client_nonce.clone(),
+            audience_id: self.audience_id.clone(),
+            device_generation: self.device_generation,
+            publication_authority_context_digest: self.publication_authority_context_digest.clone(),
+            verification_method: self.verification_method.clone(),
+            expires_at: self.expires_at,
+            created_at: self.created_at,
+        }
+    }
+}
+
+impl InlineRecoveryTranscript {
+    fn validate(&self) -> Result<()> {
+        if self.possession.schema != RECOVERY_DEVICE_POSSESSION_DOMAIN
+            || self.possession.expected_recovery_policy_ref.is_none()
+            || self.audience_id != self.possession.account_id.station_id
+            || self.device_generation < 2
+            || self.kind == RecoveryProofKind::DeviceQuorum
+            || self.created_at >= self.expires_at
+            || !arkret_canonical::base64url_decode(self.client_nonce.as_str())
+                .is_ok_and(|nonce| nonce.len() == 32)
+        {
+            return Err(WireError::Protocol(
+                "invalid inline recovery transcript".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
+        self.validate()?;
+        let mut bytes = b"ak.identity.inline_recovery_proof.v1\n".to_vec();
+        bytes.extend_from_slice(&arkret_canonical::canonical_json_bytes(self)?);
+        Ok(bytes)
+    }
+
+    pub fn proof_summary(&self) -> Result<RecoverySessionProofSummary> {
+        self.validate()?;
+        Ok(RecoverySessionProofSummary {
+            kind: self.kind,
+            proof_digest: Hash::new(arkret_canonical::canonical_sha256(self)?)
+                .map_err(|error| WireError::Protocol(error.to_string()))?,
+        })
+    }
+
+    pub fn authorized_at_creation(&self, policy: &crate::RecoveryPolicy, now: Timestamp) -> bool {
+        policy.cooldown_ms.unwrap_or_default() == 0
+            && self.validate().is_ok()
+            && self
+                .possession
+                .expected_recovery_policy_ref
+                .as_ref()
+                .is_some_and(|expected| {
+                    expected.policy_id == policy.policy_id
+                        && expected.policy_revision == policy.policy_revision
+                })
+            && self.possession.trust_domain == policy.trust_domain
+            && self.method_active(policy, now)
+    }
+
+    /// Check this method at the frozen cut and each later policy revision.
+    pub fn method_active(&self, policy: &crate::RecoveryPolicy, now: Timestamp) -> bool {
+        use crate::RecoveryMethod;
+        if self.possession.account_id != policy.account_id
+            || self.audience_id != policy.account_id.station_id
+        {
+            return false;
+        }
+        let mut eligible = policy.methods.iter().filter(|method| {
+            matches!(
+                (method, self.kind),
+                (RecoveryMethod::DidRoot, RecoveryProofKind::DidRoot)
+                    | (
+                        RecoveryMethod::RecoveryUnlock { .. },
+                        RecoveryProofKind::RecoveryUnlock
+                    )
+                    | (
+                        RecoveryMethod::TrustedRecoveryService { .. },
+                        RecoveryProofKind::TrustedRecoveryService
+                    )
+            )
+        });
+        let (Some(method), None) = (eligible.next(), eligible.next()) else {
+            return false;
+        };
+        match method {
+            RecoveryMethod::DidRoot => true,
+            RecoveryMethod::RecoveryUnlock { keys } => {
+                let mut hits = keys
+                    .iter()
+                    .filter(|key| key.verification_method == self.verification_method);
+                matches!((hits.next(),hits.next()), (Some(key), None)
+                    if key.not_before <= now && now < key.expires_at && key.revoked_at.is_none_or(|at| at > now))
+            }
+            RecoveryMethod::TrustedRecoveryService { services } => {
+                let mut hits = services.iter().filter(|entry| {
+                    entry.authorization_verification_method == self.verification_method
+                });
+                let (Some(entry), None) = (hits.next(), hits.next()) else {
+                    return false;
+                };
+                let Some((controller, fragment)) =
+                    self.verification_method.as_str().split_once('#')
+                else {
+                    return false;
+                };
+                !fragment.is_empty()
+                    && entry.audience == self.audience_id.as_str()
+                    && arkret_wire::Did::new(controller.to_owned()).is_ok_and(|did| {
+                        arkret_wire::project_did_to_core_id(&did)
+                            .is_ok_and(|id| id == entry.service_id)
+                    })
+            }
+            RecoveryMethod::DeviceQuorum { .. } => false,
+        }
+    }
 }
 
 include!("generated/recovery_session_contracts.rs");

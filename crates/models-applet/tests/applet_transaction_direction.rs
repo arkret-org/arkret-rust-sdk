@@ -111,10 +111,11 @@ fn revoke_receipt_cannot_hide_pending_effects_or_borrow_another_applet_fence() {
         "capability_revoke_events": [], "membership_state_events": []
     }))
     .unwrap();
+    let fence = "ak:applet_fence:ak:event:AcQajqaKFvyDoMpqpSlBvMh0d4gheZsVPhbHaTlqXtkV:runtime";
     let complete = json!({
         "revoke_plan_digest": request.revoke_plan_digest,
         "effective_stream_head":{"stream_ref":arkret_wire::StreamRef::from_scope(&request.effective_scope,None).unwrap(),"stream_position":42,"commit_id":arkret_wire::StreamCommitId::from_digest([7;32])},
-        "capability_revoke_commit_refs":[],"membership_state_commit_refs":[],"local_effect_refs":[applet]
+        "capability_revoke_commit_refs":[],"membership_state_commit_refs":[],"local_effect_refs":[fence]
     });
     let parsed: AppletRevokeResponseBody = serde_json::from_value(complete.clone()).unwrap();
     parsed
@@ -142,7 +143,7 @@ fn revoke_receipt_cannot_hide_pending_effects_or_borrow_another_applet_fence() {
                 changed["revoke_plan_digest"] = json!(format!("sha256:{}", "2".repeat(64)))
             }
             "duplicate_local" => {
-                changed["local_effect_refs"] = json!([applet, applet]);
+                changed["local_effect_refs"] = json!([fence, fence]);
             }
             _ => changed["local_effect_refs"]
                 .as_array_mut()

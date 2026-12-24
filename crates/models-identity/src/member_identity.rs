@@ -167,76 +167,34 @@ impl MemberIdentityUpdatePayload {
     }
 }
 
-/// Per-(event_id, segment) entry used by
-/// [`member_display_state_digest`].
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct EffectiveIdentityEntry {
-    pub event_id: EventId,
-    pub segment: MemberIdentitySegment,
-    pub payload_digest: Hash,
-}
-
-/// Visible handle-claim summary folded into the roster
-/// [`member_display_state_digest`]. Mirrors the spec
-/// `{claim_digest, status, revocation_digest, cache_expires_at}` status-view summary.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct RosterHandleClaimDigestEntry {
-    pub claim_digest: Hash,
-    pub status: crate::HandleClaimStatus,
-    pub revocation_digest: Option<Hash>,
-    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
-    pub cache_expires_at: Timestamp,
-}
-
-/// R3.2 — roster `member_display_state_digest` projection.
-///
-/// SHA-256 over RFC 8785 JCS canonical JSON of
-/// `{realm_id, actor_id, effective_events:[{event_id, segment, payload_digest}],
-///   handle_claims:[{claim_digest, status, revocation_digest, cache_expires_at}]}`
-/// with `effective_events` sorted by `(segment, event_id)` and
-/// `handle_claims` sorted by `claim_digest`.
-///
-/// Used for roster display cache invalidation. Folds the visible
-/// handle-claim digest set so handle reassignment (issuer signs a new
-/// claim / revokes an old one) changes the digest. A refreshed signed status
-/// view also changes `cache_expires_at`, so stale evidence cannot retain a roster
-/// display cache key.
+/// Display commitment to the latest committed event and visible claim set.
 pub fn member_display_state_digest(
-    realm_id: &RealmId,
-    actor_id: &ActorId,
-    entries: &[EffectiveIdentityEntry],
-    handle_claims: &[RosterHandleClaimDigestEntry],
+    identity_event_id: Option<&EventId>,
+    handle_claim_digests: &[Hash],
 ) -> Result<String> {
-    let sorted_events = sorted_effective_entries(entries);
-    let mut sorted_claims: Vec<&RosterHandleClaimDigestEntry> = handle_claims.iter().collect();
-    sorted_claims.sort_by(|a, b| a.claim_digest.as_str().cmp(b.claim_digest.as_str()));
-
+    let mut handles: Vec<_> = handle_claim_digests.iter().map(Hash::as_str).collect();
+    handles.sort_unstable();
+    handles.dedup();
     let projection = serde_json::json!({
-        "realm_id": realm_id,
-        "actor_id": actor_id,
-        "effective_events": sorted_events,
-        "handle_claims": sorted_claims,
+        "identity_event_id": identity_event_id,
+        "handle_claim_digests": handles,
     });
-    Ok(canonical::sha256_digest(canonical::canonical_json_bytes(
-        &projection,
-    )?))
-}
-
-fn sorted_effective_entries(entries: &[EffectiveIdentityEntry]) -> Vec<&EffectiveIdentityEntry> {
-    let mut sorted: Vec<&EffectiveIdentityEntry> = entries.iter().collect();
-    sorted.sort_by(|a, b| {
-        let seg_a = serde_json::to_string(&a.segment).unwrap_or_default();
-        let seg_b = serde_json::to_string(&b.segment).unwrap_or_default();
-        seg_a
-            .cmp(&seg_b)
-            .then_with(|| a.event_id.as_str().cmp(b.event_id.as_str()))
-    });
-    sorted
+    Ok(canonical::sha256_digest(canonical::canonical_json_bytes(&projection)?))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn roster_digest_commits_to_the_closed_preimage() {
+        assert_eq!(member_display_state_digest(None, &[]).unwrap(),
+            canonical::sha256_digest(br#"{"handle_claim_digests":[],"identity_event_id":null}"#));
+        let a = Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap();
+        let b = Hash::new(format!("sha256:{}", "b".repeat(64))).unwrap();
+        assert_eq!(member_display_state_digest(None, &[b.clone(), a.clone(), b.clone()]).unwrap(),
+            member_display_state_digest(None, &[a,b]).unwrap());
+    }
 
     fn fake_realm() -> RealmId {
         RealmId::new("ak:realm:AdkQ-RmB1a8zyc52yl9GWAsodQ_EUle1WAVZqbO7pc19").unwrap()

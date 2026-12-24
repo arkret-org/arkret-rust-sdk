@@ -1,4 +1,3 @@
-use arkret_models_kernel::events_payloads::SignatureMaterial;
 use arkret_models_kernel::events_payloads::device_identity::DeviceAuthorizePayload;
 
 use crate::proof::PublicKeyMaterial;
@@ -18,7 +17,7 @@ pub fn verify_device_authorize_possession(
         &payload.account_generation_certificate,
         &payload.endpoint_capability_certificate,
     ) {
-        (Some(SignatureMaterial::NonEmptyString(signature)), None, Some(_)) => signature.as_str(),
+        (Some(signature), None, Some(_)) => signature.as_str(),
         (None, Some(cert), None) => cert.anchor_device_pop_signature.as_str(),
         (None, None, Some(cert)) => cert.candidate_pop_signature.as_str(),
         _ => return Err(Error::Protocol("missing device proof".into())),

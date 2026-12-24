@@ -47,10 +47,38 @@ pub enum BackupActiveSeriesPointer {
         series_pointer_revision: u64,
         #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
         series_tail_mutation_revision: u64,
+        #[serde(deserialize_with = "deserialize_retained_series")]
+        retained_superseded_series_ids: Vec<BackupSeriesId>,
+        #[serde(with = "arkret_canonical::serde_helpers::nonnegative_int64_decimal")]
+        superseded_retention_revision: u64,
     },
 }
 
+fn deserialize_retained_series<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<BackupSeriesId>, D::Error> {
+    let ids = Vec::<BackupSeriesId>::deserialize(d)?;
+    if ids.len() > 64 || ids.windows(2).any(|w| w[0].as_str() >= w[1].as_str()) {
+        return Err(serde::de::Error::custom("expected at most 64 strictly increasing superseded series IDs"));
+    }
+    Ok(ids)
+}
+
 impl BackupActiveSeriesPointer {
+    /// Inventory signed after activation. Same-series re-anchoring adds nothing.
+    pub fn previous_series_for(&self, next: &BackupSeriesId) -> Option<Vec<BackupSeriesId>> {
+        let Self::Active { active_series_id, retained_superseded_series_ids, .. } = self else {
+            return Some(vec![]);
+        };
+        let mut ids = retained_superseded_series_ids.clone();
+        if ids.contains(next) || ids.contains(active_series_id) {
+            return None;
+        }
+        if active_series_id != next {
+            ids.push(active_series_id.clone());
+            ids.sort_unstable_by(|a, b| a.as_str().cmp(b.as_str()));
+        }
+        (ids.len() <= 64).then_some(ids)
+    }
+
     pub fn series_id(&self) -> Option<&BackupSeriesId> {
         match self {
             Self::Absent {} => None,
@@ -124,7 +152,9 @@ mod active_series_state_tests {
             "state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]),
             "active_series_id": "ak:backup_series:01964137-1000-7000-8000-000000000000",
             "series_pointer_revision": "1",
-            "series_tail_mutation_revision": "0"
+            "series_tail_mutation_revision": "0",
+            "retained_superseded_series_ids": [],
+            "superseded_retention_revision": "0"
         });
         for pointer in [&absent, &active] {
             let mut accepted = state();
@@ -167,7 +197,9 @@ mod active_series_state_tests {
                 "state": "active","current_commit_id":arkret_wire::StreamCommitId::from_digest([41;32]),
                 "active_series_id": series,
                 "series_pointer_revision": "1",
-                "series_tail_mutation_revision": "0"
+                "series_tail_mutation_revision": "0",
+                "retained_superseded_series_ids": [],
+                "superseded_retention_revision": "0"
             }))
             .is_ok()
         );

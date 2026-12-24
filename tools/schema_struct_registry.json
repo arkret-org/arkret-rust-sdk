@@ -361,10 +361,6 @@
       "reason": "serde(flatten) may carry schema-only fields; every declared non-flatten Rust field remains checked against schema properties."
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/interop.rs::RoomBindingPayloadBindingScope",
-      "schema": "mimi-interop.schema.json#/$defs/room_binding/properties/payload/properties/binding_scope"
-    },
-    {
       "rust_type": "crates/models-collaboration/src/objects/generated/interop_contracts.rs::Identifier",
       "schema": "mimi-operations.schema.json#/$defs/identifier"
     },
@@ -3888,6 +3884,10 @@
     {
       "rust_type": "crates/models-crypto/src/recovery_session.rs::InlineRecoveryProof",
       "schema": "recovery-session.schema.json#/$defs/inline_recovery_proof"
+    },
+    {
+      "rust_type": "crates/models-crypto/src/recovery_session.rs::InlineRecoveryTranscript",
+      "schema": "recovery-session.schema.json#/$defs/inline_recovery_transcript"
     },
     {
       "rust_type": "crates/models-applet/src/applet_models/realm_view.rs::AppletActorResolveRequestBody",

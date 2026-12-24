@@ -65,6 +65,8 @@ fn active(revision: Value, tail_revision: Value) -> Value {
         "active_series_id": SERIES,
         "series_pointer_revision": revision,
         "series_tail_mutation_revision": tail_revision,
+        "retained_superseded_series_ids": [],
+        "superseded_retention_revision": "0",
     })
 }
 
@@ -96,6 +98,8 @@ fn schema_and_dto_accept_only_the_secret_storage_pointer_branches() {
             current_commit_id: arkret_wire::StreamCommitId::from_digest([41; 32]),
             series_pointer_revision: 3,
             series_tail_mutation_revision: 5,
+            retained_superseded_series_ids: vec![],
+            superseded_retention_revision: 0,
         }
     );
 }
@@ -165,6 +169,8 @@ fn schema_and_dto_reject_every_other_backup_class_and_open_pointer() {
                 "active_series_id": SERIES,
                 "series_pointer_revision": "1",
                 "series_tail_mutation_revision": "0",
+                "retained_superseded_series_ids": [],
+                "superseded_retention_revision": "0",
                 "backup_kind": "mls_history"
             }),
         ),
@@ -398,5 +404,29 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
         let (schema, sdk, listed) = decide_metadata(&registry, &value);
         assert_eq!((schema, sdk), (false, false), "{name}: {value}");
         assert!(listed, "list page disagrees for {name}");
+    }
+}
+
+#[test]
+fn signed_inventory_covers_all_retained_predecessors_and_never_trims() {
+    let id = |n: u64| arkret_wire::BackupSeriesId::new(format!("ak:backup_series:01964137-1000-7000-8000-{n:012}")).unwrap();
+    let (a,b,c) = (id(1),id(2),id(3));
+    let pointer = |retained: Vec<arkret_wire::BackupSeriesId>| BackupActiveSeriesPointer::Active {
+        active_series_id:b.clone(),
+        current_commit_id:arkret_wire::StreamCommitId::from_digest([41;32]),
+        series_pointer_revision:2,
+        series_tail_mutation_revision:0,
+        superseded_retention_revision:1,
+        retained_superseded_series_ids:retained,
+    };
+    let live = pointer(vec![a.clone()]);
+    assert_eq!(live.previous_series_for(&c), Some(vec![a.clone(),b.clone()]));
+    assert_eq!(live.previous_series_for(&b), Some(vec![a.clone()]));
+    assert_eq!(live.previous_series_for(&a), None);
+    assert_eq!(pointer(vec![]).previous_series_for(&c), Some(vec![b.clone()]));
+    assert_eq!(pointer((4..68).map(id).collect()).previous_series_for(&c), None);
+    assert_eq!(pointer((4..67).map(id).collect()).previous_series_for(&c).unwrap().len(),64);
+    for ids in [vec![c.clone(),a.clone()],vec![a.clone(),a.clone()],(4..69).map(id).collect()] {
+        assert!(serde_json::from_value::<BackupActiveSeriesPointer>(serde_json::to_value(pointer(ids)).unwrap()).is_err());
     }
 }

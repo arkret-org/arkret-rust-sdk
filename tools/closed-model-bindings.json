@@ -17523,12 +17523,6 @@
       "category": "artifact_expression"
     },
     {
-      "rust_type": "crates/models-collaboration/src/objects/interop.rs::RoomBindingPayloadBindingScope",
-      "schema": "mimi-interop.schema.json#/$defs/room_binding/properties/payload/properties/binding_scope",
-      "category": "domain_semantics",
-      "reason": "The closed MIMI room binding has distinct envelope and binding target types with exact named fields."
-    },
-    {
       "rust_type": "crates/models-discovery/src/service_description.rs::ServiceDescribe",
       "schema": "service-describe.schema.json",
       "comparison": "rust_fields_subset",
@@ -21010,6 +21004,12 @@
       "schema": "recovery-session.schema.json#/$defs/inline_recovery_proof",
       "category": "domain_semantics",
       "reason": "Handwritten InlineRecoveryProof retains domain validations and typed API methods. The schema field-set and scalar-encoding gate checks this canonical wire model."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/recovery_session.rs::InlineRecoveryTranscript",
+      "schema": "recovery-session.schema.json#/$defs/inline_recovery_transcript",
+      "category": "domain_semantics",
+      "reason": "Handwritten InlineRecoveryTranscript retains domain validations and typed API methods. The schema field-set and scalar-encoding gate checks this canonical wire model."
     },
     {
       "rust_type": "crates/models-applet/src/applet_models/realm_view.rs::AppletActorResolveRequestBody",

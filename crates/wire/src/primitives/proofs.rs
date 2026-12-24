@@ -164,6 +164,28 @@ pub fn is_raw_ed25519_signature(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
+/// Canonical unpadded Base64URL encoding of a raw 64-byte Ed25519 signature.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String")]
+pub struct Ed25519Signature(String);
+
+impl Ed25519Signature {
+    pub fn new(value: impl Into<String>) -> Result<Self> {
+        let value = value.into();
+        if !is_raw_ed25519_signature(&value) {
+            return Err(WireError::Protocol("expected a canonical 64-byte Ed25519 signature".into()));
+        }
+        Ok(Self(value))
+    }
+    pub fn as_str(&self) -> &str { &self.0 }
+}
+
+impl TryFrom<String> for Ed25519Signature {
+    type Error = WireError;
+    fn try_from(value: String) -> Result<Self> { Self::new(value) }
+}
+
 pub fn native_signature_carrier(signature: Option<&str>) -> Result<String> {
     signature.filter(|value| is_raw_ed25519_signature(value)).map(str::to_owned)
         .ok_or_else(|| WireError::Protocol("expected a 64-byte Ed25519 signature".into()))

@@ -177,3 +177,53 @@ fn atomic_receipt_requires_all_arrays_and_rejects_partial_progress() {
         assert!(serde_json::from_value::<AppletRevokeResponseBody>(expanded).is_err());
     }
 }
+
+#[test]
+fn fences_distinguish_first_use_empty_replay_and_reinstallation() {
+    let mut plan: AppletRevokePlan =
+        serde_json::from_value(fixture()["preview_plan_digest_kat"]["revoke_plan"].clone())
+            .unwrap();
+    let receipt: AppletRevokeResponseBody =
+        serde_json::from_value(fixture()["receipt"].clone()).unwrap();
+    assert_eq!(plan.local_effects().unwrap(), receipt.local_effect_refs);
+    let mut swapped = plan.clone();
+    swapped.planned_fence_refs.reverse();
+    assert!(swapped.local_effects().is_err());
+    plan.revoke_mode = arkret_wire::AppletRevokeMode::RevokeWidgetOnly;
+    plan.capability_revocations.clear();
+    plan.planned_fence_refs =
+        AppletRevokePlan::fences(&plan.registration_event_id, plan.revoke_mode, false, false);
+    let first = arkret_canonical::canonical_sha256(&plan).unwrap();
+    assert_eq!(
+        plan.local_effects().unwrap()[0].as_str(),
+        format!("ak:applet_fence:{}:widget", plan.registration_event_id)
+    );
+    plan.planned_fence_refs =
+        AppletRevokePlan::fences(&plan.registration_event_id, plan.revoke_mode, false, true);
+    assert!(plan.local_effects().unwrap().is_empty());
+    let repeated = arkret_canonical::canonical_sha256(&plan).unwrap();
+    assert_ne!(first, repeated);
+    plan.registration_event_id = receipt.capability_revoke_commit_refs[0].event_id.clone();
+    assert_ne!(repeated, arkret_canonical::canonical_sha256(&plan).unwrap());
+    plan.planned_fence_refs = receipt.local_effect_refs;
+    assert!(plan.local_effects().is_err());
+}
+
+#[test]
+fn full_widget_inventory_and_both_fences_fit_one_receipt() {
+    let mut plan: AppletRevokePlan =
+        serde_json::from_value(fixture()["preview_plan_digest_kat"]["revoke_plan"].clone())
+            .unwrap();
+    plan.widget_token_refs = (0..256)
+        .map(|i| format!("ak:widget_token:{i:03}"))
+        .collect();
+    let effects = plan.local_effects().unwrap();
+    assert_eq!(effects.len(), 258);
+    assert!(effects.windows(2).all(|pair| pair[0] < pair[1]));
+    let mut receipt = fixture()["receipt"].clone();
+    receipt["local_effect_refs"] = json!(effects);
+    assert!(receipt_schema_accepts(&receipt));
+    plan.widget_token_refs.push("ak:widget_token:256".into());
+    assert!(plan.local_effects().is_err());
+    assert!(!schema_accepts(&json!(plan)));
+}

@@ -6,7 +6,6 @@ use arkret_models_kernel::device_pairing::{
     DevicePairingCreateRequestBody, DevicePairingCreateResponseBody, DevicePairingNonce,
     DevicePairingRequestId, DevicePairingTargetProof, UnsignedDevicePairingTargetProof,
 };
-use arkret_models_kernel::events_payloads::signature::SignatureMaterial;
 use arkret_models_kernel::governance::agent_artifacts::PublicKey;
 #[cfg(test)]
 use arkret_wire::DeviceId;
@@ -81,8 +80,6 @@ pub enum DevicePairingProofError {
     MalformedSignature,
     #[error("device pairing signature verification failed")]
     SignatureInvalid,
-    #[error("device pairing target attestation signature is not the closed Ed25519 string form")]
-    InvalidTargetProofSignatureShape,
     #[error("device pairing target attestation is bound to a different account")]
     AccountMismatch,
     #[error("device pairing transcript could not be canonicalized: {0}")]
@@ -98,10 +95,10 @@ pub fn sign_device_pairing_target_proof(
     signing_key: &ed25519_dalek::SigningKey,
 ) -> Result<DevicePairingTargetProof, DevicePairingProofError> {
     let input = unsigned.signing_input()?;
-    let signature =
-        NonEmptyString::new(URL_SAFE_NO_PAD.encode(signing_key.sign(&input).to_bytes()))
-            .map_err(|error| arkret_wire::WireError::Protocol(error.to_owned()))?;
-    let attestation = unsigned.attach_signature(SignatureMaterial::NonEmptyString(signature));
+    let signature = arkret_wire::Ed25519Signature::new(
+        URL_SAFE_NO_PAD.encode(signing_key.sign(&input).to_bytes()),
+    )?;
+    let attestation = unsigned.attach_signature(signature);
     verify_device_pairing_target_proof(&attestation)?;
     Ok(attestation)
 }
@@ -121,11 +118,8 @@ pub fn verify_device_pairing_target_proof(
         .map_err(|_| DevicePairingProofError::UnsupportedKey)?;
     let verifying_key = crate::native_ed25519_key(&public_key)
         .map_err(|_| DevicePairingProofError::UnsupportedKey)?;
-    let SignatureMaterial::NonEmptyString(signature) = &attestation.device_signature else {
-        return Err(DevicePairingProofError::InvalidTargetProofSignatureShape);
-    };
     let signature = URL_SAFE_NO_PAD
-        .decode(signature.as_str())
+        .decode(attestation.device_signature.as_str())
         .map_err(|_| DevicePairingProofError::MalformedSignature)?;
     let signature = ed25519_dalek::Signature::from_slice(&signature)
         .map_err(|_| DevicePairingProofError::MalformedSignature)?;
@@ -379,7 +373,6 @@ fn validate_public_key(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
 
     use super::*;
 
@@ -686,14 +679,26 @@ mod tests {
             Err(DevicePairingProofError::SignatureInvalid)
         ));
 
-        let mut map_signature =
+        let original =
             sign_device_pairing_target_proof(target_proof_fixture(&signing_key), &signing_key)
                 .unwrap();
-        map_signature.device_signature = SignatureMaterial::Variant1(BTreeMap::new());
-        assert!(matches!(
-            verify_device_pairing_target_proof(&map_signature),
-            Err(DevicePairingProofError::InvalidTargetProofSignatureShape)
-        ));
+        let valid = original.device_signature.as_str();
+        assert_eq!(valid.len(), 86);
+        for bad in [
+            serde_json::json!({"alg":"ed25519","signature":valid}),
+            serde_json::json!(format!("{valid}=")),
+            serde_json::json!(&valid[..85]),
+            serde_json::json!(format!("{}B", &valid[..85])),
+        ] {
+            let mut wire = serde_json::to_value(&original).unwrap();
+            wire["device_signature"] = bad;
+            assert!(serde_json::from_value::<DevicePairingTargetProof>(wire).is_err());
+        }
+        let wrong_key = ed25519_dalek::SigningKey::from_bytes(&[11_u8; 32]);
+        assert!(
+            sign_device_pairing_target_proof(target_proof_fixture(&wrong_key), &signing_key)
+                .is_err()
+        );
 
         let device_id = DeviceId::new("ak:device:01904100-0000-7000-8000-000000000009").unwrap();
         let did_key = arkret_wire::DidKey::new(format!(

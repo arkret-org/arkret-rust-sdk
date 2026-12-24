@@ -2,9 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use arkret_wire::{
-    DidCoreId, Hash, MimiRoomUri, MimiUri, MlsGroupId, ProofContextId, RealmId, StrandId,
-};
+use arkret_wire::{DidCoreId, Hash, MimiUri, ProofContextId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 /// Counterpart for
@@ -246,47 +244,10 @@ fn valid_directory_path(path: &str) -> bool {
         .any(|s| s == b"." || s == b"..")
 }
 
-/// Counterpart for
-/// `spec/v1/artifacts/schemas/mimi-interop.schema.json#/$defs/room_binding/properties/payload/
-/// properties/binding_scope`.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RoomBindingPayloadBindingScope {
-    pub realm_id: RealmId,
-    pub strand_id: StrandId,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RoomBindingPayload {
-    pub profile: String,
-    pub mimi_room_uri: MimiRoomUri,
-    pub binding_scope: RoomBindingPayloadBindingScope,
-    pub hub_provider_id: DidCoreId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub follower_provider_ids: Option<Vec<DidCoreId>>,
-    pub local_provider_role: crate::events_payloads::mimi::MimiLocalProviderRole,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub mls_group_id: Option<MlsGroupId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub content_profile: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub policy_revision: Option<u64>,
-    pub status: crate::events_payloads::mimi::MimiRoomBindingStatus,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub migration_outcome: Option<crate::events_payloads::mimi::MimiRoomBindingMigrationOutcome>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub migration_proof: Option<crate::events_payloads::mimi::MimiRoomBindingMigrationProof>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp")]
-    pub created_at: Option<arkret_canonical::Timestamp>,
-}
+pub use crate::events_payloads::mimi::{
+    MimiRoomBindingPayload as RoomBindingPayload,
+    MimiRoomBindingPayloadBindingScope as RoomBindingPayloadBindingScope,
+};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
