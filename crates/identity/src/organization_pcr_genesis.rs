@@ -410,6 +410,7 @@ pub fn verify_organization_genesis_signer_fact(
         device_revoke_approval: None,
         agent_runtime_key_claim: None,
         request_attestation: None,
+        request_descriptor: None,
     };
     let original = verify_organization_pcr_genesis_authority(
         &submission,

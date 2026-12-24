@@ -814,9 +814,8 @@ impl SchemaId {
     /// Closed request/response DTO bundle for ak.self.applet.install.read.preview.v1 and
     /// ak.applet.install.
     pub const APPLET_INSTALL_OPERATIONS_V1: &'static str = "ak.schema.applet_install_operations.v1";
-    /// Canonical Applet InstallPlan nested in the Station-signed authoring request and recomputed
-    /// by install commit before admission. plan_digest is calculated over this object with
-    /// plan_digest omitted.
+    /// Closed Applet InstallPlan returned as the sole preview member. Clients hash the complete JCS
+    /// plan for the commit request and the Station recomputes it under the admission lock.
     pub const APPLET_INSTALL_PLAN_V1: &'static str = "ak.schema.applet_install_plan.v1";
     /// Station-signed, expiry-bounded provision_bot authoring request.
     pub const APPLET_MANAGED_ACTOR_AUTHORING_REQUEST_V1: &'static str =
@@ -944,7 +943,8 @@ impl SchemaId {
     /// bundle that ak.schema.device_pairing_operations.v1 maps to.
     pub const DEVICE_PAIRING_BOOTSTRAP_V1: &'static str = "ak.schema.device_pairing_bootstrap.v1";
     /// Closed request/response DTO bundle for the server-mediated device-pairing short-link handoff
-    /// (stage / finalize / resolve / code claim / status). See device-lifecycle.md §2.1.1.
+    /// (authenticated creation, resolve, code claim, approval and status). See device-lifecycle.md
+    /// §2.1.1.
     pub const DEVICE_PAIRING_OPERATIONS_V1: &'static str = "ak.schema.device_pairing_operations.v1";
     /// Closed PCR-policy recovery payload binding one account-local lineage, accepted
     /// policy/session, monotonic PCR generation CAS, complete pre-fence StreamCommit checkpoint and

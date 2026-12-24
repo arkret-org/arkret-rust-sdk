@@ -209,6 +209,34 @@ impl MemberJoinOriginValue {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AgentRequestSelectorKind {
+    #[serde(rename = "agent_action_request_decision")]
+    AgentActionRequestDecision,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRequestSelector {
+    pub kind: AgentRequestSelectorKind,
+    pub controller_actor_id: arkret_wire::ActorId,
+    pub realm_id: RealmId,
+    pub request_event_id: EventId,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CurrentAgentActionRequestDecision {
+    pub selector: AgentRequestSelector,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub revision: Option<CurrentRevision>,
+    pub value: arkret_wire::AgentActionRequestDecision,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ExactCurrentStateSelector {
     MlsGroup(MlsGroupExactCurrentSelector),
@@ -220,6 +248,7 @@ pub enum ExactCurrentStateSelector {
     StrandWatch(arkret_models_collaboration::strand_watch_operations::StrandWatchCurrentSelector),
     ModerationState(ModerationStateExactCurrentSelector),
     AgentInteraction(AgentInteractionExactCurrentSelector),
+    AgentActionRequestDecision(AgentRequestSelector),
     CapabilityGrant(CapabilityGrantExactCurrentSelector),
     AppletRegistration(AppletRegistrationExactCurrentSelector),
     Policy(PolicyExactCurrentSelector),
@@ -534,6 +563,11 @@ impl ExactCurrentStateSelector {
                 .ok_or_else(|| WireError::Protocol("strand watch requires an account".into()))?
                 .validate(),
             Self::MemberJoinOrigin(row) => row.actor_id.validate(),
+            Self::AgentActionRequestDecision(row) => row
+                .controller_actor_id
+                .as_account_id()
+                .ok_or_else(|| WireError::Protocol("controller must be an account".into()))?
+                .validate(),
             Self::MemberCleanupBasis(row) => row
                 .actor_id
                 .as_account_id()
@@ -627,6 +661,13 @@ impl ExactCurrentStateReadRequestBody {
                 "exact-current selector requires a Realm stream".into(),
             ));
         }
+        if let ExactCurrentStateSelector::AgentActionRequestDecision(row) = &self.selector
+            && !matches!(&self.stream_ref, StreamRef::Realm { realm_id } if realm_id == &row.realm_id)
+        {
+            return Err(WireError::Protocol(
+                "request decision Realm mismatch".into(),
+            ));
+        }
         if let ExactCurrentStateSelector::MlsGroup(selector) = &self.selector
             && !matches!(&self.stream_ref, StreamRef::Realm { realm_id } if realm_id == selector.realm_id())
         {
@@ -649,6 +690,14 @@ pub struct PeerExactCurrentStateReadRequestBody {
 
 impl PeerExactCurrentStateReadRequestBody {
     pub fn validate(&self) -> Result<()> {
+        if let ExactCurrentStateSelector::AgentActionRequestDecision(row) = &self.selector
+            && (row.realm_id != self.realm_id
+                || row.controller_actor_id.as_account_id() != Some(&self.requester_account_id))
+        {
+            return Err(WireError::Protocol(
+                "request decision owner mismatch".into(),
+            ));
+        }
         if matches!(self.selector, ExactCurrentStateSelector::Sidecar(_)) {
             return Err(WireError::Protocol(
                 "peer exact-current read forbids Sidecar selectors".into(),

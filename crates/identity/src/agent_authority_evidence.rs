@@ -938,21 +938,24 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
     if status.kind != arkret_wire::EventKind::RealmCreate {
         validate_controller_authority(status, &state.pcr_genesis_event)?;
         let value = serde_json::to_value(&status.payload)?;
-        let (transition, previous, changed) = match status.kind {
+        let (valid, changed) = match status.kind {
             arkret_wire::EventKind::AgentPause => {
                 let p: arkret_models_collaboration::events_payloads::agent::AgentPausePayload =
                     serde_json::from_value(value)?;
-                (p.transition, p.expected_status, p.status_changed_at)
+                (true, p.status_changed_at)
             }
             arkret_wire::EventKind::AgentResume => {
                 let p: arkret_models_collaboration::events_payloads::agent::AgentResumePayload =
                     serde_json::from_value(value)?;
-                (p.transition, p.expected_status, p.status_changed_at)
+                (true, p.status_changed_at)
             }
             arkret_wire::EventKind::AgentDeactivate => {
                 let p: arkret_models_collaboration::events_payloads::agent::AgentDeactivatePayload =
                     serde_json::from_value(value)?;
-                (p.transition, p.expected_status, p.status_changed_at)
+                (
+                    matches!(p.expected_status.as_str(), "active" | "paused"),
+                    p.status_changed_at,
+                )
             }
             _ => {
                 return Err(rejected(
@@ -960,11 +963,6 @@ fn validate_accepted_payloads(state: &AgentAuthorityState, account: &AccountId) 
                     "invalid lifecycle provenance kind",
                 ));
             }
-        };
-        let valid = match status.kind {
-            arkret_wire::EventKind::AgentPause => transition == "pause" && previous == "active",
-            arkret_wire::EventKind::AgentResume => transition == "resume" && previous == "paused",
-            _ => transition == "deactivate" && matches!(previous.as_str(), "active" | "paused"),
         };
         if !valid
             || changed != status.created_at

@@ -1175,6 +1175,11 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
         )),
+        "agent_request_not_expired" => Some((
+            ErrorCode::FailedPrecondition,
+            409,
+            crate::RecoveryClass::RetryExactBackoff,
+        )),
         _ => None,
     }
 }

@@ -276,7 +276,8 @@ pub struct DeviceMessagesGetResponseBody {
 impl DeviceMessagesGetResponseBody {
     pub fn validate(&self) -> arkret_wire::Result<()> {
         if self.has_more != self.next_cursor.is_some()
-            || (!self.deliveries.is_empty() && self.acknowledgement_token.is_none())
+            || self.deliveries.len() > 100
+            || self.deliveries.is_empty() != self.acknowledgement_token.is_none()
             || self
                 .acknowledgement_token
                 .as_deref()
@@ -289,7 +290,42 @@ impl DeviceMessagesGetResponseBody {
         if let Some(cursor) = &self.next_cursor {
             arkret_wire::cursor::validate_stream_cursor(cursor, "device messages cursor")?;
         }
+        for (index, item) in self.deliveries.iter().enumerate() {
+            if self.deliveries[..index]
+                .iter()
+                .any(|prior| prior.same_identity(item))
+            {
+                return Err(arkret_wire::WireError::Protocol(
+                    "repeated recipient delivery identity".into(),
+                ));
+            }
+        }
         Ok(())
+    }
+
+    /// Indices refer to this immutable page before filtering or presentation.
+    pub fn acknowledgement(
+        &self,
+        indices: Vec<u8>,
+    ) -> arkret_wire::Result<DeviceMessagesAcknowledgementRequestBody> {
+        self.validate()?;
+        let body = DeviceMessagesAcknowledgementRequestBody {
+            acknowledgement_token: self.acknowledgement_token.clone().ok_or_else(|| {
+                arkret_wire::WireError::Protocol("empty page has no acknowledgement".into())
+            })?,
+            acknowledged_indices: indices,
+        };
+        body.validate()?;
+        if body
+            .acknowledged_indices
+            .iter()
+            .any(|&i| usize::from(i) >= self.deliveries.len())
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "selection outside the delivery page".into(),
+            ));
+        }
+        Ok(body)
     }
 
     /// Realm-managed Devices use this queue for Welcome only. This validates
@@ -300,6 +336,7 @@ impl DeviceMessagesGetResponseBody {
         device: &DeviceId,
         scope: &arkret_wire::ScopeRef,
     ) -> arkret_wire::Result<()> {
+        self.validate()?;
         let invalid = || {
             arkret_wire::WireError::Protocol(
                 "Realm Device queue requires only exact-scope recipient Welcome deliveries".into(),
@@ -343,10 +380,62 @@ pub enum RecipientDelivery {
     },
 }
 
+impl RecipientDelivery {
+    fn same_identity(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::MlsWelcome { mls_welcome: a }, Self::MlsWelcome { mls_welcome: b }) => {
+                a.recipient_actor_id == b.recipient_actor_id
+                    && a.recipient_endpoint == b.recipient_endpoint
+                    && a.welcome_id == b.welcome_id
+            }
+            (
+                Self::DeviceMessage { device_message: a },
+                Self::DeviceMessage { device_message: b },
+            ) => {
+                a.device_message_id == b.device_message_id
+                    && match (&a.sender, &b.sender) {
+                        (
+                            DeviceMessageSender::Agent {
+                                sender_agent_id: left,
+                                ..
+                            },
+                            DeviceMessageSender::Agent {
+                                sender_agent_id: right,
+                                ..
+                            },
+                        ) => left == right,
+                        (left, right) => left == right,
+                    }
+            }
+            _ => false,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceMessagesAcknowledgementRequestBody {
     pub acknowledgement_token: String,
+    pub acknowledged_indices: Vec<u8>,
+}
+
+impl DeviceMessagesAcknowledgementRequestBody {
+    /// Static validation must complete before consulting token storage.
+    pub fn validate(&self) -> arkret_wire::Result<()> {
+        if !(1..=1024).contains(&self.acknowledgement_token.chars().count())
+            || !(1..=100).contains(&self.acknowledged_indices.len())
+            || self.acknowledged_indices.iter().any(|&i| i >= 100)
+            || self
+                .acknowledged_indices
+                .windows(2)
+                .any(|pair| pair[0] >= pair[1])
+        {
+            return Err(arkret_wire::WireError::Protocol(
+                "invalid delivery acknowledgement selection".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -360,6 +449,30 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn ack_selection_is_required_and_uses_original_page_order() {
+        assert!(
+            serde_json::from_value::<DeviceMessagesAcknowledgementRequestBody>(
+                json!({"acknowledgement_token":"old"})
+            )
+            .is_err()
+        );
+        let mut page = DeviceMessagesGetResponseBody {
+            acknowledgement_token: Some("page".into()),
+            ..Default::default()
+        };
+        assert!(page.validate().is_err());
+        page.deliveries.push(RecipientDelivery::DeviceMessage {
+            device_message: serde_json::from_value(device_message()).unwrap(),
+        });
+        assert!(page.acknowledgement(vec![0]).is_ok());
+        for indices in [vec![], vec![0, 0], vec![1, 0], vec![1], vec![100]] {
+            assert!(page.acknowledgement(indices).is_err());
+        }
+        page.deliveries.push(page.deliveries[0].clone());
+        assert!(page.validate().is_err());
+    }
 
     #[test]
     fn realm_device_queue_rejects_device_messages_and_account_substitution() {
@@ -383,6 +496,7 @@ mod tests {
         outcome
             .validate_realm_device_recipient(&actor, &device, &scope)
             .unwrap();
+        outcome.acknowledgement_token = Some("managed-page".into());
         outcome.deliveries.push(RecipientDelivery::DeviceMessage {
             device_message: serde_json::from_value(device_message()).unwrap(),
         });

@@ -2,12 +2,12 @@
 
 use arkret_canonical::Timestamp;
 use arkret_models_kernel::device_pairing::{
-    DevicePairingBootstrap, DevicePairingCandidatePop, DevicePairingCode,
+    DeviceMetadata, DevicePairingBootstrap, DevicePairingCandidatePop, DevicePairingCode,
     DevicePairingCreateRequestBody, DevicePairingCreateResponseBody, DevicePairingNonce,
     DevicePairingRequestId, DevicePairingTargetProof, UnsignedDevicePairingTargetProof,
 };
 use arkret_models_kernel::events_payloads::signature::SignatureMaterial;
-use arkret_models_kernel::governance::agent_artifacts::{DeviceMetadata, PublicKey};
+use arkret_models_kernel::governance::agent_artifacts::PublicKey;
 #[cfg(test)]
 use arkret_wire::DeviceId;
 use arkret_wire::{AccountId, Base64UrlString, EndpointSubject, Hash, NonEmptyString};
@@ -36,7 +36,7 @@ impl ServerDevicePairingChallenge {
         outcome: &DevicePairingCreateResponseBody,
     ) -> Self {
         Self {
-            client_nonce: request.client_nonce.clone(),
+            client_nonce: request.target_proof.client_nonce.clone(),
             display_name: request.display_name.clone(),
             device_metadata: request.device_metadata.clone(),
             device_pairing_request_id: outcome.device_pairing_request_id.clone(),
@@ -151,6 +151,7 @@ pub fn server_device_pairing_transcript(
     public_key: &PublicKey,
     challenge: &ServerDevicePairingChallenge,
 ) -> Result<(Vec<u8>, Hash), DevicePairingProofError> {
+    arkret_models_kernel::device_pairing::validate_pairing_key(public_key)?;
     let public_key_digest = arkret_canonical::canonical_sha256(public_key)?;
     let metadata_digest = arkret_canonical::canonical_sha256(&serde_json::json!({
         "display_name": &challenge.display_name, "device_metadata": &challenge.device_metadata
@@ -254,7 +255,7 @@ pub fn verify_device_pairing_create(
     expected_account_id: &AccountId,
     expected_gate_audience_uri: &str,
     now: Timestamp,
-) -> Result<(), DevicePairingProofError> {
+) -> Result<PublicKey, DevicePairingProofError> {
     let proof = &request.target_proof;
     let pop = &request.candidate_pop;
     if !arkret_wire::ProtocolTimeToleranceScenario::TargetProof.accepts_at(proof.issued_at, now) {
@@ -265,15 +266,20 @@ pub fn verify_device_pairing_create(
     {
         return Err(DevicePairingProofError::Expired);
     }
-    if request.device_id != proof.device_id
-        || request.algorithms != proof.algorithms
-        || request.hpke_key != proof.hpke_key
-        || request.client_nonce != proof.client_nonce
-        || expected_gate_audience_uri != proof.gate_audience_uri
-    {
+    verify_device_pairing_originals(proof, pop, expected_account_id, expected_gate_audience_uri)
+}
+
+/// Verify both originals and derive the unique pairing key. Only exact retries
+/// may reuse stored admission without a fresh time and generation check.
+pub fn verify_device_pairing_originals(
+    proof: &DevicePairingTargetProof,
+    pop: &DevicePairingCandidatePop,
+    expected_account_id: &AccountId,
+    expected_gate_audience_uri: &str,
+) -> Result<PublicKey, DevicePairingProofError> {
+    if expected_gate_audience_uri != proof.gate_audience_uri {
         return Err(DevicePairingProofError::DigestMismatch);
     }
-    verify_bound_target_key(&request.new_device_public_key, expected_account_id, proof)?;
     verify_device_pairing_candidate_pop(pop)?;
     if &pop.account_id != expected_account_id {
         return Err(DevicePairingProofError::AccountMismatch);
@@ -287,20 +293,27 @@ pub fn verify_device_pairing_create(
     else {
         return Err(DevicePairingProofError::UnsupportedKey);
     };
-    let expected_hpke_b64 = multibase_hpke_key_to_base64url(request.hpke_key.as_str())?;
-    let expected_algorithms: Vec<String> = request
+    let expected_hpke_b64 = multibase_hpke_key_to_base64url(proof.hpke_key.as_str())?;
+    let expected_algorithms: Vec<String> = proof
         .algorithms
         .iter()
         .map(|item| item.as_str().to_owned())
         .collect();
-    if device_id != &request.device_id
-        || signing_key != &request.new_device_public_key.key
+    if device_id != &proof.device_id
         || hpke_key != &expected_hpke_b64
         || algorithms != &expected_algorithms
     {
         return Err(DevicePairingProofError::DigestMismatch);
     }
-    Ok(())
+    let key = PublicKey {
+        kty: NonEmptyString::new("OKP").expect("constant"),
+        algorithm: NonEmptyString::new("Ed25519").expect("constant"),
+        device_id: device_id.clone(),
+        key: signing_key.clone(),
+        key_digest: None,
+    };
+    verify_bound_target_key(&key, expected_account_id, proof)?;
+    Ok(key)
 }
 
 /// Verify a stored pairing against the server challenge and expected account.
@@ -349,7 +362,10 @@ fn validate_public_key(
     public_key: &PublicKey,
     expected_bytes: &[u8; 32],
 ) -> Result<(), DevicePairingProofError> {
-    if public_key.kty.as_str() != "OKP" || public_key.algorithm.as_str() != "Ed25519" {
+    if public_key.key_digest.is_some()
+        || public_key.kty.as_str() != "OKP"
+        || public_key.algorithm.as_str() != "Ed25519"
+    {
         return Err(DevicePairingProofError::UnsupportedKey);
     }
     let decoded = URL_SAFE_NO_PAD
@@ -410,6 +426,30 @@ mod tests {
     fn server_transcript_round_trip_and_tamper_rejection() {
         let (public_key, challenge, signing_key) = fixture();
         let (_, digest) = server_device_pairing_transcript(&public_key, &challenge).unwrap();
+        let mut echoed = public_key.clone();
+        echoed.key_digest = Some(digest.clone());
+        assert!(server_device_pairing_transcript(&echoed, &challenge).is_err());
+        let metadata = serde_json::json!({"display_name":"duplicate"});
+        assert!(serde_json::from_value::<DeviceMetadata>(metadata).is_err());
+        let mut empty_metadata = challenge.clone();
+        empty_metadata.device_metadata = Some(DeviceMetadata::default());
+        assert_ne!(
+            digest,
+            server_device_pairing_transcript(&public_key, &empty_metadata)
+                .unwrap()
+                .1
+        );
+        let outcome = DevicePairingCreateResponseBody {
+            device_pairing_request_id: challenge.device_pairing_request_id.clone(),
+            pairing_code: challenge.pairing_code.clone(),
+            gate_audience_uri: challenge.gate_audience_uri.clone(),
+            server_nonce: challenge.server_nonce.clone(),
+            expires_at: challenge.expires_at,
+        };
+        let mut value = serde_json::to_value(&outcome).unwrap();
+        assert!(value.get("state").is_none());
+        value["state"] = serde_json::json!("ready_for_claim");
+        assert!(serde_json::from_value::<DevicePairingCreateResponseBody>(value).is_err());
         let raw_hpke = [11_u8; 32];
         let mut multibase_hpke_bytes = vec![0xec, 0x01];
         multibase_hpke_bytes.extend_from_slice(&raw_hpke);
@@ -485,16 +525,32 @@ mod tests {
                 .1
         );
         let request = DevicePairingCreateRequestBody {
-            device_id: proof.device_id.clone(),
-            hpke_key: proof.hpke_key.clone(),
-            algorithms: proof.algorithms.clone(),
             target_proof: proof.clone(),
             candidate_pop,
-            new_device_public_key: public_key.clone(),
-            client_nonce: proof.client_nonce.clone(),
             display_name: None,
             device_metadata: None,
         };
+        assert_eq!(
+            verify_device_pairing_create(
+                &request,
+                &account_fixture(),
+                &challenge.gate_audience_uri,
+                proof.issued_at
+            )
+            .unwrap(),
+            public_key
+        );
+        for field in [
+            "device_id",
+            "client_nonce",
+            "new_device_public_key",
+            "hpke_key",
+            "algorithms",
+        ] {
+            let mut echo = serde_json::to_value(&request).unwrap();
+            echo[field] = serde_json::Value::Null;
+            assert!(serde_json::from_value::<DevicePairingCreateRequestBody>(echo).is_err());
+        }
         for (elapsed_ms, ok) in [
             (-30001, false),
             (-30000, true),

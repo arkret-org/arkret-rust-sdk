@@ -1855,7 +1855,7 @@ fn new_handoff_submission_requires_signed_inventory_and_exact_snapshot_original(
         private_state: private_handoff_manifest.into(),
         handoff,
         final_stream_heads: heads,
-        snapshot,
+        snapshot: snapshot.manifest().unwrap(),
         authority_bundle: chain.bundle.clone(),
     };
     request.validate_shape().unwrap();

@@ -120,7 +120,10 @@ fn only_a_complete_accepted_genesis_is_a_provisioning_result() {
             continue;
         }
         completed += 1;
-        assert_eq!(value["status"], "complete");
+        assert!(value.get("status").is_none());
+        let mut redundant = value.clone();
+        redundant["status"] = serde_json::json!("complete");
+        assert!(serde_json::from_value::<AgentProvisionResponseBody>(redundant).is_err());
         assert_eq!(serde_json::to_value(typed.unwrap()).unwrap(), *value);
         for invalid in [
             {

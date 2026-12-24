@@ -71,8 +71,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   proof atomically; later revocation blocks new admissions without invalidating
   events already admitted.
 - Renamed `ServiceRegistrationReceipt.receipt_id` to the spec-defined
-  `registration_receipt_id` and changed it to `ServiceRegistrationReceiptId`;
-  `AppletInstallPlan.plan_id` now uses `PlanId`.
+  `registration_receipt_id` and changed it to `ServiceRegistrationReceiptId`.
+- Installation commits now bind the canonical digest of the complete preview plan.
 - Replaced open strings with generated closed-registry types for service binding
   kinds and collaboration message tracks.
 

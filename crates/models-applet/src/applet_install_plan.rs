@@ -1,6 +1,6 @@
 //! `ak.schema.applet_install_plan.v1` wire object.
 
-use arkret_wire::{AppletId, Hash, PlanId, Result, SchemaId, ScopeRef, WireError, canonical};
+use arkret_wire::{AppletId, Hash, Result, SchemaId, ScopeRef, canonical};
 use serde::{Deserialize, Serialize};
 
 use crate::artifacts_applet::{
@@ -12,7 +12,6 @@ use crate::artifacts_applet::{
 #[serde(deny_unknown_fields)]
 pub struct AppletInstallPlan {
     pub schema: String,
-    pub plan_id: PlanId,
     pub applet_id: AppletId,
     pub service_id: arkret_wire::DidCoreId,
     pub package_digest: Hash,
@@ -26,24 +25,12 @@ pub struct AppletInstallPlan {
     pub e2ee_effect: E2eeEffect,
     pub widget_effect: WidgetEffect,
     pub warnings: Vec<String>,
-    pub plan_digest: Hash,
 }
 
 impl AppletInstallPlan {
     pub const SCHEMA: &'static str = SchemaId::APPLET_INSTALL_PLAN_V1;
-    /// Compute the canonical plan digest with `plan_digest` omitted.
+    /// Hash the complete closed preview plan for the commit request.
     pub fn compute_plan_digest(&self) -> Result<Hash> {
-        let mut value = serde_json::to_value(self)?;
-        let object = value.as_object_mut().ok_or_else(|| {
-            WireError::Protocol("applet install plan must serialize as an object".to_owned())
-        })?;
-        object.remove("plan_digest");
-        Hash::new(canonical::canonical_sha256(&value)?).map_err(Into::into)
-    }
-
-    /// Recompute and replace the canonical plan digest.
-    pub fn stamp_plan_digest(&mut self) -> Result<()> {
-        self.plan_digest = self.compute_plan_digest()?;
-        Ok(())
+        Hash::new(canonical::canonical_sha256(self)?).map_err(Into::into)
     }
 }

@@ -2240,10 +2240,10 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         idempotency_mechanism: Some("canonical_hash"),
         retry_safe: Some(true),
         request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/account_device_pair_request_body",
+            "schemas/device-pairing.schema.json#/$defs/account_device_pair_request_body",
         ),
         response_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/account_device_pair_response_body",
+            "schemas/device-pairing.schema.json#/$defs/account_device_pair_response_body",
         ),
         durable_effect: Some(DurableEffectDescriptor {
             kind: DurableEffectKind::EventLog,
@@ -2717,7 +2717,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         idempotency_mechanism: Some("object_id"),
         retry_safe: Some(true),
         request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_action_request_settle_request_body",
+            "schemas/agent-operations.schema.json#/$defs/peer_agent_action_request_settle_request_body",
         ),
         response_schema_ref: Some(
             "schemas/agent-operations.schema.json#/$defs/agent_action_request_decision",
@@ -3810,7 +3810,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         idempotency_mechanism: Some("object_id"),
         retry_safe: Some(true),
         request_schema_ref: Some(
-            "schemas/agent-operations.schema.json#/$defs/agent_action_request_settle_request_body",
+            "schemas/agent-operations.schema.json#/$defs/self_agent_action_request_settle_request_body",
         ),
         response_schema_ref: Some(
             "schemas/agent-operations.schema.json#/$defs/agent_action_request_decision",

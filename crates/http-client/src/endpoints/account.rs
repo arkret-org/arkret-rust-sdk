@@ -196,14 +196,29 @@ impl Client {
         if page.has_more != page.next_cursor.is_some() || page.subscribe_after_cursor.is_empty() {
             return Err(Error::Protocol("invalid request page cursors".into()));
         }
+        for item in &page.requests {
+            item.attestation.verify_descriptor(&item.descriptor)?;
+            if let Some(
+                arkret_wire::AgentActionRequestDecision::Approved {
+                    request_event_id, ..
+                }
+                | arkret_wire::AgentActionRequestDecision::ClosedExpired {
+                    request_event_id, ..
+                },
+            ) = &item.terminal_decision
+                && request_event_id != &item.attestation.request_event_id
+            {
+                return Err(Error::Protocol("decision request mismatch".into()));
+            }
+        }
         Ok(page)
     }
 
     pub async fn settle_agent_action_request(
         &self,
-        request: &arkret_wire::AgentActionRequestSettleRequestBody,
+        request: &arkret_wire::SelfAgentActionRequestSettleRequestBody,
+        expected_request_event_id: &arkret_wire::EventId,
     ) -> Result<arkret_wire::AgentActionRequestDecision> {
-        request.attestation.signing_bytes()?;
         let decision: arkret_wire::AgentActionRequestDecision = self
             .send_operation(Operation::SelfAgentActionRequestCommandSettleV1, request)
             .await?;
@@ -215,7 +230,7 @@ impl Client {
                 request_event_id, ..
             } => request_event_id,
         };
-        if id != &request.attestation.request_event_id {
+        if id != expected_request_event_id {
             return Err(Error::Protocol("decision request mismatch".into()));
         }
         Ok(decision)
@@ -223,7 +238,7 @@ impl Client {
 
     pub async fn peer_settle_agent_action_request(
         &self,
-        request: &arkret_wire::AgentActionRequestSettleRequestBody,
+        request: &arkret_wire::PeerAgentActionRequestSettleRequestBody,
     ) -> Result<arkret_wire::AgentActionRequestDecision> {
         request.attestation.signing_bytes()?;
         let decision: arkret_wire::AgentActionRequestDecision = self
@@ -511,12 +526,12 @@ impl Client {
     pub async fn device_pairing_claim_code(
         &self,
         request: &DevicePairingCodeClaimRequestBody,
-        idempotency_key: &arkret_wire::IdempotencyKey,
+        claim_request_id: &arkret_wire::RequestId,
     ) -> Result<DevicePairingCodeClaimResponseBody> {
         self.send_operation_with_options(
             Operation::GateAccountDevicePairingCommandClaimCodeV1,
             request,
-            &ClientRequestOptions::new().idempotency_key(idempotency_key.as_str()),
+            &ClientRequestOptions::new().idempotency_key(claim_request_id.as_str()),
         )
         .await
     }

@@ -1113,12 +1113,6 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "transition": {
-                "name": "transition",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
               "expected_status": {
                 "name": "expected_status",
                 "visibility": "pub",
@@ -1409,18 +1403,6 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "transition": {
-                "name": "transition",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "expected_status": {
-                "name": "expected_status",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
               "status_changed_at": {
                 "name": "status_changed_at",
                 "visibility": "pub",
@@ -1452,18 +1434,6 @@
               "#[serde(deny_unknown_fields)]"
             ],
             "members": {
-              "transition": {
-                "name": "transition",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
-              "expected_status": {
-                "name": "expected_status",
-                "visibility": "pub",
-                "type": "String",
-                "attributes": []
-              },
               "status_changed_at": {
                 "name": "status_changed_at",
                 "visibility": "pub",
@@ -3841,11 +3811,11 @@
         },
         {
           "name": "PublicKey",
-          "schema": "agent-operations.schema.json#/$defs/public_key",
+          "schema": "public-key.schema.json#/$defs/public_key",
           "rust": {
             "signature": "pub struct PublicKey",
             "attributes": [
-              "/// Counterpart for `spec/v1/artifacts/schemas/agent-operations.schema.json#/$defs/public_key`.",
+              "/// Counterpart for `spec/v1/artifacts/schemas/public-key.schema.json#/$defs/public_key`.",
               "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
               "#[serde(deny_unknown_fields)]",
               "#[cfg_attr(feature = \"openapi\", derive(salvo_oapi::ToSchema))]"
@@ -10039,33 +10009,6 @@
               }
             }
           }
-        },
-        {
-          "name": "DirectConversationBindingCurrentValue",
-          "schema": "current-state.schema.json#/$defs/direct_conversation_binding_value",
-          "rust": {
-            "signature": "pub struct DirectConversationBindingCurrentValue",
-            "attributes": [
-              "#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]",
-              "#[serde(deny_unknown_fields)]"
-            ],
-            "members": {
-              "binding": {
-                "name": "binding",
-                "visibility": "pub",
-                "type": "DirectConversationBindingFacts",
-                "attributes": []
-              },
-              "binding_event_id": {
-                "name": "binding_event_ref",
-                "visibility": "pub",
-                "type": "EventId",
-                "attributes": [
-                  "#[serde(rename = \"binding_event_id\")]"
-                ]
-              }
-            }
-          }
         }
       ]
     },
@@ -11854,7 +11797,7 @@
               "snapshot": {
                 "name": "snapshot",
                 "visibility": "pub",
-                "type": "RealmStateSnapshot",
+                "type": "arkret_wire::SnapshotManifest",
                 "attributes": []
               },
               "authority_bundle": {
@@ -14186,15 +14129,6 @@
                 "visibility": "pub",
                 "type": "arkret_wire::RealmId",
                 "attributes": []
-              },
-              "governance_generation": {
-                "name": "governance_generation",
-                "visibility": "pub",
-                "type": "u64",
-                "attributes": [
-                  "#[serde(with = \"arkret_canonical::serde_helpers::uint64_decimal\")]",
-                  "#[cfg_attr(feature = \"openapi\", salvo(schema(value_type = String)))]"
-                ]
               },
               "effective_stream_head": {
                 "name": "effective_stream_head",
@@ -18086,13 +18020,13 @@
     },
     {
       "rust_type": "crates/models-kernel/src/device_pairing.rs::AccountDevicePairRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/account_device_pair_request_body",
+      "schema": "device-pairing.schema.json#/$defs/account_device_pair_request_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
       "rust_type": "crates/models-kernel/src/device_pairing.rs::AccountDevicePairResponseBody",
-      "schema": "agent-operations.schema.json#/$defs/account_device_pair_response_body",
+      "schema": "device-pairing.schema.json#/$defs/account_device_pair_response_body",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -18352,8 +18286,8 @@
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
     {
-      "rust_type": "crates/models-kernel/src/governance/agent_artifacts.rs::DeviceMetadata",
-      "schema": "agent-operations.schema.json#/$defs/device_metadata",
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DeviceMetadata",
+      "schema": "device-pairing.schema.json#/$defs/device_metadata",
       "category": "domain_semantics",
       "reason": "Retain the existing public declaration, serde behavior and domain methods at its owning module. The shared exact field-set and scalar-encoding gate now checks this canonical counterpart; generation must not silently replace these existing APIs."
     },
@@ -21122,18 +21056,6 @@
       "reason": "Keep erasure application identity separate from the independently expiring authorization to read its status."
     },
     {
-      "rust_type": "crates/wire/src/authority_commit/admission.rs::HomeRequestDescriptorAttestation",
-      "schema": "agent-operations.schema.json#/$defs/home_request_descriptor_attestation",
-      "category": "domain_semantics",
-      "reason": "Preserve the signed descriptor and its original authority and request identity across approval settlement."
-    },
-    {
-      "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestSettleRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_action_request_settle_request_body",
-      "category": "domain_semantics",
-      "reason": "Preserve the signed descriptor and its original authority and request identity across approval settlement."
-    },
-    {
       "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestPage",
       "schema": "agent-operations.schema.json#/$defs/agent_action_request_page",
       "category": "domain_semantics",
@@ -21168,6 +21090,48 @@
       "schema": "mimi-interop.schema.json#/$defs/provider_directory_proof",
       "category": "domain_semantics",
       "reason": "Separate raw Ed25519 directory proof covers digest and freshness under the provider assertion method."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::HomeRequestAttestation",
+      "schema": "agent-operations.schema.json#/$defs/home_request_attestation",
+      "category": "domain_semantics",
+      "reason": "Keep signed commitments, private descriptors and controller lookup keys separate on each admission surface."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::HomeRequestDescriptor",
+      "schema": "agent-operations.schema.json#/$defs/home_request_descriptor",
+      "category": "domain_semantics",
+      "reason": "Keep signed commitments, private descriptors and controller lookup keys separate on each admission surface."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::SelfAgentActionRequestSettleRequestBody",
+      "schema": "agent-operations.schema.json#/$defs/self_agent_action_request_settle_request_body",
+      "category": "domain_semantics",
+      "reason": "Keep signed commitments, private descriptors and controller lookup keys separate on each admission surface."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::PeerAgentActionRequestSettleRequestBody",
+      "schema": "agent-operations.schema.json#/$defs/peer_agent_action_request_settle_request_body",
+      "category": "domain_semantics",
+      "reason": "Keep signed commitments, private descriptors and controller lookup keys separate on each admission surface."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::AgentRequestSelector",
+      "schema": "current-state.schema.json#/$defs/current_agent_action_request_decision/properties/selector",
+      "category": "domain_semantics",
+      "reason": "Request identity, descriptor commitment and approval-only revision are checked against the authenticated Home and governor cuts."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentAgentActionRequestDecision",
+      "schema": "current-state.schema.json#/$defs/current_agent_action_request_decision",
+      "category": "domain_semantics",
+      "reason": "Request identity, descriptor commitment and approval-only revision are checked against the authenticated Home and governor cuts."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestItem",
+      "schema": "agent-operations.schema.json#/$defs/agent_action_request_page/properties/requests/items",
+      "category": "domain_semantics",
+      "reason": "Request identity, descriptor commitment and approval-only revision are checked against the authenticated Home and governor cuts."
     }
   ],
   "retained_exemptions": [

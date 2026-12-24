@@ -79,14 +79,13 @@ fn handoff_http_digest_covers_the_flat_complete_request() {
 
 #[test]
 fn account_handoff_outcome_enforces_canonical_allowlist() {
-    let mut outcome = AccountHandoffResponseBody {
+    let outcome = AccountHandoffResponseBody {
         request_id: realm_authority_handoff_request_body().request_id,
         account_handle: Handle::parse("alice:example.com").unwrap(),
         account_subject: Hash::new(format!("sha256:{}", "a".repeat(64))).unwrap(),
         preferred_locale: Some(arkret_locale::UiLocale::En),
         account_handoff_grant: "g".repeat(32),
         expires_at: Timestamp::now(),
-        allowed_operations: ACCOUNT_HANDOFF_ALLOWED_OPERATIONS,
         binding: AccountHandoffBinding::IdentityCreationBusy {
             retry_after_ms: 1,
             expires_at: Timestamp::now(),
@@ -94,8 +93,9 @@ fn account_handoff_outcome_enforces_canonical_allowlist() {
     };
     outcome.validate().unwrap();
 
-    outcome.allowed_operations.swap(0, 1);
-    assert!(outcome.validate().is_err());
+    let mut wire = serde_json::to_value(&outcome).unwrap();
+    wire["allowed_operations"] = serde_json::json!(ACCOUNT_HANDOFF_ALLOWED_OPERATIONS);
+    assert!(serde_json::from_value::<AccountHandoffResponseBody>(wire).is_err());
 }
 
 #[test]
@@ -117,7 +117,6 @@ fn account_handoff_outcome_requires_canonical_account_handle() {
         preferred_locale: Some(arkret_locale::UiLocale::Zh),
         account_handoff_grant: "g".repeat(32),
         expires_at: Timestamp::now(),
-        allowed_operations: ACCOUNT_HANDOFF_ALLOWED_OPERATIONS,
         binding: AccountHandoffBinding::IdentityCreationBusy {
             retry_after_ms: 1,
             expires_at: Timestamp::now(),
@@ -143,7 +142,6 @@ fn account_handoff_locale_is_private_typed_metadata() {
         preferred_locale: Some(arkret_locale::UiLocale::En),
         account_handoff_grant: "g".repeat(32),
         expires_at: Timestamp::now(),
-        allowed_operations: ACCOUNT_HANDOFF_ALLOWED_OPERATIONS,
         binding: AccountHandoffBinding::IdentityCreationBusy {
             retry_after_ms: 1,
             expires_at: Timestamp::now(),

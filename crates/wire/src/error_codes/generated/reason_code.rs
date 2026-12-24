@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=401, reserved_not_emitted=5
+// Entries: reason_codes=402, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -149,6 +149,9 @@ pub enum ReasonCode {
     /// action request whose (controller_actor_id, realm_id, request_event_id) decision ledger is
     /// already approved.
     AgentRequestAlreadyApproved,
+    /// No terminal decision exists and the trusted governor clock has not passed the attested
+    /// expiry. Home owns one retry after retry_after_ms and a fresh exact read.
+    AgentRequestNotExpired,
     /// Sub-reason for failed_precondition or duplicate_conflict when an approval or conflicting
     /// settlement targets an Agent action request that is already terminally rejected or expired.
     AgentRequestTerminalClosed,
@@ -774,10 +777,9 @@ pub enum ReasonCode {
     /// The InitialSessionGrantRequest digest, device id, audience, scope ceiling, or RFC 7638
     /// thumbprint does not match the frozen registration and handoff holder binding.
     InitialSessionRequestMismatch,
-    /// A to-device message ack carried an ack token that does not correspond to a delivered
-    /// to-device cursor (unknown, malformed, or already-superseded). Carried under
-    /// param_invalid. See zh/sync/client-sync.md §10.1 and zh/sync/service-http-binding.md
-    /// device_messages/ack.
+    /// Reason on 400 invalid_request for an unknown or expired page token, a different endpoint
+    /// authorization instance or a selection outside the frozen page. Zero writes. See
+    /// client-sync.md §10.1.
     InvalidAckToken,
     /// Bytes are not valid Arkret canonical JSON (sorted keys, integer-only numbers, escape
     /// rules per encoding.md §1).
@@ -1968,6 +1970,7 @@ impl ReasonCode {
         "agent_provisioning_already_declared";
     pub const AGENT_REPLY_NOT_PERMITTED: &'static str = "agent_reply_not_permitted";
     pub const AGENT_REQUEST_ALREADY_APPROVED: &'static str = "agent_request_already_approved";
+    pub const AGENT_REQUEST_NOT_EXPIRED: &'static str = "agent_request_not_expired";
     pub const AGENT_REQUEST_TERMINAL_CLOSED: &'static str = "agent_request_terminal_closed";
     pub const AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID: &'static str =
         "agent_requested_scope_commitment_invalid";
@@ -2434,6 +2437,7 @@ impl ReasonCode {
             Self::AgentProvisioningAlreadyDeclared => Self::AGENT_PROVISIONING_ALREADY_DECLARED,
             Self::AgentReplyNotPermitted => Self::AGENT_REPLY_NOT_PERMITTED,
             Self::AgentRequestAlreadyApproved => Self::AGENT_REQUEST_ALREADY_APPROVED,
+            Self::AgentRequestNotExpired => Self::AGENT_REQUEST_NOT_EXPIRED,
             Self::AgentRequestTerminalClosed => Self::AGENT_REQUEST_TERMINAL_CLOSED,
             Self::AgentRequestedScopeCommitmentInvalid => {
                 Self::AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID
@@ -2911,6 +2915,7 @@ impl ReasonCode {
             Self::AGENT_PROVISIONING_ALREADY_DECLARED => Self::AgentProvisioningAlreadyDeclared,
             Self::AGENT_REPLY_NOT_PERMITTED => Self::AgentReplyNotPermitted,
             Self::AGENT_REQUEST_ALREADY_APPROVED => Self::AgentRequestAlreadyApproved,
+            Self::AGENT_REQUEST_NOT_EXPIRED => Self::AgentRequestNotExpired,
             Self::AGENT_REQUEST_TERMINAL_CLOSED => Self::AgentRequestTerminalClosed,
             Self::AGENT_REQUESTED_SCOPE_COMMITMENT_INVALID => {
                 Self::AgentRequestedScopeCommitmentInvalid
@@ -3524,6 +3529,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_REQUEST_ALREADY_APPROVED,
         applies_to: &["auth_decision", "event_envelope", "service_call"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::AGENT_REQUEST_NOT_EXPIRED,
+        applies_to: &["http"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::AGENT_REQUEST_TERMINAL_CLOSED,

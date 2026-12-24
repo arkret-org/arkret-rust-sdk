@@ -74,12 +74,6 @@ pub struct ScheduledSendValue {
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub candidate_event_id: Option<EventId>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
-    )]
-    pub candidate_message_id: Option<arkret_wire::MessageId>,
     pub updated_hlc: String,
 }
 
@@ -89,19 +83,11 @@ impl ScheduledSendValue {
         Hlc::new(self.updated_hlc.clone())
             .map_err(|_| WireError::Protocol("invalid scheduled send clock".into()))?;
         self.message_payload.to_value()?;
-        match (
-            self.dispatch_state,
-            &self.candidate_event_id,
-            &self.candidate_message_id,
-        ) {
-            (ScheduledSendDispatchState::Pending, None, None) => Ok(()),
-            (ScheduledSendDispatchState::Dispatching, Some(event), Some(message))
-                if &arkret_wire::MessageId::from_event_id(event) == message =>
-            {
-                Ok(())
-            }
+        match (self.dispatch_state, &self.candidate_event_id) {
+            (ScheduledSendDispatchState::Pending, None)
+            | (ScheduledSendDispatchState::Dispatching, Some(_)) => Ok(()),
             _ => Err(WireError::Protocol(
-                "scheduled send state and candidate identities disagree".into(),
+                "scheduled send state and candidate event disagree".into(),
             )),
         }
     }
@@ -124,7 +110,6 @@ impl ScheduledSendValue {
         }
         Ok(Self {
             dispatch_state: ScheduledSendDispatchState::Dispatching,
-            candidate_message_id: Some(arkret_wire::MessageId::from_event_id(&candidate)),
             candidate_event_id: Some(candidate),
             updated_hlc: updated_hlc.as_str().to_owned(),
             ..self.clone()
@@ -142,7 +127,6 @@ impl ScheduledSendValue {
             && &self.scheduled_send_id == plan
             && &self.executor_device_id == executor
             && self.candidate_event_id.as_ref() == Some(candidate)
-            && self.candidate_message_id == Some(arkret_wire::MessageId::from_event_id(candidate))
     }
 }
 

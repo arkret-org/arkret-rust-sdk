@@ -175,32 +175,49 @@ pub struct AgentRequestTarget {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct HomeRequestDescriptorAttestation {
+pub struct HomeRequestDescriptor {
+    pub request_id: String,
+    pub request_canonical_digest: Hash,
+    pub proposed_action: String,
+    pub target_descriptor: AgentRequestTarget,
+}
+
+impl HomeRequestDescriptor {
+    pub fn digest(&self) -> Result<Hash> {
+        if self.request_id.is_empty()
+            || self.request_id.starts_with("ak:")
+            || self.request_id.chars().count() > 256
+            || self.proposed_action.is_empty()
+        {
+            return Err(WireError::Protocol(
+                "invalid home request descriptor".into(),
+            ));
+        }
+        Ok(Hash::new(arkret_canonical::canonical_sha256(self)?)?)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct HomeRequestAttestation {
     pub home_station_id: DidCoreId,
     pub controller_account_id: AccountId,
     pub agent_id: DidCoreId,
     pub target_realm_id: RealmId,
-    pub request_id: String,
     pub request_event_id: EventId,
-    pub request_canonical_digest: Hash,
-    pub proposed_action: String,
-    pub target_descriptor: AgentRequestTarget,
+    pub descriptor_digest: Hash,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub request_expires_at: Timestamp,
     pub verification_method: DidUrl,
     pub signature: String,
 }
 
-impl HomeRequestDescriptorAttestation {
+impl HomeRequestAttestation {
     /// Signature verification must use the controller's independently resolved home key.
     pub fn signing_bytes(&self) -> Result<Vec<u8>> {
         self.controller_account_id.validate()?;
-        if self.controller_account_id.station_id != self.home_station_id
-            || self.request_id.is_empty()
-            || self.request_id.starts_with("ak:")
-            || self.request_id.chars().count() > 256
-            || self.proposed_action.is_empty()
-        {
+        if self.controller_account_id.station_id != self.home_station_id || !self.descriptor_digest.as_str().starts_with("sha256:") {
             return Err(WireError::Protocol("invalid home request binding".into()));
         }
         let value = arkret_canonical::unsigned_value(self, &["signature"])?;
@@ -209,18 +226,35 @@ impl HomeRequestDescriptorAttestation {
         Ok(bytes)
     }
 
-    pub fn matches_approval(&self, event: &Event) -> Result<()> {
+    pub fn verify_descriptor(&self, descriptor: &HomeRequestDescriptor) -> Result<()> {
         self.signing_bytes()?;
+        if self.descriptor_digest != descriptor.digest()?
+            || descriptor.target_descriptor.realm_id.as_ref() != Some(&self.target_realm_id)
+        {
+            return Err(WireError::Protocol(
+                "home request descriptor mismatch".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn matches_approval(
+        &self,
+        descriptor: &HomeRequestDescriptor,
+        event: &Event,
+    ) -> Result<()> {
+        self.verify_descriptor(descriptor)?;
         let payload = &event.payload;
         if event.kind != crate::EventKind::AgentActionApprove
             || !matches!(&event.actor_id, ActorId::Account { account_id } if account_id == &self.controller_account_id)
-            || payload.get("request_id").and_then(|v| v.as_str()) != Some(self.request_id.as_str())
+            || payload.get("request_id").and_then(|v| v.as_str())
+                != Some(descriptor.request_id.as_str())
             || payload.get("agent_id").and_then(|v| v.as_str()) != Some(self.agent_id.as_str())
             || payload.get("proposed_action").and_then(|v| v.as_str())
-                != Some(self.proposed_action.as_str())
+                != Some(descriptor.proposed_action.as_str())
             || payload.get("target")
                 != Some(
-                    &serde_json::to_value(&self.target_descriptor)
+                    &serde_json::to_value(&descriptor.target_descriptor)
                         .map_err(|e| WireError::Protocol(e.to_string()))?,
                 )
         {
@@ -235,8 +269,16 @@ impl HomeRequestDescriptorAttestation {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-pub struct AgentActionRequestSettleRequestBody {
-    pub attestation: HomeRequestDescriptorAttestation,
+pub struct SelfAgentActionRequestSettleRequestBody {
+    pub agent_id: DidCoreId,
+    pub request_id: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct PeerAgentActionRequestSettleRequestBody {
+    pub attestation: HomeRequestAttestation,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -253,7 +295,6 @@ pub enum AgentActionRequestDecision {
     },
     ClosedExpired {
         request_event_id: EventId,
-        commit_id: StreamCommitId,
         #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
         committed_at: Timestamp,
     },
@@ -263,7 +304,8 @@ pub enum AgentActionRequestDecision {
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct AgentActionRequestItem {
-    pub attestation: HomeRequestDescriptorAttestation,
+    pub descriptor: HomeRequestDescriptor,
+    pub attestation: HomeRequestAttestation,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -324,7 +366,10 @@ impl DeviceRevokeApproval {
 
     pub fn validate_structural(&self) -> Result<()> {
         self.account_id.validate()?;
-        let lifetime = self.expires_at.as_millisecond().checked_sub(self.issued_at.as_millisecond());
+        let lifetime = self
+            .expires_at
+            .as_millisecond()
+            .checked_sub(self.issued_at.as_millisecond());
         if !(1..=9_007_199_254_740_991).contains(&self.device_generation)
             || self.station_id != self.account_id.station_id
             || !matches!(lifetime, Some(1..=300_000))
@@ -344,8 +389,11 @@ impl DeviceRevokeApproval {
     salvo(schema(name = "arkret_wire.authority_commit.EventAdmissionSubmission"))
 )]
 pub struct EventAdmissionSubmission {
-    #[serde(default, skip_serializing_if = "Option::is_none",
-        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Option<Object>)))]
     pub device_revoke_approval: Option<Box<DeviceRevokeApproval>>,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = Object)))]
@@ -389,7 +437,13 @@ pub struct EventAdmissionSubmission {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub request_attestation: Option<Box<HomeRequestDescriptorAttestation>>,
+    pub request_descriptor: Option<Box<HomeRequestDescriptor>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub request_attestation: Option<Box<HomeRequestAttestation>>,
 }
 
 // The registered carrier permits absence or an array, never explicit null.
@@ -419,6 +473,7 @@ impl EventAdmissionSubmission {
             recovery_policy_approval: None,
             agent_runtime_key_claim: None,
             request_attestation: None,
+            request_descriptor: None,
         }
     }
 
@@ -446,14 +501,18 @@ impl EventAdmissionSubmission {
         let requires_revoke = self.event.kind == crate::EventKind::DeviceRevoke
             && self.event.actor_id.as_account_id().is_some();
         if self.device_revoke_approval.is_some() != requires_revoke {
-            return Err(WireError::Protocol("device revoke approval scope mismatch".into()));
+            return Err(WireError::Protocol(
+                "device revoke approval scope mismatch".into(),
+            ));
         }
         if let Some(approval) = &self.device_revoke_approval {
             approval.validate_structural()?;
             if self.event.event_id != approval.revoke_event_id
                 || self.event.actor_id.as_account_id() != Some(&approval.account_id)
             {
-                return Err(WireError::Protocol("device revoke approval target mismatch".into()));
+                return Err(WireError::Protocol(
+                    "device revoke approval target mismatch".into(),
+                ));
             }
         }
         if self.recovery_policy_approval.is_some()
@@ -475,13 +534,17 @@ impl EventAdmissionSubmission {
         }
         let requires_attestation = self.event.kind == crate::EventKind::AgentActionApprove
             && self.event.payload.contains_key("request_id");
-        if self.request_attestation.is_some() != requires_attestation {
+        if self.request_attestation.is_some() != requires_attestation
+            || self.request_descriptor.is_some() != requires_attestation
+        {
             return Err(WireError::Protocol(
                 "only request-driven approvals require an attestation".into(),
             ));
         }
-        if let Some(attestation) = &self.request_attestation {
-            attestation.matches_approval(&self.event)?;
+        if let (Some(attestation), Some(descriptor)) =
+            (&self.request_attestation, &self.request_descriptor)
+        {
+            attestation.matches_approval(descriptor, &self.event)?;
         }
         if let Some(claim) = &self.agent_runtime_key_claim {
             if self.event.kind != crate::EventKind::AgentKeyAuthorize {

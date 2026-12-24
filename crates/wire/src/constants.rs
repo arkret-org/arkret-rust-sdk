@@ -53,6 +53,11 @@ impl<'de> Deserialize<'de> for ServiceProtocolVersion {
         let value = String::deserialize(deserializer)?;
         match protocol_version_bootstrap_error(&value) {
             None => Ok(Self::V1),
+            Some(crate::ErrorCode::Unsupported) => Err(serde::de::Error::custom(format!(
+                "{} [{}]: protocol_version {value} does not match Arkret {PROTOCOL_VERSION}",
+                crate::ErrorCode::Unsupported.as_str(),
+                crate::ReasonCode::UnsupportedProtocolVersion.as_str(),
+            ))),
             Some(code) => Err(serde::de::Error::custom(format!(
                 "{}: protocol_version {value} does not match Arkret {PROTOCOL_VERSION}",
                 code.as_str()

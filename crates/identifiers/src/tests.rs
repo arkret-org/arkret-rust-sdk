@@ -81,17 +81,6 @@ fn trust_domain_id_validates_scope() {
 }
 
 #[test]
-fn plan_id_requires_a_non_empty_base64url_token() {
-    assert!(PlanId::new("ak:plan:QWJDLTAxMl94eXo").is_ok());
-    assert!(PlanId::new("ak:plan:").is_err());
-    // base64url has no padding and no standard-alphabet `+` / `/`.
-    assert!(PlanId::new("ak:plan:AbC=").is_err());
-    assert!(PlanId::new("ak:plan:Ab+C").is_err());
-    assert!(PlanId::new("ak:plan:Ab/C").is_err());
-    assert!(PlanId::new("plan:AbC").is_err());
-}
-
-#[test]
 fn service_registration_receipt_id_requires_lowercase_sha256_hex() {
     let digest64 = "a".repeat(64);
     assert!(
@@ -159,8 +148,6 @@ fn special_form_id_kinds_are_declared_once_by_their_own_type() {
     ] {
         assert!(Cursor::new(token).is_err());
     }
-    assert_eq!(PlanId::ID_KIND, "plan");
-    assert!(PlanId::new("ak:plan:b3RoZXI").is_ok());
     assert_eq!(
         ServiceRegistrationReceiptId::ID_KIND,
         "service_registration_receipt"

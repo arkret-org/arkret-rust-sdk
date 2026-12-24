@@ -866,7 +866,6 @@ declare_special_form_id_kinds! {
         |value: &str| is_hex_identifier(value, "ak:organization_registration_challenge:");
     OrganizationRegistrationReceiptId, "organization_registration_receipt",
         |value: &str| is_hex_identifier(value, "ak:organization_registration_receipt:");
-    PlanId, "plan", is_plan_id;
     ServiceRegistrationReceiptId,
         "service_registration_receipt",
         is_service_registration_receipt_id;

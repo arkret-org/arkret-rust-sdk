@@ -60,27 +60,21 @@ fn pending_and_dispatching_bind_one_executor_and_one_content_token() {
         sending.clone(),
     )))
     .unwrap();
-    assert_eq!(
-        encoded["candidate_message_id"],
-        json!(arkret_wire::MessageId::from_event_id(&candidate()))
-    );
+    assert!(encoded.get("candidate_message_id").is_none());
     serde_json::from_value::<PersonalProductivityValue>(encoded.clone()).unwrap();
-    for field in ["candidate_message_id", "candidate_event_id"] {
-        let mut bad = encoded.clone();
-        bad.as_object_mut().unwrap().remove(field);
-        reject(bad);
+    let mut missing = encoded.clone();
+    missing.as_object_mut().unwrap().remove("candidate_event_id");
+    reject(missing);
+    for value in [Value::Null, encoded["candidate_event_id"].clone()] {
         let mut bad = input.clone();
-        bad[field] = Value::Null;
-        reject(bad);
-        let mut bad = input.clone();
-        bad[field] = encoded[field].clone();
+        bad["candidate_event_id"] = value;
         reject(bad);
     }
     let mut wrong = encoded;
     wrong["candidate_message_id"] =
         json!("ak:message:AcsXlJSItqSzy43Swu0nFz2ijj4Yaf0RgjmoTeivRt8M");
     reject(wrong);
-    sending.candidate_message_id = None;
+    sending.candidate_event_id = None;
     assert!(serde_json::to_value(sending).is_err());
 }
 

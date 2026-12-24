@@ -59,7 +59,7 @@ pub struct PeerStreamScanResponseBody {
 pub struct AuthorityRealmAuthorityHandoffRequestBody {
     pub handoff: RealmAuthorityHandoff,
     pub final_stream_heads: Vec<CommitStreamHead>,
-    pub snapshot: RealmStateSnapshot,
+    pub snapshot: arkret_wire::SnapshotManifest,
     pub authority_bundle: RealmAuthorityBundle,
     pub private_state: PrivateHandoffManifest,
 }

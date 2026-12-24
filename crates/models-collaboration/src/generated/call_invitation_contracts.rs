@@ -309,9 +309,6 @@ pub struct ConsentCurrentReadResponseBody {
 pub struct HumanSelfConsentCurrentReadResponseBody {
     pub request_digest: String,
     pub realm_id: arkret_wire::RealmId,
-    #[serde(with = "arkret_canonical::serde_helpers::uint64_decimal")]
-    #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]
-    pub governance_generation: u64,
     pub effective_stream_head: arkret_wire::CommitStreamHead,
     pub current: crate::call_invitation::ConsentCurrentReadState,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]

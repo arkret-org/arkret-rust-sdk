@@ -25,21 +25,12 @@ impl DirectConversationBindingFacts {
     }
 }
 
-impl DirectConversationBindingCurrentValue {
+impl DirectConversationBindingFacts {
     pub fn validate(&self) -> Result<()> {
         self.validate_shape()
     }
-    pub fn validate_shape(&self) -> Result<()> {
-        if self.binding_event_ref != self.binding.initial_exact_pair_group_state_ref {
-            return Err(WireError::Protocol(
-                "binding differs from first exact-pair Commit".into(),
-            ));
-        }
-        self.binding.validate_shape()
-    }
-
     pub fn references(&self, event_id: &EventId) -> bool {
-        &self.binding_event_ref == event_id
+        &self.initial_exact_pair_group_state_ref == event_id
     }
 }
 

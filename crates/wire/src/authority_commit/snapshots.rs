@@ -90,6 +90,7 @@ impl Serialize for RealmStateSnapshot {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct SnapshotManifest {
     pub snapshot_id: RealmSnapshotId,
     pub realm_id: RealmId,
@@ -136,6 +137,11 @@ impl SnapshotManifest {
 }
 
 impl RealmStateSnapshot {
+    /// The signed projection sent during handoff. Pages are checked against the imported cut.
+    pub fn manifest(&self) -> Result<SnapshotManifest> {
+        Ok(serde_json::from_value(serde_json::to_value(self)?)?)
+    }
+
     /// Bind the signed manifest to the authenticated, visible stream set
     /// at the original cut. The private Realm is independent of its source.
     pub fn validate_visible_streams(

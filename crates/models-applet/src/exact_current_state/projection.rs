@@ -57,6 +57,7 @@ pub enum ExactCurrentState {
     StrandWatch(arkret_models_collaboration::strand_watch_operations::CurrentStrandWatch),
     ModerationState(CurrentModerationState),
     AgentInteraction(CurrentAgentInteraction),
+    AgentActionRequestDecision(CurrentAgentActionRequestDecision),
     CapabilityGrant(CurrentCapabilityGrant),
     AppletRegistration(CurrentAppletRegistration),
     Policy(CurrentPolicy),
@@ -68,7 +69,9 @@ impl ExactCurrentState {
     /// Structural cut binding shared by exact reads and Applet material supply.
     /// This does not grant either read authority or authenticate the head.
     pub(crate) fn validate_covering_head(&self, head: &CommitStreamHead) -> Result<()> {
-        let revision = self.revision();
+        let Some(revision) = self.revision() else {
+            return Ok(());
+        };
         if revision.stream_position > head.stream_position
             || (revision.stream_position == head.stream_position
                 && revision.commit_id != head.commit_id)
@@ -80,8 +83,9 @@ impl ExactCurrentState {
         Ok(())
     }
 
-    pub(super) fn revision(&self) -> &CurrentRevision {
-        match self {
+    pub(super) fn revision(&self) -> Option<&CurrentRevision> {
+        Some(match self {
+            Self::AgentActionRequestDecision(row) => return row.revision.as_ref(),
             Self::MlsGroup(entry) => &entry.revision,
             Self::ActorProfileRealmOverride(entry) => &entry.revision,
             Self::MemberJoinOrigin(entry) => &entry.revision,
@@ -95,7 +99,7 @@ impl ExactCurrentState {
             Self::Policy(entry) => &entry.revision,
             Self::CalendarScheduleSource(entry) => &entry.revision,
             Self::MessageRevision(entry) => &entry.revision,
-        }
+        })
     }
 
     pub(super) fn matches_selector(&self, requested: &ExactCurrentStateSelector) -> bool {
@@ -140,6 +144,13 @@ impl ExactCurrentState {
         if let (
             Self::CapabilityGrant(entry),
             ExactCurrentStateSelector::CapabilityGrant(selector),
+        ) = (self, requested)
+        {
+            return &entry.selector == selector;
+        }
+        if let (
+            Self::AgentActionRequestDecision(entry),
+            ExactCurrentStateSelector::AgentActionRequestDecision(selector),
         ) = (self, requested)
         {
             return &entry.selector == selector;
@@ -247,6 +258,37 @@ impl ExactCurrentState {
                 }
                 Ok(())
             }
+            Self::AgentActionRequestDecision(entry) => {
+                use arkret_wire::AgentActionRequestDecision::*;
+                match (&entry.value, &entry.revision) {
+                    (
+                        Approved {
+                            request_event_id,
+                            commit_id,
+                            ..
+                        },
+                        Some(revision),
+                    ) if request_event_id == &entry.selector.request_event_id
+                        && commit_id == &revision.commit_id
+                        && &entry.selector.realm_id == realm_id =>
+                    {
+                        Ok(())
+                    }
+                    (
+                        ClosedExpired {
+                            request_event_id, ..
+                        },
+                        None,
+                    ) if request_event_id == &entry.selector.request_event_id
+                        && &entry.selector.realm_id == realm_id =>
+                    {
+                        Ok(())
+                    }
+                    _ => Err(WireError::Protocol(
+                        "inconsistent request decision revision".into(),
+                    )),
+                }
+            }
             Self::AgentInteraction(_) => Ok(()),
             Self::Relation(entry) => entry.relation(realm_id).map(|_| ()),
             Self::ModerationState(entry) => {
@@ -291,6 +333,7 @@ pub enum NeverWrittenExactCurrentSelector {
     Relation(RelationExactCurrentSelector),
     StrandWatch(arkret_models_collaboration::strand_watch_operations::StrandWatchCurrentSelector),
     AgentInteraction(AgentInteractionExactCurrentSelector),
+    AgentActionRequestDecision(AgentRequestSelector),
 }
 
 /// Same-cut outcome, including explicit never-written Agent defaults.
@@ -410,6 +453,7 @@ impl ExactCurrentStateReadResponseBody {
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::ActorProfileRealmOverride(requested),NeverWrittenExactCurrentSelector::ActorProfileRealmOverride(actual)) if requested==actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::MlsGroup(requested),NeverWrittenExactCurrentSelector::MlsGroup(actual)) if requested==actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::StrandWatch(requested),NeverWrittenExactCurrentSelector::StrandWatch(actual)) if requested==actual)
+                    && !matches!((&request.selector, selector), (ExactCurrentStateSelector::AgentActionRequestDecision(requested), NeverWrittenExactCurrentSelector::AgentActionRequestDecision(actual)) if requested == actual)
                     && !matches!((&request.selector, selector), (ExactCurrentStateSelector::AgentInteraction(requested), NeverWrittenExactCurrentSelector::AgentInteraction(actual)) if requested == actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::AppletRegistration(requested),NeverWrittenExactCurrentSelector::AppletRegistration(actual)) if requested==actual)
                     && !matches!((&request.selector,selector),(ExactCurrentStateSelector::Policy(requested),NeverWrittenExactCurrentSelector::Policy(actual)) if requested==actual)

@@ -19,7 +19,6 @@ use serde_json::Value;
 use crate::events_payloads::agent::AgentKeyScope;
 use crate::sidecar::{Sidecar, SidecarAccessReadiness, SidecarMlsContext};
 
-string_marker!(AgentProvisionCompleteStatus, Complete, "complete");
 
 /// The controller freezes both producer Events before submitting one operation.
 /// The replay key belongs to the HTTP request, never to either Event preimage.
@@ -119,7 +118,6 @@ impl AgentProvisionRequestBody {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentProvisionResponseBody {
-    pub status: AgentProvisionCompleteStatus,
     pub agent_id: DidCoreId,
     pub did: arkret_wire::DidKey,
     pub initial_resolution: ResolutionCommitment,
@@ -481,7 +479,7 @@ mod tests {
         let station = "ak:did_core:web:station.example";
         let head = arkret_canonical::sha256_digest(did.as_bytes());
         let mut receipt = serde_json::json!({
-            "status":"complete", "did":did, "agent_id":principal,
+            "did":did, "agent_id":principal,
             "initial_resolution":{"did":did, "method_history_head":head,"version_id":format!("synthetic-did-{head}")},
             "agent_account_id":{"principal_id":principal,"station_id":station},
             "controller_account_id":{"principal_id":"ak:did_core:web:controller.example","station_id":station},

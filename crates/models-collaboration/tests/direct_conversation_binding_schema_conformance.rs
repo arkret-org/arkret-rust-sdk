@@ -37,7 +37,7 @@ fn fixture_payload() -> Value {
         .unwrap()
         .iter()
         .find(|case| case["case_id"] == "single_binding_value")
-        .unwrap()["instance"]["binding"]
+        .unwrap()["instance"]
         .clone()
 }
 
@@ -119,14 +119,14 @@ fn binding_value_registry() -> arkret_schema_conformance::ProtocolSchemaRegistry
         registry.register_reference_document(schema).unwrap();
     }
     let schema: Value = serde_json::from_slice(
-        &fs::read(artifacts.join("schemas/current-state.schema.json")).unwrap(),
+        &fs::read(artifacts.join("schemas/event-payload.schema.json")).unwrap(),
     )
     .unwrap();
     registry
         .register_fragment(
             "test:direct-conversation-binding-value",
             schema,
-            "#/$defs/direct_conversation_binding_value",
+            "#/$defs/direct_conversation_binding_facts",
         )
         .unwrap();
     registry
@@ -134,14 +134,10 @@ fn binding_value_registry() -> arkret_schema_conformance::ProtocolSchemaRegistry
 
 #[test]
 fn binding_current_value_uses_first_pair_commit() {
-    use arkret_models_collaboration::events_payloads::DirectConversationBindingCurrentValue;
     let binding: DirectConversationBindingFacts =
         serde_json::from_value(fixture_payload()).unwrap();
     let event_id = binding.initial_exact_pair_group_state_ref.clone();
-    let value = DirectConversationBindingCurrentValue {
-        binding_event_ref: event_id.clone(),
-        binding,
-    };
+    let value = binding;
     value.validate().unwrap();
     assert!(value.references(&event_id));
     assert!(!value.references(&arkret_wire::EventId::from_digest(
@@ -153,7 +149,7 @@ fn binding_current_value_uses_first_pair_commit() {
         .validate_value("test:direct-conversation-binding-value", &wire)
         .unwrap();
     assert!(
-        serde_json::from_value::<DirectConversationBindingCurrentValue>(
+        serde_json::from_value::<DirectConversationBindingFacts>(
             serde_json::json!({"endorsements":[]})
         )
         .is_err()

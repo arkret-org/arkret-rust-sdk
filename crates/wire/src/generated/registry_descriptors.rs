@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=35, special_forms=15, actions=143, approval_carriers=4, schemas=237,
+// Entries: id_kinds=35, special_forms=14, actions=143, approval_carriers=4, schemas=237,
 // account_data_patterns=23
 
 use serde::{Deserialize, Serialize};
@@ -383,11 +383,6 @@ pub const REGISTERED_SPECIAL_FORM_ID_KINDS: &[SpecialFormIdKindDescriptor] = &[
         kind: "organization_registration_receipt",
         wire_form: "ak:organization_registration_receipt:<64-lowercase-hex>",
         payload_pattern: "[0-9a-f]{64}",
-    },
-    SpecialFormIdKindDescriptor {
-        kind: "plan",
-        wire_form: "ak:plan:<base64url>",
-        payload_pattern: "[A-Za-z0-9_-]+",
     },
     SpecialFormIdKindDescriptor {
         kind: "pseudonym",

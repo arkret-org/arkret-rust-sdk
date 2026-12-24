@@ -223,18 +223,11 @@ pub struct AccountHandoffResponseBody {
     pub account_handoff_grant: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    pub allowed_operations: [AccountHandoffAllowedOperation; 7],
     pub binding: AccountHandoffBinding,
 }
 
 impl AccountHandoffResponseBody {
     pub fn validate(&self) -> Result<()> {
-        if self.allowed_operations != ACCOUNT_HANDOFF_ALLOWED_OPERATIONS {
-            return Err(WireError::Protocol(
-                "account handoff allowed_operations does not match the canonical closed set"
-                    .to_owned(),
-            ));
-        }
         if let AccountHandoffBinding::IdentityCreationActive {
             identity_creation_lease,
         } = &self.binding

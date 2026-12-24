@@ -286,7 +286,7 @@
     },
     {
       "rust_type": "crates/models-kernel/src/governance/generated/agent_artifacts_contracts.rs::PublicKey",
-      "schema": "agent-operations.schema.json#/$defs/public_key"
+      "schema": "public-key.schema.json#/$defs/public_key"
     },
     {
       "rust_type": "crates/models-kernel/src/governance/generated/agent_participation_contracts.rs::AgentParticipationResponseBody",
@@ -910,10 +910,6 @@
     {
       "rust_type": "crates/models-collaboration/src/events_payloads/generated/direct_conversation_contracts.rs::DirectConversationBindingFacts",
       "schema": "event-payload.schema.json#/$defs/direct_conversation_binding_facts"
-    },
-    {
-      "rust_type": "crates/models-collaboration/src/events_payloads/generated/direct_conversation_contracts.rs::DirectConversationBindingCurrentValue",
-      "schema": "current-state.schema.json#/$defs/direct_conversation_binding_value"
     },
     {
       "rust_type": "crates/models-collaboration/src/generated/consent_operations_contracts.rs::ConsentValue",
@@ -1769,11 +1765,11 @@
     },
     {
       "rust_type": "crates/models-kernel/src/device_pairing.rs::AccountDevicePairRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/account_device_pair_request_body"
+      "schema": "device-pairing.schema.json#/$defs/account_device_pair_request_body"
     },
     {
       "rust_type": "crates/models-kernel/src/device_pairing.rs::AccountDevicePairResponseBody",
-      "schema": "agent-operations.schema.json#/$defs/account_device_pair_response_body"
+      "schema": "device-pairing.schema.json#/$defs/account_device_pair_response_body"
     },
     {
       "rust_type": "crates/models-collaboration/src/direct_conversation.rs::DirectConversationResolveRequestBody",
@@ -1950,8 +1946,8 @@
       "schema": "current-state.schema.json#/$defs/current_moderation_state"
     },
     {
-      "rust_type": "crates/models-kernel/src/governance/agent_artifacts.rs::DeviceMetadata",
-      "schema": "agent-operations.schema.json#/$defs/device_metadata"
+      "rust_type": "crates/models-kernel/src/device_pairing.rs::DeviceMetadata",
+      "schema": "device-pairing.schema.json#/$defs/device_metadata"
     },
     {
       "rust_type": "crates/models-kernel/src/governance/agent_membership_cascade.rs::AgentControllerMembershipBinding",
@@ -4130,14 +4126,6 @@
       "schema": "account-operations.schema.json#/$defs/account_erasure_status_response_body"
     },
     {
-      "rust_type": "crates/wire/src/authority_commit/admission.rs::HomeRequestDescriptorAttestation",
-      "schema": "agent-operations.schema.json#/$defs/home_request_descriptor_attestation"
-    },
-    {
-      "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestSettleRequestBody",
-      "schema": "agent-operations.schema.json#/$defs/agent_action_request_settle_request_body"
-    },
-    {
       "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestPage",
       "schema": "agent-operations.schema.json#/$defs/agent_action_request_page"
     },
@@ -4179,6 +4167,34 @@
     {
       "rust_type": "crates/models-kernel/src/governance/generated/realm_lifecycle_contracts.rs::RealmLifecycleSetPayload",
       "schema": "event-payload.schema.json#/$defs/realm_lifecycle_set_payload"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::HomeRequestAttestation",
+      "schema": "agent-operations.schema.json#/$defs/home_request_attestation"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::HomeRequestDescriptor",
+      "schema": "agent-operations.schema.json#/$defs/home_request_descriptor"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::SelfAgentActionRequestSettleRequestBody",
+      "schema": "agent-operations.schema.json#/$defs/self_agent_action_request_settle_request_body"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::PeerAgentActionRequestSettleRequestBody",
+      "schema": "agent-operations.schema.json#/$defs/peer_agent_action_request_settle_request_body"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::AgentRequestSelector",
+      "schema": "current-state.schema.json#/$defs/current_agent_action_request_decision/properties/selector"
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::CurrentAgentActionRequestDecision",
+      "schema": "current-state.schema.json#/$defs/current_agent_action_request_decision"
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/admission.rs::AgentActionRequestItem",
+      "schema": "agent-operations.schema.json#/$defs/agent_action_request_page/properties/requests/items"
     }
   ],
   "exemptions": [

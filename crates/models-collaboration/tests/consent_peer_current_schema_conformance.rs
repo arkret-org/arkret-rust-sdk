@@ -4,7 +4,7 @@ use std::fs;
 use arkret_models_collaboration::call_invitation::{ConsentCurrentReadRequestBody, CurrentConsent};
 use arkret_models_collaboration::consent_operations::ConsentRequestRequestBody;
 use arkret_models_collaboration::events_payloads::direct_conversation::{
-    DirectConversationBindingCurrentValue, DirectConversationBindingFacts,
+    DirectConversationBindingFacts,
 };
 use arkret_models_collaboration::message_authoring::MessageAuthoringIntent;
 use arkret_models_kernel::events_payloads::consent::ConsentReplacePayload;
@@ -41,11 +41,6 @@ fn sdk_models_follow_the_formal_protocol_simplification_shape_vectors() {
             }
             "schemas/consent-operations.schema.json#/$defs/consent_request_request_body" => {
                 serde_json::from_value::<ConsentRequestRequestBody>(instance)
-                    .map(|_| ())
-                    .map_err(|e| e.to_string())
-            }
-            "schemas/current-state.schema.json#/$defs/direct_conversation_binding_value" => {
-                serde_json::from_value::<DirectConversationBindingCurrentValue>(instance)
                     .map(|_| ())
                     .map_err(|e| e.to_string())
             }

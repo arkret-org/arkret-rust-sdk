@@ -618,7 +618,7 @@ pub const SUPPORTED_ID_KINDS: &[&str] = &[
 /// Until that gate existed the list claimed four kinds with no type behind them
 /// — `mls` and `pseudonym` (both `profile_extension`, validated by the E2EE
 /// profile), `plan` and `service_registration_receipt` (both active, and now
-/// implemented by `PlanId` / `ServiceRegistrationReceiptId`).
+/// implemented by `ServiceRegistrationReceiptId`).
 pub const SUPPORTED_SPECIAL_FORM_ID_KINDS: &[&str] = &[
     "blob",
     "cursor",

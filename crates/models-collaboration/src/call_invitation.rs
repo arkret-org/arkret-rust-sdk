@@ -299,10 +299,9 @@ impl HumanSelfConsentCurrentReadResponseBody {
     ) -> arkret_wire::Result<()> {
         request.validate()?;
         if self.request_digest != canonical_request_digest(request)?
-            || self.governance_generation != 0
         {
             return Err(invalid(
-                "Human self Consent current read is bound to a different request or non-zero generation",
+                "Human self Consent current read is bound to a different request",
             ));
         }
         validate_consent_current_cut(
@@ -357,7 +356,7 @@ impl SelfConsentCurrentReadResponseBody {
     pub fn governance_generation(&self) -> u64 {
         match self {
             Self::Signed(v) => v.governance_generation,
-            Self::HumanSelf(v) => v.governance_generation,
+            Self::HumanSelf(_) => 0,
         }
     }
 

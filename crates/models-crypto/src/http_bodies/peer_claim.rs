@@ -143,7 +143,7 @@ impl PeerKeyPackagesClaimQueryResponseBody {
     }
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
         if let Some(outcome) = &self.claim_outcome
-            && (outcome.claim_request_token != self.claim_request_token
+            && (outcome.claim_receipt.claim_request_token != self.claim_request_token
                 || outcome.validate_shape().is_err())
         {
             return Err(PeerKeyPackageClaimShapeError::InvalidQueryOutcome);

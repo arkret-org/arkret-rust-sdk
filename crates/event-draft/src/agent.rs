@@ -80,8 +80,6 @@ pub fn build_agent_pause_intent(
     status_changed_at: Timestamp,
 ) -> Result<EventIntent> {
     let payload = AgentPausePayload {
-        transition: "pause".to_owned(),
-        expected_status: "active".to_owned(),
         status_changed_at,
         reason,
     };
@@ -103,8 +101,6 @@ pub fn build_agent_resume_intent(
     status_changed_at: Timestamp,
 ) -> Result<EventIntent> {
     let payload = AgentResumePayload {
-        transition: "resume".to_owned(),
-        expected_status: "paused".to_owned(),
         status_changed_at,
         reason: None,
     };
@@ -138,7 +134,6 @@ pub fn build_agent_deactivate_intent(
         }
     };
     let payload = AgentDeactivatePayload {
-        transition: "deactivate".to_owned(),
         expected_status: expected_status.to_owned(),
         status_changed_at,
         reason,

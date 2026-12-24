@@ -75,16 +75,6 @@ pub(super) fn is_hash(value: &str) -> bool {
             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 
-/// Validate the `ak:plan:<base64url>` wire form. The suffix is an opaque,
-/// non-empty, unpadded base64url token. Spec: id-kind-registry.json
-/// `special_forms[plan]`; pattern matches applet-install-plan.schema.json
-/// `^ak:plan:[A-Za-z0-9_-]+$`.
-pub fn is_plan_id(value: &str) -> bool {
-    value
-        .strip_prefix("ak:plan:")
-        .is_some_and(|token| !token.is_empty() && URL_SAFE_NO_PAD.decode(token).is_ok())
-}
-
 /// Validate the `ak:service_registration_receipt:<sha256-hex>` wire form. The
 /// suffix is the lower-case hex SHA-256 over the canonical receipt claims, so
 /// it is exactly 64 hex digits — unlike `is_hash`, which carries its own

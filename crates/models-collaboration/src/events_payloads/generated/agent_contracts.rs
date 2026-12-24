@@ -79,7 +79,6 @@ pub struct AgentActionRequestPayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentDeactivatePayload {
-    pub transition: String,
     pub expected_status: String,
     #[serde(with = "canonical_timestamp")]
     pub status_changed_at: Timestamp,
@@ -198,8 +197,6 @@ pub struct AgentKeyRevokePayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentPausePayload {
-    pub transition: String,
-    pub expected_status: String,
     #[serde(with = "canonical_timestamp")]
     pub status_changed_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -213,8 +210,6 @@ pub struct AgentPausePayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentResumePayload {
-    pub transition: String,
-    pub expected_status: String,
     #[serde(with = "canonical_timestamp")]
     pub status_changed_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]

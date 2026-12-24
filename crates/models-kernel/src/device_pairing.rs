@@ -8,7 +8,22 @@ use arkret_wire::{
 use serde::{Deserialize, Serialize};
 
 use crate::events_payloads::SignatureMaterial;
-use crate::governance::agent_artifacts::{AgentGrantView, DeviceMetadata, PublicKey};
+use crate::governance::agent_artifacts::{AgentGrantView, PublicKey};
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+pub struct DeviceMetadata {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub platform: Option<NonEmptyString>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub app_id: Option<NonEmptyString>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub app_version: Option<NonEmptyString>,
+}
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -338,17 +353,12 @@ impl DevicePairingCandidatePop {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DevicePairingCreateRequestBody {
-    pub new_device_public_key: PublicKey,
-    pub client_nonce: DevicePairingNonce,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub display_name: Option<NonEmptyString>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub device_metadata: Option<DeviceMetadata>,
-    pub device_id: DeviceId,
-    pub hpke_key: NonEmptyString,
-    pub algorithms: Vec<NonEmptyString>,
     pub target_proof: DevicePairingTargetProof,
     pub candidate_pop: DevicePairingCandidatePop,
 }
@@ -363,18 +373,17 @@ pub struct DevicePairingCreateResponseBody {
     pub server_nonce: DevicePairingNonce,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub expires_at: Timestamp,
-    #[serde(with = "initial_pairing_state")]
-    pub state: DevicePairingState,
 }
 
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DevicePairingBootstrap {
+    #[serde(with = "pairing_key")]
+    pub new_device_public_key: PublicKey,
     pub station_base_url: String,
     pub device_pairing_request_id: DevicePairingRequestId,
     pub pairing_code: DevicePairingCode,
-    pub new_device_public_key: PublicKey,
     pub client_nonce: DevicePairingNonce,
     pub gate_audience_uri: String,
     pub server_nonce: DevicePairingNonce,
@@ -477,15 +486,8 @@ impl DevicePairingStatusResponseBody {
 #[serde(deny_unknown_fields)]
 pub struct AccountDevicePairRequestBody {
     pub pairing_code: DevicePairingCode,
-    pub new_device_public_key: PublicKey,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = serde_json::Value)))]
     pub authorize_event: EventAdmissionSubmission,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub display_name: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub device_metadata: Option<DeviceMetadata>,
     pub device_pairing_request_id: DevicePairingRequestId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -507,8 +509,34 @@ pub struct AccountDevicePairResponseBody {
     pub key_backup_hint: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
-arkret_wire::wire_enum_subset!(
-    initial_pairing_state,
-    super::DevicePairingState,
-    ReadyForClaim
-);
+/// The pairing transcript has exactly one encoding of the candidate Ed25519 key.
+pub fn validate_pairing_key(key: &PublicKey) -> Result<()> {
+    if key.kty.as_str() != "OKP"
+        || key.algorithm.as_str() != "Ed25519"
+        || key.key_digest.is_some()
+        || arkret_canonical::base64url_decode(key.key.as_str())?.len() != 32
+    {
+        return Err(WireError::Protocol("invalid device pairing key".into()));
+    }
+    Ok(())
+}
+
+mod pairing_key {
+    use super::*;
+
+    pub fn serialize<S: serde::Serializer>(
+        key: &PublicKey,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        validate_pairing_key(key).map_err(serde::ser::Error::custom)?;
+        key.serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<PublicKey, D::Error> {
+        let key = PublicKey::deserialize(deserializer)?;
+        validate_pairing_key(&key).map_err(serde::de::Error::custom)?;
+        Ok(key)
+    }
+}

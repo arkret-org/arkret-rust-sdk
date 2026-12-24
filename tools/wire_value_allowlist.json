@@ -2365,12 +2365,12 @@
       "classification": "open_json",
       "lifecycle": "retained_boundary",
       "decision": "open",
-      "authority": "agent-operations.schema.json#/$defs/account_device_pair_response_body/properties/key_backup_hint",
+      "authority": "device-pairing.schema.json#/$defs/account_device_pair_response_body/properties/key_backup_hint",
       "owner_repository": "arkret-rust-sdk",
       "action": "Retain only at the exact schema-declared open JSON boundary.",
       "test": "python tools/wire_value_audit.py --check",
       "reason": "The resolved Spec field explicitly permits unconstrained JSON at this exact boundary; a sibling discriminator does not select its shape.",
-      "spec_pointer": "agent-operations.schema.json#/$defs/account_device_pair_response_body/properties/key_backup_hint"
+      "spec_pointer": "device-pairing.schema.json#/$defs/account_device_pair_response_body/properties/key_backup_hint"
     },
     {
       "finding": "crates/models-kernel/src/events_payloads/generated/consent_contracts.rs::ConsentPermission.constraints",

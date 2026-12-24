@@ -835,8 +835,16 @@ impl Client {
         &self,
         request: &DeviceMessagesAcknowledgementRequestBody,
     ) -> Result<DeviceMessagesAcknowledgementResponseBody> {
-        self.send_operation(Operation::SelfDeviceMessagesCommandAckV1, request)
-            .await
+        request.validate()?;
+        let response: DeviceMessagesAcknowledgementResponseBody = self
+            .send_operation(Operation::SelfDeviceMessagesCommandAckV1, request)
+            .await?;
+        if response.pruned_count > request.acknowledged_indices.len() as u64 {
+            return Err(crate::Error::Protocol(
+                "acknowledgement exceeded selection".into(),
+            ));
+        }
+        Ok(response)
     }
 }
 

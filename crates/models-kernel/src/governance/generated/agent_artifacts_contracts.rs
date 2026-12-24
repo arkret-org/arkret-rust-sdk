@@ -49,8 +49,8 @@ pub struct AgentKeyAuthorizationState {
     pub expires_at: Option<Timestamp>,
 }
 
-/// Counterpart: `agent-operations.schema.json#/$defs/public_key`.
-/// Counterpart for `spec/v1/artifacts/schemas/agent-operations.schema.json#/$defs/public_key`.
+/// Counterpart: `public-key.schema.json#/$defs/public_key`.
+/// Counterpart for `spec/v1/artifacts/schemas/public-key.schema.json#/$defs/public_key`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]

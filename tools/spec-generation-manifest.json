@@ -1663,8 +1663,7 @@
         "schemas/event-payload.schema.json"
       ],
       "provides": [
-        "DirectConversationBindingFacts",
-        "DirectConversationBindingCurrentValue"
+        "DirectConversationBindingFacts"
       ],
       "transitive_artifacts": [
         "schemas/account-operations.schema.json",

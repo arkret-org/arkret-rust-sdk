@@ -246,8 +246,6 @@ impl PeerKeyPackageClaimReceipt {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeyPackagesClaimResponseBody {
-    #[serde(with = "arkret_wire::claim_request_token")]
-    pub claim_request_token: Base64UrlString,
     #[serde(deserialize_with = "deserialize_keypackage_nonempty")]
     pub claims: Vec<KeyPackageClaimRecord>,
     pub claim_receipt: PeerKeyPackageClaimReceipt,
@@ -297,7 +295,6 @@ impl KeyPackagesClaimResponseBody {
     /// cannot express by itself.
     pub fn validate_shape(&self) -> Result<(), PeerKeyPackageClaimShapeError> {
         validate_key_packages_claim_outcome_shape(
-            &self.claim_request_token,
             &self.claims,
             &self.claim_receipt,
         )
@@ -305,12 +302,10 @@ impl KeyPackagesClaimResponseBody {
 }
 
 pub(super) fn validate_key_packages_claim_outcome_shape(
-    claim_request_token: &Base64UrlString,
     claims: &[KeyPackageClaimRecord],
     receipt: &PeerKeyPackageClaimReceipt,
 ) -> Result<(), PeerKeyPackageClaimShapeError> {
     if claims.is_empty()
-        || claim_request_token != &receipt.claim_request_token
         || !arkret_wire::ProtocolTimeToleranceScenario::PeerClaim
             .accepts_lifetime(receipt.claimed_at, receipt.expires_at)
         || claims

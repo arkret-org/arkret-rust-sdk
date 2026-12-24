@@ -16,7 +16,7 @@ use arkret_models_identity::W3cDidDocument;
 use arkret_schema_conformance::ProtocolSchemaRegistry;
 use arkret_wire::{
     ActorId, AppletId, CommittedEventRef, Did, DidCoreId, DidUrl, Event, EventId, Hash,
-    PayloadSignature, PayloadSigner, PlanId, ProducerEventProof, RealmId, Result as WireResult,
+    PayloadSignature, PayloadSigner, ProducerEventProof, RealmId, Result as WireResult,
     ScopeRef, StreamCommitId, StreamRef,
 };
 use serde_json::{Value, json};
@@ -611,11 +611,10 @@ fn registration_epoch_evidence_wire_enforces_the_closed_schema_shape() {
 }
 
 #[test]
-fn install_plan_digest_excludes_itself_and_scope_round_trips() {
-    let mut plan = AppletInstallPlan {
+fn install_plan_digest_binds_the_full_preview_and_scope_round_trips() {
+    let plan = AppletInstallPlan {
         service_id: service("slackbridge"),
         schema: "ak.schema.applet_install_plan.v1".to_owned(),
-        plan_id: PlanId::new("ak:plan:cGxhbl8x").unwrap(),
         applet_id: AppletId::new("ak:applet:01904100-0000-7000-8000-aaaaaaaaaaaa").unwrap(),
         package_digest: sample_epoch(),
         registration_epoch: sample_epoch(),
@@ -635,11 +634,7 @@ fn install_plan_digest_excludes_itself_and_scope_round_trips() {
             policy_event_ref: None,
         },
         warnings: vec![],
-        plan_digest: sample_epoch(),
     };
-    let expected = plan.compute_plan_digest().unwrap();
-    plan.stamp_plan_digest().unwrap();
-    assert_eq!(plan.plan_digest, expected);
 
     let value = serde_json::to_value(&plan).unwrap();
     assert_eq!(value["effective_scope"]["kind"], "realm");
@@ -661,22 +656,21 @@ fn install_plan_digest_excludes_itself_and_scope_round_trips() {
             "#/$defs/widget_effect",
             &original["widget_effect"],
         );
-        let mut decoded: AppletInstallPlan = serde_json::from_value(original.clone()).unwrap();
+        let decoded: AppletInstallPlan = serde_json::from_value(original.clone()).unwrap();
         assert_eq!(serde_json::to_value(&decoded).unwrap(), original);
         assert_eq!(
             canonical::canonical_json_bytes(&decoded).unwrap(),
             canonical::canonical_json_bytes(&original).unwrap(),
         );
-        let mut digest_input = original;
-        digest_input.as_object_mut().unwrap().remove("plan_digest");
-        let expected = Hash::new(canonical::canonical_sha256(&digest_input).unwrap()).unwrap();
+        let expected = Hash::new(canonical::canonical_sha256(&original).unwrap()).unwrap();
         assert_eq!(decoded.compute_plan_digest().unwrap(), expected);
-        decoded.stamp_plan_digest().unwrap();
-        assert_eq!(decoded.plan_digest, expected);
         assert!(digests.insert(expected));
     }
     assert_eq!(digests.len(), 2);
 
+    let mut echo = value.clone();
+    echo["plan_digest"] = json!(plan.compute_plan_digest().unwrap());
+    assert!(serde_json::from_value::<AppletInstallPlan>(echo).is_err());
     let mut invalid_id = value;
     invalid_id["plan_id"] = json!("plan_1");
     assert!(serde_json::from_value::<AppletInstallPlan>(invalid_id).is_err());

@@ -249,8 +249,9 @@ impl RecoveryReceipt {
 }
 
 pub(super) fn reanchor_authority_mismatch(message: &str) -> WireError {
-    WireError::ProtocolCode {
+    WireError::ProtocolReason {
         code: arkret_wire::ErrorCode::FailedPrecondition,
+        reason: arkret_wire::ReasonCode::DeviceReanchorAuthorityMismatch,
         message: message.to_owned(),
     }
 }

@@ -21,7 +21,7 @@ use crate::error::{Error, Result};
 /// method against the authorized home station, independently of the carrier.
 /// Terminal decisions and deadline checks belong to the locked commit path.
 pub fn verify_home_request_attestation(
-    evidence: &arkret_wire::HomeRequestDescriptorAttestation,
+    evidence: &arkret_wire::HomeRequestAttestation,
     controller: &AccountId,
     realm: &RealmId,
     authorized_method: &DidUrl,
@@ -30,7 +30,6 @@ pub fn verify_home_request_attestation(
     if &evidence.controller_account_id != controller
         || evidence.home_station_id != controller.station_id
         || &evidence.target_realm_id != realm
-        || evidence.target_descriptor.realm_id.as_ref() != Some(realm)
         || &evidence.verification_method != authorized_method
     {
         return Err(crate::VerifierError::Binding(
@@ -54,23 +53,40 @@ fn home_request_signature_cannot_move_between_requests() {
         bytes: key.verifying_key().to_bytes().to_vec(),
     };
     let realm = "ak:realm:AUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB";
-    let mut evidence: arkret_wire::HomeRequestDescriptorAttestation = serde_json::from_value(serde_json::json!({
+    let mut evidence: arkret_wire::HomeRequestAttestation = serde_json::from_value(serde_json::json!({
         "home_station_id":"ak:did_core:web:home.example",
         "controller_account_id":{"principal_id":"ak:did_core:web:alice.example","station_id":"ak:did_core:web:home.example"},
         "agent_id":"ak:did_core:web:agent.example","target_realm_id":realm,
-        "request_id":"request-a","request_event_id":"ak:event:AU62qUQ83H-Du4C96vrpNb09ZTyqFclQyyJYLYbS5tU_",
-        "request_canonical_digest":format!("sha256:{}", "c".repeat(64)),
-        "proposed_action":"publish","target_descriptor":{"kind":"realm","realm_id":realm},
+        "request_event_id":"ak:event:AU62qUQ83H-Du4C96vrpNb09ZTyqFclQyyJYLYbS5tU_",
+        "descriptor_digest":format!("sha256:{}", "c".repeat(64)),
         "request_expires_at":"2026-01-01T00:00:00.000Z",
         "verification_method":"did:web:home.example#sign","signature":""
     })).unwrap();
+    let mut descriptor: arkret_wire::HomeRequestDescriptor = serde_json::from_value(serde_json::json!({
+        "request_id":"request-a",
+        "request_canonical_digest":format!("sha256:{}", "c".repeat(64)),
+        "proposed_action":"publish","target_descriptor":{"kind":"realm","realm_id":realm},
+    })).unwrap();
+    evidence.descriptor_digest = descriptor.digest().unwrap();
+    evidence.verify_descriptor(&descriptor).unwrap();
+    descriptor.request_id = "request-b".into();
+    assert!(evidence.verify_descriptor(&descriptor).is_err());
+    let peer = serde_json::to_value(arkret_wire::PeerAgentActionRequestSettleRequestBody {
+        attestation:evidence.clone(),
+    }).unwrap();
+    assert!(peer["attestation"].get("request_id").is_none());
+    assert!(serde_json::from_value::<arkret_wire::SelfAgentActionRequestSettleRequestBody>(peer.clone()).is_err());
+    let mut leaked=peer;
+    leaked["descriptor"]=serde_json::to_value(descriptor).unwrap();
+    assert!(serde_json::from_value::<arkret_wire::PeerAgentActionRequestSettleRequestBody>(leaked).is_err());
     let method = evidence.verification_method.clone();
     let controller = evidence.controller_account_id.clone();
     let target = evidence.target_realm_id.clone();
     evidence.signature =
         arkret_canonical::base64url_encode(key.sign(&evidence.signing_bytes().unwrap()).to_bytes());
     verify_home_request_attestation(&evidence, &controller, &target, &method, &public).unwrap();
-    evidence.request_id = "request-b".into();
+    evidence.descriptor_digest =
+        arkret_wire::Hash::new(format!("sha256:{}", "b".repeat(64))).unwrap();
     assert!(
         verify_home_request_attestation(&evidence, &controller, &target, &method, &public).is_err()
     );
@@ -257,7 +273,11 @@ pub fn agent_runtime_key_claim_proof_transcript(
         public_key_digest: public_key_digest.as_str(),
         signature_algorithm: "Ed25519",
     };
-    arkret_wire::native_signing_bytes(ProofContextId::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1, &transcript).map_err(Error::from)
+    arkret_wire::native_signing_bytes(
+        ProofContextId::AGENT_RUNTIME_KEY_CLAIM_PROOF_V1,
+        &transcript,
+    )
+    .map_err(Error::from)
 }
 
 /// Build and sign a target-bound [`AgentRuntimeKeyClaim`] (`0940`).
@@ -448,7 +468,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            String::from_utf8(transcript).unwrap().strip_prefix("ak.agent_runtime_key_claim_proof.v1\n").unwrap(),
+            String::from_utf8(transcript)
+                .unwrap()
+                .strip_prefix("ak.agent_runtime_key_claim_proof.v1\n")
+                .unwrap(),
             acceptance_case["canonical_transcript_json"]
                 .as_str()
                 .unwrap()
