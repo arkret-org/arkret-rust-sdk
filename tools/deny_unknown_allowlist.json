@@ -1398,21 +1398,6 @@
       "rationale": "Machine artifact loader for conformance-profiles.json profile_requirements.operation_requirements entries, exactly direction, operation_id and binding_kind."
     },
     {
-      "rust_type": "crates/schema/src/sdk_conformance.rs::ContractClause",
-      "classification": "sdk_local_contract",
-      "rationale": "Private reader of conformance-profiles.json sdk_conformance_contract.clauses, all rows use exactly clause_id, grades, source_anchor, summary, required_evidence and optional vector_evidence."
-    },
-    {
-      "rust_type": "crates/schema/src/sdk_conformance.rs::ContractVectorEvidence",
-      "classification": "sdk_local_contract",
-      "rationale": "Private reader of every conformance contract clause vector_evidence with exactly vectors and decision_points."
-    },
-    {
-      "rust_type": "crates/schema/src/sdk_conformance.rs::ContractDecisionPoint",
-      "classification": "sdk_local_contract",
-      "rationale": "Private reader of canonical vector decision points, id, requirement, vectors and optional required_case_refs; all artifact entries checked."
-    },
-    {
       "rust_type": "crates/models-applet/src/applet_models/realm_view.rs::AppletManagedActorAuthorRequestBody",
       "classification": "deployment_private_contract",
       "rationale": "Bridge private edge endpoint /_arkret/edge/applets/managed-actors/author accepts this wrapper around the signed SDK authoring request."
@@ -1951,6 +1936,146 @@
       "rust_type": "crates/wire/src/webvh_parameters.rs::NativeWitnessRecord",
       "classification": "external_method_record",
       "rationale": "DID WebVH 1.0 native NativeWitnessRecord is decoded inside the method adapter. Its outer member set is closed while parameter and proof records retain their own method-specific validation."
+    },
+    {
+      "rust_type": "crates/deployment-contracts/src/agent_session_authority.rs::AgentIssuanceBudgetResult",
+      "classification": "deployment_private_contract",
+      "rationale": "Deployment-local issuer-clock boundary result nested in AgentSessionAuthorityView; explicitly documented as source supply with no interoperable wire or credential identity."
+    },
+    {
+      "rust_type": "crates/models-applet/src/exact_current_state.rs::MlsGroupExactScope",
+      "classification": "composed_wire_contract",
+      "rationale": "Internally tagged scope discriminator nested inside MlsGroupExactCurrentSelector for closed exact-current MLS group reads."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/events_payloads/preview.rs::PreviewPolicyPayload",
+      "classification": "composed_wire_contract",
+      "rationale": "Wraps PreviewPolicyPayloadValue (mirroring realm_settings preview_policy) together with an optional reason for preview-policy event payloads."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/mls_creator_bootstrap.rs::Disposition",
+      "classification": "sdk_local_contract",
+      "rationale": "Private state-machine enum nested inside MlsCreatorBootstrapRecord; device-local creator recovery material and receipts are private vault records, not wire contracts."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/sidecar.rs::SidecarParticipantAuthorityAgent",
+      "classification": "deployment_private_contract",
+      "rationale": "Internal Station authorization input nested inside SidecarParticipantAuthorityCut; source explicitly documents that accepted MLS tree determines readership and it introduces no wire object."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/sync_frames/committed_event_subscribe.rs::SelfReadCommit",
+      "classification": "composed_wire_contract",
+      "rationale": "Unsigned Self delivery commit projection carried inside SelfReadEvent; structurally excludes signatures so it cannot be passed to an authority verifier as an original."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/sync_frames/committed_event_subscribe.rs::SelfReadEvent",
+      "classification": "composed_wire_contract",
+      "rationale": "Untagged Self delivery event carrier pairing SelfReadCommit with either a full Event or an EventDisclosure; distinct from signed authority-original replication views."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/account_content_backup.rs::SidecarBackupPrepareQuery",
+      "classification": "sdk_local_contract",
+      "rationale": "Typed SDK query parameter struct passed to SidecarBackupSeriesContextResponseBody::validate_for_request for binding the prepared backup context to the requested realm."
+    },
+    {
+      "rust_type": "crates/models-crypto/src/account_content_backup.rs::SidecarCapturePrepareQuery",
+      "classification": "sdk_local_contract",
+      "rationale": "Typed SDK query parameter struct passed to SidecarCaptureSeriesContextResponseBody::validate_for_request for binding the prepared capture context to realm and start_event_id."
+    },
+    {
+      "rust_type": "crates/models-identity/src/actor_profile.rs::RedactedActorProfile",
+      "classification": "composed_wire_contract",
+      "rationale": "Closed terminal redacted profile representation that explicitly separates redacted records from live ActorProfile values so redacted data cannot be substituted where a live profile is required."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit/admission_outcomes.rs::CallFounderOutcome",
+      "classification": "composed_wire_contract",
+      "rationale": "Closed variant payload inside the untagged SelfAuthoritySubmitResponseBody union carrying the consecutive Call founder StreamCommit pair."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit/committed.rs::CallFounderSubmission",
+      "classification": "composed_wire_contract",
+      "rationale": "Closed variant payload inside SelfAuthoritySubmitRequestBody carrying the atomic two-event Call founder join and MLS genesis admission unit."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/authority_commit/producer_history.rs::NativeDelta",
+      "classification": "sdk_local_contract",
+      "rationale": "Private function-local enum inside native_roster_leave used solely to validate the closed shape of signed Call roster leave deltas."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/events_payloads/realm/profile.rs::RealmMediaServiceValue",
+      "classification": "composed_wire_contract",
+      "rationale": "Matches the closed value object of event-payload.schema.json realm_settings media_service branch with exact field ordering and non-null optional adapters."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_join_intake.rs::PeerBootstrapFirst",
+      "classification": "composed_wire_contract",
+      "rationale": "Closed first-response variant of PeerRealmJoinBootstrapOutcome carrying authority_bundle, optional producer_signer_fact, and the initial SnapshotFirst payload."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_join_intake.rs::PeerBootstrapPage",
+      "classification": "composed_wire_contract",
+      "rationale": "Closed continuation-page variant of PeerRealmJoinBootstrapOutcome carrying only request_id and snapshot_page so page-only replies cannot assert authority."
+    },
+    {
+      "rust_type": "crates/models-kernel/src/governance/realm_lifecycle.rs::RealmAssetPrivacyPolicyPayload",
+      "classification": "composed_wire_contract",
+      "rationale": "Closed event payload wrapper validating non-empty RealmAssetPrivacyPolicyValue through custom deserialize_policy_write and serialize_policy_write adapters."
+    },
+    {
+      "rust_type": "crates/signatures/tests/sdk_conformance/mod.rs::SdkConformanceClaim",
+      "classification": "internal_test_fixture",
+      "rationale": "Compiled only in the signatures SDK conformance integration test harness; strict decoding guards test fixture drift and is not an exported protocol type."
+    },
+    {
+      "rust_type": "crates/signatures/tests/sdk_conformance/mod.rs::SdkBuildVariant",
+      "classification": "internal_test_fixture",
+      "rationale": "Compiled only in the signatures SDK conformance integration test harness; strict decoding guards test fixture drift and is not an exported protocol type."
+    },
+    {
+      "rust_type": "crates/signatures/tests/sdk_conformance/mod.rs::SdkArtifactSubject",
+      "classification": "internal_test_fixture",
+      "rationale": "Compiled only in the signatures SDK conformance integration test harness; strict decoding guards test fixture drift and is not an exported protocol type."
+    },
+    {
+      "rust_type": "crates/signatures/tests/sdk_conformance/mod.rs::SdkConformanceProof",
+      "classification": "internal_test_fixture",
+      "rationale": "Compiled only in the signatures SDK conformance integration test harness; strict decoding guards test fixture drift and is not an exported protocol type."
+    },
+    {
+      "rust_type": "crates/signatures/tests/sdk_conformance/mod.rs::SdkClauseClaim",
+      "classification": "internal_test_fixture",
+      "rationale": "Compiled only in the signatures SDK conformance integration test harness; strict decoding guards test fixture drift and is not an exported protocol type."
+    },
+    {
+      "rust_type": "crates/signatures/tests/sdk_conformance/mod.rs::SdkConformanceEvidence",
+      "classification": "internal_test_fixture",
+      "rationale": "Compiled only in the signatures SDK conformance integration test harness; strict decoding guards test fixture drift and is not an exported protocol type."
+    },
+    {
+      "rust_type": "crates/signatures/tests/sdk_conformance/mod.rs::ContractClause",
+      "classification": "internal_test_fixture",
+      "rationale": "Compiled only in the signatures SDK conformance integration test harness (relocated from crates/schema/src/sdk_conformance.rs); strict decoding guards conformance-profiles.json fixture drift."
+    },
+    {
+      "rust_type": "crates/signatures/tests/sdk_conformance/mod.rs::ContractVectorEvidence",
+      "classification": "internal_test_fixture",
+      "rationale": "Compiled only in the signatures SDK conformance integration test harness (relocated from crates/schema/src/sdk_conformance.rs); strict decoding guards conformance-profiles.json fixture drift."
+    },
+    {
+      "rust_type": "crates/signatures/tests/sdk_conformance/mod.rs::ContractDecisionPoint",
+      "classification": "internal_test_fixture",
+      "rationale": "Compiled only in the signatures SDK conformance integration test harness (relocated from crates/schema/src/sdk_conformance.rs); strict decoding guards conformance-profiles.json fixture drift."
+    },
+    {
+      "rust_type": "crates/signatures/tests/sdk_conformance/mod.rs::SdkClaimIssuer",
+      "classification": "internal_test_fixture",
+      "rationale": "Compiled only in the signatures SDK conformance integration test harness; strict decoding guards test fixture drift and is not an exported protocol type."
+    },
+    {
+      "rust_type": "crates/wire/src/authority_commit/snapshot_pages.rs::Stored",
+      "classification": "sdk_local_contract",
+      "rationale": "Private local persistence envelope inside stored_snapshot module for restoring compacted snapshot pages across restarts; explicitly documented as never sent to a peer."
     }
   ]
 }

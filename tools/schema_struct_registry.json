@@ -4235,6 +4235,22 @@
     {
       "rust_type": "crates/wire/src/authority_commit/stream.rs::CommitStreamHead",
       "schema": "stream-commit.schema.json#/$defs/stream_head"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/portable_export.rs::PortableExportArchive",
+      "schema": "portable-export-archive.schema.json"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/portable_export.rs::ExportedScope",
+      "schema": "portable-export-archive.schema.json#/$defs/exported_scope"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/portable_export.rs::LocalDecryptedView",
+      "schema": "portable-export-archive.schema.json#/$defs/local_decrypted_view"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/portable_export.rs::ExportedBlob",
+      "schema": "portable-export-archive.schema.json#/$defs/exported_blob"
     }
   ],
   "exemptions": [
@@ -4245,6 +4261,14 @@
     {
       "rust_type": "crates/wire/src/authority_commit/snapshots.rs::RealmStateSnapshot",
       "reason": "Local materialized state has custom serialization to SnapshotManifest. Its expanded rows never appear in the manifest."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/synthesis_collab_signal.rs::SynthesisCursorPresence",
+      "reason": "Internally tagged variant payload of SynthesisCollabSignalPlaintext: the required kind discriminator is emitted by the enclosing enum (Spec-only=['kind']). Also follow-up in crates/models-collaboration: add deserialize_required_nullable on base_synthesis_commit_id."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/synthesis_collab_signal.rs::SynthesisIncrementalUpdate",
+      "reason": "Internally tagged variant payload of SynthesisCollabSignalPlaintext: the required kind discriminator is emitted by the enclosing enum (Spec-only=['kind']). Also follow-up in crates/models-collaboration: add deserialize_required_nullable on base_synthesis_commit_id."
     }
   ]
 }

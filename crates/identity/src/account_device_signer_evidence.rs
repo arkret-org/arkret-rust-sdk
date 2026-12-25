@@ -418,6 +418,136 @@ pub fn verify_forwarded_account_device_signer_fact(
     Ok(VerifiedAccountDeviceHistoricalSignerFact { fact })
 }
 
+/// Independently verify that `fact.endpoint_bundle_ref` matches `entry` and
+/// that the user-anchored endpoint bundle chain binds `account_id`,
+/// `device_id`, `verification_method`, and the signing key at `at`.
+pub fn verify_historical_account_device_user_chain(
+    fact: &arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact,
+    entry: &EndpointAuthBundleEntry,
+    at: Timestamp,
+) -> Result<()> {
+    if entry.endpoint_bundle_ref != fact.endpoint_bundle_ref {
+        return Err(signature_invalid(
+            "endpoint auth bundle entry ref differs from signer fact endpoint_bundle_ref",
+        ));
+    }
+    entry
+        .validate_content_address()
+        .map_err(|error| signature_invalid(error.to_string()))?;
+    let account_id = fact
+        .actor
+        .as_account_id()
+        .ok_or_else(|| signature_invalid("Account Device signer fact requires an Account actor"))?;
+    if &entry.bundle.account_id != account_id {
+        return Err(signature_invalid(
+            "endpoint auth bundle addresses another Account",
+        ));
+    }
+    let (controller, fragment) = fact
+        .verification_method
+        .as_str()
+        .split_once('#')
+        .filter(|(_, fragment)| !fragment.is_empty())
+        .ok_or_else(|| {
+            signature_invalid("verification_method must be a DID URL with a fragment")
+        })?;
+    let controller_did =
+        Did::new(controller.to_owned()).map_err(|error| signature_invalid(error.to_string()))?;
+    if arkret_wire::project_did_to_core_id(&controller_did)
+        .ok()
+        .as_ref()
+        != Some(&account_id.principal_id)
+        || fragment != fact.device_id.as_str()
+    {
+        return Err(signature_invalid(
+            "verification_method does not bind the Account principal and Device ID",
+        ));
+    }
+    let anchor = &entry
+        .bundle
+        .generation_entries
+        .last()
+        .ok_or_else(|| signature_invalid("endpoint auth bundle has no generation"))?
+        .certificate;
+    let (subject, device_id, signing_key_base64url) = match entry
+        .bundle
+        .capability_certificates
+        .last()
+    {
+        Some(leaf) => match &leaf.endpoint_subject {
+            arkret_wire::EndpointSubject::HumanDevice {
+                device_id,
+                signing_key,
+                ..
+            } => (
+                leaf.endpoint_subject.clone(),
+                device_id.clone(),
+                signing_key.clone(),
+            ),
+            _ => {
+                return Err(signature_invalid(
+                    "historical Account Device signer fact requires a HumanDevice capability subject",
+                ));
+            }
+        },
+        None => (
+            arkret_wire::EndpointSubject::HumanDevice {
+                device_id: anchor.anchor_device_id.clone(),
+                signing_key: anchor.anchor_signing_key.clone(),
+                hpke_key: anchor.anchor_hpke_key.clone(),
+                algorithms: anchor.anchor_algorithms.clone(),
+            },
+            anchor.anchor_device_id.clone(),
+            anchor.anchor_signing_key.clone(),
+        ),
+    };
+    if device_id != fact.device_id {
+        return Err(signature_invalid(
+            "endpoint auth bundle addresses another Device",
+        ));
+    }
+    if signing_key_base64url != fact.key.public_key_base64url {
+        return Err(signature_invalid(
+            "endpoint auth bundle signing key differs from signer fact key",
+        ));
+    }
+    let pins = arkret_wire::EndpointAuthPins::default();
+    let verifier = crate::WebvhEndpointVerifier::new(entry, account_id, at, &pins)
+        .map_err(|error| signature_invalid(error.to_string()))?;
+    let recovered_key = arkret_signatures::endpoint_auth::verify_endpoint_auth_bundle(
+        entry, account_id, &subject, at, &verifier,
+    )
+    .map_err(|error| signature_invalid(error.to_string()))?;
+    let fact_raw = arkret_canonical::base64url_decode(fact.key.public_key_base64url.as_str())
+        .map_err(|error| signature_invalid(error.to_string()))?;
+    match recovered_key {
+        PublicKeyMaterial::Ed25519Raw { bytes } if bytes == fact_raw => Ok(()),
+        _ => Err(signature_invalid(
+            "verified endpoint auth bundle key differs from signer fact key",
+        )),
+    }
+}
+
+/// Verify original governance authority, the user-anchored `EndpointAuthBundleEntry`
+/// referenced by `fact.endpoint_bundle_ref`, and the historical Account Device Event
+/// signature.
+pub fn verify_historical_account_device_committed_event_with_user_chain(
+    full: &arkret_wire::CommittedEventFullView,
+    fact: &arkret_models_kernel::authority_commit::AccountDeviceHistoricalSignerFact,
+    entry: &EndpointAuthBundleEntry,
+    authority: &crate::realm_authority_chain::VerifiedRealmAuthority,
+    keys: &dyn crate::realm_authority_chain::RealmAuthorityKeyDirectory,
+    digest_suite: DigestSuite,
+) -> Result<VerifiedAccountDeviceHistoricalSignerFact> {
+    fact.validate_commit_binding(full, digest_suite)?;
+    verify_historical_account_device_user_chain(fact, entry, fact.accepted_at)?;
+    authority
+        .verify_committed_item(full, keys)
+        .map_err(|error| signature_invalid(error.to_string()))?;
+    verify_historical_account_device_event_signature(&full.event, fact, digest_suite)?;
+    Ok(VerifiedAccountDeviceHistoricalSignerFact { fact: fact.clone() })
+}
+
 /// Verify original governance authority separately from the historical Account Device Event
 /// signature.
 pub fn verify_historical_account_device_committed_event(
