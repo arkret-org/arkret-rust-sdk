@@ -501,13 +501,15 @@ mod container_contract_tests {
     use super::{DeviceMessagesGetResponseBody, EventContainer};
 
     #[test]
-    fn event_container_preserves_the_registered_open_boundary() {
-        let events: EventContainer =
-            serde_json::from_value(json!({"events":[],"x_future_delivery_hint":{"enabled":true}}))
-                .unwrap();
+    fn event_container_enforces_the_registered_closed_boundary() {
+        let events: EventContainer = serde_json::from_value(json!({"events":[]})).unwrap();
         assert!(events.events.is_empty());
         assert_eq!(serde_json::to_value(events).unwrap(), json!({"events":[]}));
-        for invalid in [json!({}), json!({"events":false})] {
+        for invalid in [
+            json!({}),
+            json!({"events":false}),
+            json!({"events":[],"x_future_delivery_hint":{"enabled":true}}),
+        ] {
             assert!(serde_json::from_value::<EventContainer>(invalid).is_err());
         }
     }

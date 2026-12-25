@@ -152,7 +152,7 @@ pub(super) fn validate_key_segment(field: &str, value: &str) -> Result<()> {
     }
 }
 
-pub fn validate_file_transfer_id(value: &str) -> Result<()> {
+pub fn validate_file_transfer_handle(value: &str) -> Result<()> {
     let valid = (22..=128).contains(&value.len())
         && value.bytes().all(|byte| {
             byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'~' | b'=' | b'-')

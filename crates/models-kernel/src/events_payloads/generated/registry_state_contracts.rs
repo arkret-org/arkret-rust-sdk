@@ -35,6 +35,6 @@ pub struct PolicyActionStatePayload {
     pub policy_id: Option<PolicyId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub action_id: Option<arkret_wire::RealmPolicyActionId>,
+    pub policy_action_name: Option<arkret_wire::RealmPolicyActionId>,
     pub value: PolicyActionDocument,
 }

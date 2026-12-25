@@ -11,7 +11,7 @@
 #[serde(deny_unknown_fields)]
 pub struct AuthoritySetPolicy {
     pub schema: String,
-    pub authority_set_id: String,
+    pub authority_set: String,
     pub policy_kind: AuthoritySetPolicyKind,
     pub scope_ref: ScopeRef,
     pub source_commit_id: StreamCommitId,

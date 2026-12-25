@@ -22,16 +22,16 @@ impl SpaceCreatePayload {
 #[serde(try_from = "SpacePatchPayloadWire")]
 pub struct SpacePatchPayload {
     pub space_id: SpaceId,
-    pub patch: Patch,
     pub expected_commit_id: StreamCommitId,
+    pub patch: Patch,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SpacePatchPayloadWire {
     space_id: SpaceId,
-    patch: Patch,
     expected_commit_id: StreamCommitId,
+    patch: Patch,
 }
 
 impl TryFrom<SpacePatchPayloadWire> for SpacePatchPayload {
@@ -39,8 +39,8 @@ impl TryFrom<SpacePatchPayloadWire> for SpacePatchPayload {
     fn try_from(value: SpacePatchPayloadWire) -> Result<Self> {
         let payload = Self {
             space_id: value.space_id,
-            patch: value.patch,
             expected_commit_id: value.expected_commit_id,
+            patch: value.patch,
         };
         payload.validate()?;
         Ok(payload)

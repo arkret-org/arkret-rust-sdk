@@ -313,7 +313,7 @@ pub fn validate_websocket_opaque_id(value: &str, field: &str) -> Result<()> {
 }
 
 /// Validate a `ping_nonce`.
-pub fn validate_websocket_ping_id(value: &str) -> Result<()> {
+pub fn validate_websocket_ping_nonce(value: &str) -> Result<()> {
     validate_base64url_token(
         value,
         WEBSOCKET_PING_ID_MIN_CHARS,
@@ -324,7 +324,7 @@ pub fn validate_websocket_ping_id(value: &str) -> Result<()> {
 
 /// Validate a `channel_key`. The alphabet is the URI unreserved set, so a
 /// channel key can never be confused with a cursor or a typed id.
-pub fn validate_websocket_channel_id(value: &str) -> Result<()> {
+pub fn validate_websocket_channel_key(value: &str) -> Result<()> {
     let length = value.chars().count();
     let allowed = value
         .chars()

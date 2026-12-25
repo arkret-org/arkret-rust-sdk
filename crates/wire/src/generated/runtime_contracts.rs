@@ -209,7 +209,7 @@ const ORDINARY_COLLABORATION_BOOTSTRAP_SLOTS: &[RealmBootstrapSlotDescriptor] = 
         presence: RealmBootstrapPresence::Required,
         id_source: None,
         condition: None,
-        expected_commit_id: None,
+        expected_commit_id: Some(RealmBootstrapExpectedCommitId::Null),
     },
     RealmBootstrapSlotDescriptor {
         pair_group: None,
@@ -610,6 +610,7 @@ pub const REGISTERED_OPERATION_SURFACE_GROUPS: &[OperationSurfaceGroupDescriptor
         operations: &[
             ServiceOperationId::SelfSpaceReadListV1,
             ServiceOperationId::SelfStrandReadListV1,
+            ServiceOperationId::SelfRealmContentReadSearchV1,
         ],
     },
     OperationSurfaceGroupDescriptor {

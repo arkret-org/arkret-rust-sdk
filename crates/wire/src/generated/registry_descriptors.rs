@@ -2,7 +2,7 @@
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
 // Input: registry/account-data-key-registry.json
-// Entries: id_kinds=36, special_forms=15, actions=143, approval_carriers=4, schemas=232,
+// Entries: id_kinds=36, special_forms=14, actions=143, approval_carriers=4, schemas=234,
 // account_data_patterns=21
 
 use serde::{Deserialize, Serialize};
@@ -137,13 +137,6 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
         wire_form: "ak:backup_series:<uuidv7>",
     },
     IdKindDescriptor {
-        kind: "blob",
-        id_form: "producer_allocated",
-        identity_authority: "producer_signature",
-        category: "core_object",
-        wire_form: "ak:blob:<uuidv7>",
-    },
-    IdKindDescriptor {
         kind: "block",
         id_form: "producer_allocated",
         identity_authority: "producer_signature",
@@ -184,6 +177,13 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
         identity_authority: "producer_signature",
         category: "sync",
         wire_form: "ak:device_message:<uuidv7>",
+    },
+    IdKindDescriptor {
+        kind: "device_pairing_request",
+        id_form: "issuer_allocated",
+        identity_authority: "issuer_record",
+        category: "identity",
+        wire_form: "ak:device_pairing_request:<uuidv7>",
     },
     IdKindDescriptor {
         kind: "event",
@@ -357,14 +357,9 @@ pub const REGISTERED_ID_KINDS: &[IdKindDescriptor] = &[
 
 pub const REGISTERED_SPECIAL_FORM_ID_KINDS: &[SpecialFormIdKindDescriptor] = &[
     SpecialFormIdKindDescriptor {
-        kind: "applet_fence",
-        wire_form: "ak:applet_fence:ak:event:<registration-event-token>:<scope>",
-        payload_pattern: "ak:event:[A-Za-z0-9_-]{44}:(runtime|widget)",
-    },
-    SpecialFormIdKindDescriptor {
         kind: "blob",
-        wire_form: "ak:blob:<digest-suite>:<digest>",
-        payload_pattern: "(?:sha256|blake3):[0-9a-f]{64}",
+        wire_form: "ak:blob:<44-char-base64url-no-pad>",
+        payload_pattern: "[A-Za-z0-9_-]{44}",
     },
     SpecialFormIdKindDescriptor {
         kind: "cursor",
@@ -378,8 +373,8 @@ pub const REGISTERED_SPECIAL_FORM_ID_KINDS: &[SpecialFormIdKindDescriptor] = &[
     },
     SpecialFormIdKindDescriptor {
         kind: "endpoint_bundle",
-        wire_form: "ak:endpoint_bundle:sha256:<digest>",
-        payload_pattern: "sha256:[0-9a-f]{64}",
+        wire_form: "ak:endpoint_bundle:<44-char-base64url-no-pad>",
+        payload_pattern: "[A-Za-z0-9_-]{44}",
     },
     SpecialFormIdKindDescriptor {
         kind: "mls",
@@ -388,13 +383,13 @@ pub const REGISTERED_SPECIAL_FORM_ID_KINDS: &[SpecialFormIdKindDescriptor] = &[
     },
     SpecialFormIdKindDescriptor {
         kind: "organization_registration_challenge",
-        wire_form: "ak:organization_registration_challenge:<64-lowercase-hex>",
-        payload_pattern: "[0-9a-f]{64}",
+        wire_form: "ak:organization_registration_challenge:<43-char-base64url-no-pad>",
+        payload_pattern: "[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]",
     },
     SpecialFormIdKindDescriptor {
         kind: "organization_registration_receipt",
-        wire_form: "ak:organization_registration_receipt:<64-lowercase-hex>",
-        payload_pattern: "[0-9a-f]{64}",
+        wire_form: "ak:organization_registration_receipt:<44-char-base64url-no-pad>",
+        payload_pattern: "[A-Za-z0-9_-]{44}",
     },
     SpecialFormIdKindDescriptor {
         kind: "pseudonym",
@@ -413,13 +408,13 @@ pub const REGISTERED_SPECIAL_FORM_ID_KINDS: &[SpecialFormIdKindDescriptor] = &[
     },
     SpecialFormIdKindDescriptor {
         kind: "service_registration_receipt",
-        wire_form: "ak:service_registration_receipt:<sha256-hex>",
-        payload_pattern: "[0-9a-f]{64}",
+        wire_form: "ak:service_registration_receipt:<44-char-base64url-no-pad>",
+        payload_pattern: "[A-Za-z0-9_-]{44}",
     },
     SpecialFormIdKindDescriptor {
         kind: "signer_evidence",
-        wire_form: "ak:signer_evidence:sha256:<64-lowercase-hex>",
-        payload_pattern: "sha256:[0-9a-f]{64}",
+        wire_form: "ak:signer_evidence:<44-char-base64url-no-pad>",
+        payload_pattern: "[A-Za-z0-9_-]{44}",
     },
     SpecialFormIdKindDescriptor {
         kind: "stream_commit",
@@ -3221,7 +3216,7 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/authority-set-policy.schema.json",
     },
     SchemaDescriptor {
-        schema_id: SchemaId::BLOB_V1,
+        schema_id: SchemaId::BLOB_ENCRYPTION_V1,
         file: "schemas/blob.schema.json",
     },
     SchemaDescriptor {
@@ -3589,6 +3584,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
         file: "schemas/event-payload.schema.json",
     },
     SchemaDescriptor {
+        schema_id: SchemaId::PORTABLE_EXPORT_ARCHIVE_V1,
+        file: "schemas/portable-export-archive.schema.json",
+    },
+    SchemaDescriptor {
         schema_id: SchemaId::PRESENCE_PREFERENCE_V1,
         file: "schemas/presence-preference.schema.json",
     },
@@ -3915,6 +3914,10 @@ pub const REGISTERED_SCHEMA_IDS: &[SchemaDescriptor] = &[
     SchemaDescriptor {
         schema_id: SchemaId::STRING_PROFILES_V1,
         file: "schemas/string-profiles.schema.json",
+    },
+    SchemaDescriptor {
+        schema_id: SchemaId::SYNTHESIS_COLLAB_SIGNAL_PLAINTEXT_V1,
+        file: "schemas/synthesis-collab-signal-plaintext.schema.json",
     },
     SchemaDescriptor {
         schema_id: SchemaId::TIME_V1,

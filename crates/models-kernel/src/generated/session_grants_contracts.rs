@@ -2,6 +2,7 @@
 // Generator: tools/generate-closed-models.py
 // Input: schemas/common-ids.schema.json
 // Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -55,7 +56,7 @@ pub struct AgentSessionGrantProof {
     pub verification_method: DidUrl,
     pub holder_jkt: String,
     pub issuer_id: DidCoreId,
-    pub operation_id: String,
+    pub operation: String,
     pub http_method: String,
     pub canonical_target_uri: String,
     pub signature: String,

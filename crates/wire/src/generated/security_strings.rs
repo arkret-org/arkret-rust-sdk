@@ -9,7 +9,7 @@
 // Input: registry/mls-extension-registry.json
 // Input: registry/aead-profile-registry.json
 // Entries: proof_contexts=30, exporter_labels=10, digest_suites=3, signature_algorithms=1,
-// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=72, aead_profiles=2
+// hpke_suites=4, mls_ciphersuites=4, mls_extensions=2, domain_separations=81, aead_profiles=2
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
@@ -241,7 +241,9 @@ impl ProofContextId {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(usize)]
 pub enum DomainSeparationId {
+    AccountSubjectV1,
     AccountRegistrationControlProofV1,
+    AccountabilityGrantPayloadV1,
     AccountabilityScopeSetV1,
     AgentBirthAnchorBindingV1,
     AgentAuthorityStateEvidenceV1,
@@ -261,13 +263,17 @@ pub enum DomainSeparationId {
     ContactContactLineageV1,
     ContactIntroductionApproverV1,
     ContactIntroductionCandidateV1,
+    ContactIntroductionEvidenceV1,
     ContactNormalResponseAcceptanceReceiptV1,
     ContactRejectAcceptanceReceiptV1,
     ContactRequestAcceptanceReceiptV1,
     ContactRoundV1,
     ControllerAccountGateV1,
     DeviceAuthorizeAcceptedDevicePossessionProofV1,
+    DevicePairingChallengeV1,
     DeviceRevokeApprovalV1,
+    DirectConversationFoundingUnitV1,
+    DirectConversationPairKeyV1,
     EndpointAuthAccountGenerationCertV1,
     EndpointAuthCapabilityCandidatePopV1,
     EndpointAuthEndpointCapabilityCertV1,
@@ -276,6 +282,7 @@ pub enum DomainSeparationId {
     EndpointAuthRecoveryPolicyCertV1,
     EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1,
     EndpointLivenessAttestationV1,
+    ErasureReceiptPayloadV1,
     HttpMessageSignatureV1,
     IdentityInlineRecoveryProofV1,
     IdentityRecoveryDevicePossessionV1,
@@ -300,7 +307,9 @@ pub enum DomainSeparationId {
     MlsLeafAllocationV1,
     MlsRosterAuthorityManifestV1,
     MlsWelcomeDeliverySignatureV1,
+    NotificationProjectionIdentityV1,
     PeerContactControlReceiptV1,
+    PeerContactControlResultV1,
     PeerContactMirrorReceiptV1,
     ProjectHeadFreshnessSignatureV1,
     RealmOrganizationStatementV1,
@@ -317,7 +326,9 @@ pub enum DomainSeparationId {
 
 impl DomainSeparationId {
     pub const ALL: &'static [Self] = &[
+        Self::AccountSubjectV1,
         Self::AccountRegistrationControlProofV1,
+        Self::AccountabilityGrantPayloadV1,
         Self::AccountabilityScopeSetV1,
         Self::AgentBirthAnchorBindingV1,
         Self::AgentAuthorityStateEvidenceV1,
@@ -337,13 +348,17 @@ impl DomainSeparationId {
         Self::ContactContactLineageV1,
         Self::ContactIntroductionApproverV1,
         Self::ContactIntroductionCandidateV1,
+        Self::ContactIntroductionEvidenceV1,
         Self::ContactNormalResponseAcceptanceReceiptV1,
         Self::ContactRejectAcceptanceReceiptV1,
         Self::ContactRequestAcceptanceReceiptV1,
         Self::ContactRoundV1,
         Self::ControllerAccountGateV1,
         Self::DeviceAuthorizeAcceptedDevicePossessionProofV1,
+        Self::DevicePairingChallengeV1,
         Self::DeviceRevokeApprovalV1,
+        Self::DirectConversationFoundingUnitV1,
+        Self::DirectConversationPairKeyV1,
         Self::EndpointAuthAccountGenerationCertV1,
         Self::EndpointAuthCapabilityCandidatePopV1,
         Self::EndpointAuthEndpointCapabilityCertV1,
@@ -352,6 +367,7 @@ impl DomainSeparationId {
         Self::EndpointAuthRecoveryPolicyCertV1,
         Self::EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1,
         Self::EndpointLivenessAttestationV1,
+        Self::ErasureReceiptPayloadV1,
         Self::HttpMessageSignatureV1,
         Self::IdentityInlineRecoveryProofV1,
         Self::IdentityRecoveryDevicePossessionV1,
@@ -376,7 +392,9 @@ impl DomainSeparationId {
         Self::MlsLeafAllocationV1,
         Self::MlsRosterAuthorityManifestV1,
         Self::MlsWelcomeDeliverySignatureV1,
+        Self::NotificationProjectionIdentityV1,
         Self::PeerContactControlReceiptV1,
+        Self::PeerContactControlResultV1,
         Self::PeerContactMirrorReceiptV1,
         Self::ProjectHeadFreshnessSignatureV1,
         Self::RealmOrganizationStatementV1,
@@ -391,8 +409,10 @@ impl DomainSeparationId {
         Self::StreamCommitSignatureV1,
     ];
 
+    pub const ACCOUNT_SUBJECT_V1: &'static str = "ak.account.subject.v1";
     pub const ACCOUNT_REGISTRATION_CONTROL_PROOF_V1: &'static str =
         "ak.account_registration_control_proof.v1";
+    pub const ACCOUNTABILITY_GRANT_PAYLOAD_V1: &'static str = "ak.accountability_grant.payload.v1";
     pub const ACCOUNTABILITY_SCOPE_SET_V1: &'static str = "ak.accountability_scope_set.v1";
     pub const AGENT_BIRTH_ANCHOR_BINDING_V1: &'static str = "ak.agent.birth_anchor_binding.v1";
     pub const AGENT_AUTHORITY_STATE_EVIDENCE_V1: &'static str =
@@ -420,6 +440,8 @@ impl DomainSeparationId {
         "ak.contact.introduction.approver.v1";
     pub const CONTACT_INTRODUCTION_CANDIDATE_V1: &'static str =
         "ak.contact.introduction.candidate.v1";
+    pub const CONTACT_INTRODUCTION_EVIDENCE_V1: &'static str =
+        "ak.contact.introduction_evidence.v1";
     pub const CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1: &'static str =
         "ak.contact.normal_response_acceptance_receipt.v1";
     pub const CONTACT_REJECT_ACCEPTANCE_RECEIPT_V1: &'static str =
@@ -430,7 +452,11 @@ impl DomainSeparationId {
     pub const CONTROLLER_ACCOUNT_GATE_V1: &'static str = "ak.controller_account_gate.v1";
     pub const DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1: &'static str =
         "ak.device_authorize_accepted_device_possession_proof.v1";
+    pub const DEVICE_PAIRING_CHALLENGE_V1: &'static str = "ak.device_pairing.challenge.v1";
     pub const DEVICE_REVOKE_APPROVAL_V1: &'static str = "ak.device_revoke_approval.v1";
+    pub const DIRECT_CONVERSATION_FOUNDING_UNIT_V1: &'static str =
+        "ak.direct_conversation.founding_unit.v1";
+    pub const DIRECT_CONVERSATION_PAIR_KEY_V1: &'static str = "ak.direct_conversation.pair_key.v1";
     pub const ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1: &'static str =
         "ak.endpoint_auth.account_generation_cert.v1";
     pub const ENDPOINT_AUTH_CAPABILITY_CANDIDATE_POP_V1: &'static str =
@@ -447,6 +473,7 @@ impl DomainSeparationId {
         "ak.endpoint_auth.recovery_policy_republication_device_approval.v1";
     pub const ENDPOINT_LIVENESS_ATTESTATION_V1: &'static str =
         "ak.endpoint_liveness_attestation.v1";
+    pub const ERASURE_RECEIPT_PAYLOAD_V1: &'static str = "ak.erasure_receipt.payload.v1";
     pub const HTTP_MESSAGE_SIGNATURE_V1: &'static str = "ak.http_message_signature.v1";
     pub const IDENTITY_INLINE_RECOVERY_PROOF_V1: &'static str =
         "ak.identity.inline_recovery_proof.v1";
@@ -484,7 +511,10 @@ impl DomainSeparationId {
         "ak.mls_roster_authority_manifest.v1";
     pub const MLS_WELCOME_DELIVERY_SIGNATURE_V1: &'static str =
         "ak.mls_welcome_delivery_signature.v1";
+    pub const NOTIFICATION_PROJECTION_IDENTITY_V1: &'static str =
+        "ak.notification_projection.identity.v1";
     pub const PEER_CONTACT_CONTROL_RECEIPT_V1: &'static str = "ak.peer_contact.control_receipt.v1";
+    pub const PEER_CONTACT_CONTROL_RESULT_V1: &'static str = "ak.peer_contact.control_result.v1";
     pub const PEER_CONTACT_MIRROR_RECEIPT_V1: &'static str = "ak.peer_contact.mirror_receipt.v1";
     pub const PROJECT_HEAD_FRESHNESS_SIGNATURE_V1: &'static str =
         "ak.project_head_freshness_signature.v1";
@@ -508,7 +538,9 @@ impl DomainSeparationId {
 
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::AccountSubjectV1 => Self::ACCOUNT_SUBJECT_V1,
             Self::AccountRegistrationControlProofV1 => Self::ACCOUNT_REGISTRATION_CONTROL_PROOF_V1,
+            Self::AccountabilityGrantPayloadV1 => Self::ACCOUNTABILITY_GRANT_PAYLOAD_V1,
             Self::AccountabilityScopeSetV1 => Self::ACCOUNTABILITY_SCOPE_SET_V1,
             Self::AgentBirthAnchorBindingV1 => Self::AGENT_BIRTH_ANCHOR_BINDING_V1,
             Self::AgentAuthorityStateEvidenceV1 => Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1,
@@ -534,6 +566,7 @@ impl DomainSeparationId {
             Self::ContactContactLineageV1 => Self::CONTACT_CONTACT_LINEAGE_V1,
             Self::ContactIntroductionApproverV1 => Self::CONTACT_INTRODUCTION_APPROVER_V1,
             Self::ContactIntroductionCandidateV1 => Self::CONTACT_INTRODUCTION_CANDIDATE_V1,
+            Self::ContactIntroductionEvidenceV1 => Self::CONTACT_INTRODUCTION_EVIDENCE_V1,
             Self::ContactNormalResponseAcceptanceReceiptV1 => {
                 Self::CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1
             }
@@ -544,7 +577,10 @@ impl DomainSeparationId {
             Self::DeviceAuthorizeAcceptedDevicePossessionProofV1 => {
                 Self::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1
             }
+            Self::DevicePairingChallengeV1 => Self::DEVICE_PAIRING_CHALLENGE_V1,
             Self::DeviceRevokeApprovalV1 => Self::DEVICE_REVOKE_APPROVAL_V1,
+            Self::DirectConversationFoundingUnitV1 => Self::DIRECT_CONVERSATION_FOUNDING_UNIT_V1,
+            Self::DirectConversationPairKeyV1 => Self::DIRECT_CONVERSATION_PAIR_KEY_V1,
             Self::EndpointAuthAccountGenerationCertV1 => {
                 Self::ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1
             }
@@ -563,6 +599,7 @@ impl DomainSeparationId {
                 Self::ENDPOINT_AUTH_RECOVERY_POLICY_REPUBLICATION_DEVICE_APPROVAL_V1
             }
             Self::EndpointLivenessAttestationV1 => Self::ENDPOINT_LIVENESS_ATTESTATION_V1,
+            Self::ErasureReceiptPayloadV1 => Self::ERASURE_RECEIPT_PAYLOAD_V1,
             Self::HttpMessageSignatureV1 => Self::HTTP_MESSAGE_SIGNATURE_V1,
             Self::IdentityInlineRecoveryProofV1 => Self::IDENTITY_INLINE_RECOVERY_PROOF_V1,
             Self::IdentityRecoveryDevicePossessionV1 => {
@@ -593,7 +630,9 @@ impl DomainSeparationId {
             Self::MlsLeafAllocationV1 => Self::MLS_LEAF_ALLOCATION_V1,
             Self::MlsRosterAuthorityManifestV1 => Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1,
             Self::MlsWelcomeDeliverySignatureV1 => Self::MLS_WELCOME_DELIVERY_SIGNATURE_V1,
+            Self::NotificationProjectionIdentityV1 => Self::NOTIFICATION_PROJECTION_IDENTITY_V1,
             Self::PeerContactControlReceiptV1 => Self::PEER_CONTACT_CONTROL_RECEIPT_V1,
+            Self::PeerContactControlResultV1 => Self::PEER_CONTACT_CONTROL_RESULT_V1,
             Self::PeerContactMirrorReceiptV1 => Self::PEER_CONTACT_MIRROR_RECEIPT_V1,
             Self::ProjectHeadFreshnessSignatureV1 => Self::PROJECT_HEAD_FRESHNESS_SIGNATURE_V1,
             Self::RealmOrganizationStatementV1 => Self::REALM_ORGANIZATION_STATEMENT_V1,
@@ -621,9 +660,11 @@ impl DomainSeparationId {
 
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
+            Self::ACCOUNT_SUBJECT_V1 => Some(Self::AccountSubjectV1),
             Self::ACCOUNT_REGISTRATION_CONTROL_PROOF_V1 => {
                 Some(Self::AccountRegistrationControlProofV1)
             }
+            Self::ACCOUNTABILITY_GRANT_PAYLOAD_V1 => Some(Self::AccountabilityGrantPayloadV1),
             Self::ACCOUNTABILITY_SCOPE_SET_V1 => Some(Self::AccountabilityScopeSetV1),
             Self::AGENT_BIRTH_ANCHOR_BINDING_V1 => Some(Self::AgentBirthAnchorBindingV1),
             Self::AGENT_AUTHORITY_STATE_EVIDENCE_V1 => Some(Self::AgentAuthorityStateEvidenceV1),
@@ -651,6 +692,7 @@ impl DomainSeparationId {
             Self::CONTACT_CONTACT_LINEAGE_V1 => Some(Self::ContactContactLineageV1),
             Self::CONTACT_INTRODUCTION_APPROVER_V1 => Some(Self::ContactIntroductionApproverV1),
             Self::CONTACT_INTRODUCTION_CANDIDATE_V1 => Some(Self::ContactIntroductionCandidateV1),
+            Self::CONTACT_INTRODUCTION_EVIDENCE_V1 => Some(Self::ContactIntroductionEvidenceV1),
             Self::CONTACT_NORMAL_RESPONSE_ACCEPTANCE_RECEIPT_V1 => {
                 Some(Self::ContactNormalResponseAcceptanceReceiptV1)
             }
@@ -665,7 +707,12 @@ impl DomainSeparationId {
             Self::DEVICE_AUTHORIZE_ACCEPTED_DEVICE_POSSESSION_PROOF_V1 => {
                 Some(Self::DeviceAuthorizeAcceptedDevicePossessionProofV1)
             }
+            Self::DEVICE_PAIRING_CHALLENGE_V1 => Some(Self::DevicePairingChallengeV1),
             Self::DEVICE_REVOKE_APPROVAL_V1 => Some(Self::DeviceRevokeApprovalV1),
+            Self::DIRECT_CONVERSATION_FOUNDING_UNIT_V1 => {
+                Some(Self::DirectConversationFoundingUnitV1)
+            }
+            Self::DIRECT_CONVERSATION_PAIR_KEY_V1 => Some(Self::DirectConversationPairKeyV1),
             Self::ENDPOINT_AUTH_ACCOUNT_GENERATION_CERT_V1 => {
                 Some(Self::EndpointAuthAccountGenerationCertV1)
             }
@@ -688,6 +735,7 @@ impl DomainSeparationId {
                 Some(Self::EndpointAuthRecoveryPolicyRepublicationDeviceApprovalV1)
             }
             Self::ENDPOINT_LIVENESS_ATTESTATION_V1 => Some(Self::EndpointLivenessAttestationV1),
+            Self::ERASURE_RECEIPT_PAYLOAD_V1 => Some(Self::ErasureReceiptPayloadV1),
             Self::HTTP_MESSAGE_SIGNATURE_V1 => Some(Self::HttpMessageSignatureV1),
             Self::IDENTITY_INLINE_RECOVERY_PROOF_V1 => Some(Self::IdentityInlineRecoveryProofV1),
             Self::IDENTITY_RECOVERY_DEVICE_POSSESSION_V1 => {
@@ -726,7 +774,11 @@ impl DomainSeparationId {
             Self::MLS_LEAF_ALLOCATION_V1 => Some(Self::MlsLeafAllocationV1),
             Self::MLS_ROSTER_AUTHORITY_MANIFEST_V1 => Some(Self::MlsRosterAuthorityManifestV1),
             Self::MLS_WELCOME_DELIVERY_SIGNATURE_V1 => Some(Self::MlsWelcomeDeliverySignatureV1),
+            Self::NOTIFICATION_PROJECTION_IDENTITY_V1 => {
+                Some(Self::NotificationProjectionIdentityV1)
+            }
             Self::PEER_CONTACT_CONTROL_RECEIPT_V1 => Some(Self::PeerContactControlReceiptV1),
+            Self::PEER_CONTACT_CONTROL_RESULT_V1 => Some(Self::PeerContactControlResultV1),
             Self::PEER_CONTACT_MIRROR_RECEIPT_V1 => Some(Self::PeerContactMirrorReceiptV1),
             Self::PROJECT_HEAD_FRESHNESS_SIGNATURE_V1 => {
                 Some(Self::ProjectHeadFreshnessSignatureV1)
@@ -928,69 +980,69 @@ pub const HPKE_SURFACES: &[HpkeSurfaceDescriptor] = &[
 #[repr(usize)]
 pub enum ExporterLabelId {
     BlobContentKeyV1,
-    ContentV1,
-    EpochContentRootV1,
+    ContentEpochRootV1,
+    ContentKeyV1,
+    ReactionRoutingKeyV1,
     ReactionRoutingRootV1,
-    ReactionRoutingV1,
     RtcFrameKeyV1,
     RtcRecordingKeyV1,
     RtcTranscriptKeyV1,
+    SignalKeyV1,
     SignalRootV1,
-    SignalV1,
 }
 
 impl ExporterLabelId {
     pub const ALL: &'static [Self] = &[
         Self::BlobContentKeyV1,
-        Self::ContentV1,
-        Self::EpochContentRootV1,
+        Self::ContentEpochRootV1,
+        Self::ContentKeyV1,
+        Self::ReactionRoutingKeyV1,
         Self::ReactionRoutingRootV1,
-        Self::ReactionRoutingV1,
         Self::RtcFrameKeyV1,
         Self::RtcRecordingKeyV1,
         Self::RtcTranscriptKeyV1,
+        Self::SignalKeyV1,
         Self::SignalRootV1,
-        Self::SignalV1,
     ];
 
-    pub const BLOB_CONTENT_KEY_V1: &'static str = "ak.blob-content-key-v1";
-    pub const CONTENT_V1: &'static str = "ak.content-v1";
-    pub const EPOCH_CONTENT_ROOT_V1: &'static str = "ak.epoch-content-root-v1";
-    pub const REACTION_ROUTING_ROOT_V1: &'static str = "ak.reaction-routing-root-v1";
-    pub const REACTION_ROUTING_V1: &'static str = "ak.reaction-routing-v1";
-    pub const RTC_FRAME_KEY_V1: &'static str = "ak.rtc-frame-key-v1";
-    pub const RTC_RECORDING_KEY_V1: &'static str = "ak.rtc-recording-key-v1";
-    pub const RTC_TRANSCRIPT_KEY_V1: &'static str = "ak.rtc-transcript-key-v1";
-    pub const SIGNAL_ROOT_V1: &'static str = "ak.signal-root-v1";
-    pub const SIGNAL_V1: &'static str = "ak.signal-v1";
+    pub const BLOB_CONTENT_KEY_V1: &'static str = "ak.blob.content_key.v1";
+    pub const CONTENT_EPOCH_ROOT_V1: &'static str = "ak.content.epoch_root.v1";
+    pub const CONTENT_KEY_V1: &'static str = "ak.content.key.v1";
+    pub const REACTION_ROUTING_KEY_V1: &'static str = "ak.reaction_routing.key.v1";
+    pub const REACTION_ROUTING_ROOT_V1: &'static str = "ak.reaction_routing.root.v1";
+    pub const RTC_FRAME_KEY_V1: &'static str = "ak.rtc.frame_key.v1";
+    pub const RTC_RECORDING_KEY_V1: &'static str = "ak.rtc.recording_key.v1";
+    pub const RTC_TRANSCRIPT_KEY_V1: &'static str = "ak.rtc.transcript_key.v1";
+    pub const SIGNAL_KEY_V1: &'static str = "ak.signal.key.v1";
+    pub const SIGNAL_ROOT_V1: &'static str = "ak.signal.root.v1";
 
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::BlobContentKeyV1 => Self::BLOB_CONTENT_KEY_V1,
-            Self::ContentV1 => Self::CONTENT_V1,
-            Self::EpochContentRootV1 => Self::EPOCH_CONTENT_ROOT_V1,
+            Self::ContentEpochRootV1 => Self::CONTENT_EPOCH_ROOT_V1,
+            Self::ContentKeyV1 => Self::CONTENT_KEY_V1,
+            Self::ReactionRoutingKeyV1 => Self::REACTION_ROUTING_KEY_V1,
             Self::ReactionRoutingRootV1 => Self::REACTION_ROUTING_ROOT_V1,
-            Self::ReactionRoutingV1 => Self::REACTION_ROUTING_V1,
             Self::RtcFrameKeyV1 => Self::RTC_FRAME_KEY_V1,
             Self::RtcRecordingKeyV1 => Self::RTC_RECORDING_KEY_V1,
             Self::RtcTranscriptKeyV1 => Self::RTC_TRANSCRIPT_KEY_V1,
+            Self::SignalKeyV1 => Self::SIGNAL_KEY_V1,
             Self::SignalRootV1 => Self::SIGNAL_ROOT_V1,
-            Self::SignalV1 => Self::SIGNAL_V1,
         }
     }
 
     pub fn from_wire(value: &str) -> Option<Self> {
         match value {
             Self::BLOB_CONTENT_KEY_V1 => Some(Self::BlobContentKeyV1),
-            Self::CONTENT_V1 => Some(Self::ContentV1),
-            Self::EPOCH_CONTENT_ROOT_V1 => Some(Self::EpochContentRootV1),
+            Self::CONTENT_EPOCH_ROOT_V1 => Some(Self::ContentEpochRootV1),
+            Self::CONTENT_KEY_V1 => Some(Self::ContentKeyV1),
+            Self::REACTION_ROUTING_KEY_V1 => Some(Self::ReactionRoutingKeyV1),
             Self::REACTION_ROUTING_ROOT_V1 => Some(Self::ReactionRoutingRootV1),
-            Self::REACTION_ROUTING_V1 => Some(Self::ReactionRoutingV1),
             Self::RTC_FRAME_KEY_V1 => Some(Self::RtcFrameKeyV1),
             Self::RTC_RECORDING_KEY_V1 => Some(Self::RtcRecordingKeyV1),
             Self::RTC_TRANSCRIPT_KEY_V1 => Some(Self::RtcTranscriptKeyV1),
+            Self::SIGNAL_KEY_V1 => Some(Self::SignalKeyV1),
             Self::SIGNAL_ROOT_V1 => Some(Self::SignalRootV1),
-            Self::SIGNAL_V1 => Some(Self::SignalV1),
             _ => None,
         }
     }
@@ -1227,7 +1279,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         consumer_operation: None,
         binding_fields: &[
             "payload_digest",
-            "gate_id",
+            "gate_key",
             "realm_id",
             "applicant_actor_id",
             "policy_digest",
@@ -1280,7 +1332,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
             "source_format",
             "target_format",
             "original_envelope_digest",
-            "mapped_operation_id",
+            "mapped_operation",
             "mapped_event_id",
         ],
         schema_ref: "schemas/mimi-interop.schema.json#/$defs/content_mapping_receipt",
@@ -1310,7 +1362,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         binding_fields: &[
             "payload_digest",
             "issuer",
-            "operation_id",
+            "operation",
             "holder_account_id",
             "purpose",
             "verification_method",
@@ -1328,7 +1380,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         binding_fields: &[
             "payload_digest",
             "issuer",
-            "operation_id",
+            "operation",
             "consent_id",
             "decision",
             "verification_method",
@@ -1412,7 +1464,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
         consumer_operation: None,
         binding_fields: &[
             "payload_digest",
-            "registration_id",
+            "push_registration_handle",
             "push_target_id",
             "state",
             "request_digest",
@@ -1529,7 +1581,7 @@ pub const PROOF_CONTEXTS: &[ProofContextDescriptor] = &[
 pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
     ExporterLabelDescriptor {
         id: ExporterLabelId::BlobContentKeyV1,
-        label: "ak.blob-content-key-v1",
+        label: "ak.blob.content_key.v1",
         primitive: Some("ExpandWithLabel"),
         context_fields: &[
             "effective_scope",
@@ -1543,30 +1595,14 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         output_bytes: "32",
         empty_context_forbidden: true,
         forbid_reuse_with: &[
-            "ak.reaction-routing-root-v1",
-            "ak.signal-root-v1",
-            "ak.rtc-frame-key-v1",
+            "ak.reaction_routing.root.v1",
+            "ak.signal.root.v1",
+            "ak.rtc.frame_key.v1",
         ],
     },
     ExporterLabelDescriptor {
-        id: ExporterLabelId::ContentV1,
-        label: "ak.content-v1",
-        primitive: Some("ExpandWithLabel"),
-        context_fields: &[
-            "root_ref",
-            "purpose",
-            "encryption_profile",
-            "encryption_algorithm",
-            "producer",
-            "content_key_salt",
-        ],
-        output_bytes: "AEAD.Nk",
-        empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.signal-root-v1", "ak.reaction-routing-root-v1"],
-    },
-    ExporterLabelDescriptor {
-        id: ExporterLabelId::EpochContentRootV1,
-        label: "ak.epoch-content-root-v1",
+        id: ExporterLabelId::ContentEpochRootV1,
+        label: "ak.content.epoch_root.v1",
         primitive: Some("MLS-Exporter"),
         context_fields: &[
             "effective_scope",
@@ -1579,20 +1615,27 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         ],
         output_bytes: "32",
         empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.signal-root-v1", "ak.reaction-routing-root-v1"],
+        forbid_reuse_with: &["ak.signal.root.v1", "ak.reaction_routing.root.v1"],
     },
     ExporterLabelDescriptor {
-        id: ExporterLabelId::ReactionRoutingRootV1,
-        label: "ak.reaction-routing-root-v1",
-        primitive: Some("MLS-Exporter"),
-        context_fields: &["effective_scope"],
-        output_bytes: "KDF.Nh",
+        id: ExporterLabelId::ContentKeyV1,
+        label: "ak.content.key.v1",
+        primitive: Some("ExpandWithLabel"),
+        context_fields: &[
+            "root_ref",
+            "purpose",
+            "encryption_profile",
+            "encryption_algorithm",
+            "producer",
+            "content_key_salt",
+        ],
+        output_bytes: "AEAD.Nk",
         empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.signal-root-v1"],
+        forbid_reuse_with: &["ak.signal.root.v1", "ak.reaction_routing.root.v1"],
     },
     ExporterLabelDescriptor {
-        id: ExporterLabelId::ReactionRoutingV1,
-        label: "ak.reaction-routing-v1",
+        id: ExporterLabelId::ReactionRoutingKeyV1,
+        label: "ak.reaction_routing.key.v1",
         primitive: Some("ExpandWithLabel"),
         context_fields: &[
             "effective_scope",
@@ -1602,11 +1645,20 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         ],
         output_bytes: "32",
         empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.signal-v1"],
+        forbid_reuse_with: &["ak.signal.key.v1"],
+    },
+    ExporterLabelDescriptor {
+        id: ExporterLabelId::ReactionRoutingRootV1,
+        label: "ak.reaction_routing.root.v1",
+        primitive: Some("MLS-Exporter"),
+        context_fields: &["effective_scope"],
+        output_bytes: "KDF.Nh",
+        empty_context_forbidden: true,
+        forbid_reuse_with: &["ak.signal.root.v1"],
     },
     ExporterLabelDescriptor {
         id: ExporterLabelId::RtcFrameKeyV1,
-        label: "ak.rtc-frame-key-v1",
+        label: "ak.rtc.frame_key.v1",
         primitive: Some("MLS-Exporter"),
         context_fields: &[
             "frame_key_kind",
@@ -1617,11 +1669,11 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         ],
         output_bytes: "32",
         empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.rtc-recording-key-v1", "ak.rtc-transcript-key-v1"],
+        forbid_reuse_with: &["ak.rtc.recording_key.v1", "ak.rtc.transcript_key.v1"],
     },
     ExporterLabelDescriptor {
         id: ExporterLabelId::RtcRecordingKeyV1,
-        label: "ak.rtc-recording-key-v1",
+        label: "ak.rtc.recording_key.v1",
         primitive: Some("MLS-Exporter"),
         context_fields: &[
             "scope_ref",
@@ -1631,11 +1683,11 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         ],
         output_bytes: "32",
         empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.rtc-frame-key-v1", "ak.rtc-transcript-key-v1"],
+        forbid_reuse_with: &["ak.rtc.frame_key.v1", "ak.rtc.transcript_key.v1"],
     },
     ExporterLabelDescriptor {
         id: ExporterLabelId::RtcTranscriptKeyV1,
-        label: "ak.rtc-transcript-key-v1",
+        label: "ak.rtc.transcript_key.v1",
         primitive: Some("MLS-Exporter"),
         context_fields: &[
             "scope_ref",
@@ -1645,20 +1697,11 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         ],
         output_bytes: "32",
         empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.rtc-frame-key-v1", "ak.rtc-recording-key-v1"],
+        forbid_reuse_with: &["ak.rtc.frame_key.v1", "ak.rtc.recording_key.v1"],
     },
     ExporterLabelDescriptor {
-        id: ExporterLabelId::SignalRootV1,
-        label: "ak.signal-root-v1",
-        primitive: Some("MLS-Exporter"),
-        context_fields: &["effective_scope"],
-        output_bytes: "KDF.Nh",
-        empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.reaction-routing-root-v1"],
-    },
-    ExporterLabelDescriptor {
-        id: ExporterLabelId::SignalV1,
-        label: "ak.signal-v1",
+        id: ExporterLabelId::SignalKeyV1,
+        label: "ak.signal.key.v1",
         primitive: Some("ExpandWithLabel"),
         context_fields: &[
             "actor_id",
@@ -1668,7 +1711,16 @@ pub const EXPORTER_LABELS: &[ExporterLabelDescriptor] = &[
         ],
         output_bytes: "AEAD.Nk",
         empty_context_forbidden: true,
-        forbid_reuse_with: &["ak.reaction-routing-v1"],
+        forbid_reuse_with: &["ak.reaction_routing.key.v1"],
+    },
+    ExporterLabelDescriptor {
+        id: ExporterLabelId::SignalRootV1,
+        label: "ak.signal.root.v1",
+        primitive: Some("MLS-Exporter"),
+        context_fields: &["effective_scope"],
+        output_bytes: "KDF.Nh",
+        empty_context_forbidden: true,
+        forbid_reuse_with: &["ak.reaction_routing.root.v1"],
     },
 ];
 

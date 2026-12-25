@@ -48,12 +48,16 @@ fn newly_covered_producer_ids_reject_noncanonical_wire_values() {
             assert!(!accepts::<$ty>("01987de1-3914-7000-8000-000000000001"));
         };
     }
+    check!(
+        arkret_identifiers::DevicePairingRequestId,
+        "ak:device_pairing_request:"
+    );
 }
 
 #[test]
 fn newly_covered_special_forms_enforce_their_registered_shapes() {
     let valid_challenge =
-        arkret_identifiers::OrganizationRegistrationChallengeId::from_challenge_bytes([0xab; 32]);
+        arkret_identifiers::OrganizationRegistrationChallengeId::from_bytes([0xab; 32]);
     assert!(accepts::<
         arkret_identifiers::OrganizationRegistrationChallengeId,
     >(valid_challenge.as_str()));
@@ -67,16 +71,12 @@ fn newly_covered_special_forms_enforce_their_registered_shapes() {
         >(invalid));
     }
 
-    let sha256_token = arkret_identifiers::encode_digest_token(
-        "",
-        arkret_identifiers::DigestSuiteCode::Sha256,
-        [0xab; 32],
-    );
-    let blake3_token = arkret_identifiers::encode_digest_token(
-        "",
-        arkret_identifiers::DigestSuiteCode::Blake3,
-        [0xab; 32],
-    );
+    let mut sha256_bytes = [0xab; 33];
+    sha256_bytes[0] = arkret_identifiers::DigestSuiteCode::Sha256 as u8;
+    let sha256_token = arkret_identifiers::encode_digest_token("", sha256_bytes);
+    let mut blake3_bytes = [0xab; 33];
+    blake3_bytes[0] = arkret_identifiers::DigestSuiteCode::Blake3 as u8;
+    let blake3_token = arkret_identifiers::encode_digest_token("", blake3_bytes);
     macro_rules! check_sha256_tagged {
         ($ty:ty, $prefix:literal) => {
             assert!(accepts::<$ty>(&format!("{}{}", $prefix, sha256_token)));
@@ -270,11 +270,10 @@ fn endpoint_bundle_requires_a_suite_tagged_sha256_digest() {
     use arkret_wire::EndpointBundleRef;
     let valid = EndpointBundleRef::from_digest([0xab; 32]);
     assert!(accepts::<EndpointBundleRef>(valid.as_str()));
-    let blake3 = arkret_identifiers::encode_digest_token(
-        EndpointBundleRef::KIND_PREFIX,
-        arkret_identifiers::DigestSuiteCode::Blake3,
-        [0xab; 32],
-    );
+    let mut blake3_bytes = [0xab; 33];
+    blake3_bytes[0] = arkret_identifiers::DigestSuiteCode::Blake3 as u8;
+    let blake3 =
+        arkret_identifiers::encode_digest_token(EndpointBundleRef::KIND_PREFIX, blake3_bytes);
     for rejected in [
         blake3.as_str(),
         &format!(

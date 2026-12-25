@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/error-code-registry.json
-// Entries: reason_codes=403, reserved_not_emitted=5
+// Entries: reason_codes=404, reserved_not_emitted=5
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -595,7 +595,7 @@ pub enum ReasonCode {
     /// authorization checks.
     DiscussionTrackDisabled,
     /// A backend media SDK supplied an SFrame / frame encryption key from a source other than
-    /// the Arkret MLS exporter (label `ak.rtc-frame-key-v1`). Clients MUST reject and refuse to
+    /// the Arkret MLS exporter (label `ak.rtc.frame_key.v1`). Clients MUST reject and refuse to
     /// publish / subscribe media. Closes the attack where backend cloud key escrow could
     /// intercept ostensibly-E2EE media. See zh/crypto-media/media-service-binding.md §8.1.
     E2eeKeySourceUnauthorised,
@@ -617,6 +617,13 @@ pub enum ReasonCode {
     /// sender MUST reject the transfer before releasing content. See zh/sync/api-conventions.md
     /// §11.2 and zh/extensions/mimi-interop.md §11.
     EgressPolicyDenied,
+    /// Server-side content search (ak.self.realm.content.read.search.v1) was invoked against an
+    /// encrypted Realm, Direct Conversation, or Sidecar where the executing Station service
+    /// identity is not currently authorized for plaintext search in the Realm's committed
+    /// realm_settings.plaintext_visible_services. The service MUST perform zero plaintext
+    /// indexing and deterministically reject with HTTP 403 capability_denied and this
+    /// reason_code.
+    EncryptedScopeServerSearchForbidden,
     /// Reject without state advancement. Endpoint authorization failure:
     /// endpoint_authorization_invalid. See device-lifecycle section 8.2.
     EndpointAuthorizationInvalid,
@@ -1775,7 +1782,7 @@ pub enum ReasonCode {
     TrackDisabled,
     /// A backend attempted to deliver a transcription artifact outside the Arkret-side blob
     /// pipeline, or used a key not derived from the MLS-Exporter label
-    /// `ak.rtc-transcript-key-v1` (e.g. reused the SFrame / recording label or an empty
+    /// `ak.rtc.transcript_key.v1` (e.g. reused the SFrame / recording label or an empty
     /// Context). Clients MUST fail closed. See zh/crypto-media/call-state.md §5.1 and
     /// zh/crypto-media/media-service-binding.md §8.1.
     TranscriptionArtifactPipelineBypassed,
@@ -2086,6 +2093,8 @@ impl ReasonCode {
     pub const E2EE_KEY_SOURCE_UNAUTHORISED: &'static str = "e2ee_key_source_unauthorised";
     pub const EFFECTIVE_SCOPE_REDUCER_MANAGED: &'static str = "effective_scope_reducer_managed";
     pub const EGRESS_POLICY_DENIED: &'static str = "egress_policy_denied";
+    pub const ENCRYPTED_SCOPE_SERVER_SEARCH_FORBIDDEN: &'static str =
+        "encrypted_scope_server_search_forbidden";
     pub const ENDPOINT_AUTHORIZATION_INVALID: &'static str = "endpoint_authorization_invalid";
     pub const ENDPOINT_DELEGATION_PARENT_REVOKED: &'static str =
         "endpoint_delegation_parent_revoked";
@@ -2556,6 +2565,9 @@ impl ReasonCode {
             Self::E2eeKeySourceUnauthorised => Self::E2EE_KEY_SOURCE_UNAUTHORISED,
             Self::EffectiveScopeReducerManaged => Self::EFFECTIVE_SCOPE_REDUCER_MANAGED,
             Self::EgressPolicyDenied => Self::EGRESS_POLICY_DENIED,
+            Self::EncryptedScopeServerSearchForbidden => {
+                Self::ENCRYPTED_SCOPE_SERVER_SEARCH_FORBIDDEN
+            }
             Self::EndpointAuthorizationInvalid => Self::ENDPOINT_AUTHORIZATION_INVALID,
             Self::EndpointDelegationParentRevoked => Self::ENDPOINT_DELEGATION_PARENT_REVOKED,
             Self::EpochMismatch => Self::EPOCH_MISMATCH,
@@ -3033,6 +3045,9 @@ impl ReasonCode {
             Self::E2EE_KEY_SOURCE_UNAUTHORISED => Self::E2eeKeySourceUnauthorised,
             Self::EFFECTIVE_SCOPE_REDUCER_MANAGED => Self::EffectiveScopeReducerManaged,
             Self::EGRESS_POLICY_DENIED => Self::EgressPolicyDenied,
+            Self::ENCRYPTED_SCOPE_SERVER_SEARCH_FORBIDDEN => {
+                Self::EncryptedScopeServerSearchForbidden
+            }
             Self::ENDPOINT_AUTHORIZATION_INVALID => Self::EndpointAuthorizationInvalid,
             Self::ENDPOINT_DELEGATION_PARENT_REVOKED => Self::EndpointDelegationParentRevoked,
             Self::EPOCH_MISMATCH => Self::EpochMismatch,
@@ -3900,6 +3915,10 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     ReasonCodeDescriptor {
         code: ReasonCode::EGRESS_POLICY_DENIED,
         applies_to: &["authz", "federation_transaction", "service_call"],
+    },
+    ReasonCodeDescriptor {
+        code: ReasonCode::ENCRYPTED_SCOPE_SERVER_SEARCH_FORBIDDEN,
+        applies_to: &["service_call", "auth_decision"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::ENDPOINT_AUTHORIZATION_INVALID,
@@ -4929,7 +4948,7 @@ pub const REASON_CODE_DESCRIPTORS: &[ReasonCodeDescriptor] = &[
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNKNOWN_FIELD,
-        applies_to: &["event_envelope"],
+        applies_to: &["event_envelope", "schema_validation"],
     },
     ReasonCodeDescriptor {
         code: ReasonCode::UNKNOWN_FOCUS_TYPE,

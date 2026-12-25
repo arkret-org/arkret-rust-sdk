@@ -4054,6 +4054,14 @@
       "schema": "query.schema.json#/$defs/search_request_body"
     },
     {
+      "rust_type": "crates/models-collaboration/src/objects/queries.rs::SearchMatchView",
+      "schema": "query.schema.json#/$defs/search_match_view"
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/queries.rs::SearchResponseBody",
+      "schema": "query.schema.json#/$defs/search_response_body"
+    },
+    {
       "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintRecurrence",
       "schema": "grant-constraint.schema.json#/properties/recurrence"
     },

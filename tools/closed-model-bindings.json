@@ -173,6 +173,10 @@
     "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body/properties/attestor_signing_key/properties/public_key_base64url": "arkret_wire::Base64UrlString",
     "content-encryption.schema.json#/$defs/recovery_scope_cleanup_self_response_body": "crate::content_history::ContentRecoveryScopeCleanupSelfResponseBody",
     "string-profiles.schema.json#/$defs/bounded_non_typed_identifier": "String",
+    "string-profiles.schema.json#/$defs/base64url_32_bytes": "String",
+    "string-profiles.schema.json#/$defs/base64url_19_bytes": "String",
+    "string-profiles.schema.json#/$defs/base64url_16_bytes": "String",
+    "string-profiles.schema.json#/$defs/ed25519_signature": "String",
     "string-profiles.schema.json#/$defs/realm_action_name": "String",
     "string-profiles.schema.json#/$defs/membership_admission_handle": "String",
     "string-profiles.schema.json#/$defs/agent_confirmation_handle": "String",
@@ -21096,6 +21100,18 @@
       "schema": "query.schema.json#/$defs/search_request_body",
       "category": "domain_semantics",
       "reason": "Retains typed search interval, cursor validation and declared request bounds in the query domain."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/queries.rs::SearchMatchView",
+      "schema": "query.schema.json#/$defs/search_match_view",
+      "category": "domain_semantics",
+      "reason": "Validates Space/Strand/Message object_ref, chat_scope_ref, snippet profile and stream_position bounds."
+    },
+    {
+      "rust_type": "crates/models-collaboration/src/objects/queries.rs::SearchResponseBody",
+      "schema": "query.schema.json#/$defs/search_response_body",
+      "category": "domain_semantics",
+      "reason": "Enforces coupled has_more and next_cursor presence together with page size and match invariants."
     },
     {
       "rust_type": "crates/models-kernel/src/governance/grant_constraint.rs::GrantConstraintRecurrence",

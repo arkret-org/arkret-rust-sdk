@@ -70,7 +70,41 @@ impl SearchTimeRange {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+/// Object kinds accepted by `query.schema.json#/$defs/search_request_body/properties/object_kinds`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SearchObjectKind {
+    Space,
+    Strand,
+    Message,
+}
+
+/// Lifecycle states accepted by `query.schema.json#/$defs/search_request_body/properties/states`.
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SearchObjectState {
+    Active,
+    Archived,
+}
+
+fn has_unique_items<T: PartialEq>(items: &[T]) -> bool {
+    items
+        .iter()
+        .enumerate()
+        .all(|(index, item)| !items[..index].contains(item))
+}
+
+pub fn is_search_match_object_ref(value: &str) -> bool {
+    arkret_wire::SpaceId::new(value).is_ok()
+        || arkret_wire::StrandId::new(value).is_ok()
+        || arkret_wire::MessageId::new(value).is_ok()
+}
+
+/// Closed single-Realm read-only full-text search request body
+/// (`query.schema.json#/$defs/search_request_body`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SearchRequestBody {
     pub query: String,
@@ -79,19 +113,49 @@ pub struct SearchRequestBody {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub realm_ids: Option<Vec<arkret_wire::RealmId>>,
+    pub space_ids: Option<Vec<arkret_wire::SpaceId>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    pub object_kinds: Option<Vec<String>>,
+    pub strand_ids: Option<Vec<arkret_wire::StrandId>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub object_kinds: Option<Vec<SearchObjectKind>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub stages: Option<Vec<arkret_wire::ObjectStage>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub states: Option<Vec<SearchObjectState>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub assigned_actor_ids: Option<Vec<arkret_wire::ActorId>>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
     pub time_range: Option<SearchTimeRange>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub include_committed_events: Option<bool>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -108,14 +172,134 @@ pub struct SearchRequestBody {
 
 impl SearchRequestBody {
     pub fn validate(&self) -> Result<()> {
-        if self.query.is_empty() || self.limit.is_some_and(|limit| !(1..=1000).contains(&limit)) {
+        let query_len = self.query.chars().count();
+        if query_len == 0
+            || query_len > 512
+            || self.limit.is_some_and(|limit| !(1..=100).contains(&limit))
+        {
             return Err(WireError::Protocol("invalid search query or limit".into()));
+        }
+        if self
+            .space_ids
+            .as_deref()
+            .is_some_and(|items| !has_unique_items(items))
+            || self
+                .strand_ids
+                .as_deref()
+                .is_some_and(|items| !has_unique_items(items))
+            || self
+                .object_kinds
+                .as_deref()
+                .is_some_and(|items| !has_unique_items(items))
+            || self
+                .stages
+                .as_deref()
+                .is_some_and(|items| !has_unique_items(items))
+            || self
+                .states
+                .as_deref()
+                .is_some_and(|items| !has_unique_items(items))
+            || self
+                .assigned_actor_ids
+                .as_deref()
+                .is_some_and(|items| !has_unique_items(items))
+        {
+            return Err(WireError::Protocol(
+                "search filter lists require unique items".into(),
+            ));
         }
         if let Some(range) = &self.time_range {
             range.validate()?;
         }
         if let Some(cursor) = &self.cursor {
             arkret_wire::cursor::validate_stream_cursor(cursor, "search cursor")?;
+        }
+        Ok(())
+    }
+}
+
+/// One caller-authorized plaintext search match anchored to its committed Event and StreamCommit
+/// (`query.schema.json#/$defs/search_match_view`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SearchMatchView {
+    pub object_ref: String,
+    #[serde(
+        serialize_with = "arkret_wire::ScopeRef::serialize_chat",
+        deserialize_with = "arkret_wire::ScopeRef::deserialize_chat"
+    )]
+    pub scope_ref: arkret_wire::ScopeRef,
+    pub event_id: arkret_wire::EventId,
+    pub commit_id: arkret_wire::StreamCommitId,
+    pub stream_position: u64,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub snippet: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub committed_event: Option<Box<arkret_wire::CommittedEventView>>,
+    #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
+    pub created_at: arkret_canonical::Timestamp,
+}
+
+impl SearchMatchView {
+    pub fn validate(&self) -> Result<()> {
+        if !is_search_match_object_ref(&self.object_ref) {
+            return Err(WireError::Protocol(
+                "search match object_ref must be a Space, Strand, or Message ID".into(),
+            ));
+        }
+        self.scope_ref.validate_chat()?;
+        if self.stream_position > 9_007_199_254_740_991 {
+            return Err(WireError::Protocol(
+                "search match stream_position exceeds safe integer range".into(),
+            ));
+        }
+        if let Some(snippet) = &self.snippet {
+            arkret_wire::validate_short_text(snippet, 512)?;
+        }
+        Ok(())
+    }
+}
+
+/// Paginated read-only search response for `POST /_arkret/self/realms/{realm_id}/search`
+/// (`query.schema.json#/$defs/search_response_body`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SearchResponseBody {
+    pub matches: Vec<SearchMatchView>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+    )]
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+}
+
+impl SearchResponseBody {
+    pub fn validate(&self) -> Result<()> {
+        if self.matches.len() > 100 {
+            return Err(WireError::Protocol(
+                "search response matches exceeds maximum page size 100".into(),
+            ));
+        }
+        if self.has_more != self.next_cursor.is_some() {
+            return Err(WireError::Protocol(
+                "search response next_cursor presence must match has_more".into(),
+            ));
+        }
+        if let Some(cursor) = &self.next_cursor {
+            arkret_wire::cursor::validate_stream_cursor(cursor, "search next_cursor")?;
+        }
+        for entry in &self.matches {
+            entry.validate()?;
         }
         Ok(())
     }

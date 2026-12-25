@@ -214,7 +214,7 @@ pub struct CallMediaTokenExchangeRequestBody {
     pub call_id: CallId,
     pub actor_id: ActorId,
     pub endpoint: EndpointId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_focus_handleentifier")]
+    #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
     pub focus_handle: String,
     #[serde(
         default,
@@ -304,7 +304,7 @@ pub struct ArkretNativeMediaPermissions {
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
 pub struct ArkretNativeMediaTokenPayload {
     pub call_id: CallId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_focus_handleentifier")]
+    #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
     pub focus_handle: String,
     pub participant_id: String,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
@@ -339,7 +339,7 @@ pub enum MediaBackendToken {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CallMediaTokenExchangeOutcomeWire {
-    #[serde(deserialize_with = "arkret_wire::deserialize_focus_handleentifier")]
+    #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
     focus_handle: String,
     connect_url: String,
     backend_token: MediaBackendToken,
@@ -363,7 +363,7 @@ pub struct CallMediaTokenExchangeResponseBody {
     pub call_id: CallId,
     pub actor_id: ActorId,
     pub endpoint: EndpointId,
-    #[serde(deserialize_with = "arkret_wire::deserialize_focus_handleentifier")]
+    #[serde(deserialize_with = "arkret_wire::deserialize_focus_identifier")]
     pub focus_handle: String,
     pub connect_url: String,
     pub backend_token: MediaBackendToken,

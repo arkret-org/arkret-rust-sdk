@@ -375,10 +375,10 @@ fn policy_current_selectors_round_trip_exact_closed_branches() {
         (
             CurrentSelector::PolicyAction {
                 subject: PolicyActionSelector::RealmAction {
-                    action_id: RealmPolicyActionId::new("local_approval").unwrap(),
+                    policy_action_name: RealmPolicyActionId::new("local_approval").unwrap(),
                 },
             },
-            json!({"kind":"policy_action","target_kind":"realm_action","action_id":"local_approval"}),
+            json!({"kind":"policy_action","target_kind":"realm_action","policy_action_name":"local_approval"}),
         ),
     ];
     for (selector, wire) in cases {
@@ -396,16 +396,16 @@ fn policy_current_selectors_reject_missing_mixed_and_unknown_fields() {
     for invalid in [
         json!({"kind":"policy"}),
         json!({"kind":"policy","policy_id":policy,"action":"ak.message.send"}),
-        json!({"kind":"policy_action","branch":"realm_action","action_id":"local_approval"}),
+        json!({"kind":"policy_action","branch":"realm_action","policy_action_name":"local_approval"}),
         json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":policy}),
-        json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":policy,"action":"ak.message.send","action_id":"local_approval"}),
-        json!({"kind":"policy_action","target_kind":"realm_action","action_id":"local_approval","policy_id":policy}),
-        json!({"kind":"policy_action","target_kind":"realm_action","action_id":"local_approval","action":"ak.message.send"}),
-        json!({"kind":"policy_action","target_kind":"realm_action","action_id":"ak:policy:typed"}),
-        json!({"kind":"policy_action","target_kind":"realm_action","action_id":""}),
+        json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":policy,"action":"ak.message.send","policy_action_name":"local_approval"}),
+        json!({"kind":"policy_action","target_kind":"realm_action","policy_action_name":"local_approval","policy_id":policy}),
+        json!({"kind":"policy_action","target_kind":"realm_action","policy_action_name":"local_approval","action":"ak.message.send"}),
+        json!({"kind":"policy_action","target_kind":"realm_action","policy_action_name":"ak:policy:typed"}),
+        json!({"kind":"policy_action","target_kind":"realm_action","policy_action_name":""}),
         json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":policy,"action":"ak.Message.Send"}),
         json!({"kind":"policy_action","target_kind":"policy_ref","policy_id":policy,"action":"ak.message..send"}),
-        json!({"kind":"policy_action","target_kind":"other","action_id":"local_approval"}),
+        json!({"kind":"policy_action","target_kind":"other","policy_action_name":"local_approval"}),
     ] {
         assert!(
             serde_json::from_value::<CurrentSelector>(invalid.clone()).is_err(),

@@ -4,6 +4,7 @@
 // Input: schemas/event-payload.schema.json
 // Input: schemas/realm-invite-link.schema.json
 // Input: schemas/realm-join-intake.schema.json
+// Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 

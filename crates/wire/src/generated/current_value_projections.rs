@@ -4,7 +4,10 @@
 const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
     CurrentValueProjection {
         kind: "agent_action_approval",
-        restore: &[("approval_id", RestoredMember::Selector("/approval_id"))],
+        restore: &[(
+            "approval_handle",
+            RestoredMember::Selector("/approval_handle"),
+        )],
         allowed: &[
             "request_id",
             "agent_id",
@@ -104,20 +107,20 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
             ("relationship", RestoredMember::Selector("/relationship")),
         ],
         allowed: &[
-            "statement_id",
+            "statement_handle",
             "status",
             "control_scopes",
             "issued_at",
             "not_before",
             "expires_at",
-            "supersedes_statement_id",
-            "revokes_statement_id",
+            "supersedes_statement_handle",
+            "revokes_statement_handle",
             "stream_commit_ref",
             "organization_policy_ref",
             "authorization",
         ],
         required: &[
-            "statement_id",
+            "statement_handle",
             "status",
             "control_scopes",
             "issued_at",
@@ -184,6 +187,7 @@ const CURRENT_VALUE_PROJECTIONS: &[CurrentValueProjection] = &[
             "initial_encryption_backup_policy",
             "initial_discoverability",
             "source_realm_id",
+            "historical_predecessor_ref",
         ],
         required: &[
             "purpose",

@@ -16,7 +16,7 @@ pub struct ContactAcceptedPayload {
     pub trust_domain_id: TrustDomainId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub initial_contact_round_id: Option<Hash>,
+    pub initial_contact_round_digest: Option<Hash>,
     #[serde(
         serialize_with = "serialize_contact_version",
         deserialize_with = "deserialize_contact_version"
@@ -27,7 +27,7 @@ pub struct ContactAcceptedPayload {
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub predecessor_event_ref: Option<EventId>,
     pub peer: ContactPeer,
-    pub contact_round_id: Hash,
+    pub contact_round_digest: Hash,
     #[serde(rename = "request_event_id")]
     pub request_event_ref: EventId,
     pub request_acceptance_receipt_digest: Hash,
@@ -43,7 +43,7 @@ pub struct ContactRejectedPayload {
     pub trust_domain_id: TrustDomainId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub initial_contact_round_id: Option<Hash>,
+    pub initial_contact_round_digest: Option<Hash>,
     #[serde(
         serialize_with = "serialize_contact_version",
         deserialize_with = "deserialize_contact_version"
@@ -71,7 +71,7 @@ pub struct ContactRequestedPayload {
     pub trust_domain_id: TrustDomainId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub initial_contact_round_id: Option<Hash>,
+    pub initial_contact_round_digest: Option<Hash>,
     #[serde(
         serialize_with = "serialize_contact_version",
         deserialize_with = "deserialize_contact_version"
@@ -100,7 +100,7 @@ pub struct ContactRequestedPayload {
 #[serde(deny_unknown_fields)]
 pub struct ContactTombstonedPayload {
     pub trust_domain_id: TrustDomainId,
-    pub initial_contact_round_id: Hash,
+    pub initial_contact_round_digest: Hash,
     #[serde(
         serialize_with = "serialize_contact_version",
         deserialize_with = "deserialize_contact_version"
@@ -109,7 +109,7 @@ pub struct ContactTombstonedPayload {
     #[serde(rename = "predecessor_event_id")]
     pub predecessor_event_ref: EventId,
     pub peer: ContactPeer,
-    pub contact_round_id: Hash,
+    pub contact_round_digest: Hash,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub reason: Option<String>,

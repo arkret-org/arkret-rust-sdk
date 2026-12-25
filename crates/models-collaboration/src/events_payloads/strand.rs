@@ -34,8 +34,8 @@ pub struct StrandPatchPayload {
 #[serde(deny_unknown_fields)]
 pub struct StrandTracksUpdatePayload {
     pub strand_id: StrandId,
-    pub patch: Patch,
     pub expected_commit_id: StreamCommitId,
+    pub patch: Patch,
 }
 
 impl StrandTracksUpdatePayload {
@@ -46,8 +46,8 @@ impl StrandTracksUpdatePayload {
     ) -> Result<Self> {
         let payload = Self {
             strand_id,
-            patch,
             expected_commit_id,
+            patch,
         };
         payload.validate()?;
         Ok(payload)

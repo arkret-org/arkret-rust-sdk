@@ -5,6 +5,7 @@
 // Input: schemas/recovery-authority.schema.json
 // Input: schemas/recovery-session.schema.json
 // Input: schemas/service-operation-dtos.schema.json
+// Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 

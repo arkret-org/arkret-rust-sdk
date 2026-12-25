@@ -78,23 +78,27 @@ impl ServiceKind {
 pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
     ServiceKindDescriptor {
         service_kind: ServiceKind::AppletService,
-        valid_in: &["service_describe"],
+        valid_in: &["service_describe", "plaintext_visible_services"],
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::BlobNode,
-        valid_in: &["service_describe"],
+        valid_in: &["service_describe", "plaintext_visible_services"],
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::DirectoryService,
-        valid_in: &["service_describe"],
+        valid_in: &["service_describe", "plaintext_visible_services"],
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::IdentityRegistry,
-        valid_in: &["service_describe", "service_registration_key"],
+        valid_in: &[
+            "service_describe",
+            "service_registration_key",
+            "plaintext_visible_services",
+        ],
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::MediaService,
-        valid_in: &["service_describe"],
+        valid_in: &["service_describe", "plaintext_visible_services"],
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::MimiProviderFacade,
@@ -102,7 +106,7 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::PushGateway,
-        valid_in: &["service_describe"],
+        valid_in: &["service_describe", "plaintext_visible_services"],
     },
     ServiceKindDescriptor {
         service_kind: ServiceKind::Station,
@@ -110,6 +114,7 @@ pub const SERVICE_KIND_DESCRIPTORS: &[ServiceKindDescriptor] = &[
             "service_describe",
             "realm_join_candidate",
             "service_registration_key",
+            "plaintext_visible_services",
         ],
     },
 ];

@@ -320,7 +320,7 @@ impl EndpointBundleRef {
         let value = value.into();
         if !matches!(
             arkret_identifiers::decode_digest_token(&value, Self::KIND_PREFIX),
-            Some((arkret_identifiers::DigestSuiteCode::Sha256, _))
+            Some(bytes) if bytes[0] == arkret_identifiers::DigestSuiteCode::Sha256 as u8
         ) {
             return Err(invalid("invalid endpoint_bundle_ref"));
         }
@@ -328,10 +328,12 @@ impl EndpointBundleRef {
     }
 
     pub fn from_digest(digest: [u8; 32]) -> Self {
+        let mut tagged = [0u8; 33];
+        tagged[0] = arkret_identifiers::DigestSuiteCode::Sha256 as u8;
+        tagged[1..].copy_from_slice(&digest);
         Self(arkret_identifiers::encode_digest_token(
             Self::KIND_PREFIX,
-            arkret_identifiers::DigestSuiteCode::Sha256,
-            digest,
+            tagged,
         ))
     }
 
@@ -340,8 +342,10 @@ impl EndpointBundleRef {
     }
 
     pub fn digest_bytes(&self) -> [u8; 32] {
-        let (_, digest) = arkret_identifiers::decode_digest_token(&self.0, Self::KIND_PREFIX)
+        let bytes = arkret_identifiers::decode_digest_token(&self.0, Self::KIND_PREFIX)
             .expect("validated endpoint_bundle_ref");
+        let mut digest = [0u8; 32];
+        digest.copy_from_slice(&bytes[1..]);
         digest
     }
 

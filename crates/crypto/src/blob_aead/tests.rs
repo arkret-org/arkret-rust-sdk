@@ -556,7 +556,7 @@ fn envelope_serde_matches_schema_field_names() {
         "encrypted": true,
         "encryption_profile": "ak.blob.stream_aead.v1",
         "encryption_algorithm": "mls_exporter_aead_xchacha20poly1305_stream",
-        "key_ref": { "algorithm": "MLS", "group_state_ref": "ak:event:AQNy1zG98lAoTz0YOf-2Yp2-GXeJioPlyg8nW6qxW-OB" },
+        "key_ref": {{ "algorithm": "MLS", "group_state_ref": "ak:event:AQNy1zG98lAoTz0YOf-2Yp2-GXeJioPlyg8nW6qxW-OB" }},
         "content_key_salt": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
         "segment_bytes": 262144,
         "size_bytes": 3211264,

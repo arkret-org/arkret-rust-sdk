@@ -43,7 +43,7 @@ pub struct LimitedTrust {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FreshnessProfile {
-    pub freshness_profile_id: String,
+    pub freshness_profile: String,
     #[serde(rename = "freshness_risk_tier")]
     pub risk_tier: DidFreshnessRiskTier,
     pub did_method_selector: Vec<String>,

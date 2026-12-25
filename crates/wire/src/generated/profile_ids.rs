@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: profiles/conformance-profiles.json
-// Entries: profile_ids=71
+// Entries: profile_ids=73
 
 use serde::{Deserialize, Serialize};
 
@@ -68,6 +68,7 @@ pub enum ProfileId {
     PushGatewayBlindWakeupV1,
     PushGatewayV1,
     PushGatewayVisibleNotificationV1,
+    SearchAuthorizedPlaintextV1,
     SearchClientIndexV1,
     SidecarV1,
     SignalMessageStreamV1,
@@ -79,6 +80,7 @@ pub enum ProfileId {
     SovereignEnclaveV1,
     StationV1,
     StationEventsApiV1,
+    SynthesisRealtimeCollabV1,
     TrafficMetadataHardenedV1,
     WebrtcMediaV1,
 }
@@ -181,6 +183,7 @@ impl ProfileId {
         Self::PushGatewayBlindWakeupV1,
         Self::PushGatewayV1,
         Self::PushGatewayVisibleNotificationV1,
+        Self::SearchAuthorizedPlaintextV1,
         Self::SearchClientIndexV1,
         Self::SidecarV1,
         Self::SignalMessageStreamV1,
@@ -192,6 +195,7 @@ impl ProfileId {
         Self::SovereignEnclaveV1,
         Self::StationV1,
         Self::StationEventsApiV1,
+        Self::SynthesisRealtimeCollabV1,
         Self::TrafficMetadataHardenedV1,
         Self::WebrtcMediaV1,
     ];
@@ -271,6 +275,8 @@ impl ProfileId {
     pub const PUSH_GATEWAY_V1: &'static str = "ak.profile.push_gateway.v1";
     pub const PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1: &'static str =
         "ak.profile.push_gateway.visible_notification.v1";
+    pub const SEARCH_AUTHORIZED_PLAINTEXT_V1: &'static str =
+        "ak.profile.search.authorized_plaintext.v1";
     pub const SEARCH_CLIENT_INDEX_V1: &'static str = "ak.profile.search.client_index.v1";
     pub const SIDECAR_V1: &'static str = "ak.profile.sidecar.v1";
     pub const SIGNAL_MESSAGE_STREAM_V1: &'static str = "ak.profile.signal_message_stream.v1";
@@ -282,6 +288,8 @@ impl ProfileId {
     pub const SOVEREIGN_ENCLAVE_V1: &'static str = "ak.profile.sovereign_enclave.v1";
     pub const STATION_V1: &'static str = "ak.profile.station.v1";
     pub const STATION_EVENTS_API_V1: &'static str = "ak.profile.station_events_api.v1";
+    pub const SYNTHESIS_REALTIME_COLLAB_V1: &'static str =
+        "ak.profile.synthesis_realtime_collab.v1";
     pub const TRAFFIC_METADATA_HARDENED_V1: &'static str =
         "ak.profile.traffic_metadata_hardened.v1";
     pub const WEBRTC_MEDIA_V1: &'static str = "ak.profile.webrtc_media.v1";
@@ -348,6 +356,7 @@ impl ProfileId {
             Self::PushGatewayBlindWakeupV1 => Self::PUSH_GATEWAY_BLIND_WAKEUP_V1,
             Self::PushGatewayV1 => Self::PUSH_GATEWAY_V1,
             Self::PushGatewayVisibleNotificationV1 => Self::PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1,
+            Self::SearchAuthorizedPlaintextV1 => Self::SEARCH_AUTHORIZED_PLAINTEXT_V1,
             Self::SearchClientIndexV1 => Self::SEARCH_CLIENT_INDEX_V1,
             Self::SidecarV1 => Self::SIDECAR_V1,
             Self::SignalMessageStreamV1 => Self::SIGNAL_MESSAGE_STREAM_V1,
@@ -359,6 +368,7 @@ impl ProfileId {
             Self::SovereignEnclaveV1 => Self::SOVEREIGN_ENCLAVE_V1,
             Self::StationV1 => Self::STATION_V1,
             Self::StationEventsApiV1 => Self::STATION_EVENTS_API_V1,
+            Self::SynthesisRealtimeCollabV1 => Self::SYNTHESIS_REALTIME_COLLAB_V1,
             Self::TrafficMetadataHardenedV1 => Self::TRAFFIC_METADATA_HARDENED_V1,
             Self::WebrtcMediaV1 => Self::WEBRTC_MEDIA_V1,
         }
@@ -424,6 +434,7 @@ impl ProfileId {
             Self::PushGatewayBlindWakeupV1 => ProfileRole::Gateway,
             Self::PushGatewayV1 => ProfileRole::Gateway,
             Self::PushGatewayVisibleNotificationV1 => ProfileRole::Gateway,
+            Self::SearchAuthorizedPlaintextV1 => ProfileRole::Server,
             Self::SearchClientIndexV1 => ProfileRole::Client,
             Self::SidecarV1 => ProfileRole::Server,
             Self::SignalMessageStreamV1 => ProfileRole::Client,
@@ -435,6 +446,7 @@ impl ProfileId {
             Self::SovereignEnclaveV1 => ProfileRole::Admin,
             Self::StationV1 => ProfileRole::Server,
             Self::StationEventsApiV1 => ProfileRole::Server,
+            Self::SynthesisRealtimeCollabV1 => ProfileRole::Client,
             Self::TrafficMetadataHardenedV1 => ProfileRole::Admin,
             Self::WebrtcMediaV1 => ProfileRole::Gateway,
         }
@@ -517,6 +529,7 @@ impl ProfileId {
             Self::PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1 => {
                 Some(Self::PushGatewayVisibleNotificationV1)
             }
+            Self::SEARCH_AUTHORIZED_PLAINTEXT_V1 => Some(Self::SearchAuthorizedPlaintextV1),
             Self::SEARCH_CLIENT_INDEX_V1 => Some(Self::SearchClientIndexV1),
             Self::SIDECAR_V1 => Some(Self::SidecarV1),
             Self::SIGNAL_MESSAGE_STREAM_V1 => Some(Self::SignalMessageStreamV1),
@@ -528,6 +541,7 @@ impl ProfileId {
             Self::SOVEREIGN_ENCLAVE_V1 => Some(Self::SovereignEnclaveV1),
             Self::STATION_V1 => Some(Self::StationV1),
             Self::STATION_EVENTS_API_V1 => Some(Self::StationEventsApiV1),
+            Self::SYNTHESIS_REALTIME_COLLAB_V1 => Some(Self::SynthesisRealtimeCollabV1),
             Self::TRAFFIC_METADATA_HARDENED_V1 => Some(Self::TrafficMetadataHardenedV1),
             Self::WEBRTC_MEDIA_V1 => Some(Self::WebrtcMediaV1),
             _ => None,

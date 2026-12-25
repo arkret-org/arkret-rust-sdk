@@ -3428,7 +3428,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         wire_scope: EventWireScope::DurableEvent,
         admission: None,
         payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/object_lifecycle_payload",
+            "schemas/event-payload.schema.json#/$defs/strand_state_transition_payload",
         ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {
@@ -3486,7 +3486,7 @@ pub const EVENT_KIND_DESCRIPTORS: &[EventKindDescriptor] = &[
         wire_scope: EventWireScope::DurableEvent,
         admission: None,
         payload_schema_ref: Some(
-            "schemas/event-payload.schema.json#/$defs/object_lifecycle_payload",
+            "schemas/event-payload.schema.json#/$defs/strand_state_transition_payload",
         ),
         reducer_input: true,
         effect: Some(EventEffectDescriptor {

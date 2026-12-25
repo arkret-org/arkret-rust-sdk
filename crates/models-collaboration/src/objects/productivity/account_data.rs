@@ -323,7 +323,7 @@ pub fn file_transfer_account_data_key(
     namespace_key: &[u8],
     transfer_handle: &str,
 ) -> Result<String> {
-    validate_file_transfer_id(transfer_handle)?;
+    validate_file_transfer_handle(transfer_handle)?;
     Ok(format!(
         "{accountdatakey_file_transfer_v1}.{}",
         base64url_encode(hmac_sha256(namespace_key, transfer_handle.as_bytes())),

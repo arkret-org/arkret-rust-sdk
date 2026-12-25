@@ -9,6 +9,7 @@
 // Input: schemas/current-state.schema.json
 // Input: schemas/event-payload.schema.json
 // Input: schemas/stream-commit.schema.json
+// Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 

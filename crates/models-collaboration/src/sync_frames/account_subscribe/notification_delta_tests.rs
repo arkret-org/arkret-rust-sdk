@@ -10,7 +10,7 @@ use super::*;
 const KAT_REALM: &str = "ak:realm:AdF_8ICakbYdEH0Cnl-w5o1WFlnh5rXGWqY_-_G6yM7N";
 const KAT_EVENT: &str = "ak:event:AT33EWBTXdTx5CjY-ogbIIF2T4vh-v7jCMCQ80Fss2Rq";
 const KAT_PROJECTION: &str =
-    "ak:notification_projection:ARb9hm0FB-v02RhQsGoivvsiaqDpxXbN1LK_Z7FZ1Kya";
+    "ak:notification_projection:AdtdsCNUG5x7yuvYkQIrwEwAb-4NTN_b1lOq3sQjiN5N";
 
 fn kat_recipient() -> AccountId {
     AccountId::new(

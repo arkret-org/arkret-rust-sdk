@@ -546,6 +546,11 @@ pub fn problem_projection(selector: &str) -> Option<(ErrorCode, u16, crate::Reco
             409,
             crate::RecoveryClass::ResyncStateAndRebase,
         )),
+        "encrypted_scope_server_search_forbidden" => Some((
+            ErrorCode::CapabilityDenied,
+            403,
+            crate::RecoveryClass::FailTerminalNoRetry,
+        )),
         "mls_activation_required" => Some((
             ErrorCode::FailedPrecondition,
             409,

@@ -96,7 +96,7 @@ pub struct SidecarMlsContext {
 #[serde(deny_unknown_fields)]
 pub struct SidecarExchangeControl {
     pub schema: String,
-    pub exchange_id: String,
+    pub exchange_handle: String,
     pub request_event_id: EventId,
     pub basis_event_ids: Vec<EventId>,
     pub action: SidecarExchangeAction,
@@ -126,7 +126,7 @@ pub struct SidecarExchangeProjection {
     pub schema: String,
     pub realm_id: RealmId,
     pub controller_account_id: AccountId,
-    pub exchange_id: String,
+    pub exchange_handle: String,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -166,7 +166,7 @@ pub struct SidecarExchangeProjection {
 #[serde(deny_unknown_fields)]
 pub struct SidecarEventExchangeBinding {
     pub schema: String,
-    pub exchange_id: String,
+    pub exchange_handle: String,
     pub role: SidecarExchangeRole,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]

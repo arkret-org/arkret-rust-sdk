@@ -4,6 +4,7 @@
 // Input: schemas/key-backup.schema.json
 // Input: schemas/keys-operations.schema.json
 // Input: schemas/signer-key-operations.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `keys-operations.schema.json#/$defs/keys_backups_list_response_body`.

@@ -32,7 +32,7 @@ pub struct DeviceAuthorizationWindow {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EndpointLivenessAttestation {
-    pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
+    pub endpoint_bundle_ref: arkret_wire::EndpointBundleRef,
     pub device_authorize_event_id: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub attested_at: Timestamp,
@@ -100,11 +100,10 @@ pub struct DeviceKeyView {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
     )]
-    #[serde(rename = "signer_evidence_id")]
     pub signer_evidence_ref: Option<arkret_wire::SignerEvidenceRef>,
     pub trust_algorithms: Vec<NonEmptyString>,
     pub device_projection: VerifiedDeviceProjection,
-    pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
+    pub endpoint_bundle_ref: arkret_wire::EndpointBundleRef,
 }
 
 /// Counterpart: `keys-operations.schema.json#/$defs/peer_device_key_view`.
@@ -120,7 +119,6 @@ pub struct DeviceKeyView {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PeerDeviceKeyView {
-    #[serde(rename = "signer_evidence_id")]
     pub signer_evidence_ref: arkret_wire::SignerEvidenceRef,
     pub trust_algorithms: Vec<NonEmptyString>,
     pub endpoint_liveness_attestation: EndpointLivenessAttestation,

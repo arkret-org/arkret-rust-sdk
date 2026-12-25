@@ -50,7 +50,7 @@ pub struct InviteLiveTargetOccupant {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct JoinGateProof {
-    pub gate_id: String,
+    pub gate_key: String,
     pub kind: JoinGateProofKind,
     pub realm_id: RealmId,
     pub applicant_actor_id: ActorId,

@@ -1079,6 +1079,7 @@
         "StrandStateTransitionPayload"
       ],
       "transitive_artifacts": [
+        "schemas/agent-operations.schema.json",
         "schemas/common-ids.schema.json"
       ]
     },
@@ -1201,7 +1202,9 @@
         "ContentKdfContext",
         "EncryptedEnvelope"
       ],
-      "transitive_artifacts": []
+      "transitive_artifacts": [
+        "schemas/string-profiles.schema.json"
+      ]
     },
     {
       "generator": "closed-models",
@@ -1506,7 +1509,8 @@
       ],
       "transitive_artifacts": [
         "schemas/recovery-authority.schema.json",
-        "schemas/recovery-session.schema.json"
+        "schemas/recovery-session.schema.json",
+        "schemas/string-profiles.schema.json"
       ]
     },
     {
@@ -1527,6 +1531,7 @@
       ],
       "transitive_artifacts": [
         "schemas/account-operations.schema.json",
+        "schemas/string-profiles.schema.json",
         "schemas/time.schema.json"
       ]
     },
@@ -1548,6 +1553,7 @@
         "AgentSessionGrantProof"
       ],
       "transitive_artifacts": [
+        "schemas/string-profiles.schema.json",
         "schemas/time.schema.json"
       ]
     },
@@ -2057,6 +2063,7 @@
         "schemas/blob-operations.schema.json",
         "schemas/common-ids.schema.json",
         "schemas/stream-commit.schema.json",
+        "schemas/string-profiles.schema.json",
         "schemas/time.schema.json"
       ]
     },
@@ -2355,6 +2362,7 @@
         "schemas/common-ids.schema.json",
         "schemas/event-payload.schema.json",
         "schemas/realm-join-intake.schema.json",
+        "schemas/string-profiles.schema.json",
         "schemas/time.schema.json"
       ]
     },
@@ -2411,6 +2419,7 @@
         "schemas/decimal-integers.schema.json",
         "schemas/event-envelope.schema.json",
         "schemas/event-payload.schema.json",
+        "schemas/string-profiles.schema.json",
         "schemas/time.schema.json"
       ]
     },
@@ -2438,7 +2447,8 @@
       "transitive_artifacts": [
         "schemas/common-ids.schema.json",
         "schemas/decimal-integers.schema.json",
-        "schemas/identity-resolution.schema.json"
+        "schemas/identity-resolution.schema.json",
+        "schemas/string-profiles.schema.json"
       ]
     },
     {
@@ -2500,7 +2510,8 @@
       "transitive_artifacts": [
         "schemas/common-ids.schema.json",
         "schemas/key-backup.schema.json",
-        "schemas/signer-key-operations.schema.json"
+        "schemas/signer-key-operations.schema.json",
+        "schemas/string-profiles.schema.json"
       ]
     },
     {

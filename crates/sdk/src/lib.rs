@@ -507,16 +507,16 @@ pub use arkret_wire::webvh_parameters::{
 pub use arkret_wire::wire_presence::WirePresence;
 pub use arkret_wire::wire_strings::*;
 pub use arkret_wire::{
-    AccountDataKey, AppletFenceRef, AppletFenceScope, BindingKind, CapabilityActionId,
-    DIGEST_SUITES, DidFreshnessProfileId, DidFreshnessRiskTier, EXPORTER_LABELS, EndpointBundleRef,
-    EventKind, ExporterLabelId, GenesisSalt, HPKE_SUITES, IdempotencyKey, KeyPackageClaimId,
-    KeyPackageRef, MLS_CIPHERSUITES, MLS_EXTENSIONS, MlsCiphersuiteId, PROOF_CONTEXTS,
-    PayloadSigner, ProfileId, ProfileRole, ProofContextId, ProtocolOpaqueId, ProtocolSignature,
-    QUERY_AUTH_PARAMETER_NAMES, RELATION_KIND_DESCRIPTORS, ReservationHandle, ResourceSelectorKind,
-    SERVICE_KIND_DESCRIPTORS, SERVICE_OPERATION_DESCRIPTORS, SIGNATURE_ALGORITHMS, SchemaId,
-    ServiceKind, ServiceOperationDescriptor, ServiceOperationId, SignerEvidenceRef,
-    SpaceSelectorId, WireError, WireResourceSelector, XExtensionMap, contains_query_auth_material,
-    error_codes, event_spec, is_query_auth_parameter,
+    AccountDataKey, BindingKind, CapabilityActionId, DIGEST_SUITES, DidFreshnessProfileId,
+    DidFreshnessRiskTier, EXPORTER_LABELS, EndpointBundleRef, EventKind, ExporterLabelId,
+    GenesisSalt, HPKE_SUITES, IdempotencyKey, KeyPackageClaimId, KeyPackageRef, MLS_CIPHERSUITES,
+    MLS_EXTENSIONS, MlsCiphersuiteId, PROOF_CONTEXTS, PayloadSigner, ProfileId, ProfileRole,
+    ProofContextId, ProtocolOpaqueId, ProtocolSignature, QUERY_AUTH_PARAMETER_NAMES,
+    RELATION_KIND_DESCRIPTORS, ReservationHandle, ResourceSelectorKind, SERVICE_KIND_DESCRIPTORS,
+    SERVICE_OPERATION_DESCRIPTORS, SIGNATURE_ALGORITHMS, SchemaId, ServiceKind,
+    ServiceOperationDescriptor, ServiceOperationId, SignerEvidenceRef, SpaceSelectorId, WireError,
+    WireResourceSelector, XExtensionMap, contains_query_auth_material, error_codes, event_spec,
+    is_query_auth_parameter,
 };
 pub use sdk_error::{Error, Result};
 

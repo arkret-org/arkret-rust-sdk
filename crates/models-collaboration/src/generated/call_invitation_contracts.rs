@@ -158,7 +158,7 @@ pub struct CallInvitationAdmissionRequestBody {
     pub nonce: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_focus_identifier")]
-    pub focus_id: Option<String>,
+    pub focus_handle: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub desired_media: Option<CallInvitationMedia>,

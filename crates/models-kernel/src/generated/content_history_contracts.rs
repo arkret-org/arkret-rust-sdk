@@ -4,6 +4,7 @@
 // Input: schemas/content-encryption.schema.json
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/identity-resolution.schema.json
+// Input: schemas/string-profiles.schema.json
 // Bindings: tools/closed-model-bindings.json
 
 /// Counterpart: `content-encryption.schema.json#/$defs/recovery_source`.

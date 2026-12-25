@@ -18,7 +18,7 @@ impl SignerEvidenceRef {
         let value = value.into();
         if !matches!(
             decode_digest_token(&value, Self::KIND_PREFIX),
-            Some((DigestSuiteCode::Sha256, _))
+            Some(bytes) if bytes[0] == DigestSuiteCode::Sha256 as u8
         ) {
             return Err(WireError::Protocol(
                 "invalid signer evidence reference".to_owned(),
@@ -28,11 +28,10 @@ impl SignerEvidenceRef {
     }
 
     pub fn from_digest(digest: [u8; 32]) -> Self {
-        Self(encode_digest_token(
-            Self::KIND_PREFIX,
-            DigestSuiteCode::Sha256,
-            digest,
-        ))
+        let mut tagged = [0u8; 33];
+        tagged[0] = DigestSuiteCode::Sha256 as u8;
+        tagged[1..].copy_from_slice(&digest);
+        Self(encode_digest_token(Self::KIND_PREFIX, tagged))
     }
 
     pub fn from_sha256_bytes(bytes: &[u8]) -> Self {
@@ -40,8 +39,10 @@ impl SignerEvidenceRef {
     }
 
     pub fn digest_bytes(&self) -> [u8; 32] {
-        let (_, digest) =
+        let bytes =
             decode_digest_token(&self.0, Self::KIND_PREFIX).expect("validated signer evidence ref");
+        let mut digest = [0u8; 32];
+        digest.copy_from_slice(&bytes[1..]);
         digest
     }
 

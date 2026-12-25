@@ -1,5 +1,72 @@
-use arkret_wire::{DidCoreId, PlaintextDataClassKind, ServiceKind};
+use arkret_wire::{DidCoreId, PlaintextDataClassKind, ServiceKind, WireError};
 use serde::{Deserialize, Serialize};
+
+/// Registered service roles allowed in `plaintext_visible_services`
+/// (`event-payload.schema.json#/$defs/realm_settings/properties/plaintext_visible_services/items/
+/// properties/service_kind`).
+#[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlaintextVisibleServiceKind {
+    AppletService,
+    BlobNode,
+    DirectoryService,
+    IdentityRegistry,
+    MediaService,
+    PushGateway,
+    Station,
+}
+
+impl PlaintextVisibleServiceKind {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::AppletService => "applet_service",
+            Self::BlobNode => "blob_node",
+            Self::DirectoryService => "directory_service",
+            Self::IdentityRegistry => "identity_registry",
+            Self::MediaService => "media_service",
+            Self::PushGateway => "push_gateway",
+            Self::Station => "station",
+        }
+    }
+
+    pub const fn as_service_kind(self) -> ServiceKind {
+        match self {
+            Self::AppletService => ServiceKind::AppletService,
+            Self::BlobNode => ServiceKind::BlobNode,
+            Self::DirectoryService => ServiceKind::DirectoryService,
+            Self::IdentityRegistry => ServiceKind::IdentityRegistry,
+            Self::MediaService => ServiceKind::MediaService,
+            Self::PushGateway => ServiceKind::PushGateway,
+            Self::Station => ServiceKind::Station,
+        }
+    }
+}
+
+impl From<PlaintextVisibleServiceKind> for ServiceKind {
+    fn from(kind: PlaintextVisibleServiceKind) -> Self {
+        kind.as_service_kind()
+    }
+}
+
+impl TryFrom<ServiceKind> for PlaintextVisibleServiceKind {
+    type Error = WireError;
+
+    fn try_from(kind: ServiceKind) -> Result<Self, Self::Error> {
+        match kind {
+            ServiceKind::AppletService => Ok(Self::AppletService),
+            ServiceKind::BlobNode => Ok(Self::BlobNode),
+            ServiceKind::DirectoryService => Ok(Self::DirectoryService),
+            ServiceKind::IdentityRegistry => Ok(Self::IdentityRegistry),
+            ServiceKind::MediaService => Ok(Self::MediaService),
+            ServiceKind::PushGateway => Ok(Self::PushGateway),
+            ServiceKind::Station => Ok(Self::Station),
+            ServiceKind::MimiProviderFacade => Err(WireError::Protocol(
+                "mimi_provider_facade is not permitted in plaintext_visible_services".into(),
+            )),
+        }
+    }
+}
 
 /// Exposure level at
 /// `event-payload.schema.json#/$defs/realm_settings/properties/plaintext_visible_services/items/
@@ -17,7 +84,7 @@ pub enum PlaintextServiceVisibility {
 #[serde(deny_unknown_fields)]
 pub struct PlaintextVisibleService {
     pub service_id: DidCoreId,
-    pub service_kind: ServiceKind,
+    pub service_kind: PlaintextVisibleServiceKind,
     pub purposes: Vec<String>,
     pub data_classes: Vec<PlaintextDataClassKind>,
     pub visibility: PlaintextServiceVisibility,
@@ -32,7 +99,7 @@ pub struct PlaintextVisibleService {
 impl PlaintextVisibleService {
     pub fn new(
         service_id: DidCoreId,
-        service_kind: ServiceKind,
+        service_kind: PlaintextVisibleServiceKind,
         data_classes: Vec<PlaintextDataClassKind>,
         purposes: Vec<String>,
         visibility: PlaintextServiceVisibility,

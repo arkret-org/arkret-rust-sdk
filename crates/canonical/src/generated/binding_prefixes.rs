@@ -67,4 +67,19 @@ impl DomainPrefix {
     pub const AK_MEDIA_PARTICIPANT_BINDING_V1: &'static [u8] = b"ak.media.participant_binding.v1\n";
     pub const AK_MEDIA_BACKEND_TOKEN_V1: &'static [u8] = b"ak.media.backend_token.v1\n";
     pub const AK_MEDIA_SFU_ANSWER_V1: &'static [u8] = b"ak.media.sfu_answer.v1\n";
+    pub const AK_NOTIFICATION_PROJECTION_IDENTITY_V1: &'static [u8] =
+        b"ak.notification_projection.identity.v1\n";
+    pub const AK_ACCOUNTABILITY_GRANT_PAYLOAD_V1: &'static [u8] =
+        b"ak.accountability_grant.payload.v1\n";
+    pub const AK_ERASURE_RECEIPT_PAYLOAD_V1: &'static [u8] = b"ak.erasure_receipt.payload.v1\n";
+    pub const AK_PEER_CONTACT_CONTROL_RESULT_V1: &'static [u8] =
+        b"ak.peer_contact.control_result.v1\n";
+    pub const AK_DIRECT_CONVERSATION_PAIR_KEY_V1: &'static [u8] =
+        b"ak.direct_conversation.pair_key.v1\n";
+    pub const AK_DIRECT_CONVERSATION_FOUNDING_UNIT_V1: &'static [u8] =
+        b"ak.direct_conversation.founding_unit.v1\n";
+    pub const AK_CONTACT_INTRODUCTION_EVIDENCE_V1: &'static [u8] =
+        b"ak.contact.introduction_evidence.v1\n";
+    pub const AK_DEVICE_PAIRING_CHALLENGE_V1: &'static [u8] = b"ak.device_pairing.challenge.v1\n";
+    pub const AK_ACCOUNT_SUBJECT_V1: &'static [u8] = b"ak.account.subject.v1\n";
 }

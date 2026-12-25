@@ -24,7 +24,7 @@ fn check_keys(keys: &[RealmActorEndpointKey]) -> Result<()> {
         let sig = arkret_canonical::base64url_decode(&key.possession_signature)?;
         if !seen.insert(&key.device_id)
             || !key.device_public_key_did.starts_with("did:key:z6Mk")
-            || !arkret_identifiers::is_x25519_multikey(&key.hpke_key)
+            || !arkret_wire::is_x25519_multikey(&key.hpke_key)
             || sig.len() != 64
             || arkret_canonical::base64url_encode(&sig) != key.possession_signature
         {

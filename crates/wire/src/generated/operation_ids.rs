@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: registered=194
+// Entries: registered=195
 
 use serde::{Deserialize, Serialize};
 
@@ -179,6 +179,7 @@ pub enum ServiceOperationId {
     SelfMlsRemovalTargetReadResolveV1,
     SelfMlsRosterAuthorityReadResolveV1,
     SelfReadCursorReadListV1,
+    SelfRealmContentReadSearchV1,
     SelfRealmActorMaterialReadResolveV1,
     SelfRealmJoinCommandPrepareV1,
     SelfRealmJoinReadPreviewV1,
@@ -376,6 +377,7 @@ pub const REGISTERED_SERVICE_OPERATION_IDS: &[&str] = &[
     ServiceOperationId::SELF_MLS_REMOVAL_TARGET_READ_RESOLVE_V1,
     ServiceOperationId::SELF_MLS_ROSTER_AUTHORITY_READ_RESOLVE_V1,
     ServiceOperationId::SELF_READ_CURSOR_READ_LIST_V1,
+    ServiceOperationId::SELF_REALM_CONTENT_READ_SEARCH_V1,
     ServiceOperationId::SELF_REALM_ACTOR_MATERIAL_READ_RESOLVE_V1,
     ServiceOperationId::SELF_REALM_JOIN_COMMAND_PREPARE_V1,
     ServiceOperationId::SELF_REALM_JOIN_READ_PREVIEW_V1,
@@ -611,6 +613,7 @@ impl ServiceOperationId {
         Self::SelfMlsRemovalTargetReadResolveV1,
         Self::SelfMlsRosterAuthorityReadResolveV1,
         Self::SelfReadCursorReadListV1,
+        Self::SelfRealmContentReadSearchV1,
         Self::SelfRealmActorMaterialReadResolveV1,
         Self::SelfRealmJoinCommandPrepareV1,
         Self::SelfRealmJoinReadPreviewV1,
@@ -938,6 +941,8 @@ impl ServiceOperationId {
     pub const SELF_MLS_ROSTER_AUTHORITY_READ_RESOLVE_V1: &'static str =
         "ak.self.mls.roster_authority.read.resolve.v1";
     pub const SELF_READ_CURSOR_READ_LIST_V1: &'static str = "ak.self.read_cursor.read.list.v1";
+    pub const SELF_REALM_CONTENT_READ_SEARCH_V1: &'static str =
+        "ak.self.realm.content.read.search.v1";
     pub const SELF_REALM_ACTOR_MATERIAL_READ_RESOLVE_V1: &'static str =
         "ak.self.realm_actor.material.read.resolve.v1";
     pub const SELF_REALM_JOIN_COMMAND_PREPARE_V1: &'static str =
@@ -1303,6 +1308,7 @@ impl ServiceOperationId {
                 Self::SELF_MLS_ROSTER_AUTHORITY_READ_RESOLVE_V1
             }
             Self::SelfReadCursorReadListV1 => Self::SELF_READ_CURSOR_READ_LIST_V1,
+            Self::SelfRealmContentReadSearchV1 => Self::SELF_REALM_CONTENT_READ_SEARCH_V1,
             Self::SelfRealmActorMaterialReadResolveV1 => {
                 Self::SELF_REALM_ACTOR_MATERIAL_READ_RESOLVE_V1
             }
@@ -1712,6 +1718,7 @@ impl ServiceOperationId {
                 Some(Self::SelfMlsRosterAuthorityReadResolveV1)
             }
             Self::SELF_READ_CURSOR_READ_LIST_V1 => Some(Self::SelfReadCursorReadListV1),
+            Self::SELF_REALM_CONTENT_READ_SEARCH_V1 => Some(Self::SelfRealmContentReadSearchV1),
             Self::SELF_REALM_ACTOR_MATERIAL_READ_RESOLVE_V1 => {
                 Some(Self::SelfRealmActorMaterialReadResolveV1)
             }
@@ -2342,7 +2349,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "schema_resource",
-        idempotency_mechanism: Some("none"),
+        idempotency_mechanism: Some("canonical_hash"),
         retry_safe: Some(true),
         request_schema_ref: Some(
             "schemas/account-operations.schema.json#/$defs/account_erasure_recover_request_body",
@@ -2989,7 +2996,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         id: ServiceOperationId::PeerErasureReceiptResourceGetV1,
         http_method: "GET",
         http_path: "/_arkret/peer/erasure-receipts/{receipt_id}",
-        body_class: Some("none"),
+        body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
         idempotency_mechanism: None,
@@ -4168,7 +4175,7 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         id: ServiceOperationId::SelfCommittedEventDeliveryStatusResourceGetV1,
         http_method: "GET",
         http_path: "/_arkret/self/committed-events/{event_id}/delivery-status",
-        body_class: None,
+        body_class: Some("non_streaming_json"),
         max_canonical_body_bytes: None,
         success_shape_kind: "typed_response",
         idempotency_mechanism: None,
@@ -5083,6 +5090,19 @@ pub const SERVICE_OPERATION_DESCRIPTORS: &[ServiceOperationDescriptor] = &[
         response_schema_ref: Some(
             "schemas/read-cursor-operations.schema.json#/$defs/read_cursor_page",
         ),
+        durable_effect: None,
+    },
+    ServiceOperationDescriptor {
+        id: ServiceOperationId::SelfRealmContentReadSearchV1,
+        http_method: "POST",
+        http_path: "/_arkret/self/realms/{realm_id}/search",
+        body_class: Some("non_streaming_json"),
+        max_canonical_body_bytes: None,
+        success_shape_kind: "typed_response",
+        idempotency_mechanism: None,
+        retry_safe: None,
+        request_schema_ref: Some("schemas/query.schema.json#/$defs/search_request_body"),
+        response_schema_ref: Some("schemas/query.schema.json#/$defs/search_response_body"),
         durable_effect: None,
     },
     ServiceOperationDescriptor {

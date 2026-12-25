@@ -1198,6 +1198,15 @@ static AK_PROFILE_PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1_OPERATIONS:
 static AK_PROFILE_PUSH_GATEWAY_VISIBLE_NOTIFICATION_V1_CONDITIONAL:
     &[ConditionalOperationRequirement] = &[];
 
+static AK_PROFILE_SEARCH_AUTHORIZED_PLAINTEXT_V1_OPERATIONS: &[ProfileOperationRequirement] =
+    &[ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Provide,
+        operation_id: ServiceOperationId::SelfRealmContentReadSearchV1,
+        binding_kind: BindingKind::HttpJson,
+    }];
+static AK_PROFILE_SEARCH_AUTHORIZED_PLAINTEXT_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
+
 static AK_PROFILE_SEARCH_CLIENT_INDEX_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
     ProfileOperationRequirement {
         direction: ProfileOperationDirection::Consume,
@@ -2641,10 +2650,39 @@ static AK_PROFILE_STATION_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &
             binding_kind: BindingKind::HttpJson,
         },
     },
+    ConditionalOperationRequirement {
+        condition: "authorized_plaintext_search",
+        bundle_id: Some("ak.operation_bundle.station.authorized_plaintext_search.v1"),
+        requirement: ProfileOperationRequirement {
+            direction: ProfileOperationDirection::Provide,
+            operation_id: ServiceOperationId::SelfRealmContentReadSearchV1,
+            binding_kind: BindingKind::HttpJson,
+        },
+    },
 ];
 
 static AK_PROFILE_STATION_EVENTS_API_V1_OPERATIONS: &[ProfileOperationRequirement] = &[];
 static AK_PROFILE_STATION_EVENTS_API_V1_CONDITIONAL: &[ConditionalOperationRequirement] = &[];
+
+static AK_PROFILE_SYNTHESIS_REALTIME_COLLAB_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfSignalCommandSendV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfSignalStreamSubscribeV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+    ProfileOperationRequirement {
+        direction: ProfileOperationDirection::Consume,
+        operation_id: ServiceOperationId::SelfEventsCommandSubmitV1,
+        binding_kind: BindingKind::HttpJson,
+    },
+];
+static AK_PROFILE_SYNTHESIS_REALTIME_COLLAB_V1_CONDITIONAL: &[ConditionalOperationRequirement] =
+    &[];
 
 static AK_PROFILE_TRAFFIC_METADATA_HARDENED_V1_OPERATIONS: &[ProfileOperationRequirement] = &[
     ProfileOperationRequirement {
@@ -3135,7 +3173,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 conditional_operations: AK_PROFILE_BLOB_NODE_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::REALM_SETTINGS_UPDATE],
                 realm_event_kind_allowlist: None,
-                required_schemas: &["ak.schema.blob.v1", "ak.schema.media_metadata.v1"],
+                required_schemas: &["ak.schema.media_metadata.v1"],
                 rejected_event_kinds: &[],
                 required_fixtures: &["privacy-security-fixture.json"],
                 required_capability_actions: &[],
@@ -3717,11 +3755,7 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 conditional_operations: AK_PROFILE_FILE_TRANSFER_V1_CONDITIONAL,
                 required_event_kinds: &[event_kind_str::ACCOUNT_DATA_SET],
                 realm_event_kind_allowlist: None,
-                required_schemas: &[
-                    "ak.schema.blob.v1",
-                    "ak.schema.device_message.v1",
-                    "ak.schema.file_transfer.v1",
-                ],
+                required_schemas: &["ak.schema.device_message.v1", "ak.schema.file_transfer.v1"],
                 rejected_event_kinds: &[],
                 required_fixtures: &["file-transfer-stream-aead-fixture.json"],
                 required_capability_actions: &[],
@@ -3755,7 +3789,6 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 realm_event_kind_allowlist: None,
                 required_schemas: &[
                     "ak.schema.account_subscribe_frame.v1",
-                    "ak.schema.blob.v1",
                     "ak.schema.notification.v1",
                     "ak.schema.read_cursor.v1",
                 ],
@@ -4532,6 +4565,30 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
             },
         );
         map.insert(
+            "ak.profile.search.authorized_plaintext.v1",
+            ProfileRequirements {
+                profile_id: "ak.profile.search.authorized_plaintext.v1",
+                inherits: &[],
+                enforcement_phases: &[
+                    ProfileEnforcementPhase::Conformance,
+                    ProfileEnforcementPhase::StartupClaimGuard,
+                    ProfileEnforcementPhase::RuntimeAdmission,
+                ],
+                operation_requirements: AK_PROFILE_SEARCH_AUTHORIZED_PLAINTEXT_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SEARCH_AUTHORIZED_PLAINTEXT_V1_CONDITIONAL,
+                required_event_kinds: &[event_kind_str::REALM_SETTINGS_UPDATE],
+                realm_event_kind_allowlist: None,
+                required_schemas: &["ak.schema.query.v1", "ak.schema.search_service.v1"],
+                rejected_event_kinds: &[],
+                required_fixtures: &["privacy-security-fixture.json"],
+                required_capability_actions: &[],
+                required_features: &[],
+                required_constraint_kinds: &[],
+                non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
+            },
+        );
+        map.insert(
             "ak.profile.search.client_index.v1",
             ProfileRequirements {
                 profile_id: "ak.profile.search.client_index.v1",
@@ -4928,6 +4985,37 @@ pub static PROFILE_REQUIREMENTS: LazyLock<BTreeMap<&'static str, ProfileRequirem
                 ],
                 rejected_event_kinds: &[],
                 required_fixtures: &[],
+                required_capability_actions: &[],
+                required_features: &[],
+                required_constraint_kinds: &[],
+                non_event_grant_authority_rules: &[],
+                event_grant_authority_rules: &[],
+            },
+        );
+        map.insert(
+            "ak.profile.synthesis_realtime_collab.v1",
+            ProfileRequirements {
+                profile_id: "ak.profile.synthesis_realtime_collab.v1",
+                inherits: &[],
+                enforcement_phases: &[
+                    ProfileEnforcementPhase::Build,
+                    ProfileEnforcementPhase::Conformance,
+                ],
+                operation_requirements: AK_PROFILE_SYNTHESIS_REALTIME_COLLAB_V1_OPERATIONS,
+                conditional_operations: AK_PROFILE_SYNTHESIS_REALTIME_COLLAB_V1_CONDITIONAL,
+                required_event_kinds: &[event_kind_str::STRAND_UPDATE],
+                realm_event_kind_allowlist: None,
+                required_schemas: &[
+                    "ak.schema.event_payload.v1",
+                    "ak.schema.signal_envelope.v1",
+                    "ak.schema.strand.v1",
+                    "ak.schema.synthesis_collab_signal_plaintext.v1",
+                ],
+                rejected_event_kinds: &[],
+                required_fixtures: &[
+                    "event-payload-validation-fixture.json",
+                    "signal-message-stream-fixture.json",
+                ],
                 required_capability_actions: &[],
                 required_features: &[],
                 required_constraint_kinds: &[],

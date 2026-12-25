@@ -29,8 +29,7 @@ pub struct AccountDeviceHistoricalSignerFact {
     pub key: ResolvedSignerKey,
     #[serde(with = "arkret_wire::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
-    #[serde(rename = "endpoint_bundle_id")]
-    pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
+    pub endpoint_bundle_ref: arkret_wire::EndpointBundleRef,
 }
 
 /// Counterpart:
@@ -149,8 +148,7 @@ pub struct AgentRuntimeHistoricalSignerFact {
     pub authorization_event_ref: EventId,
     #[serde(with = "arkret_canonical::serde_helpers::canonical_timestamp")]
     pub accepted_at: Timestamp,
-    #[serde(rename = "endpoint_bundle_id")]
-    pub endpoint_bundle_id: arkret_wire::EndpointAuthBundleId,
+    pub endpoint_bundle_ref: arkret_wire::EndpointBundleRef,
 }
 
 /// Counterpart: `authority-commit-operations.schema.json#/$defs/private_handoff_manifest`.

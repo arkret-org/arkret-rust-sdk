@@ -7,6 +7,7 @@
 // Input: schemas/decimal-integers.schema.json
 // Input: schemas/event-envelope.schema.json
 // Input: schemas/event-payload.schema.json
+// Input: schemas/string-profiles.schema.json
 // Input: schemas/time.schema.json
 // Bindings: tools/closed-model-bindings.json
 
@@ -25,7 +26,7 @@ pub enum ContentRootItemKind {
 pub struct ContentRootBackupEntry {
     pub item_kind: ContentRootItemKind,
     #[serde(deserialize_with = "arkret_wire::deserialize_secret_storage_identifier")]
-    pub secret_id: String,
+    pub secret_key: String,
     pub root_context: ContentRootContext,
     pub root_ref: arkret_wire::Hash,
     #[cfg_attr(feature = "openapi", salvo(schema(value_type = String)))]

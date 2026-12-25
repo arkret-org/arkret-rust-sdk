@@ -188,7 +188,7 @@ pub struct EndpointAuthBundle {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EndpointAuthBundleEntry {
-    pub endpoint_bundle_id: EndpointAuthBundleId,
+    pub endpoint_bundle_ref: EndpointBundleRef,
     pub bundle: EndpointAuthBundle,
 }
 

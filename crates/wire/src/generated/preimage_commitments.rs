@@ -144,12 +144,12 @@ pub const PREIMAGE_COMMITMENT_FIELDS: &[PreimageCommitmentField] = &[
     },
     PreimageCommitmentField {
         schema_file: "schemas/event-envelope.schema.json",
-        json_pointer: "/$defs/external_ref/properties/event_id",
+        json_pointer: "/$defs/external_ref/properties/external_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {
         schema_file: "schemas/event-envelope.schema.json",
-        json_pointer: "/allOf/127/then/properties/external_ref/properties/event_id",
+        json_pointer: "/allOf/127/then/properties/external_ref/properties/external_event_id",
         commitment: PreimageCommitment::FixedEvent,
     },
     PreimageCommitmentField {

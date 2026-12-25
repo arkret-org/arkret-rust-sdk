@@ -2568,8 +2568,8 @@ fn ghost_channel_pairs_are_indivisible_at_issue_and_use() {
     use crate::grant_authority::validate_managed_service_sources;
     let channel = |location: &str, id: &str| GhostChannelBinding {
         protocol: "chat".into(),
-        instance_id: "west".into(),
-        location_id: location.into(),
+        external_instance_id: "west".into(),
+        external_location_id: location.into(),
         strand_id: id.parse().unwrap(),
     };
     let a = channel("news", STRAND_A);
@@ -2647,7 +2647,7 @@ fn ghost_lookup_requires_one_whole_pair_in_one_live_service_grant() {
     let action = CapabilityActionId::REALM_GHOST_RESOLVE;
     let pair = |protocol: &str, instance: &str| GhostExternalNamespace {
         protocol: protocol.to_owned(),
-        instance_id: instance.to_owned(),
+        external_instance_id: instance.to_owned(),
     };
     let make = |id, namespace| {
         let mut constraint =

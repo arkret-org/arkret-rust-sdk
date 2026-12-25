@@ -54,14 +54,14 @@ pub struct RealmCreatePayload {
 /// `spec/v1/artifacts/schemas/event-payload.schema.json#/$defs/realm_organization_payload`.
 ///
 /// Organization-side endorsement or revocation for a Realm relationship. The
-/// reducer cell subject is `(organization_id, relationship)` — `statement_id`
+/// reducer cell subject is `(organization_id, relationship)` — `statement_handle`
 /// is audit identity, not the cell subject. Field order mirrors the spec schema
 /// `properties` ordering.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmOrganizationPayload {
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub statement_id: String,
+    pub statement_handle: String,
     pub organization_id: DidCoreId,
     pub relationship: RealmOrganizationRelationship,
     pub status: RealmOrganizationStatus,
@@ -82,10 +82,10 @@ pub struct RealmOrganizationPayload {
     pub expires_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
-    pub supersedes_statement_id: Option<String>,
+    pub supersedes_statement_handle: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
-    pub revokes_statement_id: Option<String>,
+    pub revokes_statement_handle: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub stream_commit_ref: Option<StreamCommitId>,

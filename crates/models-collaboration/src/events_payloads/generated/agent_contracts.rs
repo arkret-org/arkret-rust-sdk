@@ -19,10 +19,10 @@
 #[serde(deny_unknown_fields)]
 pub struct AgentActionApprovePayload {
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub approval_id: String,
+    pub approval_handle: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
-    pub request_id: Option<String>,
+    #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
+    pub request_id: Option<arkret_wire::RequestId>,
     pub agent_id: DidCoreId,
     pub proposed_action: String,
     pub target: AgentActionTarget,
@@ -41,9 +41,8 @@ pub struct AgentActionApprovePayload {
 #[serde(deny_unknown_fields)]
 pub struct AgentActionRejectPayload {
     #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub rejection_id: String,
-    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub request_id: String,
+    pub rejection_handle: String,
+    pub request_id: arkret_wire::RequestId,
     pub agent_id: DidCoreId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
@@ -58,11 +57,10 @@ pub struct AgentActionRejectPayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentActionRequestPayload {
-    #[serde(deserialize_with = "arkret_wire::deserialize_bounded_non_typed_identifier")]
-    pub request_id: String,
+    pub request_id: arkret_wire::RequestId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_wire::deserialize_optional_bounded_non_typed_identifier")]
-    pub draft_id: Option<String>,
+    pub draft_handle: Option<String>,
     pub agent_id: DidCoreId,
     pub controller_account_id: AccountId,
     pub proposed_action: String,
@@ -78,6 +76,7 @@ pub struct AgentActionRequestPayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentDeactivatePayload {
+    pub expected_commit_id: StreamCommitId,
     pub expected_status: String,
     #[serde(with = "canonical_timestamp")]
     pub status_changed_at: Timestamp,
@@ -165,6 +164,7 @@ pub struct AgentKeyRevokePayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentPausePayload {
+    pub expected_commit_id: StreamCommitId,
     #[serde(with = "canonical_timestamp")]
     pub status_changed_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -178,6 +178,7 @@ pub struct AgentPausePayload {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentResumePayload {
+    pub expected_commit_id: StreamCommitId,
     #[serde(with = "canonical_timestamp")]
     pub status_changed_at: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -246,7 +247,7 @@ pub struct AgentActionTarget {
     pub object_ref: Option<ObjectRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
-    pub operation_id: Option<String>,
+    pub operation: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional")]
     pub account_data_key: Option<String>,

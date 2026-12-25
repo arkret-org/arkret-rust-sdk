@@ -12,7 +12,7 @@
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PollAnswer {
-    pub id: String,
+    pub option_key: String,
     pub text: ContentBlock,
 }
 

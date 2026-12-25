@@ -186,7 +186,7 @@ impl FileTransferRecord {
                 "unsafe file-transfer byte count".into(),
             ));
         }
-        validate_file_transfer_id(&self.transfer_handle)?;
+        validate_file_transfer_handle(&self.transfer_handle)?;
         validate_blob_ref(&self.blob_ref)?;
         validate_media_type(&self.media_type)?;
         if let Some(filename) = &self.filename {

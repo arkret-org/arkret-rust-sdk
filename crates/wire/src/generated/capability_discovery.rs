@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: operation_bundles=37 features=9
+// Entries: operation_bundles=38 features=9
 
 use crate::{BindingKind, ServiceKind, ServiceOperationId};
 
@@ -461,6 +461,14 @@ pub const OPERATION_BUNDLES: &[OperationBundleDescriptor] = &[
                 binding_kind: BindingKind::HttpJson,
             },
         ],
+    },
+    OperationBundleDescriptor {
+        operation_bundle_id: "ak.operation_bundle.station.authorized_plaintext_search.v1",
+        service_kind: ServiceKind::Station,
+        members: &[OperationBindingPair {
+            operation_id: ServiceOperationId::SelfRealmContentReadSearchV1,
+            binding_kind: BindingKind::HttpJson,
+        }],
     },
     OperationBundleDescriptor {
         operation_bundle_id: "ak.operation_bundle.station.blob_presign.v1",
@@ -1318,6 +1326,8 @@ impl OperationBundleDescriptor {
     pub const STATION_APPLET_V1: &'static str = "ak.operation_bundle.station.applet.v1";
     pub const STATION_APPLET_INSTALL_V1: &'static str =
         "ak.operation_bundle.station.applet_install.v1";
+    pub const STATION_AUTHORIZED_PLAINTEXT_SEARCH_V1: &'static str =
+        "ak.operation_bundle.station.authorized_plaintext_search.v1";
     pub const STATION_BLOB_PRESIGN_V1: &'static str = "ak.operation_bundle.station.blob_presign.v1";
     pub const STATION_BLOB_STORAGE_V1: &'static str = "ak.operation_bundle.station.blob_storage.v1";
     pub const STATION_CALL_ICE_V1: &'static str = "ak.operation_bundle.station.call_ice.v1";

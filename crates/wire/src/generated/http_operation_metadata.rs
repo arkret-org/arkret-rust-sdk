@@ -2,7 +2,7 @@
 // Generator: tools/generate-http-operation-metadata.py
 // Input: registry/contract-registry.json
 // Input: openapi/arkret-service-api.openapi.yaml
-// Entries: operations=194, response_shapes=31, default_responses=2, idempotency_carriers=35
+// Entries: operations=195, response_shapes=31, default_responses=2, idempotency_carriers=35
 
 // Used by:
 // - ak.self.recovery_session.proof.command.submit.v1
@@ -645,6 +645,7 @@ const RESPONSES_200_B6FA66FCDFEC: &[HttpResponseDescriptor] = &[
 // - ak.self.mls.recovery_scope.command.reconcile.v1
 // - ak.self.mls.removal_target.read.resolve.v1
 // - ak.self.mls.roster_authority.read.resolve.v1
+// - ak.self.realm.content.read.search.v1
 // - ak.self.realm_actor.material.read.resolve.v1
 // - ak.self.realm_join.read.preview.v1
 // - ak.self.signer_keys.read.resolve.v1
@@ -1151,6 +1152,7 @@ impl ServiceOperationId {
             Self::SelfMlsRemovalTargetReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfMlsRosterAuthorityReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfReadCursorReadListV1 => RESPONSES_200_6FC51A1B7AA2,
+            Self::SelfRealmContentReadSearchV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfRealmActorMaterialReadResolveV1 => RESPONSES_200_C1DE4475F324,
             Self::SelfRealmJoinCommandPrepareV1 => RESPONSES_200_4D43AA2F6F0D,
             Self::SelfRealmJoinReadPreviewV1 => RESPONSES_200_C1DE4475F324,

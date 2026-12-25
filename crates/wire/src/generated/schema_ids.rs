@@ -1,7 +1,7 @@
 // @generated; do not edit by hand.
 // Generator: tools/spec-codegen
 // Input: registry/contract-registry.json
-// Entries: schema_ids=232, active=232
+// Entries: schema_ids=234, active=234
 
 use serde::{Deserialize, Serialize};
 
@@ -48,7 +48,7 @@ pub enum SchemaId {
     AuthenticatedSignerResolutionEvidenceV1,
     AuthorityCommitOperationsV1,
     AuthoritySetPolicyV1,
-    BlobV1,
+    BlobEncryptionV1,
     BlobOperationsV1,
     CalendarEventV1,
     CallInvitationOperationsV1,
@@ -140,6 +140,7 @@ pub enum SchemaId {
     PinNotePlaintextV1,
     PolicyV1,
     PollClosePlaintextV1,
+    PortableExportArchiveV1,
     PresencePreferenceV1,
     PresenceVisibilityV1,
     PrincipalLocatorV1,
@@ -222,6 +223,7 @@ pub enum SchemaId {
     StrandV1,
     StreamCommitV1,
     StringProfilesV1,
+    SynthesisCollabSignalPlaintextV1,
     TimeV1,
     TransportBindingV1,
     WebsocketAuthenticateFrameV1,
@@ -284,7 +286,7 @@ impl SchemaId {
         Self::AuthenticatedSignerResolutionEvidenceV1,
         Self::AuthorityCommitOperationsV1,
         Self::AuthoritySetPolicyV1,
-        Self::BlobV1,
+        Self::BlobEncryptionV1,
         Self::BlobOperationsV1,
         Self::CalendarEventV1,
         Self::CallInvitationOperationsV1,
@@ -376,6 +378,7 @@ impl SchemaId {
         Self::PinNotePlaintextV1,
         Self::PolicyV1,
         Self::PollClosePlaintextV1,
+        Self::PortableExportArchiveV1,
         Self::PresencePreferenceV1,
         Self::PresenceVisibilityV1,
         Self::PrincipalLocatorV1,
@@ -458,6 +461,7 @@ impl SchemaId {
         Self::StrandV1,
         Self::StreamCommitV1,
         Self::StringProfilesV1,
+        Self::SynthesisCollabSignalPlaintextV1,
         Self::TimeV1,
         Self::TransportBindingV1,
         Self::WebsocketAuthenticateFrameV1,
@@ -520,7 +524,7 @@ impl SchemaId {
         Self::AuthenticatedSignerResolutionEvidenceV1,
         Self::AuthorityCommitOperationsV1,
         Self::AuthoritySetPolicyV1,
-        Self::BlobV1,
+        Self::BlobEncryptionV1,
         Self::BlobOperationsV1,
         Self::CalendarEventV1,
         Self::CallInvitationOperationsV1,
@@ -612,6 +616,7 @@ impl SchemaId {
         Self::PinNotePlaintextV1,
         Self::PolicyV1,
         Self::PollClosePlaintextV1,
+        Self::PortableExportArchiveV1,
         Self::PresencePreferenceV1,
         Self::PresenceVisibilityV1,
         Self::PrincipalLocatorV1,
@@ -694,6 +699,7 @@ impl SchemaId {
         Self::StrandV1,
         Self::StreamCommitV1,
         Self::StringProfilesV1,
+        Self::SynthesisCollabSignalPlaintextV1,
         Self::TimeV1,
         Self::TransportBindingV1,
         Self::WebsocketAuthenticateFrameV1,
@@ -834,7 +840,9 @@ impl SchemaId {
         "ak.schema.authority_commit_operations.v1";
     /// Recovery or admission signer policy accepted at one StreamCommit.
     pub const AUTHORITY_SET_POLICY_V1: &'static str = "ak.schema.authority_set_policy.v1";
-    pub const BLOB_V1: &'static str = "ak.schema.blob.v1";
+    /// Defs-only shared attachment and storage encryption descriptors referenced across media,
+    /// message, history-key, and Account Data schemas. Not a standalone wire object schema.
+    pub const BLOB_ENCRYPTION_V1: &'static str = "ak.schema.blob_encryption.v1";
     /// Closed request/response DTO bundle for Blob service operations.
     pub const BLOB_OPERATIONS_V1: &'static str = "ak.schema.blob_operations.v1";
     /// Profile fields for calendar-event Strands.
@@ -1084,6 +1092,11 @@ impl SchemaId {
     pub const POLICY_V1: &'static str = "ak.schema.policy.v1";
     /// Closed authenticated plaintext of an E2EE poll closure.
     pub const POLL_CLOSE_PLAINTEXT_V1: &'static str = "ak.schema.poll_close_plaintext.v1";
+    /// Self-contained offline portable export archive manifest binding verified
+    /// RealmAuthorityBundles, RealmStateSnapshots, contiguous producer-signed Events and
+    /// StreamCommits, historical producer signer facts, content-addressed Blobs, and isolated
+    /// non-authoritative local decrypted views.
+    pub const PORTABLE_EXPORT_ARCHIVE_V1: &'static str = "ak.schema.portable_export_archive.v1";
     /// Closed decrypted plaintext shape of the principal-private ak.presence.preference
     /// account-data value: pinned manual_state, temporary status_message override and clears_at
     /// expiry, enforced client-side across the principal's devices.
@@ -1330,6 +1343,11 @@ impl SchemaId {
     /// Shared coarse JSON Schema shapes for Arkret human identifiers, IDNA domains, handles, acct
     /// URIs, and human-readable text profiles.
     pub const STRING_PROFILES_V1: &'static str = "ak.schema.string_profiles.v1";
+    /// Closed decrypted Signal payload profile for real-time Synthesis collaborative cursor
+    /// presence and deterministic Yjs v2 (yjs_update_v2) incremental updates carried inside
+    /// SignalEnvelope (signal_class=session).
+    pub const SYNTHESIS_COLLAB_SIGNAL_PLAINTEXT_V1: &'static str =
+        "ak.schema.synthesis_collab_signal_plaintext.v1";
     /// Defs-only shared canonical Arkret timestamp profile. Arkret-owned absolute instants use
     /// fixed UTC milliseconds (YYYY-MM-DDTHH:MM:SS.sssZ); external protocol time, local wall time,
     /// durations, and algorithm-internal epochs remain separate semantic types.
@@ -1427,7 +1445,7 @@ impl SchemaId {
             }
             Self::AuthorityCommitOperationsV1 => Self::AUTHORITY_COMMIT_OPERATIONS_V1,
             Self::AuthoritySetPolicyV1 => Self::AUTHORITY_SET_POLICY_V1,
-            Self::BlobV1 => Self::BLOB_V1,
+            Self::BlobEncryptionV1 => Self::BLOB_ENCRYPTION_V1,
             Self::BlobOperationsV1 => Self::BLOB_OPERATIONS_V1,
             Self::CalendarEventV1 => Self::CALENDAR_EVENT_V1,
             Self::CallInvitationOperationsV1 => Self::CALL_INVITATION_OPERATIONS_V1,
@@ -1525,6 +1543,7 @@ impl SchemaId {
             Self::PinNotePlaintextV1 => Self::PIN_NOTE_PLAINTEXT_V1,
             Self::PolicyV1 => Self::POLICY_V1,
             Self::PollClosePlaintextV1 => Self::POLL_CLOSE_PLAINTEXT_V1,
+            Self::PortableExportArchiveV1 => Self::PORTABLE_EXPORT_ARCHIVE_V1,
             Self::PresencePreferenceV1 => Self::PRESENCE_PREFERENCE_V1,
             Self::PresenceVisibilityV1 => Self::PRESENCE_VISIBILITY_V1,
             Self::PrincipalLocatorV1 => Self::PRINCIPAL_LOCATOR_V1,
@@ -1621,6 +1640,7 @@ impl SchemaId {
             Self::StrandV1 => Self::STRAND_V1,
             Self::StreamCommitV1 => Self::STREAM_COMMIT_V1,
             Self::StringProfilesV1 => Self::STRING_PROFILES_V1,
+            Self::SynthesisCollabSignalPlaintextV1 => Self::SYNTHESIS_COLLAB_SIGNAL_PLAINTEXT_V1,
             Self::TimeV1 => Self::TIME_V1,
             Self::TransportBindingV1 => Self::TRANSPORT_BINDING_V1,
             Self::WebsocketAuthenticateFrameV1 => Self::WEBSOCKET_AUTHENTICATE_FRAME_V1,
@@ -1708,7 +1728,7 @@ impl SchemaId {
             }
             Self::AuthorityCommitOperationsV1 => "schemas/authority-commit-operations.schema.json",
             Self::AuthoritySetPolicyV1 => "schemas/authority-set-policy.schema.json",
-            Self::BlobV1 => "schemas/blob.schema.json",
+            Self::BlobEncryptionV1 => "schemas/blob.schema.json",
             Self::BlobOperationsV1 => "schemas/blob-operations.schema.json",
             Self::CalendarEventV1 => "schemas/calendar-event.schema.json",
             Self::CallInvitationOperationsV1 => "schemas/call-invitation-operations.schema.json",
@@ -1814,6 +1834,7 @@ impl SchemaId {
             Self::PinNotePlaintextV1 => "schemas/event-payload.schema.json",
             Self::PolicyV1 => "schemas/policy.schema.json",
             Self::PollClosePlaintextV1 => "schemas/event-payload.schema.json",
+            Self::PortableExportArchiveV1 => "schemas/portable-export-archive.schema.json",
             Self::PresencePreferenceV1 => "schemas/presence-preference.schema.json",
             Self::PresenceVisibilityV1 => "schemas/presence-visibility.schema.json",
             Self::PrincipalLocatorV1 => "schemas/principal-locator.schema.json",
@@ -1904,6 +1925,9 @@ impl SchemaId {
             Self::StrandV1 => "schemas/strand.schema.json",
             Self::StreamCommitV1 => "schemas/stream-commit.schema.json",
             Self::StringProfilesV1 => "schemas/string-profiles.schema.json",
+            Self::SynthesisCollabSignalPlaintextV1 => {
+                "schemas/synthesis-collab-signal-plaintext.schema.json"
+            }
             Self::TimeV1 => "schemas/time.schema.json",
             Self::TransportBindingV1 => "schemas/transport-binding.schema.json",
             Self::WebsocketAuthenticateFrameV1 => "schemas/websocket-frame.schema.json",
@@ -1983,7 +2007,7 @@ impl SchemaId {
             }
             Self::AUTHORITY_COMMIT_OPERATIONS_V1 => Some(Self::AuthorityCommitOperationsV1),
             Self::AUTHORITY_SET_POLICY_V1 => Some(Self::AuthoritySetPolicyV1),
-            Self::BLOB_V1 => Some(Self::BlobV1),
+            Self::BLOB_ENCRYPTION_V1 => Some(Self::BlobEncryptionV1),
             Self::BLOB_OPERATIONS_V1 => Some(Self::BlobOperationsV1),
             Self::CALENDAR_EVENT_V1 => Some(Self::CalendarEventV1),
             Self::CALL_INVITATION_OPERATIONS_V1 => Some(Self::CallInvitationOperationsV1),
@@ -2083,6 +2107,7 @@ impl SchemaId {
             Self::PIN_NOTE_PLAINTEXT_V1 => Some(Self::PinNotePlaintextV1),
             Self::POLICY_V1 => Some(Self::PolicyV1),
             Self::POLL_CLOSE_PLAINTEXT_V1 => Some(Self::PollClosePlaintextV1),
+            Self::PORTABLE_EXPORT_ARCHIVE_V1 => Some(Self::PortableExportArchiveV1),
             Self::PRESENCE_PREFERENCE_V1 => Some(Self::PresencePreferenceV1),
             Self::PRESENCE_VISIBILITY_V1 => Some(Self::PresenceVisibilityV1),
             Self::PRINCIPAL_LOCATOR_V1 => Some(Self::PrincipalLocatorV1),
@@ -2183,6 +2208,9 @@ impl SchemaId {
             Self::STRAND_V1 => Some(Self::StrandV1),
             Self::STREAM_COMMIT_V1 => Some(Self::StreamCommitV1),
             Self::STRING_PROFILES_V1 => Some(Self::StringProfilesV1),
+            Self::SYNTHESIS_COLLAB_SIGNAL_PLAINTEXT_V1 => {
+                Some(Self::SynthesisCollabSignalPlaintextV1)
+            }
             Self::TIME_V1 => Some(Self::TimeV1),
             Self::TRANSPORT_BINDING_V1 => Some(Self::TransportBindingV1),
             Self::WEBSOCKET_AUTHENTICATE_FRAME_V1 => Some(Self::WebsocketAuthenticateFrameV1),

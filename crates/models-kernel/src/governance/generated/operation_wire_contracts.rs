@@ -33,7 +33,7 @@ pub struct PolicyResourceSelector {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PolicyRule {
-    pub rule_id: String,
+    pub rule_key: String,
     pub kind: PolicyRuleKind,
     pub effect: PolicyEffect,
     #[serde(

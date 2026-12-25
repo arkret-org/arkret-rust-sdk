@@ -348,6 +348,10 @@ class Generator:
         return "\n".join(lines + ["}", ""])
 
     def rust_type(self, node: dict, pointer: str) -> tuple[str, bool]:
+        if pointer in self.names:
+            if "$ref" in node:
+                self.node(normalize(node["$ref"], pointer))
+            return self.names[pointer], False
         if "$ref" in node:
             target = normalize(node["$ref"], pointer)
             if target != TIMESTAMP and target not in self.names:
