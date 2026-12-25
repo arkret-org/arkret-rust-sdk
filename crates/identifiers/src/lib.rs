@@ -747,6 +747,10 @@ id_type!(WidgetTokenId, |value: &str| is_strict_typed_id(
     UUID_VERSION_ISSUER_ALLOCATED
 ));
 
+impl WidgetTokenId {
+    pub const KIND_PREFIX: &'static str = "ak:widget_token:";
+}
+
 id_type!(SessionGrantId, |value: &str| is_strict_typed_id(
     value,
     "ak:session_grant:",

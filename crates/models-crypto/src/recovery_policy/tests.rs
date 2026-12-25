@@ -337,7 +337,7 @@ fn publication_snapshot_matches_canonical_digests_and_drops_only_ineligible_rule
     let one = build(&raw, at).unwrap();
     assert_eq!(
         one.checked_recovery_digest(&basis).unwrap().as_str(),
-        "sha256:1771dadf5e8cb3164a8491407957a186583f7be61060f27b0e6ca13e7a655782"
+        "sha256:031053db7fda37d537e63a41c888fce03ebc9338cc20f7c08c1270bf9a80eeb9"
     );
     assert!(build(&raw, after).is_none());
     raw["methods"] = json!([
@@ -357,7 +357,7 @@ fn publication_snapshot_matches_canonical_digests_and_drops_only_ineligible_rule
     let digest = original.checked_recovery_digest(&basis).unwrap();
     assert_eq!(
         digest.as_str(),
-        "sha256:801ae609bce3b548943c24afcec45272f3b6f76d99f1cfa1c548fa0a34eec8d5"
+        "sha256:be0998591fe33fe2a34dac7e59f4bcc7583422aae7b7c8e3150f6b9012dba5eb"
     );
     let expired = build(&raw, after).unwrap();
     assert_eq!(expired.authority_set_policy.authorization_rules.len(), 3);
@@ -384,7 +384,7 @@ fn publication_snapshot_matches_canonical_digests_and_drops_only_ineligible_rule
         "account_id":fixtures::account_id(),"active_policy":active,"current_endpoint_auth_bundle":bundle,"policy_signer_capability_path":[],"evaluated_at":"2026-10-01T00:00:00.000Z",
         "recovery_policy_ref":{"policy_id":fixtures::POLICY_ID,"policy_revision":1},
         "current_device_generation":1,"authority_stream_head":{"stream_ref":{"kind":"realm","realm_id":realm},"stream_position":7,"commit_id":basis},
-        "publication_authority_context":one,"publication_authority_context_digest":"sha256:1771dadf5e8cb3164a8491407957a186583f7be61060f27b0e6ca13e7a655782"
+        "publication_authority_context":one,"publication_authority_context_digest":"sha256:031053db7fda37d537e63a41c888fce03ebc9338cc20f7c08c1270bf9a80eeb9"
     })).unwrap();
     status
         .validate_for_pcr(&status.account_id.clone().unwrap(), &realm)

@@ -360,9 +360,9 @@ pub enum KeyBackupSignatureAlgorithm {
     Ed25519,
 }
 
+/// Counterpart: `key-backup.schema.json#/properties/retention`.
 #[cfg_attr(feature = "openapi", derive(salvo_oapi::ToSchema))]
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct KeyBackupRetention {
     #[serde(
         default,
@@ -377,6 +377,52 @@ pub struct KeyBackupRetention {
     )]
     #[serde(rename = "legal_hold_active")]
     pub legal_hold: Option<bool>,
+}
+
+impl<'de> Deserialize<'de> for KeyBackupRetention {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        /// Counterpart: `key-backup.schema.json#/properties/retention`.
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Fields {
+            #[serde(
+                default,
+                with = "arkret_canonical::serde_helpers::non_null_optional_canonical_timestamp"
+            )]
+            deletion_eligible_at: Option<Timestamp>,
+            #[serde(
+                default,
+                rename = "legal_hold_active",
+                deserialize_with = "arkret_canonical::serde_helpers::deserialize_non_null_optional"
+            )]
+            legal_hold: Option<bool>,
+        }
+
+        struct ObjectOnlyVisitor;
+
+        impl<'de> serde::de::Visitor<'de> for ObjectOnlyVisitor {
+            type Value = KeyBackupRetention;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a closed retention object")
+            }
+
+            fn visit_map<A>(self, map: A) -> std::result::Result<Self::Value, A::Error>
+            where
+                A: serde::de::MapAccess<'de>,
+            {
+                let fields = Fields::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
+                Ok(KeyBackupRetention {
+                    deletion_eligible_at: fields.deletion_eligible_at,
+                    legal_hold: fields.legal_hold,
+                })
+            }
+        }
+
+        deserializer.deserialize_map(ObjectOnlyVisitor)
+    }
 }
 
 pub(super) fn protocol<T>(message: &str) -> Result<T> {

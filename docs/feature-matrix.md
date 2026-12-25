@@ -11,7 +11,6 @@ identity checks, canonicalization, signature and selected crypto primitives.
 | `server` | Framework-independent `arkret-server` contracts including Applet support |
 | `mls` | Group processing, roster authority and content history |
 | `content-history` | Content history and backup helpers |
-| `native-backup` | Native identity backup, content history and Realm actor support |
 | `blob-aead`, `file-transfer`, `call-recording` | Blob encryption and selected transfer or recording helpers |
 | `signer` | Signing support in `arkret-signatures` |
 | `extension-agent`, `extension-applet`, `extension-signal` | Agent, Applet and Signal policy extensions |

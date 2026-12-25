@@ -13,7 +13,7 @@ fn actor_profile_rejects_unknown_fields_and_the_retired_status_member() {
         "display_name": "Ghost",
         "accountable_principal_ids": ["ak:did_core:webvh:z6mkfixtureowner"],
         "profile_fields": {
-            "managed_by_applet": "ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb"
+            "x_managed_by_applet": "ak:applet:01904100-0000-7000-8000-bbbbbbbbbbbb"
         },
         "created_at": "2026-04-30T00:00:00.000Z",
         "updated_by": {
@@ -47,11 +47,10 @@ fn actor_profile_rejects_unknown_fields_and_the_retired_status_member() {
 
 #[test]
 fn service_registration_receipt_uses_the_spec_field_and_typed_id() {
+    let valid_receipt_id =
+        arkret_wire::ServiceRegistrationReceiptId::from_digest([0xaa; 32]).to_string();
     let receipt = json!({
-        "registration_receipt_id": format!(
-            "ak:service_registration_receipt:{}",
-            "a".repeat(64)
-        ),
+        "registration_receipt_id": valid_receipt_id,
         "registration_key": {
             "service_kind": "station",
             "public_base_url": "https://station.example/"

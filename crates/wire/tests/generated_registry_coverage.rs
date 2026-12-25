@@ -70,15 +70,20 @@ fn opaque_cursor_has_no_unverifiable_foreign_issuer_error() {
 
 #[test]
 fn account_subscription_declares_registered_cursor_recovery_errors() {
-    use arkret_wire::{ErrorCode, OperationSpecificError, ServiceOperationId};
+    use arkret_wire::{ErrorCode, OperationSpecificError, ReasonCode, ServiceOperationId};
 
     let errors = ServiceOperationId::SelfAccountStreamSubscribeV1.operation_specific_errors();
-    for code in [
-        ErrorCode::StreamResyncRequired,
-        ErrorCode::StreamResyncRequired,
-        ErrorCode::TemporarilyUnavailable,
+    assert!(errors.contains(&OperationSpecificError::Code(
+        ErrorCode::StreamResyncRequired
+    )));
+    for reason in [
+        ReasonCode::CursorExpired,
+        ReasonCode::CursorIntegrityInvalid,
+        ReasonCode::CursorInvalid,
+        ReasonCode::RevisionStale,
+        ReasonCode::StreamDropped,
     ] {
-        assert!(errors.contains(&OperationSpecificError::Code(code)));
+        assert!(errors.contains(&OperationSpecificError::Reason(reason)));
     }
 }
 

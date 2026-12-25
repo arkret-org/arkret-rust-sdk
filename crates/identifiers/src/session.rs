@@ -171,7 +171,10 @@ impl<'de> Deserialize<'de> for SessionGrantSecret {
     }
 }
 
-pub const DECLARED_ISSUER_ALLOCATED_ID_KIND_PREFIXES: &[&str] = &[SessionGrantId::KIND_PREFIX];
+pub const DECLARED_ISSUER_ALLOCATED_ID_KIND_PREFIXES: &[&str] = &[
+    SessionGrantId::KIND_PREFIX,
+    WidgetTokenId::KIND_PREFIX,
+];
 
 /// Identifiers whose wire payload is a complete registered suite byte plus
 /// a 32-byte digest, with authority distinct from Event-derived identities.

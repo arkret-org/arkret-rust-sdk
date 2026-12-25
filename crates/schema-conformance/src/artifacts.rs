@@ -605,6 +605,7 @@ pub const SUPPORTED_ID_KINDS: &[&str] = &[
     "space",
     "strand",
     "transaction",
+    "widget_token",
 ];
 
 /// Special-form id kinds (non-UUIDv7) the SDK ships a Rust type for, from the

@@ -48,11 +48,13 @@ fn registered_specialized_defs_take_priority_over_name_matches() {
         )
     );
 
+    let expected_commit_id = "ak:stream_commit:AQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC";
     catalog
         .validate_payload(
             "ak.space.archive",
             &json!({
                 "space_id": "ak:space:ATqrupSFYozzL7O90hPaSlvHmLnxxSRiRUZA4RgeuZpD",
+                "expected_commit_id": expected_commit_id,
                 "reason": "done"
             }),
         )
@@ -69,12 +71,14 @@ fn patch_event_family_maps_to_canonical_payloads() {
     let Some(catalog) = live_payload_catalog() else {
         return;
     };
+    let expected_commit_id = "ak:stream_commit:AQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC";
     let patch_kinds = [
         (
             "ak.strand.update",
             "strand_patch_payload",
             json!({
                 "strand_id": "ak:strand:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
+                "expected_commit_id": expected_commit_id,
                 "patch": { "metadata.title": { "$op": "set", "value": "Roadmap" } }
             }),
         ),
@@ -83,6 +87,7 @@ fn patch_event_family_maps_to_canonical_payloads() {
             "space_patch_payload",
             json!({
                 "space_id": "ak:space:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
+                "expected_commit_id": expected_commit_id,
                 "patch": { "title": { "$op": "set", "value": "Roadmap" } }
             }),
         ),
@@ -91,6 +96,7 @@ fn patch_event_family_maps_to_canonical_payloads() {
             "actor_profile_update_payload",
             json!({
                 "actor_profile_id": "ak:actor_profile:Aepgr15HbtERKfqPAh9SrfWBdihSvX_c94JvujvBS2f-",
+                "expected_commit_id": expected_commit_id,
                 "patch": { "title": { "$op": "set", "value": "Roadmap" } }
             }),
         ),

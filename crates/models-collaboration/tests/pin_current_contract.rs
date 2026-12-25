@@ -154,10 +154,13 @@ fn current_is_closed_unique_and_ordered_and_note_sources_bind_to_the_row() {
     ] {
         assert!(serde_json::from_value::<PinCurrentValue>(invalid).is_err());
     }
-    let decomposed = entry("did:example:e\u{301}", "a");
-    let composed = entry("did:example:\u{e9}", "a");
-    PinCurrentValue::new(vec![decomposed.clone(), composed.clone()]).unwrap();
-    assert!(PinCurrentValue::new(vec![composed, decomposed]).is_err());
+    for non_ascii in ["did:example:e\u{301}", "did:example:\u{e9}"] {
+        assert!(PinCurrentValue::new(vec![entry(non_ascii, "a")]).is_err());
+    }
+    let earlier = entry("did:example:a:1", "a");
+    let later = entry("did:example:a_1", "a");
+    PinCurrentValue::new(vec![earlier.clone(), later.clone()]).unwrap();
+    assert!(PinCurrentValue::new(vec![later, earlier]).is_err());
     let stream = source(2).stream_ref;
     let revision = |position: u8, commit: u8| CurrentRevision {
         stream_position: position.into(),

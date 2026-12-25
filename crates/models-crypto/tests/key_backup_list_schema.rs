@@ -222,7 +222,7 @@ fn full_metadata() -> Value {
         "updated_at": "2026-09-10T00:00:00.000Z",
         "ciphertext_digest": DIGEST,
         "encryption": {"recipient_kind": "recovery_public_key", "recipient_key_ref": "hpke-1"},
-        "retention": {"deletion_eligible_at": null, "legal_hold_active": false},
+        "retention": {"deletion_eligible_at": "2027-09-10T00:00:00.000Z", "legal_hold_active": false},
         "contents": minimal_metadata()["contents"],
         "replaced_by_backup_id": "ak:backup:01964137-2000-7000-8000-000000000003"
     })
@@ -383,6 +383,11 @@ fn schema_and_dto_reject_envelope_members_nulls_and_malformed_metadata() {
         ),
         ("empty contents", "contents", json!([])),
         ("array retention", "retention", json!([])),
+        (
+            "null deletion_eligible_at",
+            "retention",
+            json!({"deletion_eligible_at": null, "legal_hold_active": false}),
+        ),
         (
             "unknown retention member",
             "retention",

@@ -444,7 +444,7 @@ mod tests {
             },
         )
         .unwrap()
-        .attach_signature(Base64UrlString::new("AQ").unwrap())
+        .attach_signature(Base64UrlString::new("A".repeat(86)).unwrap())
         .unwrap()
     }
 

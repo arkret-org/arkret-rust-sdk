@@ -109,8 +109,8 @@ pub use arkret_identifiers::{
     MessageStreamId, NotificationProjectionId, PolicyId, RealmAuthorityHandoffId, RealmId,
     RealmInviteLinkId, RealmSnapshotId, ReceiptId, RecoverySessionId, RelationId, RequestId,
     RtcParticipantId, SessionGrantId, SessionGrantRef, SessionGrantSecret, Sha256Digest, SpaceId,
-    StrandId, StreamCommitId, TransactionId, TrustDomainId, WebOrigin, new_prefixed_uuid7,
-    project_did_to_core_id,
+    StrandId, StreamCommitId, TransactionId, TrustDomainId, WebOrigin, WidgetTokenId,
+    new_prefixed_uuid7, project_did_to_core_id,
 };
 pub use arkret_identity as identity;
 pub use arkret_identity::keypackage_claim_receipt::{

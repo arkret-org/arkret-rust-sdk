@@ -413,7 +413,7 @@ mod strand_state_transition_tests {
     #[test]
     fn strand_state_transition_requires_strand_id_and_expected_commit_id() {
         let strand_id = "ak:strand:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB";
-        let expected_commit_id = "ak:stream_commit:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC";
+        let expected_commit_id = "ak:stream_commit:AQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC";
         let payload: StrandStateTransitionPayload = serde_json::from_value(json!({
             "strand_id": strand_id,
             "expected_commit_id": expected_commit_id,
